@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2062" viewBox="0 0 880 2062" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">8 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 101/129; M2 Inventory lists 0/2; M3 Packing rules (domain) 0/3; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 0/4), 5 PRs waiting, 26 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2062" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2040" viewBox="0 0 880 2040" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">8 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 102/132; M2 Inventory lists 0/2; M3 Packing rules (domain) 0/3; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 0/4), 4 PRs waiting, 25 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2040" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-11-28 20:00 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-11-28 20:22 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 46. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -22,71 +22,71 @@
 <text x="60" y="308" class="ok">35 done</text>
 <rect x="24" y="332" width="832" height="484" rx="6" class="card"/>
 <text x="40" y="356" class="fg h">M1 Accounts and households</text>
-<text x="840" y="356" class="fg" text-anchor="end">78%  101/129</text>
+<text x="840" y="356" class="fg" text-anchor="end">77%  102/132</text>
 <text x="840" y="374" class="info s" text-anchor="end">current</text>
 <text x="40" y="374" class="muted s">Google and email sign-in, households, invite links, members and ownership, with rules tests.</text>
 <rect x="40" y="386" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="386" width="501" height="8" rx="3" class="bar"/>
+<rect x="40" y="386" width="494" height="8" rx="3" class="bar"/>
 <polyline points="40,414 43,417 48,410" class="tick mk-done"/>
-<text x="60" y="418" class="ok">101 done</text>
-<polygon points="39,438 49,438 44,429" class="info mk-progress"/>
-<text x="60" y="438" class="info">in progress #423</text>
-<text x="180" y="438" class="fg h">M1-121</text>
-<text x="262" y="438" class="fg">Auth data: email and password over Firebase in :core:data (Auth emulator tes…</text>
-<rect x="40" y="450" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="458" class="warn">blocked</text>
-<text x="180" y="458" class="fg h">M1-17</text>
-<text x="262" y="458" class="fg">Email UI: create account, check your email, sign in, reset (AUTH-05..08, AUTH…</text>
-<text x="262" y="472" class="muted s">waits on M1-121</text>
-<circle cx="44" cy="488" r="4.5" class="ok mk-ready"/>
-<text x="60" y="492" class="ok">ready</text>
-<text x="180" y="492" class="fg h">M1-101</text>
-<text x="262" y="492" class="fg">Household data 1c: household and member reads with the household-name copy,…</text>
+<text x="60" y="418" class="ok">102 done</text>
+<circle cx="44" cy="434" r="4.5" class="ok mk-ready"/>
+<text x="60" y="438" class="ok">ready</text>
+<text x="180" y="438" class="fg h">M1-17</text>
+<text x="262" y="438" class="fg">Email UI: create account, check your email, sign in, reset (AUTH-05..08, AUTH…</text>
+<circle cx="44" cy="454" r="4.5" class="ok mk-ready"/>
+<text x="60" y="458" class="ok">ready</text>
+<text x="180" y="458" class="fg h">M1-101</text>
+<text x="262" y="458" class="fg">Household data 1c: household and member reads with the household-name copy,…</text>
+<rect x="40" y="470" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="478" class="warn">blocked</text>
+<text x="180" y="478" class="fg h">M1-102</text>
+<text x="262" y="478" class="fg">Household data 1d: start-up self-heal (removed, tombstone), HH-06 and remova…</text>
+<text x="262" y="492" class="muted s">waits on M1-101</text>
 <rect x="40" y="504" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="512" class="warn">blocked</text>
-<text x="180" y="512" class="fg h">M1-102</text>
-<text x="262" y="512" class="fg">Household data 1d: start-up self-heal (removed, tombstone), HH-06 and remova…</text>
-<text x="262" y="526" class="muted s">waits on M1-101</text>
+<text x="180" y="512" class="fg h">M1-31</text>
+<text x="262" y="512" class="fg">Household data 2: leave, remove (marker, resumable), transfer, delete with …</text>
+<text x="262" y="526" class="muted s">waits on M1-102</text>
 <rect x="40" y="538" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="546" class="warn">blocked</text>
-<text x="180" y="546" class="fg h">M1-31</text>
-<text x="262" y="546" class="fg">Household data 2: leave, remove (marker, resumable), transfer, delete with …</text>
-<text x="262" y="560" class="muted s">waits on M1-102</text>
+<text x="180" y="546" class="fg h">M1-19</text>
+<text x="262" y="546" class="fg">Household UI: create, members, invite share sheet, revoke (HH-01, HH-02, HH-0…</text>
+<text x="262" y="560" class="muted s">waits on M1-101</text>
 <rect x="40" y="572" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="580" class="warn">blocked</text>
-<text x="180" y="580" class="fg h">M1-19</text>
-<text x="262" y="580" class="fg">Household UI: create, members, invite share sheet, revoke (HH-01, HH-02, HH-0…</text>
-<text x="262" y="594" class="muted s">waits on M1-101</text>
+<text x="180" y="580" class="fg h">M1-20</text>
+<text x="262" y="580" class="fg">Invite link and join screen (HH-03), incl. signed-out routing through sign-in</text>
+<text x="262" y="594" class="muted s">waits on M1-19, M1-17</text>
 <rect x="40" y="606" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="614" class="warn">blocked</text>
-<text x="180" y="614" class="fg h">M1-20</text>
-<text x="262" y="614" class="fg">Invite link and join screen (HH-03), incl. signed-out routing through sign-in</text>
-<text x="262" y="628" class="muted s">waits on M1-19, M1-17</text>
+<text x="180" y="614" class="fg h">M1-21</text>
+<text x="262" y="614" class="fg">Leave, remove, transfer and delete household UI, household-deleted dialog (HH-…</text>
+<text x="262" y="628" class="muted s">waits on M1-19, M1-31</text>
 <rect x="40" y="640" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="648" class="warn">blocked</text>
-<text x="180" y="648" class="fg h">M1-21</text>
-<text x="262" y="648" class="fg">Leave, remove, transfer and delete household UI, household-deleted dialog (HH-…</text>
-<text x="262" y="662" class="muted s">waits on M1-19, M1-31</text>
+<text x="180" y="648" class="fg h">M1-22</text>
+<text x="262" y="648" class="fg">Account: change password with recent sign-in (AUTH-11)</text>
+<text x="262" y="662" class="muted s">waits on M1-17, M1-125, M1-123</text>
 <rect x="40" y="674" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="682" class="warn">blocked</text>
-<text x="180" y="682" class="fg h">M1-22</text>
-<text x="262" y="682" class="fg">Account: change password with recent sign-in (AUTH-11)</text>
-<text x="262" y="696" class="muted s">waits on M1-17, M1-125, M1-123</text>
+<text x="180" y="682" class="fg h">M1-32</text>
+<text x="262" y="682" class="fg">Account: delete account (AUTH-04) with recent sign-in, resumable</text>
+<text x="262" y="696" class="muted s">waits on M1-22, M1-21</text>
 <rect x="40" y="708" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="716" class="warn">blocked</text>
-<text x="180" y="716" class="fg h">M1-32</text>
-<text x="262" y="716" class="fg">Account: delete account (AUTH-04) with recent sign-in, resumable</text>
-<text x="262" y="730" class="muted s">waits on M1-22, M1-21</text>
-<rect x="40" y="742" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="750" class="warn">blocked</text>
-<text x="180" y="750" class="fg h">M1-23</text>
-<text x="262" y="750" class="fg">Optional TOTP two-step verification (AUTH-09)</text>
-<text x="262" y="764" class="bad s">waits on M1-32, M1-O3 (owner)</text>
-<circle cx="44" cy="780" r="4.5" class="ok mk-ready"/>
-<text x="60" y="784" class="ok">ready</text>
-<text x="180" y="784" class="fg h">M1-61</text>
-<text x="262" y="784" class="fg">Java API level check: also look up classes named only in descriptors, Signatur…</text>
-<text x="60" y="804" class="muted">+16 more open tasks</text>
+<text x="180" y="716" class="fg h">M1-23</text>
+<text x="262" y="716" class="fg">Optional TOTP two-step verification (AUTH-09)</text>
+<text x="262" y="730" class="bad s">waits on M1-32, M1-O3 (owner)</text>
+<circle cx="44" cy="746" r="4.5" class="ok mk-ready"/>
+<text x="60" y="750" class="ok">ready</text>
+<text x="180" y="750" class="fg h">M1-61</text>
+<text x="262" y="750" class="fg">Java API level check: also look up classes named only in descriptors, Signatur…</text>
+<rect x="40" y="762" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="770" class="warn">blocked</text>
+<text x="180" y="770" class="fg h">M1-39</text>
+<text x="262" y="770" class="fg">Your name (AUTH-12): users/{uid}.name, name step at first Google sign-in and…</text>
+<text x="262" y="784" class="muted s">waits on M1-17, M1-125, M1-123</text>
+<text x="60" y="804" class="muted">+18 more open tasks</text>
 <rect x="24" y="828" width="832" height="146" rx="6" class="card"/>
 <text x="40" y="852" class="fg h">M2 Inventory lists</text>
 <text x="840" y="852" class="fg" text-anchor="end">0%  0/2</text>
@@ -164,63 +164,60 @@
 <text x="24" y="1616" class="fg h">#416</text>
 <text x="80" y="1616" class="fg">Bump the gradle-minor-patch group across 1 directory wit…</text>
 <text x="856" y="1616" class="bad" text-anchor="end">CI failing  behind main</text>
-<text x="24" y="1638" class="fg h">#423</text>
-<text x="80" y="1638" class="fg">M1-121: email and password over Firebase (Auth emulator…</text>
+<text x="24" y="1638" class="fg h">#424</text>
+<text x="80" y="1638" class="fg">tasks.py: Mx-FU depends implicitly on every non-owner ta…</text>
 <text x="856" y="1638" class="ok" text-anchor="end">CI passing</text>
-<text x="24" y="1660" class="fg h">#424</text>
-<text x="80" y="1660" class="fg">tasks.py: Mx-FU depends implicitly on every non-owner ta…</text>
-<text x="856" y="1660" class="ok" text-anchor="end">CI passing</text>
-<text x="24" y="1694" class="fg h">BLOCKERS</text>
-<text x="856" y="1694" class="muted s" text-anchor="end">26 open</text>
-<line x1="24" y1="1702" x2="856" y2="1702" class="rule"/>
+<text x="24" y="1672" class="fg h">BLOCKERS</text>
+<text x="856" y="1672" class="muted s" text-anchor="end">25 open</text>
+<line x1="24" y1="1680" x2="856" y2="1680" class="rule"/>
+<text x="24" y="1704" class="bad">owner to-do</text>
+<text x="120" y="1704" class="fg h">#120</text>
+<text x="190" y="1704" class="fg">[owner] Register a free limited-distribution Android deve…</text>
+<text x="856" y="1704" class="muted" text-anchor="end">11d</text>
 <text x="24" y="1726" class="bad">owner to-do</text>
-<text x="120" y="1726" class="fg h">#120</text>
-<text x="190" y="1726" class="fg">[owner] Register a free limited-distribution Android deve…</text>
-<text x="856" y="1726" class="muted" text-anchor="end">11d</text>
+<text x="120" y="1726" class="fg h">#291</text>
+<text x="190" y="1726" class="fg">[owner] M1-O5: Approve the privacy text (OQ-30) before an…</text>
+<text x="856" y="1726" class="muted" text-anchor="end">6d</text>
 <text x="24" y="1748" class="bad">owner to-do</text>
-<text x="120" y="1748" class="fg h">#291</text>
-<text x="190" y="1748" class="fg">[owner] M1-O5: Approve the privacy text (OQ-30) before an…</text>
-<text x="856" y="1748" class="muted" text-anchor="end">6d</text>
+<text x="120" y="1748" class="fg h">#374</text>
+<text x="190" y="1748" class="fg">[owner] M1-O3: Check the Identity Platform upgrade needs…</text>
+<text x="856" y="1748" class="muted" text-anchor="end">4d</text>
 <text x="24" y="1770" class="bad">owner to-do</text>
-<text x="120" y="1770" class="fg h">#374</text>
-<text x="190" y="1770" class="fg">[owner] M1-O3: Check the Identity Platform upgrade needs…</text>
+<text x="120" y="1770" class="fg h">#375</text>
+<text x="190" y="1770" class="fg">[owner] M1-O4: Enable the Play Integrity API for the Fire…</text>
 <text x="856" y="1770" class="muted" text-anchor="end">4d</text>
 <text x="24" y="1792" class="bad">owner to-do</text>
-<text x="120" y="1792" class="fg h">#375</text>
-<text x="190" y="1792" class="fg">[owner] M1-O4: Enable the Play Integrity API for the Fire…</text>
+<text x="120" y="1792" class="fg h">#376</text>
+<text x="190" y="1792" class="fg">[owner] M3-O1: Enable Google sign-in in Firebase (needs a…</text>
 <text x="856" y="1792" class="muted" text-anchor="end">4d</text>
 <text x="24" y="1814" class="bad">owner to-do</text>
-<text x="120" y="1814" class="fg h">#376</text>
-<text x="190" y="1814" class="fg">[owner] M3-O1: Enable Google sign-in in Firebase (needs a…</text>
+<text x="120" y="1814" class="fg h">#377</text>
+<text x="190" y="1814" class="fg">[owner] M6-O1: Create the GitHub release key; register it…</text>
 <text x="856" y="1814" class="muted" text-anchor="end">4d</text>
 <text x="24" y="1836" class="bad">owner to-do</text>
-<text x="120" y="1836" class="fg h">#377</text>
-<text x="190" y="1836" class="fg">[owner] M6-O1: Create the GitHub release key; register it…</text>
-<text x="856" y="1836" class="muted" text-anchor="end">4d</text>
-<text x="24" y="1858" class="bad">owner to-do</text>
-<text x="120" y="1858" class="fg h">#426</text>
-<text x="190" y="1858" class="fg">[owner] M1-O19: set up the keyless rules deploy (service …</text>
-<text x="856" y="1858" class="muted" text-anchor="end">0d</text>
-<text x="24" y="1880" class="info">PR to merge</text>
-<text x="120" y="1880" class="fg h">#423</text>
-<text x="190" y="1880" class="fg">M1-121: email and password over Firebase (Auth emulator…</text>
-<text x="24" y="1902" class="info">PR to merge</text>
-<text x="120" y="1902" class="fg h">#424</text>
-<text x="190" y="1902" class="fg">tasks.py: Mx-FU depends implicitly on every non-owner ta…</text>
+<text x="120" y="1836" class="fg h">#426</text>
+<text x="190" y="1836" class="fg">[owner] M1-O19: set up the keyless rules deploy (service …</text>
+<text x="856" y="1836" class="muted" text-anchor="end">0d</text>
+<text x="24" y="1858" class="info">PR to merge</text>
+<text x="120" y="1858" class="fg h">#424</text>
+<text x="190" y="1858" class="fg">tasks.py: Mx-FU depends implicitly on every non-owner ta…</text>
+<text x="24" y="1880" class="warn">task</text>
+<text x="120" y="1880" class="fg h">M1-102</text>
+<text x="190" y="1880" class="fg">waits on M1-101</text>
+<text x="24" y="1902" class="warn">task</text>
+<text x="120" y="1902" class="fg h">M1-31</text>
+<text x="190" y="1902" class="fg">waits on M1-102</text>
 <text x="24" y="1924" class="warn">task</text>
-<text x="120" y="1924" class="fg h">M1-17</text>
-<text x="190" y="1924" class="fg">waits on M1-121</text>
+<text x="120" y="1924" class="fg h">M1-19</text>
+<text x="190" y="1924" class="fg">waits on M1-101</text>
 <text x="24" y="1946" class="warn">task</text>
-<text x="120" y="1946" class="fg h">M1-102</text>
-<text x="190" y="1946" class="fg">waits on M1-101</text>
+<text x="120" y="1946" class="fg h">M1-20</text>
+<text x="190" y="1946" class="fg">waits on M1-19, M1-17</text>
 <text x="24" y="1968" class="warn">task</text>
-<text x="120" y="1968" class="fg h">M1-31</text>
-<text x="190" y="1968" class="fg">waits on M1-102</text>
+<text x="120" y="1968" class="fg h">M1-21</text>
+<text x="190" y="1968" class="fg">waits on M1-19, M1-31</text>
 <text x="24" y="1990" class="warn">task</text>
-<text x="120" y="1990" class="fg h">M1-19</text>
-<text x="190" y="1990" class="fg">waits on M1-101</text>
-<text x="24" y="2012" class="warn">task</text>
-<text x="120" y="2012" class="fg h">M1-20</text>
-<text x="190" y="2012" class="fg">waits on M1-19, M1-17</text>
-<text x="24" y="2034" class="muted">+12 more</text>
+<text x="120" y="1990" class="fg h">M1-22</text>
+<text x="190" y="1990" class="fg">waits on M1-17, M1-125, M1-123</text>
+<text x="24" y="2012" class="muted">+11 more</text>
 </svg>
