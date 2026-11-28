@@ -17,9 +17,9 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.hypot
 
 /**
- * M1-131: the launcher icon as rendered. Goldens of the three layers and of the whole adaptive icon (as the launcher
- * composes them, unmasked), and the rule that the foreground and monochrome artwork stays inside the adaptive-icon safe
- * zone: the circle of 66 of the 108 dp canvas, which every launcher mask keeps.
+ * AdaptiveIconDrawable draws it: the visible tile under the default mask), and the rule that the foreground and
+ * monochrome artwork stays inside the adaptive-icon safe zone: the circle of 66 of the 108 dp canvas, which every
+ * launcher mask keeps.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -67,6 +67,35 @@ class LauncherIconRenderTest {
         opaquePixels(bitmap).map { (x, y) -> bitmap.getPixel(x, y) and RGB_MASK }.toSet().size shouldBe 1
     }
 
+    private fun pixel(
+        id: Int,
+        x: Double,
+        y: Double,
+    ): Int = render(id).getPixel(px(x), px(y))
+
+    /** A point of the 04-4 viewBox 100, as it lands on the 432 px canvas (scale 0.72, offset 18 of 108 dp). */
+    private fun px(v: Double): Int = ((OFFSET_DP + SCALE * v) * SIZE / CANVAS_DP).toInt()
+
+    @Test
+    fun theForegroundDrawsTheSignedOffShape() {
+        pixel(R.drawable.ic_launcher_foreground, 60.0, 50.0) shouldBe WHITE // the card
+        pixel(R.drawable.ic_launcher_foreground, 58.0, 57.0) shouldBe GROUND // the short row on the check's line
+        pixel(R.drawable.ic_launcher_foreground, 50.0, 69.0) shouldBe GROUND // the long second row
+        pixel(R.drawable.ic_launcher_foreground, 50.0, 20.0) shouldBe WHITE // the roof's apex
+        pixel(R.drawable.ic_launcher_foreground, 50.0, 40.0) ushr ALPHA_SHIFT shouldBe 0 // the gap under the roof
+    }
+
+    /** Canvas view 04-9: the roof and the card filled, the check and the rows cut out. */
+    @Test
+    fun theMonochromeLayerCutsTheCheckAndTheRowsOutOfTheCard() {
+        val id = R.drawable.ic_launcher_monochrome
+        pixel(id, 60.0, 50.0) ushr ALPHA_SHIFT shouldBeGreaterThan 0
+        pixel(id, 37.5, 60.5) ushr ALPHA_SHIFT shouldBe 0
+        pixel(id, 58.0, 57.0) ushr ALPHA_SHIFT shouldBe 0
+        pixel(id, 50.0, 69.0) ushr ALPHA_SHIFT shouldBe 0
+        pixel(id, 50.0, 20.0) ushr ALPHA_SHIFT shouldBeGreaterThan 0
+    }
+
     @Test
     fun goldenBackground() = render(R.drawable.ic_launcher_background).golden("LauncherIcon_background.png")
 
@@ -84,6 +113,10 @@ class LauncherIconRenderTest {
 
     private companion object {
         const val SIZE = 432
+        const val SCALE = 0.72
+        const val OFFSET_DP = 18.0
+        const val GROUND = 0xFF006878.toInt()
+        const val WHITE = 0xFFFFFFFF.toInt()
         const val CANVAS_DP = 108.0
         const val SAFE_ZONE_DP = 66.0
         const val ALPHA_SHIFT = 24

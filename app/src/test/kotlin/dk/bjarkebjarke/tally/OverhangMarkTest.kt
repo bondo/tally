@@ -1,4 +1,4 @@
-package dk.bjarkebjarke.tally.signin
+package dk.bjarkebjarke.tally
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ColorScheme
@@ -13,7 +13,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
-import dk.bjarkebjarke.tally.TallyTheme
 import io.kotest.matchers.collections.shouldContain
 import org.junit.Rule
 import org.junit.Test
