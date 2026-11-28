@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.Flow
 interface HouseholdDetails {
     /**
      * The household doc [householdId] as its listener sees it (PLAN 3.1 Reads); each live one is saved as the app's
-     * [HouseholdNameCopy] (HH-06 household name). It ends after [HouseholdState.Gone] from a refused read or after
-     * [HouseholdState.Failed].
+     * [HouseholdNameCopy] (HH-06 household name). A refused read ends it with [HouseholdState.Gone], any other error
+     * with [HouseholdState.Failed].
      */
     fun household(householdId: String): Flow<HouseholdState>
 
@@ -36,10 +36,10 @@ sealed interface HouseholdState {
         val ownerUid: String,
     ) : HouseholdState
 
-    /** A tombstone, or the rules refuse the read (removed): the start-up self-heal (M1-102) settles `householdId`. */
+    /** A tombstone, or the rules refuse the read (removed, or no member): the self-heal (M1-102) settles the rest. */
     data object Gone : HouseholdState
 
-    /** Signed out, or the read failed or found no household. */
+    /** Signed out, the read failed, or the doc lacks its fields (the rules' field validation allows none). */
     data object Failed : HouseholdState
 }
 

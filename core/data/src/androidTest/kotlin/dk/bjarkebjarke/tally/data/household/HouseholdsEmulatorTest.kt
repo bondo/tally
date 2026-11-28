@@ -233,7 +233,9 @@ class HouseholdsEmulatorTest {
             now += 8 * DAY_MS
 
             // Bob lists only his own and deletes his expired one; Ann's expired one is not his to see
+            names.save(HouseholdNameCopy("away", "Away"))
             assertEquals(setOf(bobOpen, bobRevoked), codes(details.openInvites(home)))
+            assertEquals(HouseholdNameCopy(home, "Home"), names.copy()) // its household read saves the copy
             assertTrue(details.revokeInvite(bobRevoked))
             assertFalse(details.revokeInvite(toCat)) // neither its creator nor the owner (HH-02)
             assertFalse(details.revokeInvite(bobRevoked)) // already gone
