@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dk.bjarkebjarke.tally.TallyTheme
@@ -25,9 +26,11 @@ class AccountScreenTest {
     private val profile = AccountProfile(name = "Sam Jensen", email = "sam@example.com")
     private val calls = mutableListOf<String>()
     private val opened = mutableListOf<String>()
+    private var noBrowser = false
     private val uriHandler =
         object : UriHandler {
             override fun openUri(uri: String) {
+                require(!noBrowser) { "No activity found to handle $uri" }
                 opened += uri
             }
         }
@@ -135,5 +138,49 @@ class AccountScreenTest {
         compose.onNodeWithText("Could not sign out. Try again.").assertExists()
         compose.waitForIdle()
         calls shouldBe listOf("shown")
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun backIsReported() {
+        show()
+        compose.onNodeWithContentDescription("Back").performClick()
+        calls shouldBe listOf("back")
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun thePrivacyLinkWithNoBrowserLeavesTheScreenAsItIs() {
+        noBrowser = true
+        show()
+        compose.onNodeWithText("Privacy policy").performClick()
+        compose.onNodeWithText("Privacy policy").assertExists()
+        compose.onNodeWithText("Sign out").assertExists()
+        opened shouldBe emptyList()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun wireframe45InDanish() {
+        show(AccountUiState(profile, question = SignOutQuestion.MayNotBeSent))
+        compose
+            .onNodeWithText("Ændringer, du har lavet, er måske ikke sendt endnu. Hvis du logger ud nu, kan de gå tabt.")
+            .assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun aFailedSignOutInDanish() {
+        show(AccountUiState(profile, failed = true))
+        compose.onNodeWithText("Kunne ikke logge ud. Prøv igen.").assertExists()
+    }
+
+    @Test
+    fun theAvatarLetterIsTheNameThenTheEmailInCapitals() {
+        initialOf(AccountProfile("sam Jensen", "zed@example.com")) shouldBe "S"
+        initialOf(AccountProfile(null, "zed@example.com")) shouldBe "Z"
+        initialOf(AccountProfile("  \"Ørsted", null)) shouldBe "Ø"
+        initialOf(AccountProfile("7 Eleven", null)) shouldBe "7"
+        initialOf(AccountProfile(null, null)) shouldBe ""
     }
 }
