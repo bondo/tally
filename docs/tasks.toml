@@ -8,7 +8,8 @@
 # ids:        <milestone>-NN for agent tasks, <milestone>-O<n> for owner tasks
 # A dropped dependency counts as satisfied. Order within a milestone = priority.
 # Mx-FU = the milestone's follow-up burn-down (docs/FOLLOW-UPS.md): every milestone with agent work
-#         has one, it depends on all of that work, and validate enforces both.
+#         has one, and tasks.py treats it as depending on every other non-owner task of its milestone: do NOT list
+#         them in its depends_on (validate rejects that; owner decision 7242447401 item 2 on #399).
 
 milestones = ["M0", "M0.5", "M1", "M2", "M3", "M4", "M5", "M6"]
 
@@ -253,7 +254,7 @@ milestone = "M0"
 status = "done"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M0-01", "M0-02", "M0-03", "M0-04", "M0-05", "M0-06", "M0-07", "M0-08", "M0-09", "M0-10", "M0-11", "M0-12", "M0-13", "M0-14", "M0-15", "M0-16"]
+depends_on = []
 notes = "Issue #19 was split into follow-up issues #21-#28 (target:M0, exactly the limit of 8 open follow-ups per milestone, so no further deferral to M0: fix it or target M1). Close or re-defer each of #21-#28 (#21-#26 are closed as by-design by M0-16, owner decision D1; #27 and #28 are fixed by this PR: the typealias guard matches the real JUnit Disabled* names, and the hook tests run through scripts/hooks/run_hook_tests.py, which fails on any skip). Findings deferred from PRs after #16 target M1 (docs/FOLLOW-UPS.md section 3)"
 
 [[task]]
@@ -554,7 +555,7 @@ milestone = "M0.5"
 status = "done"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M0.5-01", "M0.5-02", "M0.5-03", "M0.5-04", "M0.5-05", "M0.5-06", "M0.5-07", "M0.5-08", "M0.5-09", "M0.5-10", "M0.5-11", "M0.5-12", "M0.5-13", "M0.5-14", "M0.5-15", "M0.5-16", "M0.5-17", "M0.5-18", "M0.5-19", "M0.5-20", "M0.5-21", "M0.5-22", "M0.5-23", "M0.5-24", "M0.5-25", "M0.5-26", "M0.5-27", "M0.5-28", "M0.5-29"]
+depends_on = []
 notes = "Closed with no work: 0 open target:M0.5 follow-ups (see #259); set done by the M1 planning refresh, PR #261. Issue #65 still carries target:M0.5 but is the review programme issue, not a follow-up; the orchestrator re-targets it with owner OK"
 
 [[task]]
@@ -1089,17 +1090,18 @@ assignee = "implementer"
 risk = "high"
 depends_on = ["M1-88", "M1-62"]
 pr = 396
-notes = "Split (PR 396): with the Firebase data layer, its Auth emulator tests and the Hilt bindings the task measured about 700 changed lines (guard 600). This is part 1, as for M1-14: PasswordAuthentication and the PasswordAccount steps in core/domain (useAppLanguage right before every email, tested with a fake; answers that reveal nothing, AUTH-10; sign-up for an email that has an account signs nobody in and sends nothing, R3-01), FakePasswordAuthentication in core/testing. M1-121 is the Firebase data layer, the emulator tests, the collision message and the bindings"
+notes = "Split (PR 396): with the Firebase data layer, its Auth emulator tests and the Hilt bindings the task measured about 700 changed lines (guard 600). This is part 1, as for M1-14: PasswordAuthentication and the PasswordAccount steps in core/domain (useAppLanguage right before every email, tested with a fake; answers that reveal nothing, AUTH-10; sign-up for an email that has an account signs nobody in and sends nothing, R3-01), FakePasswordAuthentication in core/testing. M1-121 is the Firebase data layer, the emulator tests and the bindings (PR 423 split off the gate, M1-129, and the collision, M1-130)"
 
 [[task]]
 id = "M1-121"
-title = "Auth data: email and password over Firebase in :core:data (Auth emulator tests for each case), the collision message, the email-verified gate, Hilt bindings"
+title = "Auth data: email and password over Firebase in :core:data (Auth emulator tests for each case), Hilt bindings (gate: M1-129, collision: M1-130)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
+pr = 423
 depends_on = ["M1-15"]
-notes = "Split from M1-15 (PR 396). FirebaseAuthentication implements PasswordAuthentication (createUserWithEmailAndPassword, signInWithEmailAndPassword, useAppLanguage, sendEmailVerification, sendPasswordResetEmail, reload with a forced ID-token refresh once verified, so the rules see email_verified) and EmailVerification (the M1-62 gate) from the ID-token listener, maps Firebase's exceptions to PasswordAnswer, and adds GoogleSignInResult.EmailHasPasswordAccount for the non-Gmail collision (wireframe 44; FirebaseAuthentication's comment points here). Auth emulator tests with enumeration protection on, as in the real project (M1-O1), for each case of docs/milestones/M1.md (M1-15): sign-up for a new email and for one with a password or a Google-only account (no account, session or email), wrong password, unknown and Google-only email, a reset for each, the verification link (oobCodes) and the gate, the collision, and the reverse case of OQ-34(b) (a reset for a Google-only email: record what the emulator does). Bindings: PasswordAuthentication, PasswordAccount (one instance with a monotonic clock, SystemClock.elapsedRealtime: its Send again limits span both screens) and EmailVerification (replacing the GateModule stand-in). Adds the owner task to check the recorded behaviour once in the real project (R1) before relying on it"
+notes = "Split from M1-15 (PR 396). FirebasePasswordAuthentication implements PasswordAuthentication (createUserWithEmailAndPassword, signInWithEmailAndPassword, useAppLanguage, sendEmailVerification, sendPasswordResetEmail, reload with a forced ID-token refresh once verified, so the rules see email_verified) and maps Firebase's exceptions to PasswordAnswer. Auth emulator tests with enumeration protection on, as in the real project (M1-O1), for the password cases of docs/milestones/M1.md (M1-15): sign-up for a new email and for one with a password or a Google-only account (no account, session or email), wrong password, unknown, Google-only and disabled sign-ins, a reset for each, the verification link (oobCodes) and Continue; field errors and the answers without enumeration protection. Bindings: PasswordAuthentication and PasswordAccount (one instance on SystemClock.elapsedRealtime: its Send again limits span both screens). Split (PR 423): the whole task measured about 680 counted lines (above 500). This PR holds FirebasePasswordAuthentication (the password calls, the exception mapping, the forced token refresh), the emulator tests of the password cases, the PasswordAuthentication and PasswordAccount bindings and the owner check M1-O20; M1-129 the email-verified gate, M1-130 the Google cases (collision, OQ-34(b) reverse case) with their owner check"
 
 [[task]]
 id = "M1-16"
@@ -1750,23 +1752,12 @@ notes = "Process PR (2c), docs and prompt text only. Owner decision 7076085601 i
 
 [[task]]
 id = "M1-FU"
-title = "Follow-up burn-down for M1 (planner: add each new M1 task to depends_on)"
+title = "Follow-up burn-down for M1"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = [
-  "M1-88", "M1-89", "M1-90", "M1-120", "M1-122", "M1-123", "M1-125", "M1-126", "M1-131",
-  "M1-01", "M1-02", "M1-03", "M1-04", "M1-05", "M1-06", "M1-07", "M1-08", "M1-09", "M1-10", "M1-11", "M1-12",
-  "M1-91", "M1-92", "M1-93", "M1-94", "M1-95", "M1-96", "M1-97", "M1-98", "M1-99", "M1-121",
-  "M1-13", "M1-14", "M1-15", "M1-16", "M1-17", "M1-18", "M1-19", "M1-20", "M1-21", "M1-22", "M1-23", "M1-24",
-  "M1-25", "M1-26", "M1-27", "M1-28", "M1-29", "M1-30", "M1-31", "M1-32", "M1-33", "M1-34", "M1-35", "M1-36", "M1-57",
-  "M1-37", "M1-38", "M1-39", "M1-40", "M1-41", "M1-42", "M1-43", "M1-44", "M1-45", "M1-46", "M1-47", "M1-48",
-  "M1-49", "M1-50", "M1-51", "M1-52", "M1-53", "M1-54", "M1-55", "M1-56", "M1-58", "M1-59", "M1-60", "M1-61",
-  "M1-62", "M1-63", "M1-64", "M1-65", "M1-66", "M1-67", "M1-68", "M1-69", "M1-70", "M1-71", "M1-73", "M1-74",
-  "M1-75", "M1-76", "M1-77", "M1-78", "M1-79", "M1-80", "M1-81", "M1-82", "M1-83", "M1-84", "M1-85", "M1-86", "M1-87",
-  "M1-100", "M1-101", "M1-102",
-]
+depends_on = []
 
 [[task]]
 id = "M1-O1"
@@ -1827,7 +1818,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1", "M1-11"]
-notes = "docs/milestones/M1.md R7 (issue 209): firebase deploy --only firestore:rules from that main commit, note the commit on #15, compare the live ruleset with main before a tester build"
+notes = "docs/milestones/M1.md R7 (issue 209): firebase deploy --only firestore:rules from that main commit, note the commit on #15, compare the live ruleset with main before a tester build. Done by CI once the workflow of M1-127 has deployed once (owner decision 7239676323 item 2, refined by 7242591575, #399); each deploy waits for the owner's approval of the firebase-prod environment in GitHub"
 
 [[task]]
 id = "M1-O7"
@@ -1947,12 +1938,12 @@ notes = "Agenda (issue 257; decide before the M2 rules PRs): counter storage and
 
 [[task]]
 id = "M2-FU"
-title = "Follow-up burn-down for M2 (planner: add each new M2 task to depends_on)"
+title = "Follow-up burn-down for M2"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-01"]
+depends_on = []
 notes = "docs/FOLLOW-UPS.md section 8"
 
 # ---------------------------------------------------------------- M3 owner tasks (Google sign-in after v1; owner decisions 7110501630, 7110878938)
@@ -1966,6 +1957,36 @@ assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1"]
 notes = "Re-homed from M1-O16 (owner decision 7110878938; ids are never reused). Split from M1-O1 (owner decision 7110501630): Google sign-in is postponed until Tally has a public support email. After v1 (owner decision 7110878938): then M3-O2 and M3-O3, then switch the Google button on (M1-86) in an app update. Its [owner] issue is opened after this PR merges"
+
+[[task]]
+id = "M1-129"
+title = "Email-verified start gate over Firebase (split from M1-121): EmailVerification from the ID token's email_verified claim, replacing the GateModule stand-in"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-121"]
+notes = "Split from M1-121 (about 680 counted lines in full). Not stacked: a PR from main after M1-121 merges, rebuilt from commit 728fafa of PR 423 (branch m1/auth-data-121, also refs/pull/423/head) (the full version; tests first in 0db143e): FirebasePasswordAuthentication also implements EmailVerification, an ID-token listener that reads the email_verified claim (getIdToken(false); offline with an expired token, isEmailVerified), so the gate never opens before the rules allow writes; SessionModule binds it in place of GateModule's stand-in (SignInAndSignOutWiringTest then binds FakeEmailVerification, as it uninstalls SessionModule); AppGraphTest checks the binding; PasswordEmulatorTest's gate cases (closed until Continue after the link, open for Google, closed signed out). About 90 changed lines"
+
+[[task]]
+id = "M1-130"
+title = "Google cases over Firebase (split from M1-121): the non-Gmail collision message and the OQ-34(b) reverse case (Auth emulator)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-121"]
+notes = "Split from M1-121 (about 680 counted lines in full). Not stacked: a PR from main after M1-121 merges, rebuilt from commit 728fafa of PR 423 (branch m1/auth-data-121, also refs/pull/423/head) (tests first in 0db143e): GoogleSignInResult.EmailHasPasswordAccount, FirebaseAuthentication's mapping of ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL to it, SignInMessage.EmailHasPasswordAccount with the decided text en/da (stories.md OQ-34(a), string signin_email_has_password) and its view model and screen tests; emulator tests: the collision (a Google token with email_verified false stands in for a non-Gmail account, as the emulator trusts no provider by domain), and the OQ-34(b) reverse case with FirebaseEmulator.resetPassword (recorded on firebase-tools 15.36.0: same uid, password set, Google removed, the next Google sign-in adds it back), then the M1-121 pointers of M1.md (docs check 3, section 6 OQ-34(b)) and stories.md OQ-34(b) name M1-130. Adds the M3 owner task (after M3-O1, M3-O2, M1-86) to check in the real project once Google is on: the collision with a real non-Gmail account, the reverse case, and the Google-only sign-up and sign-in answers M1-121 recorded. Google sign-in is off in v1 (M1-86), so this only matters once it is on. About 120 changed lines"
+
+[[task]]
+id = "M1-O20"
+title = "Check once in the real project what the email and password emulator tests recorded (M1-121)"
+milestone = "M1"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M1-O1", "M1-121", "M1-129", "M1-17"]
+notes = "Found by M1-121 (PasswordEmulatorTest, Auth emulator of firebase-tools 15.36.0 with enumeration protection on); CI never talks to a real project. With the debug app on the real project (M1.md R1), once: sign up with an email that already has an account (expect the same 'check your email' screen, nobody signed in, no email arrives); sign in with a wrong password and with an unknown email (one 'Wrong email or password'); reset for an unknown email (the same answer, no email); open a verification link, then Continue (the lists open at once, Firestore writes are allowed). Note the result on #15 (no email address). A difference is a bug for M1-121's code, filed as an issue"
 
 [[task]]
 id = "M3-O2"
@@ -2160,8 +2181,18 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-84"]
-notes = "Found in PR 384 (M1-84) review rounds 1 to 3: check 4 of scripts/check_build_guards.py reads text, so a Kotlin API it does not list that returns a Project passes it; Gradle's isolated projects mode rejects any cross-project access at configuration time. Spike first: run the build with -Dorg.gradle.unsafe.isolated-projects=true and list what fails (AGP, Kover's root aggregation, licensee, detekt, roborazzi, google-services, our build-logic); enable it in gradle.properties only when the whole of verify.sh passes, else record the blockers and their upstream issues here. Tooling env, test-first (a check that gradle.properties keeps it on)"
+depends_on = ["M1-84", "M1-124"]
+notes = "Found in PR 384 (M1-84) review rounds 1 to 3: check 4 of scripts/check_build_guards.py reads text, so a Kotlin API it does not list that returns a Project passes it; Gradle's isolated projects mode rejects any cross-project access at configuration time. Spike first: run the build with -Dorg.gradle.unsafe.isolated-projects=true and list what fails (AGP, Kover's root aggregation, licensee, detekt, roborazzi, google-services, our build-logic); enable it in gradle.properties only when the whole of verify.sh passes, else record the blockers and their upstream issues here. Tooling env, test-first (a check that gradle.properties keeps it on). Spike done 2026-11-28 (branch m1/isolated-projects-98, Gradle 9.9.1): with the mode on, verify.sh fails only in coverage and mutation, because gradle-pitest-plugin 1.19.0 (the latest release) reads rootProject.buildscript when it creates :core:domain:pitest (failWithMeaningfulErrorMessageOnUnsupportedConfigurationInRootProjectBuildScript, from its issue 205); no upstream issue for isolated projects exists in szpak/gradle-pitest-plugin, so the blocker is M1-124. Pass with the mode on: AGP 9.5.1, Kover 0.9.11 root aggregation (koverVerify and koverXmlReport with PIT removed), licensee 1.14.1 and its fixture gate, detekt 1.23.8 and its fixture gate, roborazzi 1.79.0, google-services 4.6.0 and its release gate, Hilt, KSP, our build-logic, lint, the build, and the CI-only calls (assembleRelease with the stand-in, a connectedDebugAndroidTest dry run, the CodeQL build). With the mode on, --no-configuration-cache is an error (the mode requires the configuration cache). Fixed in PR 418: the four gate self-tests (allprojects/afterEvaluate init scripts, now gradle.lifecycle) and Spotless 8.11.0, which reads every subproject layout for a **/ string target (the root now passes file trees, checked by scripts/test_spotless_gate.py). To finish after M1-124: git fetch origin pull/418/head, then cherry-pick b8a649c and 1bfdda7 (build-guards check 5 with its tests, the gradle.properties line, the ANDROID-BEST-PRACTICES row; squash merges keep them only in the PR history), then run the whole of verify.sh. PR 418 self-review items for that code: also scan the Gradle arguments in scripts/*.py, *.nix and every .github/**/*.yml for the mode's name, each with a negative test; keep the workflow fixture as two lines (env: then GRADLE_OPTS, assert :2:); b8a649c has two f-strings without placeholders (ruff F541), fix them when reapplying"
+
+[[task]]
+id = "M1-124"
+title = "Mutation testing without gradle-pitest-plugin: a build-logic PIT task that works with isolated projects"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-05"]
+notes = "Found by the M1-98 spike: gradle-pitest-plugin 1.19.0 reads rootProject.buildscript when it creates the pitest task, which Gradle's isolated projects mode rejects, and the plugin has no switch for it. Replace it in :core:domain with a task from build-logic that runs PIT (add org.pitest:pitest-command-line and org.pitest:pitest-junit5-plugin to the catalog; today pitest is only a version there and junit5PluginVersion is a literal in core/domain/build.gradle.kts) on the module's own classes and test runtime classpath, with the same targets, mutators, threshold 80 and XML/HTML reports, so koverVerify still depends on :core:domain:pitest; update scripts/check_pit_config.py and its tests to read the new wiring (never lower the floor or drop a mutator). Test-first: a fixture where a surviving mutant drops the score below the threshold fails the task. Tooling environment if the CI wiring of check_pit_config.py changes (.github/). Split if it passes about 400 lines (the task, then the checker). Alternative if upstream fixes it first: bump the plugin. Unblocks M1-98"
 
 [[task]]
 id = "M1-O17"
@@ -2178,10 +2209,11 @@ notes = "Step 2 of the LISTICLES_TASK transition, after M1-91 merges. Environmen
 id = "M1-O18"
 title = "Owner: remove LISTICLES_TASK from the Tally tooling environment; drop the listicles2 path in the setup scripts"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-94"]
+issue = 415
 notes = "Step 4 of the LISTICLES_TASK transition, after M1-94 merges and once every open tooling branch has main with M1-91 merged in (the orchestrator checks; a fresh session on an older branch would lose tooling rights). Environment settings: remove LISTICLES_TASK from Tally tooling; optionally drop the listicles2/scripts/requirements-lint.txt fallback line from the setup scripts of Tally and Tally tooling (the checkout is tally since 2026-11-23). Then the 7.1 smoke task on Tally tooling"
 
 [[task]]
@@ -2224,3 +2256,23 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-25"]
 notes = "Split from PR 419 (about 750 lines). Not stacked: a PR from main after PR 419 merges, rebuilt from commit 0691230 of branch m1/account-25 (AccountScreen.kt, AccountScreenTest.kt, ic_arrow_back.xml, the account_* and sign_out_* strings in values and values-da; AccountScreen.kt exists there with the crash switch already removed). The view model and AccountActions are in PR 419"
+
+[[task]]
+id = "M1-O19"
+title = "Owner: set up the keyless rules deploy (service account, Workload Identity Federation, firebase-prod environment)"
+milestone = "M1"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M1-O1"]
+notes = "Owner decisions 7239676323 item 2 and 7242591575 on #399; settings outside git, the owner's hands. Google Cloud: a service account whose only role is roles/firebaserules.admin; a workload identity pool and provider that trust only repo:bondo/tally on refs/heads/main; the impersonation binding from that identity to the service account; no JSON key is created or stored and there is no repository secret. GitHub: the environment firebase-prod, restricted to main, with the owner as required reviewer, and its non-secret variables (project id, WIF provider name, service account email). The orchestrator files the issue with the exact steps; M1-127 depends on it"
+
+[[task]]
+id = "M1-127"
+title = "Tooling: CI workflow that deploys firestore.rules from main after a merge that changes it, keyless, in the firebase-prod environment"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-O19"]
+notes = "Owner decisions 7239676323 item 2 and 7242591575 on #399. Tooling env (TALLY_TASK=tooling), test-first with negative cases: on a push to main that changes firebase/firestore.rules, a job in the GitHub environment firebase-prod (restricted to main, owner as required reviewer, so every deploy waits for the owner's approval) runs the rules tests, authenticates with google-github-actions/auth through Workload Identity Federation (no stored key, no repository secret), deploys with the pinned firebase-tools (M1-96), then reads back the released ruleset and compares it with the merged file. It does not run on pull requests, forks or other branches, and does nothing when the rules file is unchanged. Production security rules (PLAN 9.1), so risk high. Workflow files: owner-only merge, approver-eligible under #15 comment 7075812943 item 1. Once it has deployed once, M1-O6 is done by CI"
