@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 101/128 (78%) | 27 |
+| M1 | Accounts and households | 101/129 (78%) | 28 |
 | M2 | Inventory lists | 0/2 (0%) | 2 |
 | M3 | Packing rules (domain) | 0/3 (0%) | 3 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 101/128 done (78%), 27 open.
+**Progress:** 101/129 done (78%), 28 open.
 
 ### Tasks
 
@@ -209,7 +209,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-80 | State issue part A2&#58; state_body.py render (short summary above the block), tasks.py --state reads… | done | M1-77 | implementer |  |
 | M1-78 | State issue part B&#58; rotation (milestone end, ~250 comments or ~15 KB body), merge_ready.py --ap… | done | M1-77 | implementer |  |
 | M1-79 | State issue part C&#58; ORCHESTRATION.md 2, 3, 4.3, 5 and orchestrator-state.md for the JSON block, r… | done | M1-77, M1-78, M1-80 | process | [#365](https://github.com/bondo/tally/issues/365) |
-| M1-FU | Follow-up burn-down for M1 (planner&#58; add each new M1 task to depends_on) | blocked | M1-88, M1-89, M1-90, M1-120, M1-122, M1-123, M1-125, M1-126, M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-08, M1-09, M1-10, M1-11, M1-12, M1-91, M1-92, M1-93, M1-94, M1-95, M1-96, M1-97, M1-98, M1-99, M1-121, M1-127, M1-13, M1-14, M1-15, M1-16, M1-17, M1-18, M1-19, M1-20, M1-21, M1-22, M1-23, M1-24, M1-25, M1-26, M1-27, M1-28, M1-29, M1-30, M1-31, M1-32, M1-33, M1-34, M1-35, M1-36, M1-57, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-45, M1-46, M1-47, M1-48, M1-49, M1-50, M1-51, M1-52, M1-53, M1-54, M1-55, M1-56, M1-58, M1-59, M1-60, M1-61, M1-62, M1-63, M1-64, M1-65, M1-66, M1-67, M1-68, M1-69, M1-70, M1-71, M1-73, M1-74, M1-75, M1-76, M1-77, M1-78, M1-79, M1-80, M1-81, M1-82, M1-83, M1-84, M1-85, M1-86, M1-87, M1-100, M1-101, M1-102 | implementer |  |
+| M1-FU | Follow-up burn-down for M1 (planner&#58; add each new M1 task to depends_on) | blocked | M1-88, M1-89, M1-90, M1-120, M1-122, M1-123, M1-124, M1-125, M1-126, M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-08, M1-09, M1-10, M1-11, M1-12, M1-91, M1-92, M1-93, M1-94, M1-95, M1-96, M1-97, M1-98, M1-99, M1-121, M1-127, M1-13, M1-14, M1-15, M1-16, M1-17, M1-18, M1-19, M1-20, M1-21, M1-22, M1-23, M1-24, M1-25, M1-26, M1-27, M1-28, M1-29, M1-30, M1-31, M1-32, M1-33, M1-34, M1-35, M1-36, M1-57, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-45, M1-46, M1-47, M1-48, M1-49, M1-50, M1-51, M1-52, M1-53, M1-54, M1-55, M1-56, M1-58, M1-59, M1-60, M1-61, M1-62, M1-63, M1-64, M1-65, M1-66, M1-67, M1-68, M1-69, M1-70, M1-71, M1-73, M1-74, M1-75, M1-76, M1-77, M1-78, M1-79, M1-80, M1-81, M1-82, M1-83, M1-84, M1-85, M1-86, M1-87, M1-100, M1-101, M1-102 | implementer |  |
 | M1-O1 | Create the Firebase project (Spark), Firestore in eur3, email sign-in, google-services.json secret | done | all of M0, M0.5-O2, M1-29, M1-O10 | owner |  |
 | M1-O2 | Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in) | dropped | M1-O1, M1-O16 | owner |  |
 | M1-O3 | Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and enable TOTP via R… | owner to-do | M1-O1 | owner |  |
@@ -237,7 +237,8 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-126 | Tooling&#58; pre-push guard honours the PR's golden-update label, as CI does | done | none | implementer | [#420](https://github.com/bondo/tally/issues/420) |
 | M1-93 | Build names&#58; rootProject.name tally, convention plugin ids tally.*, catalog aliases, tallyChecks … | done | M1-68 | implementer | [#414](https://github.com/bondo/tally/issues/414) |
 | M1-94 | Tooling&#58; drop LISTICLES_TASK and the dev/listicles package root; docs name TALLY_TASK=tooling | done | M1-O17, M1-91, M1-92 | implementer | [#413](https://github.com/bondo/tally/issues/413) |
-| M1-98 | Isolated projects in the build&#58; try org.gradle.unsafe.isolated-projects=true and enable it once the… | in progress | M1-84 | implementer | [#418](https://github.com/bondo/tally/issues/418) |
+| M1-98 | Isolated projects in the build&#58; try org.gradle.unsafe.isolated-projects=true and enable it once the… | blocked | M1-84, M1-124 | implementer |  |
+| M1-124 | Mutation testing without gradle-pitest-plugin&#58; a build-logic PIT task that works with isolated … | ready | M1-05 | implementer |  |
 | M1-O17 | Owner&#58; add TALLY_TASK=tooling to the Tally tooling environment (keep LISTICLES_TASK for now) | done | M1-91 | owner |  |
 | M1-O18 | Owner&#58; remove LISTICLES_TASK from the Tally tooling environment; drop the listicles2 path in th… | done | M1-94 | owner |  |
 | M1-96 | Tooling&#58; Nix dev shell with the pinned firebase-tools for the rules deploy (M1-O6) | done | none | implementer | [#394](https://github.com/bondo/tally/issues/394) |
@@ -274,12 +275,13 @@ flowchart LR
     n18["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
     n19["M1-O6 Deploy firestore.rules to the real proj… (owner to-do)"]:::owner
     n20["M1-86 Google sign-in switch in :app (off in … (ready)"]:::ready
-    n21["M1-98 Isolated projects in the build: try org… (in progress)"]:::progress
-    n22["M1-122 Crashlytics opt-in (split from M1-25)… (blocked)"]:::blocked
-    n23["M1-123 Account navigation (part B of M1-25): … (blocked)"]:::blocked
-    n24["M1-125 Account screen UI (part of M1-25): Acc… (ready)"]:::ready
-    n25["M1-O19 Owner: set up the keyless rules deploy… (owner to-do)"]:::owner
-    n26["M1-127 Tooling: CI workflow that deploys fir… (blocked)"]:::blocked
+    n21["M1-98 Isolated projects in the build: try org… (blocked)"]:::blocked
+    n22["M1-124 Mutation testing without gradle-pites… (ready)"]:::ready
+    n23["M1-122 Crashlytics opt-in (split from M1-25)… (blocked)"]:::blocked
+    n24["M1-123 Account navigation (part B of M1-25): … (blocked)"]:::blocked
+    n25["M1-125 Account screen UI (part of M1-25): Acc… (ready)"]:::ready
+    n26["M1-O19 Owner: set up the keyless rules deploy… (owner to-do)"]:::owner
+    n27["M1-127 Tooling: CI workflow that deploys fir… (blocked)"]:::blocked
     n0 --> n1
     n2 --> n3
     n3 --> n4
@@ -289,24 +291,24 @@ flowchart LR
     n5 --> n7
     n4 --> n7
     n1 --> n8
+    n25 --> n8
     n24 --> n8
-    n23 --> n8
     n8 --> n9
     n7 --> n9
     n9 --> n10
     n16 --> n10
     n1 --> n12
+    n25 --> n12
     n24 --> n12
-    n23 --> n12
     n1 --> n13
     n5 --> n13
     n6 --> n13
     n7 --> n13
     n8 --> n13
     n10 --> n13
-    n22 --> n13
     n23 --> n13
     n24 --> n13
+    n25 --> n13
     n9 --> n13
     n12 --> n13
     n1 --> n14
@@ -315,19 +317,20 @@ flowchart LR
     n7 --> n14
     n8 --> n14
     n10 --> n14
-    n22 --> n14
     n23 --> n14
     n24 --> n14
+    n25 --> n14
     n4 --> n14
     n9 --> n14
     n12 --> n14
     n13 --> n14
-    n22 --> n15
     n23 --> n15
     n24 --> n15
+    n22 --> n15
+    n25 --> n15
     n21 --> n15
     n0 --> n15
-    n26 --> n15
+    n27 --> n15
     n1 --> n15
     n5 --> n15
     n6 --> n15
@@ -343,9 +346,10 @@ flowchart LR
     n20 --> n15
     n2 --> n15
     n3 --> n15
-    n24 --> n22
-    n24 --> n23
-    n25 --> n26
+    n22 --> n21
+    n25 --> n23
+    n25 --> n24
+    n26 --> n27
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -490,7 +494,8 @@ flowchart LR
 - **task** M1-39: waits on M1-17, M1-125, M1-123
 - **task** M1-47: waits on M1-17, M1-19, M1-20 +8
 - **task** M1-48: waits on M1-17, M1-19, M1-20 +10
-- **task** M1-FU: waits on M1-122, M1-123, M1-125 +18
+- **task** M1-FU: waits on M1-122, M1-123, M1-124 +19
+- **task** M1-98: waits on M1-124
 - **task** M1-122: waits on M1-125
 - **task** M1-123: waits on M1-125
 - **task** M1-127: waits on M1-O19
