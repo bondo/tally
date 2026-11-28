@@ -180,19 +180,18 @@ class HouseholdsEmulatorTest {
         }
 
     @Test
-    fun membersReadTheLiveHouseholdAndEachReadSavesItsNameReplacingAnotherHouseholds() =
+    fun membersReadTheLiveHouseholdEachReadSavingItsNameAndATombstoneLeavesTheSavedName() =
         emulatorTest {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
             val code = checkNotNull(households.createInvite(home)) // a read of the live household doc too
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
+            val second = checkNotNull(households.createInvite(home))
             val bob = signIn("Bob")
             names.save(HouseholdNameCopy("away", "Away")) // a copy of another household
             assertEquals(Membership.Member(home), households.join(code))
             assertEquals(HouseholdState.Live("Home", ann), details.household(home).first())
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
-            signIn("Ann")
-            val second = checkNotNull(households.createInvite(home))
 
             val cat = signIn("Cat")
             names.save(HouseholdNameCopy("away", "Away"))
@@ -202,19 +201,6 @@ class HouseholdsEmulatorTest {
             assertEquals(Membership.Member(home), households.join(second))
             val all = listOf(HouseholdMember(ann, "Ann"), HouseholdMember(bob, "Bob"), HouseholdMember(cat, "Cat"))
             assertEquals(all.sortedBy { it.uid }, details.members(home).first { it?.size == 3 })
-            assertEquals(HouseholdState.Live("Home", ann), details.household(home).first())
-            assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
-        }
-
-    @Test
-    fun aTombstoneIsGoneAndLeavesTheNameSavedWhileTheHouseholdWasLive() =
-        emulatorTest {
-            val ann = signIn("Ann")
-            val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
-            signIn("Bob")
-            assertEquals(Membership.Member(home), households.join(code))
-            assertEquals(HouseholdState.Live("Home", ann), details.household(home).first())
 
             signIn("Ann")
             session

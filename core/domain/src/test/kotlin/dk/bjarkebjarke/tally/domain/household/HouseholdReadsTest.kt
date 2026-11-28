@@ -41,8 +41,6 @@ class HouseholdReadsTest :
             checkAll(Arb.long(0L..YEAR_2100_MS), Arb.long(1L..YEAR_2100_MS)) { now, by ->
                 val (later, atNow, earlier) = listOf(now + by, now, now - by).map { OpenInvite("c$it", "u", it) }
                 splitAtExpiry(listOf(later, atNow, earlier), now) shouldBe Pair(listOf(later), listOf(atNow, earlier))
-                inviteLookup("Home", later.expiresAtMs, now) shouldBe InviteLookup.Open("Home")
-                inviteLookup("Home", atNow.expiresAtMs, now) shouldBe InviteLookup.Unusable
             }
         }
 

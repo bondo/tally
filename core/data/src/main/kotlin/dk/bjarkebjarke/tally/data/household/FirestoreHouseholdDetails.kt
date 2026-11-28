@@ -131,17 +131,15 @@ class FirestoreHouseholdDetails(
             }
             awaitClose { registration?.remove() }
         }.conflate()
-
-    private companion object {
-        const val CREATED_BY = "createdBy"
-
-        fun openInvite(invite: DocumentSnapshot): OpenInvite? {
-            val createdBy = invite.getString(CREATED_BY)
-            val expiresAt = invite.getTimestamp("expiresAt")?.toDate()?.time
-            return if (createdBy == null || expiresAt == null) null else OpenInvite(invite.id, createdBy, expiresAt)
-        }
-    }
 }
+
+private fun openInvite(invite: DocumentSnapshot): OpenInvite? {
+    val createdBy = invite.getString(CREATED_BY)
+    val expiresAt = invite.getTimestamp("expiresAt")?.toDate()?.time
+    return if (createdBy == null || expiresAt == null) null else OpenInvite(invite.id, createdBy, expiresAt)
+}
+
+private const val CREATED_BY = "createdBy"
 
 internal fun stateOf(household: DocumentSnapshot) =
     householdState(household.getBoolean("deleted"), household.getString("name"), household.getString("ownerUid"))
