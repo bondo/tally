@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.ScreenshotOptions
+import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import org.junit.Test
@@ -76,24 +77,42 @@ class LauncherIconRenderTest {
     /** A point of the 04-4 viewBox 100, as it lands on the 432 px canvas (scale 0.72, offset 18 of 108 dp). */
     private fun px(v: Double): Int = ((OFFSET_DP + SCALE * v) * SIZE / CANVAS_DP).toInt()
 
+    /** Every sample is a viewBox 100 point at least 2 px inside its shape (strips are 14 px or wider on the canvas). */
+    private fun expectColour(
+        id: Int,
+        x: Double,
+        y: Double,
+        colour: Int,
+        part: String,
+    ) = withClue("$part at ($x, $y) of 100") { pixel(id, x, y) shouldBe colour }
+
+    private fun expectAlpha(
+        id: Int,
+        x: Double,
+        y: Double,
+        visible: Boolean,
+        part: String,
+    ) = withClue("$part at ($x, $y) of 100") { (pixel(id, x, y) ushr ALPHA_SHIFT != 0) shouldBe visible }
+
     @Test
     fun theForegroundDrawsTheSignedOffShape() {
-        pixel(R.drawable.ic_launcher_foreground, 60.0, 50.0) shouldBe WHITE // the card
-        pixel(R.drawable.ic_launcher_foreground, 58.0, 57.0) shouldBe GROUND // the short row on the check's line
-        pixel(R.drawable.ic_launcher_foreground, 50.0, 69.0) shouldBe GROUND // the long second row
-        pixel(R.drawable.ic_launcher_foreground, 50.0, 20.0) shouldBe WHITE // the roof's apex
-        pixel(R.drawable.ic_launcher_foreground, 50.0, 40.0) ushr ALPHA_SHIFT shouldBe 0 // the gap under the roof
+        val id = R.drawable.ic_launcher_foreground
+        expectColour(id, 60.0, 50.0, WHITE, "the card")
+        expectColour(id, 58.0, 57.0, GROUND, "the short row on the check's line")
+        expectColour(id, 50.0, 69.0, GROUND, "the long second row")
+        expectColour(id, 50.0, 20.0, WHITE, "the roof's apex")
+        expectAlpha(id, 50.0, 40.0, visible = false, part = "the gap under the roof")
     }
 
     /** Canvas view 04-9: the roof and the card filled, the check and the rows cut out. */
     @Test
     fun theMonochromeLayerCutsTheCheckAndTheRowsOutOfTheCard() {
         val id = R.drawable.ic_launcher_monochrome
-        pixel(id, 60.0, 50.0) ushr ALPHA_SHIFT shouldBeGreaterThan 0
-        pixel(id, 37.5, 60.5) ushr ALPHA_SHIFT shouldBe 0
-        pixel(id, 58.0, 57.0) ushr ALPHA_SHIFT shouldBe 0
-        pixel(id, 50.0, 69.0) ushr ALPHA_SHIFT shouldBe 0
-        pixel(id, 50.0, 20.0) ushr ALPHA_SHIFT shouldBeGreaterThan 0
+        expectAlpha(id, 60.0, 50.0, visible = true, part = "the card")
+        expectAlpha(id, 37.5, 60.5, visible = false, part = "the check's vertex")
+        expectAlpha(id, 58.0, 57.0, visible = false, part = "the short row")
+        expectAlpha(id, 50.0, 69.0, visible = false, part = "the long row")
+        expectAlpha(id, 50.0, 20.0, visible = true, part = "the roof's apex")
     }
 
     @Test
