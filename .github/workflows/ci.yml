@@ -308,6 +308,8 @@ jobs:
         run: python3 -I scripts/test_status_graph.py
       - name: status workflow tests
         run: python3 -I scripts/test_status_workflow.py
+      - name: ruleset read-back tests (M1-133, for the rules deploy of M1-127)
+        run: python3 -I scripts/test_rules_readback.py
       - name: prompt rule tests
         run: python3 -I scripts/test_prompt_rules.py
       - name: agent prompts carry the collaborator rules

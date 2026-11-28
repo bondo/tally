@@ -2266,3 +2266,13 @@ assignee = "implementer"
 risk = "high"
 depends_on = ["M1-O19"]
 notes = "Owner decisions 7239676323 item 2 and 7242591575 on #399. Tooling env (TALLY_TASK=tooling), test-first with negative cases: on a push to main that changes firebase/firestore.rules, a job in the GitHub environment firebase-prod (restricted to main, owner as required reviewer, so every deploy waits for the owner's approval) runs the rules tests, authenticates with google-github-actions/auth through Workload Identity Federation (no stored key, no repository secret), deploys with the pinned firebase-tools (M1-96), then reads back the released ruleset and compares it with the merged file. It does not run on pull requests, forks or other branches, and does nothing when the rules file is unchanged. Production security rules (PLAN 9.1), so risk high. Workflow files: owner-only merge, approver-eligible under #15 comment 7075812943 item 1. Once it has deployed once, M1-O6 is done by CI"
+
+[[task]]
+id = "M1-133"
+title = "Tooling: scripts/rules_readback.py reads the released Firestore ruleset back from the Firebase Rules API and compares it with the merged file (split from M1-127)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "Split from M1-127 (about 615 counted lines in full, above 500; orchestrator #59, ORCHESTRATION 7.1). Owner decision 7242591575 on #399 (read back the released ruleset). Tooling env (TALLY_TASK=tooling), test-first with negative cases: standard library only (no pip install in the deploy job); the release cloud.firestore must name a ruleset of the project whose only source file firestore.rules equals the merged file byte for byte; the OAuth token comes from RULES_ACCESS_TOKEN and is never printed, nor are the rules; a bad project id or a missing token sends no request. Tests against a fake Rules API (scripts/test_rules_readback.py), wired into verify.sh and the CI tasks job. The deploy job of M1-127 runs it. About 210 changed lines"
