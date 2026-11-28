@@ -1166,11 +1166,21 @@ notes = "Split from M1-18 (PR 395). The join screen's lookup of a code from a li
 id = "M1-101"
 title = "Household data 1c: household and member reads with the household-name copy, revoke, expired-invite cleanup (emulator)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-100"]
 notes = "Split from M1-18 (PR 395). For M1-19's screen: reads of the live household doc and its members (PLAN 3.1 Reads, M1-83); each read of the live household doc writes the household-name copy, an app-private {householdId, name} replacing a copy of another household (PLAN 3.1 HH-06 household name); revoke by the invite's creator or the owner (HH-02); expired invites cleaned when the household screen opens (PLAN 3.1 Expired invites, #280). Emulator tests with two and three users"
+
+[[task]]
+id = "M1-132"
+title = "Household-name copy: the app-private store (SharedPreferences) behind M1-101's HouseholdNameStore"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-101"]
+notes = "Split from M1-101 (size): M1-101 defines HouseholdNameStore (core/domain) and saves the copy at every read of the live household doc; this task implements it in app-private preferences (one {householdId, name}, both fields in one commit) with Robolectric tests, as PreferencesMinVersionStore does. A tested draft (PreferencesHouseholdNameStore and its test, run green) is in M1-101's PR, commit 3b70c6a. M1-102 adds its delete and wires it into the sign-out; M1-19 binds it with FirestoreHouseholds and FirestoreHouseholdDetails"
 
 [[task]]
 id = "M1-102"
@@ -1179,7 +1189,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-101"]
+depends_on = ["M1-101", "M1-132"]
 notes = "Split from M1-18 (PR 395), with its former notes: adds deleting the app's household-name copy (M1-101's store) to the M1-14 sign-out (step 3), and on acknowledgement, and implements HouseholdNotices (the M1-62 stand-in) with the copy's name when its householdId matches (PLAN 3.1 HH-06 household name, P8). Under a tombstone the self-heal clears householdId only once the own member doc is gone (M1-08 rule): tests seed the state after the owner's cleanup; with the member doc still there it raises HH-06 and leaves householdId for the next start. The tombstone's own owner: no HH-06 state, householdId untouched (M1-31 resumes the cleanup). The P6 delete before the clear is M1-31's (docs/milestones/M1.md section 5). Estimated about 500 lines, so it may need its own split"
 
 [[task]]
@@ -1199,7 +1209,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-101"]
+depends_on = ["M1-101", "M1-132"]
 notes = "Adds the household icon to the M1 home top bar (Q1 A, see #194), leading to this screen; M1-60 left it out until the screen exists"
 
 [[task]]
@@ -1755,7 +1765,7 @@ depends_on = [
   "M1-49", "M1-50", "M1-51", "M1-52", "M1-53", "M1-54", "M1-55", "M1-56", "M1-58", "M1-59", "M1-60", "M1-61",
   "M1-62", "M1-63", "M1-64", "M1-65", "M1-66", "M1-67", "M1-68", "M1-69", "M1-70", "M1-71", "M1-73", "M1-74",
   "M1-75", "M1-76", "M1-77", "M1-78", "M1-79", "M1-80", "M1-81", "M1-82", "M1-83", "M1-84", "M1-85", "M1-86", "M1-87",
-  "M1-100", "M1-101", "M1-102",
+  "M1-100", "M1-101", "M1-102", "M1-132",
 ]
 
 [[task]]
