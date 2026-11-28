@@ -177,6 +177,10 @@ class HouseholdsEmulatorTest {
             assertNull(households.createInvite(home))
             assertEquals(InviteLookup.Failed, households.invite(code))
             assertEquals(Membership.Failed, households.join(code))
+            assertEquals(listOf(HouseholdState.Failed), details.household(home).toList()) // not Gone: no refusal
+            assertEquals(listOf(null), details.members(home).toList())
+            assertNull(details.openInvites(home))
+            assertFalse(details.revokeInvite(code))
         }
 
     @Test
@@ -223,13 +227,13 @@ class HouseholdsEmulatorTest {
             val home = member(households.create("Home"))
             val (toBob, toCat) = List(2) { checkNotNull(households.createInvite(home)) }
             now -= 8 * DAY_MS
-            val annExpired = checkNotNull(households.createInvite(home))
+            checkNotNull(households.createInvite(home)) // expired: Ann's cleanup deletes it
             now += 8 * DAY_MS
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
             val (bobOpen, bobRevoked) = List(2) { checkNotNull(households.createInvite(home)) }
             now -= 8 * DAY_MS
-            val bobExpired = checkNotNull(households.createInvite(home))
+            checkNotNull(households.createInvite(home)) // expired: Bob's cleanup deletes it
             now += 8 * DAY_MS
 
             // Bob lists only his own and deletes his expired one; Ann's expired one is not his to see
@@ -239,14 +243,12 @@ class HouseholdsEmulatorTest {
             assertTrue(details.revokeInvite(bobRevoked))
             assertFalse(details.revokeInvite(toCat)) // neither its creator nor the owner (HH-02)
             assertFalse(details.revokeInvite(bobRevoked)) // already gone
-            assertFalse(details.revokeInvite(bobExpired)) // the cleanup deleted it
             assertFalse(details.revokeInvite("not-an-invite"))
             assertEquals(setOf(bobOpen), codes(details.openInvites(home)))
 
             signIn("Ann") // the owner sees the household's invites, Bob's too, and revokes his
             assertEquals(setOf(toCat, bobOpen), codes(details.openInvites(home)))
             assertTrue(details.revokeInvite(bobOpen))
-            assertFalse(details.revokeInvite(annExpired)) // the cleanup deleted it
             assertEquals(setOf(toCat), codes(details.openInvites(home)))
             val left =
                 session

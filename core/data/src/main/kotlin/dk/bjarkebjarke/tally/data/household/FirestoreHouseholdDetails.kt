@@ -40,12 +40,8 @@ class FirestoreHouseholdDetails(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : HouseholdDetails {
     override fun household(householdId: String): Flow<HouseholdState> =
-        listen<DocumentSnapshot> {
-            db,
-            listener,
-            ->
-            db.document("$HOUSEHOLDS/$householdId").addSnapshotListener(listener)
-        }.filterNot { !it.exists() && it.metadata.isFromCache } // nothing cached yet: wait for the server
+        listen<DocumentSnapshot> { document("$HOUSEHOLDS/$householdId").addSnapshotListener(it) }
+            .filterNot { !it.exists() && it.metadata.isFromCache } // nothing cached yet: wait for the server
             .map { names.remember(householdId, stateOf(it)) }
             .catch { error ->
                 if (error !is FirebaseFirestoreException) throw error
@@ -53,9 +49,8 @@ class FirestoreHouseholdDetails(
             }
 
     override fun members(householdId: String): Flow<List<HouseholdMember>?> =
-        listen<QuerySnapshot> { db, listener ->
-            db.collection("$HOUSEHOLDS/$householdId/members").addSnapshotListener(listener)
-        }.filterNot { it.isEmpty && it.metadata.isFromCache } // a live household has a member: the caller
+        listen<QuerySnapshot> { collection("$HOUSEHOLDS/$householdId/members").addSnapshotListener(it) }
+            .filterNot { it.isEmpty && it.metadata.isFromCache } // a live household has a member: the caller
             .map<QuerySnapshot, List<HouseholdMember>?> { snapshot ->
                 snapshot.documents.mapNotNull { doc ->
                     doc.getString("displayName")?.let { HouseholdMember(doc.id, it) }
@@ -110,7 +105,7 @@ class FirestoreHouseholdDetails(
      * error, or a registration on the instance a sign-out terminated (an IllegalStateException; registering does not
      * suspend, so it is no CancellationException) end the flow with a [FirebaseFirestoreException].
      */
-    private fun <S : Any> listen(register: (FirebaseFirestore, EventListener<S>) -> ListenerRegistration): Flow<S> =
+    private fun <S : Any> listen(register: FirebaseFirestore.(EventListener<S>) -> ListenerRegistration): Flow<S> =
         callbackFlow {
             val listener =
                 EventListener<S> { snapshot, error ->
@@ -122,7 +117,7 @@ class FirestoreHouseholdDetails(
                 }
             val registration =
                 try {
-                    auth.currentUser?.let { register(session.firestore(), listener) }
+                    auth.currentUser?.let { session.firestore().register(listener) }
                 } catch (expected: IllegalStateException) {
                     null
                 }

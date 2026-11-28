@@ -1182,7 +1182,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-101"]
-notes = "Split from M1-101 (size): M1-101 defines HouseholdNameStore (core/domain) and saves the copy at every read of the live household doc; this task implements it in app-private preferences (one {householdId, name}, both fields in one commit) with Robolectric tests, as PreferencesMinVersionStore does. A tested draft (PreferencesHouseholdNameStore and its test, run green) is in M1-101's PR 432, commit 3b70c6a. M1-102 adds its delete and wires it into the sign-out; M1-19 binds it with FirestoreHouseholds and FirestoreHouseholdDetails"
+notes = "Split from M1-101 (size): M1-101 defines HouseholdNameStore (core/domain) and saves the copy at every read of the live household doc; this task implements it in app-private preferences (one {householdId, name}, both fields in one commit) with Robolectric tests, as PreferencesMinVersionStore does. A tested draft (PreferencesHouseholdNameStore and its test, run green) is in M1-101's PR 432, commit 3b70c6a (also refs/pull/432/head). M1-102 adds its delete and wires it into the sign-out; M1-19 binds it with FirestoreHouseholds and FirestoreHouseholdDetails"
 
 [[task]]
 id = "M1-102"
