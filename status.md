@@ -247,7 +247,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-96 | Tooling&#58; Nix dev shell with the pinned firebase-tools for the rules deploy (M1-O6) | done | none | implementer | [#394](https://github.com/bondo/tally/issues/394) |
 | M1-122 | Crashlytics opt-in (split from M1-25)&#58; Send crash reports switch, manifest flag off, no Analyti… | blocked | M1-25, M1-125 | implementer |  |
 | M1-123 | Account navigation (part B of M1-25)&#58; home top-bar avatar opens Account over the home, wiring i… | blocked | M1-25, M1-125 | implementer |  |
-| M1-125 | Account screen UI (part of M1-25)&#58; AccountScreen with the sign-out question (wireframes 18, 39,… | ready | M1-25 | implementer |  |
+| M1-125 | Account screen UI (part of M1-25)&#58; AccountScreen with the sign-out question (wireframes 18, 39,… | in progress | M1-25 | implementer | [#429](https://github.com/bondo/tally/issues/429) |
 | M1-O19 | Owner&#58; set up the keyless rules deploy (service account, Workload Identity Federation, firebase-p… | owner to-do | M1-O1 | owner |  |
 | M1-127 | Tooling&#58; CI workflow that deploys firestore.rules from main after a merge that changes it, key… | blocked | M1-O19 | implementer |  |
 
@@ -284,7 +284,7 @@ flowchart LR
     n24["M1-124 Mutation testing without gradle-pites… (ready)"]:::ready
     n25["M1-122 Crashlytics opt-in (split from M1-25)… (blocked)"]:::blocked
     n26["M1-123 Account navigation (part B of M1-25): … (blocked)"]:::blocked
-    n27["M1-125 Account screen UI (part of M1-25): Acc… (ready)"]:::ready
+    n27["M1-125 Account screen UI (part of M1-25): Acc… (in progress)"]:::progress
     n28["M1-O19 Owner: set up the keyless rules deploy… (owner to-do)"]:::owner
     n29["M1-127 Tooling: CI workflow that deploys fir… (blocked)"]:::blocked
     n1 --> n2
