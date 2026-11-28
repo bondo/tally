@@ -83,7 +83,7 @@ User stories, app flow, design tokens and the test, lint and review guardrails, 
 | M0.5-13 | Metrics&#58; orchestrator CSV comments per ORCHESTRATION 6 and scripts/agent_metrics.py to docs/age… | done | M0-O11 | implementer | [#58](https://github.com/bondo/tally/issues/58) |
 | M0.5-14 | ORCHESTRATION.md retro changes&#58; delta review, one batch per PR, env pick, default deferral, early… | done | M0-O11 | process | [#41](https://github.com/bondo/tally/issues/41) |
 | M0.5-15 | Prompts&#58; design-reviewer role and checklist, PR-body refresh, delta review, environment pick (P… | done | M0-11, M0.5-14, M0.5-23 | implementer | [#83](https://github.com/bondo/tally/issues/83) |
-| M0.5-FU | Follow-up burn-down for M0.5 | done | M0.5-01, M0.5-02, M0.5-03, M0.5-04, M0.5-05, M0.5-06, M0.5-07, M0.5-08, M0.5-09, M0.5-10, M0.5-11, M0.5-12, M0.5-13, M0.5-14, M0.5-15, M0.5-16, M0.5-17, M0.5-18, M0.5-19, M0.5-20, M0.5-21, M0.5-22, M0.5-23, M0.5-24, M0.5-25, M0.5-26, M0.5-27, M0.5-28, M0.5-29 | implementer |  |
+| M0.5-FU | Follow-up burn-down for M0.5 | done | M0.5-01, M0.5-02, M0.5-03, M0.5-04, M0.5-05, M0.5-06, M0.5-07, M0.5-08, M0.5-09, M0.5-10, M0.5-11, M0.5-12, M0.5-13, M0.5-14, M0.5-15, M0.5-27, M0.5-16, M0.5-17, M0.5-18, M0.5-19, M0.5-20, M0.5-21, M0.5-22, M0.5-23, M0.5-24, M0.5-25, M0.5-26, M0.5-28, M0.5-29 | implementer |  |
 | M0.5-27 | Status picture on the README&#58; scripts render docs/tasks.toml plus PR and issue state to an SVG, a… | done | none | implementer | [#71](https://github.com/bondo/tally/issues/71) |
 | M0.5-O1 | Approve stories, flow and design | done | M0.5-01, M0.5-02, M0.5-03 | owner |  |
 | M0.5-O2 | Pick the app and repo name from the shortlist | done | M0.5-04 | owner | [#77](https://github.com/bondo/tally/issues/77) |
@@ -209,7 +209,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-80 | State issue part A2&#58; state_body.py render (short summary above the block), tasks.py --state reads… | done | M1-77 | implementer |  |
 | M1-78 | State issue part B&#58; rotation (milestone end, ~250 comments or ~15 KB body), merge_ready.py --ap… | done | M1-77 | implementer |  |
 | M1-79 | State issue part C&#58; ORCHESTRATION.md 2, 3, 4.3, 5 and orchestrator-state.md for the JSON block, r… | done | M1-77, M1-78, M1-80 | process | [#365](https://github.com/bondo/tally/issues/365) |
-| M1-FU | Follow-up burn-down for M1 (planner&#58; add each new M1 task to depends_on) | blocked | M1-88, M1-89, M1-90, M1-120, M1-122, M1-123, M1-124, M1-125, M1-126, M1-129, M1-130, M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-08, M1-09, M1-10, M1-11, M1-12, M1-91, M1-92, M1-93, M1-94, M1-95, M1-96, M1-97, M1-98, M1-99, M1-121, M1-127, M1-13, M1-14, M1-15, M1-16, M1-17, M1-18, M1-19, M1-20, M1-21, M1-22, M1-23, M1-24, M1-25, M1-26, M1-27, M1-28, M1-29, M1-30, M1-31, M1-32, M1-33, M1-34, M1-35, M1-36, M1-57, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-45, M1-46, M1-47, M1-48, M1-49, M1-50, M1-51, M1-52, M1-53, M1-54, M1-55, M1-56, M1-58, M1-59, M1-60, M1-61, M1-62, M1-63, M1-64, M1-65, M1-66, M1-67, M1-68, M1-69, M1-70, M1-71, M1-73, M1-74, M1-75, M1-76, M1-77, M1-78, M1-79, M1-80, M1-81, M1-82, M1-83, M1-84, M1-85, M1-86, M1-87, M1-100, M1-101, M1-102 | implementer |  |
+| M1-FU | Follow-up burn-down for M1 | blocked | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-95, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-82, M1-13, M1-14, M1-67, M1-66, M1-88, M1-89, M1-15, M1-121, M1-16, M1-99, M1-17, M1-24, M1-18, M1-100, M1-101, M1-102, M1-31, M1-19, M1-20, M1-21, M1-22, M1-32, M1-23, M1-25, M1-26, M1-27, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-36, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-73, M1-74, M1-45, M1-46, M1-68, M1-84, M1-69, M1-47, M1-48, M1-34, M1-77, M1-80, M1-78, M1-79, M1-129, M1-130, M1-85, M1-86, M1-87, M1-90, M1-91, M1-92, M1-97, M1-120, M1-126, M1-93, M1-94, M1-98, M1-124, M1-96, M1-122, M1-123, M1-125, M1-127 | implementer |  |
 | M1-O1 | Create the Firebase project (Spark), Firestore in eur3, email sign-in, google-services.json secret | done | all of M0, M0.5-O2, M1-29, M1-O10 | owner |  |
 | M1-O2 | Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in) | dropped | M1-O1, M1-O16 | owner |  |
 | M1-O3 | Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and enable TOTP via R… | owner to-do | M1-O1 | owner |  |
@@ -271,7 +271,7 @@ flowchart LR
     n11["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
     n12["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
     n13["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
-    n14["M1-FU Follow-up burn-down for M1 (planner:… (blocked)"]:::blocked
+    n14["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n15["M1-O3 Check the Identity Platform upgrade ne… (owner to-do)"]:::owner
     n16["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
     n17["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
@@ -328,29 +328,29 @@ flowchart LR
     n8 --> n13
     n11 --> n13
     n12 --> n13
-    n25 --> n14
-    n26 --> n14
-    n24 --> n14
-    n27 --> n14
-    n19 --> n14
-    n20 --> n14
-    n23 --> n14
-    n29 --> n14
     n0 --> n14
+    n1 --> n14
+    n2 --> n14
+    n3 --> n14
     n4 --> n14
     n5 --> n14
     n6 --> n14
     n7 --> n14
-    n9 --> n14
-    n3 --> n14
     n8 --> n14
+    n9 --> n14
+    n10 --> n14
     n11 --> n14
     n12 --> n14
     n13 --> n14
-    n10 --> n14
+    n19 --> n14
+    n20 --> n14
     n22 --> n14
-    n1 --> n14
-    n2 --> n14
+    n23 --> n14
+    n24 --> n14
+    n25 --> n14
+    n26 --> n14
+    n27 --> n14
+    n29 --> n14
     n19 --> n21
     n0 --> n21
     n24 --> n23
@@ -375,7 +375,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | Task | Title | Status | Depends on | Who | PR |
 |---|---|---|---|---|---|
 | M2-01 | Plan M2&#58; docs/milestones/M2.md and PR-sized tasks in this file | blocked | all of M1 | planner |  |
-| M2-FU | Follow-up burn-down for M2 (planner&#58; add each new M2 task to depends_on) | blocked | M2-01 | implementer |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-01 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -384,7 +384,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M2-01 Plan M2: docs/milestones/M2.md and … (blocked)"]:::blocked
-    n1["M2-FU Follow-up burn-down for M2 (planner:… (blocked)"]:::blocked
+    n1["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n2["all of M1"]:::ext
     n2 --> n0
     n0 --> n1
@@ -487,7 +487,6 @@ flowchart LR
 - **owner to-do** [#376](https://github.com/bondo/tally/issues/376): &#91;owner&#93; M3-O1&#58; Enable Google sign-in in Firebase (needs a public support email for Tally)
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#426](https://github.com/bondo/tally/issues/426): &#91;owner&#93; M1-O19&#58; set up the keyless rules deploy (service account, Workload Identity Federation, …
-- **PR to merge** [#424](https://github.com/bondo/tally/issues/424): tasks.py&#58; Mx-FU depends implicitly on every non-owner task of its milestone (owner merge)
 - **task** M1-102: waits on M1-101
 - **task** M1-31: waits on M1-102
 - **task** M1-19: waits on M1-101
@@ -499,7 +498,7 @@ flowchart LR
 - **task** M1-39: waits on M1-17, M1-125, M1-123
 - **task** M1-47: waits on M1-17, M1-19, M1-20 +8
 - **task** M1-48: waits on M1-17, M1-19, M1-20 +10
-- **task** M1-FU: waits on M1-122, M1-123, M1-124 +20
+- **task** M1-FU: waits on M1-17, M1-101, M1-102 +20
 - **task** M1-O20: waits on M1-129, M1-17
 - **task** M1-98: waits on M1-124
 - **task** M1-122: waits on M1-125
