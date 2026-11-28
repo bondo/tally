@@ -8,6 +8,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
 private const val FILE = "household_name"
+private const val HOUSEHOLD_ID = "householdId"
+private const val NAME = "name"
 
 /**
  * The household-name copy (PLAN 3.1 HH-06 household name) in app-private preferences, which survive a restart but not
@@ -19,7 +21,19 @@ class PreferencesHouseholdNameStore(
 ) : HouseholdNameStore {
     private val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    override suspend fun copy(): HouseholdNameCopy? = withContext(io) { null } // red: test first
+    override suspend fun copy(): HouseholdNameCopy? =
+        withContext(io) {
+            val householdId = prefs.getString(HOUSEHOLD_ID, null)
+            val name = prefs.getString(NAME, null)
+            if (householdId == null || name == null) null else HouseholdNameCopy(householdId, name)
+        }
 
-    override suspend fun save(copy: HouseholdNameCopy) = withContext(io) { prefs.edit { clear() } }
+    /** Both fields in one commit, so the copy never pairs one household's id with another's name. */
+    override suspend fun save(copy: HouseholdNameCopy) =
+        withContext(io) {
+            prefs.edit {
+                putString(HOUSEHOLD_ID, copy.householdId)
+                putString(NAME, copy.name)
+            }
+        }
 }

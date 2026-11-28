@@ -84,7 +84,11 @@ fun householdState(
     name: String?,
     ownerUid: String?,
 ): HouseholdState =
-    if (deleted == null && name == ownerUid) HouseholdState.Gone else HouseholdState.Failed // red: test first
+    when {
+        deleted == true -> HouseholdState.Gone
+        deleted == false && !name.isNullOrEmpty() && ownerUid != null -> HouseholdState.Live(name, ownerUid)
+        else -> HouseholdState.Failed
+    }
 
 /**
  * The [invites] split at [nowMs], the phone's clock (PLAN 3.1 Expired invites), as the join screen counts them
@@ -93,4 +97,4 @@ fun householdState(
 fun splitAtExpiry(
     invites: List<OpenInvite>,
     nowMs: Long,
-): Pair<List<OpenInvite>, List<OpenInvite>> = invites.partition { it.expiresAtMs < nowMs } // red: test first
+): Pair<List<OpenInvite>, List<OpenInvite>> = invites.partition { it.expiresAtMs > nowMs }
