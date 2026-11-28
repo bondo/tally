@@ -66,11 +66,11 @@ class Readback(unittest.TestCase):
         return code, out.getvalue() + err.getvalue()
 
     def rules_file(self, text=RULES):
-        tmp = tempfile.NamedTemporaryFile("wb", suffix=".rules", delete=False)
-        self.addCleanup(Path(tmp.name).unlink)
-        tmp.write(text.encode())
-        tmp.close()
-        return tmp.name
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "firestore.rules"
+        path.write_bytes(text.encode())
+        return str(path)
 
     def test_main_fetches_with_the_token_and_never_prints_it_or_the_rules(self):
         seen = []
