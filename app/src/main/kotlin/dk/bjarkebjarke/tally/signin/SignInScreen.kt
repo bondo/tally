@@ -48,6 +48,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dk.bjarkebjarke.tally.OverhangMark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.SignInButtonIconSize
 import dk.bjarkebjarke.tally.SignInMarkSize

@@ -7,6 +7,7 @@
     line). It is its own job because test_ci_scope.py forbids `if:` in the jobs that are required checks.
   * the golden set under app/src/test/screenshots is exactly, for every screen found by name, light and dark x en and da
     plus the 200 % font-scale Danish light golden (valid, small, all different), and TallyApp is always required;
+    plus the fixed LauncherIcon_{adaptive,background,foreground,monochrome} set, required whole once any one is present;
   * the Roborazzi build setup compares exactly: no colour distance, shift or changed-pixel tolerance anywhere, and every
     Roborazzi capture call passes ScreenshotOptions.exact;
   * every Compose UI test in androidTest (any rule or runner) turns the ATF accessibility checks on, runs them on the

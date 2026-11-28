@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -22,10 +24,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import dk.bjarkebjarke.tally.OverhangMark
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.SignInMarkSize
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+
+/** The mark above the title (wireframe 41), for tests. */
+const val UPDATE_MARK_TAG = "update_mark"
 
 /** Where new versions are published: GitHub APKs cannot be force-updated (PLAN 3). */
 const val RELEASES_URL = "https://github.com/bondo/tally/releases"
@@ -42,6 +49,7 @@ fun UpdateScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        OverhangMark(Modifier.size(SignInMarkSize).testTag(UPDATE_MARK_TAG))
         Text(
             stringResource(R.string.gate_update_title),
             Modifier.semantics { heading() },

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The 04-4 "Overhang" shape (viewBox 100): the roof line over a list card with a check and two rows. Scaled to 72 % and
-     centred, so it stays inside the adaptive icon's safe zone (a circle of 66 of the 108 dp). -->
+<!-- The 04-4 "Overhang" shape (viewBox 100, OverhangShape.kt): the roof line over a list card with a check and two rows.
+     Scaled to 72 % and centred, so it stays inside the adaptive icon's safe zone (a circle of 66 of the 108 dp). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -12,22 +12,24 @@
         android:translateX="18"
         android:translateY="18">
         <path
-            android:pathData="M12,42L50,14L88,42"
+            android:pathData="M19,45L50,20L81,45"
             android:strokeColor="@color/launcher_shape"
             android:strokeWidth="7"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
         <path
             android:fillColor="@color/launcher_shape"
-            android:pathData="M32,46h36a6,6 0 0 1 6,6v28a6,6 0 0 1 -6,6h-36a6,6 0 0 1 -6,-6v-28a6,6 0 0 1 6,-6z" />
+            android:pathData="M32,45h36a5,5 0 0 1 5,5v23a5,5 0 0 1 -5,5h-36a5,5 0 0 1 -5,-5v-23a5,5 0 0 1 5,-5z" />
         <path
-            android:pathData="M34,56L39,61L48,50"
+            android:pathData="M33,56L37.5,60.5L45,52"
             android:strokeColor="@color/launcher_accent"
-            android:strokeWidth="4.5"
+            android:strokeWidth="5"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
         <path
-            android:fillColor="@color/launcher_ground"
-            android:pathData="M36.5,64h27a2.5,2.5 0 0 1 0,5h-27a2.5,2.5 0 0 1 0,-5z M36.5,73h17a2.5,2.5 0 0 1 0,5h-17a2.5,2.5 0 0 1 0,-5z" />
+            android:pathData="M51,57H66M34,69H66"
+            android:strokeColor="@color/launcher_ground"
+            android:strokeWidth="5"
+            android:strokeLineCap="round" />
     </group>
 </vector>
