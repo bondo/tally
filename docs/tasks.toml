@@ -1116,7 +1116,7 @@ pr = 397
 id = "M1-99"
 title = "Sign-in UI part 2 (split from M1-16): wireframe 01 look (mark, icons, grouped buttons), inset and wrapped-label fixes, goldens"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-16"]
@@ -1747,9 +1747,9 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = [
-  "M1-88", "M1-89", "M1-90", "M1-120", "M1-122", "M1-123", "M1-125", "M1-126",
+  "M1-88", "M1-89", "M1-90", "M1-120", "M1-122", "M1-123", "M1-124", "M1-125", "M1-126", "M1-129", "M1-130",
   "M1-01", "M1-02", "M1-03", "M1-04", "M1-05", "M1-06", "M1-07", "M1-08", "M1-09", "M1-10", "M1-11", "M1-12",
-  "M1-91", "M1-92", "M1-93", "M1-94", "M1-95", "M1-96", "M1-97", "M1-98", "M1-99", "M1-121", "M1-129", "M1-130",
+  "M1-91", "M1-92", "M1-93", "M1-94", "M1-95", "M1-96", "M1-97", "M1-98", "M1-99", "M1-121", "M1-127",
   "M1-13", "M1-14", "M1-15", "M1-16", "M1-17", "M1-18", "M1-19", "M1-20", "M1-21", "M1-22", "M1-23", "M1-24",
   "M1-25", "M1-26", "M1-27", "M1-28", "M1-29", "M1-30", "M1-31", "M1-32", "M1-33", "M1-34", "M1-35", "M1-36", "M1-57",
   "M1-37", "M1-38", "M1-39", "M1-40", "M1-41", "M1-42", "M1-43", "M1-44", "M1-45", "M1-46", "M1-47", "M1-48",
@@ -1818,7 +1818,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1", "M1-11"]
-notes = "docs/milestones/M1.md R7 (issue 209): firebase deploy --only firestore:rules from that main commit, note the commit on #15, compare the live ruleset with main before a tester build"
+notes = "docs/milestones/M1.md R7 (issue 209): firebase deploy --only firestore:rules from that main commit, note the commit on #15, compare the live ruleset with main before a tester build. Done by CI once the workflow of M1-127 has deployed once (owner decision 7239676323 item 2, refined by 7242591575, #399); each deploy waits for the owner's approval of the firebase-prod environment in GitHub"
 
 [[task]]
 id = "M1-O7"
@@ -2181,8 +2181,18 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-84"]
-notes = "Found in PR 384 (M1-84) review rounds 1 to 3: check 4 of scripts/check_build_guards.py reads text, so a Kotlin API it does not list that returns a Project passes it; Gradle's isolated projects mode rejects any cross-project access at configuration time. Spike first: run the build with -Dorg.gradle.unsafe.isolated-projects=true and list what fails (AGP, Kover's root aggregation, licensee, detekt, roborazzi, google-services, our build-logic); enable it in gradle.properties only when the whole of verify.sh passes, else record the blockers and their upstream issues here. Tooling env, test-first (a check that gradle.properties keeps it on)"
+depends_on = ["M1-84", "M1-124"]
+notes = "Found in PR 384 (M1-84) review rounds 1 to 3: check 4 of scripts/check_build_guards.py reads text, so a Kotlin API it does not list that returns a Project passes it; Gradle's isolated projects mode rejects any cross-project access at configuration time. Spike first: run the build with -Dorg.gradle.unsafe.isolated-projects=true and list what fails (AGP, Kover's root aggregation, licensee, detekt, roborazzi, google-services, our build-logic); enable it in gradle.properties only when the whole of verify.sh passes, else record the blockers and their upstream issues here. Tooling env, test-first (a check that gradle.properties keeps it on). Spike done 2026-11-28 (branch m1/isolated-projects-98, Gradle 9.9.1): with the mode on, verify.sh fails only in coverage and mutation, because gradle-pitest-plugin 1.19.0 (the latest release) reads rootProject.buildscript when it creates :core:domain:pitest (failWithMeaningfulErrorMessageOnUnsupportedConfigurationInRootProjectBuildScript, from its issue 205); no upstream issue for isolated projects exists in szpak/gradle-pitest-plugin, so the blocker is M1-124. Pass with the mode on: AGP 9.5.1, Kover 0.9.11 root aggregation (koverVerify and koverXmlReport with PIT removed), licensee 1.14.1 and its fixture gate, detekt 1.23.8 and its fixture gate, roborazzi 1.79.0, google-services 4.6.0 and its release gate, Hilt, KSP, our build-logic, lint, the build, and the CI-only calls (assembleRelease with the stand-in, a connectedDebugAndroidTest dry run, the CodeQL build). With the mode on, --no-configuration-cache is an error (the mode requires the configuration cache). Fixed in PR 418: the four gate self-tests (allprojects/afterEvaluate init scripts, now gradle.lifecycle) and Spotless 8.11.0, which reads every subproject layout for a **/ string target (the root now passes file trees, checked by scripts/test_spotless_gate.py). To finish after M1-124: git fetch origin pull/418/head, then cherry-pick b8a649c and 1bfdda7 (build-guards check 5 with its tests, the gradle.properties line, the ANDROID-BEST-PRACTICES row; squash merges keep them only in the PR history), then run the whole of verify.sh. PR 418 self-review items for that code: also scan the Gradle arguments in scripts/*.py, *.nix and every .github/**/*.yml for the mode's name, each with a negative test; keep the workflow fixture as two lines (env: then GRADLE_OPTS, assert :2:); b8a649c has two f-strings without placeholders (ruff F541), fix them when reapplying"
+
+[[task]]
+id = "M1-124"
+title = "Mutation testing without gradle-pitest-plugin: a build-logic PIT task that works with isolated projects"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-05"]
+notes = "Found by the M1-98 spike: gradle-pitest-plugin 1.19.0 reads rootProject.buildscript when it creates the pitest task, which Gradle's isolated projects mode rejects, and the plugin has no switch for it. Replace it in :core:domain with a task from build-logic that runs PIT (add org.pitest:pitest-command-line and org.pitest:pitest-junit5-plugin to the catalog; today pitest is only a version there and junit5PluginVersion is a literal in core/domain/build.gradle.kts) on the module's own classes and test runtime classpath, with the same targets, mutators, threshold 80 and XML/HTML reports, so koverVerify still depends on :core:domain:pitest; update scripts/check_pit_config.py and its tests to read the new wiring (never lower the floor or drop a mutator). Test-first: a fixture where a surviving mutant drops the score below the threshold fails the task. Tooling environment if the CI wiring of check_pit_config.py changes (.github/). Split if it passes about 400 lines (the task, then the checker). Alternative if upstream fixes it first: bump the plugin. Unblocks M1-98"
 
 [[task]]
 id = "M1-O17"
@@ -2199,10 +2209,11 @@ notes = "Step 2 of the LISTICLES_TASK transition, after M1-91 merges. Environmen
 id = "M1-O18"
 title = "Owner: remove LISTICLES_TASK from the Tally tooling environment; drop the listicles2 path in the setup scripts"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-94"]
+issue = 415
 notes = "Step 4 of the LISTICLES_TASK transition, after M1-94 merges and once every open tooling branch has main with M1-91 merged in (the orchestrator checks; a fresh session on an older branch would lose tooling rights). Environment settings: remove LISTICLES_TASK from Tally tooling; optionally drop the listicles2/scripts/requirements-lint.txt fallback line from the setup scripts of Tally and Tally tooling (the checkout is tally since 2026-11-23). Then the 7.1 smoke task on Tally tooling"
 
 [[task]]
@@ -2245,3 +2256,23 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-25"]
 notes = "Split from PR 419 (about 750 lines). Not stacked: a PR from main after PR 419 merges, rebuilt from commit 0691230 of branch m1/account-25 (AccountScreen.kt, AccountScreenTest.kt, ic_arrow_back.xml, the account_* and sign_out_* strings in values and values-da; AccountScreen.kt exists there with the crash switch already removed). The view model and AccountActions are in PR 419"
+
+[[task]]
+id = "M1-O19"
+title = "Owner: set up the keyless rules deploy (service account, Workload Identity Federation, firebase-prod environment)"
+milestone = "M1"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M1-O1"]
+notes = "Owner decisions 7239676323 item 2 and 7242591575 on #399; settings outside git, the owner's hands. Google Cloud: a service account whose only role is roles/firebaserules.admin; a workload identity pool and provider that trust only repo:bondo/tally on refs/heads/main; the impersonation binding from that identity to the service account; no JSON key is created or stored and there is no repository secret. GitHub: the environment firebase-prod, restricted to main, with the owner as required reviewer, and its non-secret variables (project id, WIF provider name, service account email). The orchestrator files the issue with the exact steps; M1-127 depends on it"
+
+[[task]]
+id = "M1-127"
+title = "Tooling: CI workflow that deploys firestore.rules from main after a merge that changes it, keyless, in the firebase-prod environment"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-O19"]
+notes = "Owner decisions 7239676323 item 2 and 7242591575 on #399. Tooling env (TALLY_TASK=tooling), test-first with negative cases: on a push to main that changes firebase/firestore.rules, a job in the GitHub environment firebase-prod (restricted to main, owner as required reviewer, so every deploy waits for the owner's approval) runs the rules tests, authenticates with google-github-actions/auth through Workload Identity Federation (no stored key, no repository secret), deploys with the pinned firebase-tools (M1-96), then reads back the released ruleset and compares it with the merged file. It does not run on pull requests, forks or other branches, and does nothing when the rules file is unchanged. Production security rules (PLAN 9.1), so risk high. Workflow files: owner-only merge, approver-eligible under #15 comment 7075812943 item 1. Once it has deployed once, M1-O6 is done by CI"
