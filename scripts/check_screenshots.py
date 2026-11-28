@@ -33,6 +33,10 @@ def screen_goldens(screen):
     return tuple(f"{screen}_{lang}_{mode}.png" for lang in ("en", "da") for mode in ("light", "dark")) + (f"{screen}_da_light_font200.png",)
 
 
+# M1-131: the launcher icon is no screen, so its goldens are a fixed set of layers (LauncherIconRenderTest). They are
+# expected as a whole as soon as one is present, and any other LauncherIcon_* file is unexpected.
+ICON_GOLDENS = tuple(f"LauncherIcon_{layer}.png" for layer in ("adaptive", "background", "foreground", "monochrome"))
+
 GOLDENS = screen_goldens("TallyApp")  # the screen there is today; later screens add their own set, found by name
 MAX_GOLDEN_BYTES = 300 * 1024  # the guards.sh limit for a PNG
 EXACT_OPTIONS = ("ThresholdValidator(0f)", "maxDistance = 0f", "hShift = 0", "vShift = 0")
@@ -121,6 +125,8 @@ def golden_problems(root):
     present = {p.name: p for p in folder.glob("*")} if folder.is_dir() else {}
     screens = sorted({m.group("screen") for name in present if (m := GOLDEN_NAME.fullmatch(name))} | {"TallyApp"})
     wanted = [name for screen in screens for name in screen_goldens(screen)]
+    if any(name.startswith("LauncherIcon_") for name in present):
+        wanted += ICON_GOLDENS
     problems += [f"missing golden {GOLDEN_DIR}/{name}" for name in wanted if name not in present]
     problems += [f"unexpected file {GOLDEN_DIR}/{name}" for name in sorted(present) if name not in wanted]
     seen = {}
