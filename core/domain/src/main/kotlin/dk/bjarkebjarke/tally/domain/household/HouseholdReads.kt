@@ -1,0 +1,96 @@
+package dk.bjarkebjarke.tally.domain.household
+
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * The household screen's reads and revoke (M1-101 for M1-19; PLAN 3.1 Reads, HH-02, Expired invites). The two
+ * listeners show the cached docs offline; the other calls need a connection, so the screen runs them through
+ * `Connectivity.whenOnline`, as for [Households].
+ */
+interface HouseholdDetails {
+    /**
+     * The household doc [householdId] as its listener sees it (PLAN 3.1 Reads); each live one is saved as the app's
+     * [HouseholdNameCopy] (HH-06 household name). It ends after [HouseholdState.Gone] from a refused read or after
+     * [HouseholdState.Failed].
+     */
+    fun household(householdId: String): Flow<HouseholdState>
+
+    /** The members of [householdId] as their listener sees them, or null once the read is refused or fails. */
+    fun members(householdId: String): Flow<List<HouseholdMember>?>
+
+    /**
+     * When the household screen opens (PLAN 3.1 Expired invites): the caller's invites to [householdId], the owner's
+     * all of the household's, with the expired ones deleted; the open ones, or null when it failed.
+     */
+    suspend fun openInvites(householdId: String): List<OpenInvite>?
+
+    /** HH-02: deletes the invite [code], as its creator or the owner; false when it was refused or failed. */
+    suspend fun revokeInvite(code: String): Boolean
+}
+
+/** The household doc as M1-19's screen shows it (PLAN 3.1 Reads). */
+sealed interface HouseholdState {
+    /** The live household, with its name and its owner: `ownerUid` is the source of truth, a member's role a copy. */
+    data class Live(
+        val name: String,
+        val ownerUid: String,
+    ) : HouseholdState
+
+    /** A tombstone, or the rules refuse the read (removed): the start-up self-heal (M1-102) settles `householdId`. */
+    data object Gone : HouseholdState
+
+    /** Signed out, or the read failed or found no household. */
+    data object Failed : HouseholdState
+}
+
+/** A member doc as the household screen lists it (P9: the `displayName` copied when they joined). */
+data class HouseholdMember(
+    val uid: String,
+    val displayName: String,
+)
+
+/** An invite the caller may revoke (HH-02): their own, or as the owner any of the household's. */
+data class OpenInvite(
+    val code: String,
+    val createdBy: String,
+    val expiresAtMs: Long,
+)
+
+/**
+ * The app's own copy of the live household's id and name (PLAN 3.1 HH-06 household name): the HH-06 dialog cannot take
+ * the name from the tombstone, whose name is cleared.
+ */
+data class HouseholdNameCopy(
+    val householdId: String,
+    val name: String,
+)
+
+/**
+ * App-private storage for the one [HouseholdNameCopy]. M1-101 saves it at every read of the live household doc, which
+ * replaces a copy of another household; M1-102 reads it for the HH-06 state and deletes it.
+ */
+interface HouseholdNameStore {
+    suspend fun copy(): HouseholdNameCopy?
+
+    suspend fun save(copy: HouseholdNameCopy)
+}
+
+/**
+ * A household doc's fields as the screen shows them: live with its [name] and [ownerUid] while [deleted] is false, gone
+ * for a tombstone, and failed for a doc without those fields (the rules' field validation allows none).
+ */
+fun householdState(
+    deleted: Boolean?,
+    name: String?,
+    ownerUid: String?,
+): HouseholdState =
+    if (deleted == null && name == ownerUid) HouseholdState.Gone else HouseholdState.Failed // red: test first
+
+/**
+ * The [invites] split at [nowMs], the phone's clock (PLAN 3.1 Expired invites), as the join screen counts them
+ * ([inviteLookup]): open while it expires after now, else expired. In the order given.
+ */
+fun splitAtExpiry(
+    invites: List<OpenInvite>,
+    nowMs: Long,
+): Pair<List<OpenInvite>, List<OpenInvite>> = invites.partition { it.expiresAtMs < nowMs } // red: test first
