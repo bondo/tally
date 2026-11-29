@@ -67,9 +67,10 @@ fun SignInRoute(
     viewModel: SignInViewModel,
     onEmail: () -> Unit,
     modifier: Modifier = Modifier,
+    googleEnabled: Boolean = BuildConfig.GOOGLE_SIGN_IN_ENABLED,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    SignInScreen(state, viewModel::continueWithGoogle, onEmail, viewModel::messageShown, modifier)
+    SignInScreen(state, viewModel::continueWithGoogle, onEmail, viewModel::messageShown, modifier, googleEnabled)
 }
 
 /**
