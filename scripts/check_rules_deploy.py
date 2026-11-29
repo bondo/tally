@@ -12,8 +12,10 @@ production rules deploy. Fails closed: anything not listed here is a problem.
     (npx --no-install, M1-96), and scripts/rules_readback.py compares the released ruleset with the merged file;
   * before it authenticates, the deploy job checks that the checked-out rules file is still the one on main (a re-run of an older
     run must not put back stale rules);
-  * the file names no secret; no other workflow runs `firebase deploy`, requests id-token or uses the auth action (M1-O19's provider
-    trusts this repository's main, so any such job could take on the service account without the firebase-prod approval);
+  * the file names no secret; no other workflow runs `firebase deploy`, uses the auth action or can get an OIDC token: no
+    workflow- or job-level permissions `write-all` or with an id-token key (parsed, so escapes and aliases count), no text
+    `id-token`, `write-all` or ACTIONS_ID_TOKEN_REQUEST, and an unreadable workflow fails (M1-O19's provider trusts this
+    repository's main, so any such job could take on the service account without the firebase-prod approval);
   * timeouts are 1 to 60 minutes and runs never overlap;
   * verify.sh and the CI tasks job run this check, scripts/test_rules_deploy.py and scripts/test_rules_readback.py.
 SHA pins with version comments are check_ci_hardening.py's rule (every workflow); actionlint and zizmor run on it too.
@@ -152,9 +154,27 @@ def problems(root=ROOT):
     except (OSError, yaml.YAMLError) as e:
         return [f"rules-deploy: unreadable: {e}"]
     for path in sorted((root / ".github/workflows").glob("*.y*ml")):
-        if path.name != Path(WORKFLOW).name and re.search(r"firebase(-tools)?\s+deploy|id-token|google-github-actions/auth", path.read_text()):
-            out.append(f"{path.name}: only rules-deploy.yml may deploy, request id-token or use google-github-actions/auth")
+        if path.name != Path(WORKFLOW).name and (other := other_problem(path.read_text())):
+            out.append(f"{path.name}: {other}; only rules-deploy.yml may deploy, get an id-token or use google-github-actions/auth")
     return out
+
+
+def _grants_id_token(permissions):
+    return permissions == "write-all" or isinstance(permissions, dict) and "id-token" in permissions
+
+
+def other_problem(text):
+    """Why another workflow could deploy or get an OIDC token (R1-01), or None."""
+    if re.search(r"firebase(-tools)?(@\S*)?\s+deploy|id-token|write-all|ACTIONS_ID_TOKEN_REQUEST|google-github-actions/auth", text):
+        return "names firebase deploy, id-token, write-all, ACTIONS_ID_TOKEN_REQUEST or the auth action"
+    try:
+        w = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return "unreadable"
+    w = w if isinstance(w, dict) else {}
+    jobs = w.get("jobs") if isinstance(w.get("jobs"), dict) else {}
+    scopes = [w.get("permissions")] + [j.get("permissions") for j in jobs.values() if isinstance(j, dict)]
+    return "permissions grant id-token (write-all or an id-token key)" if any(map(_grants_id_token, scopes)) else None
 
 
 if __name__ == "__main__":
