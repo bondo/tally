@@ -13,7 +13,8 @@ production rules deploy. Fails closed: anything not listed here is a problem.
   * before it authenticates, the deploy job checks that the checked-out rules file is still the one on main (a re-run of an older
     run must not put back stale rules);
   * the file names no secret; no other workflow has a line with `firebase` or `firebase-tools[@x]` and later `deploy` (root
-    options may come between), uses the auth action or can get an OIDC token: no
+    options may come between; also in each parsed string, so lines YAML or a backslash-newline join count), uses the auth
+    action or can get an OIDC token: no
     workflow- or job-level permissions `write-all` or with an id-token key (parsed, so escapes and aliases count), no text
     `id-token`, `write-all` or ACTIONS_ID_TOKEN_REQUEST, and an unreadable workflow fails (M1-O19's provider trusts this
     repository's main, so any such job could take on the service account without the firebase-prod approval);
@@ -164,14 +165,33 @@ def _grants_id_token(permissions):
     return permissions == "write-all" or isinstance(permissions, dict) and "id-token" in permissions
 
 
+DEPLOY_RE = r"\bfirebase(-tools)?\b[^\n]*\bdeploy\b"
+
+
+def _strings(node):
+    """Every string key and value of a parsed workflow."""
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, dict):
+        for k, v in node.items():
+            yield from _strings(k)
+            yield from _strings(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _strings(v)
+
+
 def other_problem(text):
     """Why another workflow could deploy or get an OIDC token (R1-01), or None."""
-    if re.search(r"\bfirebase(-tools)?\b[^\n]*\bdeploy\b|id-token|write-all|ACTIONS_ID_TOKEN_REQUEST|google-github-actions/auth", text):
+    if re.search(DEPLOY_RE + r"|id-token|write-all|ACTIONS_ID_TOKEN_REQUEST|google-github-actions/auth", text):
         return "names firebase deploy, id-token, write-all, ACTIONS_ID_TOKEN_REQUEST or the auth action"
     try:
         w = yaml.safe_load(text)
     except yaml.YAMLError:
         return "unreadable"
+    # R3-01: YAML folds `>`, plain and quoted multi-line values into one line; the shell joins a backslash-newline
+    if any(re.search(DEPLOY_RE, v.replace("\\\n", " ")) for v in _strings(w)):
+        return "runs firebase deploy (on lines YAML or the shell joins)"
     w = w if isinstance(w, dict) else {}
     jobs = w.get("jobs") if isinstance(w.get("jobs"), dict) else {}
     scopes = [w.get("permissions")] + [j.get("permissions") for j in jobs.values() if isinstance(j, dict)]
