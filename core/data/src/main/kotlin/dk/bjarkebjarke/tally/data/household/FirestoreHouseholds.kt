@@ -10,6 +10,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.Validation
+import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
 import dk.bjarkebjarke.tally.domain.household.Invites
@@ -24,10 +25,12 @@ import java.util.Date
  * [Households] over Firestore (M1-18, M1-100): the writes of PLAN 3.1 as the rules accept them (M1-10 create household,
  * M1-12 create invite and its read, M1-54 join), for the user Firebase Auth has signed in, on [session]'s instance
  * (M1-67). The reads a write depends on come from the server, so a call made offline fails before anything is queued.
+ * The create invite's read of the live household doc saves its name in [names] (M1-101, PLAN 3.1 HH-06 household name).
  */
 class FirestoreHouseholds(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
+    private val names: HouseholdNameStore,
     private val random: SecureRandom = SecureRandom(),
     private val clock: () -> Long = System::currentTimeMillis,
 ) : Households {
@@ -66,6 +69,7 @@ class FirestoreHouseholds(
         val db = session.firestore()
         return try {
             val household = started { db.document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
+            names.remember(householdId, stateOf(household)) // a read of the live household doc (HH-06 household name)
             val code = Invites.newCode(householdId, random)
             val expiresAt = Timestamp(Date(Invites.expiresAt(clock())))
             val invite = mapOf(HOUSEHOLD_ID to householdId, "createdBy" to uid, "expiresAt" to expiresAt)
@@ -137,25 +141,25 @@ class FirestoreHouseholds(
         }
     }
 
-    /**
-     * The task [call] starts. While a sign-out's `clear()` runs, [session] still answers its terminated instance, whose
-     * calls throw IllegalStateException (FirestoreSession): the task then fails as a Firestore error. Only the call is
-     * guarded, never `await()`: a CancellationException is an IllegalStateException too, and it must go on.
-     */
-    private fun <T> started(call: () -> Task<T>): Task<T> =
-        try {
-            call()
-        } catch (expected: IllegalStateException) {
-            val terminated = FirebaseFirestoreException("terminated", FirebaseFirestoreException.Code.ABORTED, expected)
-            Tasks.forException(terminated)
-        }
-
     private companion object {
-        const val HOUSEHOLDS = "households"
-        const val HOUSEHOLD_ID = "householdId"
-        const val INVITES = "invites"
-
         /** The server's time of the write, which the rules compare with `request.time`. */
         val NOW: FieldValue = FieldValue.serverTimestamp()
     }
 }
+
+internal const val HOUSEHOLDS = "households"
+internal const val HOUSEHOLD_ID = "householdId"
+internal const val INVITES = "invites"
+
+/**
+ * The task [call] starts. While a sign-out's `clear()` runs, the session still answers its terminated instance, whose
+ * calls throw IllegalStateException (FirestoreSession): the task then fails as a Firestore error. Only the call is
+ * guarded, never `await()`: a CancellationException is an IllegalStateException too, and it must go on.
+ */
+internal fun <T> started(call: () -> Task<T>): Task<T> =
+    try {
+        call()
+    } catch (expected: IllegalStateException) {
+        val terminated = FirebaseFirestoreException("terminated", FirebaseFirestoreException.Code.ABORTED, expected)
+        Tasks.forException(terminated)
+    }
