@@ -81,20 +81,9 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: unit tests and coverage
-        run: ./gradlew -q --console=plain testDebugUnitTest :core:domain:test koverVerify :app:assembleDebug :app:assembleDebugAndroidTest
-      - name: name the failing unit tests in the job summary and log (M1-137, see #436)
-        if: failure()
-        run: python3 -I scripts/failing_tests.py --summary "$GITHUB_STEP_SUMMARY" app/build/test-results core/*/build/test-results
-      - name: JUnit XML reports of the failed run (M1-137)
-        if: failure()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: junit-unit
-          path: |
-            app/build/test-results/**/*.xml
-            core/*/build/test-results/**/*.xml
-          if-no-files-found: ignore
-          retention-days: 14
+        # M1-137, see #436: on failure the log and job summary name every failing test (no `if:` allowed on unit steps, test_ci_scope.py).
+        run: |
+          ./gradlew -q --console=plain testDebugUnitTest :core:domain:test koverVerify :app:assembleDebug :app:assembleDebugAndroidTest || { python3 -I scripts/failing_tests.py --summary "$GITHUB_STEP_SUMMARY" app/build/test-results core/*/build/test-results; exit 1; }
       - name: short commit sha for the debug APK artifact name
         id: sha
         run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"

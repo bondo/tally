@@ -115,7 +115,7 @@ class Summary(Cli):
 
 
 class Wiring(unittest.TestCase):
-    """The unit and screenshots jobs name their failing tests, screenshots also keeps the JUnit XML; the tasks job and verify.sh run these tests."""
+    """The unit job names its failing tests in its gradle step (scripts/screenshots.sh does it for the screenshots job, see test_screenshots.py); the tasks job and verify.sh run these tests."""
 
     @classmethod
     def setUpClass(cls):
@@ -132,18 +132,6 @@ class Wiring(unittest.TestCase):
         self.assertNotIn("if", steps[0])
         self.assertRegex(run, r"\|\| \{ python3 -I scripts/failing_tests\.py --summary \"\$GITHUB_STEP_SUMMARY\" [^;]*build/test-results[^;]*; exit 1; \}")
         self.assertEqual(sum("failing_tests.py" in s.get("run", "") for s in self.steps("unit")), 1)
-
-    def test_screenshots_job_names_failing_tests_and_uploads_the_junit_xml_only_on_failure(self):
-        named = [s for s in self.steps("screenshots") if "scripts/failing_tests.py" in s.get("run", "")]
-        self.assertEqual(len(named), 1)
-        self.assertEqual(named[0].get("if"), "failure()")
-        self.assertIn("GITHUB_STEP_SUMMARY", named[0]["run"])
-        self.assertIn("build/test-results", named[0]["run"])
-        ups = [s for s in self.steps("screenshots") if str(s.get("uses", "")).startswith("actions/upload-artifact@") and "junit" in s["with"]["name"]]
-        self.assertEqual(len(ups), 1)
-        self.assertEqual(ups[0].get("if"), "failure()")
-        self.assertIn("build/test-results", ups[0]["with"]["path"])
-        self.assertEqual(ups[0]["with"].get("if-no-files-found"), "ignore")
 
     def test_tasks_job_and_verify_run_these_tests(self):
         cmd = "python3 -I scripts/test_failing_tests.py"
