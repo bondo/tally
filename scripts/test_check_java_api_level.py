@@ -203,11 +203,11 @@ def run(*args):
     return r.returncode, r.stdout + r.stderr
 
 
-def synthetic_class(code=b"\xb1", catch_type=0, extra_pool=(), attributes=(), code_attributes=()):
+def synthetic_class(code=b"\xb1", catch_type=0, extra_pool=(), attributes=(), code_attributes=(), code_tail=b""):
     """A minimal class file `Synth` whose static method f()V has the given bytecode (and one catch handler of catch_type over it).
 
     extra_pool entries are raw constant pool entries numbered from 8; attributes and code_attributes are (name pool index, body) pairs
-    on the class and on the Code attribute."""
+    on the class and on the Code attribute; code_tail is appended to the Code attribute after its attribute table."""
 
     def utf8(text):
         return b"\x01" + len(text).to_bytes(2, "big") + text.encode()
@@ -217,7 +217,7 @@ def synthetic_class(code=b"\xb1", catch_type=0, extra_pool=(), attributes=(), co
 
     pool = [utf8("Synth"), b"\x07\x00\x01", utf8("java/lang/Object"), b"\x07\x00\x03", utf8("f"), utf8("()V"), utf8("Code"), *extra_pool]
     table = b"\x00\x01" + (0).to_bytes(2, "big") + len(code).to_bytes(2, "big") + (0).to_bytes(2, "big") + catch_type.to_bytes(2, "big")
-    body = b"\x00\x01\x00\x01" + len(code).to_bytes(4, "big") + code + table + table_of(code_attributes)
+    body = b"\x00\x01\x00\x01" + len(code).to_bytes(4, "big") + code + table + table_of(code_attributes) + code_tail
     method = b"\x00\x09\x00\x05\x00\x06\x00\x01\x00\x07" + len(body).to_bytes(4, "big") + body
     return (
         b"\xca\xfe\xba\xbe\x00\x00\x00\x3d" + (len(pool) + 1).to_bytes(2, "big") + b"".join(pool)
@@ -633,16 +633,45 @@ class CheckerTest(unittest.TestCase):
         not_utf8 = synthetic_class(extra_pool=[utf8_entry("Signature"), b"\x07\x00\x01"], attributes=[(8, b"\x00\x09")])
         self.assertEqual(self.run_class("signature-not-utf8", not_utf8)[0], 2)
 
+    # A Fieldref (Synth.x), a MethodType, a Dynamic and an InvokeDynamic entry (#11), each with the descriptor #9 through NameAndType #10.
+    DESCRIPTOR_ENTRIES = (
+        ("fieldref", b"\x09\x00\x02\x00\x0a"), ("methodtype", b"\x10\x00\x09"), ("dynamic", b"\x11\x00\x00\x00\x0a"),
+        ("invokedynamic", b"\x12\x00\x00\x00\x0a"),
+    )
+
+    def test_classes_named_in_reference_method_type_and_call_site_descriptors_fail(self):
+        for kind, entry in self.DESCRIPTOR_ENTRIES:
+            for desc in ("Ljava/util/HexFormat;", "(I[Ljava/util/HexFormat;)V"):
+                with self.subTest(kind=kind, desc=desc):
+                    pool = [utf8_entry("x"), utf8_entry(desc), b"\x0c\x00\x08\x00\x09", entry]
+                    rc, out = self.run_class("descriptor", synthetic_class(extra_pool=pool))
+                    self.assertEqual(rc, 1, out)
+                    self.assertIn("Synth: class java/util/HexFormat requires API 34", out)
+
     def test_an_unreadable_descriptor_fails_closed(self):
-        # A Fieldref (#11: Synth.x through NameAndType #10) and a MethodType (#12), each with the descriptor #9.
         for desc in ("", "Lbad", "L;", "Ljava/util/List<TT;>;", "TT;", "V", "II", "(V)V", "()", "(I", "[", "Q"):
-            for kind, entry in (("fieldref", b"\x09\x00\x02\x00\x0a"), ("methodtype", b"\x10\x00\x09")):
+            for kind, entry in self.DESCRIPTOR_ENTRIES:
                 with self.subTest(desc=desc, kind=kind):
                     pool = [utf8_entry("x"), utf8_entry(desc), b"\x0c\x00\x08\x00\x09", entry]
                     rc, out = self.run_class("bad-descriptor", synthetic_class(extra_pool=pool))
                     self.assertEqual(rc, 2, out)
                     self.assertIn("descriptor", out)
                     self.assertNotIn("Traceback", out)
+
+    def test_an_attribute_with_bytes_left_over_fails_closed(self):
+        # Each attribute the checker reads must end where its length says: left-over bytes mean a misread, which could hide a class.
+        for label, data in (
+            ("signature", synthetic_class(extra_pool=[utf8_entry("Signature"), utf8_entry("Ljava/lang/Object;")], attributes=[(8, b"\x00\x09\x00")])),
+            ("exceptions", synthetic_class(extra_pool=[utf8_entry("Exceptions")], attributes=[(8, b"\x00\x01\x00\x04\x00")])),
+            ("stack-map", synthetic_class(extra_pool=STACK_MAP_POOL, code_attributes=[(8, b"\x00\x01\x00\x00")])),
+            ("type-annotation", self.type_annotations("RuntimeVisibleTypeAnnotations", b"\x13\x00\x00\x0a\x00\x00\x00")),
+            ("annotation", synthetic_class(extra_pool=[utf8_entry("RuntimeVisibleAnnotations"), utf8_entry("LA;")], attributes=[(8, b"\x00\x01\x00\x09\x00\x00\x00")])),
+            ("code", synthetic_class(code_tail=b"\x00")),
+        ):
+            with self.subTest(label=label):
+                rc, out = self.run_class("left-over", data)
+                self.assertEqual(rc, 2, out)
+                self.assertIn("left over", out)
 
     def test_a_throws_entry_that_is_not_a_class_fails_closed(self):
         data = synthetic_class(extra_pool=[utf8_entry("Exceptions"), b"\x08\x00\x01"], attributes=[(8, b"\x00\x01\x00\x09")])
