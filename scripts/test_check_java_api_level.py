@@ -163,6 +163,7 @@ API = """<?xml version="1.0" encoding="utf-8"?>
 		<method name="suspend()V" removed="36"/>
 	</class>
 	<class name="java/lang/Runnable" since="1"><method name="run()V"/></class>
+	<class name="java/lang/Throwable" since="1"><extends name="java/lang/Object"/></class>
 	<class name="java/lang/RuntimeException" since="1"><extends name="java/lang/Object"/></class>
 	<class name="java/lang/Deprecated" since="1"/>
 	<class name="java/lang/FunctionalInterface" since="34"/>
@@ -601,21 +602,23 @@ class CheckerTest(unittest.TestCase):
 
     def test_signatures_name_classes_in_every_grammar_position(self):
         # The class attribute Signature is #9; the checker reads it whatever the attribute's owner, so one slot covers every grammar rule.
+        hex_format, missing = "class java/util/HexFormat requires API 34", "is not in the Android API (api-versions.xml lists no such class)"
         for sig, expected in (
-            ("<T:Ljava/lang/Object;>Ljava/lang/Object;Ljava/util/List<-Ljava/util/HexFormat;>;", 1),  # super wildcard in an interface
-            ("<T::Ljava/util/List<*>;:Ljava/util/HexFormat;>Ljava/lang/Object;", 1),  # second interface bound
-            ("Ljava/util/List<[[Ljava/util/HexFormat;>;", 1),  # array type argument
-            ("<E:Ljava/lang/RuntimeException;>(TE;[I)V^TE;^Ljava/util/HexFormat;", 1),  # throws signature
-            ("LOuter<Ljava/lang/String;>.In<+Ljava/util/HexFormat;>;", 1),  # inner class suffix
-            ("Ljava/util/HexFormat$Inner;", 1),  # a nested class: the class Outer$Inner is looked up, here missing from the api
-            ("<T:Ljava/lang/Object;U::Ljava/lang/Runnable;>(TT;TU;)TT;", 0),
-            ("Ljava/util/List<*>;", 0),
+            ("<T:Ljava/lang/Object;>Ljava/lang/Object;Ljava/util/List<-Ljava/util/HexFormat;>;", hex_format),  # super wildcard, interface
+            ("<T::Ljava/util/List<*>;:Ljava/util/HexFormat;>Ljava/lang/Object;", hex_format),  # second interface bound
+            ("Ljava/util/List<[[Ljava/util/HexFormat;>;", hex_format),  # array type argument
+            ("<E:Ljava/lang/RuntimeException;>(TE;[I)V^TE;^Ljava/util/HexFormat;", hex_format),  # throws signature
+            ("LOuter<Ljava/lang/String;>.In<+Ljava/util/HexFormat;>;", hex_format),  # a type argument of an inner class
+            ("Ljava/util/HexFormat<TT;>.In;", hex_format),  # the outer class of an inner class suffix
+            ("Ljava/util/List<TT;>.Gone<TT;>;", f"class java/util/List$Gone {missing}"),  # the inner class itself: Outer$Inner
+            ("<T:Ljava/lang/Object;U::Ljava/lang/Runnable;>(TT;TU;)TT;", None),
+            ("Ljava/util/List<*>;", None),
         ):
             with self.subTest(sig=sig):
                 rc, out = self.run_class("signature", synthetic_class(extra_pool=[utf8_entry("Signature"), utf8_entry(sig)], attributes=[(8, b"\x00\x09")]))
-                self.assertEqual(rc, expected, out)
+                self.assertEqual(rc, 1 if expected else 0, out)
                 if expected:
-                    self.assertIn("java/util/HexFormat", out)
+                    self.assertIn(f"Synth: {expected}", out)
 
     def test_an_unreadable_signature_fails_closed(self):
         for sig in (
