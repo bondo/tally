@@ -21,19 +21,11 @@ fun SignInFlow(
 ) {
     var emailOpen by rememberSaveable { mutableStateOf(false) }
     var resetOpen by rememberSaveable { mutableStateOf(false) }
+    // One handler for both inner screens: Back closes the topmost one.
+    BackHandler(enabled = emailOpen) { if (resetOpen) resetOpen = false else emailOpen = false }
     when {
-        emailOpen && resetOpen -> {
-            BackHandler { resetOpen = false }
-            resetPassword { resetOpen = false }
-        }
-
-        emailOpen -> {
-            BackHandler { emailOpen = false }
-            emailSignIn({ emailOpen = false }) { resetOpen = true }
-        }
-
-        else -> {
-            signIn { emailOpen = true }
-        }
+        emailOpen && resetOpen -> resetPassword { resetOpen = false }
+        emailOpen -> emailSignIn({ emailOpen = false }) { resetOpen = true }
+        else -> signIn { emailOpen = true }
     }
 }
