@@ -29,7 +29,7 @@ class SignInScreenInsetsTest {
     @Test
     fun aStatusBarMovesTheCentredColumnByHalfItsHeight() {
         WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false)
-        compose.setContent { TallyTheme(false) { SignInScreen(SignInUiState(), {}, {}, {}) } }
+        compose.setContent { TallyTheme(false) { SignInScreen(SignInUiState(), {}, {}, {}, googleEnabled = true) } }
         val before =
             compose
                 .onNodeWithText("Tally")

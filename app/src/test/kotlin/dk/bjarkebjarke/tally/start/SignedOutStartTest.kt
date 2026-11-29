@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
+import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 import dk.bjarkebjarke.tally.domain.session.SessionState
@@ -46,6 +47,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -125,6 +127,9 @@ class SignedOutStartTest {
     val userData: LocalUserData = FakeLocalUserData(steps = steps)
 
     @Inject
+    lateinit var googleSignIn: GoogleSignIn
+
+    @Inject
     lateinit var startedActivity: StartedActivity
 
     @Inject
@@ -141,14 +146,14 @@ class SignedOutStartTest {
         compose.onNodeWithText(compose.activity.getString(R.string.lists_empty_title)).assertDoesNotExist()
     }
 
-    /** M1-16: the sign-in screen's Google button reaches the graph's GoogleSignIn (fake picker and Firebase). */
+    /**
+     * M1-16: the graph's GoogleSignIn reaches the fake picker and Firebase. The button is off in v1 (M1-86), so the
+     * step is called directly; the button's own wiring is SignInScreenTest's.
+     */
     @Test
-    fun theGoogleButtonSignsInThroughTheGraph() {
-        gateAnswers.complete(Unit)
-        val google = compose.activity.getString(R.string.signin_google)
-        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(google).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(google).performClick()
-        compose.waitUntil(START_TIMEOUT_MS) { fakeAuthentication.googleIdTokens.isNotEmpty() }
+    fun googleSignInRunsThroughTheGraph() {
+        hilt.inject()
+        runBlocking { googleSignIn() }
         fakeAuthentication.googleIdTokens shouldBe listOf("fake-google-id-token")
     }
 
