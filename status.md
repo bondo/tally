@@ -152,7 +152,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-99 | Sign-in UI part 2 (split from M1-16)&#58; wireframe 01 look (mark, icons, grouped buttons), inset … | done | M1-16 | implementer |  |
 | M1-131 | Launcher icon and in-app mark&#58; icon 04-4 (adaptive, monochrome, sign-in mark), goldens | done | M1-99 | implementer |  |
 | M1-134 | Email UI part 1a&#58; email sign-in view model, sign-in flow slots and test bindings (AUTH-07) | done | M1-15, M1-121, M1-16, M1-62, M1-86 | implementer |  |
-| M1-139 | Email UI part 1b&#58; email sign-in screen 24/25 UI, entry route, show/hide password | ready | M1-134 | implementer |  |
+| M1-139 | Email UI part 1b&#58; email sign-in screen 24/25 UI, entry route, show/hide password | in progress | M1-134 | implementer | [#444](https://github.com/bondo/tally/issues/444) |
 | M1-140 | EmailSignInScreen goldens (screens 24/25, en/da) | blocked | M1-139 | implementer |  |
 | M1-135 | Email UI part 2&#58; reset password (AUTH-08, wireframe 28) | blocked | M1-134, M1-139 | implementer |  |
 | M1-136 | Email UI part 3&#58; create account (AUTH-05, wireframe 26) and the ProfileRepository interface | blocked | M1-134, M1-139 | implementer |  |
@@ -267,7 +267,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M1-139 Email UI part 1b: email sign-in scree… (ready)"]:::ready
+    n0["M1-139 Email UI part 1b: email sign-in scree… (in progress)"]:::progress
     n1["M1-140 EmailSignInScreen goldens (screens 24/… (blocked)"]:::blocked
     n2["M1-135 Email UI part 2: reset password (AUTH… (blocked)"]:::blocked
     n3["M1-136 Email UI part 3: create account (AUTH-… (blocked)"]:::blocked
