@@ -93,13 +93,20 @@ class FirebasePasswordAuthentication(
  */
 internal suspend fun claimOrLastRead(
     claim: suspend () -> Any?,
+    timeoutMs: Long = TOKEN_TIMEOUT_MS,
     lastRead: () -> Boolean,
 ): Boolean =
-    try {
-        claim() == true
-    } catch (expected: FirebaseException) {
-        lastRead()
+    timeoutMs.let {
+        // R1-01, test first: a naive draft that waits for the claim however long it takes
+        try {
+            claim() == true
+        } catch (expected: FirebaseException) {
+            lastRead()
+        }
     }
+
+/** As the update gate's fetch (MinVersion.kt): a stalled token refresh holds the start no longer than this. */
+internal const val TOKEN_TIMEOUT_MS = 5_000L
 
 /**
  * Firebase's exception as a [PasswordAnswer]. Enumeration protection makes every refused sign-in one
