@@ -359,14 +359,15 @@ def read_element_value(r, utf8, found):
 
 def scan_attributes(r, pool, found, excluded):
     """Read an attribute table. Adds the classes that code, annotations, signatures, throws clauses and stack map frames name to `found`
-    and the bootstrap Methodref indexes to `excluded`. A Code attribute's own attributes (StackMapTable, type annotations) are read too."""
+    and the bootstrap Methodref indexes to `excluded`. A Code attribute's own attributes (StackMapTable, type annotations) are read too.
+    An attribute that is read must end where its length says: bytes left over mean it was misread, so the check fails."""
 
     def utf8(idx):
         return utf8_at(pool, idx)
 
     def class_entry(idx):
         if pool[idx][0] != 7:
-            raise CheckError("class file is corrupt (an instruction names a constant that is not a class)")
+            raise CheckError("class file is corrupt (a class index points at a constant that is not a class)")
         return entry_class(utf8(pool[idx][1]))
 
     for _ in range(r.take(">H")):
@@ -407,6 +408,10 @@ def scan_attributes(r, pool, found, excluded):
                 if catch_type:
                     found.add(class_entry(catch_type))
             scan_attributes(body, pool, found, excluded)
+        else:
+            continue  # an attribute that names no class the code uses (InnerClasses, SourceFile, LineNumberTable...)
+        if body.pos != len(body.data):
+            raise CheckError(f"class file has a {attr} attribute with {len(body.data) - body.pos} byte(s) left over")
 
 
 def parse_class(data):
