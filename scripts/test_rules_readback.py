@@ -44,7 +44,8 @@ class Readback(unittest.TestCase):
 
     def test_an_unexpected_ruleset_shape_is_flagged(self):
         two = {"source": {"files": [{"name": "firestore.rules", "content": RULES}, {"name": "x.rules", "content": ""}]}}
-        for ruleset in (two, {"source": {"files": [{"name": "other.rules", "content": RULES}]}}, {"source": {}}, {}, []):
+        for ruleset in (two, {"source": {"files": [{"name": "other.rules", "content": RULES}]}}, {"source": {}}, {}, [],
+                        {"source": "x"}, {"source": []}, {"source": {"files": "x"}}, {"source": {"files": ["x"]}}):
             with self.subTest(ruleset):
                 problems, _ = r.compare(PROJECT, RULES, api(ruleset=ruleset))
                 self.assertTrue(problems)
@@ -58,6 +59,7 @@ class Readback(unittest.TestCase):
     def test_api_errors_are_flagged(self):
         problems, _ = r.compare(PROJECT, RULES, api(release=r.ApiError("HTTP 403 on x")))
         self.assertEqual(problems, ["HTTP 403 on x"])
+        self.assertEqual(r.compare(PROJECT, RULES, api(ruleset=r.ApiError("HTTP 404 on y"))), (["HTTP 404 on y"], NAME))
 
     def run_main(self, argv, env, opener):
         out, err = io.StringIO(), io.StringIO()
@@ -69,7 +71,7 @@ class Readback(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         path = Path(tmp.name) / "firestore.rules"
-        path.write_bytes(text.encode())
+        path.write_bytes(text.encode(errors="surrogateescape"))  # "\udcff" writes the invalid UTF-8 byte 0xff
         return str(path)
 
     def test_main_fetches_with_the_token_and_never_prints_it_or_the_rules(self):
@@ -92,6 +94,29 @@ class Readback(unittest.TestCase):
         code, out = self.run_main(["--project", PROJECT, "--rules", self.rules_file(RULES.replace("\n", "\r\n"))], {"RULES_ACCESS_TOKEN": "t"}, opener)
         self.assertEqual(code, 1, out)
         self.assertIn("differs", out)
+
+    def test_an_unreadable_rules_file_is_one_line(self):
+        def opener(req, timeout):
+            raise AssertionError("no request may be sent")
+        for path in (self.rules_file() + ".missing", self.rules_file("\udcff")):
+            with self.subTest(path):
+                code, out = self.run_main(["--project", PROJECT, "--rules", path], {"RULES_ACCESS_TOKEN": "t"}, opener)
+                self.assertEqual(code, 1)
+                self.assertTrue(out.startswith("rules_readback: cannot read"), out)
+
+    def test_http_errors_are_closed(self):
+        closed = []
+
+        class Err(urllib.error.HTTPError):
+            def close(self):
+                closed.append(True)
+                super().close()
+
+        def opener(req, timeout):
+            raise Err("u", 500, "x", None, io.BytesIO(b""))
+        with self.assertRaises(r.ApiError):
+            r.get_json("p", "t", opener)
+        self.assertTrue(closed)
 
     def test_main_refuses_a_bad_project_or_a_missing_token(self):
         def opener(req, timeout):
