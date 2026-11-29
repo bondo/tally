@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import dk.bjarkebjarke.tally.BuildConfig
 import dk.bjarkebjarke.tally.TallyTheme
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -37,7 +38,7 @@ class EmailSignInScreenTest {
 
     private fun show(
         state: EmailSignInUiState = EmailSignInUiState(),
-        googleHint: Boolean = true,
+        googleEnabled: Boolean = true,
         links: Boolean = true,
     ) = compose.setContent {
         TallyTheme(false) {
@@ -49,7 +50,7 @@ class EmailSignInScreenTest {
                     if (links) ({ create++ }) else null,
                 ),
                 EmailSignInEdits({ emails += it }, { passwords += it }, { toggled++ }, { signedIn++ }),
-                googleHint,
+                googleEnabled = googleEnabled,
             )
         }
     }
@@ -116,7 +117,7 @@ class EmailSignInScreenTest {
     @Test
     @Config(qualifiers = "en")
     fun wrongCredentialsNameGoogleWhileItIsOn() {
-        show(EmailSignInUiState(error = EmailSignInError.WrongEmailOrPassword), googleHint = true)
+        show(EmailSignInUiState(error = EmailSignInError.WrongEmailOrPassword), googleEnabled = true)
         compose
             .onNodeWithText("Wrong email or password. If you signed up with Google, use Continue with Google.")
             .assertExists()
@@ -125,7 +126,7 @@ class EmailSignInScreenTest {
     @Test
     @Config(qualifiers = "da")
     fun wrongCredentialsNameGoogleWhileItIsOnDanish() {
-        show(EmailSignInUiState(error = EmailSignInError.WrongEmailOrPassword), googleHint = true)
+        show(EmailSignInUiState(error = EmailSignInError.WrongEmailOrPassword), googleEnabled = true)
         compose
             .onNodeWithText(
                 "Forkert e-mail eller adgangskode. Hvis du oprettede dig med Google, så brug Fortsæt med Google.",
@@ -135,15 +136,35 @@ class EmailSignInScreenTest {
     @Test
     @Config(qualifiers = "en")
     fun wrongCredentialsDropTheGoogleSentenceWhileItIsOff() {
-        show(EmailSignInUiState(error = EmailSignInError.WrongEmailOrPassword), googleHint = false)
+        show(EmailSignInUiState(error = EmailSignInError.WrongEmailOrPassword), googleEnabled = false)
         compose.onNodeWithText("Wrong email or password.").assertExists()
     }
 
     @Test
     @Config(qualifiers = "da")
     fun wrongCredentialsDropTheGoogleSentenceWhileItIsOffDanish() {
-        show(EmailSignInUiState(error = EmailSignInError.WrongEmailOrPassword), googleHint = false)
+        show(EmailSignInUiState(error = EmailSignInError.WrongEmailOrPassword), googleEnabled = false)
         compose.onNodeWithText("Forkert e-mail eller adgangskode.").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theGoogleSentenceFollowsTheBuildSwitchByDefault() {
+        compose.setContent {
+            TallyTheme(false) {
+                EmailSignInScreen(
+                    EmailSignInUiState(error = EmailSignInError.WrongEmailOrPassword),
+                    EmailSignInActions({}),
+                    EmailSignInEdits({}, {}, {}, {}),
+                )
+            }
+        }
+        val google = "Wrong email or password. If you signed up with Google, use Continue with Google."
+        if (BuildConfig.GOOGLE_SIGN_IN_ENABLED) {
+            compose.onNodeWithText(google).assertExists()
+        } else {
+            compose.onNodeWithText("Wrong email or password.").assertExists()
+        }
     }
 
     @Test

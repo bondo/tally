@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dk.bjarkebjarke.tally.BuildConfig
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
@@ -51,15 +52,16 @@ data class EmailSignInActions(
 )
 
 /**
- * The email sign-in screen: [viewModel]'s state on the stateless [EmailSignInScreen]. [googleHint]: the failed-sign-in
- * text adds "If you signed up with Google, use Continue with Google." only while Google sign-in is on (M1-86).
+ * The email sign-in screen: [viewModel]'s state on the stateless [EmailSignInScreen]. [googleEnabled]: the
+ * failed-sign-in text adds "If you signed up with Google, use Continue with Google." only while Google sign-in is on
+ * (M1-86).
  */
 @Composable
 fun EmailSignInRoute(
     viewModel: EmailSignInViewModel,
     actions: EmailSignInActions,
-    googleHint: Boolean,
     modifier: Modifier = Modifier,
+    googleEnabled: Boolean = BuildConfig.GOOGLE_SIGN_IN_ENABLED,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     EmailSignInScreen(
@@ -71,8 +73,8 @@ fun EmailSignInRoute(
             viewModel::togglePasswordVisible,
             viewModel::signIn,
         ),
-        googleHint,
         modifier,
+        googleEnabled,
     )
 }
 
@@ -94,8 +96,8 @@ fun EmailSignInScreen(
     state: EmailSignInUiState,
     actions: EmailSignInActions,
     edits: EmailSignInEdits,
-    googleHint: Boolean,
     modifier: Modifier = Modifier,
+    googleEnabled: Boolean = BuildConfig.GOOGLE_SIGN_IN_ENABLED,
 ) {
     Scaffold(
         modifier,
@@ -132,7 +134,7 @@ fun EmailSignInScreen(
                 edits.onTogglePassword,
                 state.error == EmailSignInError.WrongEmailOrPassword,
             )
-            ErrorLine(state.error, googleHint)
+            ErrorLine(state.error, googleEnabled)
             Button(
                 edits.onSignIn,
                 Modifier.fillMaxWidth().padding(top = Spacing.l).testTag(SIGN_IN_BUTTON_TAG),
@@ -177,7 +179,7 @@ internal fun PasswordField(
 @Composable
 private fun ErrorLine(
     error: EmailSignInError?,
-    googleHint: Boolean,
+    googleEnabled: Boolean,
 ) {
     if (error == null) return
     when (error) {
@@ -204,7 +206,7 @@ private fun ErrorLine(
 
         else -> {
             Text(
-                stringResource(error.text(googleHint)),
+                stringResource(error.text(googleEnabled)),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -230,10 +232,10 @@ private fun Links(actions: EmailSignInActions) {
 }
 
 @StringRes
-private fun EmailSignInError.text(googleHint: Boolean): Int =
+private fun EmailSignInError.text(googleEnabled: Boolean): Int =
     when (this) {
         EmailSignInError.WrongEmailOrPassword -> {
-            if (googleHint) R.string.email_signin_wrong_google else R.string.email_signin_wrong
+            if (googleEnabled) R.string.email_signin_wrong_google else R.string.email_signin_wrong
         }
 
         EmailSignInError.NeedsConnection -> {
@@ -258,7 +260,7 @@ private fun EmailSignInScreenPreview() {
             ),
             EmailSignInActions({}, {}, {}),
             EmailSignInEdits({}, {}, {}, {}),
-            googleHint = true,
+            googleEnabled = true,
         )
     }
 }

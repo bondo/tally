@@ -53,16 +53,11 @@ class MainActivity : ComponentActivity() {
                     SignInFlow(
                         signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
                         emailSignIn = { onBack ->
-                            EmailSignInRoute(emailSignInModel, EmailSignInActions(onBack), GOOGLE_HINT)
+                            EmailSignInRoute(emailSignInModel, EmailSignInActions(onBack))
                         },
                     )
                 },
             )
         }
-    }
-
-    private companion object {
-        // M1-86 (#437) replaces this with BuildConfig.GOOGLE_SIGN_IN_ENABLED when it lands: Google sign-in is on today.
-        const val GOOGLE_HINT = true
     }
 }

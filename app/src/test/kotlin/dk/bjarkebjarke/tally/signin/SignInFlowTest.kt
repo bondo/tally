@@ -24,7 +24,7 @@ class SignInFlowTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun show(googleHint: Boolean = true) {
+    private fun show(googleEnabled: Boolean = true) {
         val connectivity = FakeConnectivity()
         val signIn = SignInViewModel(GoogleSignIn(connectivity, FakeGoogleCredentials(), FakeAuthentication()))
         val email = EmailSignInViewModel(PasswordAccount(connectivity, FakePasswordAuthentication()) { 0L })
@@ -32,7 +32,9 @@ class SignInFlowTest {
             TallyTheme(false) {
                 SignInFlow(
                     signIn = { onEmail -> SignInRoute(signIn, onEmail) },
-                    emailSignIn = { onBack -> EmailSignInRoute(email, EmailSignInActions(onBack), googleHint) },
+                    emailSignIn = { onBack ->
+                        EmailSignInRoute(email, EmailSignInActions(onBack), googleEnabled = googleEnabled)
+                    },
                 )
             }
         }
