@@ -12,7 +12,8 @@ production rules deploy. Fails closed: anything not listed here is a problem.
     (npx --no-install, M1-96), and scripts/rules_readback.py compares the released ruleset with the merged file;
   * before it authenticates, the deploy job checks that the checked-out rules file is still the one on main (a re-run of an older
     run must not put back stale rules);
-  * the file names no secret; no other workflow runs `firebase deploy`, uses the auth action or can get an OIDC token: no
+  * the file names no secret; no other workflow has a line with `firebase` or `firebase-tools[@x]` and later `deploy` (root
+    options may come between), uses the auth action or can get an OIDC token: no
     workflow- or job-level permissions `write-all` or with an id-token key (parsed, so escapes and aliases count), no text
     `id-token`, `write-all` or ACTIONS_ID_TOKEN_REQUEST, and an unreadable workflow fails (M1-O19's provider trusts this
     repository's main, so any such job could take on the service account without the firebase-prod approval);
@@ -165,7 +166,7 @@ def _grants_id_token(permissions):
 
 def other_problem(text):
     """Why another workflow could deploy or get an OIDC token (R1-01), or None."""
-    if re.search(r"firebase(-tools)?(@\S*)?\s+deploy|id-token|write-all|ACTIONS_ID_TOKEN_REQUEST|google-github-actions/auth", text):
+    if re.search(r"\bfirebase(-tools)?\b[^\n]*\bdeploy\b|id-token|write-all|ACTIONS_ID_TOKEN_REQUEST|google-github-actions/auth", text):
         return "names firebase deploy, id-token, write-all, ACTIONS_ID_TOKEN_REQUEST or the auth action"
     try:
         w = yaml.safe_load(text)
