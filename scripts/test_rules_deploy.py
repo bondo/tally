@@ -153,10 +153,25 @@ class Workflow(unittest.TestCase):
                           "jobs:\n  x:\n    steps:\n      - run: npx firebase-tools deploy --only firestore\n",
                           "permissions:\n  id-token: write\njobs: {}\n",
                           "jobs:\n  x:\n    permissions: {id-token: write}\n",
-                          "jobs:\n  x:\n    steps:\n      - uses: google-github-actions/auth@" + "0" * 40 + " # v3.0.0\n"):
+                          "jobs:\n  x:\n    steps:\n      - uses: google-github-actions/auth@" + "0" * 40 + " # v3.0.0\n",
+                          # R1-01: write-all grants id-token: write; a job can then fetch the token without the auth action
+                          "permissions: write-all\non: push\njobs:\n  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo\n",
+                          "jobs:\n  x:\n    permissions: write-all\n    steps:\n      - run: echo\n",
+                          "jobs:\n  x:\n    permissions: \"write-all\"\n",
+                          'jobs:\n  x:\n    permissions: {"id\\x2dtoken": write}\n',  # the key spelled with an escape
+                          'jobs:\n  x:\n    steps:\n      - run: curl -sH "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN"'
+                          ' "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=x"\n',
+                          "jobs:\n  x:\n    steps:\n      - run: npx firebase-tools@15.36.0 deploy --only firestore:rules\n",
+                          "jobs: [\n"):  # unreadable: fail closed
                 with self.subTest(other):
                     (root / ".github/workflows/other.yml").write_text(other)
                     self.assertTrue(any("other.yml" in p for p in c.problems(root)), c.problems(root))
+            for allowed in ("permissions: read-all\njobs:\n  x:\n    permissions: {contents: write, pull-requests: write}\n",
+                            "permissions: {}\njobs:\n  x:\n    steps:\n      - run: echo deploy\n",
+                            "on: push\njobs:\n  x:\n    runs-on: ubuntu-latest\n"):
+                with self.subTest(allowed):
+                    (root / ".github/workflows/other.yml").write_text(allowed)
+                    self.assertEqual(c.problems(root), [])
             (root / c.WORKFLOW).unlink()
             self.assertTrue(any("unreadable" in p for p in c.problems(root)), c.problems(root))
 
