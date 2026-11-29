@@ -161,7 +161,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-18 | Household data 1&#58; create household, create invite (emulator) | done | M1-54, M1-88, M1-60, M1-62, M1-02, M1-83 | implementer | [#395](https://github.com/bondo/tally/issues/395) |
 | M1-100 | Household data 1b&#58; invite lookup and join (HH-03) (emulator) | done | M1-18 | implementer |  |
 | M1-101 | Household data 1c&#58; household and member reads with the household-name copy, revoke, expired-inv… | done | M1-100 | implementer |  |
-| M1-132 | Household-name copy&#58; the app-private store (SharedPreferences) behind M1-101's HouseholdNameStore | ready | M1-101 | implementer |  |
+| M1-132 | Household-name copy&#58; the app-private store (SharedPreferences) behind M1-101's HouseholdNameStore | in progress | M1-101 | implementer | [#447](https://github.com/bondo/tally/issues/447) |
 | M1-102 | Household data 1d&#58; start-up self-heal (removed, tombstone), HH-06 and removal notices with the … | blocked | M1-101, M1-132 | implementer |  |
 | M1-31 | Household data 2&#58; leave, remove (marker, resumable), transfer, delete with cleanup resume (em… | blocked | M1-11, M1-102 | implementer |  |
 | M1-19 | Household UI&#58; create, members, invite share sheet, revoke (HH-01, HH-02, HH-04) | blocked | M1-101, M1-132 | implementer |  |
@@ -271,7 +271,7 @@ flowchart LR
     n1["M1-135 Email UI part 2: reset password (AUTH… (ready)"]:::ready
     n2["M1-136 Email UI part 3: create account (AUTH-… (ready)"]:::ready
     n3["M1-17 Email UI part 4 (AUTH-05..08, AUTH-10)… (blocked)"]:::blocked
-    n4["M1-132 Household-name copy: the app-private s… (ready)"]:::ready
+    n4["M1-132 Household-name copy: the app-private s… (in progress)"]:::progress
     n5["M1-102 Household data 1d: start-up self-heal (… (blocked)"]:::blocked
     n6["M1-31 Household data 2: leave, remove (mark… (blocked)"]:::blocked
     n7["M1-19 Household UI: create, members, invite… (blocked)"]:::blocked
