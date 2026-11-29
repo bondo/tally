@@ -87,11 +87,19 @@ class FirebasePasswordAuthentication(
         }
 }
 
-/** M1-129, test first: a naive draft that reads only the claim. */
+/**
+ * The gate's answer (M1-129): the ID token's `email_verified` claim, true only as the JSON boolean; when the token
+ * cannot be read (offline with an expired token), the email as last read.
+ */
 internal suspend fun claimOrLastRead(
     claim: suspend () -> Any?,
     lastRead: () -> Boolean,
-): Boolean = lastRead.let { claim() == true }
+): Boolean =
+    try {
+        claim() == true
+    } catch (expected: FirebaseException) {
+        lastRead()
+    }
 
 /**
  * Firebase's exception as a [PasswordAnswer]. Enumeration protection makes every refused sign-in one
