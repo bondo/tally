@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 105/135 (77%) | 30 |
+| M1 | Accounts and households | 106/135 (78%) | 29 |
 | M2 | Inventory lists | 0/2 (0%) | 2 |
 | M3 | Packing rules (domain) | 0/3 (0%) | 3 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 105/135 done (77%), 30 open.
+**Progress:** 106/135 done (78%), 29 open.
 
 ### Tasks
 
@@ -247,9 +247,9 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O17 | Owner&#58; add TALLY_TASK=tooling to the Tally tooling environment (keep LISTICLES_TASK for now) | done | M1-91 | owner |  |
 | M1-O18 | Owner&#58; remove LISTICLES_TASK from the Tally tooling environment; drop the listicles2 path in th… | done | M1-94 | owner |  |
 | M1-96 | Tooling&#58; Nix dev shell with the pinned firebase-tools for the rules deploy (M1-O6) | done | none | implementer | [#394](https://github.com/bondo/tally/issues/394) |
-| M1-122 | Crashlytics opt-in (split from M1-25)&#58; Send crash reports switch, manifest flag off, no Analyti… | blocked | M1-25, M1-125 | implementer |  |
-| M1-123 | Account navigation (part B of M1-25)&#58; home top-bar avatar opens Account over the home, wiring i… | blocked | M1-25, M1-125 | implementer |  |
-| M1-125 | Account screen UI (part of M1-25)&#58; AccountScreen with the sign-out question (wireframes 18, 39,… | in progress | M1-25 | implementer | [#429](https://github.com/bondo/tally/issues/429) |
+| M1-122 | Crashlytics opt-in (split from M1-25)&#58; Send crash reports switch, manifest flag off, no Analyti… | ready | M1-25, M1-125 | implementer |  |
+| M1-123 | Account navigation (part B of M1-25)&#58; home top-bar avatar opens Account over the home, wiring i… | ready | M1-25, M1-125 | implementer |  |
+| M1-125 | Account screen UI (part of M1-25)&#58; AccountScreen with the sign-out question (wireframes 18, 39,… | done | M1-25 | implementer |  |
 | M1-O19 | Owner&#58; set up the keyless rules deploy (service account, Workload Identity Federation, firebase-p… | owner to-do | M1-O1 | owner |  |
 | M1-127 | Tooling&#58; CI workflow that deploys firestore.rules from main after a merge that changes it, key… | in progress | M1-O19 | implementer | [#435](https://github.com/bondo/tally/issues/435) |
 | M1-133 | Tooling&#58; scripts/rules_readback.py reads the released Firestore ruleset back from the Firebase Rul… | done | none | implementer |  |
@@ -285,11 +285,10 @@ flowchart LR
     n22["M1-86 Google sign-in switch in :app (off in … (ready)"]:::ready
     n23["M1-98 Isolated projects in the build: try org… (blocked)"]:::blocked
     n24["M1-124 Mutation testing without gradle-pites… (ready)"]:::ready
-    n25["M1-122 Crashlytics opt-in (split from M1-25)… (blocked)"]:::blocked
-    n26["M1-123 Account navigation (part B of M1-25): … (blocked)"]:::blocked
-    n27["M1-125 Account screen UI (part of M1-25): Acc… (in progress)"]:::progress
-    n28["M1-O19 Owner: set up the keyless rules deploy… (owner to-do)"]:::owner
-    n29["M1-127 Tooling: CI workflow that deploys fir… (in progress)"]:::progress
+    n25["M1-122 Crashlytics opt-in (split from M1-25)… (ready)"]:::ready
+    n26["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
+    n27["M1-O19 Owner: set up the keyless rules deploy… (owner to-do)"]:::owner
+    n28["M1-127 Tooling: CI workflow that deploys fir… (in progress)"]:::progress
     n1 --> n2
     n2 --> n3
     n1 --> n4
@@ -298,14 +297,12 @@ flowchart LR
     n4 --> n6
     n3 --> n6
     n0 --> n7
-    n27 --> n7
     n26 --> n7
     n7 --> n8
     n6 --> n8
     n8 --> n9
     n15 --> n9
     n0 --> n11
-    n27 --> n11
     n26 --> n11
     n0 --> n12
     n4 --> n12
@@ -315,7 +312,6 @@ flowchart LR
     n9 --> n12
     n25 --> n12
     n26 --> n12
-    n27 --> n12
     n8 --> n12
     n11 --> n12
     n0 --> n13
@@ -326,7 +322,6 @@ flowchart LR
     n9 --> n13
     n25 --> n13
     n26 --> n13
-    n27 --> n13
     n3 --> n13
     n8 --> n13
     n11 --> n13
@@ -352,14 +347,11 @@ flowchart LR
     n24 --> n14
     n25 --> n14
     n26 --> n14
-    n27 --> n14
-    n29 --> n14
+    n28 --> n14
     n19 --> n21
     n0 --> n21
     n24 --> n23
-    n27 --> n25
-    n27 --> n26
-    n28 --> n29
+    n27 --> n28
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -495,14 +487,12 @@ flowchart LR
 - **task** M1-19: waits on M1-132
 - **task** M1-20: waits on M1-19, M1-17
 - **task** M1-21: waits on M1-19, M1-31
-- **task** M1-22: waits on M1-17, M1-125, M1-123
+- **task** M1-22: waits on M1-17, M1-123
 - **task** M1-32: waits on M1-22, M1-21
 - **task** M1-23: waits on M1-32, M1-O3
-- **task** M1-39: waits on M1-17, M1-125, M1-123
-- **task** M1-47: waits on M1-17, M1-19, M1-20 +8
-- **task** M1-48: waits on M1-17, M1-19, M1-20 +10
-- **task** M1-FU: waits on M1-17, M1-132, M1-102 +20
+- **task** M1-39: waits on M1-17, M1-123
+- **task** M1-47: waits on M1-17, M1-19, M1-20 +7
+- **task** M1-48: waits on M1-17, M1-19, M1-20 +9
+- **task** M1-FU: waits on M1-17, M1-132, M1-102 +19
 - **task** M1-O20: waits on M1-129, M1-17
 - **task** M1-98: waits on M1-124
-- **task** M1-122: waits on M1-125
-- **task** M1-123: waits on M1-125
