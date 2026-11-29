@@ -233,7 +233,7 @@ class HouseholdsEmulatorTest {
             assertEquals(Membership.Member(home), households.join(toBob))
             val (bobOpen, bobRevoked) = List(2) { checkNotNull(households.createInvite(home)) }
             now -= 8 * DAY_MS
-            checkNotNull(households.createInvite(home)) // expired: Bob's cleanup deletes it
+            val bobExpired = checkNotNull(households.createInvite(home))
             now += 8 * DAY_MS
 
             // Bob lists only his own and deletes his expired one; Ann's expired one is not his to see
@@ -243,6 +243,7 @@ class HouseholdsEmulatorTest {
             assertTrue(details.revokeInvite(bobRevoked))
             assertFalse(details.revokeInvite(toCat)) // neither its creator nor the owner (HH-02)
             assertFalse(details.revokeInvite(bobRevoked)) // already gone
+            assertFalse(details.revokeInvite(bobExpired)) // Bob's cleanup deleted it
             assertFalse(details.revokeInvite("not-an-invite"))
             assertEquals(setOf(bobOpen), codes(details.openInvites(home)))
 
