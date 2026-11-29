@@ -439,7 +439,7 @@ successor takes them over only after the outgoing one has released them.
    predecessor and depth), update `updated` and continue from `next`.
    If you won the lock by a `takeover` (§5.3) there is no release to wait for: do this step at once.
    If no `handover-released` appears within 30 minutes of your ack, run the dead-or-alive check of §5.3 on the predecessor,
-   and repeat it every 15 minutes until the lease is presumed dead (90 minutes without `Updated:`) or the owner answers.
+   and repeat it every 15 minutes until the lease is presumed dead (§5.3: `Updated:` older than 4 hours while nothing is in flight, 90 minutes while work is in flight; owner decision 7259231377) or the owner answers.
 6. Child-session failure events go to the session that **spawned** a worker, so a predecessor's
    workers will not wake you. Schedule a check-in (`send_later`) for each one that is still running.
 7. Archive sweep (§7.4), once you hold the lock.
@@ -449,16 +449,16 @@ successor takes them over only after the outgoing one has released them.
 **Lock check on every wake (all orchestrators, first thing).** Read the state comments since your own last `Updated:`.
 If the body's `Orchestrator:` line doesn't name you **and** a claim that wins arbitration (below) names another
 session, you have lost the lock. A winning claim is the lowest-id claim after the latest `handover` comment (an ack posted after the matching
-`handover-released` always loses), or a `takeover` posted while your lease was presumed dead (`Updated:` older than
-90 minutes), or a `takeover` that cites an owner `decision` comment. A claim that loses
+`handover-released` always loses), or a `takeover` posted while your lease was presumed dead (`Updated:` older than 4 hours with nothing in flight, or older than
+90 minutes with work in flight; owner decision 7259231377), or a `takeover` that cites an owner `decision` comment. A claim that loses
 arbitration, or an ack for a handover you made, does not cost you the lock. Typical case: a revived holder after a
 usage limit. When you have lost it: post `lock-lost`, `delete_trigger` the triggers you created, don't edit the
 body, spawn or message workers, and stop. This is what stops a presumed-dead holder from waking up next to its taker.
 
 The `Orchestrator:` line is a **lease**, not a lock. The holder renews it on every wake by updating
-`Updated:`, so a live holder's line is never older than about 45 minutes (one check-in) plus slack.
+`Updated:`, so a live holder's line is never older than one check-in (§1.1: 3 hours while nothing is in flight, 45 minutes while work is in flight) plus slack.
 
-A holder is **presumed dead** when `Updated:` is older than 90 minutes **and** `get_session` shows it
+A holder is **presumed dead** when `Updated:` is older than 4 hours while the state body shows nothing in flight (no running worker, reviewer, approver or merge), or older than 90 minutes while work is in flight (owner decision, #431 comment 7259231377, 2026-11-29), and `get_session` shows it
 is not `working` (idle, failed or archived). A holder that is `working` but whose `Updated:` is stale is
 **stalled**, not dead.
 
