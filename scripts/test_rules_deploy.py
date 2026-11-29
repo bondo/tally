@@ -184,7 +184,8 @@ class Workflow(unittest.TestCase):
             for allowed in ("permissions: read-all\njobs:\n  x:\n    permissions: {contents: write, pull-requests: write}\n",
                             "permissions: {}\njobs:\n  x:\n    steps:\n      - run: echo deploy\n",
                             "on: push\njobs:\n  x:\n    runs-on: ubuntu-latest\n",
-                            "jobs:\n  x:\n    steps:\n      - run: |\n          npx firebase emulators:exec --only firestore 'npm test'\n          echo deploy\n"):
+                            "jobs:\n  x:\n    steps:\n      - run: |\n"
+                            "          npx firebase emulators:exec --only firestore 'npm test'\n          echo deploy\n"):
                 with self.subTest(allowed):
                     (root / ".github/workflows/other.yml").write_text(allowed)
                     self.assertEqual(c.problems(root), [])
