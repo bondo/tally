@@ -2,6 +2,8 @@ package dk.bjarkebjarke.tally.signin
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -201,5 +203,29 @@ class EmailSignInScreenTest {
     fun signInWaitsWhileBusy() {
         show(EmailSignInUiState(busy = true))
         compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).assertIsNotEnabled()
+    }
+
+    // see #446: TalkBack announces a new error or the too-many-attempts card.
+    private val hasLiveRegion = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theErrorTextIsAPoliteLiveRegion() {
+        show(EmailSignInUiState(error = EmailSignInError.NeedsConnection))
+        compose.onNodeWithText("This needs a connection").assert(hasLiveRegion)
+        compose.onAllNodes(hasLiveRegion).assertCountEquals(1)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theTooManyAttemptsCardIsAPoliteLiveRegion() {
+        show(EmailSignInUiState(error = EmailSignInError.TooManyAttempts))
+        compose.onAllNodes(hasLiveRegion).assertCountEquals(1)
+    }
+
+    @Test
+    fun noLiveRegionWithoutAnError() {
+        show()
+        compose.onAllNodes(hasLiveRegion).assertCountEquals(0)
     }
 }
