@@ -2307,3 +2307,13 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-61"]
 notes = "Tooling env. Found in M1-61: scripts/check_java_api_level.py does not read the Record attribute; its component descriptors and signatures repeat the record's fields, but an annotation (or type annotation) that targets only record components lives there alone. Low value: only Java records or Kotlin @JvmRecord classes carry it, and it is only read by reflection. Schedule only if M1 domain code needs it. Failing fixtures first, parse with the bounds-checked Reader and fail closed"
+
+[[task]]
+id = "M1-137"
+title = "Tooling: CI shows the failing unit or screenshot test names (or uploads the JUnit reports)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7255256073 item 2 on #431; from #436 (a flaky app unit test failed and the job log hid its name). Tooling env (TALLY_TASK=tooling), test-first with negative cases: when a unit or screenshot test job fails, the job log or the job summary names every failing test (class and method), or the JUnit XML reports are uploaded as an artifact, or both; a passing job adds no noise. A failing test of the checker first, then the workflow change, wired into scripts/verify.sh and the CI tasks job. Queued after M1-61 and the process PR for owner decision 7254118509 (ordering only, so no depends_on). About 100 to 200 changed lines"
