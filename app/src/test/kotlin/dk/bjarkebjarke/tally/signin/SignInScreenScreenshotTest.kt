@@ -31,19 +31,21 @@ class SignInScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun englishLight() = capture("SignInScreen_en_light.png") { TallyApp(SIGN_IN, darkTheme = false) }
+    fun englishLight() =
+        capture("SignInScreen_en_light.png") { TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_ON) }
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun englishDark() = capture("SignInScreen_en_dark.png") { TallyApp(SIGN_IN, darkTheme = true) }
+    fun englishDark() = capture("SignInScreen_en_dark.png") { TallyApp(SIGN_IN, darkTheme = true, signIn = GOOGLE_ON) }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun danishLight() = capture("SignInScreen_da_light.png") { TallyApp(SIGN_IN, darkTheme = false) }
+    fun danishLight() =
+        capture("SignInScreen_da_light.png") { TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_ON) }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun danishDark() = capture("SignInScreen_da_dark.png") { TallyApp(SIGN_IN, darkTheme = true) }
+    fun danishDark() = capture("SignInScreen_da_dark.png") { TallyApp(SIGN_IN, darkTheme = true, signIn = GOOGLE_ON) }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
@@ -52,7 +54,39 @@ class SignInScreenScreenshotTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(LocalDensity.current.density, fontScale = FONT_SCALE_200),
             ) {
-                TallyApp(SIGN_IN, darkTheme = false)
+                TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_ON)
+            }
+        }
+
+    // M1-86: the switch off (v1): email and password only.
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun googleOffEnglishLight() =
+        capture("SignInScreen_googleOff_en_light.png") { TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_OFF) }
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun googleOffEnglishDark() =
+        capture("SignInScreen_googleOff_en_dark.png") { TallyApp(SIGN_IN, darkTheme = true, signIn = GOOGLE_OFF) }
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun googleOffDanishLight() =
+        capture("SignInScreen_googleOff_da_light.png") { TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_OFF) }
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun googleOffDanishDark() =
+        capture("SignInScreen_googleOff_da_dark.png") { TallyApp(SIGN_IN, darkTheme = true, signIn = GOOGLE_OFF) }
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun googleOffDanishLightAt200PercentFontScale() =
+        capture("SignInScreen_googleOff_da_light_font200.png") {
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, fontScale = FONT_SCALE_200),
+            ) {
+                TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_OFF)
             }
         }
 
@@ -68,5 +102,7 @@ class SignInScreenScreenshotTest {
         const val DEVICE = "w360dp-h640dp-xhdpi"
         const val FONT_SCALE_200 = 2f
         val SIGN_IN = StartUiState.Ready(StartStep.SignIn)
+        val GOOGLE_ON: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}, googleEnabled = true) }
+        val GOOGLE_OFF: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}, googleEnabled = false) }
     }
 }
