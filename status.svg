@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2032" viewBox="0 0 880 2032" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">8 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 109/137; M2 Inventory lists 0/2; M3 Packing rules (domain) 0/3; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 0/4), 3 PRs waiting, 22 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2032" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2032" viewBox="0 0 880 2032" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">8 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 110/142; M2 Inventory lists 0/2; M3 Packing rules (domain) 0/3; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 0/4), 3 PRs waiting, 26 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2032" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-11-29 16:56 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-11-29 18:44 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 49. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -22,72 +22,72 @@
 <text x="60" y="308" class="ok">35 done</text>
 <rect x="24" y="332" width="832" height="498" rx="6" class="card"/>
 <text x="40" y="356" class="fg h">M1 Accounts and households</text>
-<text x="840" y="356" class="fg" text-anchor="end">79%  109/137</text>
+<text x="840" y="356" class="fg" text-anchor="end">77%  110/142</text>
 <text x="840" y="374" class="info s" text-anchor="end">current</text>
 <text x="40" y="374" class="muted s">Google and email sign-in, households, invite links, members and ownership, with rules tests.</text>
 <rect x="40" y="386" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="386" width="509" height="8" rx="3" class="bar"/>
+<rect x="40" y="386" width="495" height="8" rx="3" class="bar"/>
 <polyline points="40,414 43,417 48,410" class="tick mk-done"/>
-<text x="60" y="418" class="ok">109 done</text>
+<text x="60" y="418" class="ok">110 done</text>
 <circle cx="44" cy="434" r="4.5" class="ok mk-ready"/>
 <text x="60" y="438" class="ok">ready</text>
-<text x="180" y="438" class="fg h">M1-17</text>
-<text x="262" y="438" class="fg">Email UI: create account, check your email, sign in, reset (AUTH-05..08, AUTH…</text>
-<circle cx="44" cy="454" r="4.5" class="ok mk-ready"/>
-<text x="60" y="458" class="ok">ready</text>
-<text x="180" y="458" class="fg h">M1-132</text>
-<text x="262" y="458" class="fg">Household-name copy: the app-private store (SharedPreferences) behind M1-101&apos;…</text>
-<rect x="40" y="470" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="478" class="warn">blocked</text>
-<text x="180" y="478" class="fg h">M1-102</text>
-<text x="262" y="478" class="fg">Household data 1d: start-up self-heal (removed, tombstone), HH-06 and remova…</text>
-<text x="262" y="492" class="muted s">waits on M1-132</text>
-<rect x="40" y="504" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="512" class="warn">blocked</text>
-<text x="180" y="512" class="fg h">M1-31</text>
-<text x="262" y="512" class="fg">Household data 2: leave, remove (marker, resumable), transfer, delete with …</text>
-<text x="262" y="526" class="muted s">waits on M1-102</text>
-<rect x="40" y="538" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="546" class="warn">blocked</text>
-<text x="180" y="546" class="fg h">M1-19</text>
-<text x="262" y="546" class="fg">Household UI: create, members, invite share sheet, revoke (HH-01, HH-02, HH-0…</text>
-<text x="262" y="560" class="muted s">waits on M1-132</text>
-<rect x="40" y="572" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="580" class="warn">blocked</text>
-<text x="180" y="580" class="fg h">M1-20</text>
-<text x="262" y="580" class="fg">Invite link and join screen (HH-03), incl. signed-out routing through sign-in</text>
-<text x="262" y="594" class="muted s">waits on M1-19, M1-17</text>
+<text x="180" y="438" class="fg h">M1-139</text>
+<text x="262" y="438" class="fg">Email UI part 1b: email sign-in screen 24/25 UI, entry route, show/hide pass…</text>
+<rect x="40" y="450" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="458" class="warn">blocked</text>
+<text x="180" y="458" class="fg h">M1-140</text>
+<text x="262" y="458" class="fg">EmailSignInScreen goldens (screens 24/25, en/da)</text>
+<text x="262" y="472" class="muted s">waits on M1-139</text>
+<rect x="40" y="484" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="492" class="warn">blocked</text>
+<text x="180" y="492" class="fg h">M1-135</text>
+<text x="262" y="492" class="fg">Email UI part 2: reset password (AUTH-08, wireframe 28)</text>
+<text x="262" y="506" class="muted s">waits on M1-139</text>
+<rect x="40" y="518" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="526" class="warn">blocked</text>
+<text x="180" y="526" class="fg h">M1-136</text>
+<text x="262" y="526" class="fg">Email UI part 3: create account (AUTH-05, wireframe 26) and the ProfileRepos…</text>
+<text x="262" y="540" class="muted s">waits on M1-139</text>
+<rect x="40" y="552" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="560" class="warn">blocked</text>
+<text x="180" y="560" class="fg h">M1-17</text>
+<text x="262" y="560" class="fg">Email UI part 4 (AUTH-05..08, AUTH-10): check your email (screen 27) replacin…</text>
+<text x="262" y="574" class="muted s">waits on M1-139, M1-135, M1-136</text>
+<circle cx="44" cy="590" r="4.5" class="ok mk-ready"/>
+<text x="60" y="594" class="ok">ready</text>
+<text x="180" y="594" class="fg h">M1-132</text>
+<text x="262" y="594" class="fg">Household-name copy: the app-private store (SharedPreferences) behind M1-101&apos;…</text>
 <rect x="40" y="606" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="614" class="warn">blocked</text>
-<text x="180" y="614" class="fg h">M1-21</text>
-<text x="262" y="614" class="fg">Leave, remove, transfer and delete household UI, household-deleted dialog (HH-…</text>
-<text x="262" y="628" class="muted s">waits on M1-19, M1-31</text>
+<text x="180" y="614" class="fg h">M1-102</text>
+<text x="262" y="614" class="fg">Household data 1d: start-up self-heal (removed, tombstone), HH-06 and remova…</text>
+<text x="262" y="628" class="muted s">waits on M1-132</text>
 <rect x="40" y="640" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="648" class="warn">blocked</text>
-<text x="180" y="648" class="fg h">M1-22</text>
-<text x="262" y="648" class="fg">Account: change password with recent sign-in (AUTH-11)</text>
-<text x="262" y="662" class="muted s">waits on M1-17, M1-123</text>
+<text x="180" y="648" class="fg h">M1-31</text>
+<text x="262" y="648" class="fg">Household data 2: leave, remove (marker, resumable), transfer, delete with …</text>
+<text x="262" y="662" class="muted s">waits on M1-102</text>
 <rect x="40" y="674" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="682" class="warn">blocked</text>
-<text x="180" y="682" class="fg h">M1-32</text>
-<text x="262" y="682" class="fg">Account: delete account (AUTH-04) with recent sign-in, resumable</text>
-<text x="262" y="696" class="muted s">waits on M1-22, M1-21</text>
+<text x="180" y="682" class="fg h">M1-19</text>
+<text x="262" y="682" class="fg">Household UI: create, members, invite share sheet, revoke (HH-01, HH-02, HH-0…</text>
+<text x="262" y="696" class="muted s">waits on M1-132</text>
 <rect x="40" y="708" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="716" class="warn">blocked</text>
-<text x="180" y="716" class="fg h">M1-23</text>
-<text x="262" y="716" class="fg">Optional TOTP two-step verification (AUTH-09)</text>
-<text x="262" y="730" class="bad s">waits on M1-32, M1-O3 (owner)</text>
+<text x="180" y="716" class="fg h">M1-20</text>
+<text x="262" y="716" class="fg">Invite link and join screen (HH-03), incl. signed-out routing through sign-in</text>
+<text x="262" y="730" class="muted s">waits on M1-19, M1-17</text>
 <rect x="40" y="742" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="750" class="warn">blocked</text>
-<text x="180" y="750" class="fg h">M1-39</text>
-<text x="262" y="750" class="fg">Your name (AUTH-12): users/{uid}.name, name step at first Google sign-in and…</text>
-<text x="262" y="764" class="muted s">waits on M1-17, M1-123</text>
+<text x="180" y="750" class="fg h">M1-21</text>
+<text x="262" y="750" class="fg">Leave, remove, transfer and delete household UI, household-deleted dialog (HH-…</text>
+<text x="262" y="764" class="muted s">waits on M1-19, M1-31</text>
 <rect x="40" y="776" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="784" class="warn">blocked</text>
-<text x="180" y="784" class="fg h">M1-47</text>
-<text x="262" y="784" class="fg">R12 screens vs wireframes for M1 (issue 65 review catalogue)</text>
-<text x="262" y="798" class="muted s">waits on M1-17, M1-19, M1-20 +7</text>
-<text x="60" y="818" class="muted">+16 more open tasks</text>
+<text x="180" y="784" class="fg h">M1-22</text>
+<text x="262" y="784" class="fg">Account: change password with recent sign-in (AUTH-11)</text>
+<text x="262" y="798" class="muted s">waits on M1-17, M1-123</text>
+<text x="60" y="818" class="muted">+20 more open tasks</text>
 <rect x="24" y="842" width="832" height="146" rx="6" class="card"/>
 <text x="40" y="866" class="fg h">M2 Inventory lists</text>
 <text x="840" y="866" class="fg" text-anchor="end">0%  0/2</text>
@@ -166,7 +166,7 @@
 <text x="80" y="1630" class="fg">Bump the gradle-minor-patch group across 1 directory wit…</text>
 <text x="856" y="1630" class="bad" text-anchor="end">CI failing  behind main</text>
 <text x="24" y="1664" class="fg h">BLOCKERS</text>
-<text x="856" y="1664" class="muted s" text-anchor="end">22 open</text>
+<text x="856" y="1664" class="muted s" text-anchor="end">26 open</text>
 <line x1="24" y1="1672" x2="856" y2="1672" class="rule"/>
 <text x="24" y="1696" class="bad">owner to-do</text>
 <text x="120" y="1696" class="fg h">#120</text>
@@ -197,25 +197,25 @@
 <text x="190" y="1828" class="fg">[owner] M1-O19: set up the keyless rules deploy (service …</text>
 <text x="856" y="1828" class="muted" text-anchor="end">0d</text>
 <text x="24" y="1850" class="warn">task</text>
-<text x="120" y="1850" class="fg h">M1-102</text>
-<text x="190" y="1850" class="fg">waits on M1-132</text>
+<text x="120" y="1850" class="fg h">M1-140</text>
+<text x="190" y="1850" class="fg">waits on M1-139</text>
 <text x="24" y="1872" class="warn">task</text>
-<text x="120" y="1872" class="fg h">M1-31</text>
-<text x="190" y="1872" class="fg">waits on M1-102</text>
+<text x="120" y="1872" class="fg h">M1-135</text>
+<text x="190" y="1872" class="fg">waits on M1-139</text>
 <text x="24" y="1894" class="warn">task</text>
-<text x="120" y="1894" class="fg h">M1-19</text>
-<text x="190" y="1894" class="fg">waits on M1-132</text>
+<text x="120" y="1894" class="fg h">M1-136</text>
+<text x="190" y="1894" class="fg">waits on M1-139</text>
 <text x="24" y="1916" class="warn">task</text>
-<text x="120" y="1916" class="fg h">M1-20</text>
-<text x="190" y="1916" class="fg">waits on M1-19, M1-17</text>
+<text x="120" y="1916" class="fg h">M1-17</text>
+<text x="190" y="1916" class="fg">waits on M1-139, M1-135, M1-136</text>
 <text x="24" y="1938" class="warn">task</text>
-<text x="120" y="1938" class="fg h">M1-21</text>
-<text x="190" y="1938" class="fg">waits on M1-19, M1-31</text>
+<text x="120" y="1938" class="fg h">M1-102</text>
+<text x="190" y="1938" class="fg">waits on M1-132</text>
 <text x="24" y="1960" class="warn">task</text>
-<text x="120" y="1960" class="fg h">M1-22</text>
-<text x="190" y="1960" class="fg">waits on M1-17, M1-123</text>
+<text x="120" y="1960" class="fg h">M1-31</text>
+<text x="190" y="1960" class="fg">waits on M1-102</text>
 <text x="24" y="1982" class="warn">task</text>
-<text x="120" y="1982" class="fg h">M1-32</text>
-<text x="190" y="1982" class="fg">waits on M1-22, M1-21</text>
-<text x="24" y="2004" class="muted">+8 more</text>
+<text x="120" y="1982" class="fg h">M1-19</text>
+<text x="190" y="1982" class="fg">waits on M1-132</text>
+<text x="24" y="2004" class="muted">+12 more</text>
 </svg>
