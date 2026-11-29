@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 107/135 (79%) | 28 |
+| M1 | Accounts and households | 108/135 (80%) | 27 |
 | M2 | Inventory lists | 0/2 (0%) | 2 |
 | M3 | Packing rules (domain) | 0/3 (0%) | 3 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 107/135 done (79%), 28 open.
+**Progress:** 108/135 done (80%), 27 open.
 
 ### Tasks
 
@@ -217,7 +217,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O3 | Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and enable TOTP via R… | owner to-do | M1-O1 | owner |  |
 | M1-O4 | Enable the Play Integrity API for the Firebase project in the Google Cloud console | owner to-do | M1-O1, M1-26 | owner |  |
 | M1-O5 | Approve the privacy text (OQ-30) before anyone but the owner installs the app | owner to-do | M1-28 | owner |  |
-| M1-O6 | Deploy firestore.rules to the real project after each merged rules PR and before each tester build | owner to-do | M1-O1, M1-11 | owner |  |
+| M1-O6 | Deploy firestore.rules to the real project after each merged rules PR and before each tester build | owner to-do | M1-O1, M1-11, M1-O19, M1-127 | owner |  |
 | M1-O7 | Answer the M1 planning questions Q1-Q7 (docs/milestones/M1.md section 6.1) | done | none | owner |  |
 | M1-O8 | Turn on secret scanning non-provider patterns and validity checks (repo settings) | dropped | none | owner |  |
 | M1-O9 | Turn off CodeQL default setup when the advanced workflow of M1-73 merges | done | M1-73 | owner |  |
@@ -251,7 +251,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-123 | Account navigation (part B of M1-25)&#58; home top-bar avatar opens Account over the home, wiring i… | ready | M1-25, M1-125 | implementer |  |
 | M1-125 | Account screen UI (part of M1-25)&#58; AccountScreen with the sign-out question (wireframes 18, 39,… | done | M1-25 | implementer |  |
 | M1-O19 | Owner&#58; set up the keyless rules deploy (service account, Workload Identity Federation, firebase-p… | owner to-do | M1-O1 | owner |  |
-| M1-127 | Tooling&#58; CI workflow that deploys firestore.rules from main after a merge that changes it, key… | in progress | M1-O19 | implementer | [#435](https://github.com/bondo/tally/issues/435) |
+| M1-127 | Tooling&#58; CI workflow that deploys firestore.rules from main after a merge that changes it, key… | done | M1-O19, M1-133 | implementer |  |
 | M1-133 | Tooling&#58; scripts/rules_readback.py reads the released Firestore ruleset back from the Firebase Rul… | done | none | implementer |  |
 
 ### Open tasks and what blocks them
@@ -287,7 +287,6 @@ flowchart LR
     n24["M1-122 Crashlytics opt-in (split from M1-25)… (ready)"]:::ready
     n25["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
     n26["M1-O19 Owner: set up the keyless rules deploy… (owner to-do)"]:::owner
-    n27["M1-127 Tooling: CI workflow that deploys fir… (in progress)"]:::progress
     n1 --> n2
     n2 --> n3
     n1 --> n4
@@ -345,11 +344,10 @@ flowchart LR
     n23 --> n14
     n24 --> n14
     n25 --> n14
-    n27 --> n14
+    n26 --> n18
     n19 --> n21
     n0 --> n21
     n23 --> n22
-    n26 --> n27
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -489,6 +487,7 @@ flowchart LR
 - **task** M1-39: waits on M1-17, M1-123
 - **task** M1-47: waits on M1-17, M1-19, M1-20 +7
 - **task** M1-48: waits on M1-17, M1-19, M1-20 +9
-- **task** M1-FU: waits on M1-17, M1-132, M1-102 +18
+- **task** M1-FU: waits on M1-17, M1-132, M1-102 +17
+- **task** M1-O6: waits on M1-O19
 - **task** M1-O20: waits on M1-129, M1-17
 - **task** M1-98: waits on M1-124
