@@ -7,7 +7,6 @@
 <rect x="24" y="594" width="912" height="62" rx="6" class="card"/>
 <rect x="24" y="666" width="912" height="62" rx="6" class="card"/>
 <rect x="24" y="738" width="912" height="92" rx="6" class="card"/>
-<path d="M114 197 H118 V230 H131" class="edge s2" data-from="M1-101" data-to="M1-19" marker-end="url(#ah2)"/>
 <path d="M212 503 H224 V482 H600 V394 H613" class="edge s4" data-from="M1-122" data-to="M1-47" marker-end="url(#ah4)"/>
 <path d="M212 531 H216 V472 H233" class="edge s5" data-from="M1-123" data-to="M1-22" marker-end="url(#ah5)"/>
 <path d="M212 539 H220 V508 H233" class="edge s5" data-from="M1-123" data-to="M1-39" marker-end="url(#ah5)"/>
@@ -18,6 +17,7 @@
 <path d="M114 263 H122 V274 H792 V382 H809" class="edge s0" data-from="M1-129" data-to="M1-FU" marker-end="url(#ah0)"/>
 <path d="M114 255 H118 V318 H131" class="edge s0" data-from="M1-129" data-to="M1-O20" marker-end="url(#ah0)"/>
 <path d="M114 359 H118 V374 H800 V388 H809" class="edge s2" data-from="M1-130" data-to="M1-FU" marker-end="url(#ah2)"/>
+<path d="M114 197 H118 V230 H131" class="edge s3" data-from="M1-132" data-to="M1-19" marker-end="url(#ah3)"/>
 <path d="M114 421 H118 V406 H216 V328 H233" class="edge s3" data-from="M1-17" data-to="M1-20" marker-end="url(#ah3)"/>
 <path d="M114 429 H118 V442 H216 V462 H233" class="edge s3" data-from="M1-17" data-to="M1-22" marker-end="url(#ah3)"/>
 <path d="M114 433 H122 V446 H220 V498 H233" class="edge s3" data-from="M1-17" data-to="M1-39" marker-end="url(#ah3)"/>
@@ -39,20 +39,20 @@
 <path d="M212 710 H233" class="edge s4" data-from="M3-O2" data-to="M3-O3" marker-end="url(#ah4)"/>
 <path d="M114 782 H131" class="edge s1" data-from="M6-O1" data-to="M6-O3" marker-end="url(#ah1)"/>
 <path d="M114 783 H122 V814 H131" class="edge s1" data-from="M6-O1" data-to="M6-O4" marker-end="url(#ah1)"/>
-<path d="M114 196 H131" class="edge s2 crit" data-from="M1-101" data-to="M1-102" marker-end="url(#ac2)"/>
-<path d="M212 196 H233" class="edge s3 crit" data-from="M1-102" data-to="M1-31" marker-end="url(#ac3)"/>
+<path d="M212 196 H233" class="edge s2 crit" data-from="M1-102" data-to="M1-31" marker-end="url(#ac2)"/>
+<path d="M114 196 H131" class="edge s3 crit" data-from="M1-132" data-to="M1-102" marker-end="url(#ac3)"/>
 <path d="M408 197 H412 V318 H421" class="edge s1 crit" data-from="M1-21" data-to="M1-32" marker-end="url(#ac1)"/>
 <path d="M596 323 H600 V388 H613" class="edge s0 crit" data-from="M1-23" data-to="M1-47" marker-end="url(#ac0)"/>
 <path d="M314 196 H327" class="edge s2 crit" data-from="M1-31" data-to="M1-21" marker-end="url(#ac2)"/>
 <path d="M502 322 H515" class="edge s3 crit" data-from="M1-32" data-to="M1-23" marker-end="url(#ac3)"/>
 <path d="M694 390 H707" class="edge s4 crit" data-from="M1-47" data-to="M1-48" marker-end="url(#ac4)"/>
 <path d="M788 390 H809" class="edge s3 crit" data-from="M1-48" data-to="M1-FU" marker-end="url(#ac3)"/>
-<text x="34" y="140" class="fg h">M1 Accounts and households: 103/133 done, 30 open</text>
+<text x="34" y="140" class="fg h">M1 Accounts and households: 104/134 done, 30 open</text>
 <text x="34" y="612" class="fg h">M2 Inventory lists: 0/2 done, 2 open</text>
 <text x="34" y="684" class="fg h">M3 Packing rules (domain): 0/3 done, 3 open</text>
 <text x="34" y="756" class="fg h">M6 Release: 0/4 done, 4 open</text>
 <g data-id="M1-17" data-state="ready"><title>M1-17: Email UI: create account, check your email, sign in, reset (AUTH-05..08, AUTH-10) (ready)</title><rect x="34" y="414" width="80" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="426" r="4.5" class="ok mk-ready"/><text x="54" y="431" class="fg n">M1-17</text></g>
-<g data-id="M1-101" data-state="review"><title>M1-101: Household data 1c: household and member reads with the household-name copy, revoke, expired-inv… (in progress)</title><rect x="34" y="184" width="80" height="24" rx="4" class="nd-review"/><polygon points="39,200 49,200 44,191" class="info mk-progress"/><text x="54" y="201" class="fg n">M1-101</text></g>
+<g data-id="M1-132" data-state="ready"><title>M1-132: Household-name copy: the app-private store (SharedPreferences) behind M1-101's HouseholdNameStore (ready)</title><rect x="34" y="184" width="80" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="196" r="4.5" class="ok mk-ready"/><text x="54" y="201" class="fg n">M1-132</text></g>
 <g data-id="M1-102" data-state="blocked"><title>M1-102: Household data 1d: start-up self-heal (removed, tombstone), HH-06 and removal notices with the … (blocked)</title><rect x="132" y="184" width="80" height="24" rx="4" class="nd-blocked"/><rect x="138" y="192" width="8" height="8" class="warn mk-blocked"/><text x="152" y="201" class="fg n">M1-102</text></g>
 <g data-id="M1-31" data-state="blocked"><title>M1-31: Household data 2: leave, remove (marker, resumable), transfer, delete with cleanup resume (em… (blocked)</title><rect x="234" y="184" width="80" height="24" rx="4" class="nd-blocked"/><rect x="240" y="192" width="8" height="8" class="warn mk-blocked"/><text x="254" y="201" class="fg n">M1-31</text></g>
 <g data-id="M1-19" data-state="blocked"><title>M1-19: Household UI: create, members, invite share sheet, revoke (HH-01, HH-02, HH-04) (blocked)</title><rect x="132" y="216" width="80" height="24" rx="4" class="nd-blocked"/><rect x="138" y="224" width="8" height="8" class="warn mk-blocked"/><text x="152" y="233" class="fg n">M1-19</text></g>
@@ -110,5 +110,5 @@
 <text x="24" y="918" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="938" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="958" class="muted s">38 transitive arrows hidden.</text>
-<text x="24" y="978" class="muted s">Also not drawn: 177 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
+<text x="24" y="978" class="muted s">Also not drawn: 180 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
 </svg>
