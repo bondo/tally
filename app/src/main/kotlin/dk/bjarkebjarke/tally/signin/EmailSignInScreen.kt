@@ -27,7 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -185,7 +187,7 @@ private fun ErrorLine(
     when (error) {
         EmailSignInError.TooManyAttempts -> {
             Surface(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.errorContainer,
                 shape = MaterialTheme.shapes.medium,
             ) {
@@ -207,6 +209,7 @@ private fun ErrorLine(
         else -> {
             Text(
                 stringResource(error.text(googleEnabled)),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
             )
