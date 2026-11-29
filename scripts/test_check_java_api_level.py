@@ -164,6 +164,7 @@ API = """<?xml version="1.0" encoding="utf-8"?>
 	</class>
 	<class name="java/lang/Runnable" since="1"><method name="run()V"/></class>
 	<class name="java/lang/Throwable" since="1"><extends name="java/lang/Object"/></class>
+	<class name="java/io/Serializable" since="1"/>
 	<class name="java/lang/RuntimeException" since="1"><extends name="java/lang/Object"/></class>
 	<class name="java/lang/Deprecated" since="1"/>
 	<class name="java/lang/FunctionalInterface" since="34"/>
@@ -665,7 +666,9 @@ class CheckerTest(unittest.TestCase):
             ("exceptions", synthetic_class(extra_pool=[utf8_entry("Exceptions")], attributes=[(8, b"\x00\x01\x00\x04\x00")])),
             ("stack-map", synthetic_class(extra_pool=STACK_MAP_POOL, code_attributes=[(8, b"\x00\x01\x00\x00")])),
             ("type-annotation", self.type_annotations("RuntimeVisibleTypeAnnotations", b"\x13\x00\x00\x0a\x00\x00\x00")),
-            ("annotation", synthetic_class(extra_pool=[utf8_entry("RuntimeVisibleAnnotations"), utf8_entry("LA;")], attributes=[(8, b"\x00\x01\x00\x09\x00\x00\x00")])),
+            ("annotation", synthetic_class(
+                extra_pool=[utf8_entry("RuntimeVisibleAnnotations"), utf8_entry("LA;")], attributes=[(8, b"\x00\x01\x00\x09\x00\x00\x00")],
+            )),
             ("code", synthetic_class(code_tail=b"\x00")),
         ):
             with self.subTest(label=label):
