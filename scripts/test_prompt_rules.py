@@ -3608,6 +3608,79 @@ class Decisions7254118509Tests(unittest.TestCase):
         self.assertRegex(roles, r"(?m)^  approver-sonnet:\n    model: sonnet\n    effort: medium\n")
 
 
+class Decisions7259231377Tests(unittest.TestCase):
+    """Owner decision 7259231377 (state issue #431, 2026-11-29, follow-up #441): an orchestrator is presumed dead when `Updated:` is older than
+    4 h while the state body shows nothing in flight, or older than 90 min while work is in flight, and `get_session` shows it not `working`.
+    Each phrase must be in the real file and pinned by a `decisions-7259` rule (deleting it fails the checker); the replaced wording and a
+    changed threshold must be rejected."""
+
+    ORCH = "docs/ORCHESTRATION.md"
+    TEST = ("`updated:` older than 4 hours while the state body shows nothing in flight (no running worker, reviewer, approver or merge), "
+            "or older than 90 minutes while work is in flight")
+    PINNED = (
+        (ORCH, "a holder is **presumed dead** when `updated:` is older than 4 hours while the state body shows nothing in flight (no running "
+               "worker, reviewer, approver or merge), or older than 90 minutes while work is in flight (owner decision, #431 comment "
+               "7259231377, 2026-11-29), and `get_session` shows it is not `working` (idle, failed or archived)"),
+        (ORCH, "so a live holder's line is never older than one check-in (§1.1: 3 hours while nothing is in flight, 45 minutes while work is "
+               "in flight) plus slack"),
+        (ORCH, "a `takeover` posted while your lease was presumed dead (`updated:` older than 4 hours with nothing in flight, or older than "
+               "90 minutes with work in flight; owner decision 7259231377)"),
+        (ORCH, "until the lease is presumed dead (§5.3: `updated:` older than 4 hours while nothing is in flight, 90 minutes while work is in "
+               "flight; owner decision 7259231377)"),
+        ("orchestrator", "takeover: only when the holder is presumed dead (" + TEST + ", and `get_session` shows it is not working; owner "
+                         "decision 7259231377 on #431, §5.3) or an owner `decision` says so"),
+    )
+    STALE = (
+        (ORCH, "A holder is **presumed dead** when `Updated:` is older than 90 minutes **and** `get_session` shows it is not `working`."),
+        (ORCH, "so a live holder's line is never older than about 45 minutes (one check-in) plus slack."),
+        (ORCH, "a `takeover` posted while your lease was presumed dead (`Updated:` older than 90 minutes), or a `takeover` that cites"),
+        (ORCH, "until the lease is presumed dead (90 minutes without `Updated:`) or the owner answers."),
+        ("orchestrator", "Takeover: only when the holder is presumed dead (`Updated:` older than 90 minutes and `get_session` shows it is not "
+                         "working) or an owner `decision` says so"),
+    )
+
+    def text(self, key):
+        path = ROOT / key if "/" in key else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def problems(self, key, text):
+        found = prompt_rules.check_doc_text(key, text) if "/" in key else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("decisions-7259")]
+
+    def test_the_real_files_carry_every_phrase(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase, prompt_rules.normalize(self.text(key)).lower())
+
+    def test_the_real_files_pass_the_rules(self):
+        for key in sorted({k for k, _ in self.PINNED}):
+            with self.subTest(key=key):
+                self.assertEqual(self.problems(key, self.text(key)), [])
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key))
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(key, cut))
+
+    def test_the_replaced_wording_is_rejected(self):
+        for key, old in self.STALE:
+            with self.subTest(key=key, old=old[:60]):
+                self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
+
+    def test_a_changed_threshold_is_rejected(self):
+        for key, _ in self.PINNED:
+            for old, new in (("older than 4 hours", "older than 3 hours"), ("older than 90 minutes", "older than 45 minutes")):
+                text = self.text(key)
+                if old not in text:
+                    continue
+                with self.subTest(key=key, old=old):
+                    self.assertEqual(self.problems(key, text), [])
+                    self.assertTrue(self.problems(key, text.replace(old, new)))
+
+
 class FollowupsGoldensTests(unittest.TestCase):
     """Owner decisions 7242447401 item 1 and 7243276183 (state issue #399, 2026-11-28): implementers accept routine follow-ups on their own
     branch; the approver takes PRs whose owner-only paths include goldens of a signed-off design. Each phrase must be in the real file and

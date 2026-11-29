@@ -278,6 +278,32 @@ _DECISIONS_7254_ROLES = tuple(re.escape(t) for t in (
     "use_when: - a PR whose only owner-only path is docs/tasks.toml (owner decision 7254118509 item 4)",
 ))
 
+# Owner decision 7259231377 (#431, 2026-11-29, follow-up #441): the lease rule of ORCHESTRATION 5.3. A holder is presumed dead when `Updated:` is
+# older than 4 h while the state body shows nothing in flight, or older than 90 min while work is in flight, and get_session shows it not working.
+# test_prompt_rules.Decisions7259231377Tests lists the phrases.
+_LEASE_TEST = (
+    "`Updated:` older than 4 hours while the state body shows nothing in flight (no running worker, reviewer, approver or merge), "
+    "or older than 90 minutes while work is in flight"
+)
+_DECISIONS_7259_ORCH = tuple(re.escape(t) for t in (
+    "A holder is **presumed dead** when `Updated:` is older than 4 hours while the state body shows nothing in flight (no running worker, "
+    "reviewer, approver or merge), or older than 90 minutes while work is in flight (owner decision, #431 comment 7259231377, 2026-11-29), "
+    "and `get_session` shows it is not `working` (idle, failed or archived)",
+    "so a live holder's line is never older than one check-in (§1.1: 3 hours while nothing is in flight, 45 minutes while work is in flight) "
+    "plus slack",
+    "a `takeover` posted while your lease was presumed dead (`Updated:` older than 4 hours with nothing in flight, or older than "
+    "90 minutes with work in flight; owner decision 7259231377)",
+    "until the lease is presumed dead (§5.3: `Updated:` older than 4 hours while nothing is in flight, 90 minutes while work is in flight; "
+    "owner decision 7259231377)",
+))
+_DECISIONS_7259_ORCHESTRATOR = tuple(re.escape(t) for t in (
+    "Takeover: only when the holder is presumed dead (" + _LEASE_TEST + ", and `get_session` shows it is not working; owner decision "
+    "7259231377 on #431, §5.3) or an owner `decision` says so",
+))
+# The 90-minute-only lease test the decision replaced.
+_STALE_LEASE = (r"`updated:` older than 90 minutes", r"`updated:` is older than 90 minutes", r"never older than about 45 minutes",
+                r"\(90 minutes without `updated:`\)")
+
 # Wording the decision replaced: the owner is no longer asked for these.
 _STALE_ASKS = (r"the escalation reviewer's `owner` ruling", r"`risk:high` work(?: before starting it| \(before starting it\))",
                r"merges of owner-only prs(?:;| \(§7\.5\))")
@@ -1282,6 +1308,11 @@ RULES = (
         forbidden=_STALE_CHECKIN + (r"at about 50% of a 1m window",),
     ),
     Rule(
+        "decisions-7259-orchestrator", ("orchestrator",), _DECISIONS_7259_ORCHESTRATOR,
+        "the orchestrator prompt's Takeover line carries the lease rule of #431 comment 7259231377 (4 h with nothing in flight, 90 min with work in flight)",
+        forbidden=_STALE_LEASE,
+    ),
+    Rule(
         "decisions-7254-approver", ("approver",), _DECISIONS_7254_APPROVER,
         "the approver prompt names the Sonnet / medium profile for a tasks-only PR (#431 comment 7254118509 item 4)",
         forbidden=(r"opus, high effort \(`agents/roles\.yaml`; you do not change your own effort\)",),
@@ -1379,6 +1410,10 @@ DOC_RULES = (
             "ORCHESTRATION 1.1, 5, 7.1, 7.5 and 8.3 carry #431 comment 7254118509 items 1-4 (check-in cadence, 30% handover, task-row check, "
             "approver model)",
             forbidden=_STALE_CHECKIN + (r"\| \*\*approver\*\* \| opus / high \| one pr", r"at about 50% of a 1m window")),
+    DocRule("decisions-7259-orch", ORCH, _DECISIONS_7259_ORCH,
+            "ORCHESTRATION 5.2 and 5.3 carry the lease rule of #431 comment 7259231377 (presumed dead at 4 h of `Updated:` with nothing in flight, "
+            "90 min with work in flight)",
+            forbidden=_STALE_LEASE),
     DocRule("decisions-7254-roles", "agents/roles.yaml", _DECISIONS_7254_ROLES,
             "roles.yaml carries the 30% orchestrator handover and the approver-sonnet profile (#431 comment 7254118509 items 2, 4)",
             forbidden=(r"approver-sonnet: model: (?:opus|haiku)", r"orchestrator_handover_at_percent_1m: (?!30(?!\d))\d+")),
