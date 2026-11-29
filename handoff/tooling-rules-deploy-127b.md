@@ -9,25 +9,21 @@ firebase-tools and reads the released ruleset back. Names from #426 (M1-O19). To
 
 ## Done
 - Split (orchestrator #59, §7.1; the unsplit work was about 615 counted lines), NOT stacked (§7.1, retro R3):
-  - PR A = PR #434 (draft), branch `tooling/rules-readback-133` (task M1-133, row added, status done): `scripts/rules_readback.py`
+  - PR A = PR #434, squash-merged (95a1dcc), branch `tooling/rules-readback-133` (task M1-133, row added, status done): `scripts/rules_readback.py`
     (Rules API read-back, stdlib only) and `scripts/test_rules_readback.py` (fake Rules API), wired into verify.sh and CI. ~220 lines.
-  - PR B, this branch `tooling/rules-deploy-127b`, pushed as a BACKUP branch with no PR (owner OK in session, 2026-11-29), on top of
-    PR A's head cd3fb19 (rebuild it from main after #434 squash-merges, then open the PR): `.github/workflows/rules-deploy.yml` (jobs `test` and `deploy`;
+  - PR B, this branch `tooling/rules-deploy-127b` (main merged in after #434): `.github/workflows/rules-deploy.yml` (jobs `test` and `deploy`;
     only `deploy` has id-token: write and the environment), `scripts/check_rules_deploy.py` (freezes triggers, permissions, steps,
     with/env/working-directory, keys), `scripts/test_rules_deploy.py`, docs/milestones/M1.md R1 and R7, M1-127 depends_on + M1-133.
   - Both test-first (red commit, then green). actionlint and zizmor (also `--persona pedantic`) clean on the new workflow.
 - The first pushed branch `tooling/rules-deploy-127` (a906361) has a gitleaks false positive (a 40-hex pin next to a version in the
-  old handoff file); it is to be deleted. Never write a raw 40-hex sha into a handoff or doc again.
+  old handoff file); the owner deleted it. Never write a raw 40-hex sha into a handoff or doc again.
 
 ## Next (in order)
-1. Done (owner OK given in this session): PR A pushed and opened as #434; this branch pushed as a backup. `origin/tooling/rules-deploy-127`
-   is NOT deleted: `git push --delete` times out three times while the pre-push hook runs the full hook-test suite; the owner
-   deletes it (GitHub branches page or an OK'd API ref delete). Run gitleaks 8.28.0 before every push.
-2. After #434 squash-merges: merge main into this branch (a merge commit, never a rebase or force-push; the M1-133 commits are then
-   already in main and drop out of the PR diff), check the diff against main is only PR B, then open PR B as a draft. Bodies: the task rows were
-   added or changed for the split (owner decision 7239676323 item 1), PR B says "first real deploy waits for #426 (M1-O19); see #426"
-   (no closing keyword). Verifier subagent (agents/prompts/verifier.md) on each diff before review.
-3. PR B's final commit sets M1-127 `status = "done"` and deletes this file.
+1. Done: PR A #434 (M1-133) squash-merged as 95a1dcc on 2026-11-29; main merged into this branch (bc1aebc, a merge commit);
+   `origin/tooling/rules-deploy-127` deleted by the owner. PR B is this branch as a draft PR (see the WORKER-RESULT comment on it).
+2. Review rounds on PR B: fix every finding above nit (or dispute with a reason), minors of about 30 lines or fewer too. Run gitleaks
+   8.28.0 before every push; plain push only.
+3. PR B's final commit sets M1-127 `status = "done"` in docs/tasks.toml and deletes this file.
 
 ## Decisions made
 - Two jobs, so jest, the emulator and the test dependencies never run with an OIDC token available (least privilege).
