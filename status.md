@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 106/135 (78%) | 29 |
+| M1 | Accounts and households | 107/135 (79%) | 28 |
 | M2 | Inventory lists | 0/2 (0%) | 2 |
 | M3 | Packing rules (domain) | 0/3 (0%) | 3 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 106/135 done (78%), 29 open.
+**Progress:** 107/135 done (79%), 28 open.
 
 ### Tasks
 
@@ -177,7 +177,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-55 | Tooling&#58; move the androidTest ListiclesAppTest into the tally package as TallyAppTest and update t… | done | M1-29 | implementer |  |
 | M1-49 | detekt LongParameterList&#58; ignoreAnnotated &#91;Composable&#93; for that rule only (issue 217 item 5) | done | M1-01 | implementer | [#236](https://github.com/bondo/tally/issues/236) |
 | M1-56 | Java API level check&#58; also look up classes used only as class literals, annotations, checkcast, ins… | done | M1-37 | implementer | [#305](https://github.com/bondo/tally/issues/305) |
-| M1-61 | Java API level check&#58; also look up classes named only in descriptors, Signature attributes, throw… | ready | M1-56 | implementer |  |
+| M1-61 | Java API level check&#58; also look up classes named only in descriptors, Signature attributes, throw… | in progress | M1-56 | implementer | [#438](https://github.com/bondo/tally/issues/438) |
 | M1-63 | Debug APK as a CI artifact on every push to main | done | M1-30 | implementer |  |
 | M1-70 | Status&#58; dependency graph of the open tasks under the README status picture (status-graph.svg) | done | none | implementer | [#326](https://github.com/bondo/tally/issues/326) |
 | M1-75 | Status graph layout&#58; fewer crossings, arrows routed between rows and columns | done | M1-70 | implementer | [#338](https://github.com/bondo/tally/issues/338) |
@@ -232,7 +232,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-130 | Google cases over Firebase (split from M1-121)&#58; the non-Gmail collision message and the OQ-34(b… | ready | M1-121 | implementer |  |
 | M1-O20 | Check once in the real project what the email and password emulator tests recorded (M1-121) | owner to-do | M1-O1, M1-121, M1-129, M1-17 | owner |  |
 | M1-85 | Repo name and checkout path from one place, so the scripts work before and after the repo rename | done | none | implementer |  |
-| M1-86 | Google sign-in switch in &#58;app (off in v1)&#58; hide the Google button and the Google hint while off | in progress | M1-66, M1-16 | implementer | [#437](https://github.com/bondo/tally/issues/437) |
+| M1-86 | Google sign-in switch in &#58;app (off in v1)&#58; hide the Google button and the Google hint while off | done | M1-66, M1-16 | implementer |  |
 | M1-87 | Repo rename follow-up&#58; the old repo name and checkout path in process files, docs, README and a… | done | none | implementer |  |
 | M1-90 | Blank names&#58; one definition for the rules (trim strips code points up to U+0020) and the app (Kot… | done | M1-06 | implementer | [#402](https://github.com/bondo/tally/issues/402) |
 | M1-91 | Tooling&#58; hooks and status line read TALLY_* env names; TALLY_TASK=tooling accepted next to LISTICL… | done | none | implementer | [#389](https://github.com/bondo/tally/issues/389) |
@@ -270,7 +270,7 @@ flowchart LR
     n7["M1-22 Account: change password with recent … (blocked)"]:::blocked
     n8["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
     n9["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n10["M1-61 Java API level check: also look up clas… (ready)"]:::ready
+    n10["M1-61 Java API level check: also look up clas… (in progress)"]:::progress
     n11["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
     n12["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
     n13["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
@@ -282,13 +282,12 @@ flowchart LR
     n19["M1-129 Email-verified start gate over Firebas… (ready)"]:::ready
     n20["M1-130 Google cases over Firebase (split from… (ready)"]:::ready
     n21["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
-    n22["M1-86 Google sign-in switch in :app (off in … (in progress)"]:::progress
-    n23["M1-98 Isolated projects in the build: try org… (blocked)"]:::blocked
-    n24["M1-124 Mutation testing without gradle-pites… (ready)"]:::ready
-    n25["M1-122 Crashlytics opt-in (split from M1-25)… (ready)"]:::ready
-    n26["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
-    n27["M1-O19 Owner: set up the keyless rules deploy… (owner to-do)"]:::owner
-    n28["M1-127 Tooling: CI workflow that deploys fir… (in progress)"]:::progress
+    n22["M1-98 Isolated projects in the build: try org… (blocked)"]:::blocked
+    n23["M1-124 Mutation testing without gradle-pites… (ready)"]:::ready
+    n24["M1-122 Crashlytics opt-in (split from M1-25)… (ready)"]:::ready
+    n25["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
+    n26["M1-O19 Owner: set up the keyless rules deploy… (owner to-do)"]:::owner
+    n27["M1-127 Tooling: CI workflow that deploys fir… (in progress)"]:::progress
     n1 --> n2
     n2 --> n3
     n1 --> n4
@@ -297,21 +296,21 @@ flowchart LR
     n4 --> n6
     n3 --> n6
     n0 --> n7
-    n26 --> n7
+    n25 --> n7
     n7 --> n8
     n6 --> n8
     n8 --> n9
     n15 --> n9
     n0 --> n11
-    n26 --> n11
+    n25 --> n11
     n0 --> n12
     n4 --> n12
     n5 --> n12
     n6 --> n12
     n7 --> n12
     n9 --> n12
+    n24 --> n12
     n25 --> n12
-    n26 --> n12
     n8 --> n12
     n11 --> n12
     n0 --> n13
@@ -320,8 +319,8 @@ flowchart LR
     n6 --> n13
     n7 --> n13
     n9 --> n13
+    n24 --> n13
     n25 --> n13
-    n26 --> n13
     n3 --> n13
     n8 --> n13
     n11 --> n13
@@ -346,12 +345,11 @@ flowchart LR
     n23 --> n14
     n24 --> n14
     n25 --> n14
-    n26 --> n14
-    n28 --> n14
+    n27 --> n14
     n19 --> n21
     n0 --> n21
-    n24 --> n23
-    n27 --> n28
+    n23 --> n22
+    n26 --> n27
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -413,11 +411,9 @@ flowchart LR
     n0["M3-O1 Enable Google sign-in in Firebase (need… (owner to-do)"]:::owner
     n1["M3-O2 Register the SHA-1 and SHA-256 fingerpr… (owner to-do)"]:::owner
     n2["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::owner
-    n3["M1-86 Google sign-in switch in :app (off in … (in progress)"]:::ext
     n0 --> n1
     n1 --> n2
     n0 --> n2
-    n3 --> n2
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -493,6 +489,6 @@ flowchart LR
 - **task** M1-39: waits on M1-17, M1-123
 - **task** M1-47: waits on M1-17, M1-19, M1-20 +7
 - **task** M1-48: waits on M1-17, M1-19, M1-20 +9
-- **task** M1-FU: waits on M1-17, M1-132, M1-102 +19
+- **task** M1-FU: waits on M1-17, M1-132, M1-102 +18
 - **task** M1-O20: waits on M1-129, M1-17
 - **task** M1-98: waits on M1-124
