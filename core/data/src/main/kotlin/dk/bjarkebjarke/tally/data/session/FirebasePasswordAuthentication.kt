@@ -75,11 +75,7 @@ class FirebasePasswordAuthentication(
 
     private suspend fun tokenVerified(): Boolean {
         val user = auth.currentUser ?: return false
-        return try {
-            user.getIdToken(false).await().claims["email_verified"] == true
-        } catch (expected: FirebaseException) {
-            user.isEmailVerified
-        }
+        return claimOrLastRead({ user.getIdToken(false).await().claims["email_verified"] }) { user.isEmailVerified }
     }
 
     private suspend fun answer(call: suspend () -> Unit): PasswordAnswer =
@@ -90,6 +86,12 @@ class FirebasePasswordAuthentication(
             passwordAnswer(expected)
         }
 }
+
+/** M1-129, test first: a naive draft that reads only the claim. */
+internal suspend fun claimOrLastRead(
+    claim: suspend () -> Any?,
+    lastRead: () -> Boolean,
+): Boolean = lastRead.let { claim() == true }
 
 /**
  * Firebase's exception as a [PasswordAnswer]. Enumeration protection makes every refused sign-in one
