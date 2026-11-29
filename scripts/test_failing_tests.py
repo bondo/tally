@@ -115,7 +115,7 @@ class Summary(Cli):
 
 
 class Wiring(unittest.TestCase):
-    """The unit job names its failing tests in its gradle step (scripts/screenshots.sh does it for the screenshots job, see test_screenshots.py); the tasks job and verify.sh run these tests."""
+    """The unit job names its failing tests (screenshots.sh does it for the screenshots job); the tasks job and verify.sh run these tests."""
 
     @classmethod
     def setUpClass(cls):
@@ -128,9 +128,12 @@ class Wiring(unittest.TestCase):
         # scripts/test_ci_scope.py forbids any `if:` on unit steps (a skipped step must not hide a failure), so the names come from the step itself.
         steps = [s for s in self.steps("unit") if "testDebugUnitTest" in s.get("run", "")]
         self.assertEqual(len(steps), 1)
-        run = steps[0]["run"]
+        lines = steps[0]["run"].splitlines()
         self.assertNotIn("if", steps[0])
-        self.assertRegex(run, r"\|\| \{ python3 -I scripts/failing_tests\.py --summary \"\$GITHUB_STEP_SUMMARY\" [^;]*build/test-results[^;]*; exit 1; \}")
+        # An ERR trap before the gradle line (bash -e): the failing gradle status is kept, and the gradle line stays a plain command line.
+        self.assertRegex(lines[0], r"^trap 'python3 -I scripts/failing_tests\.py --summary \"\$GITHUB_STEP_SUMMARY\" [^;&|]*build/test-results[^;&|]*' ERR$")
+        self.assertTrue(lines[1].startswith("./gradlew ") and lines[1].endswith(":app:assembleDebugAndroidTest"))
+        self.assertEqual(len(lines), 2)
         self.assertEqual(sum("failing_tests.py" in s.get("run", "") for s in self.steps("unit")), 1)
 
     def test_tasks_job_and_verify_run_these_tests(self):
