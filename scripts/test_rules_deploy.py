@@ -96,6 +96,16 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: step(w, "deploy", c.DEPLOY).update(env={"PROJECT_ID": "${{ secrets.PROJECT }}"}), "env")
         self.flagged(lambda w: step(w, "deploy", c.DEPLOY).pop("working-directory"), "working-directory")
 
+    def test_the_deploy_job_first_checks_the_rules_file_is_still_on_main(self):
+        self.assertIn("ref=main", c.FRESH)
+        self.flagged(lambda w: w["jobs"]["deploy"]["steps"].remove(step(w, "deploy", c.FRESH)), "steps")
+        def move(w):
+            s = w["jobs"]["deploy"]["steps"]
+            s.insert(s.index(step(w, "deploy", c.DEPLOY)), s.pop(s.index(step(w, "deploy", c.FRESH))))
+        self.flagged(move, "steps")
+        self.flagged(lambda w: step(w, "deploy", c.FRESH).update(env={"GH_TOKEN": "${{ secrets.PAT }}", "REPO": "${{ github.repository }}"}), "env")
+        self.flagged(lambda w: step(w, "deploy", c.FRESH).update(run=c.FRESH.replace("ref=main", "ref=${{ github.ref }}")), "steps")
+
     def test_steps_keep_their_order(self):
         def swap(w, a, b):
             s = w["jobs"]["deploy"]["steps"]
@@ -139,8 +149,14 @@ class Workflow(unittest.TestCase):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).write_text((ROOT / name).read_text())
             self.assertEqual(c.problems(root), [])
-            (root / ".github/workflows/other.yml").write_text("jobs:\n  x:\n    steps:\n      - run: npx firebase deploy --only firestore\n")
-            self.assertTrue(any("other.yml" in p for p in c.problems(root)), c.problems(root))
+            for other in ("jobs:\n  x:\n    steps:\n      - run: npx firebase deploy --only firestore\n",
+                          "jobs:\n  x:\n    steps:\n      - run: npx firebase-tools deploy --only firestore\n",
+                          "permissions:\n  id-token: write\njobs: {}\n",
+                          "jobs:\n  x:\n    permissions: {id-token: write}\n",
+                          "jobs:\n  x:\n    steps:\n      - uses: google-github-actions/auth@" + "0" * 40 + " # v3.0.0\n"):
+                with self.subTest(other):
+                    (root / ".github/workflows/other.yml").write_text(other)
+                    self.assertTrue(any("other.yml" in p for p in c.problems(root)), c.problems(root))
             (root / c.WORKFLOW).unlink()
             self.assertTrue(any("unreadable" in p for p in c.problems(root)), c.problems(root))
 
@@ -152,7 +168,7 @@ class Wiring(unittest.TestCase):
         for cmd in c.COMMANDS:
             with self.subTest(cmd):
                 self.assertTrue(c.wiring_problems(verify.replace(cmd, "true"), ci), "verify.sh without " + cmd)
-                self.assertTrue(c.wiring_problems("# step x " + cmd + "\n" + verify.replace(cmd, "true"), ci), "a commented step counts")
+                self.assertTrue(c.wiring_problems("# step x " + cmd + "\n" + verify.replace(cmd, "true"), ci), "a commented step does not count")
                 self.assertTrue(c.wiring_problems(verify, ci.replace("run: " + cmd, "run: true")), "ci.yml without " + cmd)
         moved = yaml.safe_load(ci)
         moved["jobs"]["tasks"]["steps"] = [s for s in moved["jobs"]["tasks"]["steps"] if s.get("run") not in c.COMMANDS]
