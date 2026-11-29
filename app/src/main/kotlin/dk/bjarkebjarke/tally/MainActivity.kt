@@ -12,6 +12,8 @@ import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.EmailSignInActions
 import dk.bjarkebjarke.tally.signin.EmailSignInRoute
 import dk.bjarkebjarke.tally.signin.EmailSignInViewModel
+import dk.bjarkebjarke.tally.signin.ResetPasswordRoute
+import dk.bjarkebjarke.tally.signin.ResetPasswordViewModel
 import dk.bjarkebjarke.tally.signin.SignInFlow
 import dk.bjarkebjarke.tally.signin.SignInRoute
 import dk.bjarkebjarke.tally.signin.SignInViewModel
@@ -26,6 +28,7 @@ class MainActivity : ComponentActivity() {
     private val start: StartViewModel by viewModels()
     private val signInModel: SignInViewModel by viewModels()
     private val emailSignInModel: EmailSignInViewModel by viewModels()
+    private val resetPasswordModel: ResetPasswordViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -52,9 +55,10 @@ class MainActivity : ComponentActivity() {
                 signIn = {
                     SignInFlow(
                         signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
-                        emailSignIn = { onBack ->
-                            EmailSignInRoute(emailSignInModel, EmailSignInActions(onBack))
+                        emailSignIn = { onBack, onForgotPassword ->
+                            EmailSignInRoute(emailSignInModel, EmailSignInActions(onBack, onForgotPassword))
                         },
+                        resetPassword = { onBack -> ResetPasswordRoute(resetPasswordModel, onBack) },
                     )
                 },
             )

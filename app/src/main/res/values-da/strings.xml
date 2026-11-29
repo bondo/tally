@@ -37,6 +37,12 @@
     <string name="auth_password">Adgangskode</string>
     <string name="auth_show_password">Vis adgangskode</string>
     <string name="auth_hide_password">Skjul adgangskode</string>
+    <string name="reset_title">Nulstil adgangskode</string>
+    <string name="reset_intro">Skriv din e-mail. Vi sender et link, så du kan vælge en ny adgangskode.</string>
+    <string name="reset_send">Send link</string>
+    <string name="reset_sent">Hvis der findes en konto til denne e-mail, har vi sendt en e-mail med et link.</string>
+    <string name="reset_invalid_email">Skriv en gyldig e-mailadresse.</string>
+    <string name="reset_failed">Noget gik galt. Prøv igen.</string>
     <!-- AUTH-03, wireframes 18, 39, 45: Konto-skærmen (M1-25). -->
     <string name="account_title">Konto</string>
     <string name="account_back">Tilbage</string>
