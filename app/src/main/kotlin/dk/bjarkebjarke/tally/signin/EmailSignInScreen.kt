@@ -3,6 +3,8 @@ package dk.bjarkebjarke.tally.signin
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -209,7 +211,7 @@ private fun ErrorLine(
         else -> {
             Text(
                 stringResource(error.text(googleEnabled)),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                Modifier.padding(start = Spacing.l).semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -217,12 +219,18 @@ private fun ErrorLine(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Links(actions: EmailSignInActions) {
-    Column {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         actions.onForgotPassword?.let { TextButton(it) { Text(stringResource(R.string.email_signin_forgot)) } }
         actions.onCreateAccount?.let {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // A FlowRow: at a large font the button moves under the label instead of breaking mid-word (M1-141).
+            FlowRow(
+                horizontalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.Center,
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     stringResource(R.string.email_signin_no_account),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
