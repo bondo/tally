@@ -2264,7 +2264,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-O19"]
+depends_on = ["M1-O19", "M1-133"]
 notes = "Owner decisions 7239676323 item 2 and 7242591575 on #399. Tooling env (TALLY_TASK=tooling), test-first with negative cases: on a push to main that changes firebase/firestore.rules, a job in the GitHub environment firebase-prod (restricted to main, owner as required reviewer, so every deploy waits for the owner's approval) runs the rules tests, authenticates with google-github-actions/auth through Workload Identity Federation (no stored key, no repository secret), deploys with the pinned firebase-tools (M1-96), then reads back the released ruleset and compares it with the merged file. It does not run on pull requests, forks or other branches, and does nothing when the rules file is unchanged. Production security rules (PLAN 9.1), so risk high. Workflow files: owner-only merge, approver-eligible under #15 comment 7075812943 item 1. Once it has deployed once, M1-O6 is done by CI"
 
 [[task]]
