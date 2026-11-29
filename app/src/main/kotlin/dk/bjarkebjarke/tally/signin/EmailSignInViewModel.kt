@@ -45,7 +45,12 @@ class EmailSignInViewModel
                         PasswordSignInResult.TooManyAttempts -> EmailSignInError.TooManyAttempts
                         PasswordSignInResult.NeedsConnection -> EmailSignInError.NeedsConnection
                     }
-                state.update { it.copy(busy = false, error = error) }
+                // A signed-in form is emptied: the view model outlives the sign-in entry.
+                if (error == null) {
+                    state.value = EmailSignInUiState()
+                } else {
+                    state.update { it.copy(busy = false, error = error) }
+                }
             }
         }
     }

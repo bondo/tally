@@ -119,4 +119,23 @@ class EmailSignInViewModelTest {
         authentication.emails shouldBe listOf("sam@example.com")
         viewModel.uiState.value.busy shouldBe false
     }
+
+    @Test
+    fun aSuccessfulSignInLeavesAnEmptyHiddenForm() {
+        val viewModel = viewModel()
+        viewModel.togglePasswordVisible()
+        viewModel.signIn()
+        viewModel.uiState.value shouldBe EmailSignInUiState()
+    }
+
+    @Test
+    fun aFailedSignInKeepsWhatWasTyped() {
+        authentication.signInAnswer = PasswordAnswer.Refused
+        val viewModel = viewModel()
+        viewModel.togglePasswordVisible()
+        viewModel.signIn()
+        viewModel.uiState.value.email shouldBe " sam@example.com "
+        viewModel.uiState.value.password shouldBe "hunter2"
+        viewModel.uiState.value.passwordVisible shouldBe true
+    }
 }
