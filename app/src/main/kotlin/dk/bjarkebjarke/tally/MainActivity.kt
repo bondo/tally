@@ -9,10 +9,6 @@ import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.session.StartedActivity
-import dk.bjarkebjarke.tally.signin.EmailSignInActions
-import dk.bjarkebjarke.tally.signin.EmailSignInRoute
-import dk.bjarkebjarke.tally.signin.EmailSignInViewModel
-import dk.bjarkebjarke.tally.signin.SignInFlow
 import dk.bjarkebjarke.tally.signin.SignInRoute
 import dk.bjarkebjarke.tally.signin.SignInViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
@@ -25,7 +21,6 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     private val start: StartViewModel by viewModels()
     private val signInModel: SignInViewModel by viewModels()
-    private val emailSignInModel: EmailSignInViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -46,18 +41,9 @@ class MainActivity : ComponentActivity() {
         // M1-88: Credential Manager opens Google's account picker in this activity while it is started.
         lifecycle.addObserver(startedActivity)
         enableEdgeToEdge()
-        setContent {
-            TallyApp(
-                start,
-                signIn = {
-                    SignInFlow(
-                        signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
-                        emailSignIn = { onBack ->
-                            EmailSignInRoute(emailSignInModel, EmailSignInActions(onBack))
-                        },
-                    )
-                },
-            )
-        }
+        setContent { TallyApp(start, signIn = { SignInRoute(signInModel, onEmail = ::openEmailScreens) }) }
     }
+
+    /** M1-17 opens the email screens; until then "Use email and password" does nothing. */
+    private fun openEmailScreens() = Unit
 }

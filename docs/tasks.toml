@@ -1135,13 +1135,23 @@ notes = "Owner decisions 7242783951 (icon 04-4 Teal ground, adaptive launcher ic
 
 [[task]]
 id = "M1-134"
-title = "Email UI part 1: email sign-in screens (AUTH-07, wireframes 24, 25), entry route, show/hide password"
+title = "Email UI part 1a: email sign-in view model, sign-in flow slots and test bindings (AUTH-07)"
 milestone = "M1"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-15", "M1-121", "M1-16", "M1-62", "M1-86"]
-notes = "Split from M1-17 (about 1200 counted lines in full). Screen 24: one error under the form; show/hide password button en/da (P12, #198 item 6); the route from Use email and password on the sign-in screen (Back returns). Hint rule: the failed-sign-in text drops If you signed up with Google, use Continue with Google. while BuildConfig.GOOGLE_SIGN_IN_ENABLED is off (M1-86, PR 437); the screen takes the switch as a parameter that defaults to it, tested in both states, en and da. The links to reset (M1-135) and create account (M1-136) show only once their screens exist"
+notes = "Split from M1-17 (about 1200 counted lines in full); split again (PR 439, about 860 counted lines): this part is EmailSignInViewModel (the one error, too many attempts, no connection, show/hide state) with its test, SignInFlow (sign-in screen with the email screen over it, Back returns) with its test, and the PasswordAuthentication test bindings the view model needs in the Hilt test graphs. The screen, the icons, the strings, the MainActivity wiring and the Google hint rule are M1-139"
+
+[[task]]
+id = "M1-139"
+title = "Email UI part 1b: email sign-in screen 24/25 UI, entry route, show/hide password"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-134"]
+notes = "Split from M1-134 (about 860 counted lines in full), restored from commit 983eb31 of PR 439 (branch m1/email-ui-17): EmailSignInScreen and its test, the three icons, the en/da strings, the MainActivity wiring of SignInFlow. Screen 24: one error under the form; show/hide password button en/da (P12, #198 item 6). Hint rule: the failed-sign-in text drops If you signed up with Google, use Continue with Google. while BuildConfig.GOOGLE_SIGN_IN_ENABLED is off (M1-86, PR 437); the screen takes the switch as a parameter that defaults to it, tested in both states, en and da. The links to reset (M1-135) and create account (M1-136) show only once their screens exist. A PR from main after PR 439 merges"
 
 [[task]]
 id = "M1-135"
@@ -1150,7 +1160,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-134"]
+depends_on = ["M1-134", "M1-139"]
 notes = "Split from M1-17 (about 1200 counted lines in full). The Forgot password link of M1-134 opens it; the same message whether or not an account exists (AUTH-10)"
 
 [[task]]
@@ -1160,7 +1170,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-134"]
+depends_on = ["M1-134", "M1-139"]
 notes = "Split from M1-17 (about 1200 counted lines in full). The name field calls a ProfileRepository interface with a fake (M1-39 implements it), as createAccount's saveName step, which only a new account runs (M1-15, R1-02). Ends on the check your email screen of M1-17"
 
 [[task]]
@@ -1170,7 +1180,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-15", "M1-121", "M1-16", "M1-62", "M1-134", "M1-135", "M1-136"]
+depends_on = ["M1-15", "M1-121", "M1-16", "M1-62", "M1-134", "M1-139", "M1-135", "M1-136"]
 notes = "Split (about 1200 counted lines in full): email sign-in is M1-134, reset M1-135, create account with the name field and ProfileRepository M1-136; this part is the last, so its dependents stay blocked until every email screen has landed. R3-01: sign-up never leaves an unverified session behind for an existing email; the check your email screen is kept only in memory; a UI test asserts the cold-start case"
 
 [[task]]
