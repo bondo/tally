@@ -43,7 +43,7 @@ class SignInFlowTest {
     @Test
     fun startsOnTheSignInScreen() {
         show()
-        compose.onNodeWithText("Continue with Google").assertExists()
+        compose.onNodeWithText("Use email and password").assertExists()
         compose.onNodeWithText("Forgot password?").assertDoesNotExist()
     }
 
@@ -52,8 +52,8 @@ class SignInFlowTest {
         show()
         compose.onNodeWithText("Use email and password").performClick()
         compose.onNodeWithText("Password").assertExists()
-        compose.onNodeWithText("Continue with Google").assertDoesNotExist()
+        compose.onNodeWithText("Use email and password").assertDoesNotExist()
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("Continue with Google").assertExists()
+        compose.onNodeWithText("Use email and password").assertExists()
     }
 }
