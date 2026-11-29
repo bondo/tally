@@ -70,6 +70,42 @@ SOURCES = {
         " return String.class == o ? (Object) ints : (b ? LocalRef.class : grid); } }"
         " class LocalRef { }"
     ),
+    # Classes named only in a descriptor, a Signature, a throws clause or a type annotation (M1-61): HexFormat (API 34) is named
+    # nowhere else in the class file (Sink, Outer and TypeUse are separate class files, so each fixture is checked on its own).
+    "DescriptorField": "class DescriptorField { java.util.HexFormat h; }",
+    "DescriptorArrayField": "class DescriptorArrayField { java.util.HexFormat[][] h; }",
+    "DescriptorParameter": "abstract class DescriptorParameter { abstract void f(int a, java.util.HexFormat h); }",
+    "DescriptorReturn": "abstract class DescriptorReturn { abstract java.util.HexFormat f(); }",
+    "DescriptorMethodRef": "class DescriptorMethodRef { static void f() { Sink.take(null); } }",
+    "DescriptorFieldRef": "class DescriptorFieldRef { static Object f() { return Sink.h; } }",
+    "Sink": "class Sink { static java.util.HexFormat h; static void take(java.util.HexFormat h) { } }",
+    "SignatureField": "class SignatureField { java.util.List<java.util.HexFormat> l; }",
+    "SignatureSuperclass": "class SignatureSuperclass extends java.util.ArrayList<java.util.HexFormat> { }",
+    "SignatureBound": "class SignatureBound { <T extends java.util.HexFormat> void f() { } }",
+    "SignatureInterfaceBound": "class SignatureInterfaceBound<T extends Runnable & java.util.List<java.util.HexFormat>> { }",
+    "SignatureWildcard": "class SignatureWildcard { java.util.List<? super java.util.HexFormat> f(java.util.List<?> a) { return null; } }",
+    "SignatureInner": "class SignatureInner { Outer<java.util.HexFormat>.In<String> f; }",  # LOuter<Ljava/util/HexFormat;>.In<...>;
+    "Outer": "class Outer<T> { class In<U> { } }",
+    "ThrowsClause": "abstract class ThrowsClause { abstract void f() throws java.io.UncheckedIOException; }",
+    "TypeAnnotationField": "class TypeAnnotationField { java.util.List<@TypeUse(type = java.util.HexFormat.class) String> l; }",
+    "TypeAnnotationMethod": "class TypeAnnotationMethod { void f(@TypeUse(type = java.util.HexFormat.class) Object o) { } }",
+    "TypeAnnotationCode": "class TypeAnnotationCode { static Object f(Object o) { return (@TypeUse(type = java.util.HexFormat.class) String) o; } }",
+    "TypeUse": (
+        "@java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) @interface TypeUse { Class<?> type() default Object.class; }"
+    ),
+    # Passing: old classes in every generic position (type variables, arrays, wildcards, an inner class of a generic outer, a generic throws)
+    # and a TYPE_USE annotation in every position javac writes (class, field, method and Code type annotations; Code has stack map frames).
+    "SignaturesOld": (
+        "class SignaturesOld<T extends Runnable> extends java.util.ArrayList<T[]> { Outer<String>.In<T> g;"
+        " <E extends RuntimeException> java.util.List<? extends T> f(java.util.List<?> a, int[] b, T c) throws E { return null; } }"
+    ),
+    "TypeAnnotationsOld": (
+        "class TypeAnnotationsOld<@TypeUse T extends @TypeUse Object> extends @TypeUse Object { @TypeUse Object f;"
+        " <@TypeUse U extends @TypeUse Object> @TypeUse Object m(@TypeUse TypeAnnotationsOld<T> this, @TypeUse Object p)"
+        " throws @TypeUse RuntimeException { @TypeUse Object x = p; x.toString();"
+        " try { p.toString(); } catch (@TypeUse RuntimeException e) { return e; }"
+        " boolean b = p instanceof @TypeUse String; Object n = new @TypeUse Object(); return b ? n : (@TypeUse String) p; } }"
+    ),
 }
 # The bytecode walk must step over every instruction length: a switch (padding to 4 bytes at each alignment), `wide`, and ldc_w
 # (a class constant above pool index 255), each followed by a class literal that has to be reached.
@@ -132,6 +168,8 @@ API = """<?xml version="1.0" encoding="utf-8"?>
 	<class name="java/lang/FunctionalInterface" since="34"/>
 	<class name="java/lang/annotation/Annotation" since="1"/>
 	<class name="java/lang/annotation/Retention" since="1"/>
+	<class name="java/lang/annotation/Target" since="1"/>
+	<class name="java/lang/annotation/ElementType" since="1"><extends name="java/lang/Object"/></class>
 	<class name="java/lang/annotation/RetentionPolicy" since="1"><extends name="java/lang/Object"/></class>
 	<class name="java/lang/Thread$State" since="1"><extends name="java/lang/Object"/></class>
 	<class name="java/io/UncheckedIOException" since="34"><extends name="java/lang/RuntimeException"/></class>
@@ -164,27 +202,46 @@ def run(*args):
     return r.returncode, r.stdout + r.stderr
 
 
-def synthetic_class(code=b"\xb1", catch_type=0, extra_pool=(), attributes=()):
+def synthetic_class(code=b"\xb1", catch_type=0, extra_pool=(), attributes=(), code_attributes=()):
     """A minimal class file `Synth` whose static method f()V has the given bytecode (and one catch handler of catch_type over it).
 
-    extra_pool entries are raw constant pool entries numbered from 8; attributes are (name pool index, body) pairs on the class."""
+    extra_pool entries are raw constant pool entries numbered from 8; attributes and code_attributes are (name pool index, body) pairs
+    on the class and on the Code attribute."""
 
     def utf8(text):
         return b"\x01" + len(text).to_bytes(2, "big") + text.encode()
 
+    def table_of(pairs):
+        return len(pairs).to_bytes(2, "big") + b"".join(idx.to_bytes(2, "big") + len(data).to_bytes(4, "big") + data for idx, data in pairs)
+
     pool = [utf8("Synth"), b"\x07\x00\x01", utf8("java/lang/Object"), b"\x07\x00\x03", utf8("f"), utf8("()V"), utf8("Code"), *extra_pool]
     table = b"\x00\x01" + (0).to_bytes(2, "big") + len(code).to_bytes(2, "big") + (0).to_bytes(2, "big") + catch_type.to_bytes(2, "big")
-    body = b"\x00\x01\x00\x01" + len(code).to_bytes(4, "big") + code + table + b"\x00\x00"
+    body = b"\x00\x01\x00\x01" + len(code).to_bytes(4, "big") + code + table + table_of(code_attributes)
     method = b"\x00\x09\x00\x05\x00\x06\x00\x01\x00\x07" + len(body).to_bytes(4, "big") + body
-    attrs = b"".join(idx.to_bytes(2, "big") + len(data).to_bytes(4, "big") + data for idx, data in attributes)
     return (
         b"\xca\xfe\xba\xbe\x00\x00\x00\x3d" + (len(pool) + 1).to_bytes(2, "big") + b"".join(pool)
-        + b"\x00\x20\x00\x02\x00\x04\x00\x00\x00\x00\x00\x01" + method + len(attributes).to_bytes(2, "big") + attrs
+        + b"\x00\x20\x00\x02\x00\x04\x00\x00\x00\x00\x00\x01" + method + table_of(attributes)
     )
 
 
 def utf8_entry(text):
     return b"\x01" + len(text).to_bytes(2, "big") + text.encode()
+
+
+# Stack map frames (JVMS 4.7.4) in the Code attribute: #8 "StackMapTable", #10 the Class java/util/HexFormat, #11 a String entry.
+STACK_MAP_POOL = [utf8_entry("StackMapTable"), utf8_entry("java/util/HexFormat"), b"\x07\x00\x09", b"\x08\x00\x01"]
+OLD, NEW = b"\x07\x00\x04", b"\x07\x00\x0a"  # Object_variable_info of java/lang/Object and of java/util/HexFormat
+# Every frame type and every verification type without a class, so a wrong length for any of them misreads the frame after it.
+PLAIN_FRAMES = [
+    b"\x00", b"\x3f", b"\x40" + OLD, b"\x7f\x01", b"\xf7\x00\x01\x08\x00\x00", b"\xf8\x00\x02", b"\xfa\x00\x02", b"\xfb\x00\x03",
+    b"\xfc\x00\x04\x02", b"\xfe\x00\x05\x04\x03" + OLD, b"\xff\x00\x06\x00\x08\x00\x01\x02\x03\x04\x05\x06\x08\x00\x01\x00\x01" + OLD,
+]
+# Type annotations (JVMS 4.7.20): #8 the attribute name, #9 "Ljava/util/HexFormat;", #10 "Ljava/lang/Object;". target_info per target type.
+TARGETS = {
+    0x00: b"\x07", 0x01: b"\x07", 0x10: b"\xff\xff", 0x11: b"\x07\x07", 0x12: b"\x07\x07", 0x13: b"", 0x14: b"", 0x15: b"",
+    0x16: b"\x07", 0x17: b"\x00\x07", 0x40: b"\x00\x02" + b"\x07" * 12, 0x41: b"\x00\x01" + b"\x07" * 6, 0x42: b"\x00\x07",
+    **{t: b"\x00\x07" for t in range(0x43, 0x47)}, **{t: b"\x00\x07\x07" for t in range(0x47, 0x4C)},
+}
 
 
 class CheckerTest(unittest.TestCase):
@@ -505,6 +562,163 @@ class CheckerTest(unittest.TestCase):
             f.write(synthetic_class(b"\x12\x02\x57\xb1", catch_type=2))
         rc, out = run("--api-versions", self.api, "--min-sdk", "26", path)
         self.assertEqual(rc, 0, out)
+
+    def run_class(self, label, data):
+        path = os.path.join(self.tmp.name, f"synthetic-{label}.class")
+        with open(path, "wb") as f:
+            f.write(data)
+        return run("--api-versions", self.api, "--min-sdk", "26", path)
+
+    def test_classes_named_only_in_descriptors_fail(self):
+        names = ("DescriptorField", "DescriptorArrayField", "DescriptorParameter", "DescriptorReturn", "DescriptorMethodRef", "DescriptorFieldRef")
+        for name in names:
+            with self.subTest(name=name):
+                self.assert_class_violation(name)
+
+    def test_classes_named_only_in_signatures_fail(self):
+        names = ("SignatureField", "SignatureSuperclass", "SignatureBound", "SignatureInterfaceBound", "SignatureWildcard", "SignatureInner")
+        for name in names:
+            with self.subTest(name=name):
+                self.assert_class_violation(name)
+
+    def test_class_named_only_in_a_throws_clause_fails(self):
+        self.assert_class_violation("ThrowsClause", cls="java/io/UncheckedIOException")
+
+    def test_class_values_of_type_annotations_fail_on_fields_methods_and_code(self):
+        for name in ("TypeAnnotationField", "TypeAnnotationMethod", "TypeAnnotationCode"):
+            with self.subTest(name=name):
+                self.assert_class_violation(name)
+
+    def test_old_types_in_descriptors_signatures_throws_and_type_annotations_pass(self):
+        for name in ("SignaturesOld", "TypeAnnotationsOld", "TypeUse", "Outer", "Outer$In"):
+            with self.subTest(name=name):
+                rc, out = self.check(name)
+                self.assertEqual(rc, 0, out)
+        names = ("DescriptorField", "DescriptorMethodRef", "SignatureInner", "ThrowsClause", "TypeAnnotationCode", "Sink")
+        for name in names:
+            with self.subTest(name=name, min_sdk="34"):
+                self.assertEqual(self.check(name, min_sdk="34")[0], 0)
+
+    def test_signatures_name_classes_in_every_grammar_position(self):
+        # The class attribute Signature is #9; the checker reads it whatever the attribute's owner, so one slot covers every grammar rule.
+        for sig, expected in (
+            ("<T:Ljava/lang/Object;>Ljava/lang/Object;Ljava/util/List<-Ljava/util/HexFormat;>;", 1),  # super wildcard in an interface
+            ("<T::Ljava/util/List<*>;:Ljava/util/HexFormat;>Ljava/lang/Object;", 1),  # second interface bound
+            ("Ljava/util/List<[[Ljava/util/HexFormat;>;", 1),  # array type argument
+            ("<E:Ljava/lang/RuntimeException;>(TE;[I)V^TE;^Ljava/util/HexFormat;", 1),  # throws signature
+            ("LOuter<Ljava/lang/String;>.In<+Ljava/util/HexFormat;>;", 1),  # inner class suffix
+            ("Ljava/util/HexFormat$Inner;", 1),  # a nested class: the class Outer$Inner is looked up, here missing from the api
+            ("<T:Ljava/lang/Object;U::Ljava/lang/Runnable;>(TT;TU;)TT;", 0),
+            ("Ljava/util/List<*>;", 0),
+        ):
+            with self.subTest(sig=sig):
+                rc, out = self.run_class("signature", synthetic_class(extra_pool=[utf8_entry("Signature"), utf8_entry(sig)], attributes=[(8, b"\x00\x09")]))
+                self.assertEqual(rc, expected, out)
+                if expected:
+                    self.assertIn("java/util/HexFormat", out)
+
+    def test_an_unreadable_signature_fails_closed(self):
+        for sig in (
+            "", "Ljava/util/HexFormat", "L;", "Q", "Ljava/util/List<>;", "Ljava/lang/Object;junk", "TT", "()", "(V)V", "()V^I",
+            "<>Ljava/lang/Object;", "<T>Ljava/lang/Object;", "Ljava/util/List<Ljava/lang/String;", "LOuter<TT;>.;", "Ljava/util/List<+>;",
+        ):
+            with self.subTest(sig=sig):
+                rc, out = self.run_class("bad-signature", synthetic_class(extra_pool=[utf8_entry("Signature"), utf8_entry(sig)], attributes=[(8, b"\x00\x09")]))
+                self.assertEqual(rc, 2, out)
+                self.assertIn("signature", out)
+                self.assertNotIn("Traceback", out)
+        not_utf8 = synthetic_class(extra_pool=[utf8_entry("Signature"), b"\x07\x00\x01"], attributes=[(8, b"\x00\x09")])
+        self.assertEqual(self.run_class("signature-not-utf8", not_utf8)[0], 2)
+
+    def test_an_unreadable_descriptor_fails_closed(self):
+        # A Fieldref (#11: Synth.x through NameAndType #10) and a MethodType (#12), each with the descriptor #9.
+        for desc in ("", "Lbad", "L;", "Ljava/util/List<TT;>;", "TT;", "V", "II", "(V)V", "()", "(I", "[", "Q"):
+            for kind, entry in (("fieldref", b"\x09\x00\x02\x00\x0a"), ("methodtype", b"\x10\x00\x09")):
+                with self.subTest(desc=desc, kind=kind):
+                    pool = [utf8_entry("x"), utf8_entry(desc), b"\x0c\x00\x08\x00\x09", entry]
+                    rc, out = self.run_class("bad-descriptor", synthetic_class(extra_pool=pool))
+                    self.assertEqual(rc, 2, out)
+                    self.assertIn("descriptor", out)
+                    self.assertNotIn("Traceback", out)
+
+    def test_a_throws_entry_that_is_not_a_class_fails_closed(self):
+        data = synthetic_class(extra_pool=[utf8_entry("Exceptions"), b"\x08\x00\x01"], attributes=[(8, b"\x00\x01\x00\x09")])
+        rc, out = self.run_class("throws-not-a-class", data)
+        self.assertEqual(rc, 2, out)
+        self.assertIn("not a class", out)
+
+    def stack_map(self, *frames):
+        table = len(frames).to_bytes(2, "big") + b"".join(frames)
+        return synthetic_class(extra_pool=STACK_MAP_POOL, code_attributes=[(8, table)])
+
+    def test_classes_in_stack_map_frames_fail_in_every_frame_type(self):
+        rc, out = self.run_class("stack-map-plain", self.stack_map(*PLAIN_FRAMES))
+        self.assertEqual(rc, 0, out)
+        for label, frame in (
+            ("same-locals-1-stack-item", b"\x41" + NEW),
+            ("same-locals-1-stack-item-extended", b"\xf7\x00\x01" + NEW),
+            ("append", b"\xfd\x00\x01\x01" + NEW),
+            ("full-frame-local", b"\xff\x00\x01\x00\x02\x01" + NEW + b"\x00\x00"),
+            ("full-frame-stack", b"\xff\x00\x01\x00\x00\x00\x02\x06" + NEW),
+            ("array-type", None),
+        ):
+            with self.subTest(label=label):
+                if frame is None:  # an Object_variable_info whose class is an array type: its element type is looked up
+                    pool = [*STACK_MAP_POOL[:1], utf8_entry("[[Ljava/util/HexFormat;"), *STACK_MAP_POOL[2:]]
+                    data = synthetic_class(extra_pool=pool, code_attributes=[(8, b"\x00\x01\x41" + NEW)])
+                else:
+                    data = self.stack_map(*PLAIN_FRAMES, frame)
+                rc, out = self.run_class("stack-map", data)
+                self.assertEqual(rc, 1, out)
+                self.assertIn("class java/util/HexFormat requires API 34", out)
+
+    def test_a_stack_map_that_cannot_be_read_fails_closed(self):
+        for label, frames in (
+            ("reserved-frame-type", [b"\x80"]),
+            ("last-reserved-frame-type", [b"\xf6"]),
+            ("unknown-verification-type", [b"\x40\x09"]),
+            ("truncated-frame", [b"\xff\x00\x01\x00\x02\x01"]),
+            ("object-outside-the-pool", [b"\x40\x07\x00\x63"]),
+        ):
+            with self.subTest(label=label):
+                rc, out = self.run_class("bad-stack-map", self.stack_map(*frames))
+                self.assertEqual(rc, 2, out)
+                self.assertNotIn("Traceback", out)
+        rc, out = self.run_class("stack-map-not-a-class", self.stack_map(b"\x40\x07\x00\x0b"))
+        self.assertEqual(rc, 2, out)
+        self.assertIn("not a class", out)
+        truncated = synthetic_class(extra_pool=STACK_MAP_POOL, code_attributes=[(8, b"\x00\x02\x00")])  # two frames, one present
+        self.assertEqual(self.run_class("stack-map-short", truncated)[0], 2)
+
+    def type_annotations(self, name, *entries):
+        pool = [utf8_entry(name), utf8_entry("Ljava/util/HexFormat;"), utf8_entry("Ljava/lang/Object;")]
+        return synthetic_class(extra_pool=pool, attributes=[(8, len(entries).to_bytes(2, "big") + b"".join(entries))])
+
+    def test_type_annotations_are_read_for_every_target_type(self):
+        # The target under test (with a two-step type path) comes first and names Object; a field annotation naming HexFormat follows,
+        # so a wrong target_info length misreads the second one.
+        for name in ("RuntimeVisibleTypeAnnotations", "RuntimeInvisibleTypeAnnotations"):
+            for target, info in TARGETS.items():
+                with self.subTest(name=name, target=hex(target)):
+                    first = bytes([target]) + info + b"\x02\x03\x00\x00\x00" + b"\x00\x0a\x00\x00"
+                    rc, out = self.run_class("type-annotation", self.type_annotations(name, first, b"\x13\x00\x00\x09\x00\x00"))
+                    self.assertEqual(rc, 1, out)
+                    self.assertIn("class java/util/HexFormat requires API 34", out)
+                    old = self.type_annotations(name, first)
+                    self.assertEqual(self.run_class("type-annotation-old", old)[0], 0)
+
+    def test_a_type_annotation_that_cannot_be_read_fails_closed(self):
+        for label, entry in (
+            ("unknown-target-type", b"\x18\x00\x00\x0a\x00\x00"),
+            ("unknown-code-target-type", b"\x4c\x00\x00\x00\x00\x0a\x00\x00"),
+            ("truncated-localvar-table", b"\x40\x00\x05\x00\x00\x00\x00\x00\x00\x00"),
+            ("truncated-type-path", b"\x13\x05\x00\x00"),
+            ("type-not-utf8", b"\x13\x00\x00\x02\x00\x00"),
+        ):
+            with self.subTest(label=label):
+                rc, out = self.run_class("bad-type-annotation", self.type_annotations("RuntimeVisibleTypeAnnotations", entry))
+                self.assertEqual(rc, 2, out)
+                self.assertNotIn("Traceback", out)
 
     def test_usage_errors_fail_closed(self):
         self.assertEqual(run("--api-versions", self.api, self.out)[0], 2)  # no --min-sdk
