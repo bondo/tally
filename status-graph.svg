@@ -47,7 +47,7 @@
 <path d="M502 322 H515" class="edge s3 crit" data-from="M1-32" data-to="M1-23" marker-end="url(#ac3)"/>
 <path d="M694 390 H707" class="edge s4 crit" data-from="M1-47" data-to="M1-48" marker-end="url(#ac4)"/>
 <path d="M788 390 H809" class="edge s3 crit" data-from="M1-48" data-to="M1-FU" marker-end="url(#ac3)"/>
-<text x="34" y="140" class="fg h">M1 Accounts and households: 104/134 done, 30 open</text>
+<text x="34" y="140" class="fg h">M1 Accounts and households: 105/135 done, 30 open</text>
 <text x="34" y="612" class="fg h">M2 Inventory lists: 0/2 done, 2 open</text>
 <text x="34" y="684" class="fg h">M3 Packing rules (domain): 0/3 done, 3 open</text>
 <text x="34" y="756" class="fg h">M6 Release: 0/4 done, 4 open</text>
@@ -80,7 +80,7 @@
 <g data-id="M1-123" data-state="blocked"><title>M1-123: Account navigation (part B of M1-25): home top-bar avatar opens Account over the home, wiring i… (blocked)</title><rect x="132" y="522" width="80" height="24" rx="4" class="nd-blocked"/><rect x="138" y="530" width="8" height="8" class="warn mk-blocked"/><text x="152" y="539" class="fg n">M1-123</text></g>
 <g data-id="M1-125" data-state="review"><title>M1-125: Account screen UI (part of M1-25): AccountScreen with the sign-out question (wireframes 18, 39,… (in progress)</title><rect x="34" y="490" width="80" height="24" rx="4" class="nd-review"/><polygon points="39,506 49,506 44,497" class="info mk-progress"/><text x="54" y="507" class="fg n">M1-125</text></g>
 <g data-id="M1-O19" data-state="owner"><title>M1-O19: Owner: set up the keyless rules deploy (service account, Workload Identity Federation, firebase-p… (owner to-do)</title><rect x="34" y="454" width="80" height="24" rx="4" class="nd-owner"/><polygon points="39,466 44,461 49,466 44,471" class="bad mk-owner"/><text x="54" y="471" class="fg n">M1-O19</text></g>
-<g data-id="M1-127" data-state="blocked"><title>M1-127: Tooling: CI workflow that deploys firestore.rules from main after a merge that changes it, key… (blocked)</title><rect x="132" y="454" width="80" height="24" rx="4" class="nd-blocked"/><rect x="138" y="462" width="8" height="8" class="warn mk-blocked"/><text x="152" y="471" class="fg n">M1-127</text></g>
+<g data-id="M1-127" data-state="review"><title>M1-127: Tooling: CI workflow that deploys firestore.rules from main after a merge that changes it, key… (in progress)</title><rect x="132" y="454" width="80" height="24" rx="4" class="nd-review"/><polygon points="137,470 147,470 142,461" class="info mk-progress"/><text x="152" y="471" class="fg n">M1-127</text></g>
 <g data-id="M2-01" data-state="blocked"><title>M2-01: Plan M2: docs/milestones/M2.md and PR-sized tasks in this file (blocked)</title><rect x="34" y="626" width="80" height="24" rx="4" class="nd-blocked"/><rect x="40" y="634" width="8" height="8" class="warn mk-blocked"/><text x="54" y="643" class="fg n">M2-01</text></g>
 <g data-id="M2-FU" data-state="blocked"><title>M2-FU: Follow-up burn-down for M2 (blocked)</title><rect x="132" y="626" width="80" height="24" rx="4" class="nd-blocked"/><rect x="138" y="634" width="8" height="8" class="warn mk-blocked"/><text x="152" y="643" class="fg n">M2-FU</text></g>
 <g data-id="M3-O1" data-state="owner"><title>M3-O1: Enable Google sign-in in Firebase (needs a public support email for Tally) (owner to-do)</title><rect x="34" y="698" width="80" height="24" rx="4" class="nd-owner"/><polygon points="39,710 44,705 49,710 44,715" class="bad mk-owner"/><text x="54" y="715" class="fg n">M3-O1</text></g>
@@ -110,5 +110,5 @@
 <text x="24" y="918" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="938" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="958" class="muted s">38 transitive arrows hidden.</text>
-<text x="24" y="978" class="muted s">Also not drawn: 180 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
+<text x="24" y="978" class="muted s">Also not drawn: 181 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
 </svg>
