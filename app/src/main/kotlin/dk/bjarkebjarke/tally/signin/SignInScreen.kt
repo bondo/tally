@@ -3,7 +3,6 @@ package dk.bjarkebjarke.tally.signin
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Button
@@ -23,7 +21,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,9 +49,9 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.BuildConfig
+import dk.bjarkebjarke.tally.OverhangMark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.SignInButtonIconSize
-import dk.bjarkebjarke.tally.SignInMarkCorner
 import dk.bjarkebjarke.tally.SignInMarkSize
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
@@ -118,15 +115,7 @@ private fun SignInContent(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Surface(
-            Modifier.size(SignInMarkSize).testTag(SIGN_IN_MARK_TAG),
-            shape = RoundedCornerShape(SignInMarkCorner),
-            color = MaterialTheme.colorScheme.primary,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_tally_mark), null, tint = MaterialTheme.colorScheme.onPrimary)
-            }
-        }
+        OverhangMark(Modifier.size(SignInMarkSize).testTag(SIGN_IN_MARK_TAG))
         Text(
             stringResource(R.string.app_name),
             Modifier.padding(top = Spacing.l).semantics { heading() },

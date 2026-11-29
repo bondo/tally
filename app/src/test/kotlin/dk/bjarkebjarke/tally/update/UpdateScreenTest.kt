@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dk.bjarkebjarke.tally.TallyTheme
@@ -33,6 +34,14 @@ class UpdateScreenTest {
         compose.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) { TallyTheme(false) { UpdateScreen() } }
         }
+
+    /** Wireframe 41 and decision 7243432828 item 1: the same Overhang mark as the sign-in screen, above the title. */
+    @Test
+    @Config(qualifiers = "en")
+    fun theOverhangMarkIsShown() {
+        show()
+        compose.onNodeWithTag(UPDATE_MARK_TAG).assertExists()
+    }
 
     @Test
     @Config(qualifiers = "en")

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M1-131, icon 04-4 "Teal ground" (owner decision 7242783951). The ground is the theme's primary and the check its
+     tertiary (design/tokens.json, light); LauncherIconResourcesTest keeps them equal. -->
+<resources>
+    <color name="launcher_ground">#006878</color>
+    <color name="launcher_shape">#FFFFFF</color>
+    <color name="launcher_accent">#7B5818</color>
+    <color name="launcher_monochrome">#000000</color>
+</resources>
