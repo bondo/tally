@@ -158,17 +158,29 @@ class Workflow(unittest.TestCase):
                           "permissions: write-all\non: push\njobs:\n  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo\n",
                           "jobs:\n  x:\n    permissions: write-all\n    steps:\n      - run: echo\n",
                           "jobs:\n  x:\n    permissions: \"write-all\"\n",
-                          'jobs:\n  x:\n    permissions: {"id\\x2dtoken": write}\n',  # the key spelled with an escape
-                          'jobs:\n  x:\n    steps:\n      - run: curl -sH "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN"'
+                          # R2-01: escaped spellings carry no literal text, so only the parsed permissions can catch them
+                          'jobs:\n  x:\n    permissions: {"id\\x2dtoken": write}\n',
+                          'permissions: {"id\\x2dtoken": write}\njobs: {}\n',
+                          'permissions: "write\\x2dall"\njobs: {}\n',
+                          'jobs:\n  x:\n    permissions: "write\\x2dall"\n',
+                          'x: &k "id\\x2dtoken"\npermissions:\n  *k : write\njobs: {}\n',  # an alias key
+                          'jobs:\n  x:\n    steps:\n      - run: |\n          curl -sH "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN"'
                           ' "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=x"\n',
                           "jobs:\n  x:\n    steps:\n      - run: npx firebase-tools@15.36.0 deploy --only firestore:rules\n",
+                          # R2-03: firebase-tools root options may come before `deploy`
+                          "jobs:\n  x:\n    steps:\n      - run: npx firebase --non-interactive deploy --only firestore:rules\n",
+                          "jobs:\n  x:\n    steps:\n      - run: npx firebase -P prod deploy\n",
+                          "jobs:\n  x:\n    steps:\n      - run: npx firebase-tools@15.36.0 --project x deploy\n",
                           "jobs: [\n"):  # unreadable: fail closed
                 with self.subTest(other):
+                    if other != "jobs: [\n":
+                        yaml.safe_load(other)  # a case must not pass only as unreadable
                     (root / ".github/workflows/other.yml").write_text(other)
                     self.assertTrue(any("other.yml" in p for p in c.problems(root)), c.problems(root))
             for allowed in ("permissions: read-all\njobs:\n  x:\n    permissions: {contents: write, pull-requests: write}\n",
                             "permissions: {}\njobs:\n  x:\n    steps:\n      - run: echo deploy\n",
-                            "on: push\njobs:\n  x:\n    runs-on: ubuntu-latest\n"):
+                            "on: push\njobs:\n  x:\n    runs-on: ubuntu-latest\n",
+                            "jobs:\n  x:\n    steps:\n      - run: npx firebase emulators:exec --only firestore 'npm test'\n"):
                 with self.subTest(allowed):
                     (root / ".github/workflows/other.yml").write_text(allowed)
                     self.assertEqual(c.problems(root), [])
