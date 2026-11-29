@@ -1134,14 +1134,64 @@ depends_on = ["M1-99"]
 notes = "Owner decisions 7242783951 (icon 04-4 Teal ground, adaptive launcher icon with a monochrome layer replacing the placeholder) and 7243432828 item 1 (the sign-in mark, wireframes 01 and 41, issue 345, uses the same Overhang shape on the theme surface, on the sign-in and update screens; issue 345), both on issue 399. The goldens show this signed-off design, so they fall under the approver rule 7243276183 (7243432828 item 1); they need the golden-update label"
 
 [[task]]
-id = "M1-17"
-title = "Email UI: create account, check your email, sign in, reset (AUTH-05..08, AUTH-10)"
+id = "M1-134"
+title = "Email UI part 1a: email sign-in view model, sign-in flow slots and test bindings (AUTH-07)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-15", "M1-121", "M1-16", "M1-62", "M1-86"]
+notes = "Split from M1-17 (about 1200 counted lines in full); split again (PR 439, about 860 counted lines): this part is EmailSignInViewModel (the one error, too many attempts, no connection, show/hide state) with its test, SignInFlow (sign-in screen with the email screen over it, Back returns) with its test, and the PasswordAuthentication test bindings the view model needs in the Hilt test graphs. The screen, the icons, the strings, the MainActivity wiring and the Google hint rule are M1-139"
+
+[[task]]
+id = "M1-139"
+title = "Email UI part 1b: email sign-in screen 24/25 UI, entry route, show/hide password"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-15", "M1-121", "M1-16", "M1-62"]
-notes = "The name field calls a ProfileRepository interface with a fake (M1-39 implements it), as createAccount's saveName step, which only a new account runs (M1-15, R1-02). Screen 24: one error under the form; show/hide password button en/da (P12, #198 item 6)"
+depends_on = ["M1-134"]
+notes = "Split from M1-134 (about 860 counted lines in full), restored from commit 983eb31 of PR 439 (branch m1/email-ui-17, about 580 counted lines of code): EmailSignInScreen and its test, the three icons, the en/da strings, the MainActivity wiring of SignInFlow. Screen 24: one error under the form; show/hide password button en/da (P12, #198 item 6). Hint rule: the failed-sign-in text drops If you signed up with Google, use Continue with Google. while BuildConfig.GOOGLE_SIGN_IN_ENABLED is off (M1-86, PR 437); the screen takes the switch as a parameter that defaults to it, tested in both states, en and da. The links to reset (M1-135) and create account (M1-136) show only once their screens exist. The screenshot tests and goldens (screens 24 and 25, en and da, both Google switch states) are split to M1-140 (R1-01, PR 439), so this PR stays under 600 counted lines. A PR from main after PR 439 merges"
+
+[[task]]
+id = "M1-140"
+title = "EmailSignInScreen goldens (screens 24/25, en/da)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-139"]
+notes = "Split from M1-139 (R1-01, PR 439), as M1-99 was split from M1-16: the Roborazzi screenshot tests and goldens of the email sign-in screen (wireframe 24 wrong email or password, 25 too many attempts; en and da, light and dark, 200 % da; the failed-sign-in text in both Google switch states, M1-86). The goldens show the signed-off wireframes 24 and 25, so they need the golden-update label (the approver rule of M1-99); never add the label yourself"
+
+[[task]]
+id = "M1-135"
+title = "Email UI part 2: reset password (AUTH-08, wireframe 28)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-134", "M1-139"]
+notes = "Split from M1-17 (about 1200 counted lines in full). The Forgot password link of M1-139 opens it; the same message whether or not an account exists (AUTH-10)"
+
+[[task]]
+id = "M1-136"
+title = "Email UI part 3: create account (AUTH-05, wireframe 26) and the ProfileRepository interface"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-134", "M1-139"]
+notes = "Split from M1-17 (about 1200 counted lines in full). The name field calls a ProfileRepository interface with a fake (M1-39 implements it), as createAccount's saveName step, which only a new account runs (M1-15, R1-02). Ends on the start gates' VerifyEmail placeholder; M1-17 replaces it with screen 27"
+
+[[task]]
+id = "M1-17"
+title = "Email UI part 4 (AUTH-05..08, AUTH-10): check your email (screen 27) replacing the VerifyEmail placeholder, with the R3-01 cold-start test; done when the email flows are complete"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-15", "M1-121", "M1-16", "M1-62", "M1-134", "M1-139", "M1-135", "M1-136"]
+notes = "Split (about 1200 counted lines in full): email sign-in is M1-134, reset M1-135, create account with the name field and ProfileRepository M1-136; this part is the last, so its dependents stay blocked until every email screen has landed. R3-01: sign-up never leaves an unverified session behind for an existing email; the check your email screen is kept only in memory; a UI test asserts the cold-start case"
 
 [[task]]
 id = "M1-24"
@@ -2079,7 +2129,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-66", "M1-16"]
-notes = "Owner decision 7110878938 (amends OQ-23 for v1): a build-time switch in :app, off in v1; the Google code stays. While off, the sign-in screen shows only email and password (AUTH-01) and the failed-sign-in text drops \"If you signed up with Google, use Continue with Google.\" (OQ-34(c)). Test-first for both switch states (screenshot and UI tests, en and da). M1-66 stays in M1, built and tested with fakes. Turned on after v1 once M3-O1, M3-O2 and M3-O3 are done. The failed-sign-in hint (\"If you signed up with Google, use Continue with Google.\") is built and hidden while the switch is off in the email sign-in UI (M1-134, split from M1-17), taking the switch as a parameter that defaults to BuildConfig.GOOGLE_SIGN_IN_ENABLED, tested in both states"
+notes = "Owner decision 7110878938 (amends OQ-23 for v1): a build-time switch in :app, off in v1; the Google code stays. While off, the sign-in screen shows only email and password (AUTH-01) and the failed-sign-in text drops \"If you signed up with Google, use Continue with Google.\" (OQ-34(c)). Test-first for both switch states (screenshot and UI tests, en and da). M1-66 stays in M1, built and tested with fakes. Turned on after v1 once M3-O1, M3-O2 and M3-O3 are done. The failed-sign-in hint (\"If you signed up with Google, use Continue with Google.\") is built and hidden while the switch is off in the email sign-in UI (M1-139, split from M1-134 and M1-17), taking the switch as a parameter that defaults to BuildConfig.GOOGLE_SIGN_IN_ENABLED, tested in both states"
 
 [[task]]
 id = "M1-87"

@@ -1,0 +1,63 @@
+package dk.bjarkebjarke.tally.signin
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dk.bjarkebjarke.tally.domain.session.PasswordAccount
+import dk.bjarkebjarke.tally.domain.session.PasswordSignInResult
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * The email sign-in screen's state (AUTH-07): [signIn] runs [PasswordAccount.signIn] and leaves the one error the user
+ * must hear about. A signed-in session needs no state here: the start gates leave sign-in (AUTH-02) or show the verify
+ * screen (AUTH-06). Editing a field clears the error, so the user can try again after "too many attempts" and the
+ * server decides whether they may.
+ */
+@HiltViewModel
+class EmailSignInViewModel
+    @Inject
+    constructor(
+        private val account: PasswordAccount,
+    ) : ViewModel() {
+        private val state = MutableStateFlow(EmailSignInUiState())
+        val uiState: StateFlow<EmailSignInUiState> = state.asStateFlow()
+
+        fun emailChanged(email: String) = state.update { it.copy(email = email, error = null) }
+
+        fun passwordChanged(password: String) = state.update { it.copy(password = password, error = null) }
+
+        fun togglePasswordVisible() = state.update { it.copy(passwordVisible = !it.passwordVisible) }
+
+        fun signIn() {
+            val current = state.value
+            if (current.busy) return
+            state.update { it.copy(busy = true, error = null) }
+            viewModelScope.launch {
+                val error =
+                    when (account.signIn(current.email, current.password)) {
+                        PasswordSignInResult.SignedIn -> null
+                        PasswordSignInResult.WrongEmailOrPassword -> EmailSignInError.WrongEmailOrPassword
+                        PasswordSignInResult.TooManyAttempts -> EmailSignInError.TooManyAttempts
+                        PasswordSignInResult.NeedsConnection -> EmailSignInError.NeedsConnection
+                    }
+                state.update { it.copy(busy = false, error = error) }
+            }
+        }
+    }
+
+data class EmailSignInUiState(
+    val email: String = "",
+    val password: String = "",
+    val passwordVisible: Boolean = false,
+    /** Firebase is working: "Sign in" waits. */
+    val busy: Boolean = false,
+    val error: EmailSignInError? = null,
+)
+
+/** The one error under the form (wireframes 24, 25); [WrongEmailOrPassword] never says which part was wrong. */
+enum class EmailSignInError { WrongEmailOrPassword, TooManyAttempts, NeedsConnection }
