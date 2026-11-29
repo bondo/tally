@@ -38,6 +38,7 @@ class Script(unittest.TestCase):
         self.root = Path(tmp.name)
         (self.root / "scripts").mkdir()
         shutil.copy(ROOT / "scripts" / "screenshots.sh", self.root / "scripts" / "screenshots.sh")
+        shutil.copy(ROOT / "scripts" / "failing_tests.py", self.root / "scripts" / "failing_tests.py")
         gradlew = self.root / "gradlew"
         gradlew.write_text(FAKE_GRADLEW)
         gradlew.chmod(gradlew.stat().st_mode | stat.S_IXUSR)
@@ -74,6 +75,25 @@ class Script(unittest.TestCase):
         got = self.run_script("verify", FAKE_EXIT="1")
         self.assertEqual(got.returncode, 1)
         self.assertIn(str(DIFF_DIR), got.stdout + got.stderr)
+
+    def test_a_failing_verify_names_the_failing_test_and_a_passing_one_adds_no_noise(self):
+        # M1-137, see #436: the ci.yml screenshots job may not gain steps (check_screenshots.py, check_debug_apk.py), so the script names them.
+        bad = '<testsuite><testcase classname="a.ShotTest" name="homeLight"><failure message="px"/></testcase></testsuite>'
+        results = self.root / "app" / "build" / "test-results" / "verifyRoborazziDebug"
+        results.mkdir(parents=True)
+        (results / "TEST-a.ShotTest.xml").write_text(bad)
+        failed = self.run_script("verify", FAKE_EXIT="1")
+        self.assertIn("a.ShotTest.homeLight", failed.stdout + failed.stderr)
+        self.assertEqual(self.run_script("verify").stdout, "")
+
+    def test_a_failing_verify_writes_the_names_to_the_job_summary(self):
+        bad = '<testsuite><testcase classname="a.ShotTest" name="homeDark"><error message="x"/></testcase></testsuite>'
+        results = self.root / "app" / "build" / "test-results" / "verifyRoborazziDebug"
+        results.mkdir(parents=True)
+        (results / "TEST-a.ShotTest.xml").write_text(bad)
+        summary = self.root / "summary.md"
+        self.run_script("verify", FAKE_EXIT="1", GITHUB_STEP_SUMMARY=str(summary))
+        self.assertIn("a.ShotTest.homeDark", summary.read_text())
 
     def test_a_failing_record_fails_the_script(self):
         self.assertEqual(self.run_script("record", FAKE_EXIT="1").returncode, 1)
