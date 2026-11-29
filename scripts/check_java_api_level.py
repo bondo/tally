@@ -19,7 +19,7 @@ reference, of each MethodType and of each (invoke)dynamic call site; the Signatu
 generic throws, an inner class of a generic outer); the Exceptions attribute (throws clause); the StackMapTable frames; and the
 annotations in the (class, field, method, Code) type annotation attributes. A malformed descriptor, signature, frame or target fails.
 Not read: the debug attributes LocalVariableTable and LocalVariableTypeTable, and the Record attribute, whose components repeat the
-descriptors and signatures of the record's fields. Known gaps: an annotation that targets only record components is not looked up (M1-134);
+descriptors and signatures of the record's fields. Known gaps: an annotation that targets only record components is not looked up (M1-138);
 a project class whose parent is a third-party class that is not scanned is not resolved further.
 
 Exit: 0 clean, 1 violations, 2 the check could not run (missing, empty or unreadable api file, no class files, a corrupt class file, bad usage).
