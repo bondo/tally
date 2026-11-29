@@ -1134,14 +1134,44 @@ depends_on = ["M1-99"]
 notes = "Owner decisions 7242783951 (icon 04-4 Teal ground, adaptive launcher icon with a monochrome layer replacing the placeholder) and 7243432828 item 1 (the sign-in mark, wireframes 01 and 41, issue 345, uses the same Overhang shape on the theme surface, on the sign-in and update screens; issue 345), both on issue 399. The goldens show this signed-off design, so they fall under the approver rule 7243276183 (7243432828 item 1); they need the golden-update label"
 
 [[task]]
-id = "M1-17"
-title = "Email UI: create account, check your email, sign in, reset (AUTH-05..08, AUTH-10)"
+id = "M1-134"
+title = "Email UI part 1: email sign-in screens (AUTH-07, wireframes 24, 25), entry route, show/hide password"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-15", "M1-121", "M1-16", "M1-62"]
-notes = "The name field calls a ProfileRepository interface with a fake (M1-39 implements it), as createAccount's saveName step, which only a new account runs (M1-15, R1-02). Screen 24: one error under the form; show/hide password button en/da (P12, #198 item 6)"
+depends_on = ["M1-15", "M1-121", "M1-16", "M1-62", "M1-86"]
+notes = "Split from M1-17 (about 1200 counted lines in full). Screen 24: one error under the form; show/hide password button en/da (P12, #198 item 6); the route from Use email and password on the sign-in screen (Back returns). Hint rule: the failed-sign-in text drops If you signed up with Google, use Continue with Google. while BuildConfig.GOOGLE_SIGN_IN_ENABLED is off (M1-86, PR 437); the screen takes the switch as a parameter that defaults to it, tested in both states, en and da. The links to reset (M1-135) and create account (M1-136) show only once their screens exist"
+
+[[task]]
+id = "M1-135"
+title = "Email UI part 2: reset password (AUTH-08, wireframe 28)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-134"]
+notes = "Split from M1-17 (about 1200 counted lines in full). The Forgot password link of M1-134 opens it; the same message whether or not an account exists (AUTH-10)"
+
+[[task]]
+id = "M1-136"
+title = "Email UI part 3: create account (AUTH-05, wireframe 26) and the ProfileRepository interface"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-134"]
+notes = "Split from M1-17 (about 1200 counted lines in full). The name field calls a ProfileRepository interface with a fake (M1-39 implements it), as createAccount's saveName step, which only a new account runs (M1-15, R1-02). Ends on the check your email screen of M1-17"
+
+[[task]]
+id = "M1-17"
+title = "Email UI part 4 (AUTH-05..08, AUTH-10): check your email (screen 27) replacing the VerifyEmail placeholder, with the R3-01 cold-start test; done when the email flows are complete"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-15", "M1-121", "M1-16", "M1-62", "M1-134", "M1-135", "M1-136"]
+notes = "Split (about 1200 counted lines in full): email sign-in is M1-134, reset M1-135, create account with the name field and ProfileRepository M1-136; this part is the last, so its dependents stay blocked until every email screen has landed. R3-01: sign-up never leaves an unverified session behind for an existing email; the check your email screen is kept only in memory; a UI test asserts the cold-start case"
 
 [[task]]
 id = "M1-24"

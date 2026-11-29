@@ -1,0 +1,264 @@
+package dk.bjarkebjarke.tally.signin
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.Sizes
+import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
+
+const val SIGN_IN_BUTTON_TAG = "email_signin_button"
+
+/** What the email screen's links and back arrow do; a null link is not shown (create, reset: M1-136, M1-135). */
+data class EmailSignInActions(
+    val onBack: () -> Unit,
+    val onForgotPassword: (() -> Unit)? = null,
+    val onCreateAccount: (() -> Unit)? = null,
+)
+
+/**
+ * The email sign-in screen: [viewModel]'s state on the stateless [EmailSignInScreen]. [googleHint]: the failed-sign-in
+ * text adds "If you signed up with Google, use Continue with Google." only while Google sign-in is on (M1-86).
+ */
+@Composable
+fun EmailSignInRoute(
+    viewModel: EmailSignInViewModel,
+    actions: EmailSignInActions,
+    googleHint: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    EmailSignInScreen(
+        state,
+        actions,
+        EmailSignInEdits(
+            viewModel::emailChanged,
+            viewModel::passwordChanged,
+            viewModel::togglePasswordVisible,
+            viewModel::signIn,
+        ),
+        googleHint,
+        modifier,
+    )
+}
+
+/** What typing, the show button and "Sign in" do. */
+data class EmailSignInEdits(
+    val onEmail: (String) -> Unit,
+    val onPassword: (String) -> Unit,
+    val onTogglePassword: () -> Unit,
+    val onSignIn: () -> Unit,
+)
+
+/**
+ * AUTH-07, wireframes 24 and 25: email, password with a show/hide button, one error under the form, "Sign in", and
+ * the links to reset and create. "Too many attempts" is a card that replaces the error and disables "Sign in".
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EmailSignInScreen(
+    state: EmailSignInUiState,
+    actions: EmailSignInActions,
+    edits: EmailSignInEdits,
+    googleHint: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.email_signin_title), Modifier.semantics { heading() }) },
+                navigationIcon = {
+                    IconButton(actions.onBack) {
+                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.account_back))
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .padding(padding)
+                .padding(horizontal = Sizes.screenGutter)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            OutlinedTextField(
+                state.email,
+                edits.onEmail,
+                Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.auth_email)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+            )
+            PasswordField(
+                state.password,
+                edits.onPassword,
+                state.passwordVisible,
+                edits.onTogglePassword,
+                state.error == EmailSignInError.WrongEmailOrPassword,
+            )
+            ErrorLine(state.error, googleHint)
+            Button(
+                edits.onSignIn,
+                Modifier.fillMaxWidth().padding(top = Spacing.l).testTag(SIGN_IN_BUTTON_TAG),
+                enabled = !state.busy && state.error != EmailSignInError.TooManyAttempts,
+            ) { Text(stringResource(R.string.email_signin_button)) }
+            Links(actions)
+        }
+    }
+}
+
+/** A password field with the show/hide button (P12, #198 item 6); [isError] marks it, the line below says why. */
+@Composable
+internal fun PasswordField(
+    value: String,
+    onChange: (String) -> Unit,
+    visible: Boolean,
+    onToggle: () -> Unit,
+    isError: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value,
+        onChange,
+        modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.auth_password)) },
+        trailingIcon = {
+            IconButton(onToggle) {
+                Icon(
+                    painterResource(if (visible) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
+                    stringResource(if (visible) R.string.auth_hide_password else R.string.auth_show_password),
+                )
+            }
+        },
+        isError = isError,
+        singleLine = true,
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+    )
+}
+
+/** The one error (wireframe 24) or the too-many-attempts card (25); nothing when there is none. */
+@Composable
+private fun ErrorLine(
+    error: EmailSignInError?,
+    googleHint: Boolean,
+) {
+    if (error == null) return
+    when (error) {
+        EmailSignInError.TooManyAttempts -> {
+            Surface(
+                Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.errorContainer,
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                Row(
+                    Modifier.padding(Spacing.l),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(painterResource(R.drawable.ic_timer), null, tint = MaterialTheme.colorScheme.onErrorContainer)
+                    Text(
+                        stringResource(R.string.email_signin_too_many),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+
+        else -> {
+            Text(
+                stringResource(error.text(googleHint)),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Links(actions: EmailSignInActions) {
+    Column {
+        actions.onForgotPassword?.let { TextButton(it) { Text(stringResource(R.string.email_signin_forgot)) } }
+        actions.onCreateAccount?.let {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.email_signin_no_account),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                TextButton(it) { Text(stringResource(R.string.email_signin_create)) }
+            }
+        }
+    }
+}
+
+@StringRes
+private fun EmailSignInError.text(googleHint: Boolean): Int =
+    when (this) {
+        EmailSignInError.WrongEmailOrPassword -> {
+            if (googleHint) R.string.email_signin_wrong_google else R.string.email_signin_wrong
+        }
+
+        EmailSignInError.NeedsConnection -> {
+            R.string.needs_connection
+        }
+
+        EmailSignInError.TooManyAttempts -> {
+            R.string.email_signin_too_many
+        }
+    }
+
+@Preview(locale = "da")
+@PreviewLightDark
+@Composable
+private fun EmailSignInScreenPreview() {
+    TallyTheme {
+        EmailSignInScreen(
+            EmailSignInUiState(
+                email = "sam@example.com",
+                password = "secret",
+                error = EmailSignInError.WrongEmailOrPassword,
+            ),
+            EmailSignInActions({}, {}, {}),
+            EmailSignInEdits({}, {}, {}, {}),
+            googleHint = true,
+        )
+    }
+}

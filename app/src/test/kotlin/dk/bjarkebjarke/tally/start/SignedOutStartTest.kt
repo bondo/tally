@@ -20,6 +20,7 @@ import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
+import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
@@ -35,6 +36,7 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakeNameState
+import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -79,6 +81,11 @@ class SignedOutStartTest {
     @BindValue
     @JvmField
     val credentials: GoogleCredentials = FakeGoogleCredentials()
+
+    /** The email sign-in screen's view model (M1-134) needs the password calls bound. */
+    @BindValue
+    @JvmField
+    val passwordAuthentication: PasswordAuthentication = FakePasswordAuthentication()
 
     private val fakeAuthentication = FakeAuthentication()
 
