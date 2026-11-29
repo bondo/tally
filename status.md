@@ -232,7 +232,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-130 | Google cases over Firebase (split from M1-121)&#58; the non-Gmail collision message and the OQ-34(b… | ready | M1-121 | implementer |  |
 | M1-O20 | Check once in the real project what the email and password emulator tests recorded (M1-121) | owner to-do | M1-O1, M1-121, M1-129, M1-17 | owner |  |
 | M1-85 | Repo name and checkout path from one place, so the scripts work before and after the repo rename | done | none | implementer |  |
-| M1-86 | Google sign-in switch in &#58;app (off in v1)&#58; hide the Google button and the Google hint while off | ready | M1-66, M1-16 | implementer |  |
+| M1-86 | Google sign-in switch in &#58;app (off in v1)&#58; hide the Google button and the Google hint while off | in progress | M1-66, M1-16 | implementer | [#437](https://github.com/bondo/tally/issues/437) |
 | M1-87 | Repo rename follow-up&#58; the old repo name and checkout path in process files, docs, README and a… | done | none | implementer |  |
 | M1-90 | Blank names&#58; one definition for the rules (trim strips code points up to U+0020) and the app (Kot… | done | M1-06 | implementer | [#402](https://github.com/bondo/tally/issues/402) |
 | M1-91 | Tooling&#58; hooks and status line read TALLY_* env names; TALLY_TASK=tooling accepted next to LISTICL… | done | none | implementer | [#389](https://github.com/bondo/tally/issues/389) |
@@ -282,7 +282,7 @@ flowchart LR
     n19["M1-129 Email-verified start gate over Firebas… (ready)"]:::ready
     n20["M1-130 Google cases over Firebase (split from… (ready)"]:::ready
     n21["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
-    n22["M1-86 Google sign-in switch in :app (off in … (ready)"]:::ready
+    n22["M1-86 Google sign-in switch in :app (off in … (in progress)"]:::progress
     n23["M1-98 Isolated projects in the build: try org… (blocked)"]:::blocked
     n24["M1-124 Mutation testing without gradle-pites… (ready)"]:::ready
     n25["M1-122 Crashlytics opt-in (split from M1-25)… (ready)"]:::ready
@@ -413,7 +413,7 @@ flowchart LR
     n0["M3-O1 Enable Google sign-in in Firebase (need… (owner to-do)"]:::owner
     n1["M3-O2 Register the SHA-1 and SHA-256 fingerpr… (owner to-do)"]:::owner
     n2["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::owner
-    n3["M1-86 Google sign-in switch in :app (off in … (ready)"]:::ext
+    n3["M1-86 Google sign-in switch in :app (off in … (in progress)"]:::ext
     n0 --> n1
     n1 --> n2
     n0 --> n2
