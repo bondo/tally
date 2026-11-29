@@ -8,10 +8,11 @@ M1-127 (docs/tasks.toml; owner decisions 7239676323 item 2 and 7242591575 on #39
 firebase-tools and reads the released ruleset back. Names from #426 (M1-O19). Tooling env (TALLY_TASK=tooling).
 
 ## Done
-- Split (orchestrator #59, §7.1; the unsplit work was about 615 counted lines), stacked:
-  - PR A, branch `tooling/rules-readback-133` (task M1-133, row added, status done in its last commit): `scripts/rules_readback.py`
+- Split (orchestrator #59, §7.1; the unsplit work was about 615 counted lines), NOT stacked (§7.1, retro R3):
+  - PR A = PR #434 (draft), branch `tooling/rules-readback-133` (task M1-133, row added, status done): `scripts/rules_readback.py`
     (Rules API read-back, stdlib only) and `scripts/test_rules_readback.py` (fake Rules API), wired into verify.sh and CI. ~220 lines.
-  - PR B, this branch `tooling/rules-deploy-127b`, from PR A's head: `.github/workflows/rules-deploy.yml` (jobs `test` and `deploy`;
+  - PR B, this branch `tooling/rules-deploy-127b`, pushed as a BACKUP branch with no PR (owner OK in session, 2026-11-29), on top of
+    PR A's head cd3fb19 (rebuild it from main after #434 squash-merges, then open the PR): `.github/workflows/rules-deploy.yml` (jobs `test` and `deploy`;
     only `deploy` has id-token: write and the environment), `scripts/check_rules_deploy.py` (freezes triggers, permissions, steps,
     with/env/working-directory, keys), `scripts/test_rules_deploy.py`, docs/milestones/M1.md R1 and R7, M1-127 depends_on + M1-133.
   - Both test-first (red commit, then green). actionlint and zizmor (also `--persona pedantic`) clean on the new workflow.
@@ -19,9 +20,11 @@ firebase-tools and reads the released ruleset back. Names from #426 (M1-O19). To
   old handoff file); it is to be deleted. Never write a raw 40-hex sha into a handoff or doc again.
 
 ## Next (in order)
-1. Wait for the owner's OK in THIS session (a relayed approval does not count) to push `tooling/rules-readback-133` and
-   `tooling/rules-deploy-127b` and to delete `origin/tooling/rules-deploy-127`. Run gitleaks 8.28.0 over both before pushing.
-2. Open PR A, then PR B (base: PR A's branch until A merges, then merge main in), both as drafts. Bodies: the task rows were
+1. Done (owner OK given in this session): PR A pushed and opened as #434; this branch pushed as a backup. `origin/tooling/rules-deploy-127`
+   is NOT deleted: `git push --delete` times out three times while the pre-push hook runs the full hook-test suite; the owner
+   deletes it (GitHub branches page or an OK'd API ref delete). Run gitleaks 8.28.0 before every push.
+2. After #434 squash-merges: merge main into this branch (a merge commit, never a rebase or force-push; the M1-133 commits are then
+   already in main and drop out of the PR diff), check the diff against main is only PR B, then open PR B as a draft. Bodies: the task rows were
    added or changed for the split (owner decision 7239676323 item 1), PR B says "first real deploy waits for #426 (M1-O19); see #426"
    (no closing keyword). Verifier subagent (agents/prompts/verifier.md) on each diff before review.
 3. PR B's final commit sets M1-127 `status = "done"` and deletes this file.
