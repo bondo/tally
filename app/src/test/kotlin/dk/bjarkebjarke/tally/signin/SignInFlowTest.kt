@@ -5,13 +5,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
+import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
+import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -79,5 +82,24 @@ class SignInFlowTest {
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe true }
         systemBack()
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe false }
+    }
+
+    @Test
+    fun theRealEmailScreenOpensAndItsBackArrowReturns() {
+        val connectivity = FakeConnectivity()
+        val signIn = SignInViewModel(GoogleSignIn(connectivity, FakeGoogleCredentials(), FakeAuthentication()))
+        val email = EmailSignInViewModel(PasswordAccount(connectivity, FakePasswordAuthentication()) { 0L })
+        compose.setContent {
+            TallyTheme(false) {
+                SignInFlow(
+                    signIn = { onEmail -> SignInRoute(signIn, onEmail) },
+                    emailSignIn = { onBack -> EmailSignInRoute(email, EmailSignInActions(onBack)) },
+                )
+            }
+        }
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Password").assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Use email and password").assertExists()
     }
 }
