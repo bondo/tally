@@ -1131,7 +1131,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-15", "M1-121", "M1-16", "M1-62"]
-notes = "The name field calls a ProfileRepository interface with a fake (M1-39 implements it), as createAccount's saveName step, which only a new account runs (M1-15, R1-02). Screen 24: one error under the form; show/hide password button en/da (P12, #198 item 6)"
+notes = "The name field calls a ProfileRepository interface with a fake (M1-39 implements it), as createAccount's saveName step, which only a new account runs (M1-15, R1-02). Screen 24: one error under the form; show/hide password button en/da (P12, #198 item 6). The failed-sign-in text drops \"If you signed up with Google, use Continue with Google.\" while the Google switch is off (M1-86, OQ-34(c)): read BuildConfig.GOOGLE_SIGN_IN_ENABLED, test both states"
 
 [[task]]
 id = "M1-24"
@@ -2054,7 +2054,7 @@ notes = "owner request 2026-11-23 in the orchestrator #38 chat: prepare the repo
 id = "M1-86"
 title = "Google sign-in switch in :app (off in v1): hide the Google button and the Google hint while off"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-66", "M1-16"]

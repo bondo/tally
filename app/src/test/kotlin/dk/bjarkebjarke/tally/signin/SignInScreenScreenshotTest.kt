@@ -62,27 +62,27 @@ class SignInScreenScreenshotTest {
     @Test
     @Config(qualifiers = "en-$DEVICE")
     fun googleOffEnglishLight() =
-        capture("SignInScreen_googleOff_en_light.png") { TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_OFF) }
+        capture("SignInScreenGoogleOff_en_light.png") { TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_OFF) }
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
     fun googleOffEnglishDark() =
-        capture("SignInScreen_googleOff_en_dark.png") { TallyApp(SIGN_IN, darkTheme = true, signIn = GOOGLE_OFF) }
+        capture("SignInScreenGoogleOff_en_dark.png") { TallyApp(SIGN_IN, darkTheme = true, signIn = GOOGLE_OFF) }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
     fun googleOffDanishLight() =
-        capture("SignInScreen_googleOff_da_light.png") { TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_OFF) }
+        capture("SignInScreenGoogleOff_da_light.png") { TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_OFF) }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
     fun googleOffDanishDark() =
-        capture("SignInScreen_googleOff_da_dark.png") { TallyApp(SIGN_IN, darkTheme = true, signIn = GOOGLE_OFF) }
+        capture("SignInScreenGoogleOff_da_dark.png") { TallyApp(SIGN_IN, darkTheme = true, signIn = GOOGLE_OFF) }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
     fun googleOffDanishLightAt200PercentFontScale() =
-        capture("SignInScreen_googleOff_da_light_font200.png") {
+        capture("SignInScreenGoogleOff_da_light_font200.png") {
             CompositionLocalProvider(
                 LocalDensity provides Density(LocalDensity.current.density, fontScale = FONT_SCALE_200),
             ) {
