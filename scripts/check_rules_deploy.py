@@ -1,0 +1,205 @@
+"""M1-127 (owner decisions 7239676323 item 2 and 7242591575 on #399): freezes .github/workflows/rules-deploy.yml, the keyless
+production rules deploy. Fails closed: anything not listed here is a problem.
+
+  * the only trigger is a push to `main` whose diff changes firebase/firestore.rules (no pull_request, dispatch, schedule or tags),
+    and every job is guarded by IF below (a push, on main, not in a fork);
+  * workflow permissions are `{}`; job `test` has contents: read only and no environment; job `deploy` needs `test`, runs in the
+    environment firebase-prod (restricted to main, the owner as required reviewer: settings, M1-O19) and alone has id-token: write;
+  * each job has exactly the steps in STEPS, in that order, with exactly the `with`, `env` and `working-directory` given here and no
+    other keys (no `if`, `continue-on-error`, `shell`), and no job- or workflow-level env, defaults, container or services;
+  * auth is google-github-actions/auth through Workload Identity Federation from the environment variables WIF_PROVIDER and
+    WIF_SERVICE_ACCOUNT (no credentials_json, no key), the deploy uses the firebase-tools pinned in firebase/package-lock.json
+    (npx --no-install, M1-96), and scripts/rules_readback.py compares the released ruleset with the merged file;
+  * before it authenticates, the deploy job checks that the checked-out rules file is still the one on main (a re-run of an older
+    run must not put back stale rules);
+  * the file names no secret; no other workflow has a line with `firebase` or `firebase-tools[@x]` and later `deploy` (root
+    options may come between; also in each parsed string, so lines YAML or a backslash-newline join count), uses the auth
+    action or can get an OIDC token: no
+    workflow- or job-level permissions `write-all` or with an id-token key (parsed, so escapes and aliases count), no text
+    `id-token`, `write-all` or ACTIONS_ID_TOKEN_REQUEST, and an unreadable workflow fails (M1-O19's provider trusts this
+    repository's main, so any such job could take on the service account without the firebase-prod approval);
+  * timeouts are 1 to 60 minutes and runs never overlap;
+  * verify.sh and the CI tasks job run this check, scripts/test_rules_deploy.py and scripts/test_rules_readback.py.
+SHA pins with version comments are check_ci_hardening.py's rule (every workflow); actionlint and zizmor run on it too.
+Run: python3 -I scripts/check_rules_deploy.py  (exit 1 and one line per problem)."""
+
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+WORKFLOW = ".github/workflows/rules-deploy.yml"
+IF = "github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork"
+ON = {"push": {"branches": ["main"], "paths": ["firebase/firestore.rules"]}}
+CONCURRENCY = {"group": "rules-deploy", "cancel-in-progress": False}
+AUTH = "google-github-actions/auth@"
+INSTALL = "npm ci --ignore-scripts --silent"
+TESTS = "npm test --silent"
+DEPLOY = 'npx --no-install firebase deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive'
+READBACK = 'python3 -I scripts/rules_readback.py --project "$PROJECT_ID" --rules firebase/firestore.rules'
+# A re-run of an older run must not put back stale rules: the checked-out file must still be the one on main.
+FRESH = ('test "$(gh api "repos/$REPO/contents/firebase/firestore.rules?ref=main" --jq .sha)"'
+         ' = "$(git rev-parse HEAD:firebase/firestore.rules)"')
+PROJECT_ENV = {"PROJECT_ID": "${{ vars.FIREBASE_PROJECT_ID }}"}
+STEPS = {
+    "test": ["actions/checkout@", "actions/setup-java@", "actions/setup-node@", INSTALL, TESTS],
+    "deploy": ["actions/checkout@", FRESH, "actions/setup-node@", "actions/setup-python@", INSTALL, AUTH, DEPLOY, READBACK],
+}
+WITH = {
+    "actions/checkout@": {"persist-credentials": False},
+    "actions/setup-java@": {"distribution": "temurin", "java-version": 21},
+    "actions/setup-node@": {"node-version": 22},
+    "actions/setup-python@": {"python-version": "3.13"},
+    AUTH: {"workload_identity_provider": "${{ vars.WIF_PROVIDER }}", "service_account": "${{ vars.WIF_SERVICE_ACCOUNT }}", "token_format": "access_token"},
+}
+ENV = {
+    FRESH: {"GH_TOKEN": "${{ github.token }}", "REPO": "${{ github.repository }}"},
+    DEPLOY: PROJECT_ENV,
+    READBACK: {**PROJECT_ENV, "RULES_ACCESS_TOKEN": "${{ steps.auth.outputs.access_token }}"},
+}
+WORKDIR = {INSTALL: "firebase", TESTS: "firebase", DEPLOY: "firebase"}
+IDS = {AUTH: "auth"}
+PERMISSIONS = {"test": {"contents": "read"}, "deploy": {"contents": "read", "id-token": "write"}}
+JOB_KEYS = {"test": {"name", "if", "runs-on", "timeout-minutes", "permissions", "steps"}}
+JOB_KEYS["deploy"] = JOB_KEYS["test"] | {"needs", "environment"}
+STEP_KEYS = {"name", "id", "uses", "with", "run", "working-directory", "env"}
+COMMANDS = ("python3 -I scripts/test_rules_readback.py", "python3 -I scripts/test_rules_deploy.py", "python3 -I scripts/check_rules_deploy.py")
+
+
+def _kind(s):
+    uses = s.get("uses") or ""
+    prefix = next((k for k in WITH if uses.startswith(k)), None)
+    return prefix if prefix and re.fullmatch(r"[0-9a-f]{40}", uses[len(prefix):]) else uses or s.get("run")
+
+
+def job_problems(name, job):
+    where = f"rules-deploy.yml job {name}"
+    if not isinstance(job, dict):
+        return [f"{where}: not a mapping"]
+    extra = set(job) - JOB_KEYS[name]
+    out = [f"{where}: keys {sorted(extra)} are not allowed"] if extra else []
+    if job.get("if") != IF:
+        out.append(f"{where}: if must be exactly `{IF}`")
+    if job.get("permissions") != PERMISSIONS[name]:
+        out.append(f"{where}: permissions must be exactly {PERMISSIONS[name]}, not {job.get('permissions')!r}")
+    timeout = job.get("timeout-minutes")
+    if type(timeout) is not int or not 1 <= timeout <= 60:
+        out.append(f"{where}: timeout-minutes must be a whole number from 1 to 60, not {timeout!r}")
+    if job.get("runs-on") != "ubuntu-latest":
+        out.append(f"{where}: runs-on must be ubuntu-latest")
+    if name == "deploy" and job.get("environment") != "firebase-prod":
+        out.append(f"{where}: environment must be firebase-prod (owner approval per run), not {job.get('environment')!r}")
+    if name == "deploy" and job.get("needs") not in ("test", ["test"]):
+        out.append(f"{where}: needs must be test (the rules tests pass first)")
+    steps = job.get("steps") if isinstance(job.get("steps"), list) else []
+    steps = [s if isinstance(s, dict) else {} for s in steps]
+    kinds = [_kind(s) for s in steps]
+    if kinds != STEPS[name]:
+        out.append(f"{where}: steps must be exactly {STEPS[name]} (pinned uses, exact run lines), not {kinds}")
+        return out
+    for s, kind in zip(steps, kinds, strict=True):
+        label = f"{where} step {s.get('name') or kind}"
+        if set(s) - STEP_KEYS:
+            out.append(f"{label}: keys {sorted(set(s) - STEP_KEYS)} are not allowed")
+        if "uses" in s and s.get("with") != WITH[kind]:
+            out.append(f"{label}: with must be exactly {WITH[kind]}, not {s.get('with')!r}" + (" (keyless auth)" if kind == AUTH else ""))
+        if s.get("env") != ENV.get(kind):
+            out.append(f"{label}: env must be exactly {ENV.get(kind)!r}, not {s.get('env')!r}")
+        if s.get("working-directory") != WORKDIR.get(kind):
+            out.append(f"{label}: working-directory must be {WORKDIR.get(kind)!r}")
+        if s.get("id") != IDS.get(kind):
+            out.append(f"{label}: id must be {IDS.get(kind)!r}")
+    return out
+
+
+def workflow_problems(w, text):
+    if not isinstance(w, dict):
+        return ["rules-deploy.yml: not a mapping"]
+    out = []
+    extra = set(w) - {"name", True, "permissions", "concurrency", "jobs"}
+    if extra:
+        out.append(f"rules-deploy.yml: top-level keys {sorted(map(str, extra))} are not allowed")
+    if w.get(True) != ON:
+        out.append(f"rules-deploy.yml: the only trigger must be {ON}, not {w.get(True)!r}")
+    if w.get("permissions") != {}:
+        out.append("rules-deploy.yml: workflow-level permissions must be {}")
+    if w.get("concurrency") != CONCURRENCY:
+        out.append(f"rules-deploy.yml: concurrency must be {CONCURRENCY} (deploys queue, never overlap or cancel)")
+    jobs = w.get("jobs") if isinstance(w.get("jobs"), dict) else {}
+    if set(jobs) != set(STEPS):
+        out.append(f"rules-deploy.yml: jobs must be exactly {sorted(STEPS)}, not {sorted(jobs)}")
+    for name in STEPS:
+        out += job_problems(name, jobs.get(name))
+    if re.search(r"\bsecrets\b", text):
+        out.append("rules-deploy.yml: names a secret; the deploy is keyless (environment variables only)")
+    return out
+
+
+def _runs(text, command):
+    return any(re.fullmatch(rf"step\s+[\w-]+\s+{re.escape(command)}", ln.strip()) for ln in text.splitlines())
+
+
+def wiring_problems(verify, ci):
+    tasks = ((yaml.safe_load(ci) or {}).get("jobs") or {}).get("tasks") or {}
+    runs = [s.get("run") for s in tasks.get("steps") or [] if isinstance(s, dict)]
+    out = [f"verify.sh must run `{cmd}` as a step" for cmd in COMMANDS if not _runs(verify, cmd)]
+    return out + [f"ci.yml job tasks must run `{cmd}`" for cmd in COMMANDS if cmd not in runs]
+
+
+def problems(root=ROOT):
+    try:
+        text = (root / WORKFLOW).read_text()
+        out = workflow_problems(yaml.safe_load(text), text)
+        out += wiring_problems((root / "scripts/verify.sh").read_text(), (root / ".github/workflows/ci.yml").read_text())
+    except (OSError, yaml.YAMLError) as e:
+        return [f"rules-deploy: unreadable: {e}"]
+    for path in sorted((root / ".github/workflows").glob("*.y*ml")):
+        if path.name != Path(WORKFLOW).name and (other := other_problem(path.read_text())):
+            out.append(f"{path.name}: {other}; only rules-deploy.yml may deploy, get an id-token or use google-github-actions/auth")
+    return out
+
+
+def _grants_id_token(permissions):
+    return permissions == "write-all" or isinstance(permissions, dict) and "id-token" in permissions
+
+
+DEPLOY_RE = r"\bfirebase(-tools)?\b[^\n]*\bdeploy\b"
+
+
+def _strings(node):
+    """Every string key and value of a parsed workflow."""
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, dict):
+        for k, v in node.items():
+            yield from _strings(k)
+            yield from _strings(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _strings(v)
+
+
+def other_problem(text):
+    """Why another workflow could deploy or get an OIDC token (R1-01), or None."""
+    if re.search(DEPLOY_RE + r"|id-token|write-all|ACTIONS_ID_TOKEN_REQUEST|google-github-actions/auth", text):
+        return "names firebase deploy, id-token, write-all, ACTIONS_ID_TOKEN_REQUEST or the auth action"
+    try:
+        w = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return "unreadable"
+    # R3-01: YAML folds `>`, plain and quoted multi-line values into one line; the shell joins a backslash-newline
+    if any(re.search(DEPLOY_RE, v.replace("\\\n", " ")) for v in _strings(w)):
+        return "runs firebase deploy (on lines YAML or the shell joins)"
+    w = w if isinstance(w, dict) else {}
+    jobs = w.get("jobs") if isinstance(w.get("jobs"), dict) else {}
+    scopes = [w.get("permissions")] + [j.get("permissions") for j in jobs.values() if isinstance(j, dict)]
+    return "permissions grant id-token (write-all or an id-token key)" if any(map(_grants_id_token, scopes)) else None
+
+
+if __name__ == "__main__":
+    found = problems()
+    for p in found:
+        print(p)
+    sys.exit(1 if found else 0)

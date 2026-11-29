@@ -43,9 +43,12 @@ class SignInScreenTest {
     private fun show(
         state: SignInUiState = SignInUiState(),
         fontScale: Float = 1f,
+        googleEnabled: Boolean = true,
     ) = compose.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-            TallyTheme(false) { SignInScreen(state, { google++ }, { email++ }, { shown++ }) }
+            TallyTheme(
+                false,
+            ) { SignInScreen(state, { google++ }, { email++ }, { shown++ }, googleEnabled = googleEnabled) }
         }
     }
 
@@ -151,7 +154,7 @@ class SignInScreenTest {
         compose.setContent {
             TallyTheme(false) {
                 primary = MaterialTheme.colorScheme.primary
-                SignInScreen(SignInUiState(), {}, {}, {})
+                SignInScreen(SignInUiState(), {}, {}, {}, googleEnabled = true)
             }
         }
         textStyle("Use email and password").color shouldBe primary
@@ -240,5 +243,40 @@ class SignInScreenTest {
     fun whileSigningInTheGoogleButtonIsDisabledSoItCannotBeTappedTwice() {
         show(SignInUiState(busy = true))
         compose.onNodeWithText("Continue with Google").assertIsNotEnabled()
+    }
+
+    /** M1-86 (owner decision 7110878938): switch off, the screen shows only email and password (AUTH-01). */
+    @Test
+    @Config(qualifiers = "en")
+    fun googleOffShowsOnlyEmailInEnglish() {
+        show(googleEnabled = false)
+        compose.onNodeWithText("Continue with Google").assertDoesNotExist()
+        compose.onNodeWithTag(SIGN_IN_GOOGLE_ICON_TAG, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Use email and password").assertHasClickAction()
+        compose.onNodeWithText("Collections and lists, shared with your household").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun googleOffShowsOnlyEmailInDanish() {
+        show(googleEnabled = false)
+        compose.onNodeWithText("Fortsæt med Google").assertDoesNotExist()
+        compose.onNodeWithTag(SIGN_IN_GOOGLE_ICON_TAG, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Brug e-mail og adgangskode").assertHasClickAction()
+    }
+
+    @Test
+    fun googleOffKeepsTheEmailButtonWorking() {
+        show(googleEnabled = false)
+        compose.onNodeWithText("Use email and password").performClick()
+        email shouldBe 1
+        google shouldBe 0
+    }
+
+    /** The default follows the build switch, which is off in v1. */
+    @Test
+    fun theDefaultIsTheBuildSwitch() {
+        compose.setContent { TallyTheme(false) { SignInScreen(SignInUiState(), {}, {}, {}) } }
+        compose.onNodeWithText("Continue with Google").assertDoesNotExist()
     }
 }

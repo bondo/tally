@@ -31,6 +31,13 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.0.1"
+        // M1-86 (owner decision 7110878938): the Google sign-in switch. Off in v1; an app update turns it on after
+        // M3-O1, M3-O2 and M3-O3. -Ptally.googleSignIn=true builds with it on (to look at the screens, not to ship).
+        buildConfigField(
+            "boolean",
+            "GOOGLE_SIGN_IN_ENABLED",
+            (providers.gradleProperty("tally.googleSignIn").orNull == "true").toString(),
+        )
     }
 
     buildTypes {
@@ -48,6 +55,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     // M1-24 (LANG-02): the per-app language picker (Android 13+) offers the languages of values/ and values-da/.

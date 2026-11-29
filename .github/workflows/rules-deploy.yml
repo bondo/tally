@@ -1,0 +1,87 @@
+name: rules-deploy
+
+# M1-127 (owner decisions 7239676323 item 2 and 7242591575 on #399): after a merge to main that changes firebase/firestore.rules,
+# run the rules tests, then deploy the rules to production and read the released ruleset back. Keyless: Workload Identity
+# Federation (GitHub OIDC), no stored key, no repository secret. The deploy job runs in the environment firebase-prod (main only,
+# the owner as required reviewer), so every deploy waits for the owner's approval. Google Cloud and environment setup: M1-O19 (#426).
+# Frozen by scripts/check_rules_deploy.py; tests: scripts/test_rules_deploy.py.
+
+on:
+  push:
+    branches: [main]
+    paths: [firebase/firestore.rules]
+
+permissions: {}
+
+# A running deploy is never cancelled; a newer pending run replaces an older pending one.
+concurrency:
+  group: rules-deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: rules tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 22 }
+      - name: install
+        working-directory: firebase
+        run: npm ci --ignore-scripts --silent
+      - name: rules tests (emulator, no credentials)
+        working-directory: firebase
+        run: npm test --silent
+
+  # The only job with id-token: write; it runs no tests and installs nothing but the lockfile.
+  deploy:
+    name: deploy
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: firebase-prod
+    permissions:
+      contents: read
+      id-token: write # the GitHub OIDC token that Workload Identity Federation exchanges for a short-lived Google token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: the rules file is still the one on main (a re-run of an older run must not put back stale rules)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: test "$(gh api "repos/$REPO/contents/firebase/firestore.rules?ref=main" --jq .sha)" = "$(git rev-parse HEAD:firebase/firestore.rules)"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 22 }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13" }
+      - name: install (firebase-tools pinned in firebase/package-lock.json, M1-96)
+        working-directory: firebase
+        run: npm ci --ignore-scripts --silent
+      - name: authenticate through Workload Identity Federation (no key)
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
+          token_format: access_token
+      - name: deploy firestore.rules
+        working-directory: firebase
+        env:
+          PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: npx --no-install firebase deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive
+      - name: read the released ruleset back and compare it with the merged file
+        env:
+          PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          RULES_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: python3 -I scripts/rules_readback.py --project "$PROJECT_ID" --rules firebase/firestore.rules
