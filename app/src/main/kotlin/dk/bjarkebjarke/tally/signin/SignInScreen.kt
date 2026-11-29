@@ -48,6 +48,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dk.bjarkebjarke.tally.BuildConfig
 import dk.bjarkebjarke.tally.OverhangMark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.SignInButtonIconSize
@@ -63,14 +64,16 @@ fun SignInRoute(
     viewModel: SignInViewModel,
     onEmail: () -> Unit,
     modifier: Modifier = Modifier,
+    googleEnabled: Boolean = BuildConfig.GOOGLE_SIGN_IN_ENABLED,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    SignInScreen(state, viewModel::continueWithGoogle, onEmail, viewModel::messageShown, modifier)
+    SignInScreen(state, viewModel::continueWithGoogle, onEmail, viewModel::messageShown, modifier, googleEnabled)
 }
 
 /**
  * AUTH-01, wireframe 01: the app name, "Continue with Google" as the main button and "Use email and password" as the
- * second. A message (no connection, no Google account, failure) is a snackbar; a closed picker shows nothing.
+ * second. A message (no connection, no Google account, failure) is a snackbar; a closed picker shows nothing. With
+ * [googleEnabled] off (M1-86, v1) there is no Google button and "Use email and password" is the only one.
  */
 @Composable
 fun SignInScreen(
@@ -79,6 +82,7 @@ fun SignInScreen(
     onEmail: () -> Unit,
     onMessageShow: () -> Unit,
     modifier: Modifier = Modifier,
+    googleEnabled: Boolean = BuildConfig.GOOGLE_SIGN_IN_ENABLED,
 ) {
     val snackbar = remember { SnackbarHostState() }
     val message = state.message?.let { stringResource(it.text()) }
@@ -93,7 +97,7 @@ fun SignInScreen(
     }
     Scaffold(modifier.fillMaxSize(), snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         // The Scaffold's padding is the one source of the system bars' insets (R1-01).
-        SignInContent(state, onGoogle, onEmail, Modifier.padding(padding))
+        SignInContent(state, googleEnabled, onGoogle, onEmail, Modifier.padding(padding))
     }
 }
 
@@ -101,6 +105,7 @@ fun SignInScreen(
 @Composable
 private fun SignInContent(
     state: SignInUiState,
+    googleEnabled: Boolean,
     onGoogle: () -> Unit,
     onEmail: () -> Unit,
     modifier: Modifier = Modifier,
@@ -124,8 +129,10 @@ private fun SignInContent(
         )
         // One group, as wireframe 01's `.stack`: 4 dp between the buttons' bounds, so about 12 dp between the pills.
         Column(Modifier.padding(top = Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            Button(onGoogle, Modifier.fillMaxWidth(), enabled = !state.busy) {
-                ButtonLabel(R.drawable.ic_login, R.string.signin_google, SIGN_IN_GOOGLE_ICON_TAG)
+            if (googleEnabled) {
+                Button(onGoogle, Modifier.fillMaxWidth(), enabled = !state.busy) {
+                    ButtonLabel(R.drawable.ic_login, R.string.signin_google, SIGN_IN_GOOGLE_ICON_TAG)
+                }
             }
             OutlinedButton(onEmail, Modifier.fillMaxWidth()) {
                 ButtonLabel(
