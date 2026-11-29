@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -104,5 +105,18 @@ class EmailSignInViewModelTest {
         viewModel.uiState.value.password shouldBe "hunter2"
         viewModel.togglePasswordVisible()
         viewModel.uiState.value.passwordVisible shouldBe false
+    }
+
+    @Test
+    fun aSecondTapWhileBusySendsNothingMore() {
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val viewModel = viewModel()
+        viewModel.signIn()
+        viewModel.uiState.value.busy shouldBe true
+        viewModel.signIn()
+        dispatcher.scheduler.advanceUntilIdle()
+        authentication.emails shouldBe listOf("sam@example.com")
+        viewModel.uiState.value.busy shouldBe false
     }
 }

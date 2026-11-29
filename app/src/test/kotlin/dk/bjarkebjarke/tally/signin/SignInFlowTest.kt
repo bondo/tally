@@ -1,9 +1,10 @@
 package dk.bjarkebjarke.tally.signin
 
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dk.bjarkebjarke.tally.TallyTheme
@@ -11,6 +12,7 @@ import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
+import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,7 +27,7 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = "en")
 class SignInFlowTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun show() {
         val connectivity = FakeConnectivity()
@@ -55,5 +57,27 @@ class SignInFlowTest {
         compose.onNodeWithText("Use email and password").assertDoesNotExist()
         compose.onNodeWithText("Email screen").performClick()
         compose.onNodeWithText("Use email and password").assertExists()
+    }
+
+    private fun systemBack() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+
+    @Test
+    fun systemBackFromTheEmailScreenReturnsToSignIn() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Email screen").assertExists()
+        systemBack()
+        compose.onNodeWithText("Use email and password").assertExists()
+        compose.onNodeWithText("Email screen").assertDoesNotExist()
+    }
+
+    @Test
+    fun theFlowHandlesBackOnlyOnTheEmailScreen() {
+        show()
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe false }
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe true }
+        systemBack()
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe false }
     }
 }
