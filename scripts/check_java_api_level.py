@@ -14,8 +14,13 @@ an ldc), a new, anewarray, multianewarray, checkcast or instanceof operand (an a
 an annotation type, an enum type, a class value or a nested annotation in the (class, field, method, parameter) annotations and the
 annotation defaults. The constant pool Class entries that only the InnerClasses attribute or a bootstrap method owner name are not used
 by the code and are not looked up.
-Known gaps: a type that is only named in a field or method descriptor, a Signature, a throws clause, a stack map frame or a type annotation
-is not looked up; a project class whose parent is a third-party class that is not scanned is not resolved further.
+It also looks up every class a type names (M1-61): the descriptors of the declared fields and methods, of each field and method
+reference, of each MethodType and of each (invoke)dynamic call site; the Signature attributes (generic types, bounds, type arguments,
+generic throws, an inner class of a generic outer); the Exceptions attribute (throws clause); the StackMapTable frames; and the
+annotations in the (class, field, method, Code) type annotation attributes. A malformed descriptor, signature, frame or target fails.
+Not read: the debug attributes LocalVariableTable and LocalVariableTypeTable, and the Record attribute, whose components repeat the
+descriptors and signatures of the record's fields. Known gaps: an annotation that targets only record components is not looked up (M1-138);
+a project class whose parent is a third-party class that is not scanned is not resolved further.
 
 Exit: 0 clean, 1 violations, 2 the check could not run (missing, empty or unreadable api file, no class files, a corrupt class file, bad usage).
 Whole-number arithmetic only: a level is the tuple (major, minor) of integers, so `37.0` and `26.1` are above 26.
@@ -36,6 +41,10 @@ NEVER = (10**9, 0)  # the `removed` level of an entry that Android never removed
 MEMBER_ERROR, CLASS_ERROR = "NoSuchMethodError or NoSuchFieldError", "NoClassDefFoundError"
 ANNOTATION_ATTRS = ("RuntimeVisibleAnnotations", "RuntimeInvisibleAnnotations")
 PARAMETER_ANNOTATION_ATTRS = ("RuntimeVisibleParameterAnnotations", "RuntimeInvisibleParameterAnnotations")
+TYPE_ANNOTATION_ATTRS = ("RuntimeVisibleTypeAnnotations", "RuntimeInvisibleTypeAnnotations")
+# target_info bytes per type annotation target type (JVMS 4.7.20.1); the localvar targets 0x40 and 0x41 are a table, read in skip_type_target.
+TYPE_TARGET_SIZES = {0x00: 1, 0x01: 1, 0x10: 2, 0x11: 2, 0x12: 2, 0x13: 0, 0x14: 0, 0x15: 0, 0x16: 1, 0x17: 2}
+TYPE_TARGET_SIZES.update({0x42: 2, 0x43: 2, 0x44: 2, 0x45: 2, 0x46: 2, 0x47: 3, 0x48: 3, 0x49: 3, 0x4A: 3, 0x4B: 3})
 # Operand bytes after each JVM opcode that has any; tableswitch, lookupswitch and wide are handled in walk_code.
 OPERANDS = {0x10: 1, 0x11: 2, 0x12: 1, 0x13: 2, 0x14: 2, 0x84: 2, 0xA9: 1, 0xB9: 4, 0xBA: 4, 0xBC: 1, 0xC5: 3, 0xC8: 4, 0xC9: 4}
 OPERANDS.update({op: 1 for op in (*range(0x15, 0x1A), *range(0x36, 0x3B))})  # loads and stores with an index
@@ -137,6 +146,159 @@ def entry_class(name):
     return descriptor_class(name) if name.startswith("[") else name
 
 
+class TypeParser:
+    """The classes a descriptor (generic=False) or a Signature attribute (generic=True, JVMS 4.7.9.1) names; anything malformed fails.
+
+    A field and a method descriptor, and a class, field and method signature, share one grammar here: [type parameters] then either
+    `(` parameters `)` result [throws] or one or more types. An inner class of a generic outer (`LOuter<..>.In<..>;`) names Outer and Outer$In."""
+
+    def __init__(self, text, generic):
+        self.text, self.pos, self.generic, self.names = text, 0, generic, set()
+
+    def fail(self):
+        raise CheckError(f"class file has an unreadable {'signature' if self.generic else 'descriptor'} {self.text!r}")
+
+    def peek(self):
+        return self.text[self.pos] if self.pos < len(self.text) else ""
+
+    def expect(self, ch):
+        if self.peek() != ch:
+            self.fail()
+        self.pos += 1
+
+    def identifier(self, stops):
+        start = self.pos
+        while self.peek() and self.peek() not in stops:
+            self.pos += 1
+        if self.pos == start:
+            self.fail()
+        return self.text[start : self.pos]
+
+    def parse(self):
+        if self.generic and self.peek() == "<":  # type parameters: a name, a class bound (may be empty), interface bounds
+            self.pos += 1
+            while True:
+                self.identifier(".;[/<>:")
+                self.expect(":")
+                if self.peek() in ("L", "T", "["):
+                    self.reference()
+                while self.peek() == ":":
+                    self.pos += 1
+                    self.reference()
+                if self.peek() == ">":
+                    break
+            self.pos += 1
+        if self.peek() == "(":
+            self.pos += 1
+            while self.peek() != ")":
+                self.java_type()
+            self.pos += 1
+            if self.peek() == "V":
+                self.pos += 1
+            else:
+                self.java_type()
+            while self.generic and self.peek() == "^":  # throws: a class or a type variable
+                self.pos += 1
+                if self.peek() not in ("L", "T"):
+                    self.fail()
+                self.reference()
+        else:
+            self.java_type()
+            while self.generic and self.pos < len(self.text):  # a class signature's interfaces
+                self.reference()
+        if self.pos != len(self.text):
+            self.fail()
+        return self.names
+
+    def java_type(self):
+        if self.peek() and self.peek() in "BCDFIJSZ":
+            self.pos += 1
+        else:
+            self.reference()
+
+    def reference(self):
+        ch = self.peek()
+        if ch == "[":
+            self.pos += 1
+            self.java_type()
+        elif ch == "T" and self.generic:
+            self.pos += 1
+            self.identifier(".;[/<>:")
+            self.expect(";")
+        elif ch == "L":
+            self.pos += 1
+            name = self.identifier(".;[<>:" if self.generic else ".;[")
+            while True:
+                if self.generic and self.peek() == "<":
+                    self.type_arguments()
+                if not (self.generic and self.peek() == "."):
+                    break
+                self.names.add(name)
+                self.pos += 1
+                name += "$" + self.identifier(".;[/<>:")
+            self.expect(";")
+            self.names.add(name)
+        else:
+            self.fail()
+
+    def type_arguments(self):
+        self.pos += 1
+        if self.peek() == ">":
+            self.fail()
+        while self.peek() != ">":
+            if self.peek() == "*":
+                self.pos += 1
+                continue
+            if self.peek() in ("+", "-"):
+                self.pos += 1
+            self.reference()
+        self.pos += 1
+
+
+def type_classes(text, generic=False):
+    return TypeParser(text, generic).parse()
+
+
+def read_stack_map(r, class_entry, found):
+    """A StackMapTable (JVMS 4.7.4): the class of each Object_variable_info goes to `found`; a reserved frame or unknown tag fails."""
+
+    def types(count):
+        for _ in range(count):
+            tag = r.take(">B")
+            if tag == 7:  # Object_variable_info
+                found.add(class_entry(r.take(">H")))
+            elif tag == 8:  # Uninitialized_variable_info: a code offset
+                r.advance(2)
+            elif tag > 6:
+                raise CheckError(f"class file has an unknown stack map verification type {tag}")
+
+    for _ in range(r.take(">H")):
+        frame = r.take(">B")
+        if 128 <= frame <= 246:
+            raise CheckError(f"class file has a reserved stack map frame type {frame}")
+        if frame >= 247:
+            r.advance(2)  # offset_delta
+        if 64 <= frame <= 127 or frame == 247:  # same_locals_1_stack_item (extended)
+            types(1)
+        elif 252 <= frame <= 254:  # append
+            types(frame - 251)
+        elif frame == 255:  # full_frame: locals, then stack
+            types(r.take(">H"))
+            types(r.take(">H"))
+
+
+def skip_type_target(r):
+    """Step over a type annotation's target_info and type_path (JVMS 4.7.20); what follows is an ordinary annotation."""
+    target = r.take(">B")
+    if target in (0x40, 0x41):  # localvar_target: a table of (start_pc, length, index)
+        r.advance(6 * r.take(">H"))
+    elif target in TYPE_TARGET_SIZES:
+        r.advance(TYPE_TARGET_SIZES[target])
+    else:
+        raise CheckError(f"class file has an unknown type annotation target {target:#x}")
+    r.advance(2 * r.take(">B"))  # type_path: (kind, argument index) pairs
+
+
 def walk_code(code):
     """Yield (opcode, constant pool index) for each instruction that names a class or loads a constant; fail on an unreadable instruction."""
     r = Reader(code)
@@ -196,14 +358,16 @@ def read_element_value(r, utf8, found):
 
 
 def scan_attributes(r, pool, found, excluded):
-    """Read an attribute table. Adds the classes that code and annotations name to `found` and the bootstrap Methodref indexes to `excluded`."""
+    """Read an attribute table. Adds the classes that code, annotations, signatures, throws clauses and stack map frames name to `found`
+    and the bootstrap Methodref indexes to `excluded`. A Code attribute's own attributes (StackMapTable, type annotations) are read too.
+    An attribute that is read must end where its length says: bytes left over mean it was misread, so the check fails."""
 
     def utf8(idx):
         return utf8_at(pool, idx)
 
     def class_entry(idx):
         if pool[idx][0] != 7:
-            raise CheckError("class file is corrupt (an instruction names a constant that is not a class)")
+            raise CheckError("class file is corrupt (a class index points at a constant that is not a class)")
         return entry_class(utf8(pool[idx][1]))
 
     for _ in range(r.take(">H")):
@@ -220,8 +384,19 @@ def scan_attributes(r, pool, found, excluded):
             for _ in range(body.take(">B")):
                 for _ in range(body.take(">H")):
                     read_annotation(body, utf8, found)
+        elif attr in TYPE_ANNOTATION_ATTRS:
+            for _ in range(body.take(">H")):
+                skip_type_target(body)
+                read_annotation(body, utf8, found)
         elif attr == "AnnotationDefault":
             read_element_value(body, utf8, found)
+        elif attr == "Signature":
+            found.update(type_classes(utf8(body.take(">H")), generic=True))
+        elif attr == "Exceptions":
+            for _ in range(body.take(">H")):
+                found.add(class_entry(body.take(">H")))
+        elif attr == "StackMapTable":
+            read_stack_map(body, class_entry, found)
         elif attr == "Code":
             body.advance(4)  # max_stack, max_locals
             for op, idx in walk_code(body.raw(body.take(">I"))):
@@ -232,6 +407,11 @@ def scan_attributes(r, pool, found, excluded):
                 catch_type = body.take(">H")
                 if catch_type:
                     found.add(class_entry(catch_type))
+            scan_attributes(body, pool, found, excluded)
+        else:
+            continue  # an attribute that names no class the code uses (InnerClasses, SourceFile, LineNumberTable...)
+        if body.pos != len(body.data):
+            raise CheckError(f"class file has a {attr} attribute with {len(body.data) - body.pos} byte(s) left over")
 
 
 def parse_class(data):
@@ -282,15 +462,21 @@ def parse_class(data):
                 r.advance(2)
                 n, d = utf8(r.take(">H")), utf8(r.take(">H"))
                 declared.add(f"F:{n}" if kind == "F" else f"M:{n}{d}")
+                named.update(type_classes(d))
                 scan_attributes(r, pool, named, excluded)
         scan_attributes(r, pool, named, excluded)
-        named.discard(None)
         refs = []
         for idx, e in pool.items():
             if e[0] in (9, 10, 11) and idx not in excluded:
                 owner, nat = class_name(e[1]), pool[e[2]]
                 n, d = utf8(nat[1]), utf8(nat[2])
                 refs.append((owner, f"F:{n}" if e[0] == 9 else f"M:{n}{d}", f"{owner}.{n}" if e[0] == 9 else f"{owner}.{n}{d}"))
+                named.update(type_classes(d))
+            elif e[0] == 16:  # MethodType (a bootstrap argument: a lambda's type)
+                named.update(type_classes(utf8(e[1])))
+            elif e[0] in (17, 18):  # Dynamic, InvokeDynamic: the call site's descriptor
+                named.update(type_classes(utf8(pool[e[2]][2])))
+        named.discard(None)
     except (KeyError, IndexError, TypeError, RecursionError) as e:
         raise CheckError(f"class file is corrupt ({type(e).__name__})") from e
     return name, sup, interfaces, declared, refs, named
