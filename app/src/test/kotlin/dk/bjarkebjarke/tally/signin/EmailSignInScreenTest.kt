@@ -7,15 +7,23 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Dp
 import dk.bjarkebjarke.tally.BuildConfig
+import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -221,11 +229,46 @@ class EmailSignInScreenTest {
     fun theTooManyAttemptsCardIsAPoliteLiveRegion() {
         show(EmailSignInUiState(error = EmailSignInError.TooManyAttempts))
         compose.onAllNodes(hasLiveRegion).assertCountEquals(1)
+        // R1-02: the region is on the card that holds the text, not on the decorative icon.
+        compose
+            .onNode(hasLiveRegion and hasAnyDescendant(hasText("Too many attempts, try again later")))
+            .assertExists()
     }
+
+    // R1-01: wireframes 24 and 25 centre the links under the button and inset the error to the field text.
+    @Test
+    @Config(qualifiers = "en-w360dp-h640dp")
+    fun theLinksAreCentred() {
+        show()
+        val root = compose.onRoot().getBoundsInRoot()
+        val forgot = compose.onNodeWithText("Forgot password?").getBoundsInRoot()
+        val first = compose.onNodeWithText("No account yet?").getBoundsInRoot()
+        val last = compose.onNodeWithText("Create account").getBoundsInRoot()
+        centre(forgot.left, forgot.right) shouldBe (centre(root.left, root.right) plusOrMinus TOLERANCE)
+        centre(first.left, last.right) shouldBe (centre(root.left, root.right) plusOrMinus TOLERANCE)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h640dp")
+    fun theErrorLineIsInsetToTheFieldText() {
+        show(EmailSignInUiState(error = EmailSignInError.NeedsConnection))
+        val field = compose.onAllNodes(isPasswordField).onFirst().getBoundsInRoot()
+        val error = compose.onNodeWithText("This needs a connection").getBoundsInRoot()
+        error.left.value shouldBe ((field.left + Spacing.l).value plusOrMinus TOLERANCE)
+    }
+
+    private fun centre(
+        left: Dp,
+        right: Dp,
+    ): Float = (left + right).value / 2
 
     @Test
     fun noLiveRegionWithoutAnError() {
         show()
         compose.onAllNodes(hasLiveRegion).assertCountEquals(0)
+    }
+
+    private companion object {
+        const val TOLERANCE = 1f
     }
 }
