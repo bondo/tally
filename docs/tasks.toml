@@ -8,7 +8,8 @@
 # ids:        <milestone>-NN for agent tasks, <milestone>-O<n> for owner tasks
 # A dropped dependency counts as satisfied. Order within a milestone = priority.
 # Mx-FU = the milestone's follow-up burn-down (docs/FOLLOW-UPS.md): every milestone with agent work
-#         has one, it depends on all of that work, and validate enforces both.
+#         has one, and tasks.py treats it as depending on every other non-owner task of its milestone: do NOT list
+#         them in its depends_on (validate rejects that; owner decision 7242447401 item 2 on #399).
 
 milestones = ["M0", "M0.5", "M1", "M2", "M3", "M4", "M5", "M6"]
 
@@ -253,7 +254,7 @@ milestone = "M0"
 status = "done"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M0-01", "M0-02", "M0-03", "M0-04", "M0-05", "M0-06", "M0-07", "M0-08", "M0-09", "M0-10", "M0-11", "M0-12", "M0-13", "M0-14", "M0-15", "M0-16"]
+depends_on = []
 notes = "Issue #19 was split into follow-up issues #21-#28 (target:M0, exactly the limit of 8 open follow-ups per milestone, so no further deferral to M0: fix it or target M1). Close or re-defer each of #21-#28 (#21-#26 are closed as by-design by M0-16, owner decision D1; #27 and #28 are fixed by this PR: the typealias guard matches the real JUnit Disabled* names, and the hook tests run through scripts/hooks/run_hook_tests.py, which fails on any skip). Findings deferred from PRs after #16 target M1 (docs/FOLLOW-UPS.md section 3)"
 
 [[task]]
@@ -554,7 +555,7 @@ milestone = "M0.5"
 status = "done"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M0.5-01", "M0.5-02", "M0.5-03", "M0.5-04", "M0.5-05", "M0.5-06", "M0.5-07", "M0.5-08", "M0.5-09", "M0.5-10", "M0.5-11", "M0.5-12", "M0.5-13", "M0.5-14", "M0.5-15", "M0.5-16", "M0.5-17", "M0.5-18", "M0.5-19", "M0.5-20", "M0.5-21", "M0.5-22", "M0.5-23", "M0.5-24", "M0.5-25", "M0.5-26", "M0.5-27", "M0.5-28", "M0.5-29"]
+depends_on = []
 notes = "Closed with no work: 0 open target:M0.5 follow-ups (see #259); set done by the M1 planning refresh, PR #261. Issue #65 still carries target:M0.5 but is the review programme issue, not a follow-up; the orchestrator re-targets it with owner OK"
 
 [[task]]
@@ -1089,17 +1090,18 @@ assignee = "implementer"
 risk = "high"
 depends_on = ["M1-88", "M1-62"]
 pr = 396
-notes = "Split (PR 396): with the Firebase data layer, its Auth emulator tests and the Hilt bindings the task measured about 700 changed lines (guard 600). This is part 1, as for M1-14: PasswordAuthentication and the PasswordAccount steps in core/domain (useAppLanguage right before every email, tested with a fake; answers that reveal nothing, AUTH-10; sign-up for an email that has an account signs nobody in and sends nothing, R3-01), FakePasswordAuthentication in core/testing. M1-121 is the Firebase data layer, the emulator tests, the collision message and the bindings"
+notes = "Split (PR 396): with the Firebase data layer, its Auth emulator tests and the Hilt bindings the task measured about 700 changed lines (guard 600). This is part 1, as for M1-14: PasswordAuthentication and the PasswordAccount steps in core/domain (useAppLanguage right before every email, tested with a fake; answers that reveal nothing, AUTH-10; sign-up for an email that has an account signs nobody in and sends nothing, R3-01), FakePasswordAuthentication in core/testing. M1-121 is the Firebase data layer, the emulator tests and the bindings (PR 423 split off the gate, M1-129, and the collision, M1-130)"
 
 [[task]]
 id = "M1-121"
-title = "Auth data: email and password over Firebase in :core:data (Auth emulator tests for each case), the collision message, the email-verified gate, Hilt bindings"
+title = "Auth data: email and password over Firebase in :core:data (Auth emulator tests for each case), Hilt bindings (gate: M1-129, collision: M1-130)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
+pr = 423
 depends_on = ["M1-15"]
-notes = "Split from M1-15 (PR 396). FirebaseAuthentication implements PasswordAuthentication (createUserWithEmailAndPassword, signInWithEmailAndPassword, useAppLanguage, sendEmailVerification, sendPasswordResetEmail, reload with a forced ID-token refresh once verified, so the rules see email_verified) and EmailVerification (the M1-62 gate) from the ID-token listener, maps Firebase's exceptions to PasswordAnswer, and adds GoogleSignInResult.EmailHasPasswordAccount for the non-Gmail collision (wireframe 44; FirebaseAuthentication's comment points here). Auth emulator tests with enumeration protection on, as in the real project (M1-O1), for each case of docs/milestones/M1.md (M1-15): sign-up for a new email and for one with a password or a Google-only account (no account, session or email), wrong password, unknown and Google-only email, a reset for each, the verification link (oobCodes) and the gate, the collision, and the reverse case of OQ-34(b) (a reset for a Google-only email: record what the emulator does). Bindings: PasswordAuthentication, PasswordAccount (one instance with a monotonic clock, SystemClock.elapsedRealtime: its Send again limits span both screens) and EmailVerification (replacing the GateModule stand-in). Adds the owner task to check the recorded behaviour once in the real project (R1) before relying on it"
+notes = "Split from M1-15 (PR 396). FirebasePasswordAuthentication implements PasswordAuthentication (createUserWithEmailAndPassword, signInWithEmailAndPassword, useAppLanguage, sendEmailVerification, sendPasswordResetEmail, reload with a forced ID-token refresh once verified, so the rules see email_verified) and maps Firebase's exceptions to PasswordAnswer. Auth emulator tests with enumeration protection on, as in the real project (M1-O1), for the password cases of docs/milestones/M1.md (M1-15): sign-up for a new email and for one with a password or a Google-only account (no account, session or email), wrong password, unknown, Google-only and disabled sign-ins, a reset for each, the verification link (oobCodes) and Continue; field errors and the answers without enumeration protection. Bindings: PasswordAuthentication and PasswordAccount (one instance on SystemClock.elapsedRealtime: its Send again limits span both screens). Split (PR 423): the whole task measured about 680 counted lines (above 500). This PR holds FirebasePasswordAuthentication (the password calls, the exception mapping, the forced token refresh), the emulator tests of the password cases, the PasswordAuthentication and PasswordAccount bindings and the owner check M1-O20; M1-129 the email-verified gate, M1-130 the Google cases (collision, OQ-34(b) reverse case) with their owner check"
 
 [[task]]
 id = "M1-16"
@@ -1120,6 +1122,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-16"]
 notes = "Split from M1-16 (PR 397, round 2 R2-01: 746 > 600 changed lines). Not stacked: a PR from main after PR 397 merges, starting from branch m1/signin-ui-part2 (head 90a58d1, merge main in): the app mark, login and mail icons, grouped buttons, SignInScreenInsetsTest, the screen tests for all messages. If the branch is gone, rebuild from commits 216684a..90a58d1 of the PR 397 history. SignInScreenScreenshotTest and the 5 SignInScreen_* goldens are not on the branch (the pre-push guard needs the golden-update label): write the test like UpdateScreenScreenshotTest and record with scripts/screenshots.sh record. Open there: R2-02 (icon beside the first label line at 200 % font) and R2-03 (a real gap between the buttons at 200 %), each test first"
+
+[[task]]
+id = "M1-131"
+title = "Launcher icon and in-app mark: icon 04-4 (adaptive, monochrome, sign-in mark), goldens"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-99"]
+notes = "Owner decisions 7242783951 (icon 04-4 Teal ground, adaptive launcher icon with a monochrome layer replacing the placeholder) and 7243432828 item 1 (the sign-in mark, wireframes 01 and 41, issue 345, uses the same Overhang shape on the theme surface, on the sign-in and update screens; issue 345), both on issue 399. The goldens show this signed-off design, so they fall under the approver rule 7243276183 (7243432828 item 1); they need the golden-update label"
 
 [[task]]
 id = "M1-17"
@@ -1166,11 +1178,21 @@ notes = "Split from M1-18 (PR 395). The join screen's lookup of a code from a li
 id = "M1-101"
 title = "Household data 1c: household and member reads with the household-name copy, revoke, expired-invite cleanup (emulator)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-100"]
 notes = "Split from M1-18 (PR 395). For M1-19's screen: reads of the live household doc and its members (PLAN 3.1 Reads, M1-83); each read of the live household doc writes the household-name copy, an app-private {householdId, name} replacing a copy of another household (PLAN 3.1 HH-06 household name); revoke by the invite's creator or the owner (HH-02); expired invites cleaned when the household screen opens (PLAN 3.1 Expired invites, #280). Emulator tests with two and three users"
+
+[[task]]
+id = "M1-132"
+title = "Household-name copy: the app-private store (SharedPreferences) behind M1-101's HouseholdNameStore"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-101"]
+notes = "Split from M1-101 (size): M1-101 defines HouseholdNameStore (core/domain) and saves the copy at every read of the live household doc; this task implements it in app-private preferences (one {householdId, name}, both fields in one commit) with Robolectric tests, as PreferencesMinVersionStore does. A tested draft (PreferencesHouseholdNameStore and its test, run green) is in M1-101's PR 432, commit 3b70c6a (also refs/pull/432/head). M1-102 adds its delete and wires it into the sign-out; M1-19 binds it with FirestoreHouseholds and FirestoreHouseholdDetails"
 
 [[task]]
 id = "M1-102"
@@ -1179,8 +1201,8 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-101"]
-notes = "Split from M1-18 (PR 395), with its former notes: adds deleting the app's household-name copy (M1-101's store) to the M1-14 sign-out (step 3), and on acknowledgement, and implements HouseholdNotices (the M1-62 stand-in) with the copy's name when its householdId matches (PLAN 3.1 HH-06 household name, P8). Under a tombstone the self-heal clears householdId only once the own member doc is gone (M1-08 rule): tests seed the state after the owner's cleanup; with the member doc still there it raises HH-06 and leaves householdId for the next start. The tombstone's own owner: no HH-06 state, householdId untouched (M1-31 resumes the cleanup). The P6 delete before the clear is M1-31's (docs/milestones/M1.md section 5). Estimated about 500 lines, so it may need its own split"
+depends_on = ["M1-101", "M1-132"]
+notes = "Split from M1-18 (PR 395), with its former notes: adds deleting the app's household-name copy (M1-132's store) to the M1-14 sign-out (step 3), and on acknowledgement, and implements HouseholdNotices (the M1-62 stand-in) with the copy's name when its householdId matches (PLAN 3.1 HH-06 household name, P8). Under a tombstone the self-heal clears householdId only once the own member doc is gone (M1-08 rule): tests seed the state after the owner's cleanup; with the member doc still there it raises HH-06 and leaves householdId for the next start. The tombstone's own owner: no HH-06 state, householdId untouched (M1-31 resumes the cleanup). The P6 delete before the clear is M1-31's (docs/milestones/M1.md section 5). Estimated about 500 lines, so it may need its own split"
 
 [[task]]
 id = "M1-31"
@@ -1190,7 +1212,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-11", "M1-102"]
-notes = "Deletes the app's household-name copy (M1-101's store) in Leave and in the owner's clear once the Delete household cleanup has finished, with a test each; a crash before that clear resumes the cleanup, test: the next start clears householdId and raises no HH-06 state (PLAN 3.1, Delete household and HH-06 household name). P6: a plain member's self-heal under a tombstone deletes their own member doc before the clear, test incl. a crash between the two (PLAN 3.1)"
+notes = "Deletes the app's household-name copy (M1-132's store) in Leave and in the owner's clear once the Delete household cleanup has finished, with a test each; a crash before that clear resumes the cleanup, test: the next start clears householdId and raises no HH-06 state (PLAN 3.1, Delete household and HH-06 household name). P6: a plain member's self-heal under a tombstone deletes their own member doc before the clear, test incl. a crash between the two (PLAN 3.1)"
 
 [[task]]
 id = "M1-19"
@@ -1199,7 +1221,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-101"]
+depends_on = ["M1-101", "M1-132"]
 notes = "Adds the household icon to the M1 home top bar (Q1 A, see #194), leading to this screen; M1-60 left it out until the screen exists"
 
 [[task]]
@@ -1740,23 +1762,12 @@ notes = "Process PR (2c), docs and prompt text only. Owner decision 7076085601 i
 
 [[task]]
 id = "M1-FU"
-title = "Follow-up burn-down for M1 (planner: add each new M1 task to depends_on)"
+title = "Follow-up burn-down for M1"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = [
-  "M1-88", "M1-89", "M1-90", "M1-120", "M1-122", "M1-123", "M1-124", "M1-125", "M1-126",
-  "M1-01", "M1-02", "M1-03", "M1-04", "M1-05", "M1-06", "M1-07", "M1-08", "M1-09", "M1-10", "M1-11", "M1-12",
-  "M1-91", "M1-92", "M1-93", "M1-94", "M1-95", "M1-96", "M1-97", "M1-98", "M1-99", "M1-121", "M1-127",
-  "M1-13", "M1-14", "M1-15", "M1-16", "M1-17", "M1-18", "M1-19", "M1-20", "M1-21", "M1-22", "M1-23", "M1-24",
-  "M1-25", "M1-26", "M1-27", "M1-28", "M1-29", "M1-30", "M1-31", "M1-32", "M1-33", "M1-34", "M1-35", "M1-36", "M1-57",
-  "M1-37", "M1-38", "M1-39", "M1-40", "M1-41", "M1-42", "M1-43", "M1-44", "M1-45", "M1-46", "M1-47", "M1-48",
-  "M1-49", "M1-50", "M1-51", "M1-52", "M1-53", "M1-54", "M1-55", "M1-56", "M1-58", "M1-59", "M1-60", "M1-61",
-  "M1-62", "M1-63", "M1-64", "M1-65", "M1-66", "M1-67", "M1-68", "M1-69", "M1-70", "M1-71", "M1-73", "M1-74",
-  "M1-75", "M1-76", "M1-77", "M1-78", "M1-79", "M1-80", "M1-81", "M1-82", "M1-83", "M1-84", "M1-85", "M1-86", "M1-87",
-  "M1-100", "M1-101", "M1-102",
-]
+depends_on = []
 
 [[task]]
 id = "M1-O1"
@@ -1937,12 +1948,12 @@ notes = "Agenda (issue 257; decide before the M2 rules PRs): counter storage and
 
 [[task]]
 id = "M2-FU"
-title = "Follow-up burn-down for M2 (planner: add each new M2 task to depends_on)"
+title = "Follow-up burn-down for M2"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-01"]
+depends_on = []
 notes = "docs/FOLLOW-UPS.md section 8"
 
 # ---------------------------------------------------------------- M3 owner tasks (Google sign-in after v1; owner decisions 7110501630, 7110878938)
@@ -1956,6 +1967,36 @@ assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1"]
 notes = "Re-homed from M1-O16 (owner decision 7110878938; ids are never reused). Split from M1-O1 (owner decision 7110501630): Google sign-in is postponed until Tally has a public support email. After v1 (owner decision 7110878938): then M3-O2 and M3-O3, then switch the Google button on (M1-86) in an app update. Its [owner] issue is opened after this PR merges"
+
+[[task]]
+id = "M1-129"
+title = "Email-verified start gate over Firebase (split from M1-121): EmailVerification from the ID token's email_verified claim, replacing the GateModule stand-in"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-121"]
+notes = "Split from M1-121 (about 680 counted lines in full). Not stacked: a PR from main after M1-121 merges, rebuilt from commit 728fafa of PR 423 (branch m1/auth-data-121, also refs/pull/423/head) (the full version; tests first in 0db143e): FirebasePasswordAuthentication also implements EmailVerification, an ID-token listener that reads the email_verified claim (getIdToken(false); offline with an expired token, isEmailVerified), so the gate never opens before the rules allow writes; SessionModule binds it in place of GateModule's stand-in (SignInAndSignOutWiringTest then binds FakeEmailVerification, as it uninstalls SessionModule); AppGraphTest checks the binding; PasswordEmulatorTest's gate cases (closed until Continue after the link, open for Google, closed signed out). About 90 changed lines"
+
+[[task]]
+id = "M1-130"
+title = "Google cases over Firebase (split from M1-121): the non-Gmail collision message and the OQ-34(b) reverse case (Auth emulator)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-121"]
+notes = "Split from M1-121 (about 680 counted lines in full). Not stacked: a PR from main after M1-121 merges, rebuilt from commit 728fafa of PR 423 (branch m1/auth-data-121, also refs/pull/423/head) (tests first in 0db143e): GoogleSignInResult.EmailHasPasswordAccount, FirebaseAuthentication's mapping of ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL to it, SignInMessage.EmailHasPasswordAccount with the decided text en/da (stories.md OQ-34(a), string signin_email_has_password) and its view model and screen tests; emulator tests: the collision (a Google token with email_verified false stands in for a non-Gmail account, as the emulator trusts no provider by domain), and the OQ-34(b) reverse case with FirebaseEmulator.resetPassword (recorded on firebase-tools 15.36.0: same uid, password set, Google removed, the next Google sign-in adds it back), then the M1-121 pointers of M1.md (docs check 3, section 6 OQ-34(b)) and stories.md OQ-34(b) name M1-130. Adds the M3 owner task (after M3-O1, M3-O2, M1-86) to check in the real project once Google is on: the collision with a real non-Gmail account, the reverse case, and the Google-only sign-up and sign-in answers M1-121 recorded. Google sign-in is off in v1 (M1-86), so this only matters once it is on. About 120 changed lines"
+
+[[task]]
+id = "M1-O20"
+title = "Check once in the real project what the email and password emulator tests recorded (M1-121)"
+milestone = "M1"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M1-O1", "M1-121", "M1-129", "M1-17"]
+notes = "Found by M1-121 (PasswordEmulatorTest, Auth emulator of firebase-tools 15.36.0 with enumeration protection on); CI never talks to a real project. With the debug app on the real project (M1.md R1), once: sign up with an email that already has an account (expect the same 'check your email' screen, nobody signed in, no email arrives); sign in with a wrong password and with an unknown email (one 'Wrong email or password'); reset for an unknown email (the same answer, no email); open a verification link, then Continue (the lists open at once, Firestore writes are allowed). Note the result on #15 (no email address). A difference is a bug for M1-121's code, filed as an issue"
 
 [[task]]
 id = "M3-O2"
@@ -2245,3 +2286,13 @@ assignee = "implementer"
 risk = "high"
 depends_on = ["M1-O19"]
 notes = "Owner decisions 7239676323 item 2 and 7242591575 on #399. Tooling env (TALLY_TASK=tooling), test-first with negative cases: on a push to main that changes firebase/firestore.rules, a job in the GitHub environment firebase-prod (restricted to main, owner as required reviewer, so every deploy waits for the owner's approval) runs the rules tests, authenticates with google-github-actions/auth through Workload Identity Federation (no stored key, no repository secret), deploys with the pinned firebase-tools (M1-96), then reads back the released ruleset and compares it with the merged file. It does not run on pull requests, forks or other branches, and does nothing when the rules file is unchanged. Production security rules (PLAN 9.1), so risk high. Workflow files: owner-only merge, approver-eligible under #15 comment 7075812943 item 1. Once it has deployed once, M1-O6 is done by CI"
+
+[[task]]
+id = "M1-133"
+title = "Tooling: scripts/rules_readback.py reads the released Firestore ruleset back from the Firebase Rules API and compares it with the merged file (split from M1-127)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "Split from M1-127 (about 615 counted lines in full, above 500; orchestrator #59, ORCHESTRATION 7.1). Owner decision 7242591575 on #399 (read back the released ruleset). Tooling env (TALLY_TASK=tooling), test-first with negative cases: standard library only (no pip install in the deploy job); the release cloud.firestore must name a ruleset of the project whose only source file firestore.rules equals the merged file byte for byte; the OAuth token comes from RULES_ACCESS_TOKEN and is never printed, nor are the rules; a bad project id or a missing token sends no request. Tests against a fake Rules API (scripts/test_rules_readback.py), wired into verify.sh and the CI tasks job. The deploy job of M1-127 runs it. About 210 changed lines"
