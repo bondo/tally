@@ -200,19 +200,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: screenshots match the goldens exactly, light and dark, en and da (M1-03)
         run: ./scripts/screenshots.sh verify
-      - name: name the failing screenshot tests in the job summary and log (M1-137, see #436)
-        if: failure()
-        run: python3 -I scripts/failing_tests.py --summary "$GITHUB_STEP_SUMMARY" app/build/test-results core/*/build/test-results
-      - name: JUnit XML reports of the failed run (M1-137)
-        if: failure()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: junit-screenshots
-          path: |
-            app/build/test-results/**/*.xml
-            core/*/build/test-results/**/*.xml
-          if-no-files-found: ignore
-          retention-days: 14
       - name: screenshot diffs
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
