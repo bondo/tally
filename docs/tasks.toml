@@ -1404,11 +1404,12 @@ notes = "Tooling env. Done: scripts/check_java_api_level.py walks the Code attri
 id = "M1-61"
 title = "Java API level check: also look up classes named only in descriptors, Signature attributes, throws clauses, stack map frames and type annotations (follow-up of M1-56)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-56"]
-notes = "Tooling env. Gaps left by M1-56 (listed in the docstring of scripts/check_java_api_level.py): a java/ or android/ type that appears only in a field or method descriptor, a Signature, an Exceptions attribute, a StackMapTable frame or a RuntimeVisibleTypeAnnotations attribute. Low value: the JVM and ART load these lazily or not at all, and Kotlin emits type annotations only with -Xemit-jvm-type-annotations. Schedule only if M1 domain code needs it. Failing fixtures first, parse each attribute with the bounds-checked Reader and fail closed"
+pr = 438
+notes = "Tooling env. Done: scripts/check_java_api_level.py also looks up the classes named in descriptors (declared members, member references, MethodType, (invoke)dynamic call sites), Signature attributes (one strict grammar), the Exceptions attribute, StackMapTable frames and the type annotation attributes (class, field, method, Code); every read attribute must end at its length and anything malformed fails closed. Not read: LocalVariableTable, LocalVariableTypeTable and the Record attribute (record-component-only annotations are M1-138)"
 
 [[task]]
 id = "M1-63"
@@ -2296,3 +2297,13 @@ assignee = "implementer"
 risk = "high"
 depends_on = []
 notes = "Split from M1-127 (about 615 counted lines in full, above 500; orchestrator #59, ORCHESTRATION 7.1). Owner decision 7242591575 on #399 (read back the released ruleset). Tooling env (TALLY_TASK=tooling), test-first with negative cases: standard library only (no pip install in the deploy job); the release cloud.firestore must name a ruleset of the project whose only source file firestore.rules equals the merged file byte for byte; the OAuth token comes from RULES_ACCESS_TOKEN and is never printed, nor are the rules; a bad project id or a missing token sends no request. Tests against a fake Rules API (scripts/test_rules_readback.py), wired into verify.sh and the CI tasks job. The deploy job of M1-127 runs it. About 210 changed lines"
+
+[[task]]
+id = "M1-138"
+title = "Java API level check: also look up classes named only in annotations on record components (follow-up of M1-61)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-61"]
+notes = "Tooling env. Found in M1-61: scripts/check_java_api_level.py does not read the Record attribute; its component descriptors and signatures repeat the record's fields, but an annotation (or type annotation) that targets only record components lives there alone. Low value: only Java records or Kotlin @JvmRecord classes carry it, and it is only read by reflection. Schedule only if M1 domain code needs it. Failing fixtures first, parse with the bounds-checked Reader and fail closed"
