@@ -1124,6 +1124,16 @@ depends_on = ["M1-16"]
 notes = "Split from M1-16 (PR 397, round 2 R2-01: 746 > 600 changed lines). Not stacked: a PR from main after PR 397 merges, starting from branch m1/signin-ui-part2 (head 90a58d1, merge main in): the app mark, login and mail icons, grouped buttons, SignInScreenInsetsTest, the screen tests for all messages. If the branch is gone, rebuild from commits 216684a..90a58d1 of the PR 397 history. SignInScreenScreenshotTest and the 5 SignInScreen_* goldens are not on the branch (the pre-push guard needs the golden-update label): write the test like UpdateScreenScreenshotTest and record with scripts/screenshots.sh record. Open there: R2-02 (icon beside the first label line at 200 % font) and R2-03 (a real gap between the buttons at 200 %), each test first"
 
 [[task]]
+id = "M1-131"
+title = "Launcher icon and in-app mark: icon 04-4 (adaptive, monochrome, sign-in mark), goldens"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-99"]
+notes = "Owner decisions 7242783951 (icon 04-4 Teal ground, adaptive launcher icon with a monochrome layer replacing the placeholder) and 7243432828 item 1 (the sign-in mark, wireframes 01 and 41, issue 345, uses the same Overhang shape on the theme surface, on the sign-in and update screens; issue 345), both on issue 399. The goldens show this signed-off design, so they fall under the approver rule 7243276183 (7243432828 item 1); they need the golden-update label"
+
+[[task]]
 id = "M1-17"
 title = "Email UI: create account, check your email, sign in, reset (AUTH-05..08, AUTH-10)"
 milestone = "M1"
