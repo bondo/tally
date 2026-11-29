@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 110/142 (77%) | 32 |
+| M1 | Accounts and households | 111/142 (78%) | 31 |
 | M2 | Inventory lists | 0/2 (0%) | 2 |
 | M3 | Packing rules (domain) | 0/3 (0%) | 3 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 110/142 done (77%), 32 open.
+**Progress:** 111/142 done (78%), 31 open.
 
 ### Tasks
 
@@ -259,7 +259,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-127 | Tooling&#58; CI workflow that deploys firestore.rules from main after a merge that changes it, key… | done | M1-O19, M1-133 | implementer |  |
 | M1-133 | Tooling&#58; scripts/rules_readback.py reads the released Firestore ruleset back from the Firebase Rul… | done | none | implementer |  |
 | M1-138 | Java API level check&#58; also look up classes named only in annotations on record components (follo… | ready | M1-61 | implementer |  |
-| M1-137 | Tooling&#58; CI shows the failing unit or screenshot test names (or uploads the JUnit reports) | ready | none | implementer |  |
+| M1-137 | Tooling&#58; CI shows the failing unit or screenshot test names (or uploads the JUnit reports) | done | none | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -298,7 +298,6 @@ flowchart LR
     n28["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
     n29["M1-O19 Owner: set up the keyless rules deploy… (owner to-do)"]:::owner
     n30["M1-138 Java API level check: also look up clas… (ready)"]:::ready
-    n31["M1-137 Tooling: CI shows the failing unit or … (ready)"]:::ready
     n0 --> n1
     n0 --> n2
     n0 --> n3
@@ -366,7 +365,6 @@ flowchart LR
     n27 --> n17
     n28 --> n17
     n30 --> n17
-    n31 --> n17
     n29 --> n21
     n22 --> n24
     n4 --> n24
@@ -514,7 +512,7 @@ flowchart LR
 - **task** M1-39: waits on M1-17, M1-123
 - **task** M1-47: waits on M1-17, M1-19, M1-20 +7
 - **task** M1-48: waits on M1-17, M1-19, M1-20 +9
-- **task** M1-FU: waits on M1-139, M1-140, M1-135 +22
+- **task** M1-FU: waits on M1-139, M1-140, M1-135 +21
 - **task** M1-O6: waits on M1-O19
 - **task** M1-O20: waits on M1-129, M1-17
 - **task** M1-98: waits on M1-124
