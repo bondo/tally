@@ -171,6 +171,10 @@ class Workflow(unittest.TestCase):
                           "jobs:\n  x:\n    steps:\n      - run: npx firebase --non-interactive deploy --only firestore:rules\n",
                           "jobs:\n  x:\n    steps:\n      - run: npx firebase -P prod deploy\n",
                           "jobs:\n  x:\n    steps:\n      - run: npx firebase-tools@15.36.0 --project x deploy\n",
+                          # R3-01: YAML or the shell joins two source lines into one firebase ... deploy command
+                          "jobs:\n  x:\n    steps:\n      - run: >\n          npx firebase\n          deploy --only firestore:rules\n",
+                          "jobs:\n  x:\n    steps:\n      - run: npx firebase\n          deploy --only firestore:rules\n",
+                          "jobs:\n  x:\n    steps:\n      - run: |\n          npx firebase --non-interactive \\\n            deploy --only firestore:rules\n",
                           "jobs: [\n"):  # unreadable: fail closed
                 with self.subTest(other):
                     if other != "jobs: [\n":
@@ -180,7 +184,7 @@ class Workflow(unittest.TestCase):
             for allowed in ("permissions: read-all\njobs:\n  x:\n    permissions: {contents: write, pull-requests: write}\n",
                             "permissions: {}\njobs:\n  x:\n    steps:\n      - run: echo deploy\n",
                             "on: push\njobs:\n  x:\n    runs-on: ubuntu-latest\n",
-                            "jobs:\n  x:\n    steps:\n      - run: npx firebase emulators:exec --only firestore 'npm test'\n"):
+                            "jobs:\n  x:\n    steps:\n      - run: |\n          npx firebase emulators:exec --only firestore 'npm test'\n          echo deploy\n"):
                 with self.subTest(allowed):
                     (root / ".github/workflows/other.yml").write_text(allowed)
                     self.assertEqual(c.problems(root), [])
