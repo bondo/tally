@@ -1459,7 +1459,8 @@ class Pr4RuleTests(unittest.TestCase):
             ("orchestrator", "autonomy", " The 4-round cap being hit."),
             ("orchestrator", "handover", " Hand over at about 80% context."), ("orchestrator", "handover", " Hand over at about 50% context."),
             ("orchestrator", "handover", " Hand over at about 80% of a 1M window (60% of a 200k one)."),  # R1-01 of #179
-            ("orchestrator", "handover", " Hand over at about 50% of a 1M window (25% of a 200k window (owner decision 7158603054 item 2))."),  # 7254118509 item 2
+            # 7254118509 item 2: 30% replaces 50%
+            ("orchestrator", "handover", " Hand over at about 50% of a 1M window (25% of a 200k window (owner decision 7158603054 item 2))."),
             ("orchestrator", "orch-deferral", " more than about 15 changed lines"),
             ("orchestrator", "orch-deferral", " Stop deferring and ask the owner to do M0-O10."),
             ("orchestrator", "orch-deferral", " Stop deferring and start the milestone's burn-down task `Mx-FU` next."),  # #256
@@ -2776,8 +2777,8 @@ class DelegatedDecisionsTests(unittest.TestCase):
     def test_each_approver_clause_is_pinned(self):
         for old in (
             "Fresh session, one per PR",
-            "Opus, high effort, or Sonnet, medium effort when the PR's only owner-only path is `docs/tasks.toml` (`agents/roles.yaml`, owner decision 7254118509 item 4; "
-            "you do not change your own effort or model)",
+            "Opus, high effort, or Sonnet, medium effort when the PR's only owner-only path is `docs/tasks.toml` "
+            "(`agents/roles.yaml`, owner decision 7254118509 item 4; you do not change your own effort or model)",
             "Inputs (from the spawn message): the PR number, the head SHA, the round history and the deferral records",
             "1. Head:", "2. Scope:", "3. REVIEW.md:", "4. Clean final round:", "5. CI:", "6. No closing keyword:", "7. Veto:",
             "refuse if one fails",
