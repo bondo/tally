@@ -9,12 +9,16 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
+import dk.bjarkebjarke.tally.domain.start.EmailVerification
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
 
 /** Email and password over Firebase Authentication (M1-121: the calls of M1-15), on the session of the app's Auth. */
 class FirebasePasswordAuthentication(
     private val auth: FirebaseAuth,
-) : PasswordAuthentication {
+) : PasswordAuthentication,
+    EmailVerification {
     constructor() : this(FirebaseAuth.getInstance())
 
     override suspend fun createUser(
@@ -48,6 +52,9 @@ class FirebasePasswordAuthentication(
             }
         return if (answer == PasswordAnswer.Done && !verified) PasswordAnswer.NotVerified else answer
     }
+
+    /** M1-129, test first: a naive draft that never opens the gate. */
+    override fun verified(): Flow<Boolean> = flowOf(false)
 
     private suspend fun answer(call: suspend () -> Unit): PasswordAnswer =
         try {
