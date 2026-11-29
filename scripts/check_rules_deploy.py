@@ -10,7 +10,11 @@ production rules deploy. Fails closed: anything not listed here is a problem.
   * auth is google-github-actions/auth through Workload Identity Federation from the environment variables WIF_PROVIDER and
     WIF_SERVICE_ACCOUNT (no credentials_json, no key), the deploy uses the firebase-tools pinned in firebase/package-lock.json
     (npx --no-install, M1-96), and scripts/rules_readback.py compares the released ruleset with the merged file;
-  * the file names no secret, no other workflow runs `firebase deploy`, timeouts are 1 to 60 minutes and runs never overlap;
+  * before it authenticates, the deploy job checks that the checked-out rules file is still the one on main (a re-run of an older
+    run must not put back stale rules);
+  * the file names no secret; no other workflow runs `firebase deploy`, requests id-token or uses the auth action (M1-O19's provider
+    trusts this repository's main, so any such job could take on the service account without the firebase-prod approval);
+  * timeouts are 1 to 60 minutes and runs never overlap;
   * verify.sh and the CI tasks job run this check, scripts/test_rules_deploy.py and scripts/test_rules_readback.py.
 SHA pins with version comments are check_ci_hardening.py's rule (every workflow); actionlint and zizmor run on it too.
 Run: python3 -I scripts/check_rules_deploy.py  (exit 1 and one line per problem)."""
@@ -31,10 +35,13 @@ INSTALL = "npm ci --ignore-scripts --silent"
 TESTS = "npm test --silent"
 DEPLOY = 'npx --no-install firebase deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive'
 READBACK = 'python3 -I scripts/rules_readback.py --project "$PROJECT_ID" --rules firebase/firestore.rules'
+# A re-run of an older run must not put back stale rules: the checked-out file must still be the one on main.
+FRESH = ('test "$(gh api "repos/$REPO/contents/firebase/firestore.rules?ref=main" --jq .sha)"'
+         ' = "$(git rev-parse HEAD:firebase/firestore.rules)"')
 PROJECT_ENV = {"PROJECT_ID": "${{ vars.FIREBASE_PROJECT_ID }}"}
 STEPS = {
     "test": ["actions/checkout@", "actions/setup-java@", "actions/setup-node@", INSTALL, TESTS],
-    "deploy": ["actions/checkout@", "actions/setup-node@", "actions/setup-python@", INSTALL, AUTH, DEPLOY, READBACK],
+    "deploy": ["actions/checkout@", FRESH, "actions/setup-node@", "actions/setup-python@", INSTALL, AUTH, DEPLOY, READBACK],
 }
 WITH = {
     "actions/checkout@": {"persist-credentials": False},
@@ -43,7 +50,11 @@ WITH = {
     "actions/setup-python@": {"python-version": "3.13"},
     AUTH: {"workload_identity_provider": "${{ vars.WIF_PROVIDER }}", "service_account": "${{ vars.WIF_SERVICE_ACCOUNT }}", "token_format": "access_token"},
 }
-ENV = {DEPLOY: PROJECT_ENV, READBACK: {**PROJECT_ENV, "RULES_ACCESS_TOKEN": "${{ steps.auth.outputs.access_token }}"}}
+ENV = {
+    FRESH: {"GH_TOKEN": "${{ github.token }}", "REPO": "${{ github.repository }}"},
+    DEPLOY: PROJECT_ENV,
+    READBACK: {**PROJECT_ENV, "RULES_ACCESS_TOKEN": "${{ steps.auth.outputs.access_token }}"},
+}
 WORKDIR = {INSTALL: "firebase", TESTS: "firebase", DEPLOY: "firebase"}
 IDS = {AUTH: "auth"}
 PERMISSIONS = {"test": {"contents": "read"}, "deploy": {"contents": "read", "id-token": "write"}}
@@ -141,8 +152,8 @@ def problems(root=ROOT):
     except (OSError, yaml.YAMLError) as e:
         return [f"rules-deploy: unreadable: {e}"]
     for path in sorted((root / ".github/workflows").glob("*.y*ml")):
-        if path.name != Path(WORKFLOW).name and re.search(r"firebase\s+deploy", path.read_text()):
-            out.append(f"{path.name}: only rules-deploy.yml may run `firebase deploy`")
+        if path.name != Path(WORKFLOW).name and re.search(r"firebase(-tools)?\s+deploy|id-token|google-github-actions/auth", path.read_text()):
+            out.append(f"{path.name}: only rules-deploy.yml may deploy, request id-token or use google-github-actions/auth")
     return out
 
 

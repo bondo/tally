@@ -13,7 +13,7 @@ on:
 
 permissions: {}
 
-# Deploys queue in push order and are never cancelled (a newer pending run replaces an older pending one).
+# A running deploy is never cancelled; a newer pending run replaces an older pending one.
 concurrency:
   group: rules-deploy
   cancel-in-progress: false
@@ -56,6 +56,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: the rules file is still the one on main (a re-run of an older run must not put back stale rules)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: test "$(gh api "repos/$REPO/contents/firebase/firestore.rules?ref=main" --jq .sha)" = "$(git rev-parse HEAD:firebase/firestore.rules)"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 22 }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
