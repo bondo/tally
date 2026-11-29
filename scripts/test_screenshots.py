@@ -239,6 +239,27 @@ class Goldens(unittest.TestCase):
             (self.dir / name).write_bytes(PNG + name.encode())
         self.assertEqual(c.golden_problems(self.root), [])
 
+    def test_the_launcher_icon_goldens_are_a_fixed_set_of_four_layers(self):
+        self.assertEqual(
+            sorted(c.ICON_GOLDENS),
+            [f"LauncherIcon_{layer}.png" for layer in ("adaptive", "background", "foreground", "monochrome")],
+        )
+
+    def test_a_complete_launcher_icon_set_has_no_problems(self):
+        for name in c.ICON_GOLDENS:
+            (self.dir / name).write_bytes(PNG + name.encode())
+        self.assertEqual(c.golden_problems(self.root), [])
+
+    def test_a_partial_launcher_icon_set_reports_the_missing_layers(self):
+        (self.dir / "LauncherIcon_foreground.png").write_bytes(PNG + b"f")
+        want = [f"missing golden {c.GOLDEN_DIR}/{n}" for n in c.ICON_GOLDENS if n != "LauncherIcon_foreground.png"]
+        self.assertEqual(c.golden_problems(self.root), want)
+
+    def test_an_unknown_launcher_icon_file_is_reported(self):
+        (self.dir / "LauncherIcon_round.png").write_bytes(PNG + b"r")
+        problems = c.golden_problems(self.root)
+        self.assertIn(f"unexpected file {c.GOLDEN_DIR}/LauncherIcon_round.png", problems)
+
     def test_a_golden_that_does_not_follow_the_naming_scheme_is_reported(self):
         (self.dir / "Lists_en.png").write_bytes(PNG + b"x")
         self.assertEqual(c.golden_problems(self.root), [f"unexpected file {c.GOLDEN_DIR}/Lists_en.png"])
