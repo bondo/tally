@@ -33,6 +33,7 @@ def get_json(path, token, opener=urllib.request.urlopen):
         with opener(req, timeout=TIMEOUT) as resp:
             return json.load(resp)
     except urllib.error.HTTPError as e:
+        e.close()
         raise ApiError(f"HTTP {e.code} on {path}") from None
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
         raise ApiError(f"{type(e).__name__} on {path}") from None
@@ -51,7 +52,8 @@ def compare(project, local, get):
         ruleset = get(name)
     except ApiError as e:
         return [str(e)], name
-    files = (ruleset.get("source") or {}).get("files") if isinstance(ruleset, dict) else None
+    source = ruleset.get("source") if isinstance(ruleset, dict) else None
+    files = source.get("files") if isinstance(source, dict) else None
     if not isinstance(files, list) or len(files) != 1 or not isinstance(files[0], dict) or files[0].get("name") != FILE:
         found = [f.get("name") for f in files if isinstance(f, dict)] if isinstance(files, list) else files
         return [f"{name}: expected one source file {FILE}, found {found!r}"], name
@@ -72,7 +74,11 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     if not token:
         print("rules_readback: RULES_ACCESS_TOKEN is not set", file=sys.stderr)
         return 1
-    local = Path(args.rules).read_bytes().decode("utf-8")  # no newline translation: firebase-tools uploads the bytes as read
+    try:  # no newline translation: firebase-tools uploads the file's UTF-8 text as read
+        local = Path(args.rules).read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        print(f"rules_readback: cannot read {args.rules}: {type(e).__name__}", file=sys.stderr)
+        return 1
     problems, name = compare(args.project, local, lambda path: get_json(path, token, opener))
     for p in problems:
         print(f"rules_readback: {p}", file=sys.stderr)
