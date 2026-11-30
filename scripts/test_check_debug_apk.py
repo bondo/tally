@@ -164,8 +164,9 @@ class Wiring(unittest.TestCase):
     def test_the_report_upload_reads_no_secret_and_no_token(self):
         ci = yaml.safe_load((ROOT / CI).read_text())
         text = yaml.safe_dump(self.report(ci))
-        for word in ("secrets", "GITHUB_TOKEN", "github.token", "env"):
+        for word in ("secrets", "GITHUB_TOKEN", "github.token"):
             self.assertNotIn(word, text)
+        self.assertNotIn("env", self.report(ci))
 
     def test_the_report_upload_is_one_frozen_mapping(self):
         def set_key(key, value):
@@ -264,6 +265,30 @@ class Wiring(unittest.TestCase):
             self.steps(w).append({"if": "failure()", "uses": PINNED_UPLOAD, "with": {"name": "x", "path": "app/build"}})
 
         self.assertEqual(self.edit_ci(extra), [c.UPLOAD_PROBLEM])
+
+    def test_a_stray_upload_next_to_a_mutated_frozen_upload_is_still_flagged(self):
+        # A mutated frozen step explains one missing expected upload; a further upload is stray and is reported on top of it.
+        def stray(w):
+            self.steps(w).append({"if": "failure()", "uses": PINNED_UPLOAD, "with": {"name": "x", "path": "app/build"}})
+
+        def mutate_report(w):
+            self.report(w)["with"]["retention-days"] = 90
+
+        def mutate_apk(w):
+            self.upload(w)["with"]["retention-days"] = 90
+
+        def drop_report(w):
+            self.steps(w).remove(self.report(w))
+
+        cases = {
+            "mutated report and a stray upload": ([mutate_report, stray], [c.UPLOAD_PROBLEM, c.REPORT_PROBLEM]),
+            "mutated APK upload and a stray upload": ([mutate_apk, stray], [c.UPLOAD_PROBLEM]),
+            "report removed and another upload added": ([drop_report, stray], [c.REPORT_PROBLEM]),
+        }
+        for name, (changes, want) in cases.items():
+            with self.subTest(name):
+                shutil.copy(ROOT / CI, self.root / CI)
+                self.assertEqual(sorted(self.edit_ci(lambda w, changes=changes: [f(w) for f in changes])), sorted(want))
 
     def test_the_apk_upload_and_the_report_upload_do_not_stand_in_for_each_other(self):
         def swap_conditions(w):

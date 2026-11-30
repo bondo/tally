@@ -195,7 +195,7 @@ def wiring_problems(text):
         if job == "unit":
             body = body.replace(f"        if: {DEBUG_APK_IF}\n", "", 1)
             # M1-164: and the failure-only upload of the unit test reports has the one other allowed `if:`.
-            body = body.replace(f"        if: {TEST_REPORTS_IF}\n", "", 1)
+            body = body.replace(f"        if: {TEST_REPORTS_IF}\n        uses: actions/upload-artifact@", "        uses: actions/upload-artifact@", 1)
         if re.search(r"(?m)^\s*(?:-\s+)?if:", body) or "continue-on-error" in body:
             problems.append(f"{job}: if or continue-on-error")
     if re.search(r"^\s+paths(-ignore)?:", text, re.M):
@@ -329,6 +329,11 @@ class CiWiring(unittest.TestCase):
                 self.assertIn("unit: if or continue-on-error", wiring_problems(text))
         with_coe = ci_text().replace(f"        if: {TEST_REPORTS_IF}\n", f"        if: {TEST_REPORTS_IF}\n        continue-on-error: true\n", 1)
         self.assertIn("unit: if or continue-on-error", wiring_problems(with_coe))
+        # The allowance is for the upload step only: the condition on a run step (the report step losing its own) is flagged.
+        on_run = ci_text().replace(f"        if: {TEST_REPORTS_IF}\n        uses:", "        uses:", 1)
+        before = "      - name: coverage impact tests (M1-07)"
+        on_run = on_run.replace(before, f"      - name: cat\n        if: {TEST_REPORTS_IF}\n        run: cat x\n" + before, 1)
+        self.assertIn("unit: if or continue-on-error", wiring_problems(on_run))
 
     def test_the_two_allowed_conditions_do_not_stand_in_for_each_other(self):
         # Two APK-style conditions, or two failure-only ones, are one too many: each allowance is for exactly one step.
