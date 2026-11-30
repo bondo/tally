@@ -1290,7 +1290,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-137"]
-notes = "Orchestrator #75 request in this planner PR, for follow-up #448: OverhangMarkTest draws nothing about once per few runs, no cause found locally (comment 7276866942 on #448). Tooling env (.github/), owner merge. When the unit test step fails, the job uploads app/build/test-results and core/*/build/test-results (the JUnit XML, whose system-out holds the Robolectric and HWUI output of the failing class) as an artifact (short retention, if-no-files-found ignore); a passing run uploads nothing. test_ci_scope.py allows no if: on unit steps (M1-137 used an ERR trap), so the PR either uses an upload step outside that rule or changes the rule test-first, and says which. Test-first in the existing CI-check test style, with negative cases: the upload runs only on failure, names those paths, uses the pinned upload-artifact, and reads no secret. Same unit job as M1-153: not in parallel with it"
+notes = "Orchestrator #75 request in this planner PR, for follow-up #448: OverhangMarkTest draws nothing about once per few runs, no cause found locally (comment 7276866942 on #448). Tooling env (.github/), owner merge. When the unit test step fails, the job uploads app/build/test-results and core/*/build/test-results (the JUnit XML, whose system-out holds the Robolectric and HWUI output of the failing class) as an artifact (short retention, if-no-files-found ignore); a passing run uploads nothing. Two frozen gates change with it, test-first in their own test style, with negative cases: scripts/test_ci_scope.py allows one if: in the unit job (M1-63's upload; M1-137 used an ERR trap), so it allows exactly this failure() upload as well; scripts/check_debug_apk.py allows exactly one upload-artifact step in the unit job (EXPECTED_UPLOAD, UPLOAD_PROBLEM) and none on a PR (ELSEWHERE_PROBLEM: a pull request must not publish an artifact), so it keeps EXPECTED_UPLOAD frozen and allows one failure-only test-report upload, and its rationale becomes: a PR run may publish test reports, never an APK (as the screenshots job already does with its diffs). The new tests check that the upload runs only on failure, names those paths, uses the pinned upload-artifact and reads no secret. Before M1-153 (same unit job and the same two gates; M1-153 depends on it)"
 
 [[task]]
 id = "M1-150"
@@ -1329,8 +1329,8 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-63"]
-notes = "Owner decisions 7274588481 item 2 on #431 and 7275559508 on #455 (the final secret names). Tooling env (.github/), owner merge. Changes the M1-63 artifact: on a push to main only, the job decodes TALLY_TEST_KEYSTORE_B64 to a PKCS12 keystore outside the checkout, signs the debug APK with it (store and key password both TALLY_TEST_KEYSTORE_PASSWORD; the alias tally-test is written in the workflow, not a secret) and builds with google-services.json from the existing GOOGLE_SERVICES_JSON secret (M1-O1) in place of the demo-tally stand-in (M1-30). Pull-request runs and every other job keep the stand-in and reference no secret, so no secret reaches PR runs; nothing is committed or echoed, and the keystore file is deleted in an always() step. Test-first in the style of scripts/check_debug_apk.py and its test (extend them), with negative cases: exactly these three secret names, only in main-push steps, no secret on pull_request, the literal alias. The names are proven on the first main-push run (the orchestrator could not read the Actions secrets API): the PR body asks the owner to compare that APK's certificate SHA-256 with #454. The release key stays separate (M6-O1). M3-O3 uses this APK"
+depends_on = ["M1-63", "M1-164"]
+notes = "Owner decisions 7274588481 item 2 on #431 and 7275559508 on #455 (the final secret names). Tooling env (.github/), owner merge. Changes the M1-63 artifact: on a push to main only, the job decodes TALLY_TEST_KEYSTORE_B64 to a PKCS12 keystore outside the checkout, signs the debug APK with it (store and key password both TALLY_TEST_KEYSTORE_PASSWORD; the alias tally-test is written in the workflow, not a secret) and builds with google-services.json from the existing GOOGLE_SERVICES_JSON secret (M1-O1) in place of the demo-tally stand-in (M1-30). Pull-request runs and every other job keep the stand-in and reference no secret, so no secret reaches PR runs; nothing is committed or echoed, and the keystore file is deleted in an always() step. Same-repo PR runs do receive repository secrets, so every step that names one of the secrets, and the always() cleanup, needs a step-level if: limited to a push to main (a shell test inside run: is too late). Test-first in the style of scripts/check_debug_apk.py and its test, with negative cases: exactly these three secret names, only in main-push steps, no secret on pull_request, the literal alias. scripts/test_ci_scope.py's unit-job if: rule becomes an allowlist of the exact push-to-main if: and always() steps (a negative case: a secret step with no if: fails); README.md's Debug APK section and check_debug_apk.py's DOC_PHRASES are rewritten (the main-push APK carries the real project config and the test-key signature; what that means before M1-O5), test-first. After M1-164 (same unit job and gates). The names are proven on the first main-push run (the orchestrator could not read the Actions secrets API): the PR body asks the owner to compare that APK's certificate SHA-256 with #454. The release key stays separate (M6-O1). M3-O3 uses this APK"
 
 [[task]]
 id = "M1-154"
@@ -1379,8 +1379,8 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = []
-notes = "Owner decision 7269669470 group 2 on #431. Tooling env (ORCHESTRATION section 3 and the card then use it), owner merge. One command for the orchestrator's state writes: fetch the issue body (gh api), apply an edit to the JSON block (the PR picks the input form, the simplest that covers claims, in_review, sessions and next), render the body as state_body.py does today, run validate on the result (with --comments), and write it with one PATCH only when validate passes and the body has not changed since the fetch (re-read and compare before writing); --dry-run prints the diff. Test-first with a fake gh: a good edit, an edit that fails validate (nothing written), an empty fetch (error), a concurrent change (refused)"
+depends_on = ["M1-152"]
+notes = "Owner decision 7269669470 group 2 on #431. Tooling env (ORCHESTRATION section 3 and the card then use it), owner merge. One command for the orchestrator's state writes: fetch the issue body (gh api), apply an edit to the JSON block (the PR picks the input form, the simplest that covers claims, in_review, sessions and next), render the body as state_body.py does today, run validate on the result (with --comments), and write it with one PATCH only when validate passes and the body has not changed since the fetch (re-read and compare before writing); --dry-run prints the diff. After M1-152 (the card names it). Test-first with a fake gh: a good edit, an edit that fails validate (nothing written), an empty fetch (error), a concurrent change (refused)"
 
 [[task]]
 id = "M1-159"
@@ -1409,8 +1409,8 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-151"]
-notes = "Owner decision 7269669470 group 3 on #431. Tooling env (ORCHESTRATION 8.1 and the card then point to it), owner merge. Given a role and a PR (saved gh api JSON in tests), prints that role's 8.1 message with the branch, head SHA, round, tasks and diff range filled in; the template text lives in one place (the PR picks the script or 8.1 and the other points to it). Collaborator text stays in a fenced block as data (7.6). Test-first: one case per role, a missing field (error), a PR body that holds a code fence (still quoted safely). After M1-151 (8.1 changes there)"
+depends_on = ["M1-152"]
+notes = "Owner decision 7269669470 group 3 on #431. Tooling env (ORCHESTRATION 8.1 and the card then point to it), owner merge. Given a role and a PR (saved gh api JSON in tests), prints that role's 8.1 message with the branch, head SHA, round, tasks and diff range filled in; the template text lives in one place (the PR picks the script or 8.1 and the other points to it). Collaborator text stays in a fenced block as data (7.6). Test-first: one case per role, a missing field (error), a PR body that holds a code fence (still quoted safely). After M1-152 (the card, and M1-151 before it, change 8.1)"
 
 [[task]]
 id = "M1-162"
@@ -1430,7 +1430,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7269669470 group 4 on #431 (the M1-141 case: a claimed id that an open PR adds is not on the tasks ref yet). Owner merge (scripts/). With --state, an id in sessions[].tasks or branches[].in_review that the tasks ref does not have gives one warning line per id on stderr and the command goes on; --claimed and --in-review keep failing on unknown ids, and validate is unchanged. Test-first: an unknown state id (warning, exit 0, the rest of the output unchanged), a known one (no warning), the explicit flags (still an error). ORCHESTRATION 4.3 is not changed"
+notes = "Owner decision 7269669470 group 4 on #431 (the M1-141 case: a claimed id that an open PR adds is not on the tasks ref yet). Normal env (scripts/tasks.py is not a process file), owner merge (scripts/). With --state, an id in sessions[].tasks or branches[].in_review that the tasks ref does not have gives one warning line per id on stderr and the command goes on; --claimed and --in-review keep failing on unknown ids, and validate is unchanged. Test-first: an unknown state id (warning, exit 0, the rest of the output unchanged), a known one (no warning), the explicit flags (still an error). ORCHESTRATION 4.3 is not changed"
 
 [[task]]
 id = "M1-102"
