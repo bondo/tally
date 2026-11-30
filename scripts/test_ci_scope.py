@@ -21,6 +21,7 @@ import ci_scope  # noqa: E402  # justified: must follow the sys.path insert abov
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "ci_scope.py"
 DEBUG_APK_IF = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+TEST_REPORTS_IF = "failure()"
 REQUIRED_JOBS = ("wrapper", "static", "unit", "firebase", "ui", "screenshots", "release-smoke", "guards", "secrets", "tasks", "python-lint", "workflow-lint")
 
 
@@ -193,6 +194,8 @@ def wiring_problems(text):
         # M1-63: the unit job's debug APK upload step has the one allowed `if:` (push to main only; scripts/check_debug_apk.py freezes the step).
         if job == "unit":
             body = body.replace(f"        if: {DEBUG_APK_IF}\n", "", 1)
+            # M1-164: and the failure-only upload of the unit test reports has the one other allowed `if:`.
+            body = body.replace(f"        if: {TEST_REPORTS_IF}\n        uses: actions/upload-artifact@", "        uses: actions/upload-artifact@", 1)
         if re.search(r"(?m)^\s*(?:-\s+)?if:", body) or "continue-on-error" in body:
             problems.append(f"{job}: if or continue-on-error")
     if re.search(r"^\s+paths(-ignore)?:", text, re.M):
@@ -304,6 +307,41 @@ class CiWiring(unittest.TestCase):
                 self.assertIn("unit: if or continue-on-error", wiring_problems(text))
         with_coe = ci_text().replace(before, step + "        continue-on-error: true\n" + before, 1)
         self.assertIn("unit: if or continue-on-error", wiring_problems(with_coe))
+
+    def test_the_unit_job_may_carry_the_one_failure_only_test_report_upload_condition(self):
+        # M1-164: the unit job's test-report upload runs only after a failure, so its step has the second allowed `if:`
+        # (scripts/check_debug_apk.py freezes the step). It is allowed once; every other `if:` stays flagged.
+        text = ci_text()
+        self.assertEqual((job_in(text, "unit") or "").count(f"        if: {TEST_REPORTS_IF}\n"), 1, "ci.yml has the test-report upload step")
+        self.assertEqual(wiring_problems(text), [])
+        step = f"      - name: upload\n        if: {TEST_REPORTS_IF}\n        run: 'true'\n"
+        before = "      - name: coverage impact tests (M1-07)"
+        self.assertIn("unit: if or continue-on-error", wiring_problems(text.replace(before, step + before, 1)))
+
+    def test_the_test_report_condition_is_allowed_in_no_other_job_and_in_no_other_form(self):
+        step = f"      - name: upload\n        if: {TEST_REPORTS_IF}\n        run: 'true'\n"
+        in_static = ci_text().replace("      - name: gradle wrapper checksum check tests", step + "      - name: gradle wrapper checksum check tests", 1)
+        self.assertIn("static: if or continue-on-error", wiring_problems(in_static))
+        for other in ("always()", "success()", "cancelled()", f"{TEST_REPORTS_IF} || true", f"{TEST_REPORTS_IF} && github.event_name == 'push'",
+                      "failure() || always()", "github.event_name == 'pull_request'", "true"):
+            with self.subTest(other):
+                text = ci_text().replace(f"        if: {TEST_REPORTS_IF}\n", f"        if: {other}\n", 1)
+                self.assertIn("unit: if or continue-on-error", wiring_problems(text))
+        with_coe = ci_text().replace(f"        if: {TEST_REPORTS_IF}\n", f"        if: {TEST_REPORTS_IF}\n        continue-on-error: true\n", 1)
+        self.assertIn("unit: if or continue-on-error", wiring_problems(with_coe))
+        # The allowance is for the upload step only: the condition on a run step (the report step losing its own) is flagged.
+        on_run = ci_text().replace(f"        if: {TEST_REPORTS_IF}\n        uses:", "        uses:", 1)
+        before = "      - name: coverage impact tests (M1-07)"
+        on_run = on_run.replace(before, f"      - name: cat\n        if: {TEST_REPORTS_IF}\n        run: cat x\n" + before, 1)
+        self.assertIn("unit: if or continue-on-error", wiring_problems(on_run))
+
+    def test_the_two_allowed_conditions_do_not_stand_in_for_each_other(self):
+        # Two APK-style conditions, or two failure-only ones, are one too many: each allowance is for exactly one step.
+        text = ci_text()
+        two_apk = text.replace(f"        if: {TEST_REPORTS_IF}\n", f"        if: {DEBUG_APK_IF}\n", 1)
+        self.assertIn("unit: if or continue-on-error", wiring_problems(two_apk))
+        two_reports = text.replace(f"        if: {DEBUG_APK_IF}\n", f"        if: {TEST_REPORTS_IF}\n", 1)
+        self.assertIn("unit: if or continue-on-error", wiring_problems(two_reports))
 
     def test_an_if_in_a_job_is_reported_once(self):
         text = ci_text().replace("      - name: gradle wrapper checksum check tests", "      - if: false\n        name: gradle wrapper checksum check tests", 1)
