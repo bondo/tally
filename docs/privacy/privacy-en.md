@@ -120,6 +120,6 @@ This text may change. The current version is the one on this page.
 Why Tally handles your data: to provide the app you asked for (a contract), and, for crash reports, your consent
 (the switch in Account, section 5).
 
-Questions about your data or this text: `[contact]`.
+Questions about your data or this text: `tally@bjarkebjarke.dk`.
 
 _Draft of `[date]`._

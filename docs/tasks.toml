@@ -1276,6 +1276,164 @@ risk = "normal"
 depends_on = ["M1-101"]
 notes = "Split from M1-101 (size): M1-101 defines HouseholdNameStore (core/domain) and saves the copy at every read of the live household doc; this task implements it in app-private preferences (one {householdId, name}, both fields in one commit) with Robolectric tests, as PreferencesMinVersionStore does. A tested draft (PreferencesHouseholdNameStore and its test, run green) is in M1-101's PR 432, commit 3b70c6a (also refs/pull/432/head). M1-102 adds its delete and wires it into the sign-out; M1-19 binds it with FirestoreHouseholds and FirestoreHouseholdDetails"
 
+# ---- Owner decisions of 2026-11-30 on #431 (planner PR for this block). Ahead of M1-102 (7269669470). Order: the #448
+# test-report artifact (M1-164, the next step after the #448 work), the privacy contact (7272832415 item 2), then the
+# 50 % handover with the orchestrator card (7269544123, 7269669470 group 1); then Google sign-in in v1 (7272832415 item 3:
+# CI test-key signing 7274588481, the switch, the Q5 result in the privacy text); then the rest of the token-saving tooling
+# (7269669470 groups 2 to 4) by the ready query. Ids start at M1-150: M1-143 is taken on PR 452's branch, and the gap
+# leaves room for ids other open branches add.
+
+[[task]]
+id = "M1-164"
+title = "Tooling: CI keeps the unit test reports of a failing run (JUnit XML and the failing class's stdout) as an artifact"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-137"]
+notes = "Orchestrator #75 request in this planner PR, for follow-up #448: OverhangMarkTest draws nothing about once per few runs, no cause found locally (comment 7276866942 on #448). Tooling env (.github/), owner merge. When the unit test step fails, the job uploads app/build/test-results and core/*/build/test-results (the JUnit XML, whose system-out holds the Robolectric and HWUI output of the failing class) as an artifact (short retention, if-no-files-found ignore); a passing run uploads nothing. Two frozen gates change with it, test-first in their own test style, with negative cases: scripts/test_ci_scope.py allows one if: in the unit job (M1-63's upload; M1-137 used an ERR trap), so it allows exactly this failure() upload as well; scripts/check_debug_apk.py allows exactly one upload-artifact step in the unit job (EXPECTED_UPLOAD, UPLOAD_PROBLEM) and none on a PR (ELSEWHERE_PROBLEM: a pull request must not publish an artifact), so it keeps EXPECTED_UPLOAD frozen and allows one failure-only test-report upload, and its rationale becomes: a PR run may publish test reports, never an APK (as the screenshots job already does with its diffs). The new tests check that the upload runs only on failure, names those paths, uses the pinned upload-artifact and reads no secret. Before M1-153 (same unit job and the same two gates; M1-153 depends on it)"
+
+[[task]]
+id = "M1-150"
+title = "Privacy text: Tally's public contact email in section 9 (en and da)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-28"]
+pr = 460
+notes = "Owner decision 7272832415 items 1 and 2 on #431. Docs only, normal env: replace `[contact]` in section 9 of docs/privacy/privacy-en.md and `[kontakt]` in docs/privacy/privacy-da.md with tally@bjarkebjarke.dk (the owner: \"can be publicized\"); no other privacy change. After a clean review round it goes to the approver (privacy docs are in its scope, 7123360368). A few changed lines"
+
+[[task]]
+id = "M1-151"
+title = "Process: orchestrator handover at about 50 % of a 1M window (ORCHESTRATION 5 and 8.1, orchestrator prompt, prompt_rules pins)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7269544123 on #431: about 50 % of a 1M window replaces the 30 % of 7254118509 item 2 (from orchestrator #74 on); the 200k rule of 7158603054 item 2 is unchanged. Tooling env (process files). Writes it into docs/ORCHESTRATION.md sections 5 and 8.1, agents/prompts/orchestrator.md and the scripts/prompt_rules.py pins, test-first (the pins change first and fail on the old text). It only writes down a cited decision, so after a clean round it goes to the approver (7239676323 item 4). May share one PR with M1-152 (claim both) if the two stay at 400 counted lines or fewer"
+
+[[task]]
+id = "M1-152"
+title = "Tooling: orchestrator bootstrap card (about 150 lines: wake routine, hard rules, section pointers); ORCHESTRATION.md read by section"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-151"]
+notes = "Owner decision 7269669470 group 1 on #431 (token saving: a fresh orchestrator is at about 19 % context after its bootstrap reads, 7269544123). Tooling env (agents/prompts, docs/ORCHESTRATION.md). A card of about 150 lines that agents/prompts/orchestrator.md has the orchestrator read first: the wake routine step by step, the hard rules, and for each step the ORCHESTRATION.md section to read when it needs the detail; the prompt then says to read ORCHESTRATION.md only by section. Test-first with negative cases (scripts/prompt_rules.py or a test next to it): the card exists, stays at about 150 lines (the PR fixes the limit), and every section it points to exists in ORCHESTRATION.md (a missing section fails). In M1-151's PR when the two stay at 400 counted lines or fewer (that PR then marks both done), else right after it (same files). The approver only if the diff just writes down cited decisions (7239676323 item 4), else the owner"
+
+[[task]]
+id = "M1-153"
+title = "Tooling: main-push debug APK signed with the stable test key and built with the real google-services.json; PR builds keep demo-tally"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-63", "M1-164"]
+notes = "Owner decisions 7274588481 item 2 on #431 and 7275559508 on #455 (the final secret names). Tooling env (.github/), owner merge. Changes the M1-63 artifact: on a push to main only, the job decodes TALLY_TEST_KEYSTORE_B64 to a PKCS12 keystore outside the checkout, signs the debug APK with it (store and key password both TALLY_TEST_KEYSTORE_PASSWORD; the alias tally-test is written in the workflow, not a secret) and builds with google-services.json from the existing GOOGLE_SERVICES_JSON secret (M1-O1) in place of the demo-tally stand-in (M1-30). Pull-request runs and every other job keep the stand-in and reference no secret, so no secret reaches PR runs; nothing is committed or echoed, and the keystore file is deleted in an always() step. Same-repo PR runs do receive repository secrets, so every step that names one of the secrets, and the always() cleanup, needs a step-level if: limited to a push to main (a shell test inside run: is too late). Test-first in the style of scripts/check_debug_apk.py and its test, with negative cases: exactly these three secret names, only in main-push steps, no secret on pull_request, the literal alias. scripts/test_ci_scope.py's unit-job if: rule becomes an allowlist of the exact push-to-main if: and always() steps (a negative case: a secret step with no if: fails); README.md's Debug APK section and check_debug_apk.py's DOC_PHRASES are rewritten (the main-push APK carries the real project config and the test-key signature; what that means before M1-O5), test-first. After M1-164 (same unit job and gates). The names are proven on the first main-push run (the orchestrator could not read the Actions secrets API): the PR body asks the owner to compare that APK's certificate SHA-256 with #454. The release key stays separate (M6-O1). M3-O3 uses this APK"
+
+[[task]]
+id = "M1-154"
+title = "Google sign-in on in v1: turn M1-86's switch on, so the Google button and the Google hint show"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M3-O1", "M3-O2", "M1-130"]
+notes = "Owner decision 7272832415 item 3 on #431: Google sign-in comes into v1 (reverses the after-v1 part of 7110878938, now that the public support email exists). Normal env. Sets BuildConfig.GOOGLE_SIGN_IN_ENABLED (M1-86) on; the off state stays a tested parameter (M1-139). Test-first: a check that the built switch is on fails first; the sign-in screen shows the Google button (AUTH-01, AUTH-02) and the failed-sign-in text includes \"If you signed up with Google, use Continue with Google.\" (OQ-34(c)). Goldens whose default state changes need the golden-update label (never add it yourself). Updates the off-in-v1 note of docs/product/stories.md (AUTH-01, OQ-23 v1 note) to name this task. After M3-O1 (Google enabled in Firebase), M3-O2 (the stable test key's fingerprints, #454) and M1-130 (the non-Gmail collision message), so the button never meets a project or a case that is not ready; M3-O3 then tries it on a phone"
+
+[[task]]
+id = "M1-155"
+title = "Privacy text: replace the M3-O3 to-confirm marker in section 2 (en and da) with what the real Google sign-in recorded"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M3-O3"]
+notes = "Owner decision 7272832415 item 3 on #431: M3-O3's outcome goes into the privacy text before M1-O5 (#291). Docs only, normal env: the fields the owner noted on #15 replace the `[To confirm (M3-O3) ...]` markers in section 2 of docs/privacy/privacy-en.md and privacy-da.md; whether the text names the times stays M1-O5's call. After a clean review round it goes to the approver (7123360368)"
+
+[[task]]
+id = "M1-156"
+title = "Tooling: scripts/orch_wake.py part 1: one wake digest of the ready query, the state validation and the collaborator inbox"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-152"]
+notes = "Owner decision 7269669470 group 2 on #431. Tooling env (the card M1-152 and ORCHESTRATION 4.3 and 7.6 item 1 then call it), owner merge (scripts/). One command that fetches what 4.3 and 7.6 item 1 fetch today into a temp dir and prints one short digest: the ready and review lists, the state_body.py validate result, the collab_inbox.py items and its Next since. It calls those scripts (tasks.py from the tasks ref, as in 4.3) and copies none of their logic; an --offline DIR mode reads saved JSON so tests need no network. Test-first with negative cases: a clean wake, an invalid state body (named, non-zero exit), a failed fetch (an empty file is an error, never read as no items). Part 2 is M1-157"
+
+[[task]]
+id = "M1-157"
+title = "Tooling: orch_wake.py part 2: the 7.6 item 2 accident check and the open PRs' draft, CI and mergeable states"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-156"]
+notes = "Owner decision 7269669470 group 2 on #431. Tooling env (ORCHESTRATION 7.6 item 2 then names the script), owner merge. Adds to the digest the light accident check of 7.6 item 2 from API fields, (a) to (e) as written there ((e): foreign commits judged from the API commit list, never from git log names), and per open PR: draft or ready, head SHA, check-run conclusions, mergeable state. A hit prints first and makes the exit code non-zero; the script only reports (no revert, no label or branch change). Test-first: one fixture per accident case and its clean twin"
+
+[[task]]
+id = "M1-158"
+title = "Tooling: state_body.py apply: fetch the state body, edit the JSON block, render, validate, write"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-152"]
+notes = "Owner decision 7269669470 group 2 on #431. Tooling env (ORCHESTRATION section 3 and the card then use it), owner merge. One command for the orchestrator's state writes: fetch the issue body (gh api), apply an edit to the JSON block (the PR picks the input form, the simplest that covers claims, in_review, sessions and next), render the body as state_body.py does today, run validate on the result (with --comments), and write it with one PATCH only when validate passes and the body has not changed since the fetch (re-read and compare before writing); --dry-run prints the diff. After M1-152 (the card names it). Test-first with a fake gh: a good edit, an edit that fails validate (nothing written), an empty fetch (error), a concurrent change (refused)"
+
+[[task]]
+id = "M1-159"
+title = "Tooling: agent_metrics.py pacing: recompute the daily pacing cap from the state issue's comments"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7269669470 group 3 on #431. Owner merge (scripts/); tooling env when it also changes the card or ORCHESTRATION to call it. A subcommand that reads the state issue's comments (saved gh api JSON) and prints the day's figures the orchestrator now works out by hand for the daily pacing rule (7140524328, 7159312200; ORCHESTRATION section 1 and 7.7.5: spend so far from the metrics:session comments, the cap and what is left), citing the rule in its help. Test-first with fixtures: an empty day, a day past the cap, comments that are not metrics blocks (ignored), a malformed metrics block (an error, not a silent zero)"
+
+[[task]]
+id = "M1-160"
+title = "Tooling: agent_metrics.py turns a get_session usage reply into a metrics:session row"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-159"]
+notes = "Owner decision 7269669470 group 3 on #431. Same environment rule as M1-159 (same file, so after it). Reads the saved JSON of a get_session reply and prints the metrics:session row (ORCHESTRATION 6.1) in the exact form agent_metrics.py parses; the test round-trips it (the printed row parses back to the same numbers). Test-first with negative cases: a missing usage field (an error naming it), a session with no turns"
+
+[[task]]
+id = "M1-161"
+title = "Tooling: scripts/spawn_msg.py writes the reviewer, approver and implementer spawn messages from PR data"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-152"]
+notes = "Owner decision 7269669470 group 3 on #431. Tooling env (ORCHESTRATION 8.1 and the card then point to it), owner merge. Given a role and a PR (saved gh api JSON in tests), prints that role's 8.1 message with the branch, head SHA, round, tasks and diff range filled in; the template text lives in one place (the PR picks the script or 8.1 and the other points to it). Collaborator text stays in a fenced block as data (7.6). Test-first: one case per role, a missing field (error), a PR body that holds a code fence (still quoted safely). After M1-152 (the card, and M1-151 before it, change 8.1)"
+
+[[task]]
+id = "M1-162"
+title = "Tooling: a Stop hook keeps an implementer from ending its turn while scripts/verify.sh runs"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7269669470 group 4 on #431. Tooling env (scripts/hooks/, .claude/settings.json, scripts/verify.sh wiring), owner approval and merge. verify.sh records that it runs (a marker with its pid, removed on every exit, failure and interrupt included) and a Stop hook refuses to end the turn while that pid is alive, saying to wait for verify.sh in the foreground; a stale marker (dead pid) or no marker does not block. Test-first with negative cases in the scripts/hooks test style: running (blocked), finished, stale and absent (allowed), and the hook wired in .claude/settings.json"
+
+[[task]]
+id = "M1-163"
+title = "Tooling: tasks.py --state warns, instead of failing, on a state id that exists only on a PR branch"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7269669470 group 4 on #431 (the M1-141 case: a claimed id that an open PR adds is not on the tasks ref yet). Normal env (scripts/tasks.py is not a process file), owner merge (scripts/). With --state, an id in sessions[].tasks or branches[].in_review that the tasks ref does not have gives one warning line per id on stderr and the command goes on; --claimed and --in-review keep failing on unknown ids, and validate is unchanged. Test-first: an unknown state id (warning, exit 0, the rest of the output unchanged), a known one (no warning), the explicit flags (still an error). ORCHESTRATION 4.3 is not changed"
+
 [[task]]
 id = "M1-102"
 title = "Household data 1d: start-up self-heal (removed, tombstone), HH-06 and removal notices with the household name (P8), the copy's deletion (emulator)"
@@ -1900,7 +2058,7 @@ milestone = "M1"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["M1-28"]
+depends_on = ["M1-28", "M1-150", "M1-155"]
 issue = 291
 
 [[task]]
@@ -2045,11 +2203,12 @@ notes = "docs/FOLLOW-UPS.md section 8"
 id = "M3-O1"
 title = "Enable Google sign-in in Firebase (needs a public support email for Tally)"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1"]
-notes = "Re-homed from M1-O16 (owner decision 7110878938; ids are never reused). Split from M1-O1 (owner decision 7110501630): Google sign-in is postponed until Tally has a public support email. After v1 (owner decision 7110878938): then M3-O2 and M3-O3, then switch the Google button on (M1-86) in an app update. Its [owner] issue is opened after this PR merges"
+issue = 376
+notes = "Re-homed from M1-O16 (owner decision 7110878938; ids are never reused). Split from M1-O1 (owner decision 7110501630): Google sign-in is postponed until Tally has a public support email. Google sign-in is in v1 since #431 decision 7272832415 item 3; then M3-O2 and M3-O3, then switch the Google button on (M1-86). Done 2026-11-30 on the owner's confirmation that Google sign-in is enabled with the support email tally@bjarkebjarke.dk (the email from #431 decision 7272832415 item 1). The completion record is #376 closed as completed (closed by the owner right before this PR merges)."
 
 [[task]]
 id = "M1-129"
@@ -2070,7 +2229,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-121"]
-notes = "Split from M1-121 (about 680 counted lines in full). Not stacked: a PR from main after M1-121 merges, rebuilt from commit 728fafa of PR 423 (branch m1/auth-data-121, also refs/pull/423/head) (tests first in 0db143e): GoogleSignInResult.EmailHasPasswordAccount, FirebaseAuthentication's mapping of ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL to it, SignInMessage.EmailHasPasswordAccount with the decided text en/da (stories.md OQ-34(a), string signin_email_has_password) and its view model and screen tests; emulator tests: the collision (a Google token with email_verified false stands in for a non-Gmail account, as the emulator trusts no provider by domain), and the OQ-34(b) reverse case with FirebaseEmulator.resetPassword (recorded on firebase-tools 15.36.0: same uid, password set, Google removed, the next Google sign-in adds it back), then the M1-121 pointers of M1.md (docs check 3, section 6 OQ-34(b)) and stories.md OQ-34(b) name M1-130. Adds the M3 owner task (after M3-O1, M3-O2, M1-86) to check in the real project once Google is on: the collision with a real non-Gmail account, the reverse case, and the Google-only sign-up and sign-in answers M1-121 recorded. Google sign-in is off in v1 (M1-86), so this only matters once it is on. About 120 changed lines"
+notes = "Split from M1-121 (about 680 counted lines in full). Not stacked: a PR from main after M1-121 merges, rebuilt from commit 728fafa of PR 423 (branch m1/auth-data-121, also refs/pull/423/head) (tests first in 0db143e): GoogleSignInResult.EmailHasPasswordAccount, FirebaseAuthentication's mapping of ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL to it, SignInMessage.EmailHasPasswordAccount with the decided text en/da (stories.md OQ-34(a), string signin_email_has_password) and its view model and screen tests; emulator tests: the collision (a Google token with email_verified false stands in for a non-Gmail account, as the emulator trusts no provider by domain), and the OQ-34(b) reverse case with FirebaseEmulator.resetPassword (recorded on firebase-tools 15.36.0: same uid, password set, Google removed, the next Google sign-in adds it back), then the M1-121 pointers of M1.md (docs check 3, section 6 OQ-34(b)) and stories.md OQ-34(b) name M1-130. Adds the owner task (an M1 owner task: Google sign-in comes into v1, 7272832415 item 3; after M3-O1, M3-O2, M1-153, M1-154) to check in the real project once Google is on: the collision with a real non-Gmail account, the reverse case, and the Google-only sign-up and sign-in answers M1-121 recorded. M1-154 turns Google sign-in on after this task. About 120 changed lines"
 
 [[task]]
 id = "M1-O20"
@@ -2090,7 +2249,8 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1", "M3-O1"]
-notes = "Re-homed from M1-O2 (owner decision 7110878938; ids are never reused). After v1 (owner decision 7110878938): Google sign-in does not block v1. Not on the v1 path"
+issue = 454
+notes = "Re-homed from M1-O2 (owner decision 7110878938; ids are never reused). Google sign-in is in v1 since #431 decision 7272832415 item 3; the key is the stable test key of 7274588481"
 
 [[task]]
 id = "M3-O3"
@@ -2099,8 +2259,8 @@ milestone = "M3"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["M1-O1", "M3-O2", "M3-O1", "M1-66", "M1-16", "M1-86"]
-notes = "Re-homed from M1-O15 (owner decision 7110878938; ids are never reused). After v1 (owner decision 7110878938; the switch M1-86 is on for this check). Found by M1-67 (PR 348, round 1: R1-03, S1-02); CI never talks to a real project. On the Auth emulator (firebase-tools 15.36.0) the record of a Google sign-in keeps the Google account id, name, email and photo link, and for every sign-in method also when the account was created, last signed in and last renewed (createdAt, lastLoginAt, lastRefreshAt). Once the debug app can sign in with Google (the project M1-O1, the debug key's fingerprints M3-O2, the wiring M1-66, the Google button M1-16), sign in once with a real Google account, then read the record in the Firebase console (Authentication, Users) or with `firebase auth:export`, and note on #15 which fields it keeps (no email address). The M3-O3 to-confirm marker in docs/privacy section 2 (en and da) is then replaced by the result. Whether the text names the times is M1-O5's call"
+depends_on = ["M1-O1", "M3-O2", "M3-O1", "M1-66", "M1-16", "M1-153", "M1-154"]
+notes = "Re-homed from M1-O15 (owner decision 7110878938; ids are never reused). In v1 (owner decision 7272832415 item 3 on #431; reverses the after-v1 part of 7110878938): before M1-O5 (#291), with the debug APK artifact of a main push after M1-153 (signed with the stable test key, real google-services.json; no local build, 7274588481 item 3) and M1-154 (the switch on). Found by M1-67 (PR 348, round 1: R1-03, S1-02); CI never talks to a real project. On the Auth emulator (firebase-tools 15.36.0) the record of a Google sign-in keeps the Google account id, name, email and photo link, and for every sign-in method also when the account was created, last signed in and last renewed (createdAt, lastLoginAt, lastRefreshAt). Once the debug app can sign in with Google (the project M1-O1, the test key's fingerprints M3-O2, the wiring M1-66, the Google button M1-16, the CI-signed APK M1-153, the switch M1-154), sign in once with a real Google account, then read the record in the Firebase console (Authentication, Users) or with `firebase auth:export`, and note on #15 which fields it keeps (no email address). The M3-O3 to-confirm marker in docs/privacy section 2 (en and da) is then replaced by the result (M1-155). Whether the text names the times is M1-O5's call"
 
 # ---------------------------------------------------------------- M6 owner tasks (from the M1 plan)
 
