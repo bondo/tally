@@ -500,7 +500,7 @@ class LocalScope(unittest.TestCase):
         self.assertEqual(local_scope(repo), "skip")
 
     def test_the_shallow_rule_is_anchored_on_the_merge_base(self):
-        """Owner rule 7060652618: every cut must be an ancestor of the merge base, not of HEAD or of origin/main."""
+        """Owner rule 7060652618, amended (#455): a cut that HEAD or origin/main reaches must be an ancestor of the merge base."""
         # A branch that merged main, cloned with limited depth: cuts p2 (the branch's own, above the merge base) and m3.
         src = tempfile.mkdtemp(prefix="ci-scope-origin-")
         for args in (("init", "-q", "-b", "main"), ("commit", "-q", "--allow-empty", "-m", "m0"), ("commit", "-q", "--allow-empty", "-m", "m1"),
@@ -528,6 +528,29 @@ class LocalScope(unittest.TestCase):
             write(repo, "docs/x.md")
             self.assertEqual(local_scope(repo), "run", what)
 
+    def test_a_cut_that_no_tip_reaches_is_ignored(self):
+        """Owner decision on #455 (rule 7060652618 amended): a cut of a branch that neither HEAD nor origin/main reaches (a cloud
+        container's stale local main) cannot change the merge base or the diff, so it does not turn a docs-only change into `run`."""
+        src, repo = local_repo(shallow_depth=2)
+        git(src, "checkout", "-q", "-b", "other", "HEAD~3")
+        git(src, "commit", "-q", "--allow-empty", "-m", "other")
+        git(repo, "fetch", "-q", "--depth", "1", "origin", "other")  # a second cut that no tip reaches
+        cuts = Path(repo, git_out(repo, "rev-parse", "--git-path", "shallow")).read_text(encoding="utf-8").split()
+        self.assertIn("other", [git_out(repo, "log", "-1", "--format=%s", c) for c in cuts])
+        self.assertEqual(subprocess.run(["git", "merge-base", "--is-ancestor", "FETCH_HEAD", "HEAD"], cwd=repo).returncode, 1)
+        write(repo, "docs/x.md")
+        self.assertEqual(local_scope(repo), "skip")
+        write(repo, "gradle/libs.versions.toml")
+        self.assertEqual(local_scope(repo), "run")  # still scoped by the paths
+
+    def test_a_cut_whose_object_is_missing_runs(self):
+        """Fail closed: `git merge-base --is-ancestor` exits 128 for a cut it cannot read; only an exit of 1 for both tips ignores it."""
+        _src, repo = local_repo(shallow_depth=2)
+        shallow = Path(repo, git_out(repo, "rev-parse", "--git-path", "shallow"))
+        shallow.write_text(shallow.read_text(encoding="utf-8") + "1234567890123456789012345678901234567890\n", encoding="utf-8")
+        write(repo, "docs/x.md")
+        self.assertEqual(local_scope(repo), "run")
+
     def test_a_linked_worktree_of_a_shallow_clone_is_scoped(self):
         _src, repo = local_repo(shallow_depth=2)
         tree = os.path.join(tempfile.mkdtemp(prefix="ci-scope-tree-"), "wt")
@@ -552,12 +575,6 @@ class LocalScope(unittest.TestCase):
         _src, repo = local_repo()
         cases.append(("nothing changed", repo))
         cases.append(("not a repository", tempfile.mkdtemp(prefix="ci-scope-nogit-")))
-        src, repo = local_repo(shallow_depth=2)
-        git(src, "checkout", "-q", "-b", "other", "HEAD~3")
-        git(src, "commit", "-q", "--allow-empty", "-m", "other")
-        git(repo, "fetch", "-q", "--depth", "1", "origin", "other")  # a second cut, not below the merge base
-        write(repo, "docs/x.md")
-        cases.append(("shallow, a cut that is not below the merge base", repo))
         src, repo = local_repo(shallow_depth=1)
         git(src, "checkout", "-q", "main")
         git(src, "commit", "-q", "--allow-empty", "-m", "main moves on")
