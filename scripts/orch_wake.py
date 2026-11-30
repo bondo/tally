@@ -4,7 +4,7 @@
 Prints one short digest of what ORCHESTRATION.md 4.3 (the ready query) and 7.6 item 1 (the collaborator inbox) read: the
 state body check (state_body.py validate), the ready and review lists (tasks.py) and the collaborator inbox with its
 `Next since:` (collab_inbox.py). It calls those scripts and copies none of their logic. This PR holds the digest of saved
-inputs; the gh and git fetch into such a directory is M1-168, the 7.6 item 2 accident check and the open PRs' states
+inputs; the gh and git fetch into such a directory is M1-169, the 7.6 item 2 accident check and the open PRs' states
 are part 2 (M1-157).
 
 Usage:

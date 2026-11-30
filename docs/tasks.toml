@@ -1397,10 +1397,10 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-152"]
-notes = "Owner decision 7269669470 group 2 on #431. Tooling env (the card M1-152 and ORCHESTRATION 4.3 and 7.6 item 1 then call it), owner merge (scripts/). One command that fetches what 4.3 and 7.6 item 1 fetch today into a temp dir and prints one short digest: the ready and review lists, the state_body.py validate result, the collab_inbox.py items and its Next since. It calls those scripts (tasks.py from the tasks ref, as in 4.3) and copies none of their logic; an --offline DIR mode reads saved JSON so tests need no network. Test-first with negative cases: a clean wake, an invalid state body (named, non-zero exit), a failed fetch (an empty file is an error, never read as no items). Part 2 is M1-157. Split before review (the 500-line rule, 710 counted lines in one PR): this task is the digest of saved inputs (--offline DIR) with the state check, ready, review and inbox parts and their negative cases; the gh and git fetch into such a directory and the pointers in ORCHESTRATION 4.3 and 7.6 item 1 and the card are M1-168 (the finished version of both is commit 9736dfc on branch m1/orch-wake-156)"
+notes = "Owner decision 7269669470 group 2 on #431. Tooling env (the card M1-152 and ORCHESTRATION 4.3 and 7.6 item 1 then call it), owner merge (scripts/). One command that fetches what 4.3 and 7.6 item 1 fetch today into a temp dir and prints one short digest: the ready and review lists, the state_body.py validate result, the collab_inbox.py items and its Next since. It calls those scripts (tasks.py from the tasks ref, as in 4.3) and copies none of their logic; an --offline DIR mode reads saved JSON so tests need no network. Test-first with negative cases: a clean wake, an invalid state body (named, non-zero exit), a failed fetch (an empty file is an error, never read as no items). Part 2 is M1-157. Split before review (the 500-line rule, 710 counted lines in one PR): this task is the digest of saved inputs (--offline DIR) with the state check, ready, review and inbox parts and their negative cases; the gh and git fetch into such a directory and the pointers in ORCHESTRATION 4.3 and 7.6 item 1 and the card are M1-169 (the finished version of both is commit 9736dfc on branch m1/orch-wake-156)"
 
 [[task]]
-id = "M1-168"
+id = "M1-169"
 title = "Tooling: scripts/orch_wake.py part 1b: fetch the wake inputs with gh and git (REST only), and point ORCHESTRATION 4.3, 7.6 item 1 and the orchestrator card at the script"
 milestone = "M1"
 status = "todo"
@@ -1416,7 +1416,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-156", "M1-168"]
+depends_on = ["M1-156", "M1-169"]
 notes = "Owner decision 7269669470 group 2 on #431. Tooling env (ORCHESTRATION 7.6 item 2 then names the script), owner merge. Adds to the digest the light accident check of 7.6 item 2 from API fields, (a) to (e) as written there ((e): foreign commits judged from the API commit list, never from git log names), and per open PR: draft or ready, head SHA, check-run conclusions, mergeable state. A hit prints first and makes the exit code non-zero; the script only reports (no revert, no label or branch change). Test-first: one fixture per accident case and its clean twin"
 
 [[task]]
