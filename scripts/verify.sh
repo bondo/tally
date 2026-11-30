@@ -54,6 +54,7 @@ step state-body-tests python3 -I scripts/test_state_body.py
 step issue-forms-tests python3 -I scripts/test_issue_forms.py
 step issue-forms python3 -I scripts/issue_forms.py
 step collab-inbox-tests python3 -I scripts/test_collab_inbox.py
+step orch-wake-tests python3 -I scripts/test_orch_wake.py
 step repo-slug-tests python3 -I scripts/test_repo_slug.py
 step merge-ready-tests python3 -I scripts/test_merge_ready.py
 step status-visual-tests python3 -I scripts/test_status_visual.py
