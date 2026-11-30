@@ -12,9 +12,9 @@
 <path d="M114 499 H122 V478 H220 V364 H237" class="edge s0" data-from="M1-123" data-to="M1-39" marker-end="url(#ah0)"/>
 <path d="M114 458 H131" class="edge s4" data-from="M1-124" data-to="M1-98" marker-end="url(#ah4)"/>
 <path d="M114 359 H118 V378 H706 V392 H715" class="edge s1" data-from="M1-130" data-to="M1-FU" marker-end="url(#ah1)"/>
-<path d="M114 197 H118 V168 H131" class="edge s0" data-from="M1-136" data-to="M1-17" marker-end="url(#ah0)"/>
 <path d="M114 427 H118 V410 H702 V398 H715" class="edge s4" data-from="M1-138" data-to="M1-FU" marker-end="url(#ah4)"/>
-<path d="M114 166 H131" class="edge s1" data-from="M1-142" data-to="M1-17" marker-end="url(#ah1)"/>
+<path d="M114 166 H131" class="edge s0" data-from="M1-142" data-to="M1-17" marker-end="url(#ah0)"/>
+<path d="M114 197 H118 V168 H131" class="edge s1" data-from="M1-143" data-to="M1-17" marker-end="url(#ah1)"/>
 <path d="M212 161 H216 V192 H237" class="edge s2" data-from="M1-17" data-to="M1-20" marker-end="url(#ah2)"/>
 <path d="M212 167 H220 V322 H237" class="edge s2" data-from="M1-17" data-to="M1-22" marker-end="url(#ah2)"/>
 <path d="M212 171 H224 V354 H237" class="edge s2" data-from="M1-17" data-to="M1-39" marker-end="url(#ah2)"/>
@@ -40,12 +40,12 @@
 <path d="M412 264 H425" class="edge s4 crit" data-from="M1-32" data-to="M1-23" marker-end="url(#ac4)"/>
 <path d="M604 296 H617" class="edge s0 crit" data-from="M1-47" data-to="M1-48" marker-end="url(#ac0)"/>
 <path d="M698 297 H702 V388 H715" class="edge s5 crit" data-from="M1-48" data-to="M1-FU" marker-end="url(#ac5)"/>
-<text x="34" y="140" class="fg h">M1 Accounts and households: 117/144 done, 27 open</text>
+<text x="34" y="140" class="fg h">M1 Accounts and households: 118/145 done, 27 open</text>
 <text x="34" y="600" class="fg h">M2 Inventory lists: 0/2 done, 2 open</text>
 <text x="34" y="672" class="fg h">M3 Packing rules (domain): 0/3 done, 3 open</text>
 <text x="34" y="744" class="fg h">M6 Release: 0/4 done, 4 open</text>
 <g data-id="M1-142" data-state="ready"><title>M1-142: Email UI part 2b: reset-password screen 28 UI and flow wiring (ready)</title><rect x="34" y="154" width="80" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="166" r="4.5" class="ok mk-ready"/><text x="54" y="171" class="fg n">M1-142</text></g>
-<g data-id="M1-136" data-state="review"><title>M1-136: Email UI part 3: create account (AUTH-05, wireframe 26) and the ProfileRepository interface (in progress)</title><rect x="34" y="184" width="80" height="24" rx="4" class="nd-review"/><polygon points="39,200 49,200 44,191" class="info mk-progress"/><text x="54" y="201" class="fg n">M1-136</text></g>
+<g data-id="M1-143" data-state="ready"><title>M1-143: Email UI part 3b: create-account screen 26 (UI, strings, wiring) (ready)</title><rect x="34" y="184" width="80" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="196" r="4.5" class="ok mk-ready"/><text x="54" y="201" class="fg n">M1-143</text></g>
 <g data-id="M1-17" data-state="blocked"><title>M1-17: Email UI part 4 (AUTH-05..08, AUTH-10): check your email (screen 27) replacing the VerifyEmail p… (blocked)</title><rect x="132" y="154" width="80" height="24" rx="4" class="nd-blocked"/><rect x="138" y="162" width="8" height="8" class="warn mk-blocked"/><text x="152" y="171" class="fg n">M1-17</text></g>
 <g data-id="M1-102" data-state="ready"><title>M1-102: Household data 1d: start-up self-heal (removed, tombstone), HH-06 and removal notices with the … (ready)</title><rect x="34" y="216" width="80" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="228" r="4.5" class="ok mk-ready"/><text x="54" y="233" class="fg n">M1-102</text></g>
 <g data-id="M1-31" data-state="blocked"><title>M1-31: Household data 2: leave, remove (marker, resumable), transfer, delete with cleanup resume (em… (blocked)</title><rect x="132" y="216" width="80" height="24" rx="4" class="nd-blocked"/><rect x="138" y="224" width="8" height="8" class="warn mk-blocked"/><text x="152" y="233" class="fg n">M1-31</text></g>
@@ -100,5 +100,5 @@
 <text x="24" y="906" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="926" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="946" class="muted s">34 transitive arrows hidden.</text>
-<text x="24" y="966" class="muted s">Also not drawn: 205 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
+<text x="24" y="966" class="muted s">Also not drawn: 206 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
 </svg>
