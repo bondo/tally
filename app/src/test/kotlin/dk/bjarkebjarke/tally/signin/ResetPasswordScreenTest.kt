@@ -1,10 +1,17 @@
 package dk.bjarkebjarke.tally.signin
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -134,6 +141,49 @@ class ResetPasswordScreenTest {
     fun sendIsEnabledOtherwise() {
         show()
         compose.onNodeWithTag(SEND_LINK_BUTTON_TAG).assertIsEnabled()
+    }
+
+    // R1-02: only an invalid email marks the field.
+    private val fieldHasError = SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)
+
+    @Test
+    @Config(qualifiers = "en")
+    fun invalidEmailMarksTheField() {
+        show(ResetPasswordUiState(error = ResetPasswordError.InvalidEmail))
+        compose.onNode(hasSetTextAction()).assert(fieldHasError)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun otherErrorsLeaveTheFieldUnmarked() {
+        show(ResetPasswordUiState(error = ResetPasswordError.NeedsConnection))
+        compose.onNode(hasSetTextAction()).assert(!fieldHasError)
+    }
+
+    // R1-01: TalkBack announces the outcome of Send link.
+    private val hasLiveRegion = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theErrorTextIsAPoliteLiveRegion() {
+        show(ResetPasswordUiState(error = ResetPasswordError.NeedsConnection))
+        compose.onNodeWithText("This needs a connection").assert(hasLiveRegion)
+        compose.onAllNodes(hasLiveRegion).assertCountEquals(1)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theSentCardIsAPoliteLiveRegion() {
+        show(ResetPasswordUiState(email = "sam@example.com", sent = true))
+        compose.onAllNodes(hasLiveRegion).assertCountEquals(1)
+        compose.onNode(hasLiveRegion and hasAnyDescendant(hasText(SENT_EN))).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun noLiveRegionInTheInitialState() {
+        show()
+        compose.onAllNodes(hasLiveRegion).assertCountEquals(0)
     }
 
     private companion object {
