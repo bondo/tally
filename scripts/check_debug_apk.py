@@ -84,9 +84,9 @@ EXPECTED_SIGNED = {
     "env": {"TALLY_TEST_KEYSTORE_PASSWORD": "${{ secrets.TALLY_TEST_KEYSTORE_PASSWORD }}"},
     "run": (
         ': "${TALLY_TEST_KEYSTORE_PASSWORD:?is empty}"\n'
-        './gradlew -q --console=plain :app:assembleDebug -Pandroid.injected.signing.store.file="$RUNNER_TEMP/tally-test.p12" \\\n'
+        './gradlew -q --console=plain -Pandroid.injected.signing.store.file="$RUNNER_TEMP/tally-test.p12" \\\n'
         '  -Pandroid.injected.signing.store.password="$TALLY_TEST_KEYSTORE_PASSWORD" -Pandroid.injected.signing.key.alias=tally-test \\\n'
-        '  -Pandroid.injected.signing.key.password="$TALLY_TEST_KEYSTORE_PASSWORD"\n'
+        '  -Pandroid.injected.signing.key.password="$TALLY_TEST_KEYSTORE_PASSWORD" :app:assembleDebug\n'
         'want=$(keytool -list -v -storetype PKCS12 -keystore "$RUNNER_TEMP/tally-test.p12" -storepass:env TALLY_TEST_KEYSTORE_PASSWORD'
         " -alias tally-test | sed -n 's/^[[:space:]]*SHA256: //p' | tr -d : | tr A-F a-f)\n"
         'apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)\n'
