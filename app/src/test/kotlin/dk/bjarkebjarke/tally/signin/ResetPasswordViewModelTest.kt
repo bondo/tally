@@ -56,7 +56,7 @@ class ResetPasswordViewModelTest {
     }
 
     @Test
-    fun anEmptyOrMalformedEmailShowsTheInvalidEmailErrorAndAsksNothing() {
+    fun anEmptyOrBlankEmailShowsTheInvalidEmailErrorAndAsksNothing() {
         for (email in listOf("", "   ")) {
             val viewModel = viewModel(email)
             viewModel.sendLink()
@@ -127,6 +127,34 @@ class ResetPasswordViewModelTest {
         viewModel.sendLink()
         dispatcher.scheduler.advanceUntilIdle()
         authentication.emails shouldBe listOf("sam@example.com")
+        viewModel.uiState.value.busy shouldBe false
+    }
+
+    @Test
+    fun anEmailEditedWhileSendingNeverShowsTheSentMessageForTheNewAddress() {
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val viewModel = viewModel(" sam@exmple.com ")
+        viewModel.sendLink()
+        viewModel.emailChanged("sam@example.com")
+        dispatcher.scheduler.advanceUntilIdle()
+        authentication.emails shouldBe listOf("sam@exmple.com")
+        viewModel.uiState.value.email shouldBe "sam@example.com"
+        viewModel.uiState.value.sent shouldBe false
+        viewModel.uiState.value.error shouldBe null
+        viewModel.uiState.value.busy shouldBe false
+    }
+
+    @Test
+    fun anErrorForTheOldAddressIsNotShownForAnEmailEditedWhileSending() {
+        authentication.resetAnswer = PasswordAnswer.TooManyAttempts
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val viewModel = viewModel(" sam@exmple.com ")
+        viewModel.sendLink()
+        viewModel.emailChanged("sam@example.com")
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.uiState.value.error shouldBe null
         viewModel.uiState.value.busy shouldBe false
     }
 }
