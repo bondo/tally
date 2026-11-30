@@ -15,8 +15,10 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,7 +58,10 @@ class OverhangMarkTest {
         y: Double,
     ): Int = getPixel((x * width / VIEW_BOX).toInt(), (y * height / VIEW_BOX).toInt())
 
-    private fun check(dark: Boolean) {
+    private fun check(
+        dark: Boolean,
+        roofRole: (ColorScheme) -> Color = { it.primary },
+    ) {
         val (bitmap, scheme) = render(dark)
 
         fun expect(
@@ -65,7 +70,7 @@ class OverhangMarkTest {
             colour: Color,
             part: String,
         ) = withClue("$part at ($x, $y) of 100") { bitmap.at(x, y) shouldBe colour.toArgb() }
-        expect(34.5, 32.5, scheme.primary, "the roof's middle") // on the centre line of the left slope
+        expect(34.5, 32.5, roofRole(scheme), "the roof's middle") // on the centre line of the left slope
         expect(60.0, 50.0, scheme.primaryContainer, "the card")
         expect(35.25, 58.25, scheme.tertiary, "the check's short stroke") // the middle of A to B
         expect(58.0, 57.0, scheme.primary, "the short row")
@@ -77,6 +82,13 @@ class OverhangMarkTest {
 
     @Test
     fun usesThemeRolesInDark() = check(dark = true)
+
+    /** The check must still fail on a wrong colour role, and its message must carry the sampled ARGB (issue 448). */
+    @Test
+    fun failsOnAWrongColourRoleAndNamesTheSampledArgb() {
+        val error = shouldThrow<AssertionError> { check(dark = false, roofRole = { it.tertiary }) }
+        error.message.orEmpty() shouldContain "sampled ARGB 0x"
+    }
 
     private companion object {
         const val TAG = "overhang_mark"
