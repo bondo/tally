@@ -166,7 +166,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-101 | Household data 1c&#58; household and member reads with the household-name copy, revoke, expired-inv… | done | M1-100 | implementer |  |
 | M1-132 | Household-name copy&#58; the app-private store (SharedPreferences) behind M1-101's HouseholdNameStore | done | M1-101 | implementer |  |
 | M1-164 | Tooling&#58; CI keeps the unit test reports of a failing run (JUnit XML and the failing class's stdout… | ready | M1-137 | implementer |  |
-| M1-150 | Privacy text&#58; Tally's public contact email in section 9 (en and da) | ready | M1-28 | implementer |  |
+| M1-150 | Privacy text&#58; Tally's public contact email in section 9 (en and da) | in progress | M1-28 | implementer | [#460](https://github.com/bondo/tally/issues/460) |
 | M1-151 | Process&#58; orchestrator handover at about 50 % of a 1M window (ORCHESTRATION 5 and 8.1, orchestrat… | ready | none | implementer |  |
 | M1-152 | Tooling&#58; orchestrator bootstrap card (about 150 lines&#58; wake routine, hard rules, section pointers)… | blocked | M1-151 | implementer |  |
 | M1-153 | Tooling&#58; main-push debug APK signed with the stable test key and built with the real google-serv… | blocked | M1-63, M1-164 | implementer |  |
@@ -289,7 +289,7 @@ flowchart LR
     n1["M1-143 Email UI part 3b: create-account scree… (in progress)"]:::progress
     n2["M1-17 Email UI part 4 (AUTH-05..08, AUTH-10)… (blocked)"]:::blocked
     n3["M1-164 Tooling: CI keeps the unit test reports… (ready)"]:::ready
-    n4["M1-150 Privacy text: Tally's public contact e… (ready)"]:::ready
+    n4["M1-150 Privacy text: Tally's public contact e… (in progress)"]:::progress
     n5["M1-151 Process: orchestrator handover at about… (ready)"]:::ready
     n6["M1-152 Tooling: orchestrator bootstrap card (a… (blocked)"]:::blocked
     n7["M1-153 Tooling: main-push debug APK signed w… (blocked)"]:::blocked
