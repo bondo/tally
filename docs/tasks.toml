@@ -1278,7 +1278,8 @@ notes = "Split from M1-101 (size): M1-101 defines HouseholdNameStore (core/domai
 
 # ---- Owner decisions of 2026-11-30 on #431 (planner PR for this block). Ahead of M1-102 (7269669470). Order: the #448
 # test-report artifact (M1-164, the next step after the #448 work), the privacy contact (7272832415 item 2), then the
-# 50 % handover with the orchestrator card (7269544123, 7269669470 group 1); then Google sign-in in v1 (7272832415 item 3:
+# 50 % handover with the orchestrator card (7269544123, 7269669470 group 1); then the verify.sh timing measurement
+# (M1-165, 7282829689 item 3); then Google sign-in in v1 (7272832415 item 3:
 # CI test-key signing 7274588481, the switch, the Q5 result in the privacy text); then the rest of the token-saving tooling
 # (7269669470 groups 2 to 4) by the ready query. Ids start at M1-150: M1-143 is taken on PR 452's branch, and the gap
 # leaves room for ids other open branches add.
@@ -1324,6 +1325,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-151"]
 notes = "Owner decision 7269669470 group 1 on #431 (token saving: a fresh orchestrator is at about 19 % context after its bootstrap reads, 7269544123). Tooling env (agents/prompts, docs/ORCHESTRATION.md). A card of about 150 lines that agents/prompts/orchestrator.md has the orchestrator read first: the wake routine step by step, the hard rules, and for each step the ORCHESTRATION.md section to read when it needs the detail; the prompt then says to read ORCHESTRATION.md only by section. Test-first with negative cases (scripts/prompt_rules.py or a test next to it): the card exists, stays at about 150 lines (the PR fixes the limit), and every section it points to exists in ORCHESTRATION.md (a missing section fails). In M1-151's PR when the two stay at 400 counted lines or fewer (that PR then marks both done), else right after it (same files). The approver only if the diff just writes down cited decisions (7239676323 item 4), else the owner"
+
+[[task]]
+id = "M1-165"
+title = "Tooling: measure which steps of scripts/verify.sh --fast are slow in the cloud containers (40-60 min on 2026-11-30) and propose a fix"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7282829689 item 3. A measurement first (per-step timings in a cloud session), then a proposal; small PR. Tooling env if it changes protected paths (.github/, scripts/install_linters.sh, ...); owner merge if scripts change"
 
 [[task]]
 id = "M1-153"
@@ -2246,12 +2257,12 @@ notes = "Found by M1-121 (PasswordEmulatorTest, Auth emulator of firebase-tools 
 id = "M3-O2"
 title = "Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in)"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1", "M3-O1"]
 issue = 454
-notes = "Re-homed from M1-O2 (owner decision 7110878938; ids are never reused). Google sign-in is in v1 since #431 decision 7272832415 item 3; the key is the stable test key of 7274588481"
+notes = "Re-homed from M1-O2 (owner decision 7110878938; ids are never reused). Google sign-in is in v1 since #431 decision 7272832415 item 3; the key is the stable test key of 7274588481. Done 2026-11-30 on the owner's answer in decision 7282829689 on #455 (both fingerprints registered; secrets per 7275559508). The completion record is #454 closed as completed (closed by the owner right before this PR merges)"
 
 [[task]]
 id = "M3-O3"
