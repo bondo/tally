@@ -27,6 +27,7 @@ TASKS_TOML = test_tasks.HEADER + "\n".join([
     test_tasks.task("M1-14", "M1"),  # claimed by the session in the state body
     test_tasks.task("M1-20", "M1"),  # ready
     test_tasks.task("M1-44", "M1"),  # in review
+    test_tasks.task("M1-FU", "M1"),  # the milestone's burn-down task: tasks.py needs it once follow-ups are passed
 ])
 EMPTY_SEARCH = [{"total_count": 0, "incomplete_results": False, "items": []}]
 STATE = test_state_body.STATE  # claims M1-14, M1-44 in review, inbox since SINCE, tasks_ref main
@@ -115,7 +116,7 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertIn("Nothing new from Write-or-better collaborators.", out)
 
     def test_no_ready_tasks_is_not_an_error(self):
-        only_busy = test_tasks.HEADER + "\n".join([test_tasks.task("M1-14", "M1"), test_tasks.task("M1-44", "M1")])
+        only_busy = test_tasks.HEADER + "\n".join([test_tasks.task("M1-14", "M1"), test_tasks.task("M1-44", "M1"), test_tasks.task("M1-FU", "M1")])
         code, out, _ = self.wake(**{"tasks.toml": only_busy})
         self.assertEqual(code, 0, out)
         self.assertIn("no ready tasks", out)
