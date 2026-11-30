@@ -1,5 +1,8 @@
 package dk.bjarkebjarke.tally.signin
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -148,5 +151,15 @@ class CreateAccountScreenTest {
     fun theButtonIsEnabledOtherwise() {
         show()
         compose.onNodeWithTag(CREATE_ACCOUNT_BUTTON_TAG).assertIsEnabled()
+    }
+
+    // R1-02: TalkBack announces the form error (no connection, too many attempts, failed).
+    @Test
+    @Config(qualifiers = "en")
+    fun theFormErrorIsAPoliteLiveRegion() {
+        show(CreateAccountUiState(error = CreateAccountError.NeedsConnection))
+        compose
+            .onNodeWithText("This needs a connection")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
     }
 }

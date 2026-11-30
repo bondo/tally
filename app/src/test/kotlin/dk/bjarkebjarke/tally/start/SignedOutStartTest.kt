@@ -166,6 +166,19 @@ class SignedOutStartTest {
         compose.onNodeWithText(useEmail).assertExists()
     }
 
+    /** R1-03: the email screen's "Create account" link opens screen 26 in the real activity, and Back returns. */
+    @Test
+    fun theCreateAccountLinkOpensScreen26AndBackReturns() {
+        gateAnswers.complete(Unit)
+        val useEmail = compose.activity.getString(R.string.signin_email)
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(useEmail).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(useEmail).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.email_signin_create)).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.create_account_name)).assertExists()
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.auth_password)).assertExists()
+    }
+
     /**
      * M1-16: the graph's GoogleSignIn reaches the fake picker and Firebase. The button is off in v1 (M1-86), so the
      * step is called directly; the button's own wiring is SignInScreenTest's.
