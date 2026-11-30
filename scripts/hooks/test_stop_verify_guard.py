@@ -83,13 +83,14 @@ class HookCase(unittest.TestCase):
         path = os.path.join(d, "scripts", "verify.sh")
         with open(path, "w") as f:
             f.write("sleep 60\n")
-        p = subprocess.Popen(["bash", path])
+        p = subprocess.Popen(["bash", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         self.addCleanup(self.stop, p)
         return p
 
     def stop(self, p):
+        """Kills the process and its children (an orphaned sleep would outlive the test)."""
         if p.poll() is None:
-            p.kill()
+            os.killpg(p.pid, signal.SIGKILL)
         p.wait()
 
     def blocked(self, r):
@@ -141,7 +142,7 @@ class Allowed(HookCase):
         self.allowed(run_hook(self.repo))
 
     def test_reused_pid_of_a_process_that_is_not_verify(self):
-        p = subprocess.Popen(["sleep", "60"])
+        p = subprocess.Popen(["sleep", "60"], start_new_session=True)
         self.addCleanup(self.stop, p)
         write_marker(self.repo, p.pid)
         self.allowed(run_hook(self.repo))
@@ -218,13 +219,8 @@ class VerifyMarker(HookCase):
             env["CLAUDE_CODE_SESSION_ID"] = session
         p = subprocess.Popen(["bash", os.path.join(self.repo, "scripts", "verify.sh"), "--fast"], env=env,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        self.addCleanup(self.stop_group, p)
+        self.addCleanup(self.stop, p)
         return p
-
-    def stop_group(self, p):
-        if p.poll() is None:
-            os.killpg(p.pid, signal.SIGKILL)
-        p.wait()
 
     def test_running_blocks_and_the_marker_names_the_run(self):
         self.checkout("sleep 60")
