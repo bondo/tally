@@ -1,7 +1,10 @@
 """Tests for scripts/agent_metrics.py. Run: python3 -I scripts/test_agent_metrics.py"""
 
 import csv
+import datetime
 import io
+import json
+import random
 import sys
 import tempfile
 import tomllib
@@ -568,6 +571,206 @@ class ReviewRowDocsTests(unittest.TestCase):
         notes = next(t for t in tasks if t["id"] == "M0.5-24")["notes"]
         self.assertIn("review_id (R1..R12 except R2, README 5.1)", notes)
         self.assertNotIn("review_id (R1..R12)", notes)
+
+def comment(cid, created_at, body):
+    return {"id": cid, "created_at": created_at, "body": body}
+
+
+def sess(session_id, cost, role="implementer"):
+    row = S1.replace("session_a", session_id).replace("implementer", role)
+    return row.replace(",1.25,", f",{cost},")
+
+
+def metrics_comment(cid, created_at, *rows):
+    return comment(cid, created_at, "Worker done.\n\n" + block("session", SESSION_HDR, *rows))
+
+
+class PacingTests(unittest.TestCase):
+    """`agent_metrics.py pacing`: the daily pacing cap (ORCHESTRATION 1.1 and 7.7.5) from saved state-issue comments."""
+
+    RESETS = "2026-12-05T00:00:00Z"  # week starts 2026-11-28T00:00:00Z
+    NOW = "2026-12-01T00:00:00Z"  # 96 h to the reset
+
+    def run_pacing(self, *comment_lists, resets=None, now=None, budget="1910", orch="4", worker="2", extra=()):
+        with tempfile.TemporaryDirectory() as d:
+            paths = []
+            for n, comments in enumerate(comment_lists):
+                path = Path(d, f"c{n}.json")
+                path.write_text(comments if isinstance(comments, str) else json.dumps(comments), encoding="utf-8")
+                paths.append(str(path))
+            argv = ["pacing", "--resets-at", resets or self.RESETS, "--now", now or self.NOW, "--budget", budget,
+                    "--orchestrator-rate", orch, "--worker-rate", worker, *extra, *paths]
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = am.main(argv)
+        figures = dict(line.split(": ", 1) for line in out.getvalue().splitlines() if ": " in line)
+        return code, figures, err.getvalue()
+
+    def test_empty_day_spends_nothing_and_caps_at_the_formula(self):
+        code, f, err = self.run_pacing([])
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(f["spent_usd"], "0.00")
+        self.assertEqual(f["sessions_counted"], "0")
+        self.assertEqual(f["target_pct"], "90")
+        self.assertEqual(f["remaining_usd"], "1719.00")  # 0.90 * 1910
+        self.assertEqual(f["hours_to_reset"], "96.00")
+        self.assertEqual(f["cap"], "6")  # floor((1719/96 - 4) / 2) = floor(6.95)
+        self.assertEqual(f["week_start"], "2026-11-28T00:00:00Z")
+
+    def test_cap_is_the_floor_of_the_remaining_budget_per_hour_less_the_orchestrator_per_worker_rate(self):
+        comments = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "100.00"), sess("s2", "19.00"))]
+        code, f, _ = self.run_pacing(comments)
+        self.assertEqual(code, 0)
+        self.assertEqual(f["spent_usd"], "119.00")
+        self.assertEqual(f["remaining_usd"], "1600.00")
+        self.assertEqual(f["budget_per_hour_usd"], "16.67")
+        self.assertEqual(f["cap_unclamped"], "6")  # floor((1600/96 - 4) / 2) = floor(6.33)
+        self.assertEqual(f["cap"], "6")
+
+    def test_within_24_hours_of_the_reset_the_target_is_95_percent(self):
+        comments = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "119.00"))]
+        code, f, _ = self.run_pacing(comments, now="2026-12-04T00:00:00Z")  # exactly 24 h
+        self.assertEqual((code, f["target_pct"], f["remaining_usd"]), (0, "95", "1695.50"))
+        code, f, _ = self.run_pacing(comments, now="2026-12-03T23:59:59Z")  # one second over 24 h
+        self.assertEqual((code, f["target_pct"], f["remaining_usd"]), (0, "90", "1600.00"))
+
+    def test_cap_is_at_least_1_below_90_percent_weekly_even_when_the_orchestrator_eats_the_rate(self):
+        code, f, _ = self.run_pacing([], orch="20")
+        self.assertEqual((code, f["cap_unclamped"], f["cap"]), (0, "-2", "1"))  # floor((1719/96 - 20) / 2) = -2
+
+    def test_cap_is_at_most_10(self):
+        code, f, _ = self.run_pacing([], worker="0.5")
+        self.assertEqual((code, f["cap"]), (0, "10"))
+
+    def test_a_day_past_the_cap_gives_0_from_90_percent_weekly(self):
+        comments = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "1800.00"))]
+        code, f, _ = self.run_pacing(comments)
+        self.assertEqual(code, 0)
+        self.assertEqual((f["remaining_usd"], f["weekly_pct"], f["cap"]), ("-81.00", "94", "0"))
+
+    def test_exactly_90_percent_weekly_already_allows_zero(self):
+        comments = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "1719.00"))]
+        code, f, _ = self.run_pacing(comments, orch="20")
+        self.assertEqual((code, f["weekly_pct"], f["cap"]), (0, "90", "0"))
+
+    def test_only_rows_since_the_week_start_count(self):
+        comments = [metrics_comment(1, "2026-11-27T23:59:59Z", sess("old", "500.00")),
+                    metrics_comment(2, "2026-11-28T00:00:00Z", sess("edge", "7.00")),
+                    metrics_comment(3, "2026-12-01T00:00:01Z", sess("future", "9.00"))]
+        code, f, _ = self.run_pacing(comments)
+        self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "7.00", "1"))
+
+    def test_comments_on_the_previous_and_the_current_state_issue_are_summed(self):
+        previous = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "10.00"))]
+        current = [metrics_comment(2, "2026-11-30T10:00:00Z", sess("s2", "5.50"))]
+        code, f, _ = self.run_pacing(previous, current)
+        self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "15.50", "2"))
+
+    def test_gh_paginate_slurp_output_is_accepted(self):
+        pages = [[metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "10.00"))],
+                 [metrics_comment(2, "2026-11-30T10:00:00Z", sess("s2", "5.50"))]]
+        code, f, _ = self.run_pacing(pages)
+        self.assertEqual((code, f["spent_usd"]), (0, "15.50"))
+
+    def test_comments_that_are_not_metrics_blocks_are_ignored(self):
+        comments = [comment(1, "2026-11-29T10:00:00Z", "PAUSED until 12:00 UTC"),
+                    {"id": 2, "body": None},
+                    {"id": 3, "body": "no timestamp, no metrics"},
+                    metrics_comment(4, "2026-11-29T11:00:00Z", sess("s1", "3.00"))]
+        code, f, err = self.run_pacing(comments)
+        self.assertEqual((code, err, f["spent_usd"]), (0, "", "3.00"))
+
+    def test_rounds_and_incidents_in_comments_do_not_count_as_spend(self):
+        body = block("round", ROUND_HDR, R1) + "\n" + block("incident", INCIDENT_HDR, I1)
+        code, f, _ = self.run_pacing([comment(1, "2026-11-29T10:00:00Z", body)])
+        self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "0.00", "0"))
+
+    def test_a_malformed_metrics_block_is_an_error_not_a_zero(self):
+        bad = comment(7, "2026-11-29T10:00:00Z", "# metrics:session\ndate,batch\n2026-11-29,M1\n")
+        code, f, err = self.run_pacing([bad])
+        self.assertEqual(code, 1)
+        self.assertEqual(f, {})
+        self.assertIn("#7:", err)
+        self.assertIn("missing column", err)
+        self.assertNotIn("Traceback", err)
+
+    def test_a_row_with_a_bad_or_unknown_cost_is_an_error(self):
+        for cost in ("~5", "", "$5", "1e3"):
+            with self.subTest(cost=cost):
+                comments = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", cost))]
+                code, f, err = self.run_pacing(comments)
+                self.assertEqual((code, f), (1, {}))
+                self.assertIn("cost_usd", err)
+
+    def test_the_same_session_id_twice_is_an_error_even_across_files(self):
+        one = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "10.00"))]
+        two = [metrics_comment(2, "2026-11-30T10:00:00Z", sess("s1", "10.00"))]
+        code, f, err = self.run_pacing(one, two)
+        self.assertEqual((code, f), (1, {}))
+        self.assertIn("duplicate session_id 's1'", err)
+
+    def test_a_metrics_comment_without_a_usable_created_at_is_an_error(self):
+        for bad in ({"id": 1}, {"id": 1, "created_at": "yesterday"}, {"id": 1, "created_at": "2026-11-29T10:00:00"}):
+            with self.subTest(bad=bad):
+                code, f, err = self.run_pacing([{**bad, "body": block("session", SESSION_HDR, sess("s1", "1.00"))}])
+                self.assertEqual((code, f), (1, {}))
+                self.assertIn("created_at", err)
+
+    def test_bad_comment_files_are_errors(self):
+        for text in ("not json", "{}", '[1]', '[{"id": 1, "body": 5}]'):
+            with self.subTest(text=text):
+                code, f, err = self.run_pacing(text)
+                self.assertEqual((code, f), (1, {}))
+                self.assertNotIn("Traceback", err)
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = am.main(["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
+                            "--orchestrator-rate", "4", "--worker-rate", "2", "/nonexistent/c.json"])
+        self.assertEqual(code, 1)
+        self.assertIn("cannot read", err.getvalue())
+
+    def test_bad_arguments_are_errors(self):
+        cases = {"budget": dict(budget="0"), "worker rate": dict(worker="0"), "negative orchestrator rate": dict(orch="-1"),
+                 "text budget": dict(budget="a lot"), "reset in the past": dict(now="2026-12-05T00:00:00Z"),
+                 "naive time": dict(now="2026-12-01T00:00:00"), "exponent": dict(budget="1e3")}
+        for name, kw in cases.items():
+            with self.subTest(name):
+                code, f, err = self.run_pacing([], **kw)
+                self.assertEqual((code, f), (1, {}))
+                self.assertTrue(err.strip())
+                self.assertNotIn("Traceback", err)
+
+    def test_reset_time_may_be_epoch_seconds_as_get_session_reports_it(self):
+        code, f, _ = self.run_pacing([], resets="1796428800", now="2026-12-01T00:00:00Z")  # 2026-12-05T00:00:00Z
+        self.assertEqual((code, f["hours_to_reset"], f["week_start"]), (0, "96.00", "2026-11-28T00:00:00Z"))
+
+    def test_help_cites_the_rule_and_its_owner_decisions(self):
+        out = io.StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit):
+            am.main(["pacing", "--help"])
+        text = " ".join(out.getvalue().split())
+        for cited in ("7.7.5", "1.1", "7140524328", "7159312200"):
+            self.assertIn(cited, text)
+
+    def test_cap_stays_in_range_and_never_rises_with_spend(self):
+        rng = random.Random(159)
+        for _ in range(200):
+            budget = rng.randint(500, 4000)
+            orch, worker = rng.randint(0, 30), rng.randint(1, 15)
+            hours = rng.randint(1, 160)
+            now = "2026-12-05T00:00:00Z"
+            resets = (datetime.datetime(2026, 12, 5, tzinfo=datetime.timezone.utc)
+                      + datetime.timedelta(hours=hours)).isoformat()
+            caps = []
+            for spent in sorted(rng.randint(0, 2 * budget) for _ in range(4)):
+                comments = [metrics_comment(1, "2026-12-04T00:00:00Z", sess("s1", f"{spent}.00"))]
+                code, f, err = self.run_pacing(comments, resets=resets, now=now, budget=str(budget),
+                                               orch=str(orch), worker=str(worker))
+                self.assertEqual((code, err), (0, ""))
+                floor = 1 if spent * 10 < budget * 9 else 0
+                self.assertTrue(floor <= int(f["cap"]) <= 10, (budget, orch, worker, hours, spent, f))
+                caps.append(int(f["cap"]))
+            self.assertEqual(caps, sorted(caps, reverse=True))
 
 
 if __name__ == "__main__":
