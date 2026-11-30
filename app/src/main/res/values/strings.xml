@@ -37,6 +37,16 @@
     <string name="auth_password">Password</string>
     <string name="auth_show_password">Show password</string>
     <string name="auth_hide_password">Hide password</string>
+    <!-- AUTH-05, wireframe 26: create account. -->
+    <string name="create_account_title">Create account</string>
+    <string name="create_account_button">Create account</string>
+    <string name="create_account_name">Your name</string>
+    <string name="create_account_name_note">Your household sees this name. Your email is never shown.</string>
+    <string name="create_account_name_empty">Enter your name</string>
+    <string name="create_account_name_long">Use at most 50 characters</string>
+    <string name="create_account_email_invalid">Enter a valid email address</string>
+    <string name="create_account_password_short">Use at least 12 characters</string>
+    <string name="create_account_failed">Could not create the account. Try again.</string>
     <!-- AUTH-03, wireframes 18, 39, 45: the Account screen (M1-25). -->
     <string name="account_title">Account</string>
     <string name="account_back">Back</string>
