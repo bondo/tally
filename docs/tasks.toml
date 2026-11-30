@@ -2201,11 +2201,12 @@ notes = "docs/FOLLOW-UPS.md section 8"
 id = "M3-O1"
 title = "Enable Google sign-in in Firebase (needs a public support email for Tally)"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1"]
-notes = "Re-homed from M1-O16 (owner decision 7110878938; ids are never reused). Split from M1-O1 (owner decision 7110501630): Google sign-in is postponed until Tally has a public support email. After v1 (owner decision 7110878938): then M3-O2 and M3-O3, then switch the Google button on (M1-86) in an app update. Its [owner] issue is opened after this PR merges"
+issue = 376
+notes = "Re-homed from M1-O16 (owner decision 7110878938; ids are never reused). Split from M1-O1 (owner decision 7110501630): Google sign-in is postponed until Tally has a public support email. Google sign-in is in v1 since #431 decision 7272832415 item 3; then M3-O2 and M3-O3, then switch the Google button on (M1-86). Done 2026-11-30 on the owner's confirmation that Google sign-in is enabled with the support email tally@bjarkebjarke.dk (the email from #431 decision 7272832415 item 1). The completion record is #376 closed as completed (closed by the owner right before this PR merges)."
 
 [[task]]
 id = "M1-129"
@@ -2246,7 +2247,8 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1", "M3-O1"]
-notes = "Re-homed from M1-O2 (owner decision 7110878938; ids are never reused). After v1 (owner decision 7110878938): Google sign-in does not block v1. Not on the v1 path"
+issue = 454
+notes = "Re-homed from M1-O2 (owner decision 7110878938; ids are never reused). Google sign-in is in v1 since #431 decision 7272832415 item 3; the key is the stable test key of 7274588481"
 
 [[task]]
 id = "M3-O3"
