@@ -1629,7 +1629,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-08", "M1-10", "M1-18", "M1-17", "M1-25", "M1-125", "M1-123", "M1-62"]
-notes = "P9 of docs/milestones/M1.md; wireframes 42, 43; implements the ProfileRepository of M1-136"
+notes = "P9 of docs/milestones/M1.md; wireframes 42, 43; implements the ProfileRepository of M1-136; its saveName must not throw and must not wait for the server's acknowledgement (a Firestore set that queues locally), see the interface KDoc (R2-01)"
 
 [[task]]
 id = "M1-40"

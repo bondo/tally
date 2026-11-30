@@ -7,8 +7,9 @@ package dk.bjarkebjarke.tally.domain.account
  */
 interface ProfileRepository {
     /**
-     * Saves [name]. It may wait for the server and may throw (no network, rules refusing); createAccount lets the
-     * failure through, and M1-39 decides how the implementation handles it.
+     * Saves [name]. It must not throw and must not wait for the server's acknowledgement (a Firestore set that
+     * queues locally): createAccount runs it after the account exists and does not catch, so a throw would crash the
+     * app and a wait would leave the screen busy with no verification email sent.
      */
     suspend fun saveName(name: String)
 }
