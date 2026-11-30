@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Email and password over Firebase Authentication (M1-121: the calls of M1-15), and the email-verified start gate
@@ -89,21 +90,25 @@ class FirebasePasswordAuthentication(
 
 /**
  * The gate's answer (M1-129): the ID token's `email_verified` claim, true only as the JSON boolean; when the token
- * cannot be read (offline with an expired token), the email as last read.
+ * cannot be read (offline with an expired token) or its refresh stalls past [timeoutMs] (R1-01), the email as last
+ * read. That is safe: `isEmailVerified` only turns true from a server reload, and a refresh that ends later fires the
+ * ID-token listener, so the gate reads the real claim then.
  */
 internal suspend fun claimOrLastRead(
     claim: suspend () -> Any?,
     timeoutMs: Long = TOKEN_TIMEOUT_MS,
     lastRead: () -> Boolean,
 ): Boolean =
-    timeoutMs.let {
-        // R1-01, test first: a naive draft that waits for the claim however long it takes
-        try {
-            claim() == true
-        } catch (expected: FirebaseException) {
-            lastRead()
-        }
+    try {
+        val read = withTimeoutOrNull(timeoutMs) { ClaimRead(claim()) } // null only on a timeout, never for no claim
+        read?.let { it.value == true } ?: lastRead()
+    } catch (expected: FirebaseException) {
+        lastRead()
     }
+
+private class ClaimRead(
+    val value: Any?,
+)
 
 /** As the update gate's fetch (MinVersion.kt): a stalled token refresh holds the start no longer than this. */
 internal const val TOKEN_TIMEOUT_MS = 5_000L
