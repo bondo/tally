@@ -2308,7 +2308,8 @@ _DOC_LEAD_IN = re.compile(r"^\*\*§(\d+(?:\.\d+)+[a-z]?)(?=[\s.*])", re.M)
 _CODE_FENCE = re.compile(r"^```.*?^```[^\n]*$", re.M | re.S)
 
 
-# Where the card restates a rule it must keep that rule's conditions (PR #464 review round 1, R1-01 to R1-03). Regexes over the normalized card, case-insensitive.
+# Where the card restates a rule it must keep that rule's conditions (PR #464 review round 1, R1-01 to R1-03).
+# Regexes over the normalized card, case-insensitive.
 CARD_PINS = (
     r"if the body's `orchestrator:` line does not name you and a winning claim names another session",
     r"an ack for your own handover is not a loss: do §5\.1 step 7",
