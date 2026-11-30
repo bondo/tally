@@ -312,14 +312,14 @@ def _fraction(value, what, positive=True):
 def _instant(value, what):
     """An aware datetime from epoch seconds or an ISO 8601 string with a zone, or a ValueError naming the argument."""
     if INT.match(value):
-        return datetime.datetime.fromtimestamp(int(value), datetime.timezone.utc)
+        return datetime.datetime.fromtimestamp(int(value), datetime.UTC)
     try:
         moment = datetime.datetime.fromisoformat(value)
     except ValueError:
         raise ValueError(f"{what} {value!r} is not epoch seconds or an ISO 8601 time with a zone") from None
     if moment.tzinfo is None:
         raise ValueError(f"{what} {value!r} has no time zone (use ...Z or epoch seconds)")
-    return moment.astimezone(datetime.timezone.utc)
+    return moment.astimezone(datetime.UTC)
 
 
 def _stamp(moment):

@@ -759,7 +759,7 @@ class PacingTests(unittest.TestCase):
             orch, worker = rng.randint(0, 30), rng.randint(1, 15)
             hours = rng.randint(1, 160)
             now = "2026-12-05T00:00:00Z"
-            resets = (datetime.datetime(2026, 12, 5, tzinfo=datetime.timezone.utc)
+            resets = (datetime.datetime(2026, 12, 5, tzinfo=datetime.UTC)
                       + datetime.timedelta(hours=hours)).isoformat()
             caps = []
             for spent in sorted(rng.randint(0, 2 * budget) for _ in range(4)):
