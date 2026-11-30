@@ -1367,7 +1367,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7292827906 on #455 (an owner-requested extra slot over the cap). Tooling env (agents/prompts, docs/ORCHESTRATION.md). Depth is get_session lineage.depth read on the orchestrator's own session, never the predecessor's depth plus one or a count of handovers; an owner-started orchestrator reads 0 and spawns its successor itself. ORCHESTRATION.md sections 3.1, 5.1 steps 4-5, 8.1 and 9 F3, and agents/prompts/orchestrator.md. Decisions-only (approver scope 7239676323 item 4)"
+notes = "Owner decision 7292827906 on #455 (an owner-requested extra slot over the cap). Tooling env (agents/prompts, docs/ORCHESTRATION.md). Depth is get_session lineage.depth read on the orchestrator's own session, never the predecessor's depth plus one or a count of handovers; an owner-started orchestrator reads 0 and spawns its successor itself. ORCHESTRATION.md sections 3.1, 5.1 steps 4-5, 8.1 and 9 F3, and agents/prompts/orchestrator.md. Also owner decision 7289078829 on #455 (PR subscriptions only on ready PRs; the post-spawn check folded into a check-in due within 30 minutes), ORCHESTRATION.md 5.1, 5.2, 7.1, 7.5, 7.6, the card and orchestrator.md. Decisions-only (approver scope 7239676323 item 4)"
 
 [[task]]
 id = "M1-153"
