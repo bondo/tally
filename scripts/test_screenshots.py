@@ -137,11 +137,16 @@ class Wiring(unittest.TestCase):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
 
-    def mutated(self, name, old, new, count=1):
+    def mutated(self, name, old, new, count=1, last=False):
+        """Replace `count` occurrences of old; with last=True the last one (the unit job's M1-164 report upload also has `if: failure()`)."""
         path = self.root / name
         text = path.read_text()
         self.assertIn(old, text, f"{name} no longer contains {old!r}: update the test")
-        path.write_text(text.replace(old, new, count))
+        if last:
+            head, _, tail = text.rpartition(old)
+            path.write_text(head + new + tail)
+        else:
+            path.write_text(text.replace(old, new, count))
         return c.wiring_problems(self.root)
 
     def test_the_repository_wiring_is_complete(self):
@@ -164,11 +169,11 @@ class Wiring(unittest.TestCase):
         self.assertEqual(got, ["ci.yml screenshots job has no step running: ./scripts/screenshots.sh verify"])
 
     def test_ci_must_upload_the_diffs(self):
-        got = self.mutated(".github/workflows/ci.yml", "if: failure()\n        uses: actions/upload-artifact@", "if: failure()\n        uses: actions/cache@")
+        got = self.mutated(".github/workflows/ci.yml", "if: failure()\n        uses: actions/upload-artifact@", "if: failure()\n        uses: actions/cache@", last=True)
         self.assertEqual(got, ["ci.yml screenshots job has no actions/upload-artifact step"])
 
     def test_the_upload_must_run_when_the_gate_failed(self):
-        got = self.mutated(".github/workflows/ci.yml", "if: failure()", "if: success()")
+        got = self.mutated(".github/workflows/ci.yml", "if: failure()", "if: success()", last=True)
         self.assertEqual(got, ["ci.yml screenshot-diffs upload must have if: failure()"])
 
     def test_the_upload_must_come_after_the_gate(self):
@@ -187,7 +192,7 @@ class Wiring(unittest.TestCase):
 
     def test_the_upload_action_must_be_pinned_to_a_commit(self):
         pinned = "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
-        got = self.mutated(".github/workflows/ci.yml", f"if: failure()\n        uses: {pinned}", "if: failure()\n        uses: actions/upload-artifact@v7")
+        got = self.mutated(".github/workflows/ci.yml", f"if: failure()\n        uses: {pinned}", "if: failure()\n        uses: actions/upload-artifact@v7", last=True)
         self.assertEqual(got, ["ci.yml upload-artifact must be pinned to a 40-character commit SHA"])
 
     def test_the_gate_step_must_not_be_allowed_to_fail(self):
