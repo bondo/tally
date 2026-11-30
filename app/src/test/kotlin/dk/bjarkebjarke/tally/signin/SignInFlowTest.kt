@@ -37,13 +37,15 @@ class SignInFlowTest {
             TallyTheme(false) {
                 SignInFlow(
                     signIn = { onEmail -> SignInRoute(signIn, onEmail) },
-                    emailSignIn = { onBack, onCreate ->
+                    emailSignIn = { onBack, onCreate, onForgot ->
                         Column {
                             Text("Email screen", Modifier.clickable(onClick = onBack))
                             Text("Create link", Modifier.clickable(onClick = onCreate))
+                            Text("Forgot link", Modifier.clickable(onClick = onForgot))
                         }
                     },
                     createAccount = { onBack -> Text("Create screen", Modifier.clickable(onClick = onBack)) },
+                    resetPassword = { onBack -> Text("Reset screen", Modifier.clickable(onClick = onBack)) },
                 )
             }
         }
@@ -104,6 +106,29 @@ class SignInFlowTest {
         show()
         compose.onNodeWithText("Use email and password").performClick()
         compose.onNodeWithText("Create link").performClick()
+        systemBack()
+        compose.onNodeWithText("Email screen").assertExists()
+        systemBack()
+        compose.onNodeWithText("Use email and password").assertExists()
+    }
+
+    @Test
+    fun theForgotLinkOpensTheResetScreenAndItsBackReturnsToTheEmailScreen() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Forgot link").performClick()
+        compose.onNodeWithText("Reset screen").assertExists()
+        compose.onNodeWithText("Email screen").assertDoesNotExist()
+        compose.onNodeWithText("Reset screen").performClick()
+        compose.onNodeWithText("Email screen").assertExists()
+        compose.onNodeWithText("Reset screen").assertDoesNotExist()
+    }
+
+    @Test
+    fun systemBackFromTheResetScreenReturnsToTheEmailScreenThenSignIn() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Forgot link").performClick()
         systemBack()
         compose.onNodeWithText("Email screen").assertExists()
         systemBack()
