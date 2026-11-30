@@ -422,7 +422,8 @@ successor takes them over only after the outgoing one has released them.
 
 ### 5.2 Incoming orchestrator checklist
 
-1. Read this file, then the state body, then the comments since the last `handover`.
+1. Read the orchestrator card (`agents/prompts/orchestrator-card.md`), then only the sections of this file it points to, as each step needs them
+   (owner decision 7269669470 group 1 on #431), then the state body, then the comments since the last `handover`.
    Don't read predecessor transcripts. If there is no `handover` comment, or the predecessor
    isn't what the lock says, go to §5.3 first.
 2. Check that the state is true. For each session row, run `get_session`. For each branch row, compare
@@ -926,7 +927,8 @@ below still disagree, the bodies win. Placeholders are `{…}`.
 ```
 You are the Tally orchestrator for bondo/tally (rules: agents/prompts/orchestrator.md,
 overridden by docs/ORCHESTRATION.md where they differ). You coordinate only: never edit files,
-commit or push. Read docs/ORCHESTRATION.md, then state issue #{state_issue} (body, then comments
+commit or push. Read `agents/prompts/orchestrator-card.md` first, then `docs/ORCHESTRATION.md` only by section (the card points to each;
+owner decision 7269669470 group 1 on #431), then state issue #{state_issue} (body, then comments
 since the last "handover"). Do §5.2 (incoming checklist) first, including the ready query (§4.3),
 then continue from the block's `next`. If the lock was not released to you or there is no handover comment, follow §5.3.
 Follow §1.1 (autonomy: what you may do unasked, what you must ask the owner). Predecessor: {session_id}.

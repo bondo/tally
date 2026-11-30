@@ -289,6 +289,15 @@ _DECISIONS_7269_ROLES = tuple(re.escape(t) for t in (
     "owner decisions #15 comment 7001335975, 7239676323 item 5, 7254118509 item 2 and 7269544123 (#431)",
     "handoff at a batch boundary near 50% context",
 ))
+# M1-152, owner decision 7269669470 group 1 on #431: the orchestrator reads the card first and ORCHESTRATION.md only by section
+# (test_prompt_rules.OrchestratorCardTests lists the phrases).
+_CARD_ORCHESTRATOR = (r"first read `agents/prompts/orchestrator-card\.md`", r"read `docs/orchestration\.md` only by section")
+_CARD_ORCH_DOC = (
+    r"read `agents/prompts/orchestrator-card\.md` first, then `docs/orchestration\.md` only by section",
+    r"read the orchestrator card \(`agents/prompts/orchestrator-card\.md`\), then only the sections of this file it points to",
+)
+_CARD_STALE_ORCHESTRATOR = (r"read: `docs/plan\.md`, `docs/orchestration\.md` \(it wins",)
+_CARD_STALE_DOC = (r"read docs/orchestration\.md, then state issue", r"read this file, then the state body")
 _STALE_HANDOVER_30 = (r"about 30% of a 1m window", r"the 30% is owner decision", r"30% by owner decision", r"near 30% context")
 
 # Owner decision 7259231377 (#431, 2026-11-29, follow-up #441): the lease rule of ORCHESTRATION 5.3. A holder is presumed dead when `Updated:` is
@@ -1326,6 +1335,11 @@ RULES = (
         forbidden=_STALE_HANDOVER_30,
     ),
     Rule(
+        "orchestrator-card", ("orchestrator",), _CARD_ORCHESTRATOR,
+        "the orchestrator prompt has the orchestrator read the card first and ORCHESTRATION.md only by section (#431 comment 7269669470 group 1)",
+        forbidden=_CARD_STALE_ORCHESTRATOR,
+    ),
+    Rule(
         "decisions-7259-orchestrator", ("orchestrator",), _DECISIONS_7259_ORCHESTRATOR,
         "the orchestrator prompt's Takeover line carries the lease rule of #431 comment 7259231377 (4 h with nothing in flight, 90 min with work in flight)",
         forbidden=_STALE_LEASE,
@@ -1431,6 +1445,9 @@ DOC_RULES = (
     DocRule("decisions-7269-orch", ORCH, _DECISIONS_7269_ORCH,
             "ORCHESTRATION 5 and 8.1 carry the handover at about 50% of a 1M window (#431 comment 7269544123; it replaces the 30% of 7254118509 item 2)",
             forbidden=_STALE_HANDOVER_30),
+    DocRule("orchestrator-card-orch", ORCH, _CARD_ORCH_DOC,
+            "ORCHESTRATION 5.2 and 8.1 have the orchestrator read the card first and this file only by section (#431 comment 7269669470 group 1)",
+            forbidden=_CARD_STALE_DOC),
     DocRule("decisions-7259-orch", ORCH, _DECISIONS_7259_ORCH,
             "ORCHESTRATION 5.2 and 5.3 carry the lease rule of #431 comment 7259231377 (presumed dead at 4 h of `Updated:` with nothing in flight, "
             "90 min with work in flight)",
@@ -2280,6 +2297,127 @@ def check_dir(prompts_dir):
     return out
 
 
+# The orchestrator bootstrap card (M1-152, owner decision 7269669470 group 1 on #431): about 150 lines, three parts, and every section it points to
+# exists in docs/ORCHESTRATION.md (a heading `N.N Title`, or a bold lead-in `**§N.N.N Title.**`, outside code blocks).
+CARD_NAME = "orchestrator-card.md"
+CARD_MIN_LINES, CARD_MAX_LINES = 110, 160
+CARD_PARTS = ("## Wake routine", "## Hard rules", "## Section pointers")
+_CARD_POINTER = re.compile(r"§(\d+(?:\.\d+)*[a-z]?)(?![\d.]*\d)(?![a-z])")
+_DOC_HEADING = re.compile(r"^#{1,6}\s+(\d+(?:\.\d+)*[a-z]?)\.?(?=\s)", re.M)
+_DOC_LEAD_IN = re.compile(r"^\*\*§(\d+(?:\.\d+)+[a-z]?)(?=[\s.*])", re.M)
+_CODE_FENCE = re.compile(r"^```.*?^```[^\n]*$", re.M | re.S)
+
+
+# Where the card restates a rule it must keep that rule's conditions (PR #464 review round 1, R1-01 to R1-03).
+# Regexes over the normalized card, case-insensitive.
+CARD_PINS = (
+    r"if the body's `orchestrator:` line does not name you and a winning claim names another session",
+    r"an ack for your own handover is not a loss: do §5\.1 steps 7 and 8",
+    r"except a pr that only writes down cited owner decisions \(7239676323 item 4\)",
+    r"in its §1\.1 scope \(tooling, build, ci, gates, security-rules, privacy docs, `docs/tasks\.toml` rows, process-file prs that only write down "
+    r"cited owner decisions, signed-off goldens\)",
+    r"retry once with a changed brief; ask the owner after a third failure",
+    r"a 5-hour warning means start no new worker and no review round",
+    r"set one extra check-in about 10 minutes out if none is pending",
+    r"an unknown or missing `ratelimittype` counts as 5-hour",
+    r"delete the check-in and every extra or post-spawn check",
+    r"\(b\), an `\[owner\]` issue closed by a non-owner",
+    r"one-line `decision` comment",
+    r"up to 10 sessions at once, more when independent work exists",
+    r"close single dependabot prs once the grouped one has merged, spawn escalation respawns and status-sync sessions",
+    r"on collaborator input: tier 0 and tier 1 need no ask; tier 2 \(code, tooling, `docs/tasks\.toml`, settings, new workers, merges, `risk:high`, "
+    r"closing owner issues\) needs the owner",
+    r"only you add `golden-update`",
+    r"you add `big-pr` for one concern that cannot be split",
+    r"a worker prompt says pr bodies only through the github mcp tools",
+    # round 2 (R2-01): conditions of the deferral cap, the smoke task, the ask-owner list, paused wakes, the unknown-context handover and update-branch
+    r"over-cap deferrals of minors only when the fix is out of the pr's scope or the pr is at the line guard",
+    r"with more than 8 open deferral follow-ups for one milestone, stop deferring and ask the owner",
+    r"except review rounds, fix rounds, §7\.4 respawns, status-sync sessions and the smoke task after an environment's setup-script change",
+    r"except the standing acceptance of the google android sdk terms \(7239863908\)",
+    r"settings outside git \(repository settings, rulesets, environments, collaborator access\), `\.claude` permissions and settings, network allowlists",
+    r"owner messages are still answered",
+    r"if the read no longer shows a limit or a 5-hour warning, run §7\.7\.4 at once",
+    r"for a reached `seven_day` limit say so in the `paused` comment and ask the owner whether to wait",
+    r"when `used_tokens` reads 0 it is unknown: hand over at the first batch boundary after about 40 wakes or 20 spawned sessions",
+    r"if no batch boundary comes before the hard stage, at the next step boundary",
+    r"the server-side `update_pull_request_branch` of the next ready pr outside the merge agent's batch",
+)
+CARD_STALE = (  # the narrower forms the card had
+    r"a winning claim by another session: post",
+    r"two failed sessions in a row stop you",
+    r"only you add `golden-update`[^.]*and `big-pr`",
+    r"- pr bodies only through the github mcp tools, multi-line",
+    r"up to 10 sessions at once; throttle",
+    r"the approver for owner-only tooling, build, ci and gate prs",
+    r"delete the check-in, one `paused` comment",
+    r"an ack for your own handover is not a loss: do §5\.1 step 7\.",
+    r"you never merge, edit code",
+    r"escalation reviewer's ruling, over-cap deferrals of minors, `risk:high` starts",
+    r"a wake that is not the reminder reads `rate_limit_info` only and ends the turn \(§7\.7\.4 resumes\)",
+)
+_CARD_LINE_START = re.compile(r"\s*(?:#|\||[-*]\s|\d+\.\s)")
+
+
+def card_pointers(text):
+    """The section numbers a card points to (`§7.7.2` gives `7.7.2`), in order."""
+    return _CARD_POINTER.findall(text)
+
+
+def doc_sections(text):
+    """The section numbers ORCHESTRATION.md has: headings and bold `**§N.N.N` lead-ins, not text inside code fences."""
+    text = _CODE_FENCE.sub("", text)
+    return set(_DOC_HEADING.findall(text)) | set(_DOC_LEAD_IN.findall(text))
+
+
+def check_card_text(card, doc):
+    """Problems for the orchestrator card against the text of ORCHESTRATION.md, as `<id>: <what is wrong>` strings (empty if it passes)."""
+    problems = []
+    n = len(card.splitlines())
+    if not CARD_MIN_LINES <= n <= CARD_MAX_LINES:
+        problems.append(f"card-length: the card has {n} lines, about 150 expected ({CARD_MIN_LINES} to {CARD_MAX_LINES})")
+    for part in CARD_PARTS:
+        if not re.search(rf"^{re.escape(part)}\s*$", card, re.M):
+            problems.append(f"card-parts: the card has no `{part}` heading")
+    pointers = card_pointers(card)
+    if not pointers:
+        problems.append("card-pointers: the card points to no ORCHESTRATION.md section (§N.N)")
+    have = doc_sections(doc)
+    for number in dict.fromkeys(pointers):
+        if number not in have:
+            problems.append(f"card-section: the card points to §{number}, which docs/ORCHESTRATION.md does not have")
+    if CARD_PARTS[0] in card:
+        routine = card.split(CARD_PARTS[0], 1)[1].split("\n## ", 1)[0]
+        for line in routine.splitlines():
+            if re.match(r"\d+\. ", line) and not card_pointers(line):
+                problems.append(f"card-steps: a wake step has no section pointer: {line[:60]}")
+    norm = normalize(card)
+    for pattern in CARD_PINS:
+        if not re.search(pattern, norm, re.I):
+            problems.append(f"card-pin: the card lost a restated condition (no match for /{pattern}/)")
+    for pattern in CARD_STALE:
+        if re.search(pattern, norm, re.I):
+            problems.append(f"card-pin: the card has a narrower form of a rule (found /{pattern}/)")
+    for line in card.splitlines():
+        if line.strip() and not _CARD_LINE_START.match(line) and len(line.split()) <= 3:
+            problems.append(f"card-lines: a stray short line (join it to its sentence): {line.strip()[:40]}")
+    return problems
+
+
+def check_card(prompts_dir, doc_path):
+    """Problems for the card in a prompts directory, against the ORCHESTRATION.md file at doc_path, each prefixed with a file name."""
+    out = []
+    texts = []
+    for path in (Path(prompts_dir) / CARD_NAME, Path(doc_path)):
+        try:
+            texts.append(path.read_text(encoding="utf-8"))
+        except OSError as e:
+            out.append(f"{path.name}: cannot read ({e.strerror})")
+    if not out:
+        out = [f"{CARD_NAME}: {p}" for p in check_card_text(*texts)]
+    return out
+
+
 def main(argv=None):
     default = Path(__file__).resolve().parent.parent / "agents" / "prompts"
     ap = argparse.ArgumentParser(description="Check agents/prompts for the collaborator-workflow rules.")
@@ -2290,7 +2428,7 @@ def main(argv=None):
         if not Path(d).is_dir():
             print(f"error: {d} is not a directory", file=sys.stderr)
             return 2
-    problems = check_dir(args.prompts) + check_docs(args.root)
+    problems = check_dir(args.prompts) + check_docs(args.root) + check_card(args.prompts, Path(args.root) / ORCH)
     if problems:
         print("\n".join(problems))
         return 1
