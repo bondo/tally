@@ -78,11 +78,14 @@ EXPECTED_KEYS = {
 }
 # The signer check fails the step when the APK is not signed with the key in the keystore (AGP ignoring the injected signing config
 # would leave the runner's own debug key), and writes the certificate's SHA-256 to the job summary for the comparison with #454.
+# A step without `shell:` runs as `bash -e {0}`, with no pipefail and no -e on the left of `&&` (R1-01 on #470): hence the
+# pipefail and one `test` per line, so an empty fingerprint fails the step.
 EXPECTED_SIGNED = {
     "name": "debug APK with the real google-services.json, signed with the stable test key (push to main only, M1-153)",
     "if": PUSH_MAIN,
     "env": {"TALLY_TEST_KEYSTORE_PASSWORD": "${{ secrets.TALLY_TEST_KEYSTORE_PASSWORD }}"},
     "run": (
+        "set -o pipefail\n"
         ': "${TALLY_TEST_KEYSTORE_PASSWORD:?is empty}"\n'
         './gradlew -q --console=plain -Pandroid.injected.signing.store.file="$RUNNER_TEMP/tally-test.p12" \\\n'
         '  -Pandroid.injected.signing.store.password="$TALLY_TEST_KEYSTORE_PASSWORD" -Pandroid.injected.signing.key.alias=tally-test \\\n'
@@ -92,7 +95,8 @@ EXPECTED_SIGNED = {
         'apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)\n'
         'got=$("$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk'
         " | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')\n"
-        'test -n "$want" && test "$got" = "$want"\n'
+        'test -n "$want"\n'
+        'test "$got" = "$want"\n'
         'echo "Debug APK signer certificate SHA-256 (the stable test key, compare with #454): $got" >> "$GITHUB_STEP_SUMMARY"\n'
     ),
 }
