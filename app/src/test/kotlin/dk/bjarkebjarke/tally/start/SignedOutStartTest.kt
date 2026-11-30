@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.MainActivity
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.connectivity.ConnectivityModule
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
+import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
@@ -39,6 +40,7 @@ import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -110,6 +112,11 @@ class SignedOutStartTest {
     @BindValue
     @JvmField
     val name: NameState = FakeNameState()
+
+    /** The create-account screen's view model (M1-136) saves the name through it. */
+    @BindValue
+    @JvmField
+    val profiles: ProfileRepository = FakeProfileRepository()
 
     @BindValue
     @JvmField

@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.data.config.FirestoreMinVersionRemote
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.config.MinVersionGate
 import dk.bjarkebjarke.tally.domain.config.MinVersionRemote
 import dk.bjarkebjarke.tally.domain.config.MinVersionStore
@@ -22,7 +23,8 @@ import kotlinx.coroutines.flow.flowOf
 /**
  * Stand-in bindings for the start-up gates (P10) until their tasks implement them: no update is required, the name is
  * saved and there is no notice, so every gate passes. Each task replaces its own provider: update M1-27 and M1-82
- * (done), name M1-39, notices M1-102. The email-verified gate is Firebase's (M1-129, SessionModule).
+ * (done), name M1-39 (with the ProfileRepository, M1-136), notices M1-102. The email-verified gate is Firebase's
+ * (M1-129, SessionModule).
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -51,6 +53,13 @@ object GateModule {
 
     @Provides
     fun nameState(): NameState = NameState { flowOf(true) }
+
+    /** Saves nothing until M1-39 implements it; create account (M1-136) calls it as its saveName step. */
+    @Provides
+    fun profileRepository(): ProfileRepository =
+        object : ProfileRepository {
+            override suspend fun saveName(name: String) = Unit
+        }
 
     @Provides
     fun householdNotices(): HouseholdNotices = HouseholdNotices { flowOf(null) }
