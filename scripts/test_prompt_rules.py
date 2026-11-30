@@ -1717,6 +1717,11 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
                 self.assertIn("7289078829", text)
                 self.assertRegex(text, r"subscribe[^.]{0,60}only (?:to|once|when)[^.]{0,40}ready")
                 self.assertRegex(text, r"within 30 minutes of the spawn")
+                self.assertNotRegex(text, r"design/docs prs use `subscribe_pr_activity`\.")  # the unconditional old rule (R1-01)
+                self.assertNotRegex(text, r"(?<!never )(?<!not )the predecessor's (?:depth )?plus one")  # depth is never derived (R1-02)
+        self.assertNotRegex(doc, r"design/docs prs use `subscribe_pr_activity`\.")
+        self.assertNotRegex(spawn, r"separate from the orchestrator's own check-in\.\s*\*")  # the old unconditional check
+        self.assertRegex(s75, r"the orchestrator subscribes")  # who subscribes when the implementer marks it ready (R1-03)
 
     def test_effort_is_medium_everywhere_the_orchestrator_is_described(self):
         self.assertRegex(self.norm(self.ORCH_MD), r"^you are the orchestrator for tally \(repo bondo/tally\)\. opus, medium effort")
