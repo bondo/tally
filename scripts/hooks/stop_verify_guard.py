@@ -7,7 +7,9 @@ CLAUDE_PROJECT_DIR, else the cwd; only markers in its own git dir count. A marke
 its session is this session (CLAUDE_CODE_SESSION_ID of the run; a run outside a session never blocks), its root is this
 checkout, it started at most MAX_AGE_SECONDS ago, and its pid is alive with scripts/verify.sh on its command line (a dead or
 reused pid does not block). A repeated stop (stop_hook_active) is blocked too, so a block ends only when the run ends or
-the age cap passes. Never fails the session: bad input or any error allows the stop (exit 0, no output).
+the age cap passes. The cap (3 h) is about three times the slowest full local run seen (about an hour, Gradle gate self-tests
+included), so a hung run (a stuck Gradle daemon) holds the turn open for at most that long. Never fails the session: bad
+input or any error allows the stop (exit 0, no output).
 """
 
 import glob
