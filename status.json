@@ -2,7 +2,7 @@
   "blockers": 22,
   "current_milestone": "M1",
   "followups": 49,
-  "generated_at": "2026-11-30T13:01:08Z",
+  "generated_at": "2026-11-30T13:44:34Z",
   "milestones": [
     {
       "done": 28,
@@ -29,7 +29,7 @@
       "total": 2
     },
     {
-      "done": 0,
+      "done": 1,
       "id": "M3",
       "title": "Packing rules (domain)",
       "total": 3

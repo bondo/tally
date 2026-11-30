@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 118/145 (81%) | 27 |
 | M2 | Inventory lists | 0/2 (0%) | 2 |
-| M3 | Packing rules (domain) | 0/3 (0%) | 3 |
+| M3 | Packing rules (domain) | 1/3 (33%) | 2 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 0/4 (0%) | 4 |
@@ -399,13 +399,13 @@ flowchart LR
 
 (After v1.) Scaling, per-person templates and merging as property-tested pure Kotlin.
 
-**Progress:** 0/3 done (0%), 3 open.
+**Progress:** 1/3 done (33%), 2 open.
 
 ### Tasks
 
 | Task | Title | Status | Depends on | Who | PR |
 |---|---|---|---|---|---|
-| M3-O1 | Enable Google sign-in in Firebase (needs a public support email for Tally) | owner to-do | M1-O1 | owner |  |
+| M3-O1 | Enable Google sign-in in Firebase (needs a public support email for Tally) | done | M1-O1 | owner |  |
 | M3-O2 | Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in) | owner to-do | M1-O1, M3-O1 | owner |  |
 | M3-O3 | Check once with a real Google sign-in which fields the Firebase Auth record keeps (privacy Q5) | owner to-do | M1-O1, M3-O2, M3-O1, M1-66, M1-16, M1-86 | owner |  |
 
@@ -415,12 +415,9 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M3-O1 Enable Google sign-in in Firebase (need… (owner to-do)"]:::owner
-    n1["M3-O2 Register the SHA-1 and SHA-256 fingerpr… (owner to-do)"]:::owner
-    n2["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::owner
+    n0["M3-O2 Register the SHA-1 and SHA-256 fingerpr… (owner to-do)"]:::owner
+    n1["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::owner
     n0 --> n1
-    n1 --> n2
-    n0 --> n2
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
