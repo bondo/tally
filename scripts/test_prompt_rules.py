@@ -1692,6 +1692,9 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
         self.assertRegex(card, own)
         self.assertIn("7292827906", card)
         self.assertRegex(card, r"owner-started orchestrator reads 0")
+        bcard = self.norm(self.ORCH_MD.with_name("orchestrator-card.md"))  # the card of M1-152 (#464)
+        self.assertRegex(bcard, own)
+        self.assertIn("7292827906", bcard)
 
     def test_effort_is_medium_everywhere_the_orchestrator_is_described(self):
         self.assertRegex(self.norm(self.ORCH_MD), r"^you are the orchestrator for tally \(repo bondo/tally\)\. opus, medium effort")
