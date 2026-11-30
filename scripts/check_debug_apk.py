@@ -15,7 +15,8 @@ Every push to main uploads the debug APK that the `unit` job already builds (`:a
     rebuilds and signs it (store and key password from the third secret, the alias tally-test written here, not a secret) and checks
     the signer, EXPECTED_CLEANUP deletes both files (always(), and a push to main). Same-repo pull request runs receive repository
     secrets, so each step that names one has the step-level push-to-main `if:`, and no other step, job or the workflow names a
-    secret (SECRET_NAMES are the only ones). Order: the unit tests, the keys, the signed build, the upload, the cleanup,
+    secret (SECRET_NAMES are the only ones). No other workflow file names these three, the whole secrets context or
+    `secrets: inherit` (S1-04). Order: the unit tests, the keys, the signed build, the upload, the cleanup,
   * no other job uploads an artifact except the screenshots job (diffs when a step failed; check_screenshots.py owns that step),
     so a pull request can never publish an APK (the report upload is the unit job's second upload, as the screenshots diffs are),
   * the workflow keeps `permissions: contents: read` and no job overrides it; it triggers on pull requests and on pushes to `main`
@@ -148,6 +149,15 @@ SECRET_PROBLEM = (
 )
 SIGN_ORDER_PROBLEM = f"ci.yml jobs.unit: the order must be the {TEST_TASK} step, the keys step, the signed build, the APK upload, the cleanup"
 SECRETS_RE = re.compile(r"\bsecrets\b", re.IGNORECASE)
+# One use of the secrets context: `.NAME`, `['NAME']` or `["NAME"]`; anything else (toJSON(secrets), a computed index) is the whole context.
+SECRET_USE_RE = re.compile(r"""\bsecrets\b\s*(?:\.\s*(\w+)|\[\s*'([^']*)'\s*\]|\[\s*"([^"]*)"\s*\])?""", re.IGNORECASE)
+
+
+def workflow_problem(name):
+    return (
+        f".github/workflows/{name} names {', '.join(SECRET_NAMES)}, the whole secrets context or secrets: inherit"
+        " (S1-04): only the frozen push-to-main steps of ci.yml may"
+    )
 
 
 def _is_upload(step):
@@ -199,6 +209,32 @@ def _frozen_problem(steps, expected, problem):
     # A step with the frozen name is that step, so it must equal the mapping; the secret check then leaves it to this message.
     same = [s for s in steps if s == expected or s.get("name") == expected["name"]]
     return [] if same == [expected] else [problem]
+
+
+def _names_apk_secret(expression):
+    for use in SECRET_USE_RE.finditer(expression):
+        name = use.group(1) or use.group(2) or use.group(3)
+        if name is None or name.upper() in SECRET_NAMES:
+            return True
+    return False
+
+
+def other_workflow_problems(root):
+    """Every workflow file but ci.yml: none may read the three secrets (other secrets, such as GITHUB_TOKEN, are fine here)."""
+    problems = []
+    for path in sorted((root / ".github/workflows").glob("*")):
+        if path.suffix not in (".yml", ".yaml") or path.name == "ci.yml":
+            continue
+        try:
+            workflow = yaml.safe_load(path.read_text()) or {}
+            jobs = workflow.get("jobs") or {}
+        except (yaml.YAMLError, AttributeError):
+            problems.append(workflow_problem(path.name))
+            continue
+        inherit = any(isinstance(j, dict) and "secrets" in j for j in jobs.values())
+        if inherit or any(_names_apk_secret(e) for e in _expressions(workflow)):
+            problems.append(workflow_problem(path.name))
+    return problems
 
 
 def secret_problems(ci, steps):
@@ -293,7 +329,7 @@ def doc_problems(root):
 
 def problems(root=ROOT):
     root = Path(root)
-    return ci_problems(root) + wiring_problems(root) + doc_problems(root)
+    return ci_problems(root) + other_workflow_problems(root) + wiring_problems(root) + doc_problems(root)
 
 
 def main(root=ROOT):
