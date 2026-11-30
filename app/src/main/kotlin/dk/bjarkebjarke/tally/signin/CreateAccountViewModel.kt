@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.signin
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,7 +21,9 @@ import javax.inject.Inject
  * [PasswordAccount.createAccount] with the name saved through [ProfileRepository] as its saveName step, so only a new
  * account saves one (R1-02).
  * Editing a field clears its error. [CreateAccountUiState.checkYourEmail] is set for a new account and for an email
- * that has one alike (AUTH-10); the "check your email" screen (M1-17) reads it.
+ * that has one alike (AUTH-10), with the form emptied, as the sign-in view model does, because the view model
+ * outlives this entry; the "check your email" screen (M1-17) reads it and calls [checkYourEmailShown]. The typed name
+ * and email survive process death in [savedState]; the password never does (R1-02).
  */
 @HiltViewModel
 class CreateAccountViewModel
@@ -28,13 +31,26 @@ class CreateAccountViewModel
     constructor(
         private val account: PasswordAccount,
         private val profiles: ProfileRepository,
+        private val savedState: SavedStateHandle,
     ) : ViewModel() {
-        private val state = MutableStateFlow(CreateAccountUiState())
+        private val state =
+            MutableStateFlow(
+                CreateAccountUiState(
+                    name = savedState[NAME_KEY] ?: "",
+                    email = savedState[EMAIL_KEY] ?: "",
+                ),
+            )
         val uiState: StateFlow<CreateAccountUiState> = state.asStateFlow()
 
-        fun nameChanged(name: String) = state.update { it.copy(name = name, nameError = null) }
+        fun nameChanged(name: String) {
+            savedState[NAME_KEY] = name
+            state.update { it.copy(name = name, nameError = null) }
+        }
 
-        fun emailChanged(email: String) = state.update { it.copy(email = email, emailInvalid = false, error = null) }
+        fun emailChanged(email: String) {
+            savedState[EMAIL_KEY] = email
+            state.update { it.copy(email = email, emailInvalid = false, error = null) }
+        }
 
         fun passwordChanged(password: String) =
             state.update { it.copy(password = password, passwordTooShort = false, error = null) }
@@ -56,14 +72,26 @@ class CreateAccountViewModel
                         profiles.saveName(Validation.normalizedName(current.name))
                     }
                 state.update { it.finished(result) }
+                if (result == SignUpResult.CheckYourEmail) {
+                    savedState.remove<String>(NAME_KEY)
+                    savedState.remove<String>(EMAIL_KEY)
+                }
             }
+        }
+
+        /** The "check your email" screen is showing: the flag is spent. */
+        fun checkYourEmailShown() = state.update { it.copy(checkYourEmail = false) }
+
+        private companion object {
+            const val NAME_KEY = "name"
+            const val EMAIL_KEY = "email"
         }
     }
 
 private fun CreateAccountUiState.finished(result: SignUpResult): CreateAccountUiState {
     val done = copy(busy = false)
     return when (result) {
-        SignUpResult.CheckYourEmail -> done.copy(checkYourEmail = true)
+        SignUpResult.CheckYourEmail -> CreateAccountUiState(checkYourEmail = true)
         SignUpResult.InvalidEmail -> done.copy(emailInvalid = true)
         SignUpResult.PasswordTooShort -> done.copy(passwordTooShort = true)
         SignUpResult.TooManyAttempts -> done.copy(error = CreateAccountError.TooManyAttempts)
