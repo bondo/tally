@@ -156,7 +156,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-140 | EmailSignInScreen goldens (screens 24/25, en/da) | done | M1-139 | implementer |  |
 | M1-141 | EmailSignInScreen&#58; create-account row wraps mid-word at 200 % da | done | M1-140 | implementer |  |
 | M1-135 | Email UI part 2&#58; reset password (AUTH-08, wireframe 28) | in progress | M1-134, M1-139 | implementer | [#451](https://github.com/bondo/tally/issues/451) |
-| M1-136 | Email UI part 3&#58; create account (AUTH-05, wireframe 26) and the ProfileRepository interface | ready | M1-134, M1-139 | implementer |  |
+| M1-136 | Email UI part 3&#58; create account (AUTH-05, wireframe 26) and the ProfileRepository interface | in progress | M1-134, M1-139 | implementer | [#452](https://github.com/bondo/tally/issues/452) |
 | M1-17 | Email UI part 4 (AUTH-05..08, AUTH-10)&#58; check your email (screen 27) replacing the VerifyEmail p… | blocked | M1-15, M1-121, M1-16, M1-62, M1-134, M1-139, M1-135, M1-136 | implementer |  |
 | M1-24 | LocaleConfig&#58; generateLocaleConfig and resources.properties (LANG-02) | done | M1-29 | implementer | [#287](https://github.com/bondo/tally/issues/287) |
 | M1-18 | Household data 1&#58; create household, create invite (emulator) | done | M1-54, M1-88, M1-60, M1-62, M1-02, M1-83 | implementer | [#395](https://github.com/bondo/tally/issues/395) |
@@ -269,7 +269,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-135 Email UI part 2: reset password (AUTH… (in progress)"]:::progress
-    n1["M1-136 Email UI part 3: create account (AUTH-… (ready)"]:::ready
+    n1["M1-136 Email UI part 3: create account (AUTH-… (in progress)"]:::progress
     n2["M1-17 Email UI part 4 (AUTH-05..08, AUTH-10)… (blocked)"]:::blocked
     n3["M1-102 Household data 1d: start-up self-heal (… (ready)"]:::ready
     n4["M1-31 Household data 2: leave, remove (mark… (blocked)"]:::blocked
@@ -483,6 +483,7 @@ flowchart LR
 - **owner to-do** [#376](https://github.com/bondo/tally/issues/376): &#91;owner&#93; M3-O1&#58; Enable Google sign-in in Firebase (needs a public support email for Tally)
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#426](https://github.com/bondo/tally/issues/426): &#91;owner&#93; M1-O19&#58; set up the keyless rules deploy (service account, Workload Identity Federation, …
+- **owner to-do** [#454](https://github.com/bondo/tally/issues/454): &#91;owner&#93; M3-O2&#58; Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google s…
 - **task** M1-17: waits on M1-135, M1-136
 - **task** M1-31: waits on M1-102
 - **task** M1-20: waits on M1-19, M1-17
