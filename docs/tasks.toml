@@ -1311,6 +1311,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
+pr = 463
 notes = "Owner decision 7269544123 on #431: about 50 % of a 1M window replaces the 30 % of 7254118509 item 2 (from orchestrator #74 on); the 200k rule of 7158603054 item 2 is unchanged. Tooling env (process files). Writes it into docs/ORCHESTRATION.md sections 5 and 8.1, agents/prompts/orchestrator.md and the scripts/prompt_rules.py pins, test-first (the pins change first and fail on the old text). It only writes down a cited decision, so after a clean round it goes to the approver (7239676323 item 4). May share one PR with M1-152 (claim both) if the two stay at 400 counted lines or fewer"
 
 [[task]]
