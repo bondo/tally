@@ -2,7 +2,6 @@ package dk.bjarkebjarke.tally.signin
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -37,13 +36,7 @@ class SignInFlowTest {
             TallyTheme(false) {
                 SignInFlow(
                     signIn = { onEmail -> SignInRoute(signIn, onEmail) },
-                    emailSignIn = { onBack, onForgot ->
-                        Column {
-                            Text("Email screen", Modifier.clickable(onClick = onBack))
-                            Text("Forgot link", Modifier.clickable(onClick = onForgot))
-                        }
-                    },
-                    resetPassword = { onBack -> Text("Reset screen", Modifier.clickable(onClick = onBack)) },
+                    emailSignIn = { onBack -> Text("Email screen", Modifier.clickable(onClick = onBack)) },
                 )
             }
         }
@@ -86,28 +79,5 @@ class SignInFlowTest {
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe true }
         systemBack()
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe false }
-    }
-
-    @Test
-    fun theForgotPasswordLinkOpensTheResetScreenAndItsBackReturnsToTheEmailScreen() {
-        show()
-        compose.onNodeWithText("Use email and password").performClick()
-        compose.onNodeWithText("Forgot link").performClick()
-        compose.onNodeWithText("Reset screen").assertExists()
-        compose.onNodeWithText("Email screen").assertDoesNotExist()
-        compose.onNodeWithText("Reset screen").performClick()
-        compose.onNodeWithText("Email screen").assertExists()
-        compose.onNodeWithText("Reset screen").assertDoesNotExist()
-    }
-
-    @Test
-    fun systemBackFromTheResetScreenReturnsToTheEmailScreenThenSignIn() {
-        show()
-        compose.onNodeWithText("Use email and password").performClick()
-        compose.onNodeWithText("Forgot link").performClick()
-        systemBack()
-        compose.onNodeWithText("Email screen").assertExists()
-        systemBack()
-        compose.onNodeWithText("Use email and password").assertExists()
     }
 }
