@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.signin
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -36,7 +37,13 @@ class SignInFlowTest {
             TallyTheme(false) {
                 SignInFlow(
                     signIn = { onEmail -> SignInRoute(signIn, onEmail) },
-                    emailSignIn = { onBack -> Text("Email screen", Modifier.clickable(onClick = onBack)) },
+                    emailSignIn = { onBack, onCreate ->
+                        Column {
+                            Text("Email screen", Modifier.clickable(onClick = onBack))
+                            Text("Create link", Modifier.clickable(onClick = onCreate))
+                        }
+                    },
+                    createAccount = { onBack -> Text("Create screen", Modifier.clickable(onClick = onBack)) },
                 )
             }
         }
@@ -79,5 +86,27 @@ class SignInFlowTest {
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe true }
         systemBack()
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe false }
+    }
+
+    @Test
+    fun theCreateLinkOpensTheCreateScreenAndItsBackReturnsToTheEmailScreen() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Create link").performClick()
+        compose.onNodeWithText("Create screen").assertExists()
+        compose.onNodeWithText("Email screen").assertDoesNotExist()
+        compose.onNodeWithText("Create screen").performClick()
+        compose.onNodeWithText("Email screen").assertExists()
+    }
+
+    @Test
+    fun systemBackFromTheCreateScreenReturnsToTheEmailScreenThenSignIn() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Create link").performClick()
+        systemBack()
+        compose.onNodeWithText("Email screen").assertExists()
+        systemBack()
+        compose.onNodeWithText("Use email and password").assertExists()
     }
 }

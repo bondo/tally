@@ -9,6 +9,8 @@ import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.session.StartedActivity
+import dk.bjarkebjarke.tally.signin.CreateAccountRoute
+import dk.bjarkebjarke.tally.signin.CreateAccountViewModel
 import dk.bjarkebjarke.tally.signin.EmailSignInActions
 import dk.bjarkebjarke.tally.signin.EmailSignInRoute
 import dk.bjarkebjarke.tally.signin.EmailSignInViewModel
@@ -26,6 +28,7 @@ class MainActivity : ComponentActivity() {
     private val start: StartViewModel by viewModels()
     private val signInModel: SignInViewModel by viewModels()
     private val emailSignInModel: EmailSignInViewModel by viewModels()
+    private val createAccountModel: CreateAccountViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -52,9 +55,10 @@ class MainActivity : ComponentActivity() {
                 signIn = {
                     SignInFlow(
                         signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
-                        emailSignIn = { onBack ->
-                            EmailSignInRoute(emailSignInModel, EmailSignInActions(onBack))
+                        emailSignIn = { onBack, onCreate ->
+                            EmailSignInRoute(emailSignInModel, EmailSignInActions(onBack, onCreateAccount = onCreate))
                         },
+                        createAccount = { onBack -> CreateAccountRoute(createAccountModel, onBack) },
                     )
                 },
             )
