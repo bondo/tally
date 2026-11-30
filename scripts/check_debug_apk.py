@@ -2,12 +2,16 @@
 
 Every push to main uploads the debug APK that the `unit` job already builds (`:app:assembleDebug`) as an Actions artifact:
 
-  * the `unit` job has exactly one actions/upload-artifact step and it equals one frozen mapping (EXPECTED_UPLOAD): only a push to
+  * the `unit` job has exactly one APK upload step and it equals one frozen mapping (EXPECTED_UPLOAD): only a push to
     main runs it, the name is `tally-debug-<short sha>`, retention 30 days, and a missing APK fails the job. Any other key, `if`,
     path, version or `continue-on-error` fails. It comes after the step that runs `:app:assembleDebug` and after the short sha step,
+  * besides it the `unit` job has exactly one more upload (M1-164, #448), also frozen (EXPECTED_REPORTS): the unit test reports
+    (JUnit XML, whose system-out holds the failing class's output) of a failing run, `if: failure()` only, 7 days, no file is fine
+    (a passing run uploads nothing), no secret or token. It comes after the step that runs `testDebugUnitTest`, or `failure()` could
+    not see that step fail. A pull request run may publish test reports, never an APK,
   * the short sha step (`id: sha`) is frozen too (EXPECTED_SHA): it needs no condition and uses no expression for the sha,
   * no other job uploads an artifact except the screenshots job (diffs when a step failed; check_screenshots.py owns that step),
-    so a pull request can never publish an APK,
+    so a pull request can never publish an APK (the report upload is the unit job's second step, as the screenshots diffs are),
   * the workflow keeps `permissions: contents: read` and no job overrides it; it triggers on pull requests and on pushes to `main`
     only (no `pull_request_target`, no release or other trigger),
   * verify.sh and the CI `tasks` job run this check and its tests,
@@ -36,21 +40,46 @@ EXPECTED_UPLOAD = {
         "if-no-files-found": "error",
     },
 }
+# M1-164: the test reports of a failing unit run. Runs on pull requests too (that is where the flaky failures show), so it reads no
+# secret and carries no APK: the path is the JUnit XML directories only.
+EXPECTED_REPORTS = {
+    "name": "unit test reports of a failing run (JUnit XML with the failing class's stdout; M1-164, issue 448)",
+    "if": "failure()",
+    "uses": UPLOAD_ACTION,
+    "with": {
+        "name": "unit-test-reports-${{ github.run_attempt }}",
+        "path": "app/build/test-results\ncore/*/build/test-results\n",
+        "retention-days": 7,
+        "if-no-files-found": "ignore",
+    },
+}
 EXPECTED_SHA = {
     "name": "short commit sha for the debug APK artifact name",
     "id": "sha",
     "run": 'echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"',
 }
 BUILD_TASK = ":app:assembleDebug"
+TEST_TASK = "testDebugUnitTest"
 TESTS_CMD = "python3 -I scripts/test_check_debug_apk.py"
 CHECK_CMD = "python3 -I scripts/check_debug_apk.py"
 VERIFY_STEPS = (f"step debug-apk-tests {TESTS_CMD}", f"step debug-apk {CHECK_CMD}")
 DOC_HEADING = "## Debug APK"
 DOC_PHRASES = ("Artifacts", "tally-debug-", "demo-tally", "own device", "M1-O5")
-UPLOAD_PROBLEM = "ci.yml jobs.unit must have exactly one actions/upload-artifact step, equal to EXPECTED_UPLOAD in check_debug_apk.py"
+UPLOAD_PROBLEM = (
+    "ci.yml jobs.unit must have exactly one debug APK actions/upload-artifact step, equal to EXPECTED_UPLOAD in check_debug_apk.py,"
+    " and no upload besides it and the test-report one"
+)
+REPORT_PROBLEM = (
+    "ci.yml jobs.unit must have exactly one test-report actions/upload-artifact step (failure only),"
+    " equal to EXPECTED_REPORTS in check_debug_apk.py"
+)
+REPORT_ORDER_PROBLEM = f"ci.yml jobs.unit: the step that runs {TEST_TASK} must come before the test-report upload step (failure() must see it fail)"
 SHA_PROBLEM = "ci.yml jobs.unit must have the short sha step (id: sha), equal to EXPECTED_SHA in check_debug_apk.py"
 ORDER_PROBLEM = f"ci.yml jobs.unit: the {BUILD_TASK} step must come before the sha step, and both before the upload step"
-ELSEWHERE_PROBLEM = "ci.yml: actions/upload-artifact outside the unit job and the screenshots job (a pull request must not publish an artifact)"
+ELSEWHERE_PROBLEM = (
+    "ci.yml: actions/upload-artifact outside the unit job and the screenshots job"
+    " (a pull request may publish test reports or diffs, never an APK)"
+)
 PERMISSIONS_PROBLEM = "ci.yml must keep the workflow `permissions: contents: read`, with no permissions of its own on the unit job"
 TRIGGER_PROBLEM = "ci.yml must trigger on pull_request and on push to main only"
 
@@ -73,18 +102,29 @@ def ci_problems(root):
     unit = jobs.get("unit") or {}
     steps = _steps(unit)
     problems = []
-    upload_ok = [s for s in steps if _is_upload(s)] == [EXPECTED_UPLOAD]
+    uploads = [s for s in steps if _is_upload(s)]
+    apks, reports = uploads.count(EXPECTED_UPLOAD), uploads.count(EXPECTED_REPORTS)
+    # A mutated frozen step is neither mapping: it explains the one missing expected step, so only a further upload is stray.
+    stray = len(uploads) - apks - reports - ((apks == 0) + (reports == 0))
+    upload_ok = apks == 1 and stray <= 0
     sha_ok = [s for s in steps if s.get("id") == "sha"] == [EXPECTED_SHA]
     if not upload_ok:
         problems.append(UPLOAD_PROBLEM)
     if not sha_ok:
         problems.append(SHA_PROBLEM)
+    if reports != 1:
+        problems.append(REPORT_PROBLEM)
     if upload_ok and sha_ok:
         build = _first(steps, lambda s: BUILD_TASK in str(s.get("run", "")).split())
         sha = _first(steps, lambda s: s.get("id") == "sha")
-        upload = _first(steps, _is_upload)
+        upload = _first(steps, lambda s: s == EXPECTED_UPLOAD)
         if build is None or sha is None or upload is None or not build < sha < upload:
             problems.append(ORDER_PROBLEM)
+    if reports == 1:
+        tests = _first(steps, lambda s: TEST_TASK in str(s.get("run", "")).split())
+        report = _first(steps, lambda s: s == EXPECTED_REPORTS)
+        if tests is None or not tests < report:
+            problems.append(REPORT_ORDER_PROBLEM)
     for name, job in jobs.items():
         if name not in ("unit", "screenshots") and any(_is_upload(s) for s in _steps(job)):
             problems.append(ELSEWHERE_PROBLEM)

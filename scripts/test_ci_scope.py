@@ -194,6 +194,8 @@ def wiring_problems(text):
         # M1-63: the unit job's debug APK upload step has the one allowed `if:` (push to main only; scripts/check_debug_apk.py freezes the step).
         if job == "unit":
             body = body.replace(f"        if: {DEBUG_APK_IF}\n", "", 1)
+            # M1-164: and the failure-only upload of the unit test reports has the one other allowed `if:`.
+            body = body.replace(f"        if: {TEST_REPORTS_IF}\n", "", 1)
         if re.search(r"(?m)^\s*(?:-\s+)?if:", body) or "continue-on-error" in body:
             problems.append(f"{job}: if or continue-on-error")
     if re.search(r"^\s+paths(-ignore)?:", text, re.M):
@@ -310,7 +312,7 @@ class CiWiring(unittest.TestCase):
         # M1-164: the unit job's test-report upload runs only after a failure, so its step has the second allowed `if:`
         # (scripts/check_debug_apk.py freezes the step). It is allowed once; every other `if:` stays flagged.
         text = ci_text()
-        self.assertEqual(text.count(f"        if: {TEST_REPORTS_IF}\n"), 1, "ci.yml has the test-report upload step")
+        self.assertEqual((job_in(text, "unit") or "").count(f"        if: {TEST_REPORTS_IF}\n"), 1, "ci.yml has the test-report upload step")
         self.assertEqual(wiring_problems(text), [])
         step = f"      - name: upload\n        if: {TEST_REPORTS_IF}\n        run: 'true'\n"
         before = "      - name: coverage impact tests (M1-07)"

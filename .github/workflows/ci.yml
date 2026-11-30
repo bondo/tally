@@ -81,10 +81,20 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: unit tests and coverage
-        # M1-137, see #436: on failure the log and job summary name every failing test (an ERR trap, because test_ci_scope.py allows no `if:` on unit steps).
+        # M1-137, see #436: on failure the log and job summary name every failing test (an ERR trap, because test_ci_scope.py allows only the two upload `if:`s on unit steps).
         run: |
           trap 'python3 -I scripts/failing_tests.py --summary "$GITHUB_STEP_SUMMARY" app/build/test-results core/*/build/test-results' ERR
           ./gradlew -q --console=plain testDebugUnitTest :core:domain:test koverVerify :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: unit test reports of a failing run (JUnit XML with the failing class's stdout; M1-164, issue 448)
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: unit-test-reports-${{ github.run_attempt }}
+          path: |
+            app/build/test-results
+            core/*/build/test-results
+          retention-days: 7
+          if-no-files-found: ignore
       - name: short commit sha for the debug APK artifact name
         id: sha
         run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"

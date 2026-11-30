@@ -249,10 +249,15 @@ class Wiring(unittest.TestCase):
                 if "testDebugUnitTest" in str(s.get("run", "")):
                     s["run"] = s["run"].replace("testDebugUnitTest", "assembleDebug")
 
-        for name, change in (("report before everything", report_first), ("tests after the report", tests_after), ("no unit tests step", no_tests)):
+        # The tests share one step with :app:assembleDebug, so moving that step to the end also breaks the APK upload order.
+        for name, change, want in (
+            ("report before everything", report_first, [c.REPORT_ORDER_PROBLEM]),
+            ("tests after the report", tests_after, [c.ORDER_PROBLEM, c.REPORT_ORDER_PROBLEM]),
+            ("no unit tests step", no_tests, [c.REPORT_ORDER_PROBLEM]),
+        ):
             with self.subTest(name):
                 shutil.copy(ROOT / CI, self.root / CI)
-                self.assertEqual(self.edit_ci(change), [c.REPORT_ORDER_PROBLEM])
+                self.assertEqual(self.edit_ci(change), want)
 
     def test_a_stray_third_upload_in_the_unit_job_is_flagged(self):
         def extra(w):
@@ -298,10 +303,14 @@ class Wiring(unittest.TestCase):
             steps.remove(build)
             steps.append(build)
 
-        for name, change in (("upload before everything", upload_first), ("build after the upload", build_after)):
+        # The unit tests and :app:assembleDebug run in one step, so moving the build after the uploads also moves the tests after the report.
+        for name, change, want in (
+            ("upload before everything", upload_first, [c.ORDER_PROBLEM]),
+            ("build after the upload", build_after, [c.ORDER_PROBLEM, c.REPORT_ORDER_PROBLEM]),
+        ):
             with self.subTest(name):
                 shutil.copy(ROOT / CI, self.root / CI)
-                self.assertEqual(self.edit_ci(change), [c.ORDER_PROBLEM])
+                self.assertEqual(self.edit_ci(change), want)
 
     def test_the_apk_is_built_by_the_unit_job_step_that_runs_assembleDebug(self):
         def no_build(w):
