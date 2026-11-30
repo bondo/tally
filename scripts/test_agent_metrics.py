@@ -591,7 +591,7 @@ class PacingTests(unittest.TestCase):
     RESETS = "2026-12-05T00:00:00Z"  # week starts 2026-11-28T00:00:00Z
     NOW = "2026-12-01T00:00:00Z"  # 96 h to the reset
 
-    def run_pacing(self, *comment_lists, resets=None, now=None, budget="1910", orch="4", worker="2", extra=()):
+    def run_pacing(self, *comment_lists, resets=None, now=None, budget="1910", orch="4", worker="2", live=None, extra=()):
         with tempfile.TemporaryDirectory() as d:
             paths = []
             for n, comments in enumerate(comment_lists):
@@ -599,7 +599,8 @@ class PacingTests(unittest.TestCase):
                 path.write_text(comments if isinstance(comments, str) else json.dumps(comments), encoding="utf-8")
                 paths.append(str(path))
             argv = ["pacing", "--resets-at", resets or self.RESETS, "--now", now or self.NOW, "--budget", budget,
-                    "--orchestrator-rate", orch, "--worker-rate", worker, *extra, *paths]
+                    "--orchestrator-rate", orch, "--worker-rate", worker,
+                    *(["--live-usd", live] if live is not None else []), *extra, *paths]
             out, err = io.StringIO(), io.StringIO()
             with redirect_stdout(out), redirect_stderr(err):
                 code = am.main(argv)
@@ -731,7 +732,10 @@ class PacingTests(unittest.TestCase):
 
     def test_bad_arguments_are_errors(self):
         cases = {"budget": dict(budget="0"), "worker rate": dict(worker="0"), "negative orchestrator rate": dict(orch="-1"),
-                 "text budget": dict(budget="a lot"), "reset in the past": dict(now="2026-12-05T00:00:00Z"),
+                 "text budget": dict(budget="a lot"), "negative live cost": dict(live="-1"), "text live cost": dict(live="lots"),
+                 "reset more than 7 days away": dict(resets="2026-12-08T00:00:01Z"),
+                 "huge reset epoch": dict(resets="99999999999999999999"), "huge now epoch": dict(now="99999999999999999999"),
+                 "reset in the past": dict(now="2026-12-05T00:00:00Z"),
                  "naive time": dict(now="2026-12-01T00:00:00"), "exponent": dict(budget="1e3")}
         for name, kw in cases.items():
             with self.subTest(name):
@@ -743,6 +747,30 @@ class PacingTests(unittest.TestCase):
     def test_reset_time_may_be_epoch_seconds_as_get_session_reports_it(self):
         code, f, _ = self.run_pacing([], resets="1796428800", now="2026-12-01T00:00:00Z")  # 2026-12-05T00:00:00Z
         self.assertEqual((code, f["hours_to_reset"], f["week_start"]), (0, "96.00", "2026-11-28T00:00:00Z"))
+
+    def test_a_reset_exactly_7_days_away_is_the_start_of_the_week(self):
+        code, f, _ = self.run_pacing([], resets="2026-12-08T00:00:00Z")
+        self.assertEqual((code, f["hours_to_reset"], f["week_start"]), (0, "168.00", self.NOW))
+
+    def test_live_sessions_cost_is_added_to_the_spend_and_printed_on_its_own_line(self):
+        comments = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "119.00"))]
+        code, f, _ = self.run_pacing(comments, live="600.00")
+        self.assertEqual(code, 0)
+        self.assertEqual((f["live_usd"], f["spent_usd"], f["remaining_usd"], f["cap"]), ("600.00", "719.00", "1000.00", "3"))
+        code, f, _ = self.run_pacing(comments)  # no --live-usd: zero, and the cap of the comments alone
+        self.assertEqual((code, f["live_usd"], f["spent_usd"], f["cap"]), (0, "0.00", "119.00", "6"))
+
+    def test_live_cost_counts_towards_the_90_percent_floor(self):
+        code, f, _ = self.run_pacing([], live="1800", orch="20")
+        self.assertEqual((code, f["weekly_pct"], f["cap"]), (0, "94", "0"))
+
+    def test_help_says_live_sessions_come_from_get_session_not_the_comments(self):
+        out = io.StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit):
+            am.main(["pacing", "--help"])
+        text = " ".join(out.getvalue().split())
+        self.assertIn("--live-usd", text)
+        self.assertIn("get_session", text)
 
     def test_help_cites_the_rule_and_its_owner_decisions(self):
         out = io.StringIO()
