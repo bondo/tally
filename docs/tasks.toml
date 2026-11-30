@@ -1264,11 +1264,22 @@ risk = "normal"
 depends_on = ["M1-101"]
 notes = "Split from M1-101 (size): M1-101 defines HouseholdNameStore (core/domain) and saves the copy at every read of the live household doc; this task implements it in app-private preferences (one {householdId, name}, both fields in one commit) with Robolectric tests, as PreferencesMinVersionStore does. A tested draft (PreferencesHouseholdNameStore and its test, run green) is in M1-101's PR 432, commit 3b70c6a (also refs/pull/432/head). M1-102 adds its delete and wires it into the sign-out; M1-19 binds it with FirestoreHouseholds and FirestoreHouseholdDetails"
 
-# ---- Owner decisions of 2026-11-30 on #431 (planner PR for this block). Ahead of M1-102 (7269669470). Order: the privacy
-# contact (7272832415 item 2), then the 50 % handover with the orchestrator card (7269544123, 7269669470 group 1); then
-# Google sign-in in v1 (7272832415 item 3: CI test-key signing 7274588481, the switch, the Q5 result in the privacy text);
-# then the rest of the token-saving tooling (7269669470 groups 2 to 4) by the ready query. Ids start at M1-150: M1-143 is
-# taken on PR 452's branch, and the gap leaves room for ids other open branches add.
+# ---- Owner decisions of 2026-11-30 on #431 (planner PR for this block). Ahead of M1-102 (7269669470). Order: the #448
+# test-report artifact (M1-164, the next step after the #448 work), the privacy contact (7272832415 item 2), then the
+# 50 % handover with the orchestrator card (7269544123, 7269669470 group 1); then Google sign-in in v1 (7272832415 item 3:
+# CI test-key signing 7274588481, the switch, the Q5 result in the privacy text); then the rest of the token-saving tooling
+# (7269669470 groups 2 to 4) by the ready query. Ids start at M1-150: M1-143 is taken on PR 452's branch, and the gap
+# leaves room for ids other open branches add.
+
+[[task]]
+id = "M1-164"
+title = "Tooling: CI keeps the unit test reports of a failing run (JUnit XML and the failing class's stdout) as an artifact"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-137"]
+notes = "Orchestrator #75 request in this planner PR, for follow-up #448: OverhangMarkTest draws nothing about once per few runs, no cause found locally (comment 7276866942 on #448). Tooling env (.github/), owner merge. When the unit test step fails, the job uploads app/build/test-results and core/*/build/test-results (the JUnit XML, whose system-out holds the Robolectric and HWUI output of the failing class) as an artifact (short retention, if-no-files-found ignore); a passing run uploads nothing. test_ci_scope.py allows no if: on unit steps (M1-137 used an ERR trap), so the PR either uses an upload step outside that rule or changes the rule test-first, and says which. Test-first in the existing CI-check test style, with negative cases: the upload runs only on failure, names those paths, uses the pinned upload-artifact, and reads no secret. Same unit job as M1-153: not in parallel with it"
 
 [[task]]
 id = "M1-150"
@@ -1409,16 +1420,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7269669470 group 4 on #431 (the M1-141 case: a claimed id that an open PR adds is not on the tasks ref yet). Owner merge (scripts/). With --state, an id in sessions[].tasks or branches[].in_review that the tasks ref does not have gives one warning line per id on stderr and the command goes on; --claimed and --in-review keep failing on unknown ids, and validate is unchanged. Test-first: an unknown state id (warning, exit 0, the rest of the output unchanged), a known one (no warning), the explicit flags (still an error). ORCHESTRATION 4.3 is not changed"
-
-[[task]]
-id = "M1-164"
-title = "Tooling: CI keeps the unit test reports of a failing run (JUnit XML and the failing class's stdout) as an artifact"
-milestone = "M1"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-137"]
-notes = "Orchestrator #75 request in this planner PR, for follow-up #448: OverhangMarkTest draws nothing about once per few runs, no cause found locally (comment 7276866942 on #448). Tooling env (.github/), owner merge. When the unit test step fails, the job uploads app/build/test-results and core/*/build/test-results (the JUnit XML, whose system-out holds the Robolectric and HWUI output of the failing class) as an artifact (short retention, if-no-files-found ignore); a passing run uploads nothing. test_ci_scope.py allows no if: on unit steps (M1-137 used an ERR trap), so the PR either uses an upload step outside that rule or changes the rule test-first, and says which. Test-first in the existing CI-check test style, with negative cases: the upload runs only on failure, names those paths, uses the pinned upload-artifact, and reads no secret. Same unit job as M1-153: not in parallel with it"
 
 [[task]]
 id = "M1-102"
