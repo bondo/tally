@@ -2,8 +2,9 @@
 
 Run: python3 -I scripts/test_check_debug_apk.py
 
-The check runs on the real files first, then on copies with one defect each, which must each be reported. The upload must be one
-frozen step that only a push to main runs; a pull request must never publish an APK, and the workflow keeps `contents: read`.
+The check runs on the real files first, then on copies with one defect each, which must each be reported. The APK upload must be one
+frozen step that only a push to main runs; a pull request must never publish an APK (it may publish the unit test reports of a failing
+run, M1-164: one frozen failure-only step, no secret), and the workflow keeps `contents: read`.
 """
 
 import os
@@ -59,7 +60,11 @@ class Wiring(unittest.TestCase):
         return workflow["jobs"][job]["steps"]
 
     def upload(self, workflow):
-        return next(s for s in self.steps(workflow) if is_upload(s))
+        """The debug APK upload step (the unit job has a second upload, of the test reports of a failing run: see report())."""
+        return next(s for s in self.steps(workflow) if is_upload(s) and s["with"]["name"].startswith("tally-debug-"))
+
+    def report(self, workflow):
+        return next(s for s in self.steps(workflow) if is_upload(s) and not s["with"]["name"].startswith("tally-debug-"))
 
     def test_the_repository_wiring_is_complete(self):
         self.assertEqual(c.problems(ROOT), [])
@@ -141,6 +146,144 @@ class Wiring(unittest.TestCase):
             with self.subTest(name):
                 shutil.copy(ROOT / CI, self.root / CI)
                 self.assertEqual(self.edit_ci(change), [c.UPLOAD_PROBLEM])
+
+    def test_the_report_upload_is_what_the_task_asked_for(self):
+        # M1-164, follow-up 448: a failing unit job keeps the JUnit XML (whose system-out holds the failing class's Robolectric output).
+        ci = yaml.safe_load((ROOT / CI).read_text())
+        step = self.report(ci)
+        self.assertEqual(step["if"], "failure()")
+        self.assertEqual(step["uses"], PINNED_UPLOAD)
+        self.assertEqual(step["with"]["path"].split(), ["app/build/test-results", "core/*/build/test-results"])
+        self.assertEqual(step["with"]["if-no-files-found"], "ignore")
+        self.assertLessEqual(step["with"]["retention-days"], 7)
+        self.assertEqual(set(step), {"name", "if", "uses", "with"})
+        self.assertEqual(step["with"]["name"], "unit-test-reports-${{ github.run_attempt }}")
+        self.assertNotIn("debug", step["with"]["path"])
+        self.assertNotIn("apk", step["with"]["path"])
+
+    def test_the_report_upload_reads_no_secret_and_no_token(self):
+        ci = yaml.safe_load((ROOT / CI).read_text())
+        text = yaml.safe_dump(self.report(ci))
+        for word in ("secrets", "GITHUB_TOKEN", "github.token", "env"):
+            self.assertNotIn(word, text)
+
+    def test_the_report_upload_is_one_frozen_mapping(self):
+        def set_key(key, value):
+            def change(w):
+                self.report(w)[key] = value
+
+            return change
+
+        def set_with(key, value):
+            def change(w):
+                self.report(w)["with"][key] = value
+
+            return change
+
+        def drop_with(key):
+            def change(w):
+                del self.report(w)["with"][key]
+
+            return change
+
+        def drop_if(w):
+            del self.report(w)["if"]
+
+        def remove(w):
+            self.steps(w).remove(self.report(w))
+
+        def twice(w):
+            self.steps(w).append(dict(self.report(w)))
+
+        mutations = {
+            "no if (a passing run uploads too)": drop_if,
+            "always (a passing run uploads too)": set_key("if", "always()"),
+            "success": set_key("if", "success()"),
+            "cancelled": set_key("if", "cancelled()"),
+            "failure or always": set_key("if", "failure() || always()"),
+            "failure on a push only": set_key("if", f"failure() && {PUSH_MAIN}"),
+            "pull request only": set_key("if", "failure() && github.event_name == 'pull_request'"),
+            "continue-on-error": set_key("continue-on-error", True),
+            "unpinned action": set_key("uses", "actions/upload-artifact@v7"),
+            "another sha": set_key("uses", "actions/upload-artifact@" + "0" * 40),
+            "another action": set_key("uses", "actions/cache@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"),
+            "a secret in env": set_key("env", {"X": "${{ secrets.GOOGLE_SERVICES_JSON }}"}),
+            "a token in with": set_with("token", "${{ secrets.PAT }}"),
+            "a secret in the name": set_with("name", "unit-${{ secrets.X }}"),
+            "name without the attempt": set_with("name", "unit-test-reports"),
+            "retention 90": set_with("retention-days", 90),
+            "no retention (the 90 day default)": drop_with("retention-days"),
+            "retention as text": set_with("retention-days", "7"),
+            "missing files fail the job": set_with("if-no-files-found", "error"),
+            "missing files only warn": set_with("if-no-files-found", "warn"),
+            "no if-no-files-found (warns)": drop_with("if-no-files-found"),
+            "path is the whole build dir": set_with("path", "app/build"),
+            "path loses the core modules": set_with("path", "app/build/test-results\n"),
+            "path adds the apk": set_with("path", "app/build/test-results\ncore/*/build/test-results\napp/build/outputs/apk/debug/*.apk\n"),
+            "path is the repository": set_with("path", "."),
+            "hidden files included": set_with("include-hidden-files", True),
+            "overwrite": set_with("overwrite", True),
+            "step removed": remove,
+            "two report uploads": twice,
+        }
+        for name, change in mutations.items():
+            with self.subTest(name):
+                shutil.copy(ROOT / CI, self.root / CI)
+                self.assertEqual(self.edit_ci(change), [c.REPORT_PROBLEM])
+
+    def test_the_report_upload_comes_after_the_unit_tests_so_failure_sees_them(self):
+        def report_first(w):
+            steps = self.steps(w)
+            up = self.report(w)
+            steps.remove(up)
+            steps.insert(0, up)
+
+        def tests_after(w):
+            steps = self.steps(w)
+            tests = next(s for s in steps if "testDebugUnitTest" in str(s.get("run", "")))
+            steps.remove(tests)
+            steps.append(tests)
+
+        def no_tests(w):
+            for s in self.steps(w):
+                if "testDebugUnitTest" in str(s.get("run", "")):
+                    s["run"] = s["run"].replace("testDebugUnitTest", "assembleDebug")
+
+        for name, change in (("report before everything", report_first), ("tests after the report", tests_after), ("no unit tests step", no_tests)):
+            with self.subTest(name):
+                shutil.copy(ROOT / CI, self.root / CI)
+                self.assertEqual(self.edit_ci(change), [c.REPORT_ORDER_PROBLEM])
+
+    def test_a_stray_third_upload_in_the_unit_job_is_flagged(self):
+        def extra(w):
+            self.steps(w).append({"if": "failure()", "uses": PINNED_UPLOAD, "with": {"name": "x", "path": "app/build"}})
+
+        self.assertEqual(self.edit_ci(extra), [c.UPLOAD_PROBLEM])
+
+    def test_the_apk_upload_and_the_report_upload_do_not_stand_in_for_each_other(self):
+        def swap_conditions(w):
+            self.upload(w)["if"], self.report(w)["if"] = self.report(w)["if"], self.upload(w)["if"]
+
+        got = self.edit_ci(swap_conditions)
+        self.assertEqual(sorted(got), sorted([c.UPLOAD_PROBLEM, c.REPORT_PROBLEM]))
+
+    def test_the_report_upload_may_run_on_a_pull_request_but_never_publishes_an_apk(self):
+        ci = yaml.safe_load((ROOT / CI).read_text())
+        self.assertNotIn("push", self.report(ci)["if"])
+        self.assertIn("push", self.upload(ci)["if"])
+        self.assertEqual(c.problems(ROOT), [])
+
+    def test_no_other_job_may_upload_test_reports_either(self):
+        def add_to(job):
+            def change(w):
+                self.steps(w, job).append(dict(self.report(w)))
+
+            return change
+
+        for job in ("static", "guards", "tasks", "firebase"):
+            with self.subTest(job):
+                shutil.copy(ROOT / CI, self.root / CI)
+                self.assertEqual(self.edit_ci(add_to(job)), [c.ELSEWHERE_PROBLEM])
 
     def test_the_upload_comes_after_the_build_and_the_sha_step(self):
         def upload_first(w):
