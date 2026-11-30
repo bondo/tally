@@ -9,12 +9,24 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
+import dk.bjarkebjarke.tally.domain.start.EmailVerification
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
-/** Email and password over Firebase Authentication (M1-121: the calls of M1-15), on the session of the app's Auth. */
+/**
+ * Email and password over Firebase Authentication (M1-121: the calls of M1-15), and the email-verified start gate
+ * (AUTH-06, M1-62; M1-129), on the session of the app's Auth.
+ */
 class FirebasePasswordAuthentication(
     private val auth: FirebaseAuth,
-) : PasswordAuthentication {
+) : PasswordAuthentication,
+    EmailVerification {
     constructor() : this(FirebaseAuth.getInstance())
 
     override suspend fun createUser(
@@ -36,7 +48,7 @@ class FirebasePasswordAuthentication(
 
     override suspend fun sendPasswordReset(email: String) = answer { auth.sendPasswordResetEmail(email).await() }
 
-    /** Once verified, a new ID token at once: the rules' `email_verified` and the M1-129 gate see it now, not later. */
+    /** Once verified, a new ID token at once: the rules' `email_verified` and [verified] see it now, not later. */
     override suspend fun reloadEmailVerified(): PasswordAnswer {
         val user = auth.currentUser ?: return PasswordAnswer.NotSignedIn
         var verified = false
@@ -49,6 +61,24 @@ class FirebasePasswordAuthentication(
         return if (answer == PasswordAnswer.Done && !verified) PasswordAnswer.NotVerified else answer
     }
 
+    /**
+     * The `email_verified` claim of the signed-in user's ID token, which the rules check, so the gate never opens
+     * before they would allow the user's writes; false while nobody is signed in. Firebase calls the listener at every
+     * sign-in, sign-out and new token. Offline with an expired token the claim cannot be read: then the email as last
+     * read.
+     */
+    override fun verified(): Flow<Boolean> =
+        callbackFlow {
+            val listener = FirebaseAuth.IdTokenListener { trySend(Unit) }
+            auth.addIdTokenListener(listener)
+            awaitClose { auth.removeIdTokenListener(listener) }
+        }.conflate().map { tokenVerified() }.distinctUntilChanged()
+
+    private suspend fun tokenVerified(): Boolean {
+        val user = auth.currentUser ?: return false
+        return claimOrLastRead({ user.getIdToken(false).await().claims["email_verified"] }) { user.isEmailVerified }
+    }
+
     private suspend fun answer(call: suspend () -> Unit): PasswordAnswer =
         try {
             call()
@@ -57,6 +87,31 @@ class FirebasePasswordAuthentication(
             passwordAnswer(expected)
         }
 }
+
+/**
+ * The gate's answer (M1-129): the ID token's `email_verified` claim, true only as the JSON boolean; when the token
+ * cannot be read (offline with an expired token) or its refresh stalls past [timeoutMs] (R1-01), the email as last
+ * read. That is safe: `isEmailVerified` only turns true from a server reload, and a refresh that ends later fires the
+ * ID-token listener, so the gate reads the real claim then.
+ */
+internal suspend fun claimOrLastRead(
+    claim: suspend () -> Any?,
+    timeoutMs: Long = TOKEN_TIMEOUT_MS,
+    lastRead: () -> Boolean,
+): Boolean =
+    try {
+        val read = withTimeoutOrNull(timeoutMs) { ClaimRead(claim()) } // null only on a timeout, never for no claim
+        read?.let { it.value == true } ?: lastRead()
+    } catch (expected: FirebaseException) {
+        lastRead()
+    }
+
+private class ClaimRead(
+    val value: Any?,
+)
+
+/** As the update gate's fetch (MinVersion.kt): a stalled token refresh holds the start no longer than this. */
+internal const val TOKEN_TIMEOUT_MS = 5_000L
 
 /**
  * Firebase's exception as a [PasswordAnswer]. Enumeration protection makes every refused sign-in one
