@@ -276,10 +276,7 @@ orchestrator spawns. Don't keep a second copy anywhere.
 
 ### 4.3 The ready query (the only way to pick work)
 
-The orchestrator runs this on every wake, before it spawns anything. `python3 -I scripts/orch_wake.py` (M1-156) does it all in one
-command, together with the §7.6 item 1 inbox: it fetches the files below, runs the state validation, the `ready` and `review` lists and
-`collab_inbox.py`, and prints one digest (problems first, exit 1 on any; an empty or failed fetch is a problem, never "no items").
-The recipe below is what it runs. It runs the script from
+The orchestrator runs this on every wake, before it spawns anything. It runs the script from
 the tasks ref, without checking it out. Both id lists come from the state issue's JSON block: `--state` reads the claimed and in-review
 ids from it (`sessions[].tasks`, `branches[].in_review`), so the orchestrator copies no id list by hand.
 
@@ -794,7 +791,7 @@ The orchestrator collects results in this order, from cheapest to most expensive
 
 ### 7.6 Collaborator inbox and accident check (every wake, except while paused under §7.7)
 
-1. **Inbox** (`scripts/orch_wake.py` fetches and runs it together with §4.3; the recipe is what it does): save the REST JSON of issues, issue comments, PR review comments and reviews of open PRs, all updated since `Inbox since:` (state body), and run
+1. **Inbox:** save the REST JSON of issues, issue comments, PR review comments and reviews of open PRs, all updated since `Inbox since:` (state body), and run
    `python3 -I scripts/collab_inbox.py --since <Inbox since> --fetched-at <time the first request began> FILES` (M0.5-18; the script filters by submitted_at).
    Add `--collaborators <GET /repos/{o}/{r}/collaborators JSON>` (required if the repo moves to an organisation). It keeps only
    items whose API `author_association`/permission is Write or better and who are not the owner; others are counted, never quoted. Store its `Next since:` as the new `Inbox since:`.
