@@ -12,22 +12,26 @@ import dk.bjarkebjarke.tally.domain.session.PasswordSignInResult
 import dk.bjarkebjarke.tally.domain.session.SignUpResult
 import dk.bjarkebjarke.tally.domain.session.VerificationResult
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
 /**
- * M1-121: email and password (M1.md, M1-15) against the Auth emulator with email enumeration protection on, as in the
- * real project (M1-O1). What these record about Firebase is checked once in the real project before the app relies on
- * it: M1-O20 the password cases, and with Google (off in v1) M1-130 adds one.
+ * M1-121: email and password (M1.md, M1-15), and M1-129 the email-verified gate, against the Auth emulator with email
+ * enumeration protection on, as in the real project (M1-O1). What these record about Firebase is checked once in the
+ * real project before the app relies on it: M1-O20 the password cases, and with Google (off in v1) M1-130 adds one.
  */
 @RunWith(AndroidJUnit4::class)
 class PasswordEmulatorTest {
@@ -167,24 +171,48 @@ class PasswordEmulatorTest {
         }
 
     /**
-     * AUTH-06: Continue answers not verified until the link is opened, then verified with a new ID token whose
-     * `email_verified` claim is true at once: the token Firestore sends to the rules (M1-129 gates on it).
+     * AUTH-06 and the M1-62 gate (M1-129): Continue answers not verified until the link is opened, then verified with a
+     * new ID token whose `email_verified` claim is true at once: the token Firestore sends to the rules. The gate
+     * follows that claim: closed until Continue renews the token, then open, and closed again once signed out.
      */
     @Test
-    fun continueIsVerifiedOnceTheLinkIsOpenedWithTheClaimRenewed() =
+    fun theGateOpensWhenContinueFindsTheLinkOpened() =
         emulatorTest {
             val email = email("verify")
+            val gate = Channel<Boolean>(Channel.UNLIMITED)
+            val watching = launch { password.verified().collect { gate.send(it) } }
+            assertFalse(gate.receive())
             assertEquals(SignUpResult.CheckYourEmail, account.createAccount(email, PASSWORD) {})
 
             assertEquals(VerificationResult.NotVerifiedYet, account.checkVerified())
             FirebaseEmulator.openVerificationLink(FirebaseEmulator.oobCodes(email, VERIFY).single())
             assertEquals(false, emailVerifiedClaim()) // the link alone changes nothing on the phone
+            assertNull(gate.tryReceive().getOrNull())
 
             assertEquals(VerificationResult.Verified, account.checkVerified())
+            assertTrue(gate.receive())
             assertEquals(true, emailVerifiedClaim())
-            auth.signOut() // with nobody signed in, nothing is sent or checked
+            auth.signOut() // with nobody signed in, the gate is closed and nothing is sent or checked
+            assertFalse(gate.receive())
+            watching.cancel()
             assertEquals(PasswordAnswer.NotSignedIn, password.reloadEmailVerified())
             assertEquals(PasswordAnswer.NotSignedIn, password.sendEmailVerification())
+        }
+
+    /** M1-129: Google vouches for its email, so its token passes the gate at once; with nobody signed in, closed. */
+    @Test
+    fun aGoogleAccountPassesTheGateAndNobodySignedInDoesNot() =
+        emulatorTest {
+            val gate = Channel<Boolean>(Channel.UNLIMITED)
+            val watching = launch { password.verified().collect { gate.send(it) } }
+            assertFalse(gate.receive())
+
+            signInWithGoogle(email("google"))
+            assertTrue(gate.receive())
+            assertEquals(PasswordAnswer.Done, password.reloadEmailVerified())
+            auth.signOut()
+            assertFalse(gate.receive())
+            watching.cancel()
         }
 
     private suspend fun signInWithGoogle(email: String): String {

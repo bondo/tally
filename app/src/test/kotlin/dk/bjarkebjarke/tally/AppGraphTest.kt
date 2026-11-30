@@ -110,16 +110,26 @@ class AppGraphTest {
         FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
     }
 
-    /** M1-62: until the gate tasks bind real sources, every gate passes (M1-27, M1-129, M1-39, M1-102). */
+    /** M1-62: until the gate tasks bind real sources, every gate passes (M1-27, M1-39, M1-102). */
     @Test
     fun gateStandInsAllPass() {
         hilt.inject()
         runBlocking {
             update.updateRequired().first() shouldBe false
-            email.verified().first() shouldBe true
             name.saved().first() shouldBe true
             notices.pending().first() shouldBe null
         }
+    }
+
+    /**
+     * M1-129: the email-verified gate is Firebase's, on the same Auth session as the password calls, so Continue's new
+     * ID token (reloadEmailVerified) is the one the gate reads. The GateModule stand-in passed every account.
+     */
+    @Test
+    fun theEmailGateIsFirebasesOnThePasswordSession() {
+        hilt.inject()
+        email.shouldBeInstanceOf<FirebasePasswordAuthentication>()
+        passwordAuthentication shouldBeSameInstanceAs email
     }
 
     /**
