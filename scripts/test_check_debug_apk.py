@@ -35,7 +35,7 @@ CLEANUP_IF = f"always() && {PUSH_MAIN}"
 
 def named_secrets(node):
     """The secret names a workflow node's text names (`secrets.NAME`), as a set."""
-    return set(re.findall(r"secrets\.([A-Za-z_][A-Za-z0-9_]*)", yaml.safe_dump(node, width=10000)))
+    return set(re.findall(r"\bsecrets\.([A-Za-z_][A-Za-z0-9_]*)", yaml.safe_dump(node, width=10000)))
 
 
 def is_upload(step):
@@ -259,7 +259,7 @@ class Wiring(unittest.TestCase):
             "keys: push to main or a pull request": (set_key(keys, "if", f"{PUSH_MAIN} || github.event_name == 'pull_request'"), c.KEYS_PROBLEM),
             "keys: always": (set_key(keys, "if", "always()"), c.KEYS_PROBLEM),
             "keys: a fourth secret": (add_env(keys, "EXTRA", "${{ secrets.EXTRA }}"), c.KEYS_PROBLEM),
-            "keys: a renamed secret": (edit(keys, "env", "secrets.GOOGLE_SERVICES_JSON", "secrets.GOOGLE_SERVICES"), c.KEYS_PROBLEM),
+            "keys: a renamed secret": (add_env(keys, "GOOGLE_SERVICES_JSON", "${{ secrets.GOOGLE_SERVICES }}"), c.KEYS_PROBLEM),
             "keys: the keystore inside the checkout": (edit(keys, "run", '"$RUNNER_TEMP/tally-test.p12"', "app/tally-test.p12"), c.KEYS_PROBLEM),
             "keys: a secret echoed": (edit(keys, "run", "umask 077", 'umask 077\necho "$GOOGLE_SERVICES_JSON"'), c.KEYS_PROBLEM),
             "keys: continue-on-error": (set_key(keys, "continue-on-error", True), c.KEYS_PROBLEM),
@@ -471,8 +471,8 @@ class Wiring(unittest.TestCase):
         # The tests share one step with :app:assembleDebug, so moving that step to the end also breaks the APK upload order.
         for name, change, want in (
             ("report before everything", report_first, [c.REPORT_ORDER_PROBLEM]),
-            ("tests after the report", tests_after, [c.ORDER_PROBLEM, c.REPORT_ORDER_PROBLEM]),
-            ("no unit tests step", no_tests, [c.REPORT_ORDER_PROBLEM]),
+            ("tests after the report", tests_after, [c.ORDER_PROBLEM, c.REPORT_ORDER_PROBLEM, c.SIGN_ORDER_PROBLEM]),
+            ("no unit tests step", no_tests, [c.REPORT_ORDER_PROBLEM, c.SIGN_ORDER_PROBLEM]),
         ):
             with self.subTest(name):
                 shutil.copy(ROOT / CI, self.root / CI)
@@ -571,8 +571,8 @@ class Wiring(unittest.TestCase):
 
         # The unit tests and :app:assembleDebug run in one step, so moving the build after the uploads also moves the tests after the report.
         for name, change, want in (
-            ("upload before everything", upload_first, [c.ORDER_PROBLEM]),
-            ("build after the upload", build_after, [c.ORDER_PROBLEM, c.REPORT_ORDER_PROBLEM]),
+            ("upload before everything", upload_first, [c.ORDER_PROBLEM, c.SIGN_ORDER_PROBLEM]),
+            ("build after the upload", build_after, [c.ORDER_PROBLEM, c.REPORT_ORDER_PROBLEM, c.SIGN_ORDER_PROBLEM]),
         ):
             with self.subTest(name):
                 shutil.copy(ROOT / CI, self.root / CI)
@@ -581,7 +581,7 @@ class Wiring(unittest.TestCase):
     def test_the_apk_is_built_by_the_unit_job_step_that_runs_assembleDebug(self):
         def no_build(w):
             for s in self.steps(w):
-                if ":app:assembleDebug" in str(s.get("run", "")):
+                if ":app:assembleDebug" in str(s.get("run", "")) and "testDebugUnitTest" in s["run"]:
                     s["run"] = s["run"].replace(":app:assembleDebug", ":app:assembleRelease")
 
         self.assertEqual(self.edit_ci(no_build), [c.ORDER_PROBLEM])

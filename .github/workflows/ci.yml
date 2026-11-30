@@ -95,6 +95,30 @@ jobs:
             core/*/build/test-results
           retention-days: 7
           if-no-files-found: ignore
+      - name: test keystore and google-services.json for the debug APK (push to main only, M1-153)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          TALLY_TEST_KEYSTORE_B64: ${{ secrets.TALLY_TEST_KEYSTORE_B64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          : "${TALLY_TEST_KEYSTORE_B64:?is empty}" "${GOOGLE_SERVICES_JSON:?is empty}"
+          umask 077
+          printf '%s' "$TALLY_TEST_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tally-test.p12"
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+      - name: debug APK with the real google-services.json, signed with the stable test key (push to main only, M1-153)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          TALLY_TEST_KEYSTORE_PASSWORD: ${{ secrets.TALLY_TEST_KEYSTORE_PASSWORD }}
+        run: |
+          : "${TALLY_TEST_KEYSTORE_PASSWORD:?is empty}"
+          ./gradlew -q --console=plain :app:assembleDebug -Pandroid.injected.signing.store.file="$RUNNER_TEMP/tally-test.p12" \
+            -Pandroid.injected.signing.store.password="$TALLY_TEST_KEYSTORE_PASSWORD" -Pandroid.injected.signing.key.alias=tally-test \
+            -Pandroid.injected.signing.key.password="$TALLY_TEST_KEYSTORE_PASSWORD"
+          want=$(keytool -list -v -storetype PKCS12 -keystore "$RUNNER_TEMP/tally-test.p12" -storepass:env TALLY_TEST_KEYSTORE_PASSWORD -alias tally-test | sed -n 's/^[[:space:]]*SHA256: //p' | tr -d : | tr A-F a-f)
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          got=$("$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test -n "$want" && test "$got" = "$want"
+          echo "Debug APK signer certificate SHA-256 (the stable test key, compare with #454): $got" >> "$GITHUB_STEP_SUMMARY"
       - name: short commit sha for the debug APK artifact name
         id: sha
         run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
@@ -106,6 +130,9 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 30
           if-no-files-found: error
+      - name: delete the test keystore and google-services.json (push to main only, M1-153)
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: rm -f "$RUNNER_TEMP/tally-test.p12" app/google-services.json
       - name: coverage impact tests (M1-07)
         run: python3 -I scripts/test_coverage_impact.py
       - name: test impact, uncovered changed lines (M1-07)

@@ -21,7 +21,8 @@ that waits on it, transitive arrows are left out, and each milestone band says h
 Pushes to `main` (a newer push can cancel an older run) upload the debug APK that CI builds as an Actions artifact named `tally-debug-<short sha>`, kept for 30 days:
 open the CI run for the commit on the Actions tab and download it under Artifacts (the file is a zip with one `.apk`).
 The newest one: [successful CI runs of pushes to `main`](https://github.com/bondo/tally/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush+is%3Asuccess), newest on top; open the top run and download `tally-debug-<short sha>` under Artifacts (a GitHub login is needed).
-It carries the `demo-tally` stand-in Firebase config (M1-30), so it installs and shows the UI but cannot reach the real Firebase project.
-Install it on your own device only: installs by anyone else wait for M1-O5 (#291). Pull requests do not publish an APK.
+It is built with the real Firebase project config (`google-services.json` from the `GOOGLE_SERVICES_JSON` secret, M1-O1) and signed with the stable test key (`TALLY_TEST_KEYSTORE_B64`, alias `tally-test`), whose fingerprints are registered in Firebase (M3-O2, #454), so each new APK installs over the last one and Google sign-in can work (M3-O3).
+What you do in it is real data in the real Firebase project: before M1-O5 (#291) approves the privacy text, nobody but you may use it. Install it on your own device only.
+The test key is not the release key (M6-O1). Pull requests build with the `demo-tally` stand-in (M1-30), read no secret and do not publish an APK; the job summary of each push to `main` shows the APK's certificate SHA-256.
 
 When the unit test step of the `unit` job fails (pull request or push), CI keeps its unit test reports (the JUnit XML, with the failing class's output) as the artifact `unit-test-reports-<attempt>` for 7 days; a passing run uploads nothing (M1-164).
