@@ -97,6 +97,38 @@ class Quiet(Cli):
         self.assertIn("a.b.BadTest.breaks", r.stdout)
 
 
+class Messages(Cli):
+    """Issue 448: a red run must show the assertion text in the CI log, not only the test name."""
+
+    def failure(self, message):
+        return f'<testcase name="breaks" classname="a.b.BadTest" time="0.1"><failure message="{message}" type="AssertionError">trace</failure></testcase>'
+
+    def test_message_is_printed_indented_under_the_test_name(self):
+        self.xml("TEST-a.b.BadTest.xml", self.failure("the roof at (34.5, 32.5): sampled ARGB 0xFF0000FF"))
+        lines = self.run_cli(str(self.dir)).stdout.splitlines()
+        self.assertEqual(lines[0], "failing test: a.b.BadTest.breaks")
+        self.assertEqual(lines[1], "    the roof at (34.5, 32.5): sampled ARGB 0xFF0000FF")
+
+    def test_error_message_is_printed_too(self):
+        self.xml("TEST-a.b.BadTest.xml", ERROR)
+        self.assertIn("    npe", self.run_cli(str(self.dir)).stdout.splitlines())
+
+    def test_only_the_first_five_lines_of_a_message_are_printed(self):
+        self.xml("TEST-a.b.BadTest.xml", self.failure("&#10;".join(f"line{i}" for i in range(1, 9))))
+        out = self.run_cli(str(self.dir)).stdout
+        self.assertIn("line5", out)
+        self.assertNotIn("line6", out)
+
+    def test_a_long_line_is_cut(self):
+        self.xml("TEST-a.b.BadTest.xml", self.failure("x" * 1000))
+        longest = max(len(line) for line in self.run_cli(str(self.dir)).stdout.splitlines())
+        self.assertLessEqual(longest, 304)
+
+    def test_a_failure_without_a_message_prints_only_its_name(self):
+        self.xml("TEST-a.b.BadTest.xml", FAIL.replace(' message="boom"', ""))
+        self.assertEqual(self.run_cli(str(self.dir)).stdout, "failing test: a.b.BadTest.breaks\n")
+
+
 class Summary(Cli):
     def test_names_are_appended_to_the_summary_file(self):
         self.xml("TEST-a.b.BadTest.xml", FAIL)
