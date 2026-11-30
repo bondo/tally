@@ -1200,8 +1200,8 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-15", "M1-121", "M1-16", "M1-62", "M1-134", "M1-139", "M1-135", "M1-136"]
-notes = "Split (about 1200 counted lines in full): email sign-in is M1-134, reset M1-135, create account with the name field and ProfileRepository M1-136; this part is the last, so its dependents stay blocked until every email screen has landed. R3-01: sign-up never leaves an unverified session behind for an existing email; the check your email screen is kept only in memory; a UI test asserts the cold-start case"
+depends_on = ["M1-15", "M1-121", "M1-16", "M1-62", "M1-134", "M1-139", "M1-135", "M1-142", "M1-136"]
+notes = "Split (about 1200 counted lines in full): email sign-in is M1-134, reset M1-135 (view model) and M1-142 (screen), create account with the name field and ProfileRepository M1-136; this part is the last, so its dependents stay blocked until every email screen has landed. R3-01: sign-up never leaves an unverified session behind for an existing email; the check your email screen is kept only in memory; a UI test asserts the cold-start case"
 
 [[task]]
 id = "M1-24"

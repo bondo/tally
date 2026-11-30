@@ -34,12 +34,17 @@ class ResetPasswordViewModel
             state.update { it.copy(busy = true, sent = false, error = null) }
             viewModelScope.launch {
                 val result = account.resetPassword(current.email)
+                // The answer belongs to the address that was sent; an email edited meanwhile shows neither.
                 state.update {
-                    it.copy(
-                        busy = false,
-                        sent = result == PasswordResetResult.SentIfAccountExists,
-                        error = result.error(),
-                    )
+                    if (it.email == current.email) {
+                        it.copy(
+                            busy = false,
+                            sent = result == PasswordResetResult.SentIfAccountExists,
+                            error = result.error(),
+                        )
+                    } else {
+                        it.copy(busy = false)
+                    }
                 }
             }
         }
