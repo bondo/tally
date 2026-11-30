@@ -289,6 +289,15 @@ _DECISIONS_7269_ROLES = tuple(re.escape(t) for t in (
     "owner decisions #15 comment 7001335975, 7239676323 item 5, 7254118509 item 2 and 7269544123 (#431)",
     "handoff at a batch boundary near 50% context",
 ))
+# M1-152, owner decision 7269669470 group 1 on #431: the orchestrator reads the card first and ORCHESTRATION.md only by section
+# (test_prompt_rules.OrchestratorCardTests lists the phrases).
+_CARD_ORCHESTRATOR = (r"first read `agents/prompts/orchestrator-card\.md`", r"read `docs/orchestration\.md` only by section")
+_CARD_ORCH_DOC = (
+    r"read `agents/prompts/orchestrator-card\.md` first, then `docs/orchestration\.md` only by section",
+    r"read the orchestrator card \(`agents/prompts/orchestrator-card\.md`\), then only the sections of this file it points to",
+)
+_CARD_STALE_ORCHESTRATOR = (r"read: `docs/plan\.md`, `docs/orchestration\.md` \(it wins",)
+_CARD_STALE_DOC = (r"read docs/orchestration\.md, then state issue", r"read this file, then the state body")
 _STALE_HANDOVER_30 = (r"about 30% of a 1m window", r"the 30% is owner decision", r"30% by owner decision", r"near 30% context")
 
 # Owner decision 7259231377 (#431, 2026-11-29, follow-up #441): the lease rule of ORCHESTRATION 5.3. A holder is presumed dead when `Updated:` is
@@ -1326,6 +1335,11 @@ RULES = (
         forbidden=_STALE_HANDOVER_30,
     ),
     Rule(
+        "orchestrator-card", ("orchestrator",), _CARD_ORCHESTRATOR,
+        "the orchestrator prompt has the orchestrator read the card first and ORCHESTRATION.md only by section (#431 comment 7269669470 group 1)",
+        forbidden=_CARD_STALE_ORCHESTRATOR,
+    ),
+    Rule(
         "decisions-7259-orchestrator", ("orchestrator",), _DECISIONS_7259_ORCHESTRATOR,
         "the orchestrator prompt's Takeover line carries the lease rule of #431 comment 7259231377 (4 h with nothing in flight, 90 min with work in flight)",
         forbidden=_STALE_LEASE,
@@ -1431,6 +1445,9 @@ DOC_RULES = (
     DocRule("decisions-7269-orch", ORCH, _DECISIONS_7269_ORCH,
             "ORCHESTRATION 5 and 8.1 carry the handover at about 50% of a 1M window (#431 comment 7269544123; it replaces the 30% of 7254118509 item 2)",
             forbidden=_STALE_HANDOVER_30),
+    DocRule("orchestrator-card-orch", ORCH, _CARD_ORCH_DOC,
+            "ORCHESTRATION 5.2 and 8.1 have the orchestrator read the card first and this file only by section (#431 comment 7269669470 group 1)",
+            forbidden=_CARD_STALE_DOC),
     DocRule("decisions-7259-orch", ORCH, _DECISIONS_7259_ORCH,
             "ORCHESTRATION 5.2 and 5.3 carry the lease rule of #431 comment 7259231377 (presumed dead at 4 h of `Updated:` with nothing in flight, "
             "90 min with work in flight)",
@@ -2280,6 +2297,66 @@ def check_dir(prompts_dir):
     return out
 
 
+# The orchestrator bootstrap card (M1-152, owner decision 7269669470 group 1 on #431): about 150 lines, three parts, and every section it points to
+# exists in docs/ORCHESTRATION.md (a heading `N.N Title`, or a bold lead-in `**§N.N.N Title.**`, outside code blocks).
+CARD_NAME = "orchestrator-card.md"
+CARD_MIN_LINES, CARD_MAX_LINES = 110, 160
+CARD_PARTS = ("## Wake routine", "## Hard rules", "## Section pointers")
+_CARD_POINTER = re.compile(r"§(\d+(?:\.\d+)*[a-z]?)(?![\d.]*\d)(?![a-z])")
+_DOC_HEADING = re.compile(r"^#{1,6}\s+(\d+(?:\.\d+)*[a-z]?)\.?(?=\s)", re.M)
+_DOC_LEAD_IN = re.compile(r"^\*\*§(\d+(?:\.\d+)+[a-z]?)(?=[\s.*])", re.M)
+_CODE_FENCE = re.compile(r"^```.*?^```[^\n]*$", re.M | re.S)
+
+
+def card_pointers(text):
+    """The section numbers a card points to (`§7.7.2` gives `7.7.2`), in order."""
+    return _CARD_POINTER.findall(text)
+
+
+def doc_sections(text):
+    """The section numbers ORCHESTRATION.md has: headings and bold `**§N.N.N` lead-ins, not text inside code fences."""
+    text = _CODE_FENCE.sub("", text)
+    return set(_DOC_HEADING.findall(text)) | set(_DOC_LEAD_IN.findall(text))
+
+
+def check_card_text(card, doc):
+    """Problems for the orchestrator card against the text of ORCHESTRATION.md, as `<id>: <what is wrong>` strings (empty if it passes)."""
+    problems = []
+    n = len(card.splitlines())
+    if not CARD_MIN_LINES <= n <= CARD_MAX_LINES:
+        problems.append(f"card-length: the card has {n} lines, about 150 expected ({CARD_MIN_LINES} to {CARD_MAX_LINES})")
+    for part in CARD_PARTS:
+        if not re.search(rf"^{re.escape(part)}\s*$", card, re.M):
+            problems.append(f"card-parts: the card has no `{part}` heading")
+    pointers = card_pointers(card)
+    if not pointers:
+        problems.append("card-pointers: the card points to no ORCHESTRATION.md section (§N.N)")
+    have = doc_sections(doc)
+    for number in dict.fromkeys(pointers):
+        if number not in have:
+            problems.append(f"card-section: the card points to §{number}, which docs/ORCHESTRATION.md does not have")
+    if CARD_PARTS[0] in card:
+        routine = card.split(CARD_PARTS[0], 1)[1].split("\n## ", 1)[0]
+        for line in routine.splitlines():
+            if re.match(r"\d+\. ", line) and not card_pointers(line):
+                problems.append(f"card-steps: a wake step has no section pointer: {line[:60]}")
+    return problems
+
+
+def check_card(prompts_dir, doc_path):
+    """Problems for the card in a prompts directory, against the ORCHESTRATION.md file at doc_path, each prefixed with a file name."""
+    out = []
+    texts = []
+    for path in (Path(prompts_dir) / CARD_NAME, Path(doc_path)):
+        try:
+            texts.append(path.read_text(encoding="utf-8"))
+        except OSError as e:
+            out.append(f"{path.name}: cannot read ({e.strerror})")
+    if not out:
+        out = [f"{CARD_NAME}: {p}" for p in check_card_text(*texts)]
+    return out
+
+
 def main(argv=None):
     default = Path(__file__).resolve().parent.parent / "agents" / "prompts"
     ap = argparse.ArgumentParser(description="Check agents/prompts for the collaborator-workflow rules.")
@@ -2290,7 +2367,7 @@ def main(argv=None):
         if not Path(d).is_dir():
             print(f"error: {d} is not a directory", file=sys.stderr)
             return 2
-    problems = check_dir(args.prompts) + check_docs(args.root)
+    problems = check_dir(args.prompts) + check_docs(args.root) + check_card(args.prompts, Path(args.root) / ORCH)
     if problems:
         print("\n".join(problems))
         return 1

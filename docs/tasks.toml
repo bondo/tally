@@ -1319,10 +1319,11 @@ notes = "Owner decision 7269544123 on #431: about 50 % of a 1M window replaces t
 id = "M1-152"
 title = "Tooling: orchestrator bootstrap card (about 150 lines: wake routine, hard rules, section pointers); ORCHESTRATION.md read by section"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-151"]
+pr = 464
 notes = "Owner decision 7269669470 group 1 on #431 (token saving: a fresh orchestrator is at about 19 % context after its bootstrap reads, 7269544123). Tooling env (agents/prompts, docs/ORCHESTRATION.md). A card of about 150 lines that agents/prompts/orchestrator.md has the orchestrator read first: the wake routine step by step, the hard rules, and for each step the ORCHESTRATION.md section to read when it needs the detail; the prompt then says to read ORCHESTRATION.md only by section. Test-first with negative cases (scripts/prompt_rules.py or a test next to it): the card exists, stays at about 150 lines (the PR fixes the limit), and every section it points to exists in ORCHESTRATION.md (a missing section fails). In M1-151's PR when the two stay at 400 counted lines or fewer (that PR then marks both done), else right after it (same files). The approver only if the diff just writes down cited decisions (7239676323 item 4), else the owner"
 
 [[task]]
