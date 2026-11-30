@@ -2308,6 +2308,40 @@ _DOC_LEAD_IN = re.compile(r"^\*\*§(\d+(?:\.\d+)+[a-z]?)(?=[\s.*])", re.M)
 _CODE_FENCE = re.compile(r"^```.*?^```[^\n]*$", re.M | re.S)
 
 
+# Where the card restates a rule it must keep that rule's conditions (PR #464 review round 1, R1-01 to R1-03). Regexes over the normalized card, case-insensitive.
+CARD_PINS = (
+    r"if the body's `orchestrator:` line does not name you and a winning claim names another session",
+    r"an ack for your own handover is not a loss: do §5\.1 step 7",
+    r"except a pr that only writes down cited owner decisions \(7239676323 item 4\)",
+    r"in its §1\.1 scope \(tooling, build, ci, gates, security-rules, privacy docs, `docs/tasks\.toml` rows, process-file prs that only write down "
+    r"cited owner decisions, signed-off goldens\)",
+    r"retry once with a changed brief; ask the owner after a third failure",
+    r"a 5-hour warning means start no new worker and no review round",
+    r"set one extra check-in about 10 minutes out if none is pending",
+    r"an unknown or missing `ratelimittype` counts as 5-hour",
+    r"delete the check-in and every extra or post-spawn check",
+    r"\(b\), an `\[owner\]` issue closed by a non-owner",
+    r"one-line `decision` comment",
+    r"up to 10 sessions at once, more when independent work exists",
+    r"close single dependabot prs once the grouped one has merged, spawn escalation respawns and status-sync sessions",
+    r"on collaborator input: tier 0 and tier 1 need no ask; tier 2 \(code, tooling, `docs/tasks\.toml`, settings, new workers, merges, `risk:high`, "
+    r"closing owner issues\) needs the owner",
+    r"only you add `golden-update`",
+    r"you add `big-pr` for one concern that cannot be split",
+    r"a worker prompt says pr bodies only through the github mcp tools",
+)
+CARD_STALE = (  # the narrower forms the card had
+    r"a winning claim by another session: post",
+    r"two failed sessions in a row stop you",
+    r"only you add `golden-update`[^.]*and `big-pr`",
+    r"- pr bodies only through the github mcp tools, multi-line",
+    r"up to 10 sessions at once; throttle",
+    r"the approver for owner-only tooling, build, ci and gate prs",
+    r"delete the check-in, one `paused` comment",
+)
+_CARD_LINE_START = re.compile(r"\s*(?:#|\||[-*]\s|\d+\.\s)")
+
+
 def card_pointers(text):
     """The section numbers a card points to (`§7.7.2` gives `7.7.2`), in order."""
     return _CARD_POINTER.findall(text)
@@ -2340,6 +2374,16 @@ def check_card_text(card, doc):
         for line in routine.splitlines():
             if re.match(r"\d+\. ", line) and not card_pointers(line):
                 problems.append(f"card-steps: a wake step has no section pointer: {line[:60]}")
+    norm = normalize(card)
+    for pattern in CARD_PINS:
+        if not re.search(pattern, norm, re.I):
+            problems.append(f"card-pin: the card lost a restated condition (no match for /{pattern}/)")
+    for pattern in CARD_STALE:
+        if re.search(pattern, norm, re.I):
+            problems.append(f"card-pin: the card has a narrower form of a rule (found /{pattern}/)")
+    for line in card.splitlines():
+        if line.strip() and not _CARD_LINE_START.match(line) and len(line.split()) <= 3:
+            problems.append(f"card-lines: a stray short line (join it to its sentence): {line.strip()[:40]}")
     return problems
 
 
