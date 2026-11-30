@@ -3610,7 +3610,7 @@ class Decisions7269544123Tests(unittest.TestCase):
         (ORCH, "trigger: about 50% of a 1m window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 50% by owner decision "
                "7269544123 on #431 (it replaces 30%, 7254118509 item 2), written here as the orchestrator's own practice)"),
         (ORCH, "hand over at about 50% of a 1m window (" + P200 + "), §5 (owner decision 7269544123 for the 50%)"),
-        ("orchestrator", "at about 50% of a 1m window (" + P200[:-1] + ", `agents/roles.yaml` context; the 50% is owner decision 7269544123)"),
+        ("orchestrator", "at about 50% of a 1m window (" + P200 + ", `agents/roles.yaml` context; the 50% is owner decision 7269544123)"),
         (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
         (ROLES_YAML, "owner decisions #15 comment 7001335975, 7239676323 item 5, 7254118509 item 2 and 7269544123 (#431)"),
         (ROLES_YAML, "handoff at a batch boundary near 50% context"),
@@ -3619,7 +3619,7 @@ class Decisions7269544123Tests(unittest.TestCase):
         (ORCH, "Trigger: about 30% of a 1M window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 30% by owner decision "
                "7254118509 on #431 item 2 (it replaces 50%, 7239676323 item 5)"),
         (ORCH, "Hand over at about 30% of a 1M window (" + P200 + "), §5 (owner decision 7254118509 item 2 for the 30%)."),
-        ("orchestrator", "Handover (§5, two-phase), at about 30% of a 1M window (" + P200[:-1] + ", `agents/roles.yaml` context; the 30% is owner "
+        ("orchestrator", "Handover (§5, two-phase), at about 30% of a 1M window (" + P200 + ", `agents/roles.yaml` context; the 30% is owner "
                          "decision 7254118509 item 2)"),
         (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
         (ROLES_YAML, "orchestrator_handover_at_percent_1m: 35"),
