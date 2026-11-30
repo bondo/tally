@@ -1181,7 +1181,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-135"]
-notes = "Split from M1-135 (PR 451). The full version (screen, ResetPasswordScreenTest, the SignInFlow third slot with one back handler, MainActivity wiring, SignInFlowTest cases) is commit c7e7acca749ad739da97b6dafcd5024ccd4a9a30 on branch m1/email-reset-password-135 (also reachable from PR 451 history); a PR from main rebuilds it. The Forgot password link of M1-139 (EmailSignInActions.onForgotPassword) opens it. No goldens in this task unless the owner asks
+notes = "Split from M1-135 (PR 451). The full version (screen, ResetPasswordScreenTest, the SignInFlow third slot with one back handler, MainActivity wiring, SignInFlowTest cases) is commit c7e7acca749ad739da97b6dafcd5024ccd4a9a30 on branch m1/email-reset-password-135 (also reachable from PR 451 history); a PR from main rebuilds it. The Forgot password link of M1-139 (EmailSignInActions.onForgotPassword) opens it. No goldens in this task unless the owner asks"
 
 [[task]]
 id = "M1-136"
