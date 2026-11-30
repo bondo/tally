@@ -1331,11 +1331,31 @@ notes = "Owner decision 7269669470 group 1 on #431 (token saving: a fresh orches
 id = "M1-165"
 title = "Tooling: measure which steps of scripts/verify.sh --fast are slow in the cloud containers (40-60 min on 2026-11-30) and propose a fix"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7282829689 item 3. A measurement first (per-step timings in a cloud session), then a proposal; small PR. Tooling env if it changes protected paths (.github/, scripts/install_linters.sh, ...); owner merge if scripts change"
+notes = "Owner decision 7282829689 item 3. A measurement first (per-step timings in a cloud session), then a proposal; small PR. Tooling env if it changes protected paths (.github/, scripts/install_linters.sh, ...); owner merge if scripts change. Result (one cloud container, 4 cores, 2026-11-30, verify.sh --fast, 3046 s in all; table in the PR body): the six Gradle gate self-test steps (warnings, jdk-release, java-api-level, google-services-release, test-settings, spotless; 1352 s, 44 %) plus testLicenseeGate inside detekt run on every cloud run, because scripts/ci_scope.py local-scope prints run when a shallow cut is not below the merge base and the container's stale local main leaves such a cut in .git/shallow (ce34fd1 on 2026-11-30); the plain Gradle steps (spotless, detekt, lint, java-api-level, build) are only 360 s. Fix proposals are M1-166 and M1-167; nothing was implemented in this PR because the best fix changes owner rule 7060652618"
+
+[[task]]
+id = "M1-166"
+title = "Tooling: ci_scope.py local-scope ignores shallow cuts that no tip reaches, so the slow Gradle gate self-tests skip in cloud containers (about 22 of 51 min)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-165"]
+notes = "From the M1-165 measurement. Needs an owner decision first (the orchestrator asks it from the M1-165 PR): owner rule 7060652618 says every shallow cut must be an ancestor of the merge base, and test_ci_scope.py pins it (test_the_shallow_rule_is_anchored_on_the_merge_base, and the case 'shallow, a cut that is not below the merge base' in test_failure_modes_run, a second cut fetched from an unrelated branch). Cause: .git/shallow of a cloud container lists a cut of the stale local main (ce34fd1) that neither HEAD nor origin/main reaches, so history_complete returns False and local-scope prints run for a docs-only change. Proposal: history_complete checks only the cuts that HEAD or origin/main reach (git merge-base --is-ancestor c tip for either tip); a cut that no tip reaches cannot change the merge base or the diff, a cut a tip reaches above the merge base still runs everything. Test-first in scripts/test_ci_scope.py: a cut of a branch no tip reaches skips (new), the above-the-base cuts of the existing test still run, a cut reachable from only one tip and not below the base runs, the failure modes still run. Checked on this container: the same docs-only change prints run with ce34fd1 in .git/shallow and skip without it. Saves the six gate self-test steps (1352 s) and testLicenseeGate in detekt. About 60 lines; owner merge (scripts/). Alternative if the owner keeps the rule: the environment setup script makes the clone complete enough (git fetch --unshallow of main), at the cost of the clone time"
+
+[[task]]
+id = "M1-167"
+title = "Tooling: verify.sh runs its independent slow steps concurrently (firebase-rules, hook-tests, prompt-rules-tests, detekt, build)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-165"]
+notes = "From the M1-165 measurement; do it after M1-166 is decided, since M1-166 removes the largest steps. Without the six gate self-tests verify.sh --fast takes about 1700 s, of which firebase-rules 460 s (Firestore emulator and jest, node only), hook-tests 304 s (already 4 processes), prompt-rules-tests 245 s, detekt 237 s, test-results-gate-tests 99 s, build 68 s, nix-shell-live 67 s, lint 51 s. The Python and node steps do not touch the Gradle project, so they can run beside the Gradle steps (one Gradle step at a time: the project lock). Same steps and same thresholds, nothing skipped; the quiet one-line-per-step output keeps its order and the FAIL details print in order after each step ends. Test-first (a step order and output test with negative cases: a failing step in the background still fails verify, its log is kept), wired into verify.sh and CI like the other self-tests. The machine has 4 cores, so measure first that the overlap gains time (hook-tests already uses all four); drop it if it does not. Over 400 lines is split. Owner merge (scripts/)"
 
 [[task]]
 id = "M1-153"
