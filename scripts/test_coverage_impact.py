@@ -393,6 +393,7 @@ class Wiring(unittest.TestCase):
             (CI_XML_STEP, CI_XML_STEP.replace("HEAD^1", "origin/main")),
             (CI_XML_STEP, CI_XML_STEP.replace("      - name:", "      - if: false\n        name:")),
             ("      - name: test-results gate tests", "      - continue-on-error: true\n        name: test-results gate tests"),
+            ("    timeout-minutes: 30\n", "    if: false\n    timeout-minutes: 30\n"),  # a job-level if (R1-02 on #470)
         ]
         # M1-63, M1-153: the push-to-main condition is allowed on the frozen steps only, never on another step (R1-01).
         run = "        run: python3 -I scripts/test_check_test_results.py\n"

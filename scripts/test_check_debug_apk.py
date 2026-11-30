@@ -400,6 +400,8 @@ class Wiring(unittest.TestCase):
             "a push-to-main run step": lambda w: self.steps(w).append({"name": "x", "if": PUSH_MAIN, "run": "true"}),
             "continue-on-error": lambda w: self.steps(w)[-1].update({"continue-on-error": True}),
             "job-level continue-on-error": lambda w: w["jobs"]["unit"].update({"continue-on-error": True}),
+            "job-level if (R1-02 on #470)": lambda w: w["jobs"]["unit"].update({"if": False}),
+            "job-level push-to-main if": lambda w: w["jobs"]["unit"].update({"if": PUSH_MAIN}),
         }
         for name, change in bad.items():
             with self.subTest(name):
