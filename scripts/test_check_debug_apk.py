@@ -218,6 +218,48 @@ class Wiring(unittest.TestCase):
                     self.assertNotEqual(done.returncode, 0)
                     self.assertIn(empty, done.stderr)
 
+    def test_the_signer_check_fails_closed(self):
+        # R1-01 on #470: GitHub runs a step without `shell:` as `bash -e {0}` (no pipefail), so the check must fail on its own when
+        # the keystore fingerprint is empty (keytool failing or printing another format), apksigner is missing or the signer differs.
+        run = self.signed(yaml.safe_load((ROOT / CI).read_text()))["run"]
+        digest = "ab" * 32
+        keytool_ok = "printf '\\t SHA256: %s\\n' " + ":".join(["AB"] * 32)
+
+        def check(keytool, apksigner=f"echo 'Signer #1 certificate SHA-256 digest: {digest}'", password="pw"):
+            with tempfile.TemporaryDirectory() as tmp:
+                root, stubs = Path(tmp), Path(tmp, "stubs")
+                tools = root / "sdk/build-tools/36.0.0"
+                for d in (stubs, tools, root / "work", root / "temp"):
+                    d.mkdir(parents=True)
+                scripts = {stubs / "keytool": keytool, root / "work/gradlew": "exit 0"}
+                if apksigner is not None:
+                    scripts[tools / "apksigner"] = apksigner
+                for path, body in scripts.items():
+                    path.write_text(f"#!/bin/sh\n{body}\n")
+                    path.chmod(0o755)
+                summary = root / "summary"
+                env = {"PATH": f"{stubs}:{os.environ['PATH']}", "ANDROID_HOME": str(root / "sdk"), "RUNNER_TEMP": str(root / "temp"),
+                       "GITHUB_STEP_SUMMARY": str(summary), "TALLY_TEST_KEYSTORE_PASSWORD": password}
+                done = subprocess.run(["bash", "-e", "-c", run], cwd=root / "work", env=env, capture_output=True, text=True)
+                return done.returncode, summary.read_text() if summary.exists() else ""
+
+        code, summary = check(keytool_ok)
+        self.assertEqual(code, 0)
+        self.assertIn(digest, summary)
+        for name, args in {
+            "keytool fails": {"keytool": "exit 1"},
+            "keytool prints another format": {"keytool": "echo 'SHA-256: " + ":".join(["AB"] * 32) + "'"},
+            "keytool prints nothing": {"keytool": "exit 0"},
+            "apksigner missing": {"keytool": keytool_ok, "apksigner": None},
+            "apksigner fails": {"keytool": keytool_ok, "apksigner": "exit 1"},
+            "another signer": {"keytool": keytool_ok, "apksigner": f"echo 'Signer #1 certificate SHA-256 digest: {'cd' * 32}'"},
+            "empty password": {"keytool": keytool_ok, "password": ""},
+        }.items():
+            with self.subTest(name):
+                code, summary = check(**args)
+                self.assertNotEqual(code, 0)
+                self.assertEqual(summary, "")
+
     def test_each_main_push_step_is_one_frozen_mapping(self):
         def set_key(pick, key, value):
             def change(w):
