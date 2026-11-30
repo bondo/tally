@@ -292,10 +292,12 @@ PACING_HELP = """Recompute the daily pacing cap (ORCHESTRATION section 1.1 and 7
 
 Reads saved `gh api` JSON of state-issue comments (several files: the current and the previous state issue; a
 `--paginate --slurp` list of pages is fine) and sums cost_usd of the metrics:session rows in comments created from the
-week start (resetsAt minus 7 days) up to now. Comments with no metrics block are ignored; a malformed block, a row with no
+week start (resetsAt minus 7 days) up to now. Live sessions' cost is not in the comments: read it from get_session and pass
+it as --live-usd (added to S, 7140524328).
+Comments with no metrics block are ignored; a malformed block, a row with no
 usable cost_usd or a session_id seen twice is an error (exit 1, nothing printed), never a silent zero.
 
-  S = spent so far; B = the calibrated weekly budget; t = 0.95 within 24 h of the reset, else 0.90; R = t*B - S;
+  S = spent so far (comments + --live-usd); B = the calibrated weekly budget; t = 0.95 within 24 h of the reset, else 0.90; R = t*B - S;
   H = hours to the reset; O = orchestrator $/h and r = worker $/worker-hour (last 24 h, both given by you);
   cap = floor((R/H - O) / r), clamped 1..10 while S is below 90 % of B, else 0..10.
 
@@ -311,15 +313,19 @@ def _fraction(value, what, positive=True):
 
 def _instant(value, what):
     """An aware datetime from epoch seconds or an ISO 8601 string with a zone, or a ValueError naming the argument."""
-    if INT.match(value):
-        return datetime.datetime.fromtimestamp(int(value), datetime.UTC)
     try:
+        if INT.match(value):
+            return datetime.datetime.fromtimestamp(int(value), datetime.UTC)
         moment = datetime.datetime.fromisoformat(value)
-    except ValueError:
+        if moment.tzinfo is None:
+            raise ValueError(f"{what} {value!r} has no time zone (use ...Z or epoch seconds)")
+        return moment.astimezone(datetime.UTC)
+    except (OverflowError, OSError):
+        raise ValueError(f"{what} {value!r} is outside the supported range of times") from None
+    except ValueError as e:
+        if "time zone" in str(e):
+            raise
         raise ValueError(f"{what} {value!r} is not epoch seconds or an ISO 8601 time with a zone") from None
-    if moment.tzinfo is None:
-        raise ValueError(f"{what} {value!r} has no time zone (use ...Z or epoch seconds)")
-    return moment.astimezone(datetime.UTC)
 
 
 def _stamp(moment):
@@ -349,15 +355,17 @@ def _load_comments(path):
     return comments
 
 
-def pacing_figures(paths, resets_at, now, budget, orch_rate, worker_rate):
+def pacing_figures(paths, resets_at, now, budget, orch_rate, worker_rate, live=Fraction(0)):
     """(figures as ordered (name, value) pairs, error strings) for the daily pacing rule."""
     week_start = resets_at - datetime.timedelta(days=7)
     delta = resets_at - now
     seconds = Fraction(delta.days * 86400 + delta.seconds) + Fraction(delta.microseconds, 1000000)
     if seconds <= 0:
         return [], [f"now {_stamp(now)} is not before resetsAt {_stamp(resets_at)}"]
+    if resets_at - now > datetime.timedelta(days=7):
+        return [], [f"resetsAt {_stamp(resets_at)} is more than 7 days after now {_stamp(now)}: a weekly reset is never that far"]
     hours = seconds / 3600
-    errors, spent, counted, seen = [], Fraction(0), 0, {}
+    errors, spent, counted, seen = [], live, 0, {}
     for path in paths:
         try:
             comments = _load_comments(path)
@@ -396,7 +404,7 @@ def pacing_figures(paths, resets_at, now, budget, orch_rate, worker_rate):
     raw = math.floor((per_hour - orch_rate) / worker_rate)
     cap = max(1 if spent * 10 < budget * 9 else 0, min(10, raw))
     return [("week_start", _stamp(week_start)), ("now", _stamp(now)), ("resets_at", _stamp(resets_at)),
-            ("hours_to_reset", _money(hours)), ("sessions_counted", str(counted)), ("spent_usd", _money(spent)),
+            ("hours_to_reset", _money(hours)), ("sessions_counted", str(counted)), ("live_usd", _money(live)), ("spent_usd", _money(spent)),
             ("weekly_pct", str(math.floor(spent * 100 / budget))), ("target_pct", str(int(target * 100))),
             ("remaining_usd", _money(remaining)), ("budget_per_hour_usd", _money(per_hour)),
             ("cap_unclamped", str(raw)), ("cap", str(cap))], []
@@ -411,12 +419,13 @@ def pacing_main(argv):
     ap.add_argument("--budget", required=True, help="B, the calibrated weekly budget in dollars")
     ap.add_argument("--orchestrator-rate", required=True, help="O, orchestrator dollars per hour (last 24 h)")
     ap.add_argument("--worker-rate", required=True, help="r, dollars per worker-hour (last 24 h)")
+    ap.add_argument("--live-usd", default="0", help="cost of the live sessions from get_session, added to S (default 0)")
     args = ap.parse_args(argv)
     try:
         figures, errors = pacing_figures(
             args.comments, _instant(args.resets_at, "--resets-at"), _instant(args.now, "--now"),
             _fraction(args.budget, "--budget"), _fraction(args.orchestrator_rate, "--orchestrator-rate", positive=False),
-            _fraction(args.worker_rate, "--worker-rate"))
+            _fraction(args.worker_rate, "--worker-rate"), _fraction(args.live_usd, "--live-usd", positive=False))
     except ValueError as e:
         errors = [str(e)]
     if errors:
