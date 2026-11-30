@@ -1,0 +1,252 @@
+package dk.bjarkebjarke.tally.signin
+
+import androidx.lifecycle.SavedStateHandle
+import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.domain.session.PasswordAccount
+import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
+import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.FakeProfileRepository
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+
+/** M1-136 (AUTH-05, AUTH-10, OQ-26, SYNC-03): what "Create account" leaves on the screen, per fake answer. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class CreateAccountViewModelTest {
+    private val steps = mutableListOf<String>()
+    private val connectivity = FakeConnectivity()
+    private val authentication = FakePasswordAuthentication(steps = steps)
+    private val profiles = FakeProfileRepository(steps)
+
+    @Before
+    fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun resetDispatcher() = Dispatchers.resetMain()
+
+    private fun empty(savedState: SavedStateHandle = SavedStateHandle()) =
+        CreateAccountViewModel(PasswordAccount(connectivity, authentication) { 0L }, profiles, savedState)
+
+    private fun filled() =
+        empty().also {
+            it.nameChanged("  Kim Larsen ")
+            it.emailChanged(" kim@example.com ")
+            it.passwordChanged("twelve chars!")
+        }
+
+    @Test
+    fun startsEmptyWithTheWordHidden() {
+        empty().uiState.value shouldBe CreateAccountUiState()
+    }
+
+    @Test
+    fun createsWithTheTrimmedEmailSavesTheTrimmedNameThenSendsTheEmail() {
+        val viewModel = filled()
+        viewModel.createAccount()
+        authentication.emails shouldBe listOf("kim@example.com")
+        authentication.passwords shouldBe listOf("twelve chars!")
+        profiles.saved shouldBe listOf("Kim Larsen")
+        steps shouldBe listOf("createUser", "saveName", "useAppLanguage", "sendEmailVerification")
+        viewModel.uiState.value.checkYourEmail shouldBe true
+        viewModel.uiState.value.busy shouldBe false
+    }
+
+    @Test
+    fun anEmptyOrBlankNameShowsAFieldErrorAndCreatesNothing() {
+        for (name in listOf("", "   ", "  ")) {
+            val viewModel = filled()
+            viewModel.nameChanged(name)
+            viewModel.createAccount()
+            viewModel.uiState.value.nameError shouldBe NameError.Empty
+        }
+        steps shouldBe emptyList()
+    }
+
+    @Test
+    fun aNameOver50CodePointsShowsAFieldErrorAndCreatesNothing() {
+        val viewModel = filled()
+        viewModel.nameChanged("a".repeat(51))
+        viewModel.createAccount()
+        viewModel.uiState.value.nameError shouldBe NameError.TooLong
+        steps shouldBe emptyList()
+    }
+
+    @Test
+    fun aShortPasswordShowsAFieldErrorAndCreatesNothing() {
+        val viewModel = filled()
+        viewModel.passwordChanged("eleven char")
+        viewModel.createAccount()
+        viewModel.uiState.value.passwordTooShort shouldBe true
+        steps shouldBe emptyList()
+    }
+
+    @Test
+    fun anEmailThatIsEmptyShowsAFieldErrorAndCreatesNothing() {
+        val viewModel = filled()
+        viewModel.emailChanged("  ")
+        viewModel.createAccount()
+        viewModel.uiState.value.emailInvalid shouldBe true
+        steps shouldBe emptyList()
+    }
+
+    @Test
+    fun anEmailFirebaseRefusesShowsTheEmailFieldError() {
+        authentication.createUserAnswer = PasswordAnswer.InvalidEmail
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.uiState.value.emailInvalid shouldBe true
+        viewModel.uiState.value.checkYourEmail shouldBe false
+        profiles.saved shouldBe emptyList()
+    }
+
+    @Test
+    fun anEmailThatHasAnAccountEndsLikeANewOneWithNoNameSaved() {
+        authentication.createUserAnswer = PasswordAnswer.EmailInUse
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.uiState.value.checkYourEmail shouldBe true
+        viewModel.uiState.value.error shouldBe null
+        profiles.saved shouldBe emptyList()
+        steps shouldBe listOf("createUser")
+    }
+
+    @Test
+    fun otherAnswersShowTheirOneError() {
+        val expected =
+            mapOf(
+                PasswordAnswer.TooManyAttempts to CreateAccountError.TooManyAttempts,
+                PasswordAnswer.NoConnection to CreateAccountError.NeedsConnection,
+                PasswordAnswer.Failed to CreateAccountError.Failed,
+            )
+        for ((answer, error) in expected) {
+            authentication.createUserAnswer = answer
+            val viewModel = filled()
+            viewModel.createAccount()
+            viewModel.uiState.value.error shouldBe error
+            viewModel.uiState.value.busy shouldBe false
+        }
+    }
+
+    @Test
+    fun offlineNeedsAConnectionAndAsksNothing() {
+        connectivity.online = false
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.uiState.value.error shouldBe CreateAccountError.NeedsConnection
+        steps shouldBe emptyList()
+    }
+
+    @Test
+    fun editingAFieldClearsItsErrorAndTheOneError() {
+        connectivity.online = false
+        val viewModel = filled()
+        viewModel.nameChanged("")
+        viewModel.createAccount()
+        viewModel.nameChanged("Kim")
+        viewModel.uiState.value.nameError shouldBe null
+        viewModel.passwordChanged("short")
+        viewModel.createAccount()
+        viewModel.passwordChanged("twelve chars!")
+        viewModel.uiState.value.passwordTooShort shouldBe false
+        viewModel.createAccount()
+        viewModel.uiState.value.error shouldBe CreateAccountError.NeedsConnection
+        viewModel.emailChanged("kim@example.com")
+        viewModel.uiState.value.error shouldBe null
+    }
+
+    @Test
+    fun theShowButtonTogglesTheWordAndKeepsWhatWasTyped() {
+        val viewModel = filled()
+        viewModel.togglePasswordVisible()
+        viewModel.uiState.value.passwordVisible shouldBe true
+        viewModel.uiState.value.password shouldBe "twelve chars!"
+        viewModel.togglePasswordVisible()
+        viewModel.uiState.value.passwordVisible shouldBe false
+    }
+
+    @Test
+    fun aSecondTapWhileBusySendsNothingMore() {
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.uiState.value.busy shouldBe true
+        viewModel.createAccount()
+        dispatcher.scheduler.advanceUntilIdle()
+        authentication.emails shouldBe listOf("kim@example.com")
+        viewModel.uiState.value.busy shouldBe false
+    }
+
+    @Test
+    fun aCreatedAccountEmptiesTheFormAndLeavesOnlyTheCheckYourEmailFlag() {
+        val viewModel = filled()
+        viewModel.togglePasswordVisible()
+        viewModel.createAccount()
+        viewModel.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true)
+    }
+
+    @Test
+    fun anEmailThatHasAnAccountEmptiesTheFormToo() {
+        authentication.createUserAnswer = PasswordAnswer.EmailInUse
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true)
+    }
+
+    @Test
+    fun aFailedCreateKeepsWhatWasTyped() {
+        authentication.createUserAnswer = PasswordAnswer.Failed
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.uiState.value.name shouldBe "  Kim Larsen "
+        viewModel.uiState.value.email shouldBe " kim@example.com "
+        viewModel.uiState.value.password shouldBe "twelve chars!"
+    }
+
+    @Test
+    fun showingTheCheckYourEmailScreenConsumesTheFlag() {
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.checkYourEmailShown()
+        viewModel.uiState.value shouldBe CreateAccountUiState()
+    }
+
+    @Test
+    fun theTypedNameAndEmailSurviveANewViewModelOnTheSameSavedState() {
+        val savedState = SavedStateHandle()
+        filledOn(savedState)
+        val restored = empty(savedState)
+        restored.uiState.value.name shouldBe "  Kim Larsen "
+        restored.uiState.value.email shouldBe " kim@example.com "
+    }
+
+    @Test
+    fun thePasswordIsNeverKeptInTheSavedState() {
+        val savedState = SavedStateHandle()
+        filledOn(savedState)
+        empty(savedState).uiState.value.password shouldBe ""
+        savedState.keys().none { savedState.get<Any>(it) == "twelve chars!" } shouldBe true
+    }
+
+    @Test
+    fun aCreatedAccountLeavesNothingInTheSavedState() {
+        val savedState = SavedStateHandle()
+        filledOn(savedState).createAccount()
+        empty(savedState).uiState.value shouldBe CreateAccountUiState()
+    }
+
+    private fun filledOn(savedState: SavedStateHandle) =
+        empty(savedState).also {
+            it.nameChanged("  Kim Larsen ")
+            it.emailChanged(" kim@example.com ")
+            it.passwordChanged("twelve chars!")
+        }
+}
