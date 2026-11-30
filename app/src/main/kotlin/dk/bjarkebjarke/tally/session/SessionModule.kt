@@ -24,6 +24,7 @@ import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
+import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import kotlinx.coroutines.CoroutineScope
 import javax.inject.Singleton
 
@@ -53,10 +54,17 @@ object SessionModule {
     @Provides
     fun authentication(authentication: FirebaseAuthentication): Authentication = authentication
 
-    /** Email and password (M1-121), on the same default Firebase app's Auth. */
+    /** Email and password (M1-121) and the email-verified start gate (M1-129), on the same default app's Auth. */
     @Provides
     @Singleton
-    fun passwordAuthentication(): PasswordAuthentication = FirebasePasswordAuthentication()
+    fun firebasePasswordAuthentication(): FirebasePasswordAuthentication = FirebasePasswordAuthentication()
+
+    @Provides
+    fun passwordAuthentication(authentication: FirebasePasswordAuthentication): PasswordAuthentication = authentication
+
+    /** The gate reads the ID token that Continue (reloadEmailVerified) renews, so both are one instance. */
+    @Provides
+    fun emailVerification(authentication: FirebasePasswordAuthentication): EmailVerification = authentication
 
     @Provides
     @Singleton
