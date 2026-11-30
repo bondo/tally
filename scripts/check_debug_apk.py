@@ -11,7 +11,7 @@ Every push to main uploads the debug APK that the `unit` job already builds (`:a
     not see that step fail. A pull request run may publish test reports, never an APK,
   * the short sha step (`id: sha`) is frozen too (EXPECTED_SHA): it needs no condition and uses no expression for the sha,
   * no other job uploads an artifact except the screenshots job (diffs when a step failed; check_screenshots.py owns that step),
-    so a pull request can never publish an APK (the report upload is the unit job's second step, as the screenshots diffs are),
+    so a pull request can never publish an APK (the report upload is the unit job's second upload, as the screenshots diffs are),
   * the workflow keeps `permissions: contents: read` and no job overrides it; it triggers on pull requests and on pushes to `main`
     only (no `pull_request_target`, no release or other trigger),
   * verify.sh and the CI `tasks` job run this check and its tests,
@@ -85,7 +85,8 @@ TRIGGER_PROBLEM = "ci.yml must trigger on pull_request and on push to main only"
 
 
 def _is_upload(step):
-    return isinstance(step, dict) and str(step.get("uses", "")).startswith("actions/upload-artifact@")
+    # owner/repo is case-insensitive on GitHub: `Actions/Upload-Artifact@<sha>` uploads too (R1-01)
+    return isinstance(step, dict) and str(step.get("uses", "")).lower().startswith("actions/upload-artifact@")
 
 
 def _steps(job):

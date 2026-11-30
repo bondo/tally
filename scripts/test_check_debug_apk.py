@@ -262,32 +262,26 @@ class Wiring(unittest.TestCase):
 
     def test_an_upload_action_spelled_in_another_case_still_counts_as_an_upload(self):
         # R1-01: GitHub resolves owner/repo case-insensitively, so `Actions/Upload-Artifact@<sha>` uploads like the lowercase spelling.
+        sha = PINNED_UPLOAD.split("@")[1]
+
+        def adding(job, spelling):
+            def change(w):
+                apk = {"uses": f"{spelling}@{sha}", "with": {"name": "x", "path": "app/build/outputs/apk/debug/*.apk"}}
+                self.steps(w, job).append(apk)
+
+            return change
+
         for spelling in ("Actions/Upload-Artifact", "ACTIONS/UPLOAD-ARTIFACT", "actions/Upload-artifact"):
-            sha = PINNED_UPLOAD.split("@")[1]
-            apk = {"uses": f"{spelling}@{sha}", "with": {"name": "x", "path": "app/build/outputs/apk/debug/*.apk"}}
-
-            def in_unit(w, apk=apk):
-                self.steps(w).append(dict(apk))
-
-            def in_job(job):
-                def change(w, apk=apk):
-                    self.steps(w, job).append(dict(apk))
-
-                return change
-
-            def in_screenshots_twice(w, apk=apk):
-                self.steps(w, "screenshots").append(dict(apk))
-
             with self.subTest(f"{spelling} in the unit job"):
                 shutil.copy(ROOT / CI, self.root / CI)
-                self.assertEqual(self.edit_ci(in_unit), [c.UPLOAD_PROBLEM])
+                self.assertEqual(self.edit_ci(adding("unit", spelling)), [c.UPLOAD_PROBLEM])
             for job in ("static", "guards", "tasks", "firebase"):
                 with self.subTest(f"{spelling} in {job}"):
                     shutil.copy(ROOT / CI, self.root / CI)
-                    self.assertEqual(self.edit_ci(in_job(job)), [c.ELSEWHERE_PROBLEM])
+                    self.assertEqual(self.edit_ci(adding(job, spelling)), [c.ELSEWHERE_PROBLEM])
             with self.subTest(f"{spelling} as a second upload in the screenshots job"):
                 shutil.copy(ROOT / CI, self.root / CI)
-                self.assertIn(c.ELSEWHERE_PROBLEM, self.edit_ci(in_screenshots_twice))
+                self.assertIn(c.ELSEWHERE_PROBLEM, self.edit_ci(adding("screenshots", spelling)))
 
     def test_a_stray_third_upload_in_the_unit_job_is_flagged(self):
         def extra(w):
