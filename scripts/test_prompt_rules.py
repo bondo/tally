@@ -1673,6 +1673,26 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
         self.assertRegex(text, r"at depth ≥ 6, the owner starts the next orchestrator")
         self.assertNotRegex(text, r"depth (?:is )?(?:≥|>=) ?7")
 
+    def test_lineage_depth_is_the_platform_value_of_the_own_session(self):
+        """Owner decision 7292827906 item 1 on #455 (M1-168): depth is `get_session` -> `lineage.depth` read on the
+        orchestrator's own session, never the predecessor's depth plus one; an owner-started orchestrator reads 0."""
+        doc = self.norm(self.ORCH_DOC)
+        own = r"`lineage\.depth`.{0,40}own session"
+        s31 = doc.split("* `orchestrator`:", 1)[1].split("* `", 1)[0]
+        s51 = doc.split("4. post a `handover` log comment", 1)[1].split("6. keep working", 1)[0]
+        boot = doc.split("### 8.1 orchestrator bootstrap", 1)[1].split("### 8.2", 1)[0]
+        f3 = doc.split("| f3 |", 1)[1].split("| f4 |", 1)[0]
+        for name, text in (("3.1", s31), ("5.1 steps 4-5", s51), ("8.1", boot), ("f3", f3)):
+            with self.subTest(place=name):
+                self.assertRegex(text, own)
+                self.assertIn("7292827906", text)
+        self.assertRegex(s31, r"never the predecessor's depth plus one")
+        self.assertRegex(s51, r"owner-started orchestrator reads 0 and spawns its successor itself")
+        card = self.norm(self.ORCH_MD)
+        self.assertRegex(card, own)
+        self.assertIn("7292827906", card)
+        self.assertRegex(card, r"owner-started orchestrator reads 0")
+
     def test_effort_is_medium_everywhere_the_orchestrator_is_described(self):
         self.assertRegex(self.norm(self.ORCH_MD), r"^you are the orchestrator for tally \(repo bondo/tally\)\. opus, medium effort")
         self.assertRegex(self.norm(self.ORCH_DOC), r"\| \*\*orchestrator\*\* \| opus / medium \|")
