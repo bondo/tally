@@ -2312,7 +2312,7 @@ _CODE_FENCE = re.compile(r"^```.*?^```[^\n]*$", re.M | re.S)
 # Regexes over the normalized card, case-insensitive.
 CARD_PINS = (
     r"if the body's `orchestrator:` line does not name you and a winning claim names another session",
-    r"an ack for your own handover is not a loss: do §5\.1 step 7",
+    r"an ack for your own handover is not a loss: do §5\.1 steps 7 and 8",
     r"except a pr that only writes down cited owner decisions \(7239676323 item 4\)",
     r"in its §1\.1 scope \(tooling, build, ci, gates, security-rules, privacy docs, `docs/tasks\.toml` rows, process-file prs that only write down "
     r"cited owner decisions, signed-off goldens\)",
@@ -2330,6 +2330,18 @@ CARD_PINS = (
     r"only you add `golden-update`",
     r"you add `big-pr` for one concern that cannot be split",
     r"a worker prompt says pr bodies only through the github mcp tools",
+    # round 2 (R2-01): conditions of the deferral cap, the smoke task, the ask-owner list, paused wakes, the unknown-context handover and update-branch
+    r"over-cap deferrals of minors only when the fix is out of the pr's scope or the pr is at the line guard",
+    r"with more than 8 open deferral follow-ups for one milestone, stop deferring and ask the owner",
+    r"except review rounds, fix rounds, §7\.4 respawns, status-sync sessions and the smoke task after an environment's setup-script change",
+    r"except the standing acceptance of the google android sdk terms \(7239863908\)",
+    r"settings outside git \(repository settings, rulesets, environments, collaborator access\), `\.claude` permissions and settings, network allowlists",
+    r"owner messages are still answered",
+    r"if the read no longer shows a limit or a 5-hour warning, run §7\.7\.4 at once",
+    r"for a reached `seven_day` limit say so in the `paused` comment and ask the owner whether to wait",
+    r"when `used_tokens` reads 0 it is unknown: hand over at the first batch boundary after about 40 wakes or 20 spawned sessions",
+    r"if no batch boundary comes before the hard stage, at the next step boundary",
+    r"the server-side `update_pull_request_branch` of the next ready pr outside the merge agent's batch",
 )
 CARD_STALE = (  # the narrower forms the card had
     r"a winning claim by another session: post",
@@ -2339,6 +2351,10 @@ CARD_STALE = (  # the narrower forms the card had
     r"up to 10 sessions at once; throttle",
     r"the approver for owner-only tooling, build, ci and gate prs",
     r"delete the check-in, one `paused` comment",
+    r"an ack for your own handover is not a loss: do §5\.1 step 7\.",
+    r"you never merge, edit code",
+    r"escalation reviewer's ruling, over-cap deferrals of minors, `risk:high` starts",
+    r"a wake that is not the reminder reads `rate_limit_info` only and ends the turn \(§7\.7\.4 resumes\)",
 )
 _CARD_LINE_START = re.compile(r"\s*(?:#|\||[-*]\s|\d+\.\s)")
 
