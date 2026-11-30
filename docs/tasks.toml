@@ -1171,10 +1171,10 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-134", "M1-139"]
-notes = "Split from M1-17 (about 1200 counted lines in full), then split again (PR 451, 578 counted lines in full): this part is ResetPasswordViewModel and its test; the screen, the flow wiring and the en/da strings are M1-141 (Android lint fails unused strings, so they travel with the screen). The same message whether or not an account exists (AUTH-10)"
+notes = "Split from M1-17 (about 1200 counted lines in full), then split again (PR 451, 578 counted lines in full): this part is ResetPasswordViewModel and its test; the screen, the flow wiring and the en/da strings are M1-142 (Android lint fails unused strings, so they travel with the screen). The same message whether or not an account exists (AUTH-10)"
 
 [[task]]
-id = "M1-141"
+id = "M1-142"
 title = "Email UI part 2b: reset-password screen 28 UI and flow wiring"
 milestone = "M1"
 status = "todo"
