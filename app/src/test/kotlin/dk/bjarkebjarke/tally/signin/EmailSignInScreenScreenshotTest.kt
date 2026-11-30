@@ -61,6 +61,27 @@ class EmailSignInScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun wrongGoogleOffEnglishDark() =
+        capture("EmailSignInWrongGoogleOff_en_dark.png", WRONG, dark = true, googleEnabled = false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun wrongGoogleOffDanishDark() =
+        capture("EmailSignInWrongGoogleOff_da_dark.png", WRONG, dark = true, googleEnabled = false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun wrongGoogleOffDanishLightAt200PercentFontScale() =
+        capture(
+            "EmailSignInWrongGoogleOff_da_light_font200.png",
+            WRONG,
+            dark = false,
+            googleEnabled = false,
+            fontScale = FONT_SCALE_200,
+        )
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun tooManyEnglishLight() = capture("EmailSignInTooMany_en_light.png", TOO_MANY, dark = false)
 
     @Test
