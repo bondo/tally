@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.start
 import android.app.Activity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
@@ -144,6 +145,18 @@ class SignedOutStartTest {
         }
         compose.onNodeWithText(compose.activity.getString(R.string.app_tag)).assertExists()
         compose.onNodeWithText(compose.activity.getString(R.string.lists_empty_title)).assertDoesNotExist()
+    }
+
+    /** M1-139: "Use email and password" opens the email screen in the real activity, and its Back returns. */
+    @Test
+    fun theEmailButtonOpensTheEmailScreenAndBackReturns() {
+        gateAnswers.complete(Unit)
+        val useEmail = compose.activity.getString(R.string.signin_email)
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(useEmail).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(useEmail).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.auth_password)).assertExists()
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        compose.onNodeWithText(useEmail).assertExists()
     }
 
     /**
