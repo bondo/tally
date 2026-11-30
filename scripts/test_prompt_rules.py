@@ -1459,8 +1459,8 @@ class Pr4RuleTests(unittest.TestCase):
             ("orchestrator", "autonomy", " The 4-round cap being hit."),
             ("orchestrator", "handover", " Hand over at about 80% context."), ("orchestrator", "handover", " Hand over at about 50% context."),
             ("orchestrator", "handover", " Hand over at about 80% of a 1M window (60% of a 200k one)."),  # R1-01 of #179
-            # 7254118509 item 2: 30% replaces 50%
-            ("orchestrator", "handover", " Hand over at about 50% of a 1M window (25% of a 200k window (owner decision 7158603054 item 2))."),
+            # 7269544123: 50% of a 1M window replaces 30% (7254118509 item 2)
+            ("orchestrator", "handover", " Hand over at about 30% of a 1M window (25% of a 200k window (owner decision 7158603054 item 2))."),
             ("orchestrator", "orch-deferral", " more than about 15 changed lines"),
             ("orchestrator", "orch-deferral", " Stop deferring and ask the owner to do M0-O10."),
             ("orchestrator", "orch-deferral", " Stop deferring and start the milestone's burn-down task `Mx-FU` next."),  # #256
@@ -1633,7 +1633,7 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
 
     def test_roles_yaml_has_the_orchestrator_handover_values_and_keeps_the_hook_values(self):
         big, small = self.context_value("orchestrator_handover_at_percent_1m"), self.context_value("orchestrator_handover_at_percent_200k")
-        self.assertEqual(big, 30)  # owner decision 7254118509 item 2 (on #431; it replaces 50, 7239676323 item 5)
+        self.assertEqual(big, 50)  # owner decision 7269544123 (on #431; it replaces 30, 7254118509 item 2)
         self.assertLess(small, big)  # a 200k window hands over earlier, as the hook stages do
         # the context-guard hook stages are for every session and are not part of this decision
         self.assertEqual((self.context_value("step_boundary_after_percent_1m"), self.context_value("handoff_at_percent_1m")), (60, 80))
@@ -3337,7 +3337,7 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "the first reviewer is the primary reviewer in every round (owner decision 7158603054, item 1)"),
         (M1, "max only for the first reviewer of an `area:security-rules` or `area:sync-merge` pr"),
         (ROLES_YAML, "implementer_handoff_at_percent: 30"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
         (ORCH, "opus / high (max for the first reviewer of a pr labelled `area:security-rules` or `area:sync-merge`)"),
         (ORCH, "the implementer runs at high effort, not max"),
         (ORCH, "a pr in the security-rules, sync-merge or release area also needs a clean independent second-reviewer pass"),
@@ -3354,8 +3354,8 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "sets the old merge-agent row to archived (once it has no merge in flight) and adds the new agent's row"),
         (ORCH, "the merge-agent row's `spawned-at` records the rotation time"),
         (ORCH, "check that the state issue body names you as active before your first merge"),
-        (ORCH, "trigger: about 30% of a 1m window (" + P200),
-        (ORCH, "hand over at about 30% of a 1m window (" + P200),
+        (ORCH, "trigger: about 50% of a 1m window (" + P200),
+        (ORCH, "hand over at about 50% of a 1m window (" + P200),
         (ORCH, "### 8.6 merge agent"),
         (ORCH, "tags `role:merge-agent`, `tally:process`"),
         ("implementer", "hand off at about 30% context"),
@@ -3363,7 +3363,7 @@ class TokenSavingsTests(unittest.TestCase):
         ("reviewer", "max for the first reviewer of a pr labelled `area:security-rules` or `area:sync-merge`, in every round"),
         ("second-reviewer", "opus, high effort, per `agents/roles.yaml`"),
         ("planner", "plan prs at about 400 counted lines; a pr above 500 is split before its first review round"),
-        ("orchestrator", "at about 30% of a 1m window (" + P200),
+        ("orchestrator", "at about 50% of a 1m window (" + P200),
         ("orchestrator", "a fresh merge agent once a day, at the first merge request after 00:00 utc"),
         ("orchestrator", "sets the old merge-agent row to archived (once it has no merge in flight) and adds the new agent's row"),
         ("orchestrator", "up to about 150 changed lines when they touch only tests or docs"),
@@ -3399,10 +3399,10 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "Hand over at about 35% of a 1M window (" + P200),
         ("orchestrator", "at about 35% of a 1M window (" + P200),
         # Owner decision 7254118509 item 2 (2026-11-29, #431): 30% of a 1M window replaces 50%.
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
-        (ORCH, "trigger: about 50% of a 1M window (" + P200),
-        (ORCH, "Hand over at about 50% of a 1M window (" + P200),
-        ("orchestrator", "at about 50% of a 1M window (" + P200),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
+        (ORCH, "trigger: about 30% of a 1M window (" + P200),
+        (ORCH, "Hand over at about 30% of a 1M window (" + P200),
+        ("orchestrator", "at about 30% of a 1M window (" + P200),
     )
 
     def text(self, key):
@@ -3508,10 +3508,10 @@ class AutonomyDecisionsTests(unittest.TestCase):
 
 
 class Decisions7254118509Tests(unittest.TestCase):
-    """Owner decision 7254118509 items 1-4 (state issue #431, 2026-11-29): the orchestrator check-in is 3 h idle and 45 min in flight, the
-    orchestrator hands over at about 30% of a 1M window, the reviewer spawn message carries the task-row checklist, and an approver for a PR whose
-    only owner-only path is docs/tasks.toml runs Sonnet / medium. Each phrase must be in the real file and pinned by a `decisions-7254` rule
-    (deleting it fails the checker); the replaced wording must be rejected."""
+    """Owner decision 7254118509 items 1, 3 and 4 (state issue #431, 2026-11-29): the orchestrator check-in is 3 h idle and 45 min in flight, the
+    reviewer spawn message carries the task-row checklist, and an approver for a PR whose only owner-only path is docs/tasks.toml runs
+    Sonnet / medium. Each phrase must be in the real file and pinned by a `decisions-7254` rule (deleting it fails the checker); the replaced
+    wording must be rejected. Its item 2 (the 30% handover) is replaced by 7269544123 (Decisions7269544123Tests)."""
 
     ORCH, APPROVER, ROLES_YAML = "docs/ORCHESTRATION.md", "approver", "agents/roles.yaml"
     CADENCE = ("3 hours while nothing is in flight (no running worker, reviewer, approver or merge) and 45 minutes while work is in flight "
@@ -3526,7 +3526,6 @@ class Decisions7254118509Tests(unittest.TestCase):
         (ORCH, "the orchestrator's own check-in (`send_later`; 3 hours while nothing is in flight, 45 minutes while work is in flight, §1.1) "
                "is re-scheduled on every wake"),
         (ORCH, "with a new check-in of your own at the §1.1 cadence"),
-        (ORCH, "30% by owner decision 7254118509 on #431 item 2 (it replaces 50%, 7239676323 item 5)"),
         (ORCH, "task rows: {if this pr's docs/tasks.toml diff changes more than status lines: \"" + TASK_ROWS + "\" (owner decision, #431 "
                "comment 7254118509 item 3); otherwise omit this line}"),
         (ORCH, "| **approver** | opus / high (sonnet / medium when the pr's only owner-only path is `docs/tasks.toml`, role `approver-sonnet`) |"),
@@ -3539,15 +3538,10 @@ class Decisions7254118509Tests(unittest.TestCase):
                    "`docs/tasks.toml` (`agents/roles.yaml`, owner decision 7254118509 item 4; you do not change your own effort or model)."),
         ("orchestrator", "keep one `send_later` check-in and re-schedule it on every wake"),
         ("orchestrator", "its cadence (owner decision 7254118509 item 1, §1.1): " + CADENCE + "; worker messages and pr events still wake you at once"),
-        ("orchestrator", "at about 30% of a 1m window (25% of a 200k window (owner decision 7158603054 item 2), `agents/roles.yaml` context; "
-                         "the 30% is owner decision 7254118509 item 2)"),
         ("orchestrator", "when a pr's docs/tasks.toml diff changes more than status lines, the reviewer spawn message carries the task-row check "
                          "of §8.3 (owner decision 7254118509 item 3)"),
         ("orchestrator", "an approver for " + ONLY_TASKS + " runs sonnet / medium (role `approver-sonnet`), every other approver opus / high "
                          "(owner decision 7254118509 item 4)"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
-        (ROLES_YAML, "owner decisions #15 comment 7001335975, 7239676323 item 5 and 7254118509 item 2 (#431)"),
-        (ROLES_YAML, "handoff at a batch boundary near 30% context"),
         (ROLES_YAML, "approver: model: opus effort: high session: fresh, one per pr (inputs: pr number, head sha, round history, deferral records) "
                      "prompt: agents/prompts/approver.md use_when: - every pr in the approver's scope except one whose only owner-only path is "
                      "docs/tasks.toml (owner decision 7254118509 item 4)"),
@@ -3561,14 +3555,11 @@ class Decisions7254118509Tests(unittest.TestCase):
         (ORCH, "3. Recreate the reminders listed in the handover comment, bound to yourself, with a new 45-minute check-in of your own."),
         (ORCH, "3. **Re-arm the 45-minute check-in** and the post-spawn checks"),
         (ORCH, "| **Approver** | Opus / high | One PR; fresh session started by the orchestrator (§7.5) |"),
-        (ORCH, "Hand over at about 50% of a 1M window (25% of a 200k window (owner decision 7158603054 item 2)), §5."),
         ("orchestrator", "Check-in: keep one `send_later` check-in of 45 minutes and re-schedule it on every wake"),
         ("orchestrator", "`delete_trigger` the 45-minute check-in and every extra check"),
         ("orchestrator", "this is not the §7.7 usage pause, the 45-min check-in stays"),
-        ("orchestrator", "Handover (§5, two-phase), at about 50% of a 1M window (25% of a 200k window (owner decision 7158603054 item 2)"),
         (APPROVER, "You are the APPROVER for Tally. Opus, high effort (`agents/roles.yaml`; you do not change your own effort)."),
         (ROLES_YAML, "approver-sonnet: model: opus effort: high"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
     )
 
     def text(self, key):
@@ -3606,6 +3597,65 @@ class Decisions7254118509Tests(unittest.TestCase):
         roles = self.text(self.ROLES_YAML)
         self.assertEqual(roles.count("prompt: agents/prompts/approver.md"), 2)  # approver and approver-sonnet share the prompt
         self.assertRegex(roles, r"(?m)^  approver-sonnet:\n    model: sonnet\n    effort: medium\n")
+
+
+class Decisions7269544123Tests(unittest.TestCase):
+    """Owner decision 7269544123 (state issue #431, 2026-11-30): the orchestrator hands over at about 50% of a 1M window (it replaces the 30% of
+    7254118509 item 2, from orchestrator #74 on); the 200k rule of 7158603054 item 2 is unchanged. Each phrase must be in the real file and
+    pinned by a `decisions-7269` rule (deleting it fails the checker); the replaced wording must be rejected."""
+
+    ORCH, ROLES_YAML = "docs/ORCHESTRATION.md", "agents/roles.yaml"
+    P200 = "25% of a 200k window (owner decision 7158603054 item 2)"
+    PINNED = (
+        (ORCH, "trigger: about 50% of a 1m window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 50% by owner decision "
+               "7269544123 on #431 (it replaces 30%, 7254118509 item 2), written here as the orchestrator's own practice)"),
+        (ORCH, "hand over at about 50% of a 1m window (" + P200 + "), §5 (owner decision 7269544123 for the 50%)"),
+        ("orchestrator", "at about 50% of a 1m window (" + P200[:-1] + ", `agents/roles.yaml` context; the 50% is owner decision 7269544123)"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
+        (ROLES_YAML, "owner decisions #15 comment 7001335975, 7239676323 item 5, 7254118509 item 2 and 7269544123 (#431)"),
+        (ROLES_YAML, "handoff at a batch boundary near 50% context"),
+    )
+    STALE = (
+        (ORCH, "Trigger: about 30% of a 1M window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 30% by owner decision "
+               "7254118509 on #431 item 2 (it replaces 50%, 7239676323 item 5)"),
+        (ORCH, "Hand over at about 30% of a 1M window (" + P200 + "), §5 (owner decision 7254118509 item 2 for the 30%)."),
+        ("orchestrator", "Handover (§5, two-phase), at about 30% of a 1M window (" + P200[:-1] + ", `agents/roles.yaml` context; the 30% is owner "
+                         "decision 7254118509 item 2)"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 35"),
+        (ROLES_YAML, "handoff at a batch boundary near 30% context"),
+    )
+
+    def text(self, key):
+        path = ROOT / key if "/" in key else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def problems(self, key, text):
+        found = prompt_rules.check_doc_text(key, text) if "/" in key else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("decisions-7269")]
+
+    def test_the_real_files_carry_every_phrase(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase, prompt_rules.normalize(self.text(key)).lower().replace("# ", ""))
+
+    def test_the_real_files_pass_the_rules(self):
+        for key in sorted({k for k, _ in self.PINNED}):
+            with self.subTest(key=key):
+                self.assertEqual(self.problems(key, self.text(key)), [])
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key)).replace("# ", "")
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(key, cut))
+
+    def test_the_replaced_wording_is_rejected(self):
+        for key, old in self.STALE:
+            with self.subTest(key=key, old=old[:60]):
+                self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
 
 
 class Decisions7259231377Tests(unittest.TestCase):

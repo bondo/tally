@@ -222,10 +222,10 @@ _DECISIONS_7242_IMPLEMENTER = tuple(re.escape(t) for t in (
     _FOLLOWUPS_REST,
 ))
 
-# Owner decision 7254118509 items 1-4 (#431, 2026-11-29): the orchestrator check-in is 3 h idle and 45 min in flight, it hands over at about 30%
-# of a 1M window, the reviewer spawn message carries the task-row checklist, and an approver for a PR whose only owner-only path is
-# docs/tasks.toml runs Sonnet / medium. Pinned in ORCHESTRATION 1.1, 5, 7.1, 7.5 and 8.3, roles.yaml and the orchestrator and approver prompts;
-# test_prompt_rules.Decisions7254118509Tests lists the phrases.
+# Owner decision 7254118509 items 1, 3 and 4 (#431, 2026-11-29): the orchestrator check-in is 3 h idle and 45 min in flight, the reviewer
+# spawn message carries the task-row checklist, and an approver for a PR whose only owner-only path is docs/tasks.toml runs Sonnet / medium.
+# (Its item 2, the 30% handover, is replaced by owner decision 7269544123, pinned below.) Pinned in ORCHESTRATION 1.1, 5, 7.1, 7.5 and 8.3,
+# roles.yaml and the orchestrator and approver prompts; test_prompt_rules.Decisions7254118509Tests lists the phrases.
 _CADENCE = (
     "3 hours while nothing is in flight (no running worker, reviewer, approver or merge) and 45 minutes while work is in flight "
     "(inside the 1-hour prompt-cache window)"
@@ -243,7 +243,6 @@ _DECISIONS_7254_ORCH = tuple(re.escape(t) for t in (
     "The orchestrator's own check-in (`send_later`; 3 hours while nothing is in flight, 45 minutes while work is in flight, §1.1) is "
     "re-scheduled on every wake",
     "with a new check-in of your own at the §1.1 cadence",
-    "30% by owner decision 7254118509 on #431 item 2 (it replaces 50%, 7239676323 item 5)",
     "Task rows: {if this PR's docs/tasks.toml diff changes more than status lines: \"" + _TASK_ROWS + "\" (owner decision, #431 comment "
     "7254118509 item 3); otherwise omit this line}",
     "| **Approver** | Opus / high (Sonnet / medium when the PR's only owner-only path is `docs/tasks.toml`, role `approver-sonnet`) |",
@@ -256,8 +255,6 @@ _DECISIONS_7254_ORCH = tuple(re.escape(t) for t in (
 _DECISIONS_7254_ORCHESTRATOR = tuple(re.escape(t) for t in (
     "keep one `send_later` check-in and re-schedule it on every wake",
     "Its cadence (owner decision 7254118509 item 1, §1.1): " + _CADENCE + "; worker messages and PR events still wake you at once",
-    "at about 30% of a 1M window (25% of a 200k window (owner decision 7158603054 item 2), `agents/roles.yaml` context; the 30% is owner "
-    "decision 7254118509 item 2)",
     "When a PR's docs/tasks.toml diff changes more than status lines, the reviewer spawn message carries the task-row check of §8.3 "
     "(owner decision 7254118509 item 3)",
     "An approver for " + _ONLY_TASKS + " runs Sonnet / medium (role `approver-sonnet`), every other approver Opus / high "
@@ -268,15 +265,31 @@ _DECISIONS_7254_APPROVER = tuple(re.escape(t) for t in (
     "(`agents/roles.yaml`, owner decision 7254118509 item 4; you do not change your own effort or model).",
 ))
 _DECISIONS_7254_ROLES = tuple(re.escape(t) for t in (
-    "orchestrator_handover_at_percent_1m: 30",
-    "owner decisions #15 comment 7001335975, 7239676323 item 5 and 7254118509 item 2 (#431)",
-    "handoff at a batch boundary near 30% context",
     "approver: model: opus effort: high session: fresh, one per PR (inputs: PR number, head SHA, round history, deferral records) "
     "prompt: agents/prompts/approver.md use_when: - every PR in the approver's scope except one whose only owner-only path is "
     "docs/tasks.toml (owner decision 7254118509 item 4)",
     "approver-sonnet: model: sonnet effort: medium session: fresh, one per PR (inputs as for approver) prompt: agents/prompts/approver.md "
     "use_when: - a PR whose only owner-only path is docs/tasks.toml (owner decision 7254118509 item 4)",
 ))
+
+# Owner decision 7269544123 (#431, 2026-11-30): the orchestrator hands over at about 50% of a 1M window (it replaces the 30% of 7254118509
+# item 2, from orchestrator #74 on); the 200k rule of 7158603054 item 2 is unchanged. Pinned in ORCHESTRATION 5 and 8.1, the orchestrator
+# prompt and roles.yaml; test_prompt_rules.Decisions7269544123Tests lists the phrases.
+_DECISIONS_7269_ORCH = tuple(re.escape(t) for t in (
+    "Trigger: about 50% of a 1M window (25% of a 200k window (owner decision 7158603054 item 2); `agents/roles.yaml` context, #15 comment "
+    "7001335975; 50% by owner decision 7269544123 on #431 (it replaces 30%, 7254118509 item 2), written here as the orchestrator's own practice)",
+    "Hand over at about 50% of a 1M window (25% of a 200k window (owner decision 7158603054 item 2)), §5 (owner decision 7269544123 for the 50%)",
+))
+_DECISIONS_7269_ORCHESTRATOR = tuple(re.escape(t) for t in (
+    "at about 50% of a 1M window (25% of a 200k window (owner decision 7158603054 item 2), `agents/roles.yaml` context; the 50% is owner "
+    "decision 7269544123)",
+))
+_DECISIONS_7269_ROLES = tuple(re.escape(t) for t in (
+    "orchestrator_handover_at_percent_1m: 50",
+    "owner decisions #15 comment 7001335975, 7239676323 item 5, 7254118509 item 2 and 7269544123 (#431)",
+    "handoff at a batch boundary near 50% context",
+))
+_STALE_HANDOVER_30 = (r"about 30% of a 1m window", r"the 30% is owner decision", r"30% by owner decision", r"near 30% context")
 
 # Owner decision 7259231377 (#431, 2026-11-29, follow-up #441): the lease rule of ORCHESTRATION 5.3. A holder is presumed dead when `Updated:` is
 # older than 4 h while the state body shows nothing in flight, or older than 90 min while work is in flight, and get_session shows it not working.
@@ -745,8 +758,8 @@ RULES = (
     Rule(
         "handover", ("orchestrator",),
         (
-            r"handover \(§5, two-phase\), at about 30% of a 1m window \(25% of a 200k window \(owner decision 7158603054 item 2\), "
-            r"`agents/roles\.yaml` context; the 30% is owner decision 7254118509 item 2\)",
+            r"handover \(§5, two-phase\), at about 50% of a 1m window \(25% of a 200k window \(owner decision 7158603054 item 2\), "
+            r"`agents/roles\.yaml` context; the 50% is owner decision 7269544123\)",
             r"at the first batch boundary \(if none comes before the hard stage, at the next step boundary\): run §5\.1",
             r"with context unknown, hand over at the first batch boundary after about 40 wakes or 20 spawned sessions",
             r"a successor does §5\.2",
@@ -755,11 +768,11 @@ RULES = (
             r"`handover` comment", r"§8\.1 bootstrap prompt", r"until its `handover-ack`",
             r"only the triggers listed in your own handover comment", r"`handover-released`",
         ),
-        "two-phase handover at about 30% of a 1M window (25% of 200k, owner decisions #15 comment 7001335975, 7254118509 item 2, 7158603054), "
+        "two-phase handover at about 50% of a 1M window (25% of 200k, owner decisions #15 comment 7001335975, 7269544123, 7158603054), "
         "first batch boundary: "
         "comment, successor, ack, release (§5); depth 6 or more: the owner starts the successor",
         forbidden=(r"at about 50% context", r"at about 80% context", r"at about 80% of a 1m window", r"at about 35% of a 1m window",
-                r"about 50% of a 1m window"),
+                r"about 30% of a 1m window"),
     ),
     Rule(
         "handover-messages", ("orchestrator",),
@@ -1304,8 +1317,13 @@ RULES = (
     ),
     Rule(
         "decisions-7254-orchestrator", ("orchestrator",), _DECISIONS_7254_ORCHESTRATOR,
-        "the orchestrator prompt carries the check-in cadence, the 30% handover, the task-row check and the approver model (#431 comment 7254118509)",
-        forbidden=_STALE_CHECKIN + (r"at about 50% of a 1m window",),
+        "the orchestrator prompt carries the check-in cadence, the task-row check and the approver model (#431 comment 7254118509)",
+        forbidden=_STALE_CHECKIN,
+    ),
+    Rule(
+        "decisions-7269-orchestrator", ("orchestrator",), _DECISIONS_7269_ORCHESTRATOR,
+        "the orchestrator prompt carries the handover at about 50% of a 1M window (#431 comment 7269544123; it replaces the 30% of 7254118509 item 2)",
+        forbidden=_STALE_HANDOVER_30,
     ),
     Rule(
         "decisions-7259-orchestrator", ("orchestrator",), _DECISIONS_7259_ORCHESTRATOR,
@@ -1386,14 +1404,14 @@ RULES = (
     ),
     Rule(
         "token-savings-orchestrator", ("orchestrator",),
-        (r"at about 30% of a 1m window \(25% of a 200k window \(owner decision 7158603054 item 2\)",
+        (r"at about 50% of a 1m window \(25% of a 200k window \(owner decision 7158603054 item 2\)",
          r"a fresh merge agent once a day, at the first merge request after 00:00 utc",
          r"sets the old merge-agent row to archived \(once it has no merge in flight\) and adds the new agent's row",
          r"up to about 150 changed lines when they touch only tests or docs",
          r"a fresh implementer from `handoff/<branch>\.md` when the running one is above 30% context"),
-        "the orchestrator hands over at about 30% of a 1M window and starts a fresh merge agent once a day (7153510972 items 5, 6; 7254118509 item 2)",
+        "the orchestrator hands over at about 50% of a 1M window and starts a fresh merge agent once a day (7153510972 items 5, 6; 7269544123)",
         forbidden=(r"second reviewer every round", r"max effort for `risk:high`", r"at about 35% of a 1m window",
-                r"about 50% of a 1m window", r"daily pacing recompute",
+                r"about 30% of a 1m window", r"daily pacing recompute",
                    r"this pr's scaling", r"pending owner confirmation", r"pr #408's scaling", r"30% of a 200k",
                    r"i\.e\. the orchestrator's first check-in of the utc day"),
     ),
@@ -1407,16 +1425,22 @@ DOC_RULES = (
     DocRule("decisions-7243-orch", ORCH, _DECISIONS_7243_ORCH[:4] + _DECISIONS_7243_ORCH[4:],
             "ORCHESTRATION 1.1, 7.5 and 8.2 carry #399 comments 7243276183 (goldens to the approver) and 7242447401 item 1 (routine follow-ups)"),
     DocRule("decisions-7254-orch", ORCH, _DECISIONS_7254_ORCH,
-            "ORCHESTRATION 1.1, 5, 7.1, 7.5 and 8.3 carry #431 comment 7254118509 items 1-4 (check-in cadence, 30% handover, task-row check, "
+            "ORCHESTRATION 1.1, 5, 7.1, 7.5 and 8.3 carry #431 comment 7254118509 items 1, 3 and 4 (check-in cadence, task-row check, "
             "approver model)",
-            forbidden=_STALE_CHECKIN + (r"\| \*\*approver\*\* \| opus / high \| one pr", r"at about 50% of a 1m window")),
+            forbidden=_STALE_CHECKIN + (r"\| \*\*approver\*\* \| opus / high \| one pr",)),
+    DocRule("decisions-7269-orch", ORCH, _DECISIONS_7269_ORCH,
+            "ORCHESTRATION 5 and 8.1 carry the handover at about 50% of a 1M window (#431 comment 7269544123; it replaces the 30% of 7254118509 item 2)",
+            forbidden=_STALE_HANDOVER_30),
     DocRule("decisions-7259-orch", ORCH, _DECISIONS_7259_ORCH,
             "ORCHESTRATION 5.2 and 5.3 carry the lease rule of #431 comment 7259231377 (presumed dead at 4 h of `Updated:` with nothing in flight, "
             "90 min with work in flight)",
             forbidden=_STALE_LEASE),
     DocRule("decisions-7254-roles", "agents/roles.yaml", _DECISIONS_7254_ROLES,
-            "roles.yaml carries the 30% orchestrator handover and the approver-sonnet profile (#431 comment 7254118509 items 2, 4)",
-            forbidden=(r"approver-sonnet: model: (?:opus|haiku)", r"orchestrator_handover_at_percent_1m: (?!30(?!\d))\d+")),
+            "roles.yaml carries the approver-sonnet profile (#431 comment 7254118509 item 4)",
+            forbidden=(r"approver-sonnet: model: (?:opus|haiku)",)),
+    DocRule("decisions-7269-roles", "agents/roles.yaml", _DECISIONS_7269_ROLES,
+            "roles.yaml carries the 50% orchestrator handover (#431 comment 7269544123)",
+            forbidden=(r"orchestrator_handover_at_percent_1m: (?!50(?!\d))\d+", r"near 30% context")),
     DocRule("decisions-7239-licensee", "config/licensee/google-sdk-terms.txt",
             (re.escape("Except lines under the standing acceptance of the Google Android SDK terms (#399 comment 7239863908)"),),
             "the licensee header names the standing acceptance of 7239863908"),
@@ -1659,18 +1683,18 @@ DOC_RULES = (
     DocRule(
         "orch-handover", ORCH,
         (
-            r"trigger: about 30% of a 1m window \(25% of a 200k window \(owner decision 7158603054 item 2\); "
-            r"`agents/roles\.yaml` context, #15 comment 7001335975; 30% by owner decision "
-            r"7254118509 on #431 item 2 \(it replaces 50%, 7239676323 item 5\)",
+            r"trigger: about 50% of a 1m window \(25% of a 200k window \(owner decision 7158603054 item 2\); "
+            r"`agents/roles\.yaml` context, #15 comment 7001335975; 50% by owner decision "
+            r"7269544123 on #431 \(it replaces 30%, 7254118509 item 2\)",
             r"until the hard stage, the orchestrator follows this section, not the soft reminder",
             r"at the first \*\*batch boundary\*\* \(if none comes before the hard stage, at the next step boundary\)",
             r"after about 40 wakes, or after 20 worker sessions",
             r"the new orchestrator archives you in its sweep \(§5\.2 step 7\)", r"7\. archive sweep \(§7\.4\)",
         ),
-        "ORCHESTRATION 5: hand over at about 30% of a 1M window at a batch boundary (40 wakes or 20 sessions when unknown); "
+        "ORCHESTRATION 5: hand over at about 50% of a 1M window at a batch boundary (40 wakes or 20 sessions when unknown); "
         "the successor archives the predecessor",
         forbidden=(r"about 50% context", r"trigger: about 80% context", r"trigger: about 80% of a 1m window", r"trigger: about 35% of a 1m window",
-                r"about 50% of a 1m window",
+                r"about 30% of a 1m window",
                    r"the owner archives you"),
     ),
     DocRule(
@@ -2074,14 +2098,14 @@ DOC_RULES = (
             "25% of a 200k window (owner decision 7158603054 item 2)",
             "orchestrator_handover_at_percent_200k: 25",
             "implementer_handoff_at_percent: 30",
-            "orchestrator_handover_at_percent_1m: 30",
+            "orchestrator_handover_at_percent_1m: 50",
         )),
         "roles.yaml carries the token-savings rules: reviewer max effort only for the first reviewer of security-rules and sync-merge PRs, the "
         "second reviewer high, the implementer at high and handing off at 30%, the 150-line re-check, the daily merge agent (7153510972)",
         forbidden=(r"second-reviewer: model: opus effort: max",
                    r"a new implementer for a pr that already had 3 or more review rounds max_effort_when: - the pr is tagged risk:high",
                    r"every later round", r"daily pacing recompute", r"orchestrator_handover_at_percent_200k: 30",
-                   r"orchestrator_handover_at_percent_1m: 35", r"orchestrator_handover_at_percent_1m: 50",
+                   r"orchestrator_handover_at_percent_1m: 35", r"orchestrator_handover_at_percent_1m: 30",
                    r"pending owner confirmation"),
     ),
     DocRule(
@@ -2103,16 +2127,16 @@ DOC_RULES = (
             "sets the old merge-agent row to archived (once it has no merge in flight) and adds the new agent's row",
             "the merge-agent row's `spawned-at` records the rotation time",
             "check that the state issue body names you as active before your first merge",
-            "trigger: about 30% of a 1m window (25% of a 200k window (owner decision 7158603054 item 2)",
-            "hand over at about 30% of a 1m window (25% of a 200k window (owner decision 7158603054 item 2)",
+            "trigger: about 50% of a 1m window (25% of a 200k window (owner decision 7158603054 item 2)",
+            "hand over at about 50% of a 1m window (25% of a 200k window (owner decision 7158603054 item 2)",
             "the first reviewer is the primary reviewer in every round (owner decision 7158603054, item 1)",
             "### 8.6 merge agent",
             "tags `role:merge-agent`, `tally:process`",
         )),
         "ORCHESTRATION carries the token-savings rules: effort, implementer context and fix rounds, PR size, the 150-line re-check, the daily "
-        "merge agent and its spawn message, the 30% orchestrator handover (7254118509 item 2)",
+        "merge agent and its spawn message, the 50% orchestrator handover (7269544123)",
         forbidden=(r"opus / high \(max for `risk:high`\)", r"second reviewer every round", r"max effort for `risk:high`",
-                   r"about 35% of a 1m window", r"about 50% of a 1m window", r"daily pacing recompute", r"this pr's scaling",
+                   r"about 35% of a 1m window", r"about 30% of a 1m window", r"daily pacing recompute", r"this pr's scaling",
                    r"pending owner confirmation", r"pr #408's scaling", r"30% of a 200k", r"i\.e\. the orchestrator's first check-in of the utc day"),
     ),
     DocRule(
