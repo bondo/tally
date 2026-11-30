@@ -2,7 +2,8 @@
 
 Usage: python3 -I scripts/failing_tests.py [--summary FILE] <results-dir-or-xml>...
 Prints one `class.method` per failing or erroring test, sorted and without duplicates, each followed by the first MAX_LINES lines
-of its failure message (indented, each cut at MAX_WIDTH; issue 448), and appends the names to FILE (the job summary) when given. A run with no failing test prints nothing and leaves FILE alone. An unreadable XML file is named too, since
+of its failure message (indented, each cut at MAX_WIDTH; issue 448), and appends the names to FILE (the job summary) when given.
+A run with no failing test prints nothing and leaves FILE alone. An unreadable XML file is named too, since
 the test it holds cannot be named. Always exits 0 (the failing job already fails); 2 only for a usage error.
 """
 
