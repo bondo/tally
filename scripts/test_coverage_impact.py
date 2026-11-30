@@ -318,6 +318,8 @@ def ci_problems(text):
         problems.append("unit: the coverage impact tests run after the report they test")
     # M1-63: the debug APK upload step has the one allowed `if:` (push to main only; scripts/check_debug_apk.py freezes the step).
     unit = unit.replace("        if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n", "", 1)
+    # M1-164: and the failure-only upload of the unit test reports has the one other allowed `if:` (scripts/check_debug_apk.py freezes it).
+    unit = unit.replace("        if: failure()\n        uses: actions/upload-artifact@", "        uses: actions/upload-artifact@", 1)
     if re.search(r"(?m)^\s*(?:-\s+)?if:", unit) or "continue-on-error" in unit:
         problems.append("unit: if or continue-on-error")
     return problems
@@ -402,6 +404,13 @@ class Wiring(unittest.TestCase):
             (run, f"        if: {cond} || true\n" + run),
             (run, "        if: github.event_name == 'push'\n" + run),
             (run, "        if: github.ref == 'refs/heads/main'\n" + run),
+            # M1-164: the failure-only report upload's condition is allowed once, and no other form of it.
+            (run, "        if: failure()\n" + run),  # on a run step the allowance (tied to the upload step) does not apply: flagged
+            (run, "        if: always()\n" + run),
+            (run, "        if: failure() || always()\n" + run),
+            ("        if: failure()\n", "        if: always()\n"),
+            ("        if: failure()\n", "        if: failure() || true\n"),
+            ("        if: failure()\n", "        if: failure()\n        continue-on-error: true\n"),
         ]
         for old, new in cases:
             self.assertIn(old, unit, old)
