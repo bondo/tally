@@ -53,7 +53,7 @@ class OverhangMarkTest {
     private fun Frame(content: @Composable () -> Unit) =
         Surface(color = MaterialTheme.colorScheme.surface, content = content)
 
-    /** The 3x3 pixels around a viewBox 100 point (every sample is 2 px or more inside its shape). */
+    /** The 3x3 pixels around a viewBox 100 point (samples are 7.5 px+ inside: hardening only). */
     private fun Bitmap.patchAt(
         x: Double,
         y: Double,
