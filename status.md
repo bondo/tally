@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 121/160 (75%) | 39 |
 | M2 | Inventory lists | 0/2 (0%) | 2 |
-| M3 | Packing rules (domain) | 1/3 (33%) | 2 |
+| M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 0/4 (0%) | 4 |
@@ -165,10 +165,10 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-100 | Household data 1b&#58; invite lookup and join (HH-03) (emulator) | done | M1-18 | implementer |  |
 | M1-101 | Household data 1c&#58; household and member reads with the household-name copy, revoke, expired-inv… | done | M1-100 | implementer |  |
 | M1-132 | Household-name copy&#58; the app-private store (SharedPreferences) behind M1-101's HouseholdNameStore | done | M1-101 | implementer |  |
-| M1-164 | Tooling&#58; CI keeps the unit test reports of a failing run (JUnit XML and the failing class's stdout… | ready | M1-137 | implementer |  |
+| M1-164 | Tooling&#58; CI keeps the unit test reports of a failing run (JUnit XML and the failing class's stdout… | in progress | M1-137 | implementer | [#465](https://github.com/bondo/tally/issues/465) |
 | M1-150 | Privacy text&#58; Tally's public contact email in section 9 (en and da) | done | M1-28 | implementer | [#460](https://github.com/bondo/tally/issues/460) |
 | M1-151 | Process&#58; orchestrator handover at about 50 % of a 1M window (ORCHESTRATION 5 and 8.1, orchestrat… | done | none | implementer | [#463](https://github.com/bondo/tally/issues/463) |
-| M1-152 | Tooling&#58; orchestrator bootstrap card (about 150 lines&#58; wake routine, hard rules, section pointers)… | ready | M1-151 | implementer |  |
+| M1-152 | Tooling&#58; orchestrator bootstrap card (about 150 lines&#58; wake routine, hard rules, section pointers)… | in progress | M1-151 | implementer | [#464](https://github.com/bondo/tally/issues/464) |
 | M1-153 | Tooling&#58; main-push debug APK signed with the stable test key and built with the real google-serv… | blocked | M1-63, M1-164 | implementer |  |
 | M1-154 | Google sign-in on in v1&#58; turn M1-86's switch on, so the Google button and the Google hint show | blocked | M3-O1, M3-O2, M1-130 | implementer |  |
 | M1-155 | Privacy text&#58; replace the M3-O3 to-confirm marker in section 2 (en and da) with what the real … | blocked | M3-O3 | implementer |  |
@@ -287,8 +287,8 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-142 Email UI part 2b: reset-password scre… (ready)"]:::ready
     n1["M1-17 Email UI part 4 (AUTH-05..08, AUTH-10)… (blocked)"]:::blocked
-    n2["M1-164 Tooling: CI keeps the unit test reports… (ready)"]:::ready
-    n3["M1-152 Tooling: orchestrator bootstrap card (a… (ready)"]:::ready
+    n2["M1-164 Tooling: CI keeps the unit test reports… (in progress)"]:::progress
+    n3["M1-152 Tooling: orchestrator bootstrap card (a… (in progress)"]:::progress
     n4["M1-153 Tooling: main-push debug APK signed w… (blocked)"]:::blocked
     n5["M1-154 Google sign-in on in v1: turn M1-86's … (blocked)"]:::blocked
     n6["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
@@ -324,13 +324,11 @@ flowchart LR
     n36["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
     n37["M1-O19 Owner: set up the keyless rules deploy… (owner to-do)"]:::owner
     n38["M1-138 Java API level check: also look up clas… (ready)"]:::ready
-    n39["M3-O2 Register the SHA-1 and SHA-256 fingerpr… (owner to-do)"]:::ext
-    n40["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n39["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
     n0 --> n1
     n2 --> n4
-    n39 --> n5
     n31 --> n5
-    n40 --> n6
+    n39 --> n6
     n3 --> n7
     n7 --> n8
     n3 --> n9
@@ -449,14 +447,14 @@ flowchart LR
 
 (After v1.) Scaling, per-person templates and merging as property-tested pure Kotlin.
 
-**Progress:** 1/3 done (33%), 2 open.
+**Progress:** 2/3 done (66%), 1 open.
 
 ### Tasks
 
 | Task | Title | Status | Depends on | Who | PR |
 |---|---|---|---|---|---|
 | M3-O1 | Enable Google sign-in in Firebase (needs a public support email for Tally) | done | M1-O1 | owner |  |
-| M3-O2 | Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in) | owner to-do | M1-O1, M3-O1 | owner |  |
+| M3-O2 | Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in) | done | M1-O1, M3-O1 | owner |  |
 | M3-O3 | Check once with a real Google sign-in which fields the Firebase Auth record keeps (privacy Q5) | owner to-do | M1-O1, M3-O2, M3-O1, M1-66, M1-16, M1-153, M1-154 | owner |  |
 
 ### Open tasks and what blocks them
@@ -465,13 +463,11 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M3-O2 Register the SHA-1 and SHA-256 fingerpr… (owner to-do)"]:::owner
-    n1["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::owner
-    n2["M1-153 Tooling: main-push debug APK signed w… (blocked)"]:::ext
-    n3["M1-154 Google sign-in on in v1: turn M1-86's … (blocked)"]:::ext
-    n0 --> n1
-    n2 --> n1
-    n3 --> n1
+    n0["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::owner
+    n1["M1-153 Tooling: main-push debug APK signed w… (blocked)"]:::ext
+    n2["M1-154 Google sign-in on in v1: turn M1-86's … (blocked)"]:::ext
+    n1 --> n0
+    n2 --> n0
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -535,10 +531,9 @@ flowchart LR
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#426](https://github.com/bondo/tally/issues/426): &#91;owner&#93; M1-O19&#58; set up the keyless rules deploy (service account, Workload Identity Federation, …
-- **owner to-do** [#454](https://github.com/bondo/tally/issues/454): &#91;owner&#93; M3-O2&#58; Stable test signing key&#58; fingerprints in Firebase and GitHub secrets (Google sign-…
 - **task** M1-17: waits on M1-142
 - **task** M1-153: waits on M1-164
-- **task** M1-154: waits on M3-O2, M1-130
+- **task** M1-154: waits on M1-130
 - **task** M1-155: waits on M3-O3
 - **task** M1-156: waits on M1-152
 - **task** M1-157: waits on M1-156
