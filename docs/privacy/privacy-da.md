@@ -121,6 +121,6 @@ Teksten kan blive ændret. Den gældende udgave er den, der står på denne side
 Hvorfor Tally behandler dine data: for at levere den app, du har bedt om (en aftale), og for nedbrudsrapporter dit
 samtykke (afbryderen "Send nedbrudsrapporter" under Konto, afsnit 5).
 
-Spørgsmål om dine data eller denne tekst: `[kontakt]`.
+Spørgsmål om dine data eller denne tekst: `tally@bjarkebjarke.dk`.
 
 _Udkast pr. `[dato]`._
