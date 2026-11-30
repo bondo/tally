@@ -188,6 +188,9 @@ class Wiring(unittest.TestCase):
             self.assertIn(f'-Pandroid.injected.signing.{prop}="$TALLY_TEST_KEYSTORE_PASSWORD"', signed["run"])
         self.assertIn("-Pandroid.injected.signing.key.alias=tally-test ", signed["run"])
         self.assertIn(":app:assembleDebug", signed["run"].split())
+        # S1-02 on #470: setup-gradle saves the build cache from main and pull request runs restore it, so the outputs made from the
+        # real google-services.json must not enter it.
+        self.assertIn("--no-build-cache", signed["run"].split())
         cleanup = self.cleanup(ci)
         self.assertEqual(cleanup["run"], 'rm -f "$RUNNER_TEMP/tally-test.p12" app/google-services.json')
         for step in (keys, signed, cleanup):
@@ -203,7 +206,7 @@ class Wiring(unittest.TestCase):
             (work / "app").mkdir(parents=True)
             temp.mkdir()
             env = {"PATH": os.environ["PATH"], "RUNNER_TEMP": str(temp), "TALLY_TEST_KEYSTORE_B64": "a2V5c3RvcmU=", "GOOGLE_SERVICES_JSON": "{}"}
-            done = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", run], cwd=work, env=env, capture_output=True, text=True)
+            done = subprocess.run(["bash", "-e", "-c", run], cwd=work, env=env, capture_output=True, text=True)  # as CI runs it
             self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "", ""))
             self.assertEqual((temp / "tally-test.p12").read_bytes(), b"keystore")
             self.assertEqual((work / "app/google-services.json").read_text(), "{}")
@@ -313,6 +316,7 @@ class Wiring(unittest.TestCase):
             "signed: another key password": (add_env(signed, "KEY_PASSWORD", "${{ secrets.KEY_PASSWORD }}"), c.SIGNED_PROBLEM),
             "signed: the password as an expression in run": (
                 edit(signed, "run", '"$TALLY_TEST_KEYSTORE_PASSWORD"', '"${{ secrets.TALLY_TEST_KEYSTORE_PASSWORD }}"'), c.SIGNED_PROBLEM),
+            "signed: the build cache on (pull requests restore it)": (edit(signed, "run", " --no-build-cache", ""), c.SIGNED_PROBLEM),
             "signed: continue-on-error": (set_key(signed, "continue-on-error", True), c.SIGNED_PROBLEM),
             "signed: removed": (remove(signed), c.SIGNED_PROBLEM),
             "cleanup: always() alone (it runs on pull requests)": (set_key(cleanup, "if", "always()"), c.CLEANUP_PROBLEM),
