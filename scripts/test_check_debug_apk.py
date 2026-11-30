@@ -366,6 +366,39 @@ class Wiring(unittest.TestCase):
                 shutil.copy(ROOT / CI, self.root / CI)
                 self.assertEqual(self.edit_ci(change), [c.SECRET_PROBLEM])
 
+    def test_another_workflow_file_may_not_name_the_three_secrets(self):
+        # S1-04 on #470: a second workflow (on pull_request, say) could read the secrets, so every file under .github/workflows is read.
+        workflows = self.root / ".github/workflows"
+
+        def flagged(name, env, extra=None):
+            for f in workflows.glob("*"):
+                if f.name != "ci.yml":
+                    f.unlink()
+            job = {"runs-on": "ubuntu-latest", "steps": [{"run": "true", "env": env}], **(extra or {})}
+            (workflows / name).write_text(yaml.safe_dump({"name": "x", "on": {"pull_request": None}, "jobs": {"x": job}}))
+            return c.problems(self.root)
+
+        for secret in SECRET_NAMES:
+            with self.subTest(secret):
+                self.assertEqual(flagged("apk.yml", {"X": f"${{{{ secrets.{secret} }}}}"}), [c.workflow_problem("apk.yml")])
+        for name, env, extra in (
+            ("lower case name", {"X": "${{ secrets.google_services_json }}"}, None),
+            ("index syntax", {"X": "${{ secrets['TALLY_TEST_KEYSTORE_PASSWORD'] }}"}, None),
+            ("a computed index", {"X": "${{ secrets[format('{0}', 'X')] }}"}, None),
+            ("every secret as JSON", {"X": "${{ toJSON(secrets) }}"}, None),
+            ("secrets: inherit", {}, {"secrets": "inherit"}),
+        ):
+            with self.subTest(name):
+                self.assertEqual(flagged("apk.yml", env, extra), [c.workflow_problem("apk.yml")])
+        with self.subTest("a .yaml file"):
+            self.assertEqual(flagged("apk.yaml", {"X": "${{ secrets.TALLY_TEST_KEYSTORE_B64 }}"}), [c.workflow_problem("apk.yaml")])
+        with self.subTest("another secret, as status.yml has, is not this check's concern"):
+            self.assertEqual(flagged("status.yml", {"GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"}), [])
+        for real in (ROOT / ".github/workflows").iterdir():
+            with self.subTest(f"the real {real.name}"):
+                shutil.copy(real, workflows / real.name)
+                self.assertEqual(c.problems(self.root), [])
+
     def test_the_main_push_steps_come_in_order(self):
         # The unit tests and the PR-like build run with the stand-in first; then the files, the signed build, the upload, the cleanup.
         def move(pick, to):
