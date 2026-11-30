@@ -23,3 +23,5 @@ open the CI run for the commit on the Actions tab and download it under Artifact
 The newest one: [successful CI runs of pushes to `main`](https://github.com/bondo/tally/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush+is%3Asuccess), newest on top; open the top run and download `tally-debug-<short sha>` under Artifacts (a GitHub login is needed).
 It carries the `demo-tally` stand-in Firebase config (M1-30), so it installs and shows the UI but cannot reach the real Firebase project.
 Install it on your own device only: installs by anyone else wait for M1-O5 (#291). Pull requests do not publish an APK.
+
+When the unit test step of the `unit` job fails (pull request or push), CI keeps its unit test reports (the JUnit XML, with the failing class's output) as the artifact `unit-test-reports-<attempt>` for 7 days; a passing run uploads nothing (M1-164).
