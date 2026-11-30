@@ -80,6 +80,8 @@ EXPECTED_KEYS = {
 # would leave the runner's own debug key), and writes the certificate's SHA-256 to the job summary for the comparison with #454.
 # A step without `shell:` runs as `bash -e {0}`, with no pipefail and no -e on the left of `&&` (R1-01 on #470): hence the
 # pipefail and one `test` per line, so an empty fingerprint fails the step.
+# --no-build-cache (S1-02): setup-gradle saves the build cache from main and pull request runs restore it, so no output made
+# from the real google-services.json may enter it.
 EXPECTED_SIGNED = {
     "name": "debug APK with the real google-services.json, signed with the stable test key (push to main only, M1-153)",
     "if": PUSH_MAIN,
@@ -87,7 +89,7 @@ EXPECTED_SIGNED = {
     "run": (
         "set -o pipefail\n"
         ': "${TALLY_TEST_KEYSTORE_PASSWORD:?is empty}"\n'
-        './gradlew -q --console=plain -Pandroid.injected.signing.store.file="$RUNNER_TEMP/tally-test.p12" \\\n'
+        './gradlew -q --console=plain --no-build-cache -Pandroid.injected.signing.store.file="$RUNNER_TEMP/tally-test.p12" \\\n'
         '  -Pandroid.injected.signing.store.password="$TALLY_TEST_KEYSTORE_PASSWORD" -Pandroid.injected.signing.key.alias=tally-test \\\n'
         '  -Pandroid.injected.signing.key.password="$TALLY_TEST_KEYSTORE_PASSWORD" :app:assembleDebug\n'
         'want=$(keytool -list -v -storetype PKCS12 -keystore "$RUNNER_TEMP/tally-test.p12" -storepass:env TALLY_TEST_KEYSTORE_PASSWORD'
