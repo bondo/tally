@@ -70,8 +70,9 @@ you do not remember.
 15. Handover test (§5, §5.1): at about 50% of a 1M window (25% of a 200k window), at the next batch boundary
     (if no batch boundary comes before the hard stage, at the next step boundary), hand over; when
     `used_tokens` reads 0 it is unknown: hand over at the first batch boundary after about 40 wakes or 20
-    spawned sessions; lineage depth 6 or more asks the owner (§5.1 step 5, §9 F3). The successor does §5.2 and
-    uses the bootstrap prompt of §8.1.
+    spawned sessions; lineage depth 6 or more asks the owner (§5.1 step 5, §9 F3). Depth is `get_session` →
+    `lineage.depth` read on your own session, never the predecessor's plus one; an owner-started orchestrator
+    reads 0 (owner decision 7292827906). The successor does §5.2 and uses the bootstrap prompt of §8.1.
 
 ## Hard rules
 
