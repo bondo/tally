@@ -1293,6 +1293,16 @@ depends_on = ["M1-137"]
 notes = "Orchestrator #75 request in this planner PR, for follow-up #448: OverhangMarkTest draws nothing about once per few runs, no cause found locally (comment 7276866942 on #448). Tooling env (.github/), owner merge. When the unit test step fails, the job uploads app/build/test-results and core/*/build/test-results (the JUnit XML, whose system-out holds the Robolectric and HWUI output of the failing class) as an artifact (short retention, if-no-files-found ignore); a passing run uploads nothing. Two frozen gates change with it, test-first in their own test style, with negative cases: scripts/test_ci_scope.py allows one if: in the unit job (M1-63's upload; M1-137 used an ERR trap), so it allows exactly this failure() upload as well; scripts/check_debug_apk.py allows exactly one upload-artifact step in the unit job (EXPECTED_UPLOAD, UPLOAD_PROBLEM) and none on a PR (ELSEWHERE_PROBLEM: a pull request must not publish an artifact), so it keeps EXPECTED_UPLOAD frozen and allows one failure-only test-report upload, and its rationale becomes: a PR run may publish test reports, never an APK (as the screenshots job already does with its diffs). The new tests check that the upload runs only on failure, names those paths, uses the pinned upload-artifact and reads no secret. Before M1-153 (same unit job and the same two gates; M1-153 depends on it)"
 
 [[task]]
+id = "M1-165"
+title = "Tooling: measure which steps of scripts/verify.sh --fast are slow in the cloud containers (40-60 min on 2026-11-30) and propose a fix"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7282829689 item 3. A measurement first (per-step timings in a cloud session), then a proposal; small PR. Tooling env if it changes scripts/verify.sh or other protected paths; owner merge if scripts change"
+
+[[task]]
 id = "M1-150"
 title = "Privacy text: Tally's public contact email in section 9 (en and da)"
 milestone = "M1"
@@ -2244,12 +2254,12 @@ notes = "Found by M1-121 (PasswordEmulatorTest, Auth emulator of firebase-tools 
 id = "M3-O2"
 title = "Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in)"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1", "M3-O1"]
 issue = 454
-notes = "Re-homed from M1-O2 (owner decision 7110878938; ids are never reused). Google sign-in is in v1 since #431 decision 7272832415 item 3; the key is the stable test key of 7274588481"
+notes = "Re-homed from M1-O2 (owner decision 7110878938; ids are never reused). Google sign-in is in v1 since #431 decision 7272832415 item 3; the key is the stable test key of 7274588481. Done 2026-11-30 on the owner's answer in decision 7282829689 on #455 (both fingerprints registered; secrets per 7275559508). The completion record is #454 closed as completed (closed by the owner right before this PR merges)"
 
 [[task]]
 id = "M3-O3"
