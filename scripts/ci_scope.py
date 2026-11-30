@@ -10,7 +10,8 @@ Used by verify.sh (issue 216, owner decision 7003898899):
 `skip` only for a pull request whose merge commit changes, against its first parent, nothing but known-unrelated paths.
 Everything else is `run`: a push (main always runs everything), an unknown or odd path, no paths, a git failure.
 `local-scope` does the same for everything since the merge base with origin/main (commits, staged, unstaged and untracked
-files); no origin/main, no merge base, a shallow clone whose history above the merge base is incomplete (a cut that no tip reaches does not count), or any error: `run`.
+files); no origin/main, no merge base, a shallow clone whose history above the merge base is incomplete (a cut that no tip
+reaches does not count), or any error: `run`.
 """
 
 import os
