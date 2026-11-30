@@ -1361,7 +1361,7 @@ notes = "From the M1-165 measurement; depends on M1-166 (decided, implemented or
 
 [[task]]
 id = "M1-168"
-title = "Process: write down that an orchestrator's lineage depth is the platform value of its own session"
+title = "Process: write down two owner decisions: the orchestrator's lineage depth is the platform value of its own session; PR subscriptions only on ready PRs and a folded post-spawn check"
 milestone = "M1"
 status = "done"
 assignee = "implementer"
