@@ -23,14 +23,18 @@ it) in its issue and one `escaped` row (date, bug, caused_by, area). No per-PR l
 Usage: python3 -I scripts/agent_metrics.py [--check] [-o docs/agent-metrics.csv] [input ...]
        python3 -I scripts/agent_metrics.py --caused-by ISSUE_BODY_FILE   (prints N, exit 1 without exactly one such line)
   input defaults to docs/metrics/*.txt. --check exits 1 when the output file differs from what the inputs give.
+       python3 -I scripts/agent_metrics.py pacing --help   (the daily pacing cap from saved state-issue comments)
 """
 
 import argparse
 import csv
 import datetime
 import io
+import json
+import math
 import re
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -284,7 +288,148 @@ def render(rows):
     return buf.getvalue()
 
 
+PACING_HELP = """Recompute the daily pacing cap (ORCHESTRATION section 1.1 and 7.7.5; owner decisions 7140524328 and 7159312200).
+
+Reads saved `gh api` JSON of state-issue comments (several files: the current and the previous state issue; a
+`--paginate --slurp` list of pages is fine) and sums cost_usd of the metrics:session rows in comments created from the
+week start (resetsAt minus 7 days) up to now. Comments with no metrics block are ignored; a malformed block, a row with no
+usable cost_usd or a session_id seen twice is an error (exit 1, nothing printed), never a silent zero.
+
+  S = spent so far; B = the calibrated weekly budget; t = 0.95 within 24 h of the reset, else 0.90; R = t*B - S;
+  H = hours to the reset; O = orchestrator $/h and r = worker $/worker-hour (last 24 h, both given by you);
+  cap = floor((R/H - O) / r), clamped 1..10 while S is below 90 % of B, else 0..10.
+
+Nothing is read from the network: B, the reset time, "now", O and r are arguments (times: ISO 8601 with a zone, or epoch seconds)."""
+
+
+def _fraction(value, what, positive=True):
+    """A Fraction from a plain decimal argument (no exponent, sign or text), or a ValueError naming the argument."""
+    if not MONEY.match(value) or (positive and Fraction(value) == 0):
+        raise ValueError(f"{what} {value!r} is not a plain {'positive ' if positive else ''}decimal number")
+    return Fraction(value)
+
+
+def _instant(value, what):
+    """An aware datetime from epoch seconds or an ISO 8601 string with a zone, or a ValueError naming the argument."""
+    if INT.match(value):
+        return datetime.datetime.fromtimestamp(int(value), datetime.timezone.utc)
+    try:
+        moment = datetime.datetime.fromisoformat(value)
+    except ValueError:
+        raise ValueError(f"{what} {value!r} is not epoch seconds or an ISO 8601 time with a zone") from None
+    if moment.tzinfo is None:
+        raise ValueError(f"{what} {value!r} has no time zone (use ...Z or epoch seconds)")
+    return moment.astimezone(datetime.timezone.utc)
+
+
+def _stamp(moment):
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _money(x):
+    """x (a Fraction) as dollars with two decimals, rounded half away from zero."""
+    cents = math.floor(abs(x) * 100 + Fraction(1, 2))
+    return f"{'-' if x < 0 and cents else ''}{cents // 100}.{cents % 100:02d}"
+
+
+def _load_comments(path):
+    """The comments of one saved gh api JSON file (a list, or a list of pages), or raises ValueError."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except OSError as e:
+        raise ValueError(f"{path}: cannot read ({e.strerror})") from None
+    except ValueError as e:
+        raise ValueError(f"{path}: not JSON ({e})") from None
+    if not isinstance(data, list):
+        raise ValueError(f"{path}: expected a JSON list of comments")
+    comments = [c for page in data for c in (page if isinstance(page, list) else [page])]
+    for c in comments:
+        if not isinstance(c, dict) or not isinstance(c.get("body") or "", str):
+            raise ValueError(f"{path}: every comment must be an object with a text body")
+    return comments
+
+
+def pacing_figures(paths, resets_at, now, budget, orch_rate, worker_rate):
+    """(figures as ordered (name, value) pairs, error strings) for the daily pacing rule."""
+    week_start = resets_at - datetime.timedelta(days=7)
+    delta = resets_at - now
+    seconds = Fraction(delta.days * 86400 + delta.seconds) + Fraction(delta.microseconds, 1000000)
+    if seconds <= 0:
+        return [], [f"now {_stamp(now)} is not before resetsAt {_stamp(resets_at)}"]
+    hours = seconds / 3600
+    errors, spent, counted, seen = [], Fraction(0), 0, {}
+    for path in paths:
+        try:
+            comments = _load_comments(path)
+        except ValueError as e:
+            errors.append(str(e))
+            continue
+        for c in comments:
+            body = c.get("body") or ""
+            if not any(MARKER.match(line) for line in body.splitlines()):
+                continue
+            name = f"{path}#{c.get('id', '?')}"
+            try:
+                created = _instant(str(c.get("created_at", "")).replace("Z", "+00:00"), "created_at")
+            except ValueError as e:
+                errors.append(f"{name}: comment has no usable created_at ({e})")
+                continue
+            rows, row_errors = build([body], [name])
+            errors += row_errors
+            for row in rows:
+                if row["row_type"] != "session":
+                    continue
+                if not row["cost_usd"]:
+                    errors.append(f"{name}: session {row['session_id'] or '?'} has no cost_usd (never estimated, never zero)")
+                elif row["session_id"] in seen:
+                    errors.append(f"{name}: duplicate session_id {row['session_id']!r} (first in {seen[row['session_id']]})")
+                else:
+                    seen[row["session_id"]] = name
+                    if week_start <= created <= now:
+                        spent += Fraction(row["cost_usd"])
+                        counted += 1
+    if errors:
+        return [], errors
+    target = Fraction(95, 100) if hours <= 24 else Fraction(90, 100)
+    remaining = target * budget - spent
+    per_hour = remaining / hours
+    raw = math.floor((per_hour - orch_rate) / worker_rate)
+    cap = max(1 if spent * 10 < budget * 9 else 0, min(10, raw))
+    return [("week_start", _stamp(week_start)), ("now", _stamp(now)), ("resets_at", _stamp(resets_at)),
+            ("hours_to_reset", _money(hours)), ("sessions_counted", str(counted)), ("spent_usd", _money(spent)),
+            ("weekly_pct", str(math.floor(spent * 100 / budget))), ("target_pct", str(int(target * 100))),
+            ("remaining_usd", _money(remaining)), ("budget_per_hour_usd", _money(per_hour)),
+            ("cap_unclamped", str(raw)), ("cap", str(cap))], []
+
+
+def pacing_main(argv):
+    ap = argparse.ArgumentParser(prog="agent_metrics.py pacing", description=PACING_HELP,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("comments", nargs="+", metavar="COMMENTS_JSON", help="saved gh api comment lists")
+    ap.add_argument("--resets-at", required=True, help="the weekly resetsAt (epoch seconds or ISO 8601 with a zone)")
+    ap.add_argument("--now", required=True, help="the current time (epoch seconds or ISO 8601 with a zone)")
+    ap.add_argument("--budget", required=True, help="B, the calibrated weekly budget in dollars")
+    ap.add_argument("--orchestrator-rate", required=True, help="O, orchestrator dollars per hour (last 24 h)")
+    ap.add_argument("--worker-rate", required=True, help="r, dollars per worker-hour (last 24 h)")
+    args = ap.parse_args(argv)
+    try:
+        figures, errors = pacing_figures(
+            args.comments, _instant(args.resets_at, "--resets-at"), _instant(args.now, "--now"),
+            _fraction(args.budget, "--budget"), _fraction(args.orchestrator_rate, "--orchestrator-rate", positive=False),
+            _fraction(args.worker_rate, "--worker-rate"))
+    except ValueError as e:
+        errors = [str(e)]
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+    print("\n".join(f"{k}: {v}" for k, v in figures))
+    return 0
+
+
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["pacing"]:
+        return pacing_main(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("inputs", nargs="*", help="saved comment files (default docs/metrics/*.txt)")
     ap.add_argument("-o", "--output", default=str(ROOT / "docs/agent-metrics.csv"))
