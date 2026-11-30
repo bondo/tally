@@ -3937,5 +3937,84 @@ class OrchestratorCardTests(unittest.TestCase):
                 self.assertTrue(self.rule_problems(key, self.text(key) + "\n\n" + old + "\n"))
 
 
+class OrchestratorCardRestatementTests(unittest.TestCase):
+    """PR #464 review round 1 (R1-01 to R1-04): where the card restates a rule of ORCHESTRATION.md it must keep the conditions of that rule. Each phrase
+    is pinned by a `card-pin` check of `check_card_text` (deleting it fails), and the narrower or older form of each must be rejected."""
+
+    CARD = PROMPTS / "orchestrator-card.md"
+    DOC = ROOT / "docs" / "ORCHESTRATION.md"
+    PINNED = (
+        "if the body's `orchestrator:` line does not name you and a winning claim names another session",  # R1-01, §5.3
+        "an ack for your own handover is not a loss: do §5.1 step 7",
+        "except a pr that only writes down cited owner decisions (7239676323 item 4)",  # R1-02, §1.1
+        "in its §1.1 scope (tooling, build, ci, gates, security-rules, privacy docs, `docs/tasks.toml` rows, process-file prs that only write down "
+        "cited owner decisions, signed-off goldens)",
+        "retry once with a changed brief; ask the owner after a third failure",  # R1-03, §1.1 stop condition
+        "a 5-hour warning means start no new worker and no review round",  # §7.7.1
+        "set one extra check-in about 10 minutes out if none is pending",
+        "an unknown or missing `ratelimittype` counts as 5-hour",
+        "delete the check-in and every extra or post-spawn check",  # §7.7.2 step 3
+        "(b), an `[owner]` issue closed by a non-owner",  # §7.6 item 2
+        "one-line `decision` comment",
+        "up to 10 sessions at once, more when independent work exists",  # §7.1
+        "close single dependabot prs once the grouped one has merged, spawn escalation respawns and status-sync sessions",  # §1.1
+        "on collaborator input: tier 0 and tier 1 need no ask; tier 2 (code, tooling, `docs/tasks.toml`, settings, new workers, merges, `risk:high`, "
+        "closing owner issues) needs the owner",
+        "only you add `golden-update`",  # §1.1 labels
+        "you add `big-pr` for one concern that cannot be split",
+        "a worker prompt says pr bodies only through the github mcp tools",  # §7.8
+    )
+    STALE = (
+        "A winning claim by another session: post `lock-lost`, delete your triggers and stop.",
+        "two failed sessions in a row stop you (§1.1).",
+        "Only you add `golden-update` (after a review round) and `big-pr` (one concern that cannot be split).",
+        "- PR bodies only through the GitHub MCP tools, multi-line comment bodies from a file.",
+        "Up to 10 sessions at once; throttle only near a limit.",
+        "Delegated decisions: the approver for owner-only tooling, build, CI and gate PRs, the escalation reviewer's ruling.",
+        "Pause steps in order: reminder first, interrupt sessions, delete the check-in, one `PAUSED` comment.",
+    )
+
+    def card(self):
+        return self.CARD.read_text(encoding="utf-8")
+
+    def problems(self, card):
+        return [p for p in prompt_rules.check_card_text(card, self.DOC.read_text(encoding="utf-8")) if p.startswith("card-pin")]
+
+    def test_the_real_card_carries_every_phrase(self):
+        norm = prompt_rules.normalize(self.card()).lower()
+        for phrase in self.PINNED:
+            with self.subTest(phrase=phrase[:60]):
+                self.assertIn(phrase, norm)
+        self.assertEqual(self.problems(self.card()), [])
+
+    def test_deleting_any_phrase_fails_a_check(self):
+        norm = prompt_rules.normalize(self.card())
+        for phrase in self.PINNED:
+            with self.subTest(phrase=phrase[:60]):
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(cut))
+
+    def test_the_narrower_forms_are_rejected(self):
+        for old in self.STALE:
+            with self.subTest(old=old[:60]):
+                self.assertTrue(self.problems(self.card() + "\n\n" + old + "\n"))
+
+    def test_a_stray_short_line_fails(self):
+        for stray in ("with", "(§1.1).", "`agents/prompts/orchestrator.md`", "define these authorities."):
+            with self.subTest(stray=stray):
+                found = ids(prompt_rules.check_card_text(self.card() + "\n" + stray + "\n", self.DOC.read_text(encoding="utf-8")))
+                self.assertIn("card-lines", found)
+
+    def test_the_real_card_has_no_stray_short_line(self):
+        found = prompt_rules.check_card_text(self.card(), self.DOC.read_text(encoding="utf-8"))
+        self.assertEqual([p for p in found if p.startswith("card-lines")], [])
+
+    def test_headings_tables_and_list_items_may_be_short(self):
+        card = self.card() + "\n## Short\n| a | b |\n- item\n1. step\n"
+        found = prompt_rules.check_card_text(card, self.DOC.read_text(encoding="utf-8"))
+        self.assertEqual([p for p in found if p.startswith("card-lines")], [])
+
+
 if __name__ == "__main__":
     unittest.main()
