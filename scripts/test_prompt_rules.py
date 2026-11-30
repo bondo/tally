@@ -3945,7 +3945,7 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
     DOC = ROOT / "docs" / "ORCHESTRATION.md"
     PINNED = (
         "if the body's `orchestrator:` line does not name you and a winning claim names another session",  # R1-01, §5.3
-        "an ack for your own handover is not a loss: do §5.1 step 7",
+        "an ack for your own handover is not a loss: do §5.1 steps 7 and 8",  # R2-02
         "except a pr that only writes down cited owner decisions (7239676323 item 4)",  # R1-02, §1.1
         "in its §1.1 scope (tooling, build, ci, gates, security-rules, privacy docs, `docs/tasks.toml` rows, process-file prs that only write down "
         "cited owner decisions, signed-off goldens)",
@@ -3963,6 +3963,18 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "only you add `golden-update`",  # §1.1 labels
         "you add `big-pr` for one concern that cannot be split",
         "a worker prompt says pr bodies only through the github mcp tools",  # §7.8
+        # round 2 (R2-01): the seven lines that still dropped a condition
+        "over-cap deferrals of minors only when the fix is out of the pr's scope or the pr is at the line guard",  # §1.1 (3), §7.2.1
+        "with more than 8 open deferral follow-ups for one milestone, stop deferring and ask the owner",
+        "except review rounds, fix rounds, §7.4 respawns, status-sync sessions and the smoke task after an environment's setup-script change",  # §7.1
+        "except the standing acceptance of the google android sdk terms (7239863908)",  # §1.1
+        "settings outside git (repository settings, rulesets, environments, collaborator access), `.claude` permissions and settings, network allowlists",
+        "owner messages are still answered",  # §7.7.2 step 6
+        "if the read no longer shows a limit or a 5-hour warning, run §7.7.4 at once",
+        "for a reached `seven_day` limit say so in the `paused` comment and ask the owner whether to wait",  # §7.7.1
+        "when `used_tokens` reads 0 it is unknown: hand over at the first batch boundary after about 40 wakes or 20 spawned sessions",  # §5
+        "if no batch boundary comes before the hard stage, at the next step boundary",
+        "the server-side `update_pull_request_branch` of the next ready pr outside the merge agent's batch",  # §1, §7.5
     )
     STALE = (
         "A winning claim by another session: post `lock-lost`, delete your triggers and stop.",
@@ -3972,6 +3984,10 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "Up to 10 sessions at once; throttle only near a limit.",
         "Delegated decisions: the approver for owner-only tooling, build, CI and gate PRs, the escalation reviewer's ruling.",
         "Pause steps in order: reminder first, interrupt sessions, delete the check-in, one `PAUSED` comment.",
+        "An ack for your own handover is not a loss: do §5.1 step 7.",
+        "You never merge, edit code or write a file in the repo.",
+        "The approver, the escalation reviewer's ruling, over-cap deferrals of minors, `risk:high` starts.",
+        "a wake that is not the reminder reads `rate_limit_info` only and ends the turn (§7.7.4 resumes).",
     )
 
     def card(self):
