@@ -157,7 +157,7 @@ All of these are fields of the JSON block (schema in `scripts/state_body.py`); e
 `Orchestrator:`, `Updated:`, `Usage:`, `Tasks ref:`, `Inbox since:`, `Next:` and `Follow-ups:` name the matching fields as the generated summary prints them.
 The summary is lean: session counts and a row only for a session that is not `running`, one line per branch, counts for scheduled tasks and decisions; the block holds every row.
 
-* `orchestrator`: session id, `since`, `predecessor` session id (or null), **lineage depth** (from `get_session` → `lineage.depth`).
+* `orchestrator`: session id, `since`, `predecessor` session id (or null), **lineage depth** (`get_session` → `lineage.depth` read on your own session, no `session_id`; never the predecessor's depth plus one and never a count of handovers; an owner-started orchestrator reads 0; owner decision 7292827906).
 * `updated`: UTC time of the last edit and what triggered it (`after`). This is where a quiet wake is recorded (§3.3).
 * `tasks_ref`: the git ref whose `docs/tasks.toml` is canonical (§4.2); the ready query reads the ref from here (§4.3).
 * `inbox_since`: the collaborator inbox cursor (§7.6).
@@ -407,9 +407,9 @@ successor takes them over only after the outgoing one has released them.
 3. Rewrite the state body from the template (§3): fill every field of the block (§3.1; `next` concrete), `render` and `validate --comments N` it. A `rotate:` line means the handover is a rotation: do §5.4 too.
 4. Post a `handover` log comment: what changed since the last handover, open questions, anything
    you suspect is stale, the id of every trigger **this session created** (`list_triggers`, only those whose `persistent_session_id` is you or that
-   you recorded in the body; never a trigger that spawns worker sessions) with its purpose, and every PR you are subscribed to.
-5. Spawn the successor with the bootstrap prompt (§8.1), unless lineage depth is ≥ 6 (§9, F3).
-   In that case, ask the owner to start it from the app with the same prompt.
+   you recorded in the body; never a trigger that spawns worker sessions) with its purpose, every PR you are subscribed to, and your lineage depth (`lineage.depth` of your own session, §3.1; 7292827906).
+5. Spawn the successor with the bootstrap prompt (§8.1), unless lineage depth is ≥ 6 (§9, F3), read as in §3.1 (7292827906).
+   In that case, ask the owner to start it from the app with the same prompt. An owner-started orchestrator reads 0 and spawns its successor itself.
 6. Keep working as orchestrator, and keep your own check-in, until the successor's `handover-ack` comment
    appears (look every 5 minutes with `send_later`; the successor also messages you as soon as its ack is posted, §5.2 step 4: check at once; the 5-minute checks stay the fallback, owner decision, #373 comment 7136480651). No ack after 30 minutes: the successor failed. Log
    a `dead-session` incident, spawn one more, and if that fails too, stop and ask the owner (§1.1 stop condition).
@@ -930,7 +930,7 @@ commit or push. Read docs/ORCHESTRATION.md, then state issue #{state_issue} (bod
 since the last "handover"). Do §5.2 (incoming checklist) first, including the ready query (§4.3),
 then continue from the block's `next`. If the lock was not released to you or there is no handover comment, follow §5.3.
 Follow §1.1 (autonomy: what you may do unasked, what you must ask the owner). Predecessor: {session_id}.
-Hand over at about 50% of a 1M window (25% of a 200k window (owner decision 7158603054 item 2)), §5 (owner decision 7269544123 for the 50%). At lineage depth 6 or more the owner starts the next orchestrator (§5.1 step 5, §9 F3).
+Hand over at about 50% of a 1M window (25% of a 200k window (owner decision 7158603054 item 2)), §5 (owner decision 7269544123 for the 50%). At lineage depth 6 or more the owner starts the next orchestrator (§5.1 step 5, §9 F3). Lineage depth is `get_session` → `lineage.depth` read on your own session, never the predecessor's plus one (7292827906).
 Repo access and worker-prompt recipes: §7.8.
 ```
 
@@ -1013,7 +1013,7 @@ Merge requests: wait for the first merge request; the orchestrator sends it with
 |---|---|---|
 | F1 | State is duplicated (handoff "Waiting on the owner", the state issue, the to-do issues, the PR body table) and drifts | One home per fact (§2). Others link by number |
 | F2 | Facts go stale (e.g. "CI has never run" after CI ran) | The incoming orchestrator verifies (§5.2), and every wake corrects at the source (§2) |
-| F3 | Session lineage depth is capped at 8; each orchestrator that spawns its successor adds a level, and workers sit one level deeper | Record depth. At depth ≥ 6, the owner starts the next orchestrator from the app (§5.1 step 5) |
+| F3 | Session lineage depth is capped at 8; each orchestrator that spawns its successor adds a level, and workers sit one level deeper | Record depth: `get_session` → `lineage.depth` read on the orchestrator's own session, never the predecessor's plus one (7292827906). At depth ≥ 6, the owner starts the next orchestrator from the app (§5.1 step 5) |
 | F4 | Scheduled tasks and PR subscriptions are bound to one session and don't follow a handover | Two-phase handover: the successor recreates triggers and acks, the predecessor deletes its triggers and unsubscribes, then the successor subscribes (§5); each side messages the other at the ack and at the release, the 5-minute checks stay the fallback |
 | F5 | Child failure events go only to the spawning session | Check-ins via `send_later` plus `get_session` polling (§7.1, §5.2) |
 | F6 | Two writers on one branch (two implementers, or the owner merging a Dependabot PR into a feature branch) | Branch lock (§7.1). Don't merge PRs whose base is a feature branch |

@@ -1338,6 +1338,16 @@ depends_on = []
 notes = "Owner decision 7282829689 item 3. A measurement first (per-step timings in a cloud session), then a proposal; small PR. Tooling env if it changes protected paths (.github/, scripts/install_linters.sh, ...); owner merge if scripts change"
 
 [[task]]
+id = "M1-168"
+title = "Process: write down that an orchestrator's lineage depth is the platform value of its own session"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7292827906 on #455 (an owner-requested extra slot over the cap). Tooling env (agents/prompts, docs/ORCHESTRATION.md). Depth is get_session lineage.depth read on the orchestrator's own session, never the predecessor's depth plus one or a count of handovers; an owner-started orchestrator reads 0 and spawns its successor itself. ORCHESTRATION.md sections 3.1, 5.1 steps 4-5, 8.1 and 9 F3, and agents/prompts/orchestrator.md. Decisions-only (approver scope 7239676323 item 4)"
+
+[[task]]
 id = "M1-153"
 title = "Tooling: main-push debug APK signed with the stable test key and built with the real google-services.json; PR builds keep demo-tally"
 milestone = "M1"
