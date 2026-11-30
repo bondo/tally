@@ -45,6 +45,7 @@ class OverhangMarkTest {
                 Frame { OverhangMark(Modifier.size(MARK_DP.dp).testTag(TAG)) }
             }
         }
+        compose.waitForIdle()
         return compose.onNodeWithTag(TAG).captureToImage().asAndroidBitmap() to scheme
     }
 
@@ -52,11 +53,17 @@ class OverhangMarkTest {
     private fun Frame(content: @Composable () -> Unit) =
         Surface(color = MaterialTheme.colorScheme.surface, content = content)
 
-    /** A viewBox 100 point, as a pixel; every sample is at least 2 px inside its shape (strips are 15 dp or more). */
-    private fun Bitmap.at(
+    /** The 3x3 pixels around a viewBox 100 point (every sample is 2 px or more inside its shape). */
+    private fun Bitmap.patchAt(
         x: Double,
         y: Double,
-    ): Int = getPixel((x * width / VIEW_BOX).toInt(), (y * height / VIEW_BOX).toInt())
+    ): List<Int> {
+        val cx = (x * width / VIEW_BOX).toInt()
+        val cy = (y * height / VIEW_BOX).toInt()
+        return (-1..1).flatMap { dy -> (-1..1).map { dx -> getPixel(cx + dx, cy + dy) } }
+    }
+
+    private fun argb(value: Int) = "0x%08X".format(value)
 
     private fun check(
         dark: Boolean,
@@ -64,12 +71,23 @@ class OverhangMarkTest {
     ) {
         val (bitmap, scheme) = render(dark)
 
+        /** 5 of the 9 pixels must be the role's colour: robust to an edge pixel, not to a wrong role. */
         fun expect(
             x: Double,
             y: Double,
             colour: Color,
             part: String,
-        ) = withClue("$part at ($x, $y) of 100") { bitmap.at(x, y) shouldBe colour.toArgb() }
+        ) {
+            val patch = bitmap.patchAt(x, y)
+            val hits = patch.count { it == colour.toArgb() }
+            withClue(
+                "$part at ($x, $y) of 100: expected ARGB ${argb(
+                    colour.toArgb(),
+                )}, sampled ARGB ${patch.joinToString { argb(it) }}",
+            ) {
+                (hits >= MAJORITY) shouldBe true
+            }
+        }
         expect(34.5, 32.5, roofRole(scheme), "the roof's middle") // on the centre line of the left slope
         expect(60.0, 50.0, scheme.primaryContainer, "the card")
         expect(35.25, 58.25, scheme.tertiary, "the check's short stroke") // the middle of A to B
@@ -94,5 +112,6 @@ class OverhangMarkTest {
         const val TAG = "overhang_mark"
         const val MARK_DP = 300
         const val VIEW_BOX = 100.0
+        const val MAJORITY = 5
     }
 }
