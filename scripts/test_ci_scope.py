@@ -16,12 +16,15 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_debug_apk  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_scope  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "ci_scope.py"
 DEBUG_APK_IF = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 TEST_REPORTS_IF = "failure()"
+CLEANUP_IF = f"always() && {DEBUG_APK_IF}"
+KEYS_STEP = "      - name: test keystore and google-services.json for the debug APK (push to main only, M1-153)\n"
 REQUIRED_JOBS = ("wrapper", "static", "unit", "firebase", "ui", "screenshots", "release-smoke", "guards", "secrets", "tasks", "python-lint", "workflow-lint")
 
 
@@ -191,12 +194,12 @@ def wiring_problems(text):
             problems.append(f"{job}: does not run {cmd}")
     for job in dict.fromkeys(job for job, _cmd, _source in CI_STEPS):
         body = job_in(text, job) or ""
-        # M1-63: the unit job's debug APK upload step has the one allowed `if:` (push to main only; scripts/check_debug_apk.py freezes the step).
-        if job == "unit":
-            body = body.replace(f"        if: {DEBUG_APK_IF}\n", "", 1)
-            # M1-164: and the failure-only upload of the unit test reports has the one other allowed `if:`.
-            body = body.replace(f"        if: {TEST_REPORTS_IF}\n        uses: actions/upload-artifact@", "        uses: actions/upload-artifact@", 1)
-        if re.search(r"(?m)^\s*(?:-\s+)?if:", body) or "continue-on-error" in body:
+        # M1-63, M1-164, M1-153: in the unit job an allowlist. Every step with an `if:`, continue-on-error or a secret must be one of
+        # the steps scripts/check_debug_apk.py freezes (the failure-only report upload, and the push-to-main and always() steps of the
+        # signed debug APK), each once; anything else is flagged, so a secret step with no `if:` fails too.
+        if job == "unit" and not check_debug_apk.unit_conditions_ok(text):
+            problems.append("unit: if or continue-on-error")
+        elif job != "unit" and (re.search(r"(?m)^\s*(?:-\s+)?if:", body) or "continue-on-error" in body):
             problems.append(f"{job}: if or continue-on-error")
     if re.search(r"^\s+paths(-ignore)?:", text, re.M):
         problems.append("workflow-level paths filter")
@@ -285,15 +288,30 @@ class CiWiring(unittest.TestCase):
         for problem, old, new in cases:
             self.assertIn(problem, self.mutated(old, new), problem)
 
-    def test_the_unit_job_may_carry_the_one_debug_apk_upload_condition(self):
-        # M1-63: the debug APK upload runs on pushes to main only, so its step has the one allowed `if:`; every other `if:` stays flagged.
+    def test_the_unit_job_may_carry_the_push_to_main_conditions_of_the_frozen_steps_only(self):
+        # M1-63, M1-153: the files, the signed build and the APK upload run on pushes to main only, the cleanup on always() and a push
+        # to main: the allowlist is those four exact steps (scripts/check_debug_apk.py freezes them); every other `if:` stays flagged.
         step = f"      - name: upload\n        if: {DEBUG_APK_IF}\n        run: 'true'\n"
         before = "      - name: coverage impact tests (M1-07)"
         text = ci_text()
-        self.assertEqual(text.count(f"        if: {DEBUG_APK_IF}\n"), 1, "ci.yml has the debug APK upload step")
+        self.assertEqual(text.count(f"        if: {DEBUG_APK_IF}\n"), 3, "ci.yml has the keys, signed build and upload steps")
+        self.assertEqual(text.count(f"        if: {CLEANUP_IF}\n"), 1, "ci.yml has the cleanup step")
         self.assertEqual(wiring_problems(text), [])
         twice = text.replace(before, step + before, 1)
         self.assertIn("unit: if or continue-on-error", wiring_problems(twice))
+
+    def test_a_secret_step_in_the_unit_job_needs_its_frozen_push_to_main_if(self):
+        # M1-153: same-repo pull request runs receive repository secrets, so a secret step without the step-level `if:` fails.
+        text = ci_text()
+        no_if = text.replace(KEYS_STEP + f"        if: {DEBUG_APK_IF}\n", KEYS_STEP, 1)
+        self.assertNotEqual(no_if, text)
+        self.assertIn("unit: if or continue-on-error", wiring_problems(no_if))
+        before = "      - name: coverage impact tests (M1-07)"
+        secret = "      - name: x\n        env:\n          X: ${{ secrets.GOOGLE_SERVICES_JSON }}\n        run: 'true'\n"
+        self.assertIn("unit: if or continue-on-error", wiring_problems(text.replace(before, secret + before, 1)))
+        for other in ("always()", DEBUG_APK_IF, f"failure() && {DEBUG_APK_IF}"):
+            with self.subTest(other):
+                self.assertIn("unit: if or continue-on-error", wiring_problems(text.replace(f"        if: {CLEANUP_IF}\n", f"        if: {other}\n", 1)))
 
     def test_the_debug_apk_condition_is_allowed_in_no_other_job_and_in_no_other_form(self):
         step = f"      - name: upload\n        if: {DEBUG_APK_IF}\n        run: 'true'\n"
@@ -342,6 +360,9 @@ class CiWiring(unittest.TestCase):
         self.assertIn("unit: if or continue-on-error", wiring_problems(two_apk))
         two_reports = text.replace(f"        if: {DEBUG_APK_IF}\n", f"        if: {TEST_REPORTS_IF}\n", 1)
         self.assertIn("unit: if or continue-on-error", wiring_problems(two_reports))
+        cleanup_as_upload = text.replace(f"        if: {DEBUG_APK_IF}\n        uses:", f"        if: {CLEANUP_IF}\n        uses:", 1)
+        self.assertNotEqual(cleanup_as_upload, text)
+        self.assertIn("unit: if or continue-on-error", wiring_problems(cleanup_as_upload))
 
     def test_an_if_in_a_job_is_reported_once(self):
         text = ci_text().replace("      - name: gradle wrapper checksum check tests", "      - if: false\n        name: gradle wrapper checksum check tests", 1)

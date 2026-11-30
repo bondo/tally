@@ -4,10 +4,13 @@ Run: python3 -I scripts/test_check_debug_apk.py
 
 The check runs on the real files first, then on copies with one defect each, which must each be reported. The APK upload must be one
 frozen step that only a push to main runs; a pull request must never publish an APK (it may publish the unit test reports of a failing
-run, M1-164: one frozen failure-only step, no secret), and the workflow keeps `contents: read`.
+run, M1-164: one frozen failure-only step, no secret), and the workflow keeps `contents: read`. M1-153: on a push to main only, the
+APK is rebuilt with the real google-services.json and signed with the stable test key; the three secrets are named in those frozen
+steps only, each behind a step-level push-to-main `if:`, and an always() step (also push to main only) deletes the files.
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -26,6 +29,13 @@ VERIFY = "scripts/verify.sh"
 README = "README.md"
 PUSH_MAIN = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 PINNED_UPLOAD = "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
+SECRET_NAMES = {"TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON"}
+CLEANUP_IF = f"always() && {PUSH_MAIN}"
+
+
+def named_secrets(node):
+    """The secret names a workflow node's text names (`secrets.NAME`), as a set."""
+    return set(re.findall(r"secrets\.([A-Za-z_][A-Za-z0-9_]*)", yaml.safe_dump(node, width=10000)))
 
 
 def is_upload(step):
@@ -146,6 +156,214 @@ class Wiring(unittest.TestCase):
             with self.subTest(name):
                 shutil.copy(ROOT / CI, self.root / CI)
                 self.assertEqual(self.edit_ci(change), [c.UPLOAD_PROBLEM])
+
+    def secret_step(self, workflow, name):
+        return next(s for s in self.steps(workflow) if name in named_secrets(s))
+
+    def keys(self, workflow):
+        return self.secret_step(workflow, "TALLY_TEST_KEYSTORE_B64")
+
+    def signed(self, workflow):
+        return self.secret_step(workflow, "TALLY_TEST_KEYSTORE_PASSWORD")
+
+    def cleanup(self, workflow):
+        return next(s for s in self.steps(workflow) if s.get("if") == CLEANUP_IF)
+
+    def test_the_main_push_signing_is_what_the_owner_asked_for(self):
+        # M1-153: exactly the three secrets, each named only in a unit step that runs on a push to main; the alias is a literal.
+        ci = yaml.safe_load((ROOT / CI).read_text())
+        self.assertEqual(named_secrets(ci), SECRET_NAMES)
+        steps = [s for s in self.steps(ci) if named_secrets(s)]
+        self.assertEqual(len(steps), 2)
+        self.assertTrue(all(s["if"] == PUSH_MAIN for s in steps))
+        for job, body in ci["jobs"].items():
+            if job != "unit":
+                self.assertEqual(named_secrets(body), set(), job)
+        keys, signed = self.keys(ci), self.signed(ci)
+        self.assertEqual(named_secrets(keys), {"TALLY_TEST_KEYSTORE_B64", "GOOGLE_SERVICES_JSON"})
+        self.assertIn('base64 -d > "$RUNNER_TEMP/tally-test.p12"', keys["run"])  # outside the checkout
+        self.assertIn("> app/google-services.json", keys["run"])
+        self.assertEqual(named_secrets(signed), {"TALLY_TEST_KEYSTORE_PASSWORD"})
+        for prop in ("store.password", "key.password"):
+            self.assertIn(f'-Pandroid.injected.signing.{prop}="$TALLY_TEST_KEYSTORE_PASSWORD"', signed["run"])
+        self.assertIn("-Pandroid.injected.signing.key.alias=tally-test ", signed["run"])
+        self.assertIn(":app:assembleDebug", signed["run"].split())
+        cleanup = self.cleanup(ci)
+        self.assertEqual(cleanup["run"], 'rm -f "$RUNNER_TEMP/tally-test.p12" app/google-services.json')
+        for step in (keys, signed, cleanup):
+            self.assertNotIn("echo \"$TALLY", step["run"])
+            self.assertNotIn("set -x", step["run"])
+        self.assertEqual(c.problems(ROOT), [])
+
+    def test_the_keys_step_writes_both_files_privately_and_prints_nothing(self):
+        ci = yaml.safe_load((ROOT / CI).read_text())
+        run, cleanup = self.keys(ci)["run"], self.cleanup(ci)["run"]
+        with tempfile.TemporaryDirectory() as tmp:
+            work, temp = Path(tmp, "checkout"), Path(tmp, "runner-temp")
+            (work / "app").mkdir(parents=True)
+            temp.mkdir()
+            env = {"PATH": os.environ["PATH"], "RUNNER_TEMP": str(temp), "TALLY_TEST_KEYSTORE_B64": "a2V5c3RvcmU=", "GOOGLE_SERVICES_JSON": "{}"}
+            done = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", run], cwd=work, env=env, capture_output=True, text=True)
+            self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "", ""))
+            self.assertEqual((temp / "tally-test.p12").read_bytes(), b"keystore")
+            self.assertEqual((work / "app/google-services.json").read_text(), "{}")
+            self.assertEqual((temp / "tally-test.p12").stat().st_mode & 0o077, 0)
+            subprocess.run(["bash", "-e", "-c", cleanup], cwd=work, env=env, check=True)
+            self.assertEqual([p.name for p in temp.iterdir()] + [p.name for p in (work / "app").iterdir()], [])
+            # The cleanup also runs when the keys step never did (an earlier step failed): nothing to delete is fine.
+            subprocess.run(["bash", "-e", "-c", cleanup], cwd=work, env=env, check=True)
+            for empty in ("TALLY_TEST_KEYSTORE_B64", "GOOGLE_SERVICES_JSON"):
+                with self.subTest(f"{empty} empty (a wrong secret name reads as empty)"):
+                    done = subprocess.run(["bash", "-e", "-c", run], cwd=work, env={**env, empty: ""}, capture_output=True, text=True)
+                    self.assertNotEqual(done.returncode, 0)
+                    self.assertIn(empty, done.stderr)
+
+    def test_each_main_push_step_is_one_frozen_mapping(self):
+        def set_key(pick, key, value):
+            def change(w):
+                pick(w)[key] = value
+
+            return change
+
+        def drop(pick, key):
+            def change(w):
+                del pick(w)[key]
+
+            return change
+
+        def edit(pick, key, old, new):
+            def change(w):
+                self.assertIn(old, pick(w)[key])
+                pick(w)[key] = pick(w)[key].replace(old, new)
+
+            return change
+
+        def add_env(pick, name, value):
+            def change(w):
+                pick(w)["env"][name] = value
+
+            return change
+
+        def remove(pick):
+            def change(w):
+                self.steps(w).remove(pick(w))
+
+            return change
+
+        keys, signed, cleanup = self.keys, self.signed, self.cleanup
+        mutations = {
+            "keys: no if (a same-repo pull request gets the secrets)": (drop(keys, "if"), c.KEYS_PROBLEM),
+            "keys: pull_request": (set_key(keys, "if", "github.event_name == 'pull_request'"), c.KEYS_PROBLEM),
+            "keys: not a pull_request": (set_key(keys, "if", "github.event_name != 'pull_request'"), c.KEYS_PROBLEM),
+            "keys: any push": (set_key(keys, "if", "github.event_name == 'push'"), c.KEYS_PROBLEM),
+            "keys: push to main or a pull request": (set_key(keys, "if", f"{PUSH_MAIN} || github.event_name == 'pull_request'"), c.KEYS_PROBLEM),
+            "keys: always": (set_key(keys, "if", "always()"), c.KEYS_PROBLEM),
+            "keys: a fourth secret": (add_env(keys, "EXTRA", "${{ secrets.EXTRA }}"), c.KEYS_PROBLEM),
+            "keys: a renamed secret": (edit(keys, "env", "secrets.GOOGLE_SERVICES_JSON", "secrets.GOOGLE_SERVICES"), c.KEYS_PROBLEM),
+            "keys: the keystore inside the checkout": (edit(keys, "run", '"$RUNNER_TEMP/tally-test.p12"', "app/tally-test.p12"), c.KEYS_PROBLEM),
+            "keys: a secret echoed": (edit(keys, "run", "umask 077", 'umask 077\necho "$GOOGLE_SERVICES_JSON"'), c.KEYS_PROBLEM),
+            "keys: continue-on-error": (set_key(keys, "continue-on-error", True), c.KEYS_PROBLEM),
+            "keys: removed": (remove(keys), c.KEYS_PROBLEM),
+            "signed: no if": (drop(signed, "if"), c.SIGNED_PROBLEM),
+            "signed: pull_request": (set_key(signed, "if", "github.event_name == 'pull_request'"), c.SIGNED_PROBLEM),
+            "signed: the alias as a secret": (edit(signed, "run", "key.alias=tally-test ", "key.alias=${{ secrets.ALIAS }} "), c.SIGNED_PROBLEM),
+            "signed: another alias": (edit(signed, "run", "key.alias=tally-test ", "key.alias=tally "), c.SIGNED_PROBLEM),
+            "signed: another key password": (add_env(signed, "KEY_PASSWORD", "${{ secrets.KEY_PASSWORD }}"), c.SIGNED_PROBLEM),
+            "signed: the password as an expression in run": (
+                edit(signed, "run", '"$TALLY_TEST_KEYSTORE_PASSWORD"', '"${{ secrets.TALLY_TEST_KEYSTORE_PASSWORD }}"'), c.SIGNED_PROBLEM),
+            "signed: continue-on-error": (set_key(signed, "continue-on-error", True), c.SIGNED_PROBLEM),
+            "signed: removed": (remove(signed), c.SIGNED_PROBLEM),
+            "cleanup: always() alone (it runs on pull requests)": (set_key(cleanup, "if", "always()"), c.CLEANUP_PROBLEM),
+            "cleanup: only after success": (set_key(cleanup, "if", PUSH_MAIN), c.CLEANUP_PROBLEM),
+            "cleanup: keeps the keystore": (set_key(cleanup, "run", "rm -f app/google-services.json"), c.CLEANUP_PROBLEM),
+            "cleanup: a secret": (set_key(cleanup, "env", {"X": "${{ secrets.TALLY_TEST_KEYSTORE_PASSWORD }}"}), c.CLEANUP_PROBLEM),
+            "cleanup: removed": (remove(cleanup), c.CLEANUP_PROBLEM),
+        }
+        for name, (change, problem) in mutations.items():
+            with self.subTest(name):
+                shutil.copy(ROOT / CI, self.root / CI)
+                self.assertEqual(self.edit_ci(change), [problem])
+
+    def test_a_secret_anywhere_else_is_flagged(self):
+        def env_on(job, index):
+            def change(w):
+                self.steps(w, job)[index].setdefault("env", {})["X"] = "${{ secrets.GOOGLE_SERVICES_JSON }}"
+
+            return change
+
+        def tests_step(w):
+            step = next(s for s in self.steps(w) if "testDebugUnitTest" in str(s.get("run", "")))
+            step["env"] = {"X": "${{ secrets.TALLY_TEST_KEYSTORE_PASSWORD }}"}
+
+        def top(where, value):
+            def change(w):
+                (w if where == "workflow" else w["jobs"][where])["env"] = {"X": value}
+
+            return change
+
+        def inherit(w):
+            w["jobs"]["tasks"]["secrets"] = "inherit"
+
+        mutations = {
+            "the unit test step (runs on pull requests)": tests_step,
+            "a tasks job step": env_on("tasks", -1),
+            "a screenshots job step": env_on("screenshots", 0),
+            "the unit job env": top("unit", "${{ secrets.GOOGLE_SERVICES_JSON }}"),
+            "the workflow env": top("workflow", "${{ secrets.TALLY_TEST_KEYSTORE_B64 }}"),
+            "every secret as JSON": top("unit", "${{ toJSON(secrets) }}"),
+            "upper case context": top("guards", "${{ SECRETS.X }}"),
+            "index syntax": top("guards", "${{ secrets['X'] }}"),
+            "secrets: inherit": inherit,
+        }
+        for name, change in mutations.items():
+            with self.subTest(name):
+                shutil.copy(ROOT / CI, self.root / CI)
+                self.assertEqual(self.edit_ci(change), [c.SECRET_PROBLEM])
+
+    def test_the_main_push_steps_come_in_order(self):
+        # The unit tests and the PR-like build run with the stand-in first; then the files, the signed build, the upload, the cleanup.
+        def move(pick, to):
+            def change(w):
+                step = pick(w)
+                self.steps(w).remove(step)
+                self.steps(w).insert(to(w), step)
+
+            return change
+
+        def index_of(pick):
+            return lambda w: self.steps(w).index(pick(w))
+
+        mutations = {
+            "keys before the unit tests": move(self.keys, lambda w: 0),
+            "signed build before the keys": move(self.signed, index_of(self.keys)),
+            "signed build after the upload": move(self.signed, lambda w: index_of(self.upload)(w) + 1),
+            "cleanup before the upload": move(self.cleanup, index_of(self.upload)),
+            "cleanup before the keys": move(self.cleanup, index_of(self.keys)),
+        }
+        for name, change in mutations.items():
+            with self.subTest(name):
+                shutil.copy(ROOT / CI, self.root / CI)
+                self.assertEqual(self.edit_ci(change), [c.SIGN_ORDER_PROBLEM])
+
+    def test_the_allowed_unit_conditions_are_exactly_the_frozen_steps(self):
+        # The allowlist test_ci_scope.py and test_coverage_impact.py share (M1-153): every unit step with an if, continue-on-error or
+        # a secret is one of the frozen steps, each once.
+        ci = yaml.safe_load((ROOT / CI).read_text())
+        conditional = [s for s in self.steps(ci) if "if" in s or named_secrets(s)]
+        self.assertEqual(conditional, [self.report(ci), self.keys(ci), self.signed(ci), self.upload(ci), self.cleanup(ci)])
+        self.assertTrue(c.unit_conditions_ok((ROOT / CI).read_text()))
+        bad = {
+            "a secret step with no if": lambda w: self.steps(w).append({"name": "x", "env": {"X": "${{ secrets.GOOGLE_SERVICES_JSON }}"}, "run": "true"}),
+            "a frozen step twice": lambda w: self.steps(w).append(dict(self.signed(w))),
+            "a push-to-main run step": lambda w: self.steps(w).append({"name": "x", "if": PUSH_MAIN, "run": "true"}),
+            "continue-on-error": lambda w: self.steps(w)[-1].update({"continue-on-error": True}),
+            "job-level continue-on-error": lambda w: w["jobs"]["unit"].update({"continue-on-error": True}),
+        }
+        for name, change in bad.items():
+            with self.subTest(name):
+                w = yaml.safe_load((ROOT / CI).read_text())
+                change(w)
+                self.assertFalse(c.unit_conditions_ok(yaml.safe_dump(w, sort_keys=False, width=10000)))
 
     def test_the_report_upload_is_what_the_task_asked_for(self):
         # M1-164, follow-up 448: a failing unit job keeps the JUnit XML (whose system-out holds the failing class's Robolectric output).
@@ -515,6 +733,13 @@ class Wiring(unittest.TestCase):
                 self.assertIn(phrase, section)
                 (self.root / README).write_text(head + "## Debug APK" + section.replace(phrase, "x") + sep + tail)
                 self.assertEqual(c.problems(self.root), [f"README.md section 'Debug APK' does not mention {phrase!r}"])
+
+    def test_the_readme_says_the_main_push_apk_is_the_real_project_and_the_test_key(self):
+        # M1-153: the section names what the APK now carries and what that means before M1-O5; the stand-in claim is gone.
+        for phrase in ("real Firebase project", "stable test key", "own device", "M1-O5", "M3-O2"):
+            self.assertIn(phrase, c.DOC_PHRASES)
+        got = self.edit_text(README, "Install it on your own device only", "It cannot reach the real Firebase project. Install it on your own device only")
+        self.assertEqual(got, ["README.md section 'Debug APK' still says 'cannot reach the real Firebase project'"])
 
     def test_a_phrase_outside_the_section_does_not_count(self):
         text = (self.root / README).read_text().replace("## Debug APK", "## Something else")

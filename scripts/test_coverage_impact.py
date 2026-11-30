@@ -12,6 +12,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_debug_apk  # noqa: E402  # justified: must follow the sys.path insert above
 import coverage_impact as ci  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -316,11 +317,8 @@ def ci_problems(text):
         problems.append("unit: the coverage impact tests step is missing or changed")
     elif CI_XML_STEP in unit and unit.index(CI_TESTS_STEP) > unit.index(CI_XML_STEP):
         problems.append("unit: the coverage impact tests run after the report they test")
-    # M1-63: the debug APK upload step has the one allowed `if:` (push to main only; scripts/check_debug_apk.py freezes the step).
-    unit = unit.replace("        if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n", "", 1)
-    # M1-164: and the failure-only upload of the unit test reports has the one other allowed `if:` (scripts/check_debug_apk.py freezes it).
-    unit = unit.replace("        if: failure()\n        uses: actions/upload-artifact@", "        uses: actions/upload-artifact@", 1)
-    if re.search(r"(?m)^\s*(?:-\s+)?if:", unit) or "continue-on-error" in unit:
+    # M1-63, M1-164, M1-153: the only unit steps with an `if:` (or a secret) are the ones scripts/check_debug_apk.py freezes, each once.
+    if not check_debug_apk.unit_conditions_ok(text):
         problems.append("unit: if or continue-on-error")
     return problems
 
@@ -396,7 +394,7 @@ class Wiring(unittest.TestCase):
             (CI_XML_STEP, CI_XML_STEP.replace("      - name:", "      - if: false\n        name:")),
             ("      - name: test-results gate tests", "      - continue-on-error: true\n        name: test-results gate tests"),
         ]
-        # M1-63: the unit job may carry the push-to-main condition once (on the debug APK upload step) and nowhere else (R1-01).
+        # M1-63, M1-153: the push-to-main condition is allowed on the frozen steps only, never on another step (R1-01).
         run = "        run: python3 -I scripts/test_check_test_results.py\n"
         cond = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
         cases += [
