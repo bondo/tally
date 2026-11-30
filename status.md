@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 116/143 (81%) | 27 |
+| M1 | Accounts and households | 117/144 (81%) | 27 |
 | M2 | Inventory lists | 0/2 (0%) | 2 |
 | M3 | Packing rules (domain) | 0/3 (0%) | 3 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 116/143 done (81%), 27 open.
+**Progress:** 117/144 done (81%), 27 open.
 
 ### Tasks
 
@@ -155,9 +155,10 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-139 | Email UI part 1b&#58; email sign-in screen 24/25 UI, entry route, show/hide password | done | M1-134 | implementer |  |
 | M1-140 | EmailSignInScreen goldens (screens 24/25, en/da) | done | M1-139 | implementer |  |
 | M1-141 | EmailSignInScreen&#58; create-account row wraps mid-word at 200 % da | done | M1-140 | implementer |  |
-| M1-135 | Email UI part 2&#58; reset password (AUTH-08, wireframe 28) | in progress | M1-134, M1-139 | implementer | [#451](https://github.com/bondo/tally/issues/451) |
+| M1-135 | Email UI part 2a&#58; reset password view model (AUTH-08, AUTH-10) | done | M1-134, M1-139 | implementer |  |
+| M1-142 | Email UI part 2b&#58; reset-password screen 28 UI and flow wiring | ready | M1-135 | implementer |  |
 | M1-136 | Email UI part 3&#58; create account (AUTH-05, wireframe 26) and the ProfileRepository interface | in progress | M1-134, M1-139 | implementer | [#452](https://github.com/bondo/tally/issues/452) |
-| M1-17 | Email UI part 4 (AUTH-05..08, AUTH-10)&#58; check your email (screen 27) replacing the VerifyEmail p… | blocked | M1-15, M1-121, M1-16, M1-62, M1-134, M1-139, M1-135, M1-136 | implementer |  |
+| M1-17 | Email UI part 4 (AUTH-05..08, AUTH-10)&#58; check your email (screen 27) replacing the VerifyEmail p… | blocked | M1-15, M1-121, M1-16, M1-62, M1-134, M1-139, M1-135, M1-142, M1-136 | implementer |  |
 | M1-24 | LocaleConfig&#58; generateLocaleConfig and resources.properties (LANG-02) | done | M1-29 | implementer | [#287](https://github.com/bondo/tally/issues/287) |
 | M1-18 | Household data 1&#58; create household, create invite (emulator) | done | M1-54, M1-88, M1-60, M1-62, M1-02, M1-83 | implementer | [#395](https://github.com/bondo/tally/issues/395) |
 | M1-100 | Household data 1b&#58; invite lookup and join (HH-03) (emulator) | done | M1-18 | implementer |  |
@@ -217,7 +218,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-80 | State issue part A2&#58; state_body.py render (short summary above the block), tasks.py --state reads… | done | M1-77 | implementer |  |
 | M1-78 | State issue part B&#58; rotation (milestone end, ~250 comments or ~15 KB body), merge_ready.py --ap… | done | M1-77 | implementer |  |
 | M1-79 | State issue part C&#58; ORCHESTRATION.md 2, 3, 4.3, 5 and orchestrator-state.md for the JSON block, r… | done | M1-77, M1-78, M1-80 | process | [#365](https://github.com/bondo/tally/issues/365) |
-| M1-FU | Follow-up burn-down for M1 | blocked | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-95, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-82, M1-13, M1-14, M1-67, M1-66, M1-88, M1-89, M1-15, M1-121, M1-16, M1-99, M1-131, M1-134, M1-139, M1-140, M1-141, M1-135, M1-136, M1-17, M1-24, M1-18, M1-100, M1-101, M1-132, M1-102, M1-31, M1-19, M1-20, M1-21, M1-22, M1-32, M1-23, M1-25, M1-26, M1-27, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-36, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-73, M1-74, M1-45, M1-46, M1-68, M1-84, M1-69, M1-47, M1-48, M1-34, M1-77, M1-80, M1-78, M1-79, M1-129, M1-130, M1-85, M1-86, M1-87, M1-90, M1-91, M1-92, M1-97, M1-120, M1-126, M1-93, M1-94, M1-98, M1-124, M1-96, M1-122, M1-123, M1-125, M1-127, M1-133, M1-138, M1-137 | implementer |  |
+| M1-FU | Follow-up burn-down for M1 | blocked | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-95, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-82, M1-13, M1-14, M1-67, M1-66, M1-88, M1-89, M1-15, M1-121, M1-16, M1-99, M1-131, M1-134, M1-139, M1-140, M1-141, M1-135, M1-142, M1-136, M1-17, M1-24, M1-18, M1-100, M1-101, M1-132, M1-102, M1-31, M1-19, M1-20, M1-21, M1-22, M1-32, M1-23, M1-25, M1-26, M1-27, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-36, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-73, M1-74, M1-45, M1-46, M1-68, M1-84, M1-69, M1-47, M1-48, M1-34, M1-77, M1-80, M1-78, M1-79, M1-129, M1-130, M1-85, M1-86, M1-87, M1-90, M1-91, M1-92, M1-97, M1-120, M1-126, M1-93, M1-94, M1-98, M1-124, M1-96, M1-122, M1-123, M1-125, M1-127, M1-133, M1-138, M1-137 | implementer |  |
 | M1-O1 | Create the Firebase project (Spark), Firestore in eur3, email sign-in, google-services.json secret | done | all of M0, M0.5-O2, M1-29, M1-O10 | owner |  |
 | M1-O2 | Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in) | dropped | M1-O1, M1-O16 | owner |  |
 | M1-O3 | Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and enable TOTP via R… | owner to-do | M1-O1 | owner |  |
@@ -268,7 +269,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M1-135 Email UI part 2: reset password (AUTH… (in progress)"]:::progress
+    n0["M1-142 Email UI part 2b: reset-password scre… (ready)"]:::ready
     n1["M1-136 Email UI part 3: create account (AUTH-… (in progress)"]:::progress
     n2["M1-17 Email UI part 4 (AUTH-05..08, AUTH-10)… (blocked)"]:::blocked
     n3["M1-102 Household data 1d: start-up self-heal (… (ready)"]:::ready
@@ -484,7 +485,8 @@ flowchart LR
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#426](https://github.com/bondo/tally/issues/426): &#91;owner&#93; M1-O19&#58; set up the keyless rules deploy (service account, Workload Identity Federation, …
 - **owner to-do** [#454](https://github.com/bondo/tally/issues/454): &#91;owner&#93; M3-O2&#58; Stable test signing key&#58; fingerprints in Firebase and GitHub secrets (Google sign-…
-- **task** M1-17: waits on M1-135, M1-136
+- **PR to merge** [#452](https://github.com/bondo/tally/issues/452): M1-136&#58; ProfileRepository and CreateAccountViewModel (part A; screen is M1-143)
+- **task** M1-17: waits on M1-142, M1-136
 - **task** M1-31: waits on M1-102
 - **task** M1-20: waits on M1-19, M1-17
 - **task** M1-21: waits on M1-19, M1-31
@@ -494,7 +496,7 @@ flowchart LR
 - **task** M1-39: waits on M1-17, M1-123
 - **task** M1-47: waits on M1-17, M1-19, M1-20 +7
 - **task** M1-48: waits on M1-17, M1-19, M1-20 +9
-- **task** M1-FU: waits on M1-135, M1-136, M1-17 +17
+- **task** M1-FU: waits on M1-142, M1-136, M1-17 +17
 - **task** M1-O6: waits on M1-O19
 - **task** M1-O20: waits on M1-17
 - **task** M1-98: waits on M1-124
