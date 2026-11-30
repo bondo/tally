@@ -3790,5 +3790,152 @@ class FollowupsGoldensTests(unittest.TestCase):
                 self.assertTrue(self.problems(key, cut))
 
 
+class OrchestratorCardTests(unittest.TestCase):
+    """M1-152, owner decision 7269669470 group 1 on #431: the orchestrator reads a short card first (`agents/prompts/orchestrator-card.md`: the wake
+    routine, the hard rules and, for each step, the ORCHESTRATION.md section to read) and reads ORCHESTRATION.md only by section. The checker
+    needs the card, a length of about 150 lines (`CARD_MIN_LINES` to `CARD_MAX_LINES`) and every section the card points to in ORCHESTRATION.md."""
+
+    CARD = PROMPTS / "orchestrator-card.md"
+    DOC = ROOT / "docs" / "ORCHESTRATION.md"
+    PARTS = ("## Wake routine", "## Hard rules", "## Section pointers")
+
+    def card(self):
+        return self.CARD.read_text(encoding="utf-8")
+
+    def doc(self):
+        return self.DOC.read_text(encoding="utf-8")
+
+    def problems(self, card=None, doc=None):
+        return prompt_rules.check_card_text(self.card() if card is None else card, self.doc() if doc is None else doc)
+
+    def lines(self, n, pointer="§7.6"):
+        return "\n".join(["## Wake routine", "1. step " + pointer, "## Hard rules", "## Section pointers"] + [f"line {i}" for i in range(n - 4)]) + "\n"
+
+    def test_the_limit_is_about_150_lines(self):
+        self.assertEqual((prompt_rules.CARD_MIN_LINES, prompt_rules.CARD_MAX_LINES), (110, 160))
+
+    def test_the_real_card_exists_and_passes(self):
+        self.assertTrue(self.CARD.is_file())
+        self.assertEqual(self.problems(), [])
+        self.assertEqual(prompt_rules.check_card(PROMPTS, self.DOC), [])
+
+    def test_a_missing_card_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(ids(prompt_rules.check_card(d, self.DOC)), {"orchestrator-card.md"})
+            self.assertIn("cannot read", prompt_rules.check_card(d, self.DOC)[0])
+
+    def test_a_missing_doc_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIn("cannot read", prompt_rules.check_card(PROMPTS, Path(d) / "ORCHESTRATION.md")[0])
+
+    def test_the_length_limits(self):
+        low, high = prompt_rules.CARD_MIN_LINES, prompt_rules.CARD_MAX_LINES
+        for n, ok in ((low - 1, False), (low, True), (high, True), (high + 1, False), (10, False), (400, False)):
+            with self.subTest(lines=n):
+                found = ids(self.problems(card=self.lines(n)))
+                self.assertEqual("card-length" in found, not ok, found)
+
+    def test_a_pointer_to_a_missing_section_fails(self):
+        card = self.card() + "\nSee §99.9 for the rest.\n"
+        found = self.problems(card=card)
+        self.assertTrue(any(p.startswith("card-section") and "99.9" in p for p in found), found)
+
+    def test_a_section_the_doc_lost_fails(self):
+        doc = self.doc().replace("### 7.6 Collaborator inbox", "### 7.6x Collaborator inbox")
+        self.assertNotEqual(doc, self.doc())
+        found = self.problems(doc=doc)
+        self.assertTrue(any(p.startswith("card-section") and "7.6" in p for p in found), found)
+
+    def test_every_pointer_of_the_real_card_exists(self):
+        pointers = prompt_rules.card_pointers(self.card())
+        self.assertGreaterEqual(len(set(pointers)), 15)
+        anchors = prompt_rules.doc_sections(self.doc())
+        self.assertEqual([p for p in pointers if p not in anchors], [])
+
+    def test_a_card_without_pointers_fails(self):
+        card = re.sub(r"§\d[\d.]*[a-z]?", "", self.card())
+        self.assertIn("card-pointers", ids(self.problems(card=card)))
+
+    def test_sections_are_headings_or_bold_lead_ins_outside_code(self):
+        doc = "## 1. Roles\n### 1.1 Autonomy\n### 6.3a Review row\n**§7.7.2 Pause protocol.** text\n```\n## 9.9 fake\n**§9.8 fake**\n```\n"
+        self.assertEqual(prompt_rules.doc_sections(doc), {"1", "1.1", "6.3a", "7.7.2"})
+
+    def test_a_pointer_must_match_the_whole_number(self):
+        doc = "### 7.7 Usage\n**§7.7.2 Pause.**\n"
+        for pointer, ok in (("§7.7", True), ("§7.7.2", True), ("§7.7.9", False), ("§7", False), ("§7.7.2.1", False)):
+            with self.subTest(pointer=pointer):
+                found = prompt_rules.check_card_text(self.lines(prompt_rules.CARD_MIN_LINES, pointer), doc)
+                self.assertEqual(any(p.startswith("card-section") for p in found), not ok, found)
+
+    def test_pointers_are_read_from_prose_and_lists(self):
+        self.assertEqual(prompt_rules.card_pointers("a §7.7.2, b (§4.3) and §5.2 step 1. §1.1.\n- §3a"), ["7.7.2", "4.3", "5.2", "1.1", "3a"])
+
+    def test_the_three_parts_are_required(self):
+        for part in self.PARTS:
+            with self.subTest(part=part):
+                self.assertNotIn(part, self.card().replace(part, "## Other"))
+                self.assertIn("card-parts", ids(self.problems(card=self.card().replace(part, "## Other"))))
+
+    def test_every_wake_step_points_to_a_section(self):
+        card = self.card()
+        steps = [x for x in card.split("## Wake routine", 1)[1].split("\n## ", 1)[0].splitlines() if re.match(r"\d+\. ", x)]
+        self.assertGreaterEqual(len(steps), 8)
+        self.assertTrue(all(prompt_rules.card_pointers(x) for x in steps), [x for x in steps if not prompt_rules.card_pointers(x)])
+        bare = card.replace(steps[3], re.sub(r"§\d[\d.]*[a-z]?", "", steps[3]))
+        self.assertNotEqual(bare, card)
+        self.assertIn("card-steps", ids(self.problems(card=bare)))
+
+    def test_main_checks_the_card(self):
+        self.assertEqual(prompt_rules.main(["--prompts", str(PROMPTS), "--root", str(ROOT)]), 0)
+        with tempfile.TemporaryDirectory() as d:
+            shutil.copytree(PROMPTS, Path(d) / "p")
+            (Path(d) / "p" / "orchestrator-card.md").unlink()
+            self.assertEqual(prompt_rules.main(["--prompts", str(Path(d) / "p"), "--root", str(ROOT)]), 1)
+
+    # The prompt and the two ORCHESTRATION texts that send an orchestrator to the card (each pinned by an `orchestrator-card` rule).
+    PINNED = (
+        ("orchestrator", "first read `agents/prompts/orchestrator-card.md`"),
+        ("orchestrator", "read `docs/orchestration.md` only by section"),
+        ("docs/ORCHESTRATION.md", "read `agents/prompts/orchestrator-card.md` first, then `docs/orchestration.md` only by section"),
+        ("docs/ORCHESTRATION.md", "read the orchestrator card (`agents/prompts/orchestrator-card.md`), then only the sections of this file it points to"),
+    )
+    STALE = (
+        ("orchestrator", "Read: `docs/PLAN.md`, `docs/ORCHESTRATION.md` (it wins where this prompt differs), the state issue"),
+        ("docs/ORCHESTRATION.md", "commit or push. Read docs/ORCHESTRATION.md, then state issue #{state_issue}"),
+        ("docs/ORCHESTRATION.md", "1. Read this file, then the state body, then the comments since the last `handover`."),
+    )
+
+    def text(self, key):
+        path = ROOT / key if "/" in key else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def rule_problems(self, key, text):
+        found = prompt_rules.check_doc_text(key, text) if "/" in key else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("orchestrator-card")]
+
+    def test_the_real_files_carry_every_phrase(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase, prompt_rules.normalize(self.text(key)).lower().replace("# ", ""))
+
+    def test_the_real_files_pass_the_rules(self):
+        for key in sorted({k for k, _ in self.PINNED}):
+            with self.subTest(key=key):
+                self.assertEqual(self.rule_problems(key, self.text(key)), [])
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key)).replace("# ", "")
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.rule_problems(key, cut))
+
+    def test_the_whole_file_read_is_rejected(self):
+        for key, old in self.STALE:
+            with self.subTest(key=key, old=old[:60]):
+                self.assertTrue(self.rule_problems(key, self.text(key) + "\n\n" + old + "\n"))
+
+
 if __name__ == "__main__":
     unittest.main()
