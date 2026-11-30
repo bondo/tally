@@ -1335,6 +1335,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
+pr = 467
 notes = "Owner decision 7282829689 item 3. A measurement first (per-step timings in a cloud session), then a proposal; small PR. Tooling env if it changes protected paths (.github/, scripts/install_linters.sh, ...); owner merge if scripts change. Result (one cloud container, 4 cores, 2026-11-30, verify.sh --fast, 3046 s in all; table in the PR body): the six Gradle gate self-test steps (warnings, jdk-release, java-api-level, google-services-release, test-settings, spotless; 1352 s, 44 %) plus testLicenseeGate inside detekt run on every cloud run, because scripts/ci_scope.py local-scope prints run when a shallow cut is not below the merge base and the container's stale local main leaves such a cut in .git/shallow (ce34fd1 on 2026-11-30); the plain Gradle steps (spotless, detekt, lint, java-api-level, build) are only 360 s. Fix proposals are M1-166 and M1-167; nothing was implemented in this PR because the best fix changes owner rule 7060652618"
 
 [[task]]
