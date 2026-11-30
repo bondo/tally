@@ -1300,6 +1300,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-28"]
+pr = 460
 notes = "Owner decision 7272832415 items 1 and 2 on #431. Docs only, normal env: replace `[contact]` in section 9 of docs/privacy/privacy-en.md and `[kontakt]` in docs/privacy/privacy-da.md with tally@bjarkebjarke.dk (the owner: \"can be publicized\"); no other privacy change. After a clean review round it goes to the approver (privacy docs are in its scope, 7123360368). A few changed lines"
 
 [[task]]
