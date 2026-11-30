@@ -37,6 +37,16 @@
     <string name="auth_password">Adgangskode</string>
     <string name="auth_show_password">Vis adgangskode</string>
     <string name="auth_hide_password">Skjul adgangskode</string>
+    <!-- AUTH-05, wireframe 26: create account. -->
+    <string name="create_account_title">Opret konto</string>
+    <string name="create_account_button">Opret konto</string>
+    <string name="create_account_name">Dit navn</string>
+    <string name="create_account_name_note">Din husstand ser dette navn. Din e-mail vises aldrig.</string>
+    <string name="create_account_name_empty">Skriv dit navn</string>
+    <string name="create_account_name_long">Brug højst 50 tegn</string>
+    <string name="create_account_email_invalid">Skriv en gyldig e-mail</string>
+    <string name="create_account_password_short">Brug mindst 12 tegn</string>
+    <string name="create_account_failed">Kunne ikke oprette kontoen. Prøv igen.</string>
     <!-- AUTH-03, wireframes 18, 39, 45: Konto-skærmen (M1-25). -->
     <string name="account_title">Konto</string>
     <string name="account_back">Tilbage</string>
