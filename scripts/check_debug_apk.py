@@ -180,13 +180,14 @@ def _names_secret(node):
 
 
 def unit_conditions_ok(text):
-    """True when every unit step with an `if:`, continue-on-error or a secret is one of UNIT_CONDITIONAL_STEPS, each once."""
+    """True when the unit job has no `if:` or continue-on-error of its own and every unit step with an `if:`, continue-on-error or a
+    secret is one of UNIT_CONDITIONAL_STEPS, each once."""
     try:
         unit = (yaml.safe_load(text) or {})["jobs"]["unit"]
         steps = unit["steps"]
     except (yaml.YAMLError, KeyError, TypeError):
         return False
-    if not isinstance(unit, dict) or "continue-on-error" in unit or not isinstance(steps, list):
+    if not isinstance(unit, dict) or "if" in unit or "continue-on-error" in unit or not isinstance(steps, list):
         return False
     conditional = [s for s in steps if not isinstance(s, dict) or "if" in s or "continue-on-error" in s or _names_secret(s)]
     return all(conditional.count(s) == 1 for s in conditional) and all(s in UNIT_CONDITIONAL_STEPS for s in conditional)
