@@ -67,6 +67,11 @@ def dead(pid):
     return state == "" or state.startswith("Z")
 
 
+def marker_pid(repo):
+    (name,) = markers(repo)
+    return int(name.split("-")[2].split(".")[0])
+
+
 def ended(p):
     return p.poll() is not None
 
@@ -225,14 +230,14 @@ class VerifyMarker(HookCase):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, True)
 
-    def start(self, session=SID, path_prefix=None, under_shell=False):
-        """Runs verify.sh as its own process group's leader, or (under_shell) as a child of a `bash -c` that leads the group."""
+    def start(self, session=SID, path_prefix=None, wrap=None):
+        """Runs verify.sh as its own process group's leader, or under `bash -c wrap` (which names verify.sh as $0) leading it."""
         path = os.environ.get("PATH", "")
         env = clean_env({"TMPDIR": self.tmp, "SKIP_FIREBASE": "1", "PATH": f"{path_prefix}:{path}" if path_prefix else path})
         if session is not None:
             env["CLAUDE_CODE_SESSION_ID"] = session
         verify = os.path.join(self.repo, "scripts", "verify.sh")
-        argv = ["bash", "-c", 'bash "$0" --fast; exit 0', verify] if under_shell else ["bash", verify, "--fast"]
+        argv = ["bash", "-c", wrap, verify] if wrap else ["bash", verify, "--fast"]
         p = subprocess.Popen(argv, env=env,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         self.addCleanup(self.stop, p)
@@ -332,32 +337,60 @@ class VerifyMarker(HookCase):
                     self.assert_stopped_cleanly(p, sig)
                 finally:
                     self.reset(p)
-                    os.remove(started)
+                    with contextlib.suppress(FileNotFoundError):
+                        os.remove(started)
 
     def test_a_signal_the_step_never_gets_does_not_wait_for_the_step(self):
         """R1-01: a signal that reaches verify.sh but not its step (sent to its pid alone, or by killpg just before the step is
-        forked) ends the run at once and stops the step, whether verify.sh leads its process group or runs under a shell."""
-        self.checkout(': >"$TMPDIR/guards-started"; echo $$ >"$TMPDIR/guards-pid"; exec sleep 60')
-        started = os.path.join(self.tmp, "guards-started")
+        forked) ends the run at once and stops the step's whole tree (a script and the child it waits for), whether verify.sh
+        leads its process group or runs under a shell."""
+        self.checkout('echo $$ >"$TMPDIR/guards-pid"\nsh -c \'echo $$ >"$TMPDIR/guards-child"; : >"$TMPDIR/guards-started"; '
+                      'exec sleep 60\'\n:')
+        started, *pids = (os.path.join(self.tmp, f"guards-{n}") for n in ("started", "pid", "child"))
         for under_shell in (False, True):
             for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
                 with self.subTest(sig=sig, under_shell=under_shell):
-                    p = self.start(under_shell=under_shell)
+                    p = self.start(wrap='bash "$0" --fast; exit 0' if under_shell else None)
                     try:
                         self.assertTrue(wait_for(functools.partial(os.path.exists, started)), "the guards step never started")
-                        (name,) = markers(self.repo)
-                        os.kill(int(name.split("-")[2].split(".")[0]), sig)
+                        os.kill(marker_pid(self.repo), sig)
                         if under_shell:
                             self.assertTrue(wait_for(functools.partial(ended, p)), f"verify.sh kept running after {sig.name}")
                             self.assertEqual(markers(self.repo), [])
                         else:
                             self.assert_stopped_cleanly(p, sig)
-                        with open(os.path.join(self.tmp, "guards-pid"), encoding="utf-8") as f:
-                            step = int(f.read())
-                        self.assertTrue(wait_for(functools.partial(dead, step)), "the guards step outlived the run")
+                        for path in pids:
+                            with open(path, encoding="utf-8") as f:
+                                self.assertTrue(wait_for(functools.partial(dead, int(f.read()))), f"{path} outlived the run")
                     finally:
                         self.reset(p)
-                        os.remove(started)
+                        for path in (started, *pids):
+                            with contextlib.suppress(FileNotFoundError):
+                                os.remove(path)
+
+    def test_a_signal_to_the_run_spares_its_pipeline_peer(self):
+        """R1-01 self-review: verify.sh leading a job-control pipeline (`scripts/verify.sh | tee log`) stops itself and its steps
+        on a signal, but not the peer that reads its output (it is in the run's process group, not below the run)."""
+        self.checkout("sleep 60")
+        peer = os.path.join(self.tmp, "peer-pid")
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(sig=sig):
+                p = self.start(wrap='set -m; bash "$0" --fast | sh -c \'echo $$ >"$TMPDIR/peer-pid"; exec sleep 60\'')
+                try:
+                    self.assertTrue(wait_for(lambda: markers(self.repo) and os.path.exists(peer)), "the pipeline never started")
+                    pid = marker_pid(self.repo)
+                    os.kill(pid, sig)
+                    self.assertTrue(wait_for(functools.partial(dead, pid)), f"verify.sh kept running after {sig.name}")
+                    self.assertEqual(markers(self.repo), [])
+                    with open(peer, encoding="utf-8") as f:
+                        peer_pid = int(f.read())
+                    self.assertFalse(dead(peer_pid), f"{sig.name} to verify.sh also stopped its pipeline peer")
+                finally:
+                    with contextlib.suppress(FileNotFoundError, ValueError, ProcessLookupError), open(peer, encoding="utf-8") as f:
+                        os.kill(int(f.read()), signal.SIGKILL)
+                    self.reset(p)
+                    with contextlib.suppress(FileNotFoundError):
+                        os.remove(peer)
 
     def test_a_run_without_a_session_id_does_not_block(self):
         self.checkout("sleep 60")
