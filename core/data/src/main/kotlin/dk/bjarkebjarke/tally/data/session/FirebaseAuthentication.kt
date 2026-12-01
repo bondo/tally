@@ -53,9 +53,15 @@ class FirebaseAuthentication(
         auth.currentUser.let { AccountProfile(name = it?.displayName?.ifBlank { null }, email = it?.email) }
 }
 
-/** Firebase's exception after a Google sign-in as a [GoogleSignInResult] (M1-130). */
+/**
+ * Firebase's exception after a Google sign-in as a [GoogleSignInResult] (M1-130). Firebase does not trust the Google
+ * account for an email that has a password account (any but `@gmail.com`): that is the collision. Anything else (a
+ * refused token, no network, too many attempts, a disabled account) is [GoogleSignInResult.Failed].
+ */
 internal fun googleAnswer(failure: FirebaseException): GoogleSignInResult =
-    if (failure is FirebaseAuthUserCollisionException) {
+    if (failure is FirebaseAuthUserCollisionException &&
+        failure.errorCode == "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL"
+    ) {
         GoogleSignInResult.EmailHasPasswordAccount
     } else {
         GoogleSignInResult.Failed

@@ -2311,7 +2311,7 @@ notes = "Split from M1-121 (about 680 counted lines in full). Not stacked: a PR 
 id = "M1-130"
 title = "Google cases over Firebase (split from M1-121): the non-Gmail collision message and the OQ-34(b) reverse case (Auth emulator)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-121"]
@@ -2335,7 +2335,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M3-O1", "M3-O2", "M1-153", "M1-154", "M1-130"]
-notes = "Found by M1-130 (PasswordEmulatorTest, Auth emulator of firebase-tools 15.36.0 with enumeration protection on); CI never talks to a real project, and the emulator trusts no provider by domain. Google sign-in comes into v1 (7272832415 item 3). With the main-push debug APK on the real project (M1-153), once Google is on (M1-154): Continue with Google with a real non-Gmail Google account whose email already has a password account (expect 'This email already has an account. Sign in with your email and password.', nobody signed in); the reverse case of OQ-34(b) (a reset for an email with only Google: the link sets a password on the same account, the lists are still there, and Continue with Google afterwards still opens that account); and the Google-only answers M1-121 recorded (sign-up with that email shows the same 'check your email' screen and sends nothing; a password sign-in with it gives the one 'Wrong email or password' hint). Note the result on #15 (no email address). A difference is a bug for M1-130's code (or M1-121's), filed as an issue"
+notes = "Found by M1-130 (PasswordEmulatorTest, Auth emulator of firebase-tools 15.36.0 with enumeration protection on); CI never talks to a real project, and the emulator trusts no provider by domain. Google sign-in comes into v1 (7272832415 item 3). With the main-push debug APK on the real project (M1-153), once Google is on (M1-154): Continue with Google with a real non-Gmail Google account whose email already has a password account (expect 'This email already has an account. Sign in with your email and password.', nobody signed in); the reverse case of OQ-34(b) (a reset for an email with only Google: the link sets a password on the same account, the lists are still there, and Continue with Google afterwards still opens that account), once with a Gmail account and once with a non-Gmail Google account (the emulator removes Google at the reset, so for a non-Gmail account the next Continue with Google may meet the collision message instead: note which); and the Google-only answers M1-121 recorded (sign-up with that email shows the same 'check your email' screen and sends nothing; a password sign-in with it gives the one 'Wrong email or password' hint). Note the result on #15 (no email address). A difference is a bug for M1-130's code (or M1-121's), filed as an issue"
 
 [[task]]
 id = "M3-O2"
