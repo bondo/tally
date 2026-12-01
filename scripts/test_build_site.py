@@ -73,7 +73,11 @@ class Markdown(unittest.TestCase):
                      "- > q\n", "- # h\n", "- - b\n", "- 1. x\n", "-     code\n", "- ***\n", "- ```\n", "-\n", "- \n",
                      "title\n--\n", "title\n-\n", "> a\n> --\n", "- a\n  --\n", "#\n", "##\n", "# #\n", ">\n", "> a\n>\n> b\n",
                      "a  \nb\n", "- a  \n  b\n", "2 ** 3 and 4 ** 5\n", "** a **\n", "``a`b``\n", "a*b*c\n", "snake_case_name\n", "a `b\n",
-                     "a\u2028# b\n", "a\x0c# b\n", "a\x85b\n", "a\rb\n"):
+                     "a\u2028# b\n", "a\x0c# b\n", "a\x85b\n", "a\rb\n",
+                     # R4-01 and R4-02 (round 4 of #488, narrowed by the escalation ruling 7312883074): a bare number marker, spaced rules, closing
+                     # hashes before trailing spaces, a pipe or a tilde outside a code span, double-backtick code spans
+                     "1.\n", "2)\n", "1. \n", "- 1.\n", "- 2026.\n", "> 1.\n", "-- -\n", "--- -\n", "-- --\n", "title\n-- -\n", "> a\n> -- -\n",
+                     "- a\n  -- -\n", "## Title ## \n", "# Title # \n", "a | b\n--- | ---\nc | d\n", "~~gone~~\n", "a ~ b\n", "`a``b`\n"):
             with self.subTest(text), self.assertRaises(b.SiteError):
                 b.render_markdown(text)
 
