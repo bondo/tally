@@ -4,6 +4,7 @@ import copy
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -797,6 +798,11 @@ class Apply(unittest.TestCase):
             sys.stdin = old
         self.assertEqual((code, err.getvalue()), (0, ""))
         self.assertEqual(state_body.load(self.gh.patches[0])["next"], ["from stdin"])
+
+    def test_the_script_runs_isolated_with_its_sibling_import(self):  # verify.sh and the card call it as python3 -I scripts/state_body.py
+        p = subprocess.run([sys.executable, "-I", str(Path(state_body.__file__)), "apply", "--issue", "7"], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 2)
+        self.assertIn("the following arguments are required: edit", p.stderr)
 
     def test_issue_is_required_and_a_bad_repo_is_refused(self):
         for args in (["apply", "e.json"], ["apply", "--issue", "0", "e.json"], ["apply", "--issue", "7", "--repo", "nope", "e.json"]):
