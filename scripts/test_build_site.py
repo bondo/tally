@@ -1,0 +1,281 @@
+"""Tests for scripts/build_site.py (M1-170, owner decision 7301712027 on #475): builds the static site that the Pages workflow deploys to
+tally.bjarkebjarke.dk: the committed site/ folder as it is (dotfiles included, so a later .well-known/assetlinks.json is served) plus
+the en and da privacy pages rendered from docs/privacy/*.md (one source, no hand copies). Run: python3 -I scripts/test_build_site.py"""
+
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_site as b  # noqa: E402  # justified: must follow the sys.path insert above
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = ROOT / "scripts" / "build_site.py"
+EXTERNAL = re.compile(r"https?://|//[\w.-]+\.\w|<script|<link|<img|<iframe|@import|url\(|\bsrc=", re.IGNORECASE)
+
+
+def tree(root):
+    return sorted(str(p.relative_to(root)) for p in Path(root).rglob("*") if p.is_file())
+
+
+class Markdown(unittest.TestCase):
+    def test_headings_paragraphs_and_quotes(self):
+        html = b.render_markdown("# Title\n\nfirst line\nsecond line\n\n## Part\n\n> quoted\n> text\n")
+        self.assertEqual(html, "<h1>Title</h1>\n<p>first line second line</p>\n<h2>Part</h2>\n<blockquote><p>quoted text</p></blockquote>\n")
+
+    def test_bullet_lists_with_continuation_lines(self):
+        html = b.render_markdown("- one\n  more of one\n- two\n\nafter\n")
+        self.assertEqual(html, "<ul>\n<li>one more of one</li>\n<li>two</li>\n</ul>\n<p>after</p>\n")
+
+    def test_inline_styles_and_code(self):
+        self.assertEqual(b.render_inline("**bold** and *it* and _it2_"), "<strong>bold</strong> and <em>it</em> and <em>it2</em>")
+        self.assertEqual(b.render_inline("`a*b*c` and `x_y_z`"), "<code>a*b*c</code> and <code>x_y_z</code>")
+        self.assertEqual(b.render_inline("_Draft of `[date]`._"), "<em>Draft of <code>[date]</code>.</em>")
+        self.assertEqual(b.render_inline('say "it" now'), "say &quot;it&quot; now")
+
+    def test_a_wrapped_line_that_starts_like_a_numbered_item_is_text(self):
+        self.assertEqual(b.render_markdown("- see section\n  7) are pages\n"), "<ul>\n<li>see section 7) are pages</li>\n</ul>\n")
+
+    def test_a_code_span_may_wrap_lines(self):
+        html = b.render_markdown("- `[To confirm: one\n  two]` end\n")
+        self.assertEqual(html, "<ul>\n<li><code>[To confirm: one two]</code> end</li>\n</ul>\n")
+
+    def test_html_and_entities_in_the_source_are_refused_outside_code_spans(self):
+        for text in ("<script>alert(1)</script>", "**<img src=x onerror=y>**", "- <i>x</i>", "> <u>", "a & b", "R&D"):
+            with self.subTest(text), self.assertRaises(b.SiteError):
+                b.render_markdown(text + "\n")
+        self.assertEqual(b.render_markdown("`<b>` and `a & b`\n"), "<p><code>&lt;b&gt;</code> and <code>a &amp; b</code></p>\n")
+
+    def test_syntax_the_renderer_does_not_know_fails_the_build(self):
+        # Silent garbage on a public privacy page is worse than a red check: extend the renderer (and these tests) first.
+        for text in ("| a | b |\n|---|---|\n", "```\ncode\n```\n", "1. one\n", "* one\n", "+ one\n", "---\n", "![x](y)\n", "see [x](https://e.org)\n",
+                     "#### deep\n", "#no space\n", "- a\n  - nested\n", "\tindented\n", "    code block\n", "title\n=====\n", "- a\nlazy line\n", "a\x00b\n",
+                     # R1-01 (round 1 of #488): reference links, footnotes, quote contents, crossing emphasis, indents of 1 to 3 spaces,
+                     # backslash escapes and closing hashes must fail too
+                     "see [the policy][1]\n\n[1]: https://e.example\n", "[1]: https://e.example\n", "   [x]: y\n", "Text[^1]\n", "[^1]: note\n",
+                     "> > nested\n", "> # head\n", "> - item\n", "> 1. one\n", "> ```\n", "> | a |\n",
+                     "***x***\n", "**a *b** c*\n", "*a _b* c_\n",
+                     "  1. indented numbered\n", "   2) indented numbered\n", " # spaced heading\n", "   ## spaced\n", "- a\n  1. one\n",
+                     "a \\*literal\\* star\n", "a\\\nb\n", "## Title ##\n", "## Title #\n",
+                     # R2-01 (round 2 of #488): a block marker on a continuation line, leading spaces outside a list item, a lazy quote line,
+                     # `__`, autolinks and entities
+                     "- a\n  > q\n", "- a\n    1. x\n", "- a\n    # h\n", "- a\n  ===\n", "- a\n  ```\n", "- a\n  - b\n", "- a\n  + b\n",
+                     "   > quoted\n", "title\n  ===\n", " one leading space\n", "para\n continued\n",
+                     "> a quote\nthat wraps\n", ">     code\n",
+                     "__bold__\n", "a __b__ c\n", "Contact <privacy@example.org>\n", "<https://e.org>\n", "<mailto:x@y.z>\n",
+                     "&amp;\n", "&copy;\n", "&#169;\n", "&#x41;\n",
+                     # R3-01 (round 3 of #488): the first line of a list item, setext dashes, empty headings and quote lines, a hard break,
+                     # spaced or leftover markers, a double backtick and other line separators
+                     "- > q\n", "- # h\n", "- - b\n", "- 1. x\n", "-     code\n", "- ***\n", "- ```\n", "-\n", "- \n",
+                     "title\n--\n", "title\n-\n", "> a\n> --\n", "- a\n  --\n", "#\n", "##\n", "# #\n", ">\n", "> a\n>\n> b\n",
+                     "a  \nb\n", "- a  \n  b\n", "2 ** 3 and 4 ** 5\n", "** a **\n", "``a`b``\n", "a*b*c\n", "snake_case_name\n", "a `b\n",
+                     "a\u2028# b\n", "a\x0c# b\n", "a\x85b\n", "a\rb\n",
+                     # R4-01 and R4-02 (round 4 of #488, narrowed by the escalation ruling 7312883074): a bare number marker, spaced rules, closing
+                     # hashes before trailing spaces, a pipe or a tilde outside a code span, double-backtick code spans
+                     "1.\n", "2)\n", "1. \n", "- 1.\n", "- 2026.\n", "> 1.\n", "-- -\n", "--- -\n", "-- --\n", "title\n-- -\n", "> a\n> -- -\n",
+                     "- a\n  -- -\n", "## Title ## \n", "# Title # \n", "a | b\n--- | ---\nc | d\n", "~~gone~~\n", "a ~ b\n", "`a``b`\n"):
+            with self.subTest(text), self.assertRaises(b.SiteError):
+                b.render_markdown(text)
+
+    def test_the_status_line_and_placeholders_are_kept_as_text(self):
+        html = b.render_markdown("Status: working draft; not owner-approved (see issue #15)\n\nText in `[square brackets]` is a placeholder.\n")
+        self.assertIn("Status: working draft; not owner-approved (see issue #15)", html)
+        self.assertIn("<code>[square brackets]</code>", html)
+
+
+class Property(unittest.TestCase):
+    def test_a_special_character_in_any_position_renders_known_markup_or_fails(self):
+        # Never literal markup in the output: whatever is not a generated tag or a code span holds none of * _ ` [ ] \\ < >.
+        generated = re.compile(r"<code>.*?</code>|</?(?:p|h[1-3]|ul|li|blockquote|strong|em)>|&(?:quot|#x27);")
+        positions = ("{c}x", "x{c}", "x{c}y", "x {c} y", "{c}{c}x{c}{c}", "**{c}**", "*{c}*", "_{c}_", "`{c}`", "**x{c}**", "*x {c}*", "- {c}x", "- x{c}",
+                     "- x\n  {c}y", "- x\n  y{c}", "> {c}x", "> x{c}", "> x\n> {c}y", "## {c}x", "## x{c}", "x\n{c}y", "x\ny{c}", "x\n\n{c}x")
+        for c in "*_`[]<>&#\\|~-+=!:.()\"' \t\x0c\x85\u2028":
+            for pos in positions:
+                src = pos.replace("{c}", c) + "\n"
+                try:
+                    out = b.render_markdown(src)
+                except b.SiteError:
+                    continue
+                self.assertNotRegex(generated.sub("", out), r"[*_`\[\]\\<>&]", (src, out))
+
+
+class Build(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        t = Path(self.tmp.name)
+        self.site, self.privacy, self.out = t / "site", t / "privacy", t / "out"
+        (self.site / ".well-known").mkdir(parents=True)
+        (self.site / "index.html").write_text("<!doctype html><title>x</title>\n")
+        (self.site / ".nojekyll").write_text("")
+        (self.site / ".well-known" / "assetlinks.json").write_text('[{"k": 1}]\n')
+        self.privacy.mkdir()
+        (self.privacy / "privacy-en.md").write_text("# Privacy in Tally\n\n## 1. Who\n\nText.\n")
+        (self.privacy / "privacy-da.md").write_text("# Privatliv i Tally\n\n## 1. Hvem\n\nTekst.\n")
+
+    def build(self):
+        return b.build(self.out, self.site, self.privacy)
+
+    def test_the_site_folder_is_copied_dotfiles_and_well_known_included(self):
+        self.build()
+        self.assertEqual(tree(self.out), [".nojekyll", ".well-known/assetlinks.json", "index.html", "privacy/da/index.html", "privacy/en/index.html"])
+        self.assertEqual((self.out / ".well-known" / "assetlinks.json").read_bytes(), (self.site / ".well-known" / "assetlinks.json").read_bytes())
+
+    def test_the_privacy_pages_come_from_the_markdown_with_the_right_language(self):
+        self.build()
+        en, da = (self.out / "privacy" / lang / "index.html" for lang in ("en", "da"))
+        self.assertIn('<html lang="en">', en.read_text())
+        self.assertIn("<title>Privacy in Tally</title>", en.read_text())
+        self.assertIn("<h2>1. Who</h2>", en.read_text())
+        self.assertIn('<html lang="da">', da.read_text())
+        self.assertIn("<title>Privatliv i Tally</title>", da.read_text())
+        self.assertIn("<h2>1. Hvem</h2>", da.read_text())
+
+    def test_each_privacy_page_links_to_the_other_language_and_home(self):
+        self.build()
+        self.assertIn('href="../da/"', (self.out / "privacy" / "en" / "index.html").read_text())
+        self.assertIn('href="../en/"', (self.out / "privacy" / "da" / "index.html").read_text())
+        for lang in ("en", "da"):
+            self.assertIn('href="../../"', (self.out / "privacy" / lang / "index.html").read_text())
+
+    def test_a_committed_privacy_page_in_the_site_folder_is_refused(self):
+        # One source of truth: a hand copy would silently shadow or fork the rendered text.
+        (self.site / "privacy" / "en").mkdir(parents=True)
+        (self.site / "privacy" / "en" / "index.html").write_text("copy")
+        with self.assertRaisesRegex(b.SiteError, "privacy"):
+            self.build()
+
+    def test_a_missing_or_empty_privacy_source_fails(self):
+        (self.privacy / "privacy-da.md").unlink()
+        with self.assertRaises(b.SiteError):
+            self.build()
+        (self.privacy / "privacy-da.md").write_text("\n")
+        with self.assertRaises(b.SiteError):
+            self.build()
+        self.assertFalse(self.out.exists() and any(self.out.iterdir()), "a failed build leaves no half-written site")
+
+    def test_a_missing_index_fails(self):
+        (self.site / "index.html").unlink()
+        with self.assertRaisesRegex(b.SiteError, "index.html"):
+            self.build()
+
+    def test_the_output_folder_must_be_new_or_empty_and_outside_the_sources(self):
+        self.out.mkdir()
+        (self.out / "old.txt").write_text("x")
+        with self.assertRaisesRegex(b.SiteError, "not empty"):
+            self.build()
+        for bad in (self.site, self.site / "sub", self.privacy):
+            with self.subTest(bad), self.assertRaisesRegex(b.SiteError, "inside"):
+                b.build(bad, self.site, self.privacy)
+
+    def test_a_symlink_in_the_site_folder_is_refused(self):
+        # The Pages archive dereferences links: one to a file outside the folder would publish that file.
+        for make in (lambda: os.symlink("/etc/hostname", self.site / "leak.txt"), lambda: os.symlink("/etc", self.site / "d")):
+            make()
+            with self.subTest(tree(self.site)), self.assertRaisesRegex(b.SiteError, "symlink"):
+                self.build()
+            (self.site / "leak.txt").unlink(missing_ok=True)
+            (self.site / "d").unlink(missing_ok=True)
+
+    def test_the_git_folders_are_never_published(self):
+        (self.site / ".git").mkdir()
+        (self.site / ".git" / "config").write_text("x")
+        self.build()
+        self.assertNotIn(".git/config", tree(self.out))
+
+
+class RealSite(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.out = Path(cls.tmp.name) / "site"
+        b.build(cls.out)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def page(self, *parts):
+        return (self.out.joinpath(*parts)).read_text(encoding="utf-8")
+
+    def test_the_site_serves_the_index_the_privacy_pages_and_no_jekyll(self):
+        files = tree(self.out)
+        for want in ("index.html", ".nojekyll", "privacy/en/index.html", "privacy/da/index.html"):
+            self.assertIn(want, files)
+        self.assertFalse([f for f in files if f.endswith(".md")], "no markdown source is published")
+
+    def test_the_site_folder_holds_no_hand_copy_of_the_privacy_text(self):
+        self.assertFalse((ROOT / "site" / "privacy").exists())
+        for p in (ROOT / "site").rglob("*"):
+            self.assertNotIn("privacy-", p.name)
+
+    def test_the_index_is_a_bilingual_placeholder_with_links_to_both_privacy_pages(self):
+        index = self.page("index.html")
+        self.assertIn('lang="en"', index)
+        self.assertIn('lang="da"', index)
+        self.assertIn('href="privacy/en/"', index)
+        self.assertIn('href="privacy/da/"', index)
+        self.assertIn("Tally", index)
+
+    def test_no_page_loads_anything_external_or_runs_a_script(self):
+        for p in self.out.rglob("*.html"):
+            with self.subTest(p.relative_to(self.out)):
+                self.assertIsNone(EXTERNAL.search(p.read_text(encoding="utf-8")), EXTERNAL.search(p.read_text(encoding="utf-8")))
+
+    def test_every_page_is_valid_enough_to_render(self):
+        for p in self.out.rglob("*.html"):
+            text = p.read_text(encoding="utf-8")
+            with self.subTest(p.relative_to(self.out)):
+                self.assertTrue(text.startswith("<!doctype html>"))
+                self.assertRegex(text, r'<html lang="(en|da)">')
+                self.assertIn('<meta charset="utf-8">', text)
+                self.assertIn('name="viewport"', text)
+                self.assertRegex(text, r"<title>[^<]+</title>")
+
+    def test_the_two_privacy_pages_have_the_same_sections_as_their_sources(self):
+        counts = {}
+        for lang in ("en", "da"):
+            source = (ROOT / "docs" / "privacy" / f"privacy-{lang}.md").read_text(encoding="utf-8")
+            html = self.page("privacy", lang, "index.html")
+            counts[lang] = html.count("<h2>")
+            self.assertEqual(counts[lang], len(re.findall(r"^## ", source, re.MULTILINE)))
+            self.assertEqual(html.count("<h1>"), 1)
+        self.assertEqual(counts["en"], counts["da"], "the English and Danish texts keep the same sections")
+
+    def test_the_draft_notice_of_the_source_reaches_the_page(self):
+        # The text is published exactly as written (the app's privacy link moves here later); nothing is dropped or reworded.
+        self.assertIn("Draft for the owner to approve", self.page("privacy", "en", "index.html"))
+        self.assertIn("Udkast, som ejeren skal godkende", self.page("privacy", "da", "index.html"))
+
+
+class Command(unittest.TestCase):
+    def run_cli(self, *args):
+        return subprocess.run([sys.executable, "-I", str(SCRIPT), *args], capture_output=True, text=True, cwd=tempfile.gettempdir(), check=False)
+
+    def test_the_command_writes_the_site_and_says_so_in_one_line(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = self.run_cli("--out", str(Path(d) / "site"))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(len(r.stdout.strip().splitlines()), 1)
+            self.assertTrue((Path(d) / "site" / "privacy" / "da" / "index.html").is_file())
+
+    def test_a_failed_build_exits_1_with_one_line_on_stderr(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "x").write_text("x")
+            r = self.run_cli("--out", d)
+            self.assertEqual(r.returncode, 1)
+            self.assertTrue(r.stderr.startswith("build_site: "), r.stderr)
+            self.assertEqual(r.stdout, "")
+
+    def test_bad_arguments_exit_2(self):
+        for args in ((), ("--out",), ("--out", "a", "b"), ("--other", "x")):
+            with self.subTest(args):
+                self.assertEqual(self.run_cli(*args).returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
