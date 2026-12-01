@@ -96,9 +96,9 @@ class AllowList(unittest.TestCase):
         s = settings()
         self.assertEqual(set(s), {"statusLine", "hooks", "permissions"})
         self.assertEqual(s["statusLine"]["command"], 'bash "$CLAUDE_PROJECT_DIR/scripts/statusline.sh"')
-        self.assertEqual(set(s["hooks"]), {"SessionStart", "PreToolUse", "PostToolUse", "SessionEnd"})
+        self.assertEqual(set(s["hooks"]), {"SessionStart", "PreToolUse", "PostToolUse", "Stop", "SessionEnd"})
         text = json.dumps(s["hooks"])
-        for script in ("install-hooks.sh", "pretooluse_guard.py", "context_guard.py", "session_end_metrics.py"):
+        for script in ("install-hooks.sh", "pretooluse_guard.py", "context_guard.py", "stop_verify_guard.py", "session_end_metrics.py"):
             self.assertIn(script, text)
 
     def test_settings_has_no_duplicate_keys(self):
