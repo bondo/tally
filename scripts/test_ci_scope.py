@@ -600,6 +600,7 @@ def git_out(cwd, *args):
 
 # verify.sh's gate block, run with a stub `step` and a stub python3 that prints what ci_scope.py would.
 VERIFY_STUB = """set -u
+LOG_DIR=$(mktemp -d)
 step() { echo "RAN $1"; }
 SKIPPED=0
 %s
@@ -616,7 +617,8 @@ GATE_STEPS = ("step warnings-gate-tests python3 -I scripts/test_warnings_gate.py
 
 def gate_block(verify):
     """The top-level lines from `gate_exclude=()` through the `fi` that closes the ci_scope.py if, or None."""
-    head = 'gate_exclude=()\nif gate_scope=$(python3 -I scripts/ci_scope.py local-scope 2>/dev/null) && [ "$gate_scope" = skip ]; then\n'
+    head = ('gate_exclude=()\ngate_scope=\npython3 -I scripts/ci_scope.py local-scope >"$LOG_DIR/ci-scope.out" 2>/dev/null && '
+            'IFS= read -r -d \'\' gate_scope <"$LOG_DIR/ci-scope.out"\nif [ "${gate_scope%$\'\\n\'}" = skip ]; then\n')
     m = re.search(rf"(?ms)^{re.escape(head)}.*?^fi$", verify)
     return m.group(0) if m else None
 
@@ -670,8 +672,8 @@ class VerifyGateWiring(unittest.TestCase):
     def test_mutations_are_flagged(self):
         verify = self.verify()
         cases = [
-            ('2>/dev/null) && [ "$gate_scope" = skip ]', '2>/dev/null); [ "$gate_scope" = skip ]'),
-            ('[ "$gate_scope" = skip ]', '[ "$gate_scope" != run ]'),
+            ('2>/dev/null && IFS=', '2>/dev/null; IFS='),
+            ('[ "${gate_scope%$\'\\n\'}" = skip ]', '[ "${gate_scope%$\'\\n\'}" != run ]'),
             ("  gate_exclude=(-x testLicenseeGate)\n", "  gate_exclude=(-x testLicenseeGate -x testDetektRules)\n"),
             ("  SKIPPED=1\n", ""),
             (f"  {GATE_STEPS[0]}\n", ""),
@@ -679,7 +681,7 @@ class VerifyGateWiring(unittest.TestCase):
             (f"  {GATE_STEPS[0]}\n", f"  {GATE_STEPS[0]} || true\n"),
             (' ${gate_exclude[@]+"${gate_exclude[@]}"}\n', "\n"),
             (' ${gate_exclude[@]+"${gate_exclude[@]}"}\n', ' "${gate_exclude[@]}"\n'),
-            ("gate_exclude=()\nif", "gate_exclude=(-x testLicenseeGate)\nif"),
+            ("gate_exclude=()\ngate_scope=", "gate_exclude=(-x testLicenseeGate)\ngate_scope="),
             ("step lint gradle", "gate_exclude=(-x testLicenseeGate)\nstep lint gradle"),
         ]
         for old, new in cases:
