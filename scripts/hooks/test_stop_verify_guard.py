@@ -80,9 +80,13 @@ def read_pid(path):
 def comsubs_after_signal_traps(script):
     """Line numbers of code that runs a `$(...)` or backquote command substitution once the script has trapped HUP, INT or TERM
     (R2-01: bash 5.2 can fail a trap that lands while it expands one, with "unexpected EOF while looking for matching `)'", and
-    the run then ignores the signal). Comment lines and arithmetic `$((...))` do not count."""
+    the run then ignores the signal). Comment lines and arithmetic `$((...))` do not count. None (R3-01: fail closed) when no
+    line sets a HUP, INT or TERM trap in any form (a `trap -` reset does not set one)."""
     lines = script.splitlines()
-    first = next((i for i, ln in enumerate(lines) if re.fullmatch(r"\s*trap '[^']*' (HUP|INT|TERM)\s*", ln)), len(lines))
+    first = next((i for i, ln in enumerate(lines) if not ln.lstrip().startswith("#")
+                  and re.search(r"\btrap\s+(?!-\s)", ln) and re.search(r"\b(SIG)?(HUP|INT|TERM)\b", ln)), None)
+    if first is None:
+        return None
     return [i + 1 for i, ln in enumerate(lines[first:], first)
             if not ln.lstrip().startswith("#") and (re.search(r"\$\((?!\()", ln) or "`" in ln)]
 
