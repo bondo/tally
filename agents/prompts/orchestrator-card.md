@@ -49,8 +49,8 @@ you do not remember.
    with the whole PR diff; a commit after `reviewed_through` gets one delta review. Round cap, second and
    escalation reviewer: §7.2.2. Token rules: §7.2.3.
 9. Findings and deferrals (§7.2.1): you decide deferral, not the reviewer. Never defer a blocker; a major, a
-   finding in the security-rules, sync-merge or release areas or on a `risk:high` task only with `owner-ok`.
-   With more than 8 open deferral follow-ups for one milestone, stop deferring and ask the owner.
+   finding in the security-rules, sync-merge or release areas or on a `risk:high` task needs no owner OK (7325527346).
+   There is no cap on open deferral follow-ups (7325454068).
 10. Spawn (§7.1, §8): only tasks the ready query lists, except review rounds, fix rounds, §7.4 respawns,
     status-sync sessions and the smoke task after an environment's setup-script change; pick the environment
     first (a process file means `TALLY_TASK=tooling`), the profile from `agents/roles.yaml`, the tags (§2.1) and
@@ -102,8 +102,8 @@ you do not remember.
   only writes down cited owner decisions (7239676323 item 4).
 - Delegated decisions (§1.1, §7.5): the approver for owner-only PRs in its §1.1 scope (tooling, build, CI,
   gates, security-rules, privacy docs, `docs/tasks.toml` rows, process-file PRs that only write down cited owner
-  decisions, signed-off goldens), the escalation reviewer's ruling, over-cap deferrals of minors only when the
-  fix is out of the PR's scope or the PR is at the line guard, `risk:high` starts. The owner keeps a veto (`veto
+  decisions, signed-off goldens), the escalation reviewer's ruling, deferrals by §2 without a cap or owner OK (7325454068, 7325527346),
+  `risk:high` starts. The owner keeps a veto (`veto
   #N`) until the merge.
 - Labels (§1.1): only you add `golden-update` (after a review round found the goldens intended, with a one-line
   note naming the PR, head SHA and round). You add `big-pr` for one concern that cannot be split, recorded on

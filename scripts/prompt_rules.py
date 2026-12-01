@@ -122,8 +122,9 @@ _DELEGATED = tuple(re.escape(t) for t in (
     "the merge agent merges it as `owner-batch`; the owner keeps a veto: a `veto #N` comment on #15 before the merge stops it",
     "after round 4 (or a later capped round) the escalation reviewer's ruling (`fix`, `split`, or what would have been `owner`) is final, "
     "and the orchestrator follows it without asking",
-    "the orchestrator may defer a minor finding past the 8-per-milestone follow-up cap when its fix is out of the PR's scope or the PR is at the "
-    "line guard, with the usual follow-up issue and `decision` comment; majors still need the owner",
+    "the orchestrator defers a minor, a major, or a finding in the security-rules, sync-merge or release areas or on a `risk:high` task by the "
+    "other conditions of FOLLOW-UPS.md §2, with no per-milestone cap and no owner OK (owner decisions 7325454068 and 7325527346), with the "
+    "usual follow-up issue and `decision` comment; a blocker is never deferred",
     "the orchestrator starts `risk:high` tasks without asking; the implementer runs at high effort, not max, and a PR in the security-rules, "
     "sync-merge or release area gets a second reviewer and a clean second-reviewer pass before READY",
 ))
@@ -838,24 +839,24 @@ RULES = (
             r"and a minor only if its fix is not small \(more than about 30 changed lines or outside the pr's scope\)",
             r"the pr's own acceptance criteria and tests do not depend on it",
             r"and it is not a regression this pr introduced",
-            r"never defer a blocker; never defer a major, or a finding in the security-rules, sync-merge or release areas "
-            r"or on a `risk:high` task, without owner ok \(`owner-ok` label\)",
+            r"never defer a blocker; a major, or a finding in the security-rules, sync-merge or release areas or on a `risk:high` task, "
+            r"needs no owner ok \(owner decision 7325527346\): you decide it by the other §2 conditions and name that decision on the "
+            r"follow-up issue's owner ok line",
             r"then file the follow-up issue from `\.github/issue_template/follow-up\.md` with all its labels \(`target:<mx>` per §3\)",
             r"and record a `decision` comment on the state issue",
             r"check that the returned issue carries every label; if one is missing, create it with `gh api` and re-label the issue; "
             r"if that fails, close the issue, keep the finding open, stop deferring and ask the owner\.",
             r"the 4-round cap and the only-nits-remain test count only unresolved, non-deferred findings",
-            r"with more than 8 open deferral follow-ups for one milestone \(findings of repo-wide reviews do not count, owner decision 7003661679\): "
-            r"stop deferring and ask the owner which follow-ups to fix as their own small prs \(as on #15 comment 6989510779\); "
-            r"deferring resumes at 8 or fewer open \(re-deferral and majors still need the owner\)",
-            r"the over-cap deferrals of the delegated decisions \(3\) are the exception",
+            r"there is no limit on open deferral follow-ups per milestone \(owner decision 7325454068\); the `mx-fu` burn-down, the follow-up "
+            r"labels and the state issue's follow-up count stay",
             r"if everything above nit was deferred and no commit followed the reviewed range, "
             r"post `accepted: all findings above nit deferred \(#a, #b\)` \(verdict `ready_deferred`\)",
         ),
         "the orchestrator decides deferral by FOLLOW-UPS 2 and 4: small minors (30 lines) are fixed, never blockers, "
-        "majors or protected areas without owner OK, limit 8 per milestone",
+        "majors or protected areas decided with no owner OK (7325527346), no limit per milestone (7325454068)",
         forbidden=(r"more than about 15 changed lines", r"ask the owner to do m0-o10", r"start the milestone's burn-down task",
-                   r"fix follow-ups as their own small prs before new feature work"),
+                   r"fix follow-ups as their own small prs before new feature work", r"more than 8 open deferral", r"without owner ok",
+                   r"over-cap deferrals", r"8-per-milestone"),
     ),
     Rule(
         "impl-deferral", ("implementer",),
@@ -866,13 +867,15 @@ RULES = (
             r"propose each deferral in your worker-result \(finding id, severity, `area`, reason\)",
             r"only in a manual loop with no orchestrator may you decide, by the same §2 limits",
             r"a minor or nit only once no blocker or major is open and the fix is not small; never a blocker;",
-            r"never a major, or a finding in the security-rules, sync-merge or release areas or on a `risk:high` task, without owner ok",
+            r"a major, or a finding in the security-rules, sync-merge or release areas or on a `risk:high` task, "
+            r"needs no owner ok \(owner decision 7325527346\), by the other §2 conditions",
             r"then file the issue from the template, post the `decision` comment and any `accepted:` comment "
             r"\(with its `metrics:round` block, verdict `ready_deferred`\) on the pr \(§4, §6\), "
-            r"and with more than 8 open deferral follow-ups for the milestone \(repo-wide review issues do not count\) ask the owner",
-            r"put every owner-ok question in `needs_owner` of your worker-result",
+            r"with no limit on open deferral follow-ups \(owner decision 7325454068\)",
+            r"put every question for the owner in `needs_owner` of your worker-result",
         ),
-        "implementers propose deferrals in WORKER-RESULT and decide only in a manual loop; never blockers, majors or protected areas without owner OK",
+        "implementers propose deferrals in WORKER-RESULT and decide only in a manual loop; never blockers; majors need no owner OK (7325527346)",
+        forbidden=(r"more than 8 open deferral", r"without owner ok", r"owner-ok question"),
     ),
     Rule(
         "worker-foreign-commits", ("implementer", "planner"),
@@ -1628,12 +1631,13 @@ DOC_RULES = (
     DocRule(
         "followups-cap-exemption", "docs/FOLLOW-UPS.md",
         (
-            r"repo-wide reviews \(owner decision, #15 comment 7003661679\):\*\* the cap of 8 per milestone counts every follow-up deferred "
-            r"from an individual pr review",
+            r"repo-wide reviews \(owner decision, #15 comment 7003661679\):\*\* there is no cap since owner decision 7325454068; the follow-up "
+            r"count on the state issue counts every follow-up deferred from an individual pr review",
             r"`mx-fu` depends on every task of its milestone, so it cannot start early",
         ),
-        "FOLLOW-UPS 1 and 2: the cap counts only PR-review deferrals, and over the cap follow-ups are fixed as small PRs, not by starting Mx-FU (#256)",
-        forbidden=(r"stops deferring and starts the milestone's burn-down task", r"more than 8 open per milestone starts the burn-down",
+        "FOLLOW-UPS 1 and 2: no cap since 7325454068; the state count counts only PR-review deferrals, and Mx-FU cannot start early (#256)",
+        forbidden=(r"the cap of 8 per milestone", r"stops deferring and starts the milestone's burn-down task",
+                   r"more than 8 open per milestone starts the burn-down",
                    r"fixes follow-ups as their own small prs before new feature work", r"counts only deferrals from individual pr reviews"),
     ),
     DocRule(
@@ -1647,6 +1651,42 @@ DOC_RULES = (
         (r"60% of a 1m window, 40% of a 200k one", r"hard stage 80% / 60%"),
         "the handoff template names the hook's thresholds (#129 R1-02)",
         forbidden=(r"at about 50% context",),
+    ),
+    DocRule(
+        "followups-no-deferral-owner-ok", "docs/FOLLOW-UPS.md",
+        (
+            r"`major` \| allowed once no `blocker` is open on the pr and the conditions below hold, with no owner ok \(owner decision 7325527346\)",
+            r"decided by its severity's row, with no owner ok \(owner decision 7325527346\); a `blocker` is still never deferred",
+            r"there is no cap on open deferral follow-ups \(owner decision 7325454068",
+            r"`owner-ok` \| set on a major or protected-area deferral; records owner decision 7325527346 \(no owner comment is needed\)",
+        ),
+        "FOLLOW-UPS 1, 2 and 7: a major or protected-area deferral needs no owner OK (7325527346) and there is no cap (7325454068)",
+        forbidden=(r"only with explicit owner ok", r"never without owner ok", r"more than 8 open deferral follow-ups",
+                   r"required for majors and protected areas"),
+    ),
+    DocRule(
+        "orch-deferral-no-owner-ok", "docs/ORCHESTRATION.md",
+        (
+            r"defer a minor, a major or a protected-area finding by §7\.2\.1 with no cap and no owner ok \(owner decisions 7325454068 and 7325527346\)",
+            r"the protected areas \(`security-rules`, `sync-merge`, `release`, `risk:high` tasks\) and majors need no owner ok \(owner decision 7325527346\), "
+            r"and there is no limit on open follow-ups per milestone \(owner decision 7325454068\)",
+            r"by the other §2 conditions with no owner ok \(owner decision 7325527346\); blockers never",
+            r"there is no limit on open deferral follow-ups per milestone \(owner decision 7325454068;",
+            r"deferrals need no owner ok \(owner decisions 7325454068 and 7325527346\)",
+        ),
+        "ORCHESTRATION 1.1 and 7.2.1: no cap, and no owner OK for a major or protected-area deferral (7325454068, 7325527346)",
+        forbidden=(r"8-per-milestone", r"more than 8 open deferral", r"limit of 8 open", r"over-cap deferrals", r"majors only with owner ok",
+                   r"never without owner ok", r"majors still need the owner"),
+    ),
+    DocRule(
+        "review-no-deferral-owner-ok", "REVIEW.md",
+        (
+            r"`deferred` by the decider under `docs/follow-ups\.md` §2, with no owner ok \(owner decision 7325527346\)",
+            r"\(deferred like any other finding, with no owner ok, owner decision 7325527346; `docs/follow-ups\.md`\)",
+            r"blockers are never deferred; majors and protected areas are decided by §2's other conditions, with no owner ok \(owner decision 7325527346\)",
+        ),
+        "REVIEW.md: a major or protected-area deferral needs no owner OK (7325527346)",
+        forbidden=(r"only with owner ok", r"never deferred without owner ok"),
     ),
     DocRule(
         "followups-small-fix", "docs/FOLLOW-UPS.md",
@@ -1772,12 +1812,11 @@ DOC_RULES = (
         (
             r"round 4 with findings above `nit`: the escalation of §7\.2\.2 decides `fix`, `split` or `owner`; it does not stop at the owner",
             r"\*\*default:\*\* fix a minor in the pr when its fix is small \(about 30 changed lines or fewer\)",
-            r"stop deferring and ask the owner which follow-ups to fix as their own small prs \(as on #15 comment 6989510779\); "
-            r"deferring resumes at 8 or fewer open \(re-deferral and majors still need the owner; "
+            r"there is no limit on open deferral follow-ups per milestone \(owner decision 7325454068; "
             r"`mx-fu` depends on every task of its milestone, so it cannot start early\)",
         ),
         "ORCHESTRATION 6.2 and 7.2.1: round 4 goes to the escalation reviewer; minors are fixed by default; "
-        "over 8 deferral follow-ups they are fixed as small PRs",
+        "there is no cap on open deferral follow-ups (7325454068)",
         forbidden=(
             r"round 4 with findings above `nit`: stop and ask the owner", r"defers the remaining minors and nits \(follow-up issues\) instead of running",
             r"stop deferring and report to the owner", r"start the milestone's burn-down task", r"owner's signal to merge",
@@ -2021,9 +2060,8 @@ DOC_RULES = (
             RETAINED,
             r"\| \*\*approver\*\* \| opus / high \(sonnet / medium when the pr's only owner-only path is `docs/tasks\.toml`, role `approver-sonnet`\) "
             r"\| one pr; fresh session started by the orchestrator \(§7\.5\)",
-            r"over-cap deferrals \(owner decision, #15 comment 7075812943\): over the cap the orchestrator may still defer a minor finding whose "
-            r"fix is out of the pr's scope, or when the pr is at the line guard, with the usual follow-up issue and `decision` comment, without "
-            r"asking; majors still need the owner, and the stop-and-ask rule above still applies to every other deferral",
+            r"deferrals need no owner ok \(owner decisions 7325454068 and 7325527346\): the orchestrator decides a major, a protected-area "
+            r"finding or a finding on a `risk:high` task by the other §2 conditions",
             r"its ruling per pr is final \(owner decision, #15 comment 7075812943\) and the orchestrator follows it without asking",
             r"the approver's record of the delegation below is the one exception",
             r"approvals of orchestrator decisions \(merges of prs that stay with the owner\)",
@@ -2066,13 +2104,10 @@ DOC_RULES = (
     ),
     DocRule(
         "followups-over-cap", "docs/FOLLOW-UPS.md",
-        (r"the orchestrator may still defer minors out of the pr's scope or at the line guard \(owner decision, #15 comment 7075812943; "
-         r"an implementer in a manual loop still asks the owner\)",
-         r"asks the owner which follow-ups to fix as small prs \(except the orchestrator's deferral of minors out of the pr's scope or at the "
-         r"line guard, #15 comment 7075812943\)"),
-        "FOLLOW-UPS section 1 and the risk table: the over-cap deferral exception of the owner decision is the orchestrator's alone and stands "
-        "next to the stop-and-ask rule",
-        forbidden=(r"minors out of the pr's scope or at the line guard may still be deferred",),
+        (r"there is no cap on open deferral follow-ups \(owner decision 7325454068, which dropped the limit of 8 per milestone\)",
+         r"no cap on open deferrals \(owner decision 7325454068\), so the burn-down and the state count are what keep them in view"),
+        "FOLLOW-UPS section 1 and the risk table: no cap on open deferral follow-ups (7325454068)",
+        forbidden=(r"minors out of the pr's scope or at the line guard may still be deferred", r"stops deferring and asks the owner which follow-ups"),
     ),
     DocRule(
         "review-approver-record", "REVIEW.md",
@@ -2337,8 +2372,9 @@ CARD_PINS = (
     r"you add `big-pr` for one concern that cannot be split",
     r"a worker prompt says pr bodies only through the github mcp tools",
     # round 2 (R2-01): conditions of the deferral cap, the smoke task, the ask-owner list, paused wakes, the unknown-context handover and update-branch
-    r"over-cap deferrals of minors only when the fix is out of the pr's scope or the pr is at the line guard",
-    r"with more than 8 open deferral follow-ups for one milestone, stop deferring and ask the owner",
+    r"deferrals by §2 without a cap or owner ok \(7325454068, 7325527346\)",
+    r"there is no cap on open deferral follow-ups \(7325454068\)",
+    r"needs no owner ok \(7325527346\)",
     r"except review rounds, fix rounds, §7\.4 respawns, status-sync sessions and the smoke task after an environment's setup-script change",
     r"except the standing acceptance of the google android sdk terms \(7239863908\)",
     r"settings outside git \(repository settings, rulesets, environments, collaborator access\), `\.claude` permissions and settings, network allowlists",
@@ -2352,6 +2388,9 @@ CARD_PINS = (
 CARD_STALE = (  # the narrower forms the card had
     r"a winning claim by another session: post",
     r"two failed sessions in a row stop you",
+    r"over-cap deferrals of minors",  # owner decisions 7325454068 and 7325527346 removed the cap and the owner OK
+    r"with more than 8 open deferral follow-ups for one milestone, stop deferring",
+    r"security-rules, sync-merge or release areas or on a `risk:high` task only with `owner-ok`",
     r"only you add `golden-update`[^.]*and `big-pr`",
     r"- pr bodies only through the github mcp tools, multi-line",
     r"up to 10 sessions at once; throttle",

@@ -17,9 +17,9 @@ Adjustments made while evaluating the first proposal:
 | Problem found | Adjustment |
 |---|---|
 | A hand-written burn-down task goes stale: a planner adds a task and forgets to add it to the burn-down's `depends_on`, so the burn-down could run before the milestone's work is finished. | `scripts/tasks.py` makes the dependency implicit (owner decision 7242447401 item 2 on #399): every milestone with non-owner tasks has exactly one `Mx-FU`, assigned to `implementer`, and `tasks.py` treats it as depending on **every** other non-owner task of that milestone, so there is no list to keep current. `validate` enforces the rest. Later milestones depend on `milestone:Mx`, which includes `Mx-FU`, so the ready query cannot start them early. |
-| "Security-rules / sync-merge / release findings are never deferred" needs a machine-readable tag, or it depends on the orchestrator's memory. | Reviewers tag each finding with `area` (section 5). The follow-up issue carries `area:*` and, for anything protected, a mandatory `owner-ok` label. `tasks.py drift` flags violations (blocker; major or protected area without `owner-ok`; missing severity/target). |
+| "Security-rules / sync-merge / release findings are never deferred" needs a machine-readable tag, or it depends on the orchestrator's memory. | Reviewers tag each finding with `area` (section 5). The follow-up issue carries `area:*` and, for a major or a protected area, the `owner-ok` label (it records owner decision 7325527346, not an owner comment). `tasks.py drift` flags violations (blocker; major or protected area without `owner-ok`; missing severity/target). |
 | A burn-down inside the last PR of a milestone is the PR being merged, so deferring into it defers nothing. | A finding is deferred to the earliest milestone that still has a **later feature PR** (section 3). Findings from PR #16 (M0's last PR, merged after #1) target `M1`. |
-| Deferral with no limit becomes a dumping ground. | Prefer fixing when the fix is small (section 2). More than 8 open deferral follow-ups for one milestone (repo-wide review findings do not count, section 2): the orchestrator stops deferring and asks the owner which follow-ups to fix as their own small PRs (as on #15 comment 6989510779); deferring resumes at 8 or fewer open (`Mx-FU` depends on every task of its milestone, so it cannot start early); re-deferral and majors still need the owner; the orchestrator may still defer minors out of the PR's scope or at the line guard (owner decision, #15 comment 7075812943; an implementer in a manual loop still asks the owner). |
+| Deferral with no limit becomes a dumping ground. | Prefer fixing when the fix is small (section 2). There is no cap on open deferral follow-ups (owner decision 7325454068, which dropped the limit of 8 per milestone); `Mx-FU` depends on every task of its milestone, so it cannot start early, and the follow-up labels, the burn-down and the follow-up count on the state issue stay. |
 | The reviewer's verdict (`ready_nits_only`) was computed before the deferral decision. | `deferred` is a finding status set by the decider (not the reviewer). The verdict counts only unresolved, non-deferred findings, and the next round re-checks every deferral (section 4). |
 
 ## 2. Eligibility (the rules)
@@ -30,11 +30,11 @@ Open means status `open` (not `fixed`, `withdrawn`, `disputed` with the reviewer
 |---|---|
 | `nit` | Allowed once no `blocker` or `major` finding is open on the PR. Usually just left as a nit (optional); defer only if the owner wants it tracked. |
 | `minor` | Allowed once no `blocker` or `major` finding is open on the PR, and the conditions below hold. |
-| `major` | Only with explicit owner OK (a comment from the owner on the PR or state issue, linked from the issue, plus the `owner-ok` label). |
+| `major` | Allowed once no `blocker` is open on the PR and the conditions below hold, with no owner OK (owner decision 7325527346); the issue carries the `owner-ok` label. |
 | `blocker` | Never. |
-| Any severity, `area` is `security-rules`, `sync-merge` or `release`, **or** the PR's task is `risk = "high"` | Never without owner OK (`owner-ok` label). |
+| Any severity, `area` is `security-rules`, `sync-merge` or `release`, **or** the PR's task is `risk = "high"` | Decided by its severity's row, with no owner OK (owner decision 7325527346); a `blocker` is still never deferred; the issue carries the `owner-ok` label. |
 
-A minor may be deferred only if all of these hold:
+A minor or a major may be deferred only if all of these hold:
 * The PR's own acceptance criteria and its tests do not depend on the fix (a test that cannot catch the bug
   it claims to catch is a `major`, not a deferrable minor).
 * The fix is not small: more than about 30 changed lines, or it touches files outside the PR's scope.
@@ -43,7 +43,7 @@ A minor may be deferred only if all of these hold:
 
 Deferral never changes severity. A deferred finding keeps its ID and severity.
 
-**Repo-wide reviews (owner decision, #15 comment 7003661679):** the cap of 8 per milestone counts every follow-up deferred from an individual PR
+**Repo-wide reviews (owner decision, #15 comment 7003661679):** there is no cap since owner decision 7325454068; the follow-up count on the state issue counts every follow-up deferred from an individual PR
 review, whatever its body looks like (older issues have no `Source:` line). Only issues that a repo-wide (programme) review filed, such as the
 `Repo review (...)` issues under #65, do not count. At M1 planning the planner sorts every
 `target:M1` issue into: before the first M1 code, during M1, move to M2 or later, or close. `tasks.py followups` counts every follow-up issue today, so
@@ -63,10 +63,10 @@ one from PR #1 (PR #16 still follows) targets `M0`. `M0.5` is design-only, so co
 * **The orchestrator decides** by applying section 2 mechanically to the recommendation, the finding's
   severity and `area`, and the open-finding list. It records the decision (section 6) and files the issue.
   If no orchestrator session is active (a manually run loop), the implementer decides by the same rules.
-  Reviewers and implementers never decide for their own findings or work alone when the rules need owner OK:
-  they put the question in `needs_owner` of their `WORKER-RESULT`.
+  Reviewers and implementers never decide for their own findings or work alone; no deferral needs owner OK any more
+  (owner decisions 7325454068 and 7325527346), and any other owner question goes in `needs_owner` of their `WORKER-RESULT`.
 * `recommend: defer` is advice. The decider may still say fix-now. A fix-now recommendation on a
-  `major` can only be turned into a deferral with owner OK, and on a `blocker` never.
+  `major` can be turned into a deferral by the decider under section 2 (owner decision 7325527346), and on a `blocker` never.
 
 Round flow with deferral:
 1. Reviewer posts the round with recommendations.
@@ -143,7 +143,7 @@ label (the API can drop labels silently, e.g. without push access). If any is st
 | `severity:nit`, `severity:minor`, `severity:major` | The finding's severity (`severity:blocker` exists only so a mistake is visible in drift) |
 | `target:M1` … | Milestone whose burn-down clears it |
 | `area:security-rules`, `area:sync-merge`, `area:release` | Only when the finding has that area |
-| `owner-ok` | Owner approved the deferral (required for majors and protected areas) |
+| `owner-ok` | Set on a major or protected-area deferral; records owner decision 7325527346 (no owner comment is needed) |
 
 Body template (copy exactly; `.github/` is a protected path, so it is mirrored in
 `.github/ISSUE_TEMPLATE/follow-up.md` (M0-11; `scripts/hooks/test_wiring.py` checks its fields), section 8):
@@ -155,14 +155,13 @@ Body template (copy exactly; `.github/` is a protected path, so it is mirrored i
 **Problem:** <the reviewer's title and failing scenario, copied from the findings comment>
 **Why deferred:** <which part of docs/FOLLOW-UPS.md section 2 applies; the reviewer's recommend_reason>
 **Suggested fix:** <one paragraph; files and the shape of the change>
-**Burn down in:** <Mx> (the milestone's `Mx-FU` task must close this or re-defer it with owner OK)
-**Owner OK:** <link to the owner comment, or "not required">
+**Burn down in:** <Mx> (the milestone's `Mx-FU` task must close this or re-defer it)
+**Owner OK:** <"not required", or "owner decision 7325527346" for a major or a protected area>
 **Decided by:** <orchestrator or implementer session id>
 ```
 
 Closing: the fixing PR says `see #<n>`, with no closing keyword (the merge gate `scripts/merge_ready.py` and the approver's checklist refuse
-one), and the orchestrator closes the follow-up as completed after the merge (owner decision 7315685273 item 2). Re-deferral to a later milestone changes the `target:` label and
-adds an `owner-ok` comment link; a follow-up older than one milestone is reported to the owner.
+one), and the orchestrator closes the follow-up as completed after the merge (owner decision 7315685273 item 2). Re-deferral to a later milestone changes the `target:` label (no owner OK, owner decision 7325527346); a follow-up older than one milestone is reported to the owner.
 
 ## 8. Burn-down, queries, state, and files for M0-11
 
@@ -172,7 +171,7 @@ milestone** without a `depends_on` entry for each (owner decision 7242447401 ite
 PR that adds a task edit the same `Mx-FU` line, so parallel PRs conflicted there). Its own `depends_on` keeps only what is not
 implied (owner tasks, tasks of other milestones, `milestone:` entries); `validate` rejects an entry naming a non-owner task of its own
 milestone as redundant. Owner tasks are never implied. Done means every issue labelled `target:Mx` is closed or has been
-re-targeted with owner OK. It is a normal PR (one concern, small), which may be empty when no follow-up exists:
+re-targeted. It is a normal PR (one concern, small), which may be empty when no follow-up exists:
 then it only sets `status = "done"`. It also reviews every open Dependabot alert (`docs/SECURITY.md` §1 item 2). The milestone's merge/close task depends on it.
 
 **Ready query** (`ORCHESTRATION.md` §4.3): add a third file and pass it as `--followups`:
@@ -206,8 +205,8 @@ with its milestone's own count. `tasks.py followups` lists them by severity; `dr
 
 | Failure | Mitigation |
 |---|---|
-| Deferral used to dodge a fix | Section 2 size and acceptance-criteria tests; reviewers re-check deferrals; more than 8 open deferrals per milestone (repo-wide review issues excluded) stops deferring and asks the owner which follow-ups to fix as small PRs (except the orchestrator's deferral of minors out of the PR's scope or at the line guard, #15 comment 7075812943); re-deferral and majors go to the owner |
+| Deferral used to dodge a fix | Section 2 size and acceptance-criteria tests; reviewers re-check deferrals; no cap on open deferrals (owner decision 7325454068), so the burn-down and the state count are what keep them in view |
 | A follow-up is forgotten | `Mx-FU` is a dependency of everything later; `drift` flags open issues targeting a done or dropped burn-down |
-| Protected area slips through | Reviewer `area` tag, `owner-ok` label, `drift` check, PR task `risk = "high"` check by the orchestrator |
+| Protected area slips through | Reviewer `area` tag, `owner-ok` label (owner decision 7325527346), `drift` check, PR task `risk = "high"` check by the orchestrator |
 | Labels missing, so issues are unqueryable | Owner task M0-O10; `drift` reports follow-ups lacking `severity:`/`target:` (only works for issues that carry the `follow-up` label, so the orchestrator creates them with all labels in one call) |
 | Search API lag hides a just-filed issue | Re-run the query; the orchestrator also holds the number in its decision comment |
