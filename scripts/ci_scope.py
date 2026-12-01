@@ -10,7 +10,8 @@ Used by verify.sh (issue 216, owner decision 7003898899):
 `skip` only for a pull request whose merge commit changes, against its first parent, nothing but known-unrelated paths.
 Everything else is `run`: a push (main always runs everything), an unknown or odd path, no paths, a git failure.
 `local-scope` does the same for everything since the merge base with origin/main (commits, staged, unstaged and untracked
-files); no origin/main, no merge base, a shallow clone whose history above the merge base is incomplete, or any error: `run`.
+files); no origin/main, no merge base, a shallow clone whose history above the merge base is incomplete (a cut that no tip
+reaches does not count), or any error: `run`.
 """
 
 import os
@@ -77,9 +78,19 @@ def git_lines(top, *args):
     return [p for p in r.stdout.split("\0" if "-z" in args else "\n") if p]
 
 
+def is_ancestor(top, commit, tip):
+    """`git merge-base --is-ancestor`: True (exit 0), False (exit 1); anything else (e.g. 128, an unreadable object) is an error."""
+    code = subprocess.run(["git", "merge-base", "--is-ancestor", commit, tip], cwd=top, capture_output=True).returncode
+    if code not in (0, 1):
+        raise ValueError(f"git merge-base --is-ancestor exited {code}")
+    return code == 0
+
+
 def history_complete(top, base):
-    """True unless the clone is shallow and a cut-off commit is not an ancestor of `base` (or itself). When every cut is
-    below `base`, every commit from `base` up to both tips is present, so `base` is the merge base of the full history."""
+    """True unless the clone is shallow and a cut-off commit that HEAD or origin/main reaches is not an ancestor of `base`.
+    A cut that neither tip reaches (owner decision on #455, rule 7060652618 amended) cannot change the merge base or the diff;
+    it is ignored only when `--is-ancestor` exits 1 for the base and for both tips. Any other exit code raises (fail closed).
+    When every reachable cut is below `base`, every commit from `base` up to both tips is present."""
     if git_lines(top, "rev-parse", "--is-shallow-repository") == ["false"]:
         return True
     # --git-path, not the git dir: a linked worktree keeps `shallow` in the common git dir.
@@ -87,7 +98,12 @@ def history_complete(top, base):
         cuts = f.read().split()
     if not cuts:
         return False
-    return all(subprocess.run(["git", "merge-base", "--is-ancestor", c, base], cwd=top, capture_output=True).returncode == 0 for c in cuts)
+    for c in cuts:
+        if is_ancestor(top, c, base):
+            continue
+        if is_ancestor(top, c, "HEAD") or is_ancestor(top, c, "refs/remotes/origin/main"):
+            return False  # a tip reaches a cut above the merge base: its history is incomplete
+    return True
 
 
 def local_paths():
