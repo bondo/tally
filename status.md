@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 128/163 (78%) | 35 |
+| M1 | Accounts and households | 129/164 (78%) | 35 |
 | M2 | Inventory lists | 0/2 (0%) | 2 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 128/163 done (78%), 35 open.
+**Progress:** 129/164 done (78%), 35 open.
 
 ### Tasks
 
@@ -175,8 +175,9 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-153 | Tooling&#58; main-push debug APK signed with the stable test key and built with the real google-serv… | in progress | M1-63, M1-164 | implementer | [#470](https://github.com/bondo/tally/issues/470) |
 | M1-154 | Google sign-in on in v1&#58; turn M1-86's switch on, so the Google button and the Google hint show | blocked | M3-O1, M3-O2, M1-130 | implementer |  |
 | M1-155 | Privacy text&#58; replace the M3-O3 to-confirm marker in section 2 (en and da) with what the real … | blocked | M3-O3 | implementer |  |
-| M1-156 | Tooling&#58; scripts/orch_wake.py part 1&#58; one wake digest of the ready query, the state validation an… | in progress | M1-152 | implementer | [#472](https://github.com/bondo/tally/issues/472) |
-| M1-157 | Tooling&#58; orch_wake.py part 2&#58; the 7.6 item 2 accident check and the open PRs' draft, CI and merg… | blocked | M1-156 | implementer |  |
+| M1-156 | Tooling&#58; scripts/orch_wake.py part 1&#58; one wake digest of the ready query, the state validation an… | done | M1-152 | implementer |  |
+| M1-169 | Tooling&#58; scripts/orch_wake.py part 1b&#58; fetch the wake inputs with gh and git (REST only), and po… | ready | M1-156 | implementer |  |
+| M1-157 | Tooling&#58; orch_wake.py part 2&#58; the 7.6 item 2 accident check and the open PRs' draft, CI and merg… | blocked | M1-156, M1-169 | implementer |  |
 | M1-158 | Tooling&#58; state_body.py apply&#58; fetch the state body, edit the JSON block, render, validate, write | in progress | M1-152 | implementer | [#483](https://github.com/bondo/tally/issues/483) |
 | M1-159 | Tooling&#58; agent_metrics.py pacing&#58; recompute the daily pacing cap from the state issue's commen… | done | none | implementer |  |
 | M1-160 | Tooling&#58; agent_metrics.py turns a get_session usage reply into a metrics&#58;session row | ready | M1-159 | implementer |  |
@@ -237,7 +238,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-80 | State issue part A2&#58; state_body.py render (short summary above the block), tasks.py --state reads… | done | M1-77 | implementer |  |
 | M1-78 | State issue part B&#58; rotation (milestone end, ~250 comments or ~15 KB body), merge_ready.py --ap… | done | M1-77 | implementer |  |
 | M1-79 | State issue part C&#58; ORCHESTRATION.md 2, 3, 4.3, 5 and orchestrator-state.md for the JSON block, r… | done | M1-77, M1-78, M1-80 | process | [#365](https://github.com/bondo/tally/issues/365) |
-| M1-FU | Follow-up burn-down for M1 | blocked | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-95, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-82, M1-13, M1-14, M1-67, M1-66, M1-88, M1-89, M1-15, M1-121, M1-16, M1-99, M1-131, M1-134, M1-139, M1-140, M1-141, M1-135, M1-142, M1-136, M1-143, M1-17, M1-24, M1-18, M1-100, M1-101, M1-132, M1-164, M1-150, M1-151, M1-152, M1-165, M1-166, M1-167, M1-153, M1-154, M1-155, M1-156, M1-157, M1-158, M1-159, M1-160, M1-161, M1-162, M1-163, M1-102, M1-31, M1-19, M1-20, M1-21, M1-22, M1-32, M1-23, M1-25, M1-26, M1-27, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-36, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-73, M1-74, M1-45, M1-46, M1-68, M1-84, M1-69, M1-47, M1-48, M1-34, M1-77, M1-80, M1-78, M1-79, M1-129, M1-130, M1-85, M1-86, M1-87, M1-90, M1-91, M1-92, M1-97, M1-120, M1-126, M1-93, M1-94, M1-98, M1-124, M1-96, M1-122, M1-123, M1-125, M1-127, M1-133, M1-138, M1-137 | implementer |  |
+| M1-FU | Follow-up burn-down for M1 | blocked | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-95, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-82, M1-13, M1-14, M1-67, M1-66, M1-88, M1-89, M1-15, M1-121, M1-16, M1-99, M1-131, M1-134, M1-139, M1-140, M1-141, M1-135, M1-142, M1-136, M1-143, M1-17, M1-24, M1-18, M1-100, M1-101, M1-132, M1-164, M1-150, M1-151, M1-152, M1-165, M1-166, M1-167, M1-153, M1-154, M1-155, M1-156, M1-169, M1-157, M1-158, M1-159, M1-160, M1-161, M1-162, M1-163, M1-102, M1-31, M1-19, M1-20, M1-21, M1-22, M1-32, M1-23, M1-25, M1-26, M1-27, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-36, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-73, M1-74, M1-45, M1-46, M1-68, M1-84, M1-69, M1-47, M1-48, M1-34, M1-77, M1-80, M1-78, M1-79, M1-129, M1-130, M1-85, M1-86, M1-87, M1-90, M1-91, M1-92, M1-97, M1-120, M1-126, M1-93, M1-94, M1-98, M1-124, M1-96, M1-122, M1-123, M1-125, M1-127, M1-133, M1-138, M1-137 | implementer |  |
 | M1-O1 | Create the Firebase project (Spark), Firestore in eur3, email sign-in, google-services.json secret | done | all of M0, M0.5-O2, M1-29, M1-O10 | owner |  |
 | M1-O2 | Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in) | dropped | M1-O1, M1-O16 | owner |  |
 | M1-O3 | Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and enable TOTP via R… | owner to-do | M1-O1 | owner |  |
@@ -294,7 +295,7 @@ flowchart LR
     n3["M1-153 Tooling: main-push debug APK signed w… (in progress)"]:::progress
     n4["M1-154 Google sign-in on in v1: turn M1-86's … (blocked)"]:::blocked
     n5["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
-    n6["M1-156 Tooling: scripts/orch_wake.py part 1: … (in progress)"]:::progress
+    n6["M1-169 Tooling: scripts/orch_wake.py part 1b:… (ready)"]:::ready
     n7["M1-157 Tooling: orch_wake.py part 2: the 7.6 … (blocked)"]:::blocked
     n8["M1-158 Tooling: state_body.py apply: fetch the… (in progress)"]:::progress
     n9["M1-160 Tooling: agent_metrics.py turns a get_… (ready)"]:::ready
@@ -522,11 +523,10 @@ flowchart LR
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#426](https://github.com/bondo/tally/issues/426): &#91;owner&#93; M1-O19&#58; set up the keyless rules deploy (service account, Workload Identity Federation, …
 - **owner to-do** [#484](https://github.com/bondo/tally/issues/484): &#91;owner&#93; M1-O21&#58; Enable GitHub Pages for bondo/tally with the custom domain tally.bjarkebjarke.…
-- **PR to merge** [#472](https://github.com/bondo/tally/issues/472): M1-156&#58; orch_wake.py part 1&#58; wake digest of saved inputs (state check, ready, review, inbox)
 - **task** M1-17: waits on M1-142
 - **task** M1-154: waits on M1-130
 - **task** M1-155: waits on M3-O3
-- **task** M1-157: waits on M1-156
+- **task** M1-157: waits on M1-169
 - **task** M1-31: waits on M1-102
 - **task** M1-20: waits on M1-19, M1-17
 - **task** M1-21: waits on M1-19, M1-31

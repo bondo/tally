@@ -18,12 +18,12 @@
 <path d="M212 623 H216 V824 H229" class="edge s0" data-from="M1-154" data-to="M3-O3" marker-end="url(#ah0)"/>
 <path d="M412 457 H416 V440 H714 V360 H731" class="edge s4" data-from="M1-155" data-to="M1-FU" marker-end="url(#ah4)"/>
 <path d="M412 456 H425" class="edge s4" data-from="M1-155" data-to="M1-O5" marker-end="url(#ah4)"/>
-<path d="M114 196 H131" class="edge s1" data-from="M1-156" data-to="M1-157" marker-end="url(#ah1)"/>
 <path d="M212 197 H220 V212 H706 V348 H731" class="edge s3" data-from="M1-157" data-to="M1-FU" marker-end="url(#ah3)"/>
 <path d="M114 325 H118 V340 H718 V354 H731" class="edge s1" data-from="M1-158" data-to="M1-FU" marker-end="url(#ah1)"/>
 <path d="M114 357 H118 V372 H706 V358 H731" class="edge s2" data-from="M1-160" data-to="M1-FU" marker-end="url(#ah2)"/>
 <path d="M114 393 H118 V376 H710 V358 H731" class="edge s3" data-from="M1-161" data-to="M1-FU" marker-end="url(#ah3)"/>
 <path d="M114 293 H118 V308 H714 V352 H731" class="edge s4" data-from="M1-167" data-to="M1-FU" marker-end="url(#ah4)"/>
+<path d="M114 196 H131" class="edge s1" data-from="M1-169" data-to="M1-157" marker-end="url(#ah1)"/>
 <path d="M212 521 H216 V462 H229" class="edge s3" data-from="M1-17" data-to="M1-20" marker-end="url(#ah3)"/>
 <path d="M212 527 H216 V552 H229" class="edge s3" data-from="M1-17" data-to="M1-22" marker-end="url(#ah3)"/>
 <path d="M212 531 H220 V588 H229" class="edge s3" data-from="M1-17" data-to="M1-39" marker-end="url(#ah3)"/>
@@ -48,7 +48,7 @@
 <path d="M412 425 H416 V330 H425" class="edge s0 crit" data-from="M1-32" data-to="M1-23" marker-end="url(#ac0)"/>
 <path d="M608 456 H621" class="edge s2 crit" data-from="M1-47" data-to="M1-48" marker-end="url(#ac2)"/>
 <path d="M702 457 H718 V362 H731" class="edge s1 crit" data-from="M1-48" data-to="M1-FU" marker-end="url(#ac1)"/>
-<text x="34" y="140" class="fg h">M1 Accounts and households: 128/163 done, 35 open</text>
+<text x="34" y="140" class="fg h">M1 Accounts and households: 129/164 done, 35 open</text>
 <text x="34" y="730" class="fg h">M2 Inventory lists: 0/2 done, 2 open</text>
 <text x="34" y="802" class="fg h">M3 Packing rules (domain): 2/3 done, 1 open</text>
 <text x="34" y="874" class="fg h">M6 Release: 0/4 done, 4 open</text>
@@ -58,7 +58,7 @@
 <g data-id="M1-153" data-state="review"><title>M1-153: Tooling: main-push debug APK signed with the stable test key and built with the real google-serv… (in progress)</title><rect x="34" y="640" width="80" height="24" rx="4" class="nd-review"/><polygon points="39,656 49,656 44,647" class="info mk-progress"/><text x="54" y="657" class="fg n">M1-153</text></g>
 <g data-id="M1-154" data-state="blocked"><title>M1-154: Google sign-in on in v1: turn M1-86's switch on, so the Google button and the Google hint show (blocked)</title><rect x="132" y="610" width="80" height="24" rx="4" class="nd-blocked"/><rect x="138" y="618" width="8" height="8" class="warn mk-blocked"/><text x="152" y="627" class="fg n">M1-154</text></g>
 <g data-id="M1-155" data-state="blocked"><title>M1-155: Privacy text: replace the M3-O3 to-confirm marker in section 2 (en and da) with what the real … (blocked)</title><rect x="332" y="444" width="80" height="24" rx="4" class="nd-blocked"/><rect x="338" y="452" width="8" height="8" class="warn mk-blocked"/><text x="352" y="461" class="fg n">M1-155</text></g>
-<g data-id="M1-156" data-state="review"><title>M1-156: Tooling: scripts/orch_wake.py part 1: one wake digest of the ready query, the state validation an… (in progress)</title><rect x="34" y="184" width="80" height="24" rx="4" class="nd-review"/><polygon points="39,200 49,200 44,191" class="info mk-progress"/><text x="54" y="201" class="fg n">M1-156</text></g>
+<g data-id="M1-169" data-state="ready"><title>M1-169: Tooling: scripts/orch_wake.py part 1b: fetch the wake inputs with gh and git (REST only), and po… (ready)</title><rect x="34" y="184" width="80" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="196" r="4.5" class="ok mk-ready"/><text x="54" y="201" class="fg n">M1-169</text></g>
 <g data-id="M1-157" data-state="blocked"><title>M1-157: Tooling: orch_wake.py part 2: the 7.6 item 2 accident check and the open PRs' draft, CI and merg… (blocked)</title><rect x="132" y="184" width="80" height="24" rx="4" class="nd-blocked"/><rect x="138" y="192" width="8" height="8" class="warn mk-blocked"/><text x="152" y="201" class="fg n">M1-157</text></g>
 <g data-id="M1-158" data-state="review"><title>M1-158: Tooling: state_body.py apply: fetch the state body, edit the JSON block, render, validate, write (in progress)</title><rect x="34" y="312" width="80" height="24" rx="4" class="nd-review"/><polygon points="39,328 49,328 44,319" class="info mk-progress"/><text x="54" y="329" class="fg n">M1-158</text></g>
 <g data-id="M1-160" data-state="ready"><title>M1-160: Tooling: agent_metrics.py turns a get_session usage reply into a metrics:session row (ready)</title><rect x="34" y="344" width="80" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="356" r="4.5" class="ok mk-ready"/><text x="54" y="361" class="fg n">M1-160</text></g>
@@ -114,5 +114,5 @@
 <text x="24" y="1036" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1056" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1076" class="muted s">36 transitive arrows hidden.</text>
-<text x="24" y="1096" class="muted s">Also not drawn: 225 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
+<text x="24" y="1096" class="muted s">Also not drawn: 227 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
 </svg>
