@@ -4,9 +4,10 @@
     .github are skipped and a symlink is refused (the Pages archive follows links, so one could publish a file from outside),
   * privacy/en/ and privacy/da/ are rendered from docs/privacy/privacy-en.md and privacy-da.md: one source of truth, so site/ must not
     hold a privacy/ folder of its own,
-  * the markdown subset is what those files use (headings 1-3, paragraphs, quotes, one-level bullet lists, **bold**, *italic*, _italic_,
-    `code`); anything else (tables, fences, numbered lists, links, nesting) fails the build instead of printing garbage on a public
-    page: extend the renderer and its tests first. Raw HTML in the source is escaped,
+  * the markdown subset is a grammar, not a deny-list: every source line must match exactly one of a few anchored patterns (blank,
+    `# `..`### ` heading, `> ` quote, `- ` item, two-space continuation of an item, paragraph) and its text must not start like another
+    block; inline text may hold only `**x**`, `*x*`, `_x_` and `code` spans, and any marker, `<`, `>`, `&`, `\\`, `[` or `]` left over
+    fails the build instead of printing garbage on a public page: extend the renderer and its tests first,
   * the pages carry one inline stylesheet: no script, no external file, no tracking.
 Standard library only. Usage: python3 -I scripts/build_site.py --out DIR  (DIR new or empty). Tests: scripts/test_build_site.py."""
 
@@ -28,21 +29,10 @@ CSS = (
     "@media(prefers-color-scheme:dark){body{color:#e8e8e8;background:#121212}a{color:#8ab4f8}}"
 )
 HEADING = re.compile(r"(#{1,3}) (\S.*)")
-# A line that starts a construct the renderer does not know (the checks run before any other rule).
-UNSUPPORTED = (
-    (re.compile(r"\s*(```|~~~)"), "a code fence"),
-    (re.compile(r"\s*\|"), "a table"),
-    (re.compile(r"\d+[.)]\s"), "a numbered list"),
-    (re.compile(r"[*+]\s"), "a * or + bullet (use -)"),
-    (re.compile(r"\s*([-*_])(\s*\1){2,}\s*$"), "a horizontal rule"),
-    (re.compile(r"=+$"), "a setext heading underline"),
-    (re.compile(r"#{4,}|#+[^#\s]"), "a heading deeper than ### or with no space after #"),
-    (re.compile(r"\s+[-*+]\s"), "a nested list"),
-    (re.compile(r"\s{0,3}\[[^\]]+\]:"), "a link definition or footnote"),
-    (re.compile(r"\s{1,3}#"), "an indented heading"),
-)
-INDENTED_NUMBER = re.compile(r"\s{1,3}(\d+)[.)]\s")  # inside a list item a wrapped `7)` is text; a `1.` would start a list
-INLINE_FORBIDDEN = re.compile(r"__|<[A-Za-z][\w+.-]*:|<[^\s<>]*@|&(?:#|[A-Za-z]+;)")  # `__bold__`, autolinks, entities
+BLOCK_START = re.compile(r"[#>|]|```|~~~|[-*+](?:\s|$)|[-=]+$")  # a text segment must not start like another block
+NUMBERED = re.compile(r"\d+[.)]\s")
+ONE = re.compile(r"1[.)]\s")
+CONTROL = re.compile(r"[\x00-\x08\x0a-\x1f\x7f\x85\u2028\u2029]")  # lines break on \n only; a tab or another separator is refused
 TAG = re.compile(r"</?(?:strong|em)>")
 
 
@@ -51,9 +41,7 @@ class SiteError(Exception):
 
 
 def render_inline(text):
-    """One paragraph's inline markup. Code spans first (their text is only escaped), then bold and italics on the escaped rest."""
-    if "\x00" in text:
-        raise SiteError("a NUL character in the text")
+    """One paragraph's inline markup: code spans, **bold**, *italic*, _italic_. Anything else special left over is an error."""
     codes = []
 
     def stash(m):
@@ -61,16 +49,14 @@ def render_inline(text):
         return f"\x00{len(codes) - 1}\x00"
 
     text = re.sub(r"`([^`]+)`", stash, text)
-    if "](" in text or "![" in text or "][" in text or "[^" in text:
-        raise SiteError("a link, an image or a footnote (not supported yet)")
-    if INLINE_FORBIDDEN.search(text):
-        raise SiteError("`__`, an autolink or an HTML entity (not supported)")
-    if "\\" in text:
-        raise SiteError("a backslash outside a code span (escapes are not supported)")
+    if re.search(r"[<>&\\\[\]]", text):
+        raise SiteError("one of < > & \\ [ ] outside a code span (HTML, entities, links and escapes are not supported)")
     text = html.escape(text, quote=True)
-    text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
-    text = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", text)
-    text = re.sub(r"(?<!\w)_(?!\s)(.+?)(?<!\s)_(?!\w)", r"<em>\1</em>", text)
+    text = re.sub(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", r"<strong>\1</strong>", text)
+    text = re.sub(r"(?<![\w*])\*(?=\S)(.+?)(?<=\S)\*(?![\w*])", r"<em>\1</em>", text)
+    text = re.sub(r"(?<!\w)_(?=\S)(.+?)(?<=\S)_(?!\w)", r"<em>\1</em>", text)
+    if re.search(r"[*_`]", text):  # a marker the renderer did not understand: `** a **`, `a*b*c`, `snake_case`, a lone backtick
+        raise SiteError("a left-over *, _ or ` (emphasis needs no space inside its markers and a word boundary outside)")
     stack = []
     for tag in TAG.findall(text):  # crossing or doubled emphasis (`***x***`, `**a *b** c*`) would print misnested HTML
         if not tag.startswith("</"):
@@ -84,7 +70,15 @@ def render_inline(text):
     return re.sub(r"\x00(\d+)\x00", lambda m: f"<code>{html.escape(codes[int(m[1])])}</code>", text)
 
 
+def segment(text, first, where):
+    """The text of a paragraph line, item line or quote line: it must not start like a block (a wrapped `7)` is text, not a `1.`)."""
+    if BLOCK_START.match(text) or (NUMBERED if first else ONE).match(text):
+        raise SiteError(f"{where}: {text[:20]!r} starts like a block (heading, quote, list, rule, fence, table or setext underline)")
+    return text
+
+
 def render_markdown(text):
+    """Every line must fully match one of the line shapes below; the text of it is checked by `segment`, then `render_inline`."""
     out, para, quote, items = [], [], [], []
 
     def flush():
@@ -96,48 +90,33 @@ def render_markdown(text):
             out.append("<ul>\n" + "\n".join(f"<li>{render_inline(' '.join(i))}</li>" for i in items) + "\n</ul>")
         para.clear(), quote.clear(), items.clear()
 
-    for n, raw in enumerate(text.splitlines(), 1):
-        line = raw.rstrip()
-        where = f"line {n}"
-        if "\t" in line:
-            raise SiteError(f"{where}: a tab")
-        if not line:
+    for n, raw in enumerate(text.split("\n"), 1):
+        line, where = raw.removesuffix("\r"), f"line {n}"
+        if CONTROL.search(line) or "\t" in line:
+            raise SiteError(f"{where}: a tab or a control or line-separator character")
+        if not line.strip():
             flush()
-            continue
-        for rule, what in UNSUPPORTED:
-            if rule.match(line):
-                raise SiteError(f"{where}: {what} is not supported")
-        if line.startswith(" ") and not items:
-            raise SiteError(f"{where}: leading spaces outside a list item are not supported")
-        if (m := INDENTED_NUMBER.match(line)) and m[1] == "1":
-            raise SiteError(f"{where}: an indented numbered list is not supported")
-        if line.startswith(">"):
-            if para or items:
-                flush()
-            inner = line[1:].strip()
-            if line[1:].startswith("  ") or inner.startswith((">", "- ")) or HEADING.match(inner) or any(rule.match(inner) for rule, _ in UNSUPPORTED):
-                raise SiteError(f"{where}: only plain text is supported inside a quote")
-            quote.append(inner)
-        elif (m := HEADING.fullmatch(line)):
-            if re.search(r"\s#+\s*$", m[2]):
-                raise SiteError(f"{where}: closing hashes on a heading are not supported")
+        elif line.endswith("  "):
+            raise SiteError(f"{where}: two trailing spaces (a hard line break) are not supported")
+        elif (m := HEADING.fullmatch(line)) and not m[2].startswith("#") and not re.search(r"\s#+$", m[2]):
             flush()
             out.append(f"<h{len(m[1])}>{render_inline(m[2].strip())}</h{len(m[1])}>")
-        elif line.startswith("- "):
+        elif m := re.fullmatch(r"> (\S.*)", line):
+            if para or items:
+                flush()
+            quote.append(segment(m[1].rstrip(), not quote, where))
+        elif m := re.fullmatch(r"- (\S.*)", line):
             if para or quote:
                 flush()
-            items.append([line[2:].strip()])
-        elif line.startswith("  ") and items:
-            cont = line.strip()  # a continuation line is text: whatever would start a block there is refused (a wrapped `7)` is not one)
-            if cont.startswith((">", "#", "- ")) or re.match(r"1[.)]\s", cont) or any(r.match(cont) for r, w in UNSUPPORTED if w != "a numbered list"):
-                raise SiteError(f"{where}: a block marker on a list item's continuation line is not supported")
-            items[-1].append(cont)
-        elif items:
-            raise SiteError(f"{where}: an unindented line right after a list item (put a blank line before it)")
+            items.append([segment(m[1].rstrip(), True, where)])
+        elif items and (m := re.fullmatch(r"  (\S.*)", line)):
+            items[-1].append(segment(m[1].rstrip(), False, where))
+        elif items or quote:
+            raise SiteError(f"{where}: after a list item or a quote only its own lines, a blank line, a heading or a new item may follow")
+        elif line[0].isspace():
+            raise SiteError(f"{where}: leading spaces outside a list item are not supported")
         else:
-            if quote:
-                raise SiteError(f"{where}: a line right after a quote must start with > (lazy continuation is not supported)")
-            para.append(line.strip())
+            para.append(segment(line.rstrip(), not para, where))
     flush()
     return "\n".join(out) + "\n"
 

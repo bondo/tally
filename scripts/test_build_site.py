@@ -86,7 +86,7 @@ class Markdown(unittest.TestCase):
 class Property(unittest.TestCase):
     def test_a_special_character_in_any_position_renders_known_markup_or_fails(self):
         # Never literal markup in the output: whatever is not a generated tag or a code span holds none of * _ ` [ ] \\ < >.
-        generated = re.compile(r"</?(?:p|h[1-3]|ul|li|blockquote|strong|em|code)>|<code>.*?</code>|&(?:quot|#x27);")
+        generated = re.compile(r"<code>.*?</code>|</?(?:p|h[1-3]|ul|li|blockquote|strong|em)>|&(?:quot|#x27);")
         positions = ("{c}x", "x{c}", "x{c}y", "x {c} y", "{c}{c}x{c}{c}", "**{c}**", "*{c}*", "_{c}_", "`{c}`", "**x{c}**", "*x {c}*", "- {c}x", "- x{c}",
                      "- x\n  {c}y", "- x\n  y{c}", "> {c}x", "> x{c}", "> x\n> {c}y", "## {c}x", "## x{c}", "x\n{c}y", "x\ny{c}", "x\n\n{c}x")
         for c in "*_`[]<>&#\\|~-+=!:.()\"' \t\x0c\x85\u2028":
