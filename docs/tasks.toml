@@ -1393,11 +1393,21 @@ notes = "Owner decision 7272832415 item 3 on #431: M3-O3's outcome goes into the
 id = "M1-156"
 title = "Tooling: scripts/orch_wake.py part 1: one wake digest of the ready query, the state validation and the collaborator inbox"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-152"]
-notes = "Owner decision 7269669470 group 2 on #431. Tooling env (the card M1-152 and ORCHESTRATION 4.3 and 7.6 item 1 then call it), owner merge (scripts/). One command that fetches what 4.3 and 7.6 item 1 fetch today into a temp dir and prints one short digest: the ready and review lists, the state_body.py validate result, the collab_inbox.py items and its Next since. It calls those scripts (tasks.py from the tasks ref, as in 4.3) and copies none of their logic; an --offline DIR mode reads saved JSON so tests need no network. Test-first with negative cases: a clean wake, an invalid state body (named, non-zero exit), a failed fetch (an empty file is an error, never read as no items). Part 2 is M1-157"
+notes = "Owner decision 7269669470 group 2 on #431. Tooling env (the card M1-152 and ORCHESTRATION 4.3 and 7.6 item 1 then call it), owner merge (scripts/). One command that fetches what 4.3 and 7.6 item 1 fetch today into a temp dir and prints one short digest: the ready and review lists, the state_body.py validate result, the collab_inbox.py items and its Next since. It calls those scripts (tasks.py from the tasks ref, as in 4.3) and copies none of their logic; an --offline DIR mode reads saved JSON so tests need no network. Test-first with negative cases: a clean wake, an invalid state body (named, non-zero exit), a failed fetch (an empty file is an error, never read as no items). Part 2 is M1-157. Split before review (the 500-line rule, 710 counted lines in one PR): this task is the digest of saved inputs (--offline DIR) with the state check, ready, review and inbox parts and their negative cases; the gh and git fetch into such a directory and the pointers in ORCHESTRATION 4.3 and 7.6 item 1 and the card are M1-169 (the finished version of both is commit 9736dfc of PR #472 (git fetch origin pull/472/head))"
+
+[[task]]
+id = "M1-169"
+title = "Tooling: scripts/orch_wake.py part 1b: fetch the wake inputs with gh and git (REST only), and point ORCHESTRATION 4.3, 7.6 item 1 and the orchestrator card at the script"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-156"]
+notes = "Split from M1-156 (owner decision 7269669470 group 2 on #431). Tooling env, owner merge. Plain `python3 -I scripts/orch_wake.py` (no --offline) writes the files of the --offline directory itself: the state issue from merge_ready.STATE_ISSUE (body and comment count), tasks.toml and tasks.py from the tasks ref of the state block (git fetch, git show; as 4.3), the three search results, the four inbox files since the state's Inbox since (issues, issue comments, PR review comments, reviews per open PR) and the collaborators (flat list), plus fetched-at.txt taken before the first request. An empty answer or a failed call is a fetch error naming the call, never no items (exit 1, printed as PROBLEM). Test-first with a fake runner for gh and git. The finished code and tests are commit 9736dfc of PR #472 (git fetch origin pull/472/head) (take them from there, then add the doc pointers)"
 
 [[task]]
 id = "M1-157"
@@ -1406,7 +1416,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-156"]
+depends_on = ["M1-156", "M1-169"]
 notes = "Owner decision 7269669470 group 2 on #431. Tooling env (ORCHESTRATION 7.6 item 2 then names the script), owner merge. Adds to the digest the light accident check of 7.6 item 2 from API fields, (a) to (e) as written there ((e): foreign commits judged from the API commit list, never from git log names), and per open PR: draft or ready, head SHA, check-run conclusions, mergeable state. A hit prints first and makes the exit code non-zero; the script only reports (no revert, no label or branch change). Test-first: one fixture per accident case and its clean twin"
 
 [[task]]
