@@ -15,7 +15,7 @@ Copy everything below the line into the state issue body (label `orchestrator-st
 One command does the whole round trip (M1-158): `python3 -I scripts/state_body.py apply --issue <state issue> EDIT` (EDIT is a JSON file or `-`;
 `--dry-run` prints the diff and writes nothing). It fetches the body, lays EDIT over the block, renders, runs `validate` with the issue's comment
 count and PATCHes once, only when the result is valid and the body is unchanged since the fetch. EDIT merges objects and replaces other fields;
-`sessions` / `branches` take rows merged by `id` / `name` (`{"id": ID, "remove": true}` drops one). A claim:
+`sessions` / `branches` take rows merged by `id` / `name` (`{"id": ID, "remove": true}` or, for a branch, `{"name": B, "remove": true}` drops one; a null clears an optional field such as `"note": null`). A claim:
 `{"sessions": [{"id": "session_X", "tasks": ["M1-9"]}], "updated": {"at": "...", "after": "..."}}`; a task in review:
 `{"branches": [{"name": "m1/x", "in_review": ["M1-9"]}]}`; `{"next": ["..."]}` replaces the next steps. Prose edits still use the steps below.
 

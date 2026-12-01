@@ -32,7 +32,7 @@ you do not remember.
    your lease with `Updated:`.
 3. State (§3, §3.4): read the body, then the comments since the last `handover`. Run `scripts/state_body.py
    validate --comments N` on it; a `rotate:` line is a handover-boundary job (§3.5, §5.4). Write state with `scripts/state_body.py
-   apply --issue N EDIT` (`--dry-run` first when unsure), not by hand (§3).
+   apply --issue N EDIT` (`--dry-run` first when unsure); by hand only for prose or an edit `apply` cannot express (orchestrator-state.md).
 4. Ready query (§4.3), the only way to pick work: run it from the tasks ref, then `review` and `drift` (§4.4 for
    how a status changes).
 5. Collect results, cheapest first (§7.3): PR comments, `get_session`, `list_events` with `kinds:

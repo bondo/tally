@@ -19,8 +19,8 @@ Usage:
       the fetch (it is read again and compared right before the write). --dry-run prints the diff and the validate result only.
       EDIT is a JSON object laid over the block: an object field is merged (usage, updated, orchestrator, follow_ups), any other field is
       replaced (next, triggers, owner_queue, subscriptions, decisions, scalars). `sessions` and `branches` take a list of rows, each merged
-      into the row with the same `id` / `name` (a new row is added; it must then carry its mandatory fields) and `{"id": ID, "remove": true}`
-      drops a row. A claim is {"sessions": [{"id": ID, "tasks": ["M1-9"]}]}, a task in review {"branches": [{"name": B, "in_review": ["M1-9"]}]}.
+      into the row with the same `id` / `name` (a new row is added; it must then carry its mandatory fields); `{"id": ID, "remove": true}`
+      (a branch: `{"name": B, "remove": true}`) drops a row and a null clears a field that has no null value of its own (`"note": null`). A claim is {"sessions": [{"id": ID, "tasks": ["M1-9"]}]}, a task in review {"branches": [{"name": B, "in_review": ["M1-9"]}]}.
       The one gap left is the instant between the second read and the PATCH: GitHub has no conditional write for an issue body.
 
 Read the body with: gh api repos/{owner}/{repo}/issues/<current state issue> --jq .body > state.md   (#15 until the first rotation, ORCHESTRATION.md 3.4)
@@ -387,9 +387,18 @@ ROW_KEYS = {"sessions": "id", "branches": "name"}
 Gh = Callable[..., str]
 
 
+NULLABLE_ROW_FIELDS = frozenset({"branch", "pr", "holder", "reviewed_through", "unreviewed_since"})  # a null is a value for these
+
+
 def merge_rows(rows: Any, patches: Any, field: str) -> list:
-    """`rows` with each patch row merged into the row of the same key (added when there is none; {key: K, remove: true} drops it)."""
+    """`rows` with each patch row merged into the row of the same key (added when there is none; {key: K, remove: true} drops it).
+    A null clears a field that has no null value of its own (a session's note); on a required field the check then reports it missing."""
     key = ROW_KEYS[field]
+    if not isinstance(rows, list):
+        raise StateError([f"{field}: expected a list in the fetched block, got {json.dumps(rows)[:60]}"])
+    for i, r in enumerate(rows):
+        if not isinstance(r, dict) or key not in r:
+            raise StateError([f"{field}[{i}]: " + ("expected an object" if not isinstance(r, dict) else f"has no {key!r}") + " in the fetched block"])
     if not isinstance(patches, list) or not all(isinstance(p, dict) for p in patches):
         raise StateError([f"{field}: expected a list of rows (objects), got {json.dumps(patches)[:60]}"])
     out = [dict(r) for r in rows]
@@ -407,10 +416,15 @@ def merge_rows(rows: Any, patches: Any, field: str) -> list:
             if row is None:
                 raise StateError([f"{field}[{i}]: no such {field[:-1]} {p[key]} to remove"])
             out.remove(row)
-        elif row is None:
-            out.append(dict(p))
-        else:
-            row.update(p)
+            continue
+        if row is None:
+            row = {}
+            out.append(row)
+        for k, v in p.items():
+            if v is None and k not in NULLABLE_ROW_FIELDS:
+                row.pop(k, None)
+            else:
+                row[k] = v
     return out
 
 
