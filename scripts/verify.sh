@@ -3,6 +3,14 @@
 # Usage: scripts/verify.sh [--fast]   (--fast skips unit tests and coverage)
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
+# M1-162: <git dir>/tally-verify-<pid>.running names this run while it lives, so the Stop hook (scripts/hooks/stop_verify_guard.py)
+# keeps its session from ending the turn. The EXIT trap also runs on HUP, INT and TERM; a SIGKILL leaves a marker with a dead pid.
+if verify_git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null); then
+  VERIFY_MARKER="$verify_git_dir/tally-verify-$$.running"
+  trap 'rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"' EXIT
+  printf 'pid=%s\nsession=%s\nroot=%s\nstarted=%s\n' "$$" "${CLAUDE_CODE_SESSION_ID:-}" "$(pwd -P)" "$(date +%s)" >"$VERIFY_MARKER.tmp" &&
+    mv -f "$VERIFY_MARKER.tmp" "$VERIFY_MARKER"
+fi
 
 FAST=0
 SKIPPED=0
@@ -54,6 +62,7 @@ step state-body-tests python3 -I scripts/test_state_body.py
 step issue-forms-tests python3 -I scripts/test_issue_forms.py
 step issue-forms python3 -I scripts/issue_forms.py
 step collab-inbox-tests python3 -I scripts/test_collab_inbox.py
+step orch-wake-tests python3 -I scripts/test_orch_wake.py
 step repo-slug-tests python3 -I scripts/test_repo_slug.py
 step merge-ready-tests python3 -I scripts/test_merge_ready.py
 step status-visual-tests python3 -I scripts/test_status_visual.py
