@@ -9,18 +9,24 @@ cd "$(dirname "$0")/.." || exit 1
 # mv, or a step that handles it) counts as handled, and the run goes on with its marker. A trap runs only once the foreground
 # command exits (so an in-flight rename finishes first), which is why each step runs in the background under `wait`: a trapped
 # signal ends the wait at once, also one the step never got (sent to this pid alone, or just before the step was forked). The
-# trap removes the marker and re-raises the signal to this run's process group when it leads one (its steps are in it), else to
-# its running steps and itself, so the steps stop and the caller sees the run die from the signal.
+# trap removes the marker, sends the signal to every process below this run (one `ps` snapshot: a step's whole tree, and no
+# process outside the run, such as a pipeline peer in its process group), then re-raises it, so the caller sees the run die from it.
+# A step that already got the signal from the group gets it once more.
 if verify_git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null); then
   VERIFY_MARKER="$verify_git_dir/tally-verify-$$.running"
   verify_on_signal() {
-    local pid
+    local table pid ppid below=" $$ " grew=1 kids=()
     rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"
     trap - EXIT HUP INT TERM
-    if ! kill -s "$1" -- "-$$" 2>/dev/null; then
-      for pid in $(jobs -pr); do kill -s "$1" "$pid" 2>/dev/null; done
-      kill -s "$1" "$$"
-    fi
+    table=$(ps -A -o pid= -o ppid=)
+    while [ "$grew" = 1 ]; do
+      grew=0
+      while read -r pid ppid; do
+        case "$below" in *" $pid "*) ;; *" $ppid "*) below="$below$pid "; kids+=("$pid"); grew=1 ;; esac
+      done <<<"$table"
+    done
+    [ "${#kids[@]}" = 0 ] || kill -s "$1" "${kids[@]}" 2>/dev/null
+    kill -s "$1" "$$"
   }
   trap 'rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"' EXIT
   trap 'verify_on_signal HUP' HUP
@@ -42,7 +48,7 @@ step() {
   local log="$LOG_DIR/${name// /_}.log"
   local start=$SECONDS
   # In the background so a trapped signal need not wait for it (see issue 486 above); an async command would ignore SIGINT and
-  # SIGQUIT, so the subshell restores them, and Ctrl-C reaches the step as it would in the foreground.
+  # SIGQUIT, so the subshell restores them, and Ctrl-C reaches the step as it would in the foreground. Its stdin is /dev/null.
   ( trap - INT QUIT; "$@" ) >"$log" 2>&1 &
   if wait "$!"; then
     printf 'ok    %-22s %3ss\n' "$name" "$((SECONDS - start))"
