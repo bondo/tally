@@ -27,6 +27,7 @@ WEIGHTS = {
     "test_guard_hardening2.py": 8, "test_guard_hardening3.py": 8, "test_guard_round1.py": 8, "test_guard_forms.py": 8,
     "test_guard_update_branch.py": 8, "test_guard_actionlint.py": 7, "test_guard_wrapper_forms.py": 6, "test_pretooluse_guard.py": 6,
     "test_guard_linter_dir.py": 5, "test_run_hook_tests.py": 4, "test_context_guard.py": 3,
+    "test_stop_verify_guard.py": 4,
 }
 
 

@@ -1343,7 +1343,7 @@ notes = "Owner decision 7282829689 item 3. A measurement first (per-step timings
 id = "M1-166"
 title = "Tooling: ci_scope.py local-scope ignores shallow cuts that no tip reaches, so the slow Gradle gate self-tests skip in cloud containers (about 22 of 51 min)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-165"]
@@ -1358,6 +1358,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-166"]
 notes = "From the M1-165 measurement; depends on M1-166 (decided, implemented or rejected by the owner), since M1-166 removes the largest steps and the gain of the overlap is measured without them. Without the six gate self-tests verify.sh --fast takes about 1700 s, of which firebase-rules 460 s (Firestore emulator and jest, node only), hook-tests 304 s (already 4 processes), prompt-rules-tests 245 s, detekt 237 s, test-results-gate-tests 99 s, build 68 s, nix-shell-live 67 s, lint 51 s. The Python and node steps do not touch the Gradle project, so they can run beside the Gradle steps (one Gradle step at a time: the project lock). Same steps and same thresholds, nothing skipped; the quiet one-line-per-step output keeps its order and the FAIL details print in order after each step ends. Test-first (a step order and output test with negative cases: a failing step in the background still fails verify, its log is kept), wired into verify.sh and CI like the other self-tests. The machine has 4 cores, so measure first that the overlap gains time (hook-tests already uses all four); drop it if it does not. Over 400 lines is split. Owner merge (scripts/)"
+
+[[task]]
+id = "M1-168"
+title = "Process: write down two owner decisions: the orchestrator's lineage depth is the platform value of its own session; PR subscriptions only on ready PRs and a folded post-spawn check"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7292827906 on #455 (an owner-requested extra slot over the cap). Tooling env (agents/prompts, docs/ORCHESTRATION.md). Depth is get_session lineage.depth read on the orchestrator's own session, never the predecessor's depth plus one or a count of handovers; an owner-started orchestrator reads 0 and spawns its successor itself. ORCHESTRATION.md sections 3.1, 5.1 steps 4-5, 8.1 and 9 F3, and agents/prompts/orchestrator.md. Also owner decision 7289078829 on #455 (PR subscriptions only on ready PRs; the post-spawn check folded into a check-in due within 30 minutes), ORCHESTRATION.md 5.1, 5.2, 7.1, 7.5, 7.6, the card and orchestrator.md. Decisions-only (approver scope 7239676323 item 4)"
 
 [[task]]
 id = "M1-153"
@@ -1393,11 +1403,21 @@ notes = "Owner decision 7272832415 item 3 on #431: M3-O3's outcome goes into the
 id = "M1-156"
 title = "Tooling: scripts/orch_wake.py part 1: one wake digest of the ready query, the state validation and the collaborator inbox"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-152"]
-notes = "Owner decision 7269669470 group 2 on #431. Tooling env (the card M1-152 and ORCHESTRATION 4.3 and 7.6 item 1 then call it), owner merge (scripts/). One command that fetches what 4.3 and 7.6 item 1 fetch today into a temp dir and prints one short digest: the ready and review lists, the state_body.py validate result, the collab_inbox.py items and its Next since. It calls those scripts (tasks.py from the tasks ref, as in 4.3) and copies none of their logic; an --offline DIR mode reads saved JSON so tests need no network. Test-first with negative cases: a clean wake, an invalid state body (named, non-zero exit), a failed fetch (an empty file is an error, never read as no items). Part 2 is M1-157"
+notes = "Owner decision 7269669470 group 2 on #431. Tooling env (the card M1-152 and ORCHESTRATION 4.3 and 7.6 item 1 then call it), owner merge (scripts/). One command that fetches what 4.3 and 7.6 item 1 fetch today into a temp dir and prints one short digest: the ready and review lists, the state_body.py validate result, the collab_inbox.py items and its Next since. It calls those scripts (tasks.py from the tasks ref, as in 4.3) and copies none of their logic; an --offline DIR mode reads saved JSON so tests need no network. Test-first with negative cases: a clean wake, an invalid state body (named, non-zero exit), a failed fetch (an empty file is an error, never read as no items). Part 2 is M1-157. Split before review (the 500-line rule, 710 counted lines in one PR): this task is the digest of saved inputs (--offline DIR) with the state check, ready, review and inbox parts and their negative cases; the gh and git fetch into such a directory and the pointers in ORCHESTRATION 4.3 and 7.6 item 1 and the card are M1-169 (the finished version of both is commit 9736dfc of PR #472 (git fetch origin pull/472/head))"
+
+[[task]]
+id = "M1-169"
+title = "Tooling: scripts/orch_wake.py part 1b: fetch the wake inputs with gh and git (REST only), and point ORCHESTRATION 4.3, 7.6 item 1 and the orchestrator card at the script"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-156"]
+notes = "Split from M1-156 (owner decision 7269669470 group 2 on #431). Tooling env, owner merge. Plain `python3 -I scripts/orch_wake.py` (no --offline) writes the files of the --offline directory itself: the state issue from merge_ready.STATE_ISSUE (body and comment count), tasks.toml and tasks.py from the tasks ref of the state block (git fetch, git show; as 4.3), the three search results, the four inbox files since the state's Inbox since (issues, issue comments, PR review comments, reviews per open PR) and the collaborators (flat list), plus fetched-at.txt taken before the first request. An empty answer or a failed call is a fetch error naming the call, never no items (exit 1, printed as PROBLEM). Test-first with a fake runner for gh and git. The finished code and tests are commit 9736dfc of PR #472 (git fetch origin pull/472/head) (take them from there, then add the doc pointers)"
 
 [[task]]
 id = "M1-157"
@@ -1406,14 +1426,14 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-156"]
+depends_on = ["M1-156", "M1-169"]
 notes = "Owner decision 7269669470 group 2 on #431. Tooling env (ORCHESTRATION 7.6 item 2 then names the script), owner merge. Adds to the digest the light accident check of 7.6 item 2 from API fields, (a) to (e) as written there ((e): foreign commits judged from the API commit list, never from git log names), and per open PR: draft or ready, head SHA, check-run conclusions, mergeable state. A hit prints first and makes the exit code non-zero; the script only reports (no revert, no label or branch change). Test-first: one fixture per accident case and its clean twin"
 
 [[task]]
 id = "M1-158"
 title = "Tooling: state_body.py apply: fetch the state body, edit the JSON block, render, validate, write"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-152"]
@@ -1453,7 +1473,7 @@ notes = "Owner decision 7269669470 group 3 on #431. Tooling env (ORCHESTRATION 8
 id = "M1-162"
 title = "Tooling: a Stop hook keeps an implementer from ending its turn while scripts/verify.sh runs"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
