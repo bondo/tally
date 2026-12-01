@@ -4095,7 +4095,9 @@ class FollowUpSeeNTests(unittest.TestCase):
         self.assertEqual(prompt_rules.check_doc_text(self.PATH, self.text()), [])
 
     def test_the_old_closing_keyword_wording_is_rejected(self):
-        for old in ("Closing: fixing PR says `Closes #<n>`.", "the fixing PR says `Fixes #<n>`", "the PR says `Resolves #<n>`"):
+        for old in ("Closing: fixing PR says `Closes #<n>`.", "the fixing PR says `Fixes #<n>`", "the PR says `Resolves #<n>`",
+                    "the PR says `Fix #<n>`", "the PR says `Close #<n>`", "the PR says `Closed #<n>`", "the PR says `Fixed: #<n>`",
+                    "the PR says `Resolve #<n>`", "the PR says `Resolved #<n>`", "the PR says `CLOSES: #<n>`"):
             with self.subTest(old=old):
                 self.assertIn("followups-see-n", ids(prompt_rules.check_doc_text(self.PATH, self.text() + "\n" + old + "\n")))
 
