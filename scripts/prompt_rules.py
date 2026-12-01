@@ -1215,7 +1215,7 @@ RULES = (
             r"plan review \(§7\.2\.2\): after the planner writes `docs/milestones/<mx>\.md` and before any implementer starts, spawn a fresh reviewer",
             r"second reviewer \(§7\.2\.2\): for prs in the security-rules, sync-merge and release areas only, at high effort, spawn a second fresh "
             r"session in the same round, never showing it the reviewer's findings, and merge both reports",
-            r"escalation reviewer \(§7\.2\.2\): when round 4 still has a confirmed finding above nit \(deferred minors do not count\) "
+            r"escalation reviewer \(§7\.2\.2\): when round 4 still has a confirmed finding above nit \(deferred findings do not count\) "
             r"or a dispute is still open, spawn one escalation reviewer per pr",
             r"every spawn in §7\.2\.2 uses the §8\.3 message \(.*?\) with its own role line",
             r"a `fix` ruling gets one fresh round 5, a `split` opens a new pr from `main` with merge commits, an `owner` ruling decides "
@@ -1223,6 +1223,7 @@ RULES = (
             r"escaped defect: when a bug is found after merge, put a `caused by: #n` line in the bug issue and add one `escaped` row to the metrics csv",
         ),
         "the orchestrator spawns the plan review, the second reviewer and the one escalation reviewer, and records escaped defects (rev 46 checks)",
+        forbidden=(r"deferred minors",),  # a deferred major counts as deferred too (7325527346)
     ),
     Rule(
         "orch-merge-agent", ("orchestrator",),
@@ -1577,13 +1578,13 @@ DOC_RULES = (
         (
             r"the same implementer session in every round", r"about 30 changed lines or fewer", r"the whole pr diff",
             r"how the fixes interact with the old code", r"one escalation reviewer per pr decides fix, split or owner",
-            r"only nits or deferred minors remain", r"deferred minors do not count",
+            r"only nits or deferred findings remain", r"deferred findings do not count",
             r"2\. a \*\*fresh claude session\*\* \(no shared context\) reviews the diff against `review\.md` as soon as the author has pushed, "
             r"without waiting for ci \(`docs/orchestration\.md` §7\.1; ci must be green before the pr is marked ready and before the merge request\)",
         ),
         "PLAN section 6 follows REVIEW.md: whole-diff rounds, minors fixed by default, the single escalation (#129 R1-02); the review starts on "
         "the push, CI green before READY (#15 comment 7075952806)",
-        forbidden=(r"sees only the commits since the last", r"doesn't re-review unchanged code", r"the loop stops and you decide",
+        forbidden=(r"deferred minors", r"sees only the commits since the last", r"doesn't re-review unchanged code", r"the loop stops and you decide",
                    r"after ci is green, a \*\*fresh claude session\*\*"),
     ),
     DocRule(
@@ -1655,13 +1656,15 @@ DOC_RULES = (
     DocRule(
         "followups-no-deferral-owner-ok", "docs/FOLLOW-UPS.md",
         (
-            r"`major` \| allowed once no `blocker` is open on the pr and the conditions below hold, with no owner ok \(owner decision 7325527346\)",
+            r"`major` \| allowed when the conditions below hold, with no owner ok \(owner decision 7325527346\)",
+            r"\(such a test is a `major`, and the pr's tests depend on its fix, so it is not deferrable\)",
             r"decided by its severity's row, with no owner ok \(owner decision 7325527346\); a `blocker` is still never deferred",
             r"there is no cap on open deferral follow-ups \(owner decision 7325454068",
             r"`owner-ok` \| set on a major or protected-area deferral; records owner decision 7325527346 \(no owner comment is needed\)",
         ),
         "FOLLOW-UPS 1, 2 and 7: a major or protected-area deferral needs no owner OK (7325527346) and there is no cap (7325454068)",
-        forbidden=(r"only with explicit owner ok", r"never without owner ok", r"more than 8 open deferral follow-ups",
+        forbidden=(r"once no `blocker` is open on the pr and", r"not a deferrable minor",
+                   r"only with explicit owner ok", r"never without owner ok", r"more than 8 open deferral follow-ups",
                    r"required for majors and protected areas"),
     ),
     DocRule(
@@ -1686,7 +1689,7 @@ DOC_RULES = (
             r"blockers are never deferred; majors and protected areas are decided by §2's other conditions, with no owner ok \(owner decision 7325527346\)",
         ),
         "REVIEW.md: a major or protected-area deferral needs no owner OK (7325527346)",
-        forbidden=(r"only with owner ok", r"never deferred without owner ok"),
+        forbidden=(r"only with owner ok", r"never deferred without owner ok", r"deferred minors"),
     ),
     DocRule(
         "followups-small-fix", "docs/FOLLOW-UPS.md",
@@ -1842,7 +1845,7 @@ DOC_RULES = (
             r"\*\*second reviewer:\*\* for prs in the security-rules, sync-merge and release areas, the orchestrator spawns a second "
             r"fresh session in the same round \(`agents/prompts/second-reviewer\.md`\); it never gets the reviewer's findings, "
             r"and a pr in those areas is marked ready only after that pass",
-            r"\*\*escalation:\*\* when round 4 still has a confirmed finding above nit \(deferred minors do not count\) or a dispute is still "
+            r"\*\*escalation:\*\* when round 4 still has a confirmed finding above nit \(deferred findings do not count\) or a dispute is still "
             r"open, the orchestrator spawns one escalation reviewer per pr",
             r"every spawn in §7\.2\.2 uses the §8\.3 message \(.*?\) with its own role line",
             r"its ruling per pr is final \(owner decision, #15 comment 7075812943\) and the orchestrator follows it without asking: `fix` gets one "
@@ -1852,6 +1855,7 @@ DOC_RULES = (
             r"\*\*escaped defects:\*\* a bug found after merge gets a `caused by: #n` line in its issue and one `escaped` row in the metrics csv",
         ),
         "ORCHESTRATION 7.2.2: spawn steps for the plan review, the second reviewer and the one escalation reviewer, and the Caused-by step",
+        forbidden=(r"deferred minors",),
     ),
     DocRule(
         "orch-results-and-failures", ORCH,

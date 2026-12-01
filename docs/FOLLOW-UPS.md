@@ -30,13 +30,12 @@ Open means status `open` (not `fixed`, `withdrawn`, `disputed` with the reviewer
 |---|---|
 | `nit` | Allowed once no `blocker` or `major` finding is open on the PR. Usually just left as a nit (optional); defer only if the owner wants it tracked. |
 | `minor` | Allowed once no `blocker` or `major` finding is open on the PR, and the conditions below hold. |
-| `major` | Allowed once no `blocker` is open on the PR and the conditions below hold, with no owner OK (owner decision 7325527346); the issue carries the `owner-ok` label. |
+| `major` | Allowed when the conditions below hold, with no owner OK (owner decision 7325527346); the issue carries the `owner-ok` label. |
 | `blocker` | Never. |
 | Any severity, `area` is `security-rules`, `sync-merge` or `release`, **or** the PR's task is `risk = "high"` | Decided by its severity's row, with no owner OK (owner decision 7325527346); a `blocker` is still never deferred; the issue carries the `owner-ok` label. |
 
 A minor or a major may be deferred only if all of these hold:
-* The PR's own acceptance criteria and its tests do not depend on the fix (a test that cannot catch the bug
-  it claims to catch is a `major`, not a deferrable minor).
+* The PR's own acceptance criteria and its tests do not depend on the fix (such a test is a `major`, and the PR's tests depend on its fix, so it is not deferrable).
 * The fix is not small: more than about 30 changed lines, or it touches files outside the PR's scope.
   Small fixes are made now; follow-ups are for work that costs more than it is worth in this PR.
 * The finding is not a regression introduced by this PR in code that already worked.
@@ -120,7 +119,7 @@ When in doubt: `fix-now`.
 ## 6. Where the decision is recorded
 
 1. **Findings comment** stays the reviewer's source (never edited by others). The decider's decision goes in a
-   `decision` log comment on the state issue (`defer R9-03 → #52, owner-ok: no`); an implementer deciding
+   `decision` log comment on the state issue (`defer R9-03 → #52, owner-ok label: no`); an implementer deciding
    without an active orchestrator posts it as a PR comment instead (the only case where a non-orchestrator
    writes this record).
 2. **PR review table** (a view: refreshed at batch close, and no later than when the PR is declared ready): one row per round, columns
