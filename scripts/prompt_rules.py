@@ -1659,7 +1659,7 @@ DOC_RULES = (
         "followups-see-n", "docs/FOLLOW-UPS.md",
         (r"the fixing pr says `see #<n>`", r"the orchestrator closes the follow-up as completed after the merge"),
         "FOLLOW-UPS section 7: the fixing PR says `see #<n>` and the orchestrator closes the follow-up after the merge (7315685273 item 2)",
-        forbidden=(r"(closes|fixes|resolves) #<n>",),
+        forbidden=(r"\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\b[:\s]+#<n>",),
     ),
     DocRule(
         "followups-labels", "docs/FOLLOW-UPS.md",
