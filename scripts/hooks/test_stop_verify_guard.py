@@ -226,7 +226,8 @@ class VerifyMarker(HookCase):
     def test_running_blocks_and_the_marker_names_the_run(self):
         self.checkout("sleep 60")
         p = self.start()
-        self.assertTrue(wait_for(lambda: markers(self.repo)), "verify.sh wrote no marker")
+        # Wait for the renamed marker: `markers` also lists the .tmp it is written to first (issue 486, CI job 142440138960).
+        self.assertTrue(wait_for(lambda: f"tally-verify-{p.pid}.running" in markers(self.repo)), "verify.sh wrote no marker")
         self.assertEqual(markers(self.repo), [f"tally-verify-{p.pid}.running"])
         with open(os.path.join(git_dir(self.repo), markers(self.repo)[0]), encoding="utf-8") as f:
             fields = dict(line.split("=", 1) for line in f.read().splitlines())
