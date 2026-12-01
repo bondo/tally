@@ -1,34 +1,31 @@
 #!/usr/bin/env python3
 """One wake digest for the orchestrator (M1-156, owner decision 7269669470 group 2 on #431), part 1.
 
-Prints one short digest of what ORCHESTRATION.md 4.3 (the ready query) and 7.6 item 1 (the collaborator inbox) read: the
-state body check (state_body.py validate), the ready and review lists (tasks.py) and the collaborator inbox with its
-`Next since:` (collab_inbox.py). It calls those scripts and copies none of their logic. This PR holds the digest of saved
-inputs; the gh and git fetch into such a directory is M1-169, the 7.6 item 2 accident check and the open PRs' states
-are part 2 (M1-157).
+Prints one digest of what ORCHESTRATION.md 4.3 (ready query) and 7.6 item 1 (inbox) read: the state body check
+(state_body.py validate), the ready and review lists (tasks.py) and the collaborator inbox with `Next since:`
+(collab_inbox.py). It calls those scripts and copies none of their logic. The gh and git fetch into DIR is M1-169, the
+7.6 item 2 accident check and the open PRs' states are part 2 (M1-157).
 
 Usage:
   python3 -I scripts/orch_wake.py --offline DIR  read saved JSON from DIR, no network
 
 The state issue named in the header is merge_ready.STATE_ISSUE; the `Inbox since:` comes from the state body's JSON block.
-Files in DIR (the 4.3 and 7.6 recipes write them): state.md, tasks.toml, issues.json, prs.json, followups.json (search
-results, as `gh api --paginate --slurp` writes them), inbox-issues.json, inbox-comments.json, inbox-review-comments.json,
-inbox-reviews.json (lists of REST pages), and, optional: tasks.py (default: this checkout's), comments.txt (the state issue's
-comment count, for the `rotate:` lines), collaborators.json (a flat list), fetched-at.txt (caps `Next since:`).
+Files in DIR: state.md, tasks.toml, issues.json, prs.json, followups.json (search results, `gh api --paginate --slurp`),
+inbox-issues.json, inbox-comments.json, inbox-review-comments.json, inbox-reviews.json (lists of REST pages); optional:
+tasks.py (default: this checkout's), comments.txt (comment count, for `rotate:`), collaborators.json, fetched-at.txt.
 
 A missing, empty or unparsable file, and an API error body, is a problem, never "no items". Every problem prints
 first, as `PROBLEM: ...`, and the exit status is 1; a part whose inputs are unusable is not run, the others still are.
-Known quirk, handled and not fixed here (M1-163): tasks.py --state errors on a claimed or in-review id that exists only on
-a PR branch. The digest then leaves those ids out of the lists, says so in a `NOTE:` line and exits 0.
+A state id that exists only on a PR branch makes tasks.py --state print `warning: ...` and ignore it (M1-163); the digest shows
+each such stderr line of tasks.py as a `NOTE:` line (exit 0). An empty or unreadable tasks.py, and a tasks.py that prints
+nothing, is a problem (it always prints at least one line).
 Exit status: 0 clean, 1 a problem, 2 bad usage.
 """
 
 from __future__ import annotations
 
 import argparse
-import ast
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -42,7 +39,6 @@ SEARCH_FILES = ("issues.json", "prs.json", "followups.json")
 INBOX_FILES = ("inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json")
 JSON_FILES = SEARCH_FILES + INBOX_FILES
 REQUIRED = ("state.md", "tasks.toml") + JSON_FILES
-UNKNOWN_IDS = re.compile(r"--state names unknown tasks: (\[.*\])")
 
 
 def _json_problem(name, text):
@@ -86,35 +82,36 @@ def run_script(args):
     return p.returncode, p.stdout.rstrip("\n"), p.stderr.strip()
 
 
-def _tasks_cmd(dest, command, state):
-    tasks_py = Path(dest, "tasks.py")
-    base = [tasks_py if tasks_py.is_file() else HERE / "tasks.py", "--file", Path(dest, "tasks.toml")]
+def _why(err, code):
+    """The line of stderr that names a failure: the first `error:` line, else the last line (a traceback ends in its error)."""
+    lines = [ln for ln in err.splitlines() if ln.strip()]
+    return next((ln for ln in lines if ln.startswith("error:")), lines[-1] if lines else f"exit {code}")
+
+
+def tasks_script(dest):
+    """(path, problem): the saved tasks.py of the tasks ref when there is one, else this checkout's."""
+    saved = Path(dest, "tasks.py")
+    if not saved.is_file():
+        return HERE / "tasks.py", None
+    try:
+        text = saved.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        return None, f"tasks.py cannot be read ({e})"
+    return (saved, None) if text.strip() else (None, "tasks.py is empty (a failed fetch?); an empty script prints no lists")
+
+
+def run_tasks(dest, script, command, notes):
+    """(output, problem) for tasks.py ready or review. Its `warning:` lines (stderr, exit 0) become NOTEs."""
+    args = [script, "--file", Path(dest, "tasks.toml")]
     for flag, name in (("--issues", "issues.json"), ("--prs", "prs.json"), ("--followups", "followups.json")):
-        base += [flag, Path(dest, name)]
-    return [*base, *state, command]
-
-
-def run_tasks(dest, command, data, notes):
-    """(output, problem) for tasks.py ready or review. Works around the known quirk (module docstring) once."""
-    code, out, err = run_script(_tasks_cmd(dest, command, ["--state", Path(dest, "state.md")]))
-    if code == 0:
-        return out, None
-    m = UNKNOWN_IDS.search(err)
-    if m and data is not None:
-        try:
-            unknown = {x for x in ast.literal_eval(m.group(1)) if isinstance(x, str)}
-        except (ValueError, SyntaxError):
-            unknown = set()
-        if unknown:
-            claimed = [t for s in data["sessions"] for t in s["tasks"] if t not in unknown]
-            in_review = [t for b in data["branches"] for t in b["in_review"] if t not in unknown]
-            notes.add(f"NOTE: {', '.join(sorted(unknown))} claimed or in review in the state body but not in the tasks ref "
-                      "(on a PR branch only; tasks.py --state errors on that, M1-163): left out of the ready and review lists")
-            code, out, err = run_script(_tasks_cmd(
-                dest, command, ["--claimed", ",".join(claimed), "--in-review", ",".join(in_review)]))
-            if code == 0:
-                return out, None
-    return None, f"tasks.py {command} failed: {err.splitlines()[0] if err else 'exit ' + str(code)}"
+        args += [flag, Path(dest, name)]
+    code, out, err = run_script([*args, "--state", Path(dest, "state.md"), command])
+    if code != 0:
+        return None, f"tasks.py {command} failed: {_why(err, code)}"
+    if not out.strip():
+        return None, f"tasks.py {command} answered nothing (it always prints a line); never read as no tasks"
+    notes.update(f"NOTE: {ln}" for ln in err.splitlines() if ln.startswith("warning:"))
+    return out, None
 
 
 def digest(dest):
@@ -145,17 +142,18 @@ def digest(dest):
         else:
             problems.append("the state body is invalid (state_body.py validate): " + err.replace("\n", "; "))
 
-    needs = {"ready": ("state.md", "tasks.toml", *SEARCH_FILES)}
-    needs["review"] = needs["ready"]
+    script, why = tasks_script(dest)
+    if why:
+        problems.append(why)
     for command in ("ready", "review"):
-        missing = [n for n in needs[command] if n not in texts]
+        missing = [n for n in ("state.md", "tasks.toml", *SEARCH_FILES) if n not in texts] + (["tasks.py"] if why else [])
         if missing:
             sections.append(f"## {command.capitalize()}\nnot run: {', '.join(missing)} unusable (see the problems above)")
             continue
-        out, why = run_tasks(dest, command, data, notes)
-        if why:
-            problems.append(why)
-            sections.append(f"## {command.capitalize()}\nnot available: {why}")
+        out, failed = run_tasks(dest, script, command, notes)
+        if failed:
+            problems.append(failed)
+            sections.append(f"## {command.capitalize()}\nnot available: {failed}")
         else:
             sections.append(f"## {command.capitalize()}\n{out}")
 
@@ -177,7 +175,7 @@ def digest(dest):
         if code == 0:
             sections.append(f"## Inbox\n{out}")  # verbatim: its fences keep other people's text data
         else:
-            problems.append(f"collab_inbox.py failed: {err.splitlines()[0] if err else 'exit ' + str(code)}")
+            problems.append(f"collab_inbox.py failed: {_why(err, code)}")
             sections.append("## Inbox\nnot read (collab_inbox.py failed, see the problems above)")
 
     ref = (data or {}).get("tasks_ref", "?")
