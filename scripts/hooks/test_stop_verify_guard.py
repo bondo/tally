@@ -61,6 +61,16 @@ def wait_for(cond, seconds=20):
     return False
 
 
+def dead(pid):
+    """True once pid is gone or a zombie (an orphan's parent may never reap it)."""
+    state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+    return state == "" or state.startswith("Z")
+
+
+def ended(p):
+    return p.poll() is not None
+
+
 def run_hook(repo, session=SID, stdin=None, env=None, cwd=None, project_dir=True, active=False):
     e = clean_env(env)
     if project_dir:
@@ -215,12 +225,15 @@ class VerifyMarker(HookCase):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, True)
 
-    def start(self, session=SID, path_prefix=None):
+    def start(self, session=SID, path_prefix=None, under_shell=False):
+        """Runs verify.sh as its own process group's leader, or (under_shell) as a child of a `bash -c` that leads the group."""
         path = os.environ.get("PATH", "")
         env = clean_env({"TMPDIR": self.tmp, "SKIP_FIREBASE": "1", "PATH": f"{path_prefix}:{path}" if path_prefix else path})
         if session is not None:
             env["CLAUDE_CODE_SESSION_ID"] = session
-        p = subprocess.Popen(["bash", os.path.join(self.repo, "scripts", "verify.sh"), "--fast"], env=env,
+        verify = os.path.join(self.repo, "scripts", "verify.sh")
+        argv = ["bash", "-c", 'bash "$0" --fast; exit 0', verify] if under_shell else ["bash", verify, "--fast"]
+        p = subprocess.Popen(argv, env=env,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         self.addCleanup(self.stop, p)
         return p
@@ -308,7 +321,7 @@ class VerifyMarker(HookCase):
     def test_a_signal_stops_the_run_even_when_the_step_exits_normally(self):
         """A step whose command handles the signal and exits 0 (as a tool catching Ctrl-C may) must not let the run go on (in a
         git checkout, where the traps are set with the marker)."""
-        self.checkout("trap 'exit 0' HUP INT TERM\n: >\"$TMPDIR/guards-started\"\nsleep 60")
+        self.checkout("trap 'exit 0' HUP INT TERM\nsh -c ': >\"$TMPDIR/guards-started\"; exec sleep 60'")
         started = os.path.join(self.tmp, "guards-started")
         for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             with self.subTest(sig=sig):
@@ -320,6 +333,31 @@ class VerifyMarker(HookCase):
                 finally:
                     self.reset(p)
                     os.remove(started)
+
+    def test_a_signal_the_step_never_gets_does_not_wait_for_the_step(self):
+        """R1-01: a signal that reaches verify.sh but not its step (sent to its pid alone, or by killpg just before the step is
+        forked) ends the run at once and stops the step, whether verify.sh leads its process group or runs under a shell."""
+        self.checkout(': >"$TMPDIR/guards-started"; echo $$ >"$TMPDIR/guards-pid"; exec sleep 60')
+        started = os.path.join(self.tmp, "guards-started")
+        for under_shell in (False, True):
+            for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+                with self.subTest(sig=sig, under_shell=under_shell):
+                    p = self.start(under_shell=under_shell)
+                    try:
+                        self.assertTrue(wait_for(functools.partial(os.path.exists, started)), "the guards step never started")
+                        (name,) = markers(self.repo)
+                        os.kill(int(name.split("-")[2].split(".")[0]), sig)
+                        if under_shell:
+                            self.assertTrue(wait_for(functools.partial(ended, p)), f"verify.sh kept running after {sig.name}")
+                            self.assertEqual(markers(self.repo), [])
+                        else:
+                            self.assert_stopped_cleanly(p, sig)
+                        with open(os.path.join(self.tmp, "guards-pid"), encoding="utf-8") as f:
+                            step = int(f.read())
+                        self.assertTrue(wait_for(functools.partial(dead, step)), "the guards step outlived the run")
+                    finally:
+                        self.reset(p)
+                        os.remove(started)
 
     def test_a_run_without_a_session_id_does_not_block(self):
         self.checkout("sleep 60")
