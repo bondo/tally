@@ -207,7 +207,15 @@ class Workflow(unittest.TestCase):
 
         def build_step(s):
             return mutated(lambda w: w["jobs"]["build"]["steps"].append(s))
+        def deploy(change):
+            return mutated(lambda w: change(w["jobs"]["deploy"]))
         cases = {
+            "a second step on the deploy job": deploy(lambda j: j["steps"].append({"run": "env | base64"})),
+            "a foreign action on the deploy job": deploy(lambda j: j["steps"][0].update(uses="evil/thing@" + "0" * 40)),
+            "an unpinned deploy action": deploy(lambda j: j["steps"][0].update(uses="actions/deploy-pages@v5")),
+            "env on the deploy step": deploy(lambda j: j["steps"][0].update(env={"X": "1"})),
+            "a container on the deploy job": deploy(lambda j: j.update(container="evil/image")),
+            "a reusable workflow as the deploy job": deploy(lambda j: j.update(uses="./.github/workflows/x.yml", secrets="inherit")),
             "workflow-level id-token": mutated(lambda w: w.update(permissions={"id-token": "write"})),
             "workflow-level write-all": mutated(lambda w: w.update(permissions="write-all")),
             "id-token on the build job": mutated(lambda w: w["jobs"]["build"]["permissions"].update({"id-token": "write"})),
@@ -236,6 +244,7 @@ class Workflow(unittest.TestCase):
             (root / name).write_text(text)
             (root / name).rename(root / ".github/workflows/site.yml")  # the same text under another name has no exemption
             self.assertTrue(any("site.yml" in p for p in c.problems(root)), c.problems(root))
+
 
 class Wiring(unittest.TestCase):
     def test_tests_and_check_run_in_verify_and_ci(self):
