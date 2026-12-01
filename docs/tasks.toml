@@ -1510,6 +1510,37 @@ depends_on = ["M1-101", "M1-132"]
 notes = "Adds the household icon to the M1 home top bar (Q1 A, see #194), leading to this screen; M1-60 left it out until the screen exists"
 
 [[task]]
+id = "M1-170"
+title = "Tooling: static site builder for tally.bjarkebjarke.dk: site/ placeholder index, en/da privacy pages rendered from docs/privacy"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7301712027 on #475 (hosting of tally.bjarkebjarke.dk, OQ-21), started outside the ready query at the owner's request. Tooling env (TALLY_TASK=tooling), test-first with negative cases: scripts/build_site.py copies site/ as it is (dotfiles included, so /.well-known/ can be added later; a symlink or a committed privacy folder is refused) and renders privacy/en/ and privacy/da/ from docs/privacy/privacy-en.md and privacy-da.md (one source of truth, no hand copies; a markdown subset, anything else fails the build; no script, no external asset, no tracking). site/ holds a bilingual placeholder index.html and .nojekyll. No assetlinks.json (it waits for the release key, M6-O1); the invite page and the deletion page stay with M1-20. The privacy text and the app's privacy link are unchanged: that is the follow-up once the site is live (decision item 4). The deploy workflow is M1-171, split from this task (about 1030 counted lines in full, above 500; orchestrator #82)"
+
+[[task]]
+id = "M1-171"
+title = "Tooling: pages.yml main-only GitHub Pages deploy of site/, its frozen checker, the id-token exception in check_rules_deploy"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-170", "M1-O21"]
+notes = "Split from M1-170 (owner decision 7301712027 on #475). Tooling env (TALLY_TASK=tooling), test-first with negative cases: .github/workflows/pages.yml builds with scripts/build_site.py and deploys with actions/deploy-pages on a push to main only (never on pull requests or forks; no secret; pinned actions; the deploy job alone has pages: write and id-token: write; the artifact is uploaded with include-hidden-files so /.well-known/ is served). scripts/check_pages_deploy.py freezes it; scripts/check_rules_deploy.py lets pages.yml alone hold id-token: write, on its deploy job only. No CNAME file (with an Actions deploy the custom domain is a repository setting, M1-O21). Source branch m1/tally-pages-170 (commits e59c943, bb6dbb0, e478077). M1-20 notes then say the hosting is decided (M1-171 deploys, the invite page and assetlinks.json go into site/)"
+
+[[task]]
+id = "M1-O21"
+title = "Owner: enable GitHub Pages for bondo/tally (source GitHub Actions), set the custom domain tally.bjarkebjarke.dk with HTTPS, add the DNS CNAME, verify bjarkebjarke.dk"
+milestone = "M1"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = []
+issue = 484
+notes = "Owner decision 7301712027 item 3 on #475; settings outside git. Pages source GitHub Actions, custom domain tally.bjarkebjarke.dk with Enforce HTTPS, DNS CNAME tally -> bondo.github.io, and the account's domain verification of bjarkebjarke.dk (prevents subdomain takeover). Do it before the PR of M1-171 merges, or its first deploy on main fails because Pages is not enabled. The github-pages environment must allow main only (its default). Steps in #484"
+
+[[task]]
 id = "M1-20"
 title = "Invite link and join screen (HH-03), incl. signed-out routing through sign-in"
 milestone = "M1"

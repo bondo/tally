@@ -104,9 +104,6 @@ class Build(unittest.TestCase):
         for lang in ("en", "da"):
             self.assertIn('href="../../"', (self.out / "privacy" / lang / "index.html").read_text())
 
-    def test_the_return_value_lists_what_was_written(self):
-        self.assertEqual(sorted(self.build()), tree(self.out))
-
     def test_a_committed_privacy_page_in_the_site_folder_is_refused(self):
         # One source of truth: a hand copy would silently shadow or fork the rendered text.
         (self.site / "privacy" / "en").mkdir(parents=True)

@@ -1,16 +1,14 @@
-"""Builds the static site served at tally.bjarkebjarke.dk (M1-170, owner decision 7301712027 on #475): GitHub Pages deploys the folder
-this writes (.github/workflows/pages.yml, frozen by scripts/check_pages_deploy.py).
+"""Builds the static site served at tally.bjarkebjarke.dk (M1-170, owner decision 7301712027 on #475); the Pages workflow (M1-171) deploys it.
 
-  * site/ is copied as it is, dotfiles included (.nojekyll, and later .well-known/assetlinks.json and the invite page of M1-20);
-    .git and .github are skipped and a symlink is refused (the Pages archive follows links, so one could publish a file from outside),
-  * the privacy pages privacy/en/ and privacy/da/ are rendered from docs/privacy/privacy-en.md and privacy-da.md: one source of
-    truth, so site/ must not hold a privacy/ folder of its own,
-  * the markdown subset is what those files use (headings 1-3, paragraphs, quotes, one-level bullet lists, **bold**, *italic*,
-    _italic_, `code`). Anything else (tables, fences, numbered lists, links, nesting) fails the build instead of printing garbage on
-    a public privacy page: extend the renderer and scripts/test_build_site.py first. Raw HTML in the source is escaped, never passed on,
-  * the pages carry one inline stylesheet and nothing else: no script, no external file, no tracking.
-Standard library only (the Pages build job installs nothing). Usage: python3 -I scripts/build_site.py --out DIR  (DIR new or empty).
-Tests: scripts/test_build_site.py."""
+  * site/ is copied as it is, dotfiles included (.nojekyll, later .well-known/assetlinks.json and the invite page of M1-20); .git and
+    .github are skipped and a symlink is refused (the Pages archive follows links, so one could publish a file from outside),
+  * privacy/en/ and privacy/da/ are rendered from docs/privacy/privacy-en.md and privacy-da.md: one source of truth, so site/ must not
+    hold a privacy/ folder of its own,
+  * the markdown subset is what those files use (headings 1-3, paragraphs, quotes, one-level bullet lists, **bold**, *italic*, _italic_,
+    `code`); anything else (tables, fences, numbered lists, links, nesting) fails the build instead of printing garbage on a public
+    page: extend the renderer and its tests first. Raw HTML in the source is escaped,
+  * the pages carry one inline stylesheet: no script, no external file, no tracking.
+Standard library only. Usage: python3 -I scripts/build_site.py --out DIR  (DIR new or empty). Tests: scripts/test_build_site.py."""
 
 import html
 import re
