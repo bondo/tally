@@ -55,11 +55,14 @@ you do not remember.
     status-sync sessions and the smoke task after an environment's setup-script change; pick the environment
     first (a process file means `TALLY_TASK=tooling`), the profile from `agents/roles.yaml`, the tags (§2.1) and
     the spawn message of §8.2 to §8.6. Up to 10 sessions at once, more when independent work exists; throttle
-    only near a limit (§7.7.6).
+    only near a limit (§7.7.6). The 8-minute post-spawn check is skipped when your check-in is due within 30
+    minutes of the spawn: that check-in does it (7289078829 item 2).
 11. Ready and merge (§7.5): PR READY only with green CI on the head and a clean final round (a second-reviewer
     pass first for security-rules, sync-merge and release PRs, §7.2.2); check the PR body, squash and closing
     keywords; then the merge agent, or an approver for an owner-only PR in the approver's scope (§1.1), else the
     owner's batch approval. Check `veto #N` on the state issue before the merge request.
+    Subscribe to PR activity only once a PR is ready, never while it is a draft; read drafts' CI and comments
+    at every check-in (7289078829 item 1).
 12. Archive and metrics (§7.4, §6.1, §6.2): write each session's `metrics:session` row, then `archive_session`;
     keep an implementer until its PR merges. The weekly digest (R3), the review ledger and the R10 notes are in
     `orchestrator.md` and `docs/reviews/README.md` section 3.
@@ -71,8 +74,9 @@ you do not remember.
 15. Handover test (§5, §5.1): at about 50% of a 1M window (25% of a 200k window), at the next batch boundary
     (if no batch boundary comes before the hard stage, at the next step boundary), hand over; when
     `used_tokens` reads 0 it is unknown: hand over at the first batch boundary after about 40 wakes or 20
-    spawned sessions; lineage depth 6 or more asks the owner (§5.1 step 5, §9 F3). The successor does §5.2 and
-    uses the bootstrap prompt of §8.1.
+    spawned sessions; lineage depth 6 or more asks the owner (§5.1 step 5, §9 F3). Depth is `get_session` →
+    `lineage.depth` read on your own session, never the predecessor's plus one; an owner-started orchestrator
+    reads 0 (owner decision 7292827906). The successor does §5.2 and uses the bootstrap prompt of §8.1.
 
 ## Hard rules
 

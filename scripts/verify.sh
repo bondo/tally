@@ -4,11 +4,39 @@
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 # M1-162: <git dir>/tally-verify-<pid>.running names this run while it lives, so the Stop hook (scripts/hooks/stop_verify_guard.py)
-# keeps its session from ending the turn. The EXIT trap also runs on HUP, INT and TERM; a SIGKILL leaves a marker with a dead pid.
+# keeps its session from ending the turn. A SIGKILL leaves a marker with a dead pid.
+# Issue 486: HUP, INT and TERM are trapped. Untrapped, a SIGINT that lands while a foreground child exits normally (the marker's
+# mv, or a step that handles it) counts as handled, and the run goes on with its marker. A trap runs only once the foreground
+# command exits (so an in-flight rename finishes first), which is why each step runs in the background under `wait`: a trapped
+# signal ends the wait at once, also one the step never got (sent to this pid alone, or just before the step was forked). The
+# trap removes the marker, sends the signal to every process below this run (one `ps` snapshot: a step's whole tree, and no
+# process outside the run, such as a pipeline peer in its process group), then re-raises it, so the caller sees the run die from it.
+# A step that already got the signal from the group gets it once more.
 if verify_git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null); then
   VERIFY_MARKER="$verify_git_dir/tally-verify-$$.running"
+  # R2-01: no command substitution runs once the signal traps are set: bash 5.2 can fail a trap that lands while it expands one,
+  # and the signal is lost (scripts/hooks/test_stop_verify_guard.py checks the rest of this file).
+  verify_root=$(pwd -P)
+  verify_started=$(date +%s)
+  verify_on_signal() {
+    local table pid ppid below=" $$ " grew=1 kids=()
+    rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"
+    trap - EXIT HUP INT TERM
+    table=$(ps -A -o pid= -o ppid=)
+    while [ "$grew" = 1 ]; do
+      grew=0
+      while read -r pid ppid; do
+        case "$below" in *" $pid "*) ;; *" $ppid "*) below="$below$pid "; kids+=("$pid"); grew=1 ;; esac
+      done <<<"$table"
+    done
+    [ "${#kids[@]}" = 0 ] || kill -s "$1" "${kids[@]}" 2>/dev/null
+    kill -s "$1" "$$"
+  }
   trap 'rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"' EXIT
-  printf 'pid=%s\nsession=%s\nroot=%s\nstarted=%s\n' "$$" "${CLAUDE_CODE_SESSION_ID:-}" "$(pwd -P)" "$(date +%s)" >"$VERIFY_MARKER.tmp" &&
+  trap 'verify_on_signal HUP' HUP
+  trap 'verify_on_signal INT' INT
+  trap 'verify_on_signal TERM' TERM
+  printf 'pid=%s\nsession=%s\nroot=%s\nstarted=%s\n' "$$" "${CLAUDE_CODE_SESSION_ID:-}" "$verify_root" "$verify_started" >"$VERIFY_MARKER.tmp" &&
     mv -f "$VERIFY_MARKER.tmp" "$VERIFY_MARKER"
 fi
 
@@ -23,7 +51,10 @@ step() {
   local name="$1"; shift
   local log="$LOG_DIR/${name// /_}.log"
   local start=$SECONDS
-  if "$@" >"$log" 2>&1; then
+  # In the background so a trapped signal need not wait for it (see issue 486 above); an async command would ignore SIGINT and
+  # SIGQUIT, so the subshell restores them, and Ctrl-C reaches the step as it would in the foreground. Its stdin is /dev/null.
+  ( trap - INT QUIT; "$@" ) >"$log" 2>&1 &
+  if wait "$!"; then
     printf 'ok    %-22s %3ss\n' "$name" "$((SECONDS - start))"
   else
     printf 'FAIL  %-22s %3ss\n' "$name" "$((SECONDS - start))"
@@ -42,7 +73,9 @@ step ci-scope-tests python3 -I scripts/test_ci_scope.py
 # Issue 216 (owner decision 7003898899): the slow Gradle gate self-tests run only when one of their inputs changed since the
 # merge base with origin/main; anything but a clean `skip` from scripts/ci_scope.py runs them. CI on main always runs them.
 gate_exclude=()
-if gate_scope=$(python3 -I scripts/ci_scope.py local-scope 2>/dev/null) && [ "$gate_scope" = skip ]; then
+gate_scope=
+python3 -I scripts/ci_scope.py local-scope >"$LOG_DIR/ci-scope.out" 2>/dev/null && IFS= read -r -d '' gate_scope <"$LOG_DIR/ci-scope.out"
+if [ "${gate_scope%$'\n'}" = skip ]; then
   echo "skip  warnings-gate-tests, jdk-release-gate-tests, java-api-level-gate-tests, google-services-release-gate-tests, test-settings-gate-tests, spotless-gate-tests, testLicenseeGate (no gate input changed since the merge base with origin/main; scripts/ci_scope.py)"
   SKIPPED=1
   gate_exclude=(-x testLicenseeGate)
@@ -124,7 +157,7 @@ if [ "$FAST" = 0 ]; then
   step coverage-xml gradle koverXmlReport
   step coverage-impact python3 -I scripts/coverage_impact.py --xml build/reports/kover/report.xml --base origin/main
   # M1-07: the step passes with uncovered changed lines (koverVerify is the gate); show them, and the files with no coverage data (the one exception to "details only on failure").
-  grep -qE 'uncovered changed lines|no coverage data' "$LOG_DIR/coverage-impact.log" 2>/dev/null && { sed -n '1,12p' "$LOG_DIR/coverage-impact.log" | sed 's/^/      /'; [ "$(wc -l <"$LOG_DIR/coverage-impact.log")" -le 12 ] || echo "      ... more in $LOG_DIR/coverage-impact.log"; }
+  grep -qE 'uncovered changed lines|no coverage data' "$LOG_DIR/coverage-impact.log" 2>/dev/null && { sed -n '1,12p' "$LOG_DIR/coverage-impact.log" | sed 's/^/      /'; awk 'NR > 12 { exit 1 }' "$LOG_DIR/coverage-impact.log" || echo "      ... more in $LOG_DIR/coverage-impact.log"; }
   step mutation gradle :core:domain:pitest
   step screenshots ./scripts/screenshots.sh verify
 else
@@ -148,5 +181,7 @@ else
   step firebase-rules bash -c 'cd firebase && npm test --silent'
 fi
 
-[ "$fail" = 0 ] && echo "verify: all steps passed$([ "$SKIPPED" = 1 ] && echo " (some skipped)")" || echo "verify: FAILED"
+summary="verify: all steps passed"
+[ "$SKIPPED" = 1 ] && summary="$summary (some skipped)"
+[ "$fail" = 0 ] && echo "$summary" || echo "verify: FAILED"
 exit "$fail"

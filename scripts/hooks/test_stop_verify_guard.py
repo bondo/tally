@@ -1,8 +1,11 @@
 """M1-162: scripts/verify.sh leaves a marker while it runs, and the Stop hook refuses to end the turn while that run lives.
 Run: python3 -I -m unittest discover -s scripts/hooks"""
 
+import contextlib
+import functools
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -57,6 +60,44 @@ def wait_for(cond, seconds=20):
             return True
         time.sleep(0.05)
     return False
+
+
+def dead(pid):
+    """True once pid is gone or a zombie (an orphan's parent may never reap it)."""
+    state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+    return state == "" or state.startswith("Z")
+
+
+def read_pid(path):
+    """The pid a test process wrote to path, or None while the file is missing or not yet written."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return int(f.read())
+    except (FileNotFoundError, ValueError):
+        return None
+
+
+def comsubs_after_signal_traps(script):
+    """Line numbers of code that runs a `$(...)` or backquote command substitution once the script has trapped HUP, INT or TERM
+    (R2-01: bash 5.2 can fail a trap that lands while it expands one, with "unexpected EOF while looking for matching `)'", and
+    the run then ignores the signal). Comment lines and arithmetic `$((...))` do not count. None (R3-01: fail closed) when no
+    line sets a HUP, INT or TERM trap in any form (a `trap -` reset does not set one)."""
+    lines = script.splitlines()
+    first = next((i for i, ln in enumerate(lines) if not ln.lstrip().startswith("#")
+                  and re.search(r"\btrap\s+(?!-\s)", ln) and re.search(r"\b(SIG)?(HUP|INT|TERM)\b", ln)), None)
+    if first is None:
+        return None
+    return [i + 1 for i, ln in enumerate(lines[first:], first)
+            if not ln.lstrip().startswith("#") and (re.search(r"\$\((?!\()", ln) or "`" in ln)]
+
+
+def marker_pid(repo):
+    (name,) = markers(repo)
+    return int(name.split("-")[2].split(".")[0])
+
+
+def ended(p):
+    return p.poll() is not None
 
 
 def run_hook(repo, session=SID, stdin=None, env=None, cwd=None, project_dir=True, active=False):
@@ -213,11 +254,15 @@ class VerifyMarker(HookCase):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, True)
 
-    def start(self, session=SID):
-        env = clean_env({"TMPDIR": self.tmp, "SKIP_FIREBASE": "1", "PATH": os.environ.get("PATH", "")})
+    def start(self, session=SID, path_prefix=None, wrap=None):
+        """Runs verify.sh as its own process group's leader, or under `bash -c wrap` (which names verify.sh as $0) leading it."""
+        path = os.environ.get("PATH", "")
+        env = clean_env({"TMPDIR": self.tmp, "SKIP_FIREBASE": "1", "PATH": f"{path_prefix}:{path}" if path_prefix else path})
         if session is not None:
             env["CLAUDE_CODE_SESSION_ID"] = session
-        p = subprocess.Popen(["bash", os.path.join(self.repo, "scripts", "verify.sh"), "--fast"], env=env,
+        verify = os.path.join(self.repo, "scripts", "verify.sh")
+        argv = ["bash", "-c", wrap, verify] if wrap else ["bash", verify, "--fast"]
+        p = subprocess.Popen(argv, env=env,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         self.addCleanup(self.stop, p)
         return p
@@ -225,7 +270,8 @@ class VerifyMarker(HookCase):
     def test_running_blocks_and_the_marker_names_the_run(self):
         self.checkout("sleep 60")
         p = self.start()
-        self.assertTrue(wait_for(lambda: markers(self.repo)), "verify.sh wrote no marker")
+        # Wait for the renamed marker: `markers` also lists the .tmp it is written to first (issue 486, CI job 142440138960).
+        self.assertTrue(wait_for(lambda: f"tally-verify-{p.pid}.running" in markers(self.repo)), "verify.sh wrote no marker")
         self.assertEqual(markers(self.repo), [f"tally-verify-{p.pid}.running"])
         with open(os.path.join(git_dir(self.repo), markers(self.repo)[0]), encoding="utf-8") as f:
             fields = dict(line.split("=", 1) for line in f.read().splitlines())
@@ -250,15 +296,166 @@ class VerifyMarker(HookCase):
                 self.assertTrue(wait_for(lambda: markers(self.repo)), "verify.sh wrote no marker")
                 os.killpg(p.pid, sig)
                 p.wait(timeout=60)
-                self.assertNotEqual(p.returncode, 0)
+                self.assertEqual(p.returncode, -sig)
                 self.assertEqual(markers(self.repo), [])
                 self.allowed(run_hook(self.repo))
+
+    def held_mv(self):
+        """A directory with an `mv` that ignores HUP, INT and TERM, writes `started`, renames only once the test writes `go`, then
+        writes `done`. A signal sent between `started` and `go` lands while verify.sh waits for the marker's rename, and the child
+        then exits normally: as the real mv does when the signal arrives as it exits or between fork and exec (issue 486)."""
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        with open(os.path.join(d, "mv"), "w") as f:
+            f.write(f"#!/bin/sh\ntrap '' HUP INT TERM\n: >'{d}/started'\nwhile [ ! -e '{d}/go' ]; do sleep 0.05; done\n"
+                    f"'{shutil.which('mv')}' \"$@\"\nst=$?\n: >'{d}/done'\nexit $st\n")
+        os.chmod(os.path.join(d, "mv"), 0o755)
+        return d
+
+    def assert_stopped_cleanly(self, p, sig):
+        """The run ends soon after the signal, dies from it, never starts the step after guards, and leaves no marker."""
+        self.assertTrue(wait_for(lambda: p.poll() is not None), f"verify.sh kept running after {sig.name}")
+        self.assertEqual(p.returncode, -sig, f"verify.sh must die from {sig.name}, so its caller stops too")
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "tally-verify", "hook-tests.log")), "verify.sh ran the next step")
+        self.assertEqual(markers(self.repo), [])
+        self.allowed(run_hook(self.repo))
+
+    def reset(self, p):
+        """Ends a subTest's run and its group and clears what it left (step logs, a killed run's marker), so the next signal is
+        judged alone."""
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(p.pid, signal.SIGKILL)
+        p.wait()
+        shutil.rmtree(os.path.join(self.tmp, "tally-verify"), True)
+        for name in markers(self.repo):
+            os.remove(os.path.join(git_dir(self.repo), name))
+
+    def test_a_signal_during_the_marker_rename_stops_the_run_and_removes_the_marker(self):
+        """Issue 486: SIGINT while the rename's child exits normally let bash carry on into the guards step, marker in place."""
+        self.checkout("sleep 60")
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(sig=sig):
+                held = self.held_mv()
+                started, go, done = (os.path.join(held, name) for name in ("started", "go", "done"))
+                p = self.start(path_prefix=held)
+                try:
+                    self.assertTrue(wait_for(functools.partial(os.path.exists, started)), "verify.sh never ran mv")
+                    os.killpg(p.pid, sig)
+                    open(go, "w").close()
+                    self.assertTrue(wait_for(functools.partial(os.path.exists, done)), "mv never finished")
+                    self.assert_stopped_cleanly(p, sig)
+                finally:
+                    self.reset(p)
+
+    def test_a_signal_stops_the_run_even_when_the_step_exits_normally(self):
+        """A step whose command handles the signal and exits 0 (as a tool catching Ctrl-C may) must not let the run go on (in a
+        git checkout, where the traps are set with the marker)."""
+        self.checkout("trap 'exit 0' HUP INT TERM\nsh -c ': >\"$TMPDIR/guards-started\"; exec sleep 60'")
+        started = os.path.join(self.tmp, "guards-started")
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(sig=sig):
+                p = self.start()
+                try:
+                    self.assertTrue(wait_for(functools.partial(os.path.exists, started)), "the guards step never started")
+                    os.killpg(p.pid, sig)
+                    self.assert_stopped_cleanly(p, sig)
+                finally:
+                    self.reset(p)
+                    with contextlib.suppress(FileNotFoundError):
+                        os.remove(started)
+
+    def test_a_signal_the_step_never_gets_does_not_wait_for_the_step(self):
+        """R1-01: a signal that reaches verify.sh but not its step (sent to its pid alone, or by killpg just before the step is
+        forked) ends the run at once and stops the step's whole tree (a script and the child it waits for), whether verify.sh
+        leads its process group or runs under a shell."""
+        self.checkout('echo $$ >"$TMPDIR/guards-pid"\nsh -c \'echo $$ >"$TMPDIR/guards-child"; : >"$TMPDIR/guards-started"; '
+                      'exec sleep 60\'\n:')
+        started, *pids = (os.path.join(self.tmp, f"guards-{n}") for n in ("started", "pid", "child"))
+        for under_shell in (False, True):
+            for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+                with self.subTest(sig=sig, under_shell=under_shell):
+                    p = self.start(wrap='bash "$0" --fast; exit 0' if under_shell else None)
+                    try:
+                        self.assertTrue(wait_for(functools.partial(os.path.exists, started)), "the guards step never started")
+                        os.kill(marker_pid(self.repo), sig)
+                        if under_shell:
+                            self.assertTrue(wait_for(functools.partial(ended, p)), f"verify.sh kept running after {sig.name}")
+                            self.assertEqual(markers(self.repo), [])
+                        else:
+                            self.assert_stopped_cleanly(p, sig)
+                        for path in pids:
+                            with open(path, encoding="utf-8") as f:
+                                self.assertTrue(wait_for(functools.partial(dead, int(f.read()))), f"{path} outlived the run")
+                    finally:
+                        self.reset(p)
+                        for path in (started, *pids):
+                            with contextlib.suppress(FileNotFoundError):
+                                os.remove(path)
+
+    def test_a_signal_to_the_run_spares_its_pipeline_peer(self):
+        """R1-01 self-review: verify.sh leading a job-control pipeline (`scripts/verify.sh | tee log`) stops itself and its steps
+        on a signal, but not the peer that reads its output (it is in the run's process group, not below the run)."""
+        self.checkout("sleep 60")
+        peer = os.path.join(self.tmp, "peer-pid")
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(sig=sig):
+                p = self.start(wrap='set -m; bash "$0" --fast | sh -c \'echo $$ >"$TMPDIR/peer-pid"; exec sleep 60\'')
+                try:
+                    # R2-02: the pid, not the file (`echo $$ >file` creates the file before it writes).
+                    self.assertTrue(wait_for(lambda: markers(self.repo) and read_pid(peer)), "the pipeline never started")
+                    pid = marker_pid(self.repo)
+                    os.kill(pid, sig)
+                    self.assertTrue(wait_for(functools.partial(dead, pid)), f"verify.sh kept running after {sig.name}")
+                    self.assertEqual(markers(self.repo), [])
+                    self.assertFalse(dead(read_pid(peer)), f"{sig.name} to verify.sh also stopped its pipeline peer")
+                finally:
+                    peer_pid = read_pid(peer)
+                    if peer_pid:
+                        with contextlib.suppress(ProcessLookupError):
+                            os.kill(peer_pid, signal.SIGKILL)
+                    self.reset(p)
+                    with contextlib.suppress(FileNotFoundError):
+                        os.remove(peer)
 
     def test_a_run_without_a_session_id_does_not_block(self):
         self.checkout("sleep 60")
         self.start(session=None)
         self.assertTrue(wait_for(lambda: markers(self.repo)), "verify.sh wrote no marker")
         self.allowed(run_hook(self.repo))
+
+
+class NoCommandSubstitutionUnderTraps(unittest.TestCase):
+    """R2-01: a trap that lands while bash 5.2 expands a command substitution can fail, and the signal is lost (reproduced at
+    random in about 1 of 25 runs signalled at startup; the window is inside bash's parser, so no test can time it). verify.sh
+    must run none once it has trapped HUP, INT and TERM (verify_on_signal's own `ps` runs after it resets them)."""
+
+    TRAPS = "trap 'f HUP' HUP\ntrap 'f INT' INT\ntrap 'f TERM' TERM\n"
+
+    def test_verify_sh_runs_none_under_its_traps(self):
+        with open(VERIFY, encoding="utf-8") as f:
+            self.assertEqual(comsubs_after_signal_traps(f.read()), [], "None: verify.sh has no signal trap line to scan from")
+
+    def test_the_check_finds_the_traps_in_any_form(self):
+        """R3-01: fail closed. Traps in another form still start the scan; a script without one is None, not a pass."""
+        for traps in ('trap "f HUP" HUP\ntrap "f INT" INT\ntrap "f TERM" TERM\n',
+                      'for s in HUP INT TERM; do trap "f $s" "$s"; done\n', "trap 'f INT' SIGINT\n"):
+            with self.subTest(traps=traps):
+                self.assertEqual(comsubs_after_signal_traps(traps + 'x="$(pwd -P)"\n'), [traps.count("\n") + 1])
+        for script in ('x=$(pwd -P)\ntrap "rm -f m" EXIT\n', "f() { trap - EXIT HUP INT TERM; x=$(ps); }\n", ""):
+            with self.subTest(script=script):
+                self.assertIsNone(comsubs_after_signal_traps(script))
+
+    def test_the_check_flags_a_substitution_after_the_traps(self):
+        for line in ('x="$(date +%s)"', "x=$(pwd -P)", 'echo "a$([ 1 = 1 ] && echo b)"', "x=`date`", '  [ "$(wc -l <f)" -le 12 ]'):
+            with self.subTest(line=line):
+                self.assertEqual(comsubs_after_signal_traps("x=1\n" + self.TRAPS + "y=2\n" + line + "\n"), [6])
+
+    def test_the_check_allows_what_does_not_substitute(self):
+        for script in ("x=$(pwd -P)\n" + self.TRAPS + "y=2\n",  # before the traps
+                       self.TRAPS + 'printf "%s" "$((SECONDS - 1))"\n',  # arithmetic
+                       self.TRAPS + "  # a comment with `code` and $(this)\n"):
+            with self.subTest(script=script):
+                self.assertEqual(comsubs_after_signal_traps(script), [])
 
 
 class Wiring(unittest.TestCase):
