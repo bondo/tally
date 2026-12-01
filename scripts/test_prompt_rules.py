@@ -248,6 +248,27 @@ class M011AlignmentTests(unittest.TestCase):
             with self.subTest(role=role, old=old[:50]):
                 self.weakened(role, rule_id, old, new)
 
+    def test_deferred_minors_wording_is_refused_where_a_deferred_major_must_count_too(self):
+        """R1-01 of #496: with 7325527346 a major can be deferred, so 'deferred minors do not count' is too narrow."""
+        stale = ("when round 4 still has a confirmed finding above nit (deferred minors do not count) or a dispute is still open. "
+                 "Only nits or deferred minors remain.")
+        base = set(ids(prompt_rules.check_text("orchestrator", real("orchestrator"))))
+        self.assertNotIn("deferred minors", prompt_rules.normalize(real("orchestrator")))
+        self.assertTrue(set(ids(prompt_rules.check_text("orchestrator", real("orchestrator") + "\n" + stale))) - base)
+        for path in ("docs/ORCHESTRATION.md", "docs/PLAN.md", "REVIEW.md"):
+            text = (ROOT / path).read_text(encoding="utf-8")
+            with self.subTest(path=path):
+                self.assertNotIn("deferred minors", text)
+                self.assertTrue(set(ids(prompt_rules.check_doc_text(path, text + "\n" + stale))) - set(ids(prompt_rules.check_doc_text(path, text))))
+
+    def test_a_major_deferral_has_no_blocker_precondition_beyond_the_decisions(self):
+        """R1-02 of #496: neither 7325454068 nor 7325527346 adds 'once no blocker is open' for a major."""
+        text = (ROOT / "docs/FOLLOW-UPS.md").read_text(encoding="utf-8")
+        self.assertNotIn("once no `blocker` is open on the PR and", text)
+        self.assertNotIn("not a deferrable minor", text)  # R1-04: majors are deferrable now
+        stale = "| `major` | Allowed once no `blocker` is open on the PR and the conditions below hold |"
+        self.assertIn("followups-no-deferral-owner-ok", ids(prompt_rules.check_doc_text("docs/FOLLOW-UPS.md", text + "\n" + stale)))
+
     def test_the_old_cap_and_owner_ok_wording_is_refused(self):
         """Owner decisions 7325454068 and 7325527346: no cap, no owner OK for a major or a protected area."""
         for role, rule_id, stale in (
@@ -1259,7 +1280,8 @@ class Pr3RuleTests(unittest.TestCase):
                       "starting budgets", "tokens/pr", "tokens per round"):  # R2-01 of #129: the budgets in section 9.4
             self.assertNotIn(stale, plan)
         self.assertIn("60% of a 1m window, 40% of a 200k one", prompt_rules.normalize(self.doc("handoff/TEMPLATE.md")).lower())
-        self.assertIn("deferred minors do not count", plan)  # the M0-11 pin in test_wiring.py
+        self.assertIn("deferred findings do not count", plan)  # the M0-11 pin in test_wiring.py
+        self.assertNotIn("deferred minors", plan)
 
     def test_plan_prompt_list_and_triage_bullet_match_the_prompts(self):  # R2-03 of #129
         plan = prompt_rules.normalize(self.doc("docs/PLAN.md")).lower()
