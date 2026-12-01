@@ -5,6 +5,7 @@ import contextlib
 import functools
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -65,6 +66,25 @@ def dead(pid):
     """True once pid is gone or a zombie (an orphan's parent may never reap it)."""
     state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
     return state == "" or state.startswith("Z")
+
+
+def read_pid(path):
+    """The pid a test process wrote to path, or None while the file is missing or not yet written."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return int(f.read())
+    except (FileNotFoundError, ValueError):
+        return None
+
+
+def comsubs_after_signal_traps(script):
+    """Line numbers of code that runs a `$(...)` or backquote command substitution once the script has trapped HUP, INT or TERM
+    (R2-01: bash 5.2 can fail a trap that lands while it expands one, with "unexpected EOF while looking for matching `)'", and
+    the run then ignores the signal). Comment lines and arithmetic `$((...))` do not count."""
+    lines = script.splitlines()
+    first = next((i for i, ln in enumerate(lines) if re.fullmatch(r"\s*trap '[^']*' (HUP|INT|TERM)\s*", ln)), len(lines))
+    return [i + 1 for i, ln in enumerate(lines[first:], first)
+            if not ln.lstrip().startswith("#") and (re.search(r"\$\((?!\()", ln) or "`" in ln)]
 
 
 def marker_pid(repo):
@@ -377,17 +397,18 @@ class VerifyMarker(HookCase):
             with self.subTest(sig=sig):
                 p = self.start(wrap='set -m; bash "$0" --fast | sh -c \'echo $$ >"$TMPDIR/peer-pid"; exec sleep 60\'')
                 try:
-                    self.assertTrue(wait_for(lambda: markers(self.repo) and os.path.exists(peer)), "the pipeline never started")
+                    # R2-02: the pid, not the file (`echo $$ >file` creates the file before it writes).
+                    self.assertTrue(wait_for(lambda: markers(self.repo) and read_pid(peer)), "the pipeline never started")
                     pid = marker_pid(self.repo)
                     os.kill(pid, sig)
                     self.assertTrue(wait_for(functools.partial(dead, pid)), f"verify.sh kept running after {sig.name}")
                     self.assertEqual(markers(self.repo), [])
-                    with open(peer, encoding="utf-8") as f:
-                        peer_pid = int(f.read())
-                    self.assertFalse(dead(peer_pid), f"{sig.name} to verify.sh also stopped its pipeline peer")
+                    self.assertFalse(dead(read_pid(peer)), f"{sig.name} to verify.sh also stopped its pipeline peer")
                 finally:
-                    with contextlib.suppress(FileNotFoundError, ValueError, ProcessLookupError), open(peer, encoding="utf-8") as f:
-                        os.kill(int(f.read()), signal.SIGKILL)
+                    peer_pid = read_pid(peer)
+                    if peer_pid:
+                        with contextlib.suppress(ProcessLookupError):
+                            os.kill(peer_pid, signal.SIGKILL)
                     self.reset(p)
                     with contextlib.suppress(FileNotFoundError):
                         os.remove(peer)
@@ -397,6 +418,32 @@ class VerifyMarker(HookCase):
         self.start(session=None)
         self.assertTrue(wait_for(lambda: markers(self.repo)), "verify.sh wrote no marker")
         self.allowed(run_hook(self.repo))
+
+
+class NoCommandSubstitutionUnderTraps(unittest.TestCase):
+    """R2-01: a trap that lands while bash 5.2 expands a command substitution can fail, and the signal is lost (reproduced at
+    random in about 1 of 25 runs signalled at startup; the window is inside bash's parser, so no test can time it). verify.sh
+    must run none once it has trapped HUP, INT and TERM (verify_on_signal's own `ps` runs after it resets them)."""
+
+    TRAPS = "trap 'f HUP' HUP\ntrap 'f INT' INT\ntrap 'f TERM' TERM\n"
+
+    def test_verify_sh_runs_none_under_its_traps(self):
+        with open(VERIFY, encoding="utf-8") as f:
+            self.assertEqual(comsubs_after_signal_traps(f.read()), [])
+
+    def test_the_check_flags_a_substitution_after_the_traps(self):
+        for line in ('x="$(date +%s)"', "x=$(pwd -P)", 'echo "a$([ 1 = 1 ] && echo b)"', "x=`date`", '  [ "$(wc -l <f)" -le 12 ]'):
+            with self.subTest(line=line):
+                self.assertEqual(comsubs_after_signal_traps("x=1\n" + self.TRAPS + "y=2\n" + line + "\n"), [6])
+
+    def test_the_check_allows_what_does_not_substitute(self):
+        for script in ("x=$(pwd -P)\n" + self.TRAPS + "y=2\n",  # before the traps
+                       self.TRAPS + 'printf "%s" "$((SECONDS - 1))"\n',  # arithmetic
+                       self.TRAPS + "  # a comment with `code` and $(this)\n",
+                       'x=$(pwd -P)\ntrap "rm -f m" EXIT\n',  # no signal trap
+                       ""):
+            with self.subTest(script=script):
+                self.assertEqual(comsubs_after_signal_traps(script), [])
 
 
 class Wiring(unittest.TestCase):
