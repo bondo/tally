@@ -20,7 +20,9 @@ Usage:
       EDIT is a JSON object laid over the block: an object field is merged (usage, updated, orchestrator, follow_ups), any other field is
       replaced (next, triggers, owner_queue, subscriptions, decisions, scalars). `sessions` and `branches` take a list of rows, each merged
       into the row with the same `id` / `name` (a new row is added; it must then carry its mandatory fields); `{"id": ID, "remove": true}`
-      (a branch: `{"name": B, "remove": true}`) drops a row and a null clears a field that has no null value of its own (`"note": null`). A claim is {"sessions": [{"id": ID, "tasks": ["M1-9"]}]}, a task in review {"branches": [{"name": B, "in_review": ["M1-9"]}]}.
+      (a branch: `{"name": B, "remove": true}`) drops a row and a null clears a field that has
+      no null value of its own (`"note": null`).
+      A claim is {"sessions": [{"id": ID, "tasks": ["M1-9"]}]}, a task in review {"branches": [{"name": B, "in_review": ["M1-9"]}]}.
       The one gap left is the instant between the second read and the PATCH: GitHub has no conditional write for an issue body.
 
 Read the body with: gh api repos/{owner}/{repo}/issues/<current state issue> --jq .body > state.md   (#15 until the first rotation, ORCHESTRATION.md 3.4)
