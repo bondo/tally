@@ -11,7 +11,6 @@ on:
 
 permissions: {}
 
-# A running deploy is never cancelled; a newer pending run replaces an older pending one.
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -36,7 +35,6 @@ jobs:
           path: ${{ runner.temp }}/site
           include-hidden-files: true
 
-  # The only job with pages: write and id-token: write; it checks out and builds nothing.
   deploy:
     name: deploy
     needs: build

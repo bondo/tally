@@ -1,17 +1,18 @@
 """M1-171 (owner decision 7301712027 on #475): freezes .github/workflows/pages.yml, the GitHub Pages deploy of tally.bjarkebjarke.dk.
-Fails closed: anything not listed here is a problem. Only a push to main triggers it and both jobs carry IF (push, main, no fork), so
-a pull request never builds, uploads or deploys. Workflow permissions are {}; build has contents: read only; deploy needs build, runs
-in the environment github-pages and alone has pages: write and id-token: write. Each job has exactly the steps, `with` and ids below
-and no other keys; build uploads $RUNNER_TEMP/site with include-hidden-files (so /.well-known/ is served). No secret or token; no
-other workflow uses a Pages action or holds a pages permission; site/ keeps index.html and .nojekyll; timeouts are 1 to 60 minutes,
-runs never overlap; verify.sh and the CI tasks job run COMMANDS. check_rules_deploy.py lets this file alone hold id-token: write, on
-its deploy job; check_ci_hardening.py checks the SHA pins. Run: python3 -I scripts/check_pages_deploy.py (exit 1, one line per problem)."""
+Fails closed. Only a push to main triggers it and both jobs carry IF (push, main, no fork): a pull request never builds or deploys.
+Permissions are {} except build's contents: read and deploy's pages: write and id-token: write; deploy needs build and runs in the
+environment github-pages. Each job has exactly the steps, `with` and ids below and no other keys; the artifact keeps hidden files
+(/.well-known/). No secret or token; no other workflow uses a Pages action or holds a pages permission; site/ keeps SITE_FILES;
+timeouts 1 to 60 minutes, no overlap; verify.sh and CI run COMMANDS. Run: python3 -I scripts/check_pages_deploy.py (exit 1 on a problem)."""
 
 import re
 import sys
 from pathlib import Path
 
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_rules_deploy import _strings  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/pages.yml"
@@ -21,16 +22,9 @@ CONCURRENCY = {"group": "pages", "cancel-in-progress": False}
 BUILD = 'python3 -I scripts/build_site.py --out "$RUNNER_TEMP/site"'
 UPLOAD = "actions/upload-pages-artifact@"
 DEPLOY = "actions/deploy-pages@"
-STEPS = {
-    "build": ["actions/checkout@", "actions/setup-python@", BUILD, UPLOAD],
-    "deploy": [DEPLOY],
-}
-WITH = {
-    "actions/checkout@": {"persist-credentials": False},
-    "actions/setup-python@": {"python-version": "3.13"},
-    UPLOAD: {"path": "${{ runner.temp }}/site", "include-hidden-files": True},
-    DEPLOY: None,
-}
+STEPS = {"build": ["actions/checkout@", "actions/setup-python@", BUILD, UPLOAD], "deploy": [DEPLOY]}
+WITH = {"actions/checkout@": {"persist-credentials": False}, "actions/setup-python@": {"python-version": "3.13"},
+        UPLOAD: {"path": "${{ runner.temp }}/site", "include-hidden-files": True}, DEPLOY: None}
 IDS = {DEPLOY: "deployment"}
 PERMISSIONS = {"build": {"contents": "read"}, "deploy": {"pages": "write", "id-token": "write"}}
 ENVIRONMENT = {"name": "github-pages", "url": "${{ steps.deployment.outputs.page_url }}"}
@@ -85,25 +79,11 @@ def job_problems(name, job):
     return out
 
 
-def _strings(node):
-    """Every string key and value of a parsed workflow (comments are not part of it)."""
-    if isinstance(node, str):
-        yield node
-    elif isinstance(node, dict):
-        for k, v in node.items():
-            yield from _strings(k)
-            yield from _strings(v)
-    elif isinstance(node, list):
-        for v in node:
-            yield from _strings(v)
-
-
 def workflow_problems(w):
     if not isinstance(w, dict):
         return ["pages.yml: not a mapping"]
     out = []
-    extra = set(w) - {"name", True, "permissions", "concurrency", "jobs"}
-    if extra:
+    if extra := set(w) - {"name", True, "permissions", "concurrency", "jobs"}:
         out.append(f"pages.yml: top-level keys {sorted(map(str, extra))} are not allowed")
     if w.get(True) != ON:
         out.append(f"pages.yml: the only trigger must be {ON}, not {w.get(True)!r}")
@@ -148,10 +128,6 @@ def other_problem(text):
     return "holds a pages permission" if any(isinstance(p, dict) and "pages" in p for p in scopes) else None
 
 
-def site_problems(root):
-    return [f"{p} is missing (the Pages artifact needs an index; .nojekyll keeps Jekyll off)" for p in SITE_FILES if not (root / p).is_file()]
-
-
 def problems(root=ROOT):
     root = Path(root)
     try:
@@ -159,7 +135,7 @@ def problems(root=ROOT):
         out += wiring_problems((root / "scripts/verify.sh").read_text(), (root / ".github/workflows/ci.yml").read_text())
     except (OSError, yaml.YAMLError) as e:
         return [f"pages-deploy: unreadable: {e}"]
-    out += site_problems(root)
+    out += [f"{p} is missing (Pages needs an index; .nojekyll keeps Jekyll off a branch source)" for p in SITE_FILES if not (root / p).is_file()]
     for path in sorted((root / ".github/workflows").glob("*.y*ml")):
         if path.name != Path(WORKFLOW).name and (other := other_problem(path.read_text())):
             out.append(f"{path.name}: {other}; only pages.yml may publish the site")

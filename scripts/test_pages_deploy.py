@@ -25,8 +25,7 @@ def step(w, job, kind):
 
 
 def put(path, value=DROP, at=None):
-    """A change that sets the dotted `path` to value, or removes it with DROP. The path starts at the workflow, or at the step
-    `at` = (job, kind). `on` stands for the key True (PyYAML reads `on` as a boolean)."""
+    """A change that sets the dotted `path` (from the workflow, or the step `at` = (job, kind)) to value, or drops it; `on` is True."""
     *parents, last = [True if k == "on" else k for k in path.split(".")]
 
     def change(w):
@@ -45,7 +44,6 @@ class Workflow(unittest.TestCase):
         self.wf = yaml.safe_load((ROOT / c.WORKFLOW).read_text())
 
     def flagged(self, word, *changes):
-        """Each change, applied alone to a copy of the real workflow, gives a problem that mentions word."""
         for i, change in enumerate(changes):
             with self.subTest(word=word, case=i):
                 w = copy.deepcopy(self.wf)
