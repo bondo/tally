@@ -19,7 +19,8 @@ production rules deploy. Fails closed: anything not listed here is a problem.
     `id-token`, `write-all` or ACTIONS_ID_TOKEN_REQUEST, and an unreadable workflow fails (M1-O19's provider trusts this
     repository's main, so any such job could take on the service account without the firebase-prod approval);
   * M1-171 (owner decision 7301712027 on #475): only PAGES may name id-token, and only its job PAGES_JOB may hold the key, while that job
-    runs actions/deploy-pages, pinned, as its one step (no env, container or reusable workflow); the other rules above hold there too;
+    runs on ubuntu-latest with actions/deploy-pages, pinned, as its one step (no env, container or reusable workflow) and the file has
+    no workflow-level env or defaults (they reach that step); the other rules above hold there too;
   * timeouts are 1 to 60 minutes and runs never overlap;
   * verify.sh and the CI tasks job run this check, scripts/test_rules_deploy.py and scripts/test_rules_readback.py.
 SHA pins with version comments are check_ci_hardening.py's rule (every workflow); actionlint and zizmor run on it too.
@@ -189,7 +190,7 @@ def _strings(node):
 
 def _only_deploys_pages(job):
     """M1-171: the id-token job runs one step, actions/deploy-pages pinned to a sha, and nothing else that could read the token."""
-    steps = job.get("steps") if isinstance(job, dict) and set(job) <= PAGES_JOB_KEYS else None
+    steps = job.get("steps") if isinstance(job, dict) and set(job) <= PAGES_JOB_KEYS and job.get("runs-on") == "ubuntu-latest" else None
     one = steps[0] if isinstance(steps, list) and len(steps) == 1 and isinstance(steps[0], dict) else {}
     return set(one) <= {"id", "name", "uses"} and bool(re.fullmatch(r"actions/deploy-pages@[0-9a-f]{40}", str(one.get("uses"))))
 
@@ -214,8 +215,8 @@ def other_problem(text, id_token_job=None):
                                        and not (n == id_token_job and isinstance(j.get("permissions"), dict))]
     if any(map(_grants_id_token, scopes)):
         return "permissions grant id-token (write-all or an id-token key)"
-    if id_token_job in jobs and not _only_deploys_pages(jobs[id_token_job]):
-        return f"job {id_token_job} holds id-token but runs more than one pinned actions/deploy-pages step"
+    if id_token_job in jobs and not (set(w) <= {"name", True, "permissions", "concurrency", "jobs"} and _only_deploys_pages(jobs[id_token_job])):
+        return f"job {id_token_job} holds id-token, so it may run only one pinned actions/deploy-pages step, on ubuntu-latest, with no workflow env"
     return None
 
 
