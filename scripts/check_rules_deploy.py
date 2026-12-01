@@ -18,6 +18,9 @@ production rules deploy. Fails closed: anything not listed here is a problem.
     workflow- or job-level permissions `write-all` or with an id-token key (parsed, so escapes and aliases count), no text
     `id-token`, `write-all` or ACTIONS_ID_TOKEN_REQUEST, and an unreadable workflow fails (M1-O19's provider trusts this
     repository's main, so any such job could take on the service account without the firebase-prod approval);
+  * M1-171 (owner decision 7301712027 on #475): only PAGES may name id-token, and only its job PAGES_JOB may hold the key, while that job
+    runs on ubuntu-latest with actions/deploy-pages, pinned, as its one step (no env, container or reusable workflow) and the file has
+    no workflow-level env or defaults (they reach that step); the other rules above hold there too;
   * timeouts are 1 to 60 minutes and runs never overlap;
   * verify.sh and the CI tasks job run this check, scripts/test_rules_deploy.py and scripts/test_rules_readback.py.
 SHA pins with version comments are check_ci_hardening.py's rule (every workflow); actionlint and zizmor run on it too.
@@ -31,6 +34,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/rules-deploy.yml"
+PAGES = ".github/workflows/pages.yml"  # M1-171: may hold id-token: write, on the job PAGES_JOB only
+PAGES_JOB = "deploy"
+PAGES_JOB_KEYS = {"name", "needs", "if", "runs-on", "timeout-minutes", "environment", "permissions", "steps"}
 IF = "github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork"
 ON = {"push": {"branches": ["main"], "paths": ["firebase/firestore.rules"]}}
 CONCURRENCY = {"group": "rules-deploy", "cancel-in-progress": False}
@@ -156,7 +162,8 @@ def problems(root=ROOT):
     except (OSError, yaml.YAMLError) as e:
         return [f"rules-deploy: unreadable: {e}"]
     for path in sorted((root / ".github/workflows").glob("*.y*ml")):
-        if path.name != Path(WORKFLOW).name and (other := other_problem(path.read_text())):
+        job = PAGES_JOB if path.name == Path(PAGES).name else None
+        if path.name != Path(WORKFLOW).name and (other := other_problem(path.read_text(), id_token_job=job)):
             out.append(f"{path.name}: {other}; only rules-deploy.yml may deploy, get an id-token or use google-github-actions/auth")
     return out
 
@@ -181,9 +188,18 @@ def _strings(node):
             yield from _strings(v)
 
 
-def other_problem(text):
-    """Why another workflow could deploy or get an OIDC token (R1-01), or None."""
-    if re.search(DEPLOY_RE + r"|id-token|write-all|ACTIONS_ID_TOKEN_REQUEST|google-github-actions/auth", text):
+def _only_deploys_pages(job):
+    """M1-171: the id-token job runs one step, actions/deploy-pages pinned to a sha, and nothing else that could read the token."""
+    steps = job.get("steps") if isinstance(job, dict) and set(job) <= PAGES_JOB_KEYS and job.get("runs-on") == "ubuntu-latest" else None
+    one = steps[0] if isinstance(steps, list) and len(steps) == 1 and isinstance(steps[0], dict) else {}
+    return set(one) <= {"id", "name", "uses"} and bool(re.fullmatch(r"actions/deploy-pages@[0-9a-f]{40}", str(one.get("uses"))))
+
+
+def other_problem(text, id_token_job=None):
+    """Why another workflow could deploy or get an OIDC token (R1-01), or None. With `id_token_job` (pages.yml, M1-171) the plain word
+    `id-token` is fine and so is an id-token permission on that one job; everything else stays a problem."""
+    words = DEPLOY_RE + r"|write-all|ACTIONS_ID_TOKEN_REQUEST|google-github-actions/auth" + ("" if id_token_job else r"|id-token")
+    if re.search(words, text):
         return "names firebase deploy, id-token, write-all, ACTIONS_ID_TOKEN_REQUEST or the auth action"
     try:
         w = yaml.safe_load(text)
@@ -194,8 +210,14 @@ def other_problem(text):
         return "runs firebase deploy (on lines YAML or the shell joins)"
     w = w if isinstance(w, dict) else {}
     jobs = w.get("jobs") if isinstance(w.get("jobs"), dict) else {}
-    scopes = [w.get("permissions")] + [j.get("permissions") for j in jobs.values() if isinstance(j, dict)]
-    return "permissions grant id-token (write-all or an id-token key)" if any(map(_grants_id_token, scopes)) else None
+    # id_token_job may hold an id-token key, never write-all
+    scopes = [w.get("permissions")] + [j.get("permissions") for n, j in jobs.items() if isinstance(j, dict)
+                                       and not (n == id_token_job and isinstance(j.get("permissions"), dict))]
+    if any(map(_grants_id_token, scopes)):
+        return "permissions grant id-token (write-all or an id-token key)"
+    if id_token_job in jobs and not (set(w) <= {"name", True, "permissions", "concurrency", "jobs"} and _only_deploys_pages(jobs[id_token_job])):
+        return f"job {id_token_job} holds id-token, so it may run only one pinned actions/deploy-pages step, on ubuntu-latest, with no workflow env"
+    return None
 
 
 if __name__ == "__main__":
