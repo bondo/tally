@@ -5,15 +5,17 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 # M1-162: <git dir>/tally-verify-<pid>.running names this run while it lives, so the Stop hook (scripts/hooks/stop_verify_guard.py)
 # keeps its session from ending the turn. A SIGKILL leaves a marker with a dead pid.
-# Issue 486: HUP, INT and TERM are trapped to exit (which runs the EXIT trap). Without that, a SIGINT that lands while a foreground
-# child exits normally (the marker's mv, or a step that handles it) counts as handled, and the run goes on with its marker; a
-# trapped signal also waits for that child, so an in-flight rename finishes before the EXIT trap removes the marker.
+# Issue 486: HUP, INT and TERM are trapped. Untrapped, a SIGINT that lands while a foreground child exits normally (the marker's
+# mv, or a step that handles it) counts as handled, and the run goes on with its marker. A trapped signal runs once that child has
+# exited (an in-flight rename finishes first; a signal to this pid alone waits for the current step), removes the marker, and
+# re-raises the signal so the caller sees this run die from it.
 if verify_git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null); then
   VERIFY_MARKER="$verify_git_dir/tally-verify-$$.running"
+  verify_on_signal() { rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"; trap - EXIT "$1"; kill -s "$1" "$$"; }
   trap 'rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"' EXIT
-  trap 'exit 129' HUP
-  trap 'exit 130' INT
-  trap 'exit 143' TERM
+  trap 'verify_on_signal HUP' HUP
+  trap 'verify_on_signal INT' INT
+  trap 'verify_on_signal TERM' TERM
   printf 'pid=%s\nsession=%s\nroot=%s\nstarted=%s\n' "$$" "${CLAUDE_CODE_SESSION_ID:-}" "$(pwd -P)" "$(date +%s)" >"$VERIFY_MARKER.tmp" &&
     mv -f "$VERIFY_MARKER.tmp" "$VERIFY_MARKER"
 fi

@@ -1,6 +1,8 @@
 """M1-162: scripts/verify.sh leaves a marker while it runs, and the Stop hook refuses to end the turn while that run lives.
 Run: python3 -I -m unittest discover -s scripts/hooks"""
 
+import contextlib
+import functools
 import json
 import os
 import shutil
@@ -279,10 +281,8 @@ class VerifyMarker(HookCase):
     def reset(self, p):
         """Ends a subTest's run and its group and clears what it left (step logs, a killed run's marker), so the next signal is
         judged alone."""
-        try:
+        with contextlib.suppress(ProcessLookupError):
             os.killpg(p.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
         p.wait()
         shutil.rmtree(os.path.join(self.tmp, "tally-verify"), True)
         for name in markers(self.repo):
@@ -294,12 +294,13 @@ class VerifyMarker(HookCase):
         for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             with self.subTest(sig=sig):
                 held = self.held_mv()
+                started, go, done = (os.path.join(held, name) for name in ("started", "go", "done"))
                 p = self.start(path_prefix=held)
                 try:
-                    self.assertTrue(wait_for(lambda: os.path.exists(os.path.join(held, "started"))), "verify.sh never ran mv")
+                    self.assertTrue(wait_for(functools.partial(os.path.exists, started)), "verify.sh never ran mv")
                     os.killpg(p.pid, sig)
-                    open(os.path.join(held, "go"), "w").close()
-                    self.assertTrue(wait_for(lambda: os.path.exists(os.path.join(held, "done"))), "mv never finished")
+                    open(go, "w").close()
+                    self.assertTrue(wait_for(functools.partial(os.path.exists, done)), "mv never finished")
                     self.assert_stopped_cleanly(p, sig)
                 finally:
                     self.reset(p)
@@ -308,12 +309,12 @@ class VerifyMarker(HookCase):
         """A step whose command handles the signal and exits 0 (as a tool catching Ctrl-C may) must not let the run go on (in a
         git checkout, where the traps are set with the marker)."""
         self.checkout("trap 'exit 0' HUP INT TERM\n: >\"$TMPDIR/guards-started\"\nsleep 60")
+        started = os.path.join(self.tmp, "guards-started")
         for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             with self.subTest(sig=sig):
-                started = os.path.join(self.tmp, "guards-started")
                 p = self.start()
                 try:
-                    self.assertTrue(wait_for(lambda: os.path.exists(started)), "the guards step never started")
+                    self.assertTrue(wait_for(functools.partial(os.path.exists, started)), "the guards step never started")
                     os.killpg(p.pid, sig)
                     self.assert_stopped_cleanly(p, sig)
                 finally:
