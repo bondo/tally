@@ -429,7 +429,17 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
 
     def test_verify_sh_runs_none_under_its_traps(self):
         with open(VERIFY, encoding="utf-8") as f:
-            self.assertEqual(comsubs_after_signal_traps(f.read()), [])
+            self.assertEqual(comsubs_after_signal_traps(f.read()), [], "None: verify.sh has no signal trap line to scan from")
+
+    def test_the_check_finds_the_traps_in_any_form(self):
+        """R3-01: fail closed. Traps in another form still start the scan; a script without one is None, not a pass."""
+        for traps in ('trap "f HUP" HUP\ntrap "f INT" INT\ntrap "f TERM" TERM\n',
+                      'for s in HUP INT TERM; do trap "f $s" "$s"; done\n', "trap 'f INT' SIGINT\n"):
+            with self.subTest(traps=traps):
+                self.assertEqual(comsubs_after_signal_traps(traps + 'x="$(pwd -P)"\n'), [traps.count("\n") + 1])
+        for script in ('x=$(pwd -P)\ntrap "rm -f m" EXIT\n', "f() { trap - EXIT HUP INT TERM; x=$(ps); }\n", ""):
+            with self.subTest(script=script):
+                self.assertIsNone(comsubs_after_signal_traps(script))
 
     def test_the_check_flags_a_substitution_after_the_traps(self):
         for line in ('x="$(date +%s)"', "x=$(pwd -P)", 'echo "a$([ 1 = 1 ] && echo b)"', "x=`date`", '  [ "$(wc -l <f)" -le 12 ]'):
@@ -439,9 +449,7 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
     def test_the_check_allows_what_does_not_substitute(self):
         for script in ("x=$(pwd -P)\n" + self.TRAPS + "y=2\n",  # before the traps
                        self.TRAPS + 'printf "%s" "$((SECONDS - 1))"\n',  # arithmetic
-                       self.TRAPS + "  # a comment with `code` and $(this)\n",
-                       'x=$(pwd -P)\ntrap "rm -f m" EXIT\n',  # no signal trap
-                       ""):
+                       self.TRAPS + "  # a comment with `code` and $(this)\n"):
             with self.subTest(script=script):
                 self.assertEqual(comsubs_after_signal_traps(script), [])
 
