@@ -6,12 +6,22 @@ cd "$(dirname "$0")/.." || exit 1
 # M1-162: <git dir>/tally-verify-<pid>.running names this run while it lives, so the Stop hook (scripts/hooks/stop_verify_guard.py)
 # keeps its session from ending the turn. A SIGKILL leaves a marker with a dead pid.
 # Issue 486: HUP, INT and TERM are trapped. Untrapped, a SIGINT that lands while a foreground child exits normally (the marker's
-# mv, or a step that handles it) counts as handled, and the run goes on with its marker. A trapped signal runs once that child has
-# exited (an in-flight rename finishes first; a signal to this pid alone waits for the current step), removes the marker, and
-# re-raises the signal so the caller sees this run die from it.
+# mv, or a step that handles it) counts as handled, and the run goes on with its marker. A trap runs only once the foreground
+# command exits (so an in-flight rename finishes first), which is why each step runs in the background under `wait`: a trapped
+# signal ends the wait at once, also one the step never got (sent to this pid alone, or just before the step was forked). The
+# trap removes the marker and re-raises the signal to this run's process group when it leads one (its steps are in it), else to
+# its running steps and itself, so the steps stop and the caller sees the run die from the signal.
 if verify_git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null); then
   VERIFY_MARKER="$verify_git_dir/tally-verify-$$.running"
-  verify_on_signal() { rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"; trap - EXIT "$1"; kill -s "$1" "$$"; }
+  verify_on_signal() {
+    local pid
+    rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"
+    trap - EXIT HUP INT TERM
+    if ! kill -s "$1" -- "-$$" 2>/dev/null; then
+      for pid in $(jobs -pr); do kill -s "$1" "$pid" 2>/dev/null; done
+      kill -s "$1" "$$"
+    fi
+  }
   trap 'rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"' EXIT
   trap 'verify_on_signal HUP' HUP
   trap 'verify_on_signal INT' INT
@@ -31,7 +41,10 @@ step() {
   local name="$1"; shift
   local log="$LOG_DIR/${name// /_}.log"
   local start=$SECONDS
-  if "$@" >"$log" 2>&1; then
+  # In the background so a trapped signal need not wait for it (see issue 486 above); an async command would ignore SIGINT and
+  # SIGQUIT, so the subshell restores them, and Ctrl-C reaches the step as it would in the foreground.
+  ( trap - INT QUIT; "$@" ) >"$log" 2>&1 &
+  if wait "$!"; then
     printf 'ok    %-22s %3ss\n' "$name" "$((SECONDS - start))"
   else
     printf 'FAIL  %-22s %3ss\n' "$name" "$((SECONDS - start))"
