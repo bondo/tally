@@ -252,7 +252,7 @@ class VerifyMarker(HookCase):
                 self.assertTrue(wait_for(lambda: markers(self.repo)), "verify.sh wrote no marker")
                 os.killpg(p.pid, sig)
                 p.wait(timeout=60)
-                self.assertNotEqual(p.returncode, 0)
+                self.assertEqual(p.returncode, -sig)
                 self.assertEqual(markers(self.repo), [])
                 self.allowed(run_hook(self.repo))
 
@@ -269,16 +269,21 @@ class VerifyMarker(HookCase):
         return d
 
     def assert_stopped_cleanly(self, p, sig):
-        """The run ends soon after the signal, failed, never starts the step after guards, and leaves no marker."""
+        """The run ends soon after the signal, dies from it, never starts the step after guards, and leaves no marker."""
         self.assertTrue(wait_for(lambda: p.poll() is not None), f"verify.sh kept running after {sig.name}")
-        self.assertNotEqual(p.returncode, 0)
+        self.assertEqual(p.returncode, -sig, f"verify.sh must die from {sig.name}, so its caller stops too")
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "tally-verify", "hook-tests.log")), "verify.sh ran the next step")
         self.assertEqual(markers(self.repo), [])
         self.allowed(run_hook(self.repo))
 
     def reset(self, p):
-        """Ends a subTest's run and clears what it left (step logs, a killed run's marker), so the next signal is judged alone."""
-        self.stop(p)
+        """Ends a subTest's run and its group and clears what it left (step logs, a killed run's marker), so the next signal is
+        judged alone."""
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        p.wait()
         shutil.rmtree(os.path.join(self.tmp, "tally-verify"), True)
         for name in markers(self.repo):
             os.remove(os.path.join(git_dir(self.repo), name))
@@ -300,8 +305,9 @@ class VerifyMarker(HookCase):
                     self.reset(p)
 
     def test_a_signal_stops_the_run_even_when_the_step_exits_normally(self):
-        """A step whose command handles the signal and exits 0 (as a tool catching Ctrl-C may) must not let the run go on."""
-        self.checkout("trap 'exit 0' HUP INT TERM\n: >\"$TMPDIR/guards-started\"\nsleep 60 &\nwait")
+        """A step whose command handles the signal and exits 0 (as a tool catching Ctrl-C may) must not let the run go on (in a
+        git checkout, where the traps are set with the marker)."""
+        self.checkout("trap 'exit 0' HUP INT TERM\n: >\"$TMPDIR/guards-started\"\nsleep 60")
         for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             with self.subTest(sig=sig):
                 started = os.path.join(self.tmp, "guards-started")
