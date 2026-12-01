@@ -37,6 +37,9 @@ class Markdown(unittest.TestCase):
         self.assertEqual(b.render_inline("_Draft of `[date]`._"), "<em>Draft of <code>[date]</code>.</em>")
         self.assertEqual(b.render_inline("snake_case_name stays"), "snake_case_name stays")
 
+    def test_a_wrapped_line_that_starts_like_a_numbered_item_is_text(self):
+        self.assertEqual(b.render_markdown("- see section\n  7) are pages\n"), "<ul>\n<li>see section 7) are pages</li>\n</ul>\n")
+
     def test_a_code_span_may_wrap_lines(self):
         html = b.render_markdown("- `[To confirm: one\n  two]` end\n")
         self.assertEqual(html, "<ul>\n<li><code>[To confirm: one two]</code> end</li>\n</ul>\n")
@@ -52,10 +55,9 @@ class Markdown(unittest.TestCase):
     def test_syntax_the_renderer_does_not_know_fails_the_build(self):
         # Silent garbage on a public privacy page is worse than a red check: extend the renderer (and these tests) first.
         for text in ("| a | b |\n|---|---|\n", "```\ncode\n```\n", "1. one\n", "* one\n", "+ one\n", "---\n", "![x](y)\n", "see [x](https://e.org)\n",
-                     "#### deep\n", "#no space\n", "- a\n  - nested\n", "\tindented\n", "    code block\n", "<div>x</div>\n"):
-            with self.subTest(text):
-                with self.assertRaises(b.SiteError):
-                    b.render_markdown(text)
+                     "#### deep\n", "#no space\n", "- a\n  - nested\n", "\tindented\n", "    code block\n", "title\n=====\n", "- a\nlazy line\n", "a\x00b\n"):
+            with self.subTest(text), self.assertRaises(b.SiteError):
+                b.render_markdown(text)
 
     def test_the_status_line_and_placeholders_are_kept_as_text(self):
         html = b.render_markdown("Status: working draft; not owner-approved (see issue #15)\n\nText in `[square brackets]` is a placeholder.\n")
@@ -132,17 +134,15 @@ class Build(unittest.TestCase):
         with self.assertRaisesRegex(b.SiteError, "not empty"):
             self.build()
         for bad in (self.site, self.site / "sub", self.privacy):
-            with self.subTest(bad):
-                with self.assertRaisesRegex(b.SiteError, "inside"):
-                    b.build(bad, self.site, self.privacy)
+            with self.subTest(bad), self.assertRaisesRegex(b.SiteError, "inside"):
+                b.build(bad, self.site, self.privacy)
 
     def test_a_symlink_in_the_site_folder_is_refused(self):
         # The Pages archive dereferences links: one to a file outside the folder would publish that file.
         for make in (lambda: os.symlink("/etc/hostname", self.site / "leak.txt"), lambda: os.symlink("/etc", self.site / "d")):
             make()
-            with self.subTest(tree(self.site)):
-                with self.assertRaisesRegex(b.SiteError, "symlink"):
-                    self.build()
+            with self.subTest(tree(self.site)), self.assertRaisesRegex(b.SiteError, "symlink"):
+                self.build()
             (self.site / "leak.txt").unlink(missing_ok=True)
             (self.site / "d").unlink(missing_ok=True)
 
