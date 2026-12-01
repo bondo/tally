@@ -3,6 +3,8 @@
 import copy
 import io
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -579,6 +581,328 @@ class RotationTest(unittest.TestCase):
         with self.assertRaises(SystemExit) as cm, redirect_stderr(io.StringIO()):
             state_body.main(["render", "--comments", "3", "-"])
         self.assertEqual(cm.exception.code, 2)
+
+
+class FakeGh:
+    """A stand-in for `gh api` on one issue: reads return {"body", "comments"}; a PATCH replaces the body (M1-158)."""
+
+    def __init__(self, text, comments=3, concurrent=None, fail=None, repo="o/r"):
+        self.text, self.comments, self.concurrent, self.fail, self.repo = text, comments, concurrent, fail, repo
+        self.reads, self.patches, self.calls = 0, [], []
+
+    def __call__(self, args, stdin=None):
+        self.calls.append(list(args))
+        if self.fail:
+            raise state_body.StateError([self.fail])
+        self.assert_issue(args)
+        if "PATCH" in args:
+            self.text = json.loads(stdin)["body"]
+            self.patches.append(self.text)
+            return json.dumps({"number": 7})
+        self.reads += 1
+        snapshot = self.text
+        if self.reads == 1 and self.concurrent is not None:
+            self.text = self.concurrent  # somebody else writes right after our first read
+        return json.dumps({"body": snapshot, "comments": self.comments})
+
+    def assert_issue(self, args):
+        assert args[0] == "api" and f"repos/{self.repo}/issues/7" in args, args
+
+
+def apply_cli(gh, edit, *flags, stdin=None):
+    """Run `apply` on issue 7 of o/r with `edit` (a dict or a raw string) given as a file; (code, stdout, stderr)."""
+    d = tempfile.TemporaryDirectory()
+    path = Path(d.name, "edit.json")
+    path.write_text(edit if isinstance(edit, str) else json.dumps(edit), encoding="utf-8")
+    out, err = io.StringIO(), io.StringIO()
+    try:
+        with redirect_stdout(out), redirect_stderr(err):
+            code = state_body.main(["apply", "--repo", "o/r", "--issue", "7", *flags, str(path)], gh=gh)
+    finally:
+        d.cleanup()
+    return code, out.getvalue(), err.getvalue()
+
+
+class ApplyEdit(unittest.TestCase):
+    def test_objects_merge_and_lists_are_replaced(self):
+        raw = copy.deepcopy(STATE)
+        out = state_body.apply_edit(raw, {"updated": {"after": "x"}, "next": ["a"], "usage": {"state": "ok"}})
+        self.assertEqual(out["updated"], {"at": STATE["updated"]["at"], "after": "x"})
+        self.assertEqual(out["next"], ["a"])
+        self.assertEqual(raw, STATE, "the input is not changed")
+
+    def test_session_and_branch_rows_merge_by_key_and_new_rows_are_added(self):
+        out = state_body.apply_edit(copy.deepcopy(STATE), {
+            "sessions": [{"id": S2, "tasks": [], "status": "archived"}, {"id": "session_New1", "role": "reviewer"}],
+            "branches": [{"name": "tooling/ci-hardening-44", "in_review": []}]})
+        self.assertEqual(out["sessions"][0]["tasks"], [])
+        self.assertEqual(out["sessions"][0]["branch"], "m1/auth-data-14", "fields the edit leaves out stay")
+        self.assertEqual(out["sessions"][1], {"id": "session_New1", "role": "reviewer"})
+        self.assertEqual(out["branches"][0]["in_review"], [])
+        self.assertEqual(out["branches"][0]["pr"], 331)
+
+    def test_a_row_is_removed_by_remove_true(self):
+        out = state_body.apply_edit(copy.deepcopy(STATE), {"sessions": [{"id": S2, "remove": True}]})
+        self.assertEqual(out["sessions"], [])
+
+    def test_a_branch_row_is_removed_by_name(self):
+        out = state_body.apply_edit(copy.deepcopy(STATE), {"branches": [{"name": "tooling/ci-hardening-44", "remove": True}]})
+        self.assertEqual(out["branches"], [])
+        with self.assertRaises(state_body.StateError) as cm:
+            state_body.apply_edit(copy.deepcopy(STATE), {"branches": [{"id": "x", "remove": True}]})
+        self.assertIn("branches[0]: needs the key 'name'", "\n".join(cm.exception.errors))
+
+    def test_null_clears_an_optional_field_but_keeps_a_nullable_one_null(self):  # R1-01
+        out = state_body.apply_edit(copy.deepcopy(STATE), {"sessions": [{"id": S2, "note": None, "pr": None, "branch": None}],
+                                                           "branches": [{"name": "tooling/ci-hardening-44", "holder": None, "pr": None}]})
+        self.assertNotIn("note", out["sessions"][0])
+        self.assertIsNone(out["sessions"][0]["pr"])
+        self.assertIsNone(out["sessions"][0]["branch"])
+        self.assertIsNone(out["branches"][0]["holder"])
+        self.assertIsNone(out["branches"][0]["pr"])
+
+    def test_malformed_rows_are_errors_not_tracebacks(self):  # R1-03
+        for what, raw, edit, fragment in (
+            ("existing row without its key", {"sessions": [{"role": "x"}]}, {"sessions": [{"id": S2, "tasks": []}]}, "sessions[0]: has no 'id'"),
+            ("existing row not an object", {"sessions": ["x"]}, {"sessions": [{"id": S2, "tasks": []}]}, "sessions[0]: expected an object"),
+            ("existing rows not a list", {"sessions": {"id": S2}}, {"sessions": [{"id": S2, "tasks": []}]}, "sessions: expected a list"),
+        ):
+            with self.subTest(what), self.assertRaises(state_body.StateError) as cm:
+                state_body.apply_edit(raw, edit)
+            self.assertIn(fragment, "\n".join(cm.exception.errors))
+
+    def test_bad_edits_are_errors(self):
+        for what, edit, fragment in (
+            ("not an object", ["x"], "edit must be a JSON object"),
+            ("row without its key", {"sessions": [{"role": "reviewer"}]}, "sessions[0]: needs the key 'id'"),
+            ("rows not a list", {"sessions": {"id": S2}}, "sessions: expected a list of rows"),
+            ("remove of a row that is not there", {"sessions": [{"id": "session_Gone", "remove": True}]}, "no such session"),
+            ("remove with other fields", {"sessions": [{"id": S2, "remove": True, "tasks": []}]}, "remove: true takes no other field"),
+            ("the same row twice", {"sessions": [{"id": S2, "tasks": []}, {"id": S2, "note": "x"}]}, "sessions: session_01XyZ twice"),
+            ("object edit on a scalar", {"tasks_ref": {"a": 1}}, "tasks_ref"),
+        ):
+            with self.subTest(what), self.assertRaises(state_body.StateError) as cm:
+                state_body.apply_edit(copy.deepcopy(STATE), edit)
+            self.assertIn(fragment, "\n".join(cm.exception.errors))
+
+
+class Apply(unittest.TestCase):
+    def setUp(self):
+        self.gh = FakeGh(body())
+
+    def test_a_good_edit_is_validated_and_written_once(self):
+        code, out, err = apply_cli(self.gh, {"sessions": [{"id": S2, "tasks": ["M1-99"]}], "next": ["one"], "updated": {"after": "claim"}})
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(len(self.gh.patches), 1)
+        written = self.gh.patches[0]
+        self.assertEqual(errors(written), "")
+        self.assertEqual(state_body.load(written)["sessions"][0]["tasks"], ["M1-99"])
+        self.assertEqual(state_body.render(written), written, "what is written is already rendered")
+        self.assertIn(state_body.BEGIN, written)
+        self.assertTrue(written.startswith(PROSE), "the prose stays")
+        self.assertIn("ok: 1 sessions", out)
+        patch = next(c for c in self.gh.calls if "PATCH" in c)
+        self.assertEqual(patch[:2], ["api", "-X"])
+        self.assertIn("repos/o/r/issues/7", patch)
+
+    def test_in_review_and_a_new_row_in_one_edit(self):
+        edit = {"branches": [{"name": "m1/x", "disposition": "R1", "in_review": ["M1-50"]}],
+                "sessions": [{"id": "session_Rev1", "role": "reviewer", "spawned": "2026-11-23T06:20Z", "expects": "WORKER-RESULT",
+                              "checked": "2026-11-23T06:20Z", "status": "running"}]}
+        code, out, err = apply_cli(self.gh, edit)
+        self.assertEqual((code, err), (0, ""))
+        d = state_body.load(self.gh.patches[0])
+        self.assertEqual([b["name"] for b in d["branches"]], ["tooling/ci-hardening-44", "m1/x"])
+        self.assertEqual(d["branches"][1]["in_review"], ["M1-50"])
+        self.assertIn("claimed", out)
+
+    def test_an_edit_that_fails_validate_writes_nothing(self):
+        for what, edit, fragment in (
+            ("bad task id", {"sessions": [{"id": S2, "tasks": ["not-a-task"]}]}, "a task id"),
+            ("claimed twice", {"sessions": [{"id": "session_Two", "role": "reviewer", "tasks": ["M1-14"], "spawned": "2026-11-23T06:20Z",
+                                             "expects": "x", "checked": "2026-11-23T06:20Z", "status": "running"}]}, "M1-14 is claimed by 2"),
+            ("archived keeps its claim", {"sessions": [{"id": S2, "status": "archived"}]}, "release the claim"),
+            ("unknown top-level field", {"nope": 1}, "unknown field 'nope'"),
+            ("new row without its meaning fields", {"branches": [{"name": "m1/y"}]}, "missing field 'disposition'"),
+            ("next empty", {"next": []}, "expected 1 to 3"),
+        ):
+            with self.subTest(what):
+                gh = FakeGh(body())
+                code, out, err = apply_cli(gh, edit)
+                self.assertEqual(code, 1)
+                self.assertIn(fragment, err)
+                self.assertEqual(gh.patches, [])
+                self.assertNotIn("ok:", out)
+
+    def test_a_note_is_cleared_with_null_and_a_required_field_cannot_be_(self):  # R1-01
+        gh = FakeGh(body())
+        code, _, err = apply_cli(gh, {"sessions": [{"id": S2, "note": None}]})
+        self.assertEqual((code, err), (0, ""))
+        self.assertNotIn("note", state_body.load(gh.patches[0])["sessions"][0])
+        for field in ("status", "spawned", "role"):
+            with self.subTest(field):
+                gh = FakeGh(body())
+                code, _, err = apply_cli(gh, {"sessions": [{"id": S2, field: None}]})
+                self.assertEqual(code, 1)
+                self.assertIn(f"missing field '{field}'", err)
+                self.assertEqual(gh.patches, [])
+
+    def test_a_fetched_block_with_a_malformed_row_is_an_error_line(self):  # R1-03
+        for what, data in (("row without id", changed("sessions.0", {"role": "implementer"})), ("sessions an object", changed("sessions", {"a": 1}))):
+            with self.subTest(what):
+                gh = FakeGh(body(data))
+                code, _, err = apply_cli(gh, {"sessions": [{"id": S2, "tasks": []}]})
+                self.assertEqual(code, 1)
+                self.assertTrue(err.startswith("error:"), err)
+                self.assertNotIn("Traceback", err)
+                self.assertEqual(gh.patches, [])
+
+    def test_the_default_repository_is_this_owners_and_another_owner_is_refused(self):  # R1-04
+        def run(env):
+            old, gh = os.environ.get("GITHUB_REPOSITORY"), FakeGh(body(), repo="bondo/x")
+            os.environ["GITHUB_REPOSITORY"] = env
+            d = tempfile.TemporaryDirectory()
+            try:
+                edit = Path(d.name, "e.json")
+                edit.write_text('{"next": ["a"]}', encoding="utf-8")
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    code = state_body.main(["apply", "--issue", "7", str(edit)], gh=gh)
+            finally:
+                d.cleanup()
+                os.environ.pop("GITHUB_REPOSITORY") if old is None else os.environ.__setitem__("GITHUB_REPOSITORY", old)
+            return code, err.getvalue(), gh
+        code, err, gh = run("bondo/x")
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn(["api", "-X", "PATCH", "repos/bondo/x/issues/7", "--input", "-"], gh.calls)
+        code, err, gh = run("other/x")
+        self.assertEqual(code, 1)
+        self.assertIn("another owner", err)
+        self.assertEqual(gh.calls, [], "no gh call for a repository of another owner")
+
+    def test_an_unreadable_edit_writes_nothing(self):
+        for what, edit in (("not JSON", "{oops"), ("duplicate key", '{"next": ["a"], "next": ["b"]}'), ("empty", "")):
+            with self.subTest(what):
+                gh = FakeGh(body())
+                code, _, err = apply_cli(gh, edit)
+                self.assertEqual(code, 1)
+                self.assertIn("error:", err)
+                self.assertEqual((gh.patches, gh.reads), ([], 0), "a bad edit is refused before anything is fetched")
+
+    def test_an_empty_or_failed_fetch_is_an_error_and_writes_nothing(self):
+        for what, gh in (("empty body", FakeGh("")), ("whitespace body", FakeGh(" \n")), ("gh failed", FakeGh(body(), fail="gh: HTTP 502")),
+                         ("no state block", FakeGh("only prose\n"))):
+            with self.subTest(what):
+                code, out, err = apply_cli(gh, {"next": ["a"]})
+                self.assertEqual(code, 1)
+                self.assertIn("error:", err)
+                self.assertEqual(gh.patches, [])
+        self.assertIn("empty", apply_cli(FakeGh(""), {"next": ["a"]})[2])
+
+    def test_a_null_body_is_an_empty_fetch(self):
+        class NullBody(FakeGh):
+            def __call__(self, args, stdin=None):
+                return json.dumps({"body": None, "comments": 0})
+        gh = NullBody("")
+        code, _, err = apply_cli(gh, {"next": ["a"]})
+        self.assertEqual(code, 1)
+        self.assertIn("empty", err)
+
+    def test_a_malformed_fetch_reply_is_an_error(self):
+        class Garbage(FakeGh):
+            def __call__(self, args, stdin=None):
+                return "<html>"
+        self.assertEqual(apply_cli(Garbage(""), {"next": ["a"]})[0], 1)
+
+    def test_a_concurrent_change_is_refused(self):
+        gh = FakeGh(body(), concurrent=body(changed("next", ["someone else"])))
+        code, out, err = apply_cli(gh, {"next": ["mine"]})
+        self.assertEqual(code, 1)
+        self.assertIn("changed since", err)
+        self.assertEqual(gh.patches, [])
+        self.assertEqual(gh.reads, 2, "the body is read again before the write")
+        self.assertEqual(state_body.load(gh.text)["next"], ["someone else"])
+
+    def test_dry_run_prints_the_diff_and_writes_nothing(self):
+        code, out, err = apply_cli(self.gh, {"next": ["only step"]}, "--dry-run")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.gh.patches, [])
+        self.assertIn('-    "#319 conflict fix', out)
+        self.assertIn('+    "only step"', out)
+        self.assertIn("ok:", out)
+
+    def test_dry_run_of_a_failing_edit_still_fails(self):
+        code, _, err = apply_cli(self.gh, {"sessions": [{"id": S2, "tasks": ["bad"]}]}, "--dry-run")
+        self.assertEqual(code, 1)
+        self.assertIn("a task id", err)
+
+    def test_an_edit_that_changes_nothing_writes_nothing_and_a_second_run_is_idempotent(self):
+        edit = {"next": ["a"]}
+        self.assertEqual(apply_cli(self.gh, edit)[0], 0)
+        self.assertEqual(len(self.gh.patches), 1)
+        code, out, _ = apply_cli(self.gh, edit)
+        self.assertEqual(code, 0)
+        self.assertIn("no change", out)
+        self.assertEqual(len(self.gh.patches), 1)
+
+    def test_rotation_lines_use_the_comment_count_and_the_new_body(self):
+        gh = FakeGh(body(), comments=state_body.COMMENT_LIMIT)
+        code, out, _ = apply_cli(gh, {"next": ["a"]})
+        self.assertEqual(code, 0)
+        self.assertIn(f"rotate: the issue has {state_body.COMMENT_LIMIT} comments", out)
+        self.assertEqual(len(gh.patches), 1, "a rotation line is advice, not a refusal")
+
+    def test_a_body_that_was_invalid_before_the_edit_is_not_written(self):
+        gh = FakeGh(body(changed("next", [])))
+        code, _, err = apply_cli(gh, {"updated": {"after": "x"}})
+        self.assertEqual(code, 1)
+        self.assertIn("expected 1 to 3", err)
+        self.assertEqual(gh.patches, [])
+
+    def test_the_edit_can_come_from_stdin(self):
+        out, err, old = io.StringIO(), io.StringIO(), sys.stdin
+        try:
+            sys.stdin = io.StringIO('{"next": ["from stdin"]}')
+            with redirect_stdout(out), redirect_stderr(err):
+                code = state_body.main(["apply", "--repo", "o/r", "--issue", "7", "-"], gh=self.gh)
+        finally:
+            sys.stdin = old
+        self.assertEqual((code, err.getvalue()), (0, ""))
+        self.assertEqual(state_body.load(self.gh.patches[0])["next"], ["from stdin"])
+
+    def test_the_script_runs_isolated_with_its_sibling_import(self):  # verify.sh and the card call it as python3 -I scripts/state_body.py
+        p = subprocess.run([sys.executable, "-I", str(Path(state_body.__file__)), "apply", "--issue", "7"], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 2)
+        self.assertIn("the following arguments are required: edit", p.stderr)
+
+    def test_issue_is_required_and_a_bad_repo_is_refused(self):
+        for args in (["apply", "e.json"], ["apply", "--issue", "0", "e.json"], ["apply", "--issue", "7", "--repo", "nope", "e.json"]):
+            with self.subTest(args), self.assertRaises(SystemExit) as cm, redirect_stderr(io.StringIO()):
+                state_body.main(args, gh=self.gh)
+            self.assertEqual(cm.exception.code, 2)
+
+    def test_the_real_gh_is_called_with_api_get_and_a_patch_with_the_body_on_stdin(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        log, reply = Path(d.name, "log"), Path(d.name, "reply.json")
+        reply.write_text(json.dumps({"body": body(), "comments": 1}), encoding="utf-8")
+        gh = Path(d.name, "gh")
+        gh.write_text(f'#!/bin/sh\necho "$@" >> {log}\nif [ "$2" = -X ]; then cat > {log}.stdin; echo \'{{}}\'; else cat {reply}; fi\n')
+        gh.chmod(0o755)
+        edit = Path(d.name, "edit.json")
+        edit.write_text('{"next": ["real"]}', encoding="utf-8")
+        old = os.environ["PATH"]
+        os.environ["PATH"] = d.name + os.pathsep + old
+        try:
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                code = state_body.main(["apply", "--repo", "o/r", "--issue", "7", str(edit)])
+        finally:
+            os.environ["PATH"] = old
+        self.assertEqual(code, 0)
+        lines = log.read_text().splitlines()
+        self.assertEqual(lines[0], "api repos/o/r/issues/7")
+        self.assertEqual(lines[-1], "api -X PATCH repos/o/r/issues/7 --input -")
+        self.assertEqual(json.loads(Path(f"{log}.stdin").read_text())["body"].count("```json"), 1)
 
 
 if __name__ == "__main__":

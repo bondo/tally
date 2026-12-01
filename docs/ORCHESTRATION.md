@@ -147,6 +147,7 @@ The body is the **current** state and is rewritten in place. It has three parts,
 [`orchestrator-state.md`](orchestrator-state.md): short prose, a **generated summary** (between the `state:summary` markers) and **one fenced
 `json` block** that holds the state. The block is the source: edit it, then run `scripts/state_body.py render` (regenerates the summary,
 canonical block) and `scripts/state_body.py validate` (every problem, exit 1) before writing the body (owner decision 7076085601 item 2).
+`scripts/state_body.py apply --issue N EDIT` does fetch, edit, render, validate and one PATCH in a single command (it refuses an invalid result, an empty fetch and a body that changed since the fetch; `--dry-run` shows the diff; M1-158).
 Never edit the summary by hand. History goes to comments or onto the PR concerned, not into the body. Keep the body well under 15000 bytes (§3.5).
 
 ### 3.1 Required fields
