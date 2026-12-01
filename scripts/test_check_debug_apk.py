@@ -822,6 +822,15 @@ class Wiring(unittest.TestCase):
         got = self.edit_text(README, "Install it on your own device only", "It cannot reach the real Firebase project. Install it on your own device only")
         self.assertEqual(got, ["README.md section 'Debug APK' still says 'cannot reach the real Firebase project'"])
 
+    def test_the_readme_says_the_main_push_apk_is_a_public_artifact(self):
+        # S1-03 on #470, owner decision 7301488046 on #475: the repository is public, so any signed-in GitHub user can download the
+        # artifact; the Firebase config in it is not a secret by design. The section must not suggest that a login gates it.
+        for phrase in ("public artifact", "not a secret"):
+            self.assertIn(phrase, c.DOC_PHRASES)
+        self.assertIn("a GitHub login is needed", c.DOC_STALE)
+        got = self.edit_text(README, "Install it on your own device only.", "Install it on your own device only (a GitHub login is needed).")
+        self.assertEqual(got, ["README.md section 'Debug APK' still says 'a GitHub login is needed'"])
+
     def test_a_phrase_outside_the_section_does_not_count(self):
         text = (self.root / README).read_text().replace("## Debug APK", "## Something else")
         (self.root / README).write_text(text + "\n" + " ".join(c.DOC_PHRASES) + "\n")
