@@ -192,6 +192,50 @@ class Workflow(unittest.TestCase):
             (root / c.WORKFLOW).unlink()
             self.assertTrue(any("unreadable" in p for p in c.problems(root)), c.problems(root))
 
+    def test_pages_yml_alone_may_hold_id_token_and_only_on_its_deploy_job(self):
+        # M1-171 (owner decision 7301712027 on #475): actions/deploy-pages needs id-token: write. Any other file or any other job of
+        # pages.yml with the token, or the auth action, firebase deploy or a raw token request in pages.yml, is still refused.
+        name = ".github/workflows/pages.yml"
+        text = (ROOT / name).read_text()
+        self.assertIn("id-token: write", text)
+
+        def mutated(change):
+            w = yaml.safe_load(text)
+            change(w)
+            self.assertNotEqual(w, yaml.safe_load(text), "mutation did not apply")
+            return yaml.safe_dump(w)
+
+        def build_step(s):
+            return mutated(lambda w: w["jobs"]["build"]["steps"].append(s))
+        cases = {
+            "workflow-level id-token": mutated(lambda w: w.update(permissions={"id-token": "write"})),
+            "workflow-level write-all": mutated(lambda w: w.update(permissions="write-all")),
+            "id-token on the build job": mutated(lambda w: w["jobs"]["build"]["permissions"].update({"id-token": "write"})),
+            "write-all on the build job": mutated(lambda w: w["jobs"]["build"].update(permissions="write-all")),
+            "write-all on the deploy job": mutated(lambda w: w["jobs"]["deploy"].update(permissions="write-all")),
+            "a third job with id-token": mutated(lambda w: w["jobs"].update(x={"permissions": {"id-token": "write"}, "steps": []})),
+            "firebase deploy": build_step({"run": "npx firebase deploy --only firestore:rules"}),
+            "the auth action": build_step({"uses": "google-github-actions/auth@" + "0" * 40}),
+            "a raw token request": build_step({"run": "curl $ACTIONS_ID_TOKEN_REQUEST_URL"}),
+            # an escaped spelling carries no literal text: only the parsed permissions show it
+            "an escaped id-token key on the build job": text.replace("contents: read", 'contents: read\n      "id\\x2dtoken": write', 1),
+            "an escaped write-all on the deploy job": text.replace("    permissions:\n      pages: write\n      id-token: write\n",
+                                                                   '    permissions: "write\\x2dall"\n'),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for n in (c.WORKFLOW, "scripts/verify.sh", ".github/workflows/ci.yml", name):
+                (root / n).parent.mkdir(parents=True, exist_ok=True)
+                (root / n).write_text((ROOT / n).read_text())
+            self.assertEqual(c.problems(root), [], "the real pages.yml is allowed")
+            for label, mutant in cases.items():
+                with self.subTest(label):
+                    self.assertNotEqual(mutant, text)
+                    (root / name).write_text(mutant)
+                    self.assertTrue(any("pages.yml" in p for p in c.problems(root)), c.problems(root))
+            (root / name).write_text(text)
+            (root / name).rename(root / ".github/workflows/site.yml")  # the same text under another name has no exemption
+            self.assertTrue(any("site.yml" in p for p in c.problems(root)), c.problems(root))
 
 class Wiring(unittest.TestCase):
     def test_tests_and_check_run_in_verify_and_ci(self):
