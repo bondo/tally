@@ -55,7 +55,14 @@ class Markdown(unittest.TestCase):
     def test_syntax_the_renderer_does_not_know_fails_the_build(self):
         # Silent garbage on a public privacy page is worse than a red check: extend the renderer (and these tests) first.
         for text in ("| a | b |\n|---|---|\n", "```\ncode\n```\n", "1. one\n", "* one\n", "+ one\n", "---\n", "![x](y)\n", "see [x](https://e.org)\n",
-                     "#### deep\n", "#no space\n", "- a\n  - nested\n", "\tindented\n", "    code block\n", "title\n=====\n", "- a\nlazy line\n", "a\x00b\n"):
+                     "#### deep\n", "#no space\n", "- a\n  - nested\n", "\tindented\n", "    code block\n", "title\n=====\n", "- a\nlazy line\n", "a\x00b\n",
+                     # R1-01 (round 1 of #488): reference links, footnotes, quote contents, crossing emphasis, indents of 1 to 3 spaces,
+                     # backslash escapes and closing hashes must fail too
+                     "see [the policy][1]\n\n[1]: https://e.example\n", "[1]: https://e.example\n", "   [x]: y\n", "Text[^1]\n", "[^1]: note\n",
+                     "> > nested\n", "> # head\n", "> - item\n", "> 1. one\n", "> ```\n", "> | a |\n",
+                     "***x***\n", "**a *b** c*\n", "*a _b* c_\n",
+                     "  1. indented numbered\n", "   2) indented numbered\n", " # spaced heading\n", "   ## spaced\n", "- a\n  1. one\n",
+                     "a \\*literal\\* star\n", "a\\\nb\n", "## Title ##\n", "## Title #\n"):
             with self.subTest(text), self.assertRaises(b.SiteError):
                 b.render_markdown(text)
 
