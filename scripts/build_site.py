@@ -38,7 +38,11 @@ UNSUPPORTED = (
     (re.compile(r"=+$"), "a setext heading underline"),
     (re.compile(r"#{4,}|#+[^#\s]"), "a heading deeper than ### or with no space after #"),
     (re.compile(r"\s+[-*+]\s"), "a nested list"),
+    (re.compile(r"\s{0,3}\[[^\]]+\]:"), "a link definition or footnote"),
+    (re.compile(r"\s{1,3}#"), "an indented heading"),
 )
+INDENTED_NUMBER = re.compile(r"\s{1,3}(\d+)[.)]\s")  # text inside a list item or paragraph, unless it is a `1.` or starts a block
+TAG = re.compile(r"</?(?:strong|em)>")
 
 
 class SiteError(Exception):
@@ -56,12 +60,24 @@ def render_inline(text):
         return f"\x00{len(codes) - 1}\x00"
 
     text = re.sub(r"`([^`]+)`", stash, text)
-    if "](" in text or "![" in text:
-        raise SiteError("a link or an image (not supported yet)")
+    if "](" in text or "![" in text or "][" in text or "[^" in text:
+        raise SiteError("a link, an image or a footnote (not supported yet)")
+    if "\\" in text:
+        raise SiteError("a backslash outside a code span (escapes are not supported)")
     text = html.escape(text, quote=True)
     text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
     text = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", text)
     text = re.sub(r"(?<!\w)_(?!\s)(.+?)(?<!\s)_(?!\w)", r"<em>\1</em>", text)
+    stack = []
+    for tag in TAG.findall(text):  # crossing or doubled emphasis (`***x***`, `**a *b** c*`) would print misnested HTML
+        if not tag.startswith("</"):
+            stack.append(tag[1:])
+        elif not stack or stack.pop() != tag[2:]:
+            raise SiteError("emphasis that does not nest")
+        if len(stack) != len(set(stack)):
+            raise SiteError("emphasis inside the same emphasis")
+    if stack:
+        raise SiteError("emphasis that does not nest")
     return re.sub(r"\x00(\d+)\x00", lambda m: f"<code>{html.escape(codes[int(m[1])])}</code>", text)
 
 
@@ -88,13 +104,20 @@ def render_markdown(text):
         for rule, what in UNSUPPORTED:
             if rule.match(line):
                 raise SiteError(f"{where}: {what} is not supported")
+        if (m := INDENTED_NUMBER.match(line)) and (not (items or para) or m[1] == "1"):
+            raise SiteError(f"{where}: an indented numbered list is not supported")
         if line.startswith("    ") and not items:
             raise SiteError(f"{where}: an indented code block is not supported")
         if line.startswith(">"):
             if para or items:
                 flush()
-            quote.append(line[1:].strip())
+            inner = line[1:].strip()
+            if inner.startswith((">", "- ")) or HEADING.match(inner) or any(rule.match(inner) for rule, _ in UNSUPPORTED):
+                raise SiteError(f"{where}: only plain text is supported inside a quote")
+            quote.append(inner)
         elif (m := HEADING.fullmatch(line)):
+            if re.search(r"\s#+\s*$", m[2]):
+                raise SiteError(f"{where}: closing hashes on a heading are not supported")
             flush()
             out.append(f"<h{len(m[1])}>{render_inline(m[2].strip())}</h{len(m[1])}>")
         elif line.startswith("- "):
