@@ -189,7 +189,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-31 | Household data 2&#58; leave, remove (marker, resumable), transfer, delete with cleanup resume (em… | blocked | M1-11, M1-102 | implementer |  |
 | M1-19 | Household UI&#58; create, members, invite share sheet, revoke (HH-01, HH-02, HH-04) | ready | M1-101, M1-132 | implementer |  |
 | M1-170 | Tooling&#58; static site builder for tally.bjarkebjarke.dk&#58; site/ placeholder index, en/da privacy page… | done | none | implementer |  |
-| M1-171 | Tooling&#58; pages.yml main-only GitHub Pages deploy of site/, its frozen checker, the id-token excep… | ready | M1-170, M1-O21 | implementer |  |
+| M1-171 | Tooling&#58; pages.yml main-only GitHub Pages deploy of site/, its frozen checker, the id-token excep… | in progress | M1-170, M1-O21 | implementer | [#493](https://github.com/bondo/tally/issues/493) |
 | M1-O21 | Owner&#58; enable GitHub Pages for bondo/tally (source GitHub Actions), set the custom domain tally.… | done | none | owner |  |
 | M1-20 | Invite link and join screen (HH-03), incl. signed-out routing through sign-in | blocked | M1-19, M1-17 | implementer |  |
 | M1-21 | Leave, remove, transfer and delete household UI, household-deleted dialog (HH-05, HH-06) | blocked | M1-19, M1-31 | implementer |  |
@@ -304,7 +304,7 @@ flowchart LR
     n8["M1-102 Household data 1d: start-up self-heal (… (ready)"]:::ready
     n9["M1-31 Household data 2: leave, remove (mark… (blocked)"]:::blocked
     n10["M1-19 Household UI: create, members, invite… (ready)"]:::ready
-    n11["M1-171 Tooling: pages.yml main-only GitHub P… (ready)"]:::ready
+    n11["M1-171 Tooling: pages.yml main-only GitHub P… (in progress)"]:::progress
     n12["M1-20 Invite link and join screen (HH-03), in… (blocked)"]:::blocked
     n13["M1-21 Leave, remove, transfer and delete hou… (blocked)"]:::blocked
     n14["M1-22 Account: change password with recent … (blocked)"]:::blocked
