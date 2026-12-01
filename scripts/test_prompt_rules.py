@@ -1673,6 +1673,56 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
         self.assertRegex(text, r"at depth ≥ 6, the owner starts the next orchestrator")
         self.assertNotRegex(text, r"depth (?:is )?(?:≥|>=) ?7")
 
+    def test_lineage_depth_is_the_platform_value_of_the_own_session(self):
+        """Owner decision 7292827906 item 1 on #455 (M1-168): depth is `get_session` -> `lineage.depth` read on the
+        orchestrator's own session, never the predecessor's depth plus one; an owner-started orchestrator reads 0."""
+        doc = self.norm(self.ORCH_DOC)
+        own = r"`lineage\.depth`.{0,40}own session"
+        s31 = doc.split("* `orchestrator`:", 1)[1].split("* `", 1)[0]
+        s51 = doc.split("4. post a `handover` log comment", 1)[1].split("6. keep working", 1)[0]
+        boot = doc.split("### 8.1 orchestrator bootstrap", 1)[1].split("### 8.2", 1)[0]
+        f3 = doc.split("| f3 |", 1)[1].split("| f4 |", 1)[0]
+        for name, text in (("3.1", s31), ("5.1 steps 4-5", s51), ("8.1", boot), ("f3", f3)):
+            with self.subTest(place=name):
+                self.assertRegex(text, own)
+                self.assertIn("7292827906", text)
+        self.assertRegex(s31, r"never the predecessor's depth plus one")
+        self.assertRegex(s51, r"owner-started orchestrator reads 0 and spawns its successor itself")
+        card = self.norm(self.ORCH_MD)
+        self.assertRegex(card, own)
+        self.assertIn("7292827906", card)
+        self.assertRegex(card, r"owner-started orchestrator reads 0")
+        bcard = self.norm(self.ORCH_MD.with_name("orchestrator-card.md"))  # the card of M1-152 (#464)
+        self.assertRegex(bcard, own)
+        self.assertIn("7292827906", bcard)
+
+    def test_subscribe_only_ready_prs_and_fold_the_post_spawn_check(self):
+        """Owner decision 7289078829 items 1-2 on #455 (M1-168): PR subscriptions only on ready PRs (drafts are read at
+        every check-in; handover lists name ready PRs only); the post-spawn check is folded into a check-in due within 30 min."""
+        doc = self.norm(self.ORCH_DOC)
+        s51 = doc.split("4. post a `handover` log comment", 1)[1].split("6. keep working", 1)[0]
+        s52 = doc.split("4. post `handover-ack`", 1)[1].split("### 5.3", 1)[0]
+        s75 = doc.split("* **marking a pr ready:**", 1)[1].split("\n* ", 1)[0]
+        s76 = doc.split("### 7.6", 1)[1].split("2. **light accident check**", 1)[0]
+        spawn = doc.split("* **post-spawn check**", 1)[1].split("* **merge conflicts", 1)[0]
+        for name, text in (("5.1", s51), ("5.2", s52), ("7.5", s75), ("7.6", s76), ("7.1", spawn)):
+            with self.subTest(place=name):
+                self.assertIn("7289078829", text)
+        self.assertRegex(s51, r"every ready pr you are subscribed to")
+        self.assertRegex(s75, r"only now, not while it is a draft")
+        self.assertRegex(spawn, r"skipped when your own check-in is due within 30 minutes")
+        for path in (self.ORCH_MD, self.ORCH_MD.with_name("orchestrator-card.md")):
+            with self.subTest(path=path.name):
+                text = self.norm(path)
+                self.assertIn("7289078829", text)
+                self.assertRegex(text, r"subscribe[^.]{0,60}only (?:to|once|when)[^.]{0,40}ready")
+                self.assertRegex(text, r"within 30 minutes of the spawn")
+                self.assertNotRegex(text, r"design/docs prs use `subscribe_pr_activity`\.")  # the unconditional old rule (R1-01)
+                self.assertNotRegex(text, r"(?<!never )(?<!not )the predecessor's (?:depth )?plus one")  # depth is never derived (R1-02)
+        self.assertNotRegex(doc, r"design/docs prs use `subscribe_pr_activity`\.")
+        self.assertNotRegex(spawn, r"separate from the orchestrator's own check-in\.\s*\*")  # the old unconditional check
+        self.assertRegex(s75, r"the orchestrator subscribes")  # who subscribes when the implementer marks it ready (R1-03)
+
     def test_effort_is_medium_everywhere_the_orchestrator_is_described(self):
         self.assertRegex(self.norm(self.ORCH_MD), r"^you are the orchestrator for tally \(repo bondo/tally\)\. opus, medium effort")
         self.assertRegex(self.norm(self.ORCH_DOC), r"\| \*\*orchestrator\*\* \| opus / medium \|")
