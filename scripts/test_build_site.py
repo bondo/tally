@@ -35,7 +35,7 @@ class Markdown(unittest.TestCase):
         self.assertEqual(b.render_inline("**bold** and *it* and _it2_"), "<strong>bold</strong> and <em>it</em> and <em>it2</em>")
         self.assertEqual(b.render_inline("`a*b*c` and `x_y_z`"), "<code>a*b*c</code> and <code>x_y_z</code>")
         self.assertEqual(b.render_inline("_Draft of `[date]`._"), "<em>Draft of <code>[date]</code>.</em>")
-        self.assertEqual(b.render_inline("snake_case_name stays"), "snake_case_name stays")
+        self.assertEqual(b.render_inline('say "it" now'), "say &quot;it&quot; now")
 
     def test_a_wrapped_line_that_starts_like_a_numbered_item_is_text(self):
         self.assertEqual(b.render_markdown("- see section\n  7) are pages\n"), "<ul>\n<li>see section 7) are pages</li>\n</ul>\n")
@@ -44,13 +44,11 @@ class Markdown(unittest.TestCase):
         html = b.render_markdown("- `[To confirm: one\n  two]` end\n")
         self.assertEqual(html, "<ul>\n<li><code>[To confirm: one two]</code> end</li>\n</ul>\n")
 
-    def test_raw_html_in_the_source_is_escaped(self):
-        for text in ("<script>alert(1)</script>", "`<b>`", "**<img src=x onerror=y>**", "- <i>x</i>", "> <u>"):
-            with self.subTest(text):
-                html = b.render_markdown(text + "\n")
-                self.assertNotRegex(html, r"<(script|img|i|u|b)\b")
-                self.assertIn("&lt;", html)
-        self.assertEqual(b.render_inline('a & b "c"'), "a &amp; b &quot;c&quot;")
+    def test_html_and_entities_in_the_source_are_refused_outside_code_spans(self):
+        for text in ("<script>alert(1)</script>", "**<img src=x onerror=y>**", "- <i>x</i>", "> <u>", "a & b", "R&D"):
+            with self.subTest(text), self.assertRaises(b.SiteError):
+                b.render_markdown(text + "\n")
+        self.assertEqual(b.render_markdown("`<b>` and `a & b`\n"), "<p><code>&lt;b&gt;</code> and <code>a &amp; b</code></p>\n")
 
     def test_syntax_the_renderer_does_not_know_fails_the_build(self):
         # Silent garbage on a public privacy page is worse than a red check: extend the renderer (and these tests) first.
@@ -69,7 +67,13 @@ class Markdown(unittest.TestCase):
                      "   > quoted\n", "title\n  ===\n", " one leading space\n", "para\n continued\n",
                      "> a quote\nthat wraps\n", ">     code\n",
                      "__bold__\n", "a __b__ c\n", "Contact <privacy@example.org>\n", "<https://e.org>\n", "<mailto:x@y.z>\n",
-                     "&amp;\n", "&copy;\n", "&#169;\n", "&#x41;\n"):
+                     "&amp;\n", "&copy;\n", "&#169;\n", "&#x41;\n",
+                     # R3-01 (round 3 of #488): the first line of a list item, setext dashes, empty headings and quote lines, a hard break,
+                     # spaced or leftover markers, a double backtick and other line separators
+                     "- > q\n", "- # h\n", "- - b\n", "- 1. x\n", "-     code\n", "- ***\n", "- ```\n", "-\n", "- \n",
+                     "title\n--\n", "title\n-\n", "> a\n> --\n", "- a\n  --\n", "#\n", "##\n", "# #\n", ">\n", "> a\n>\n> b\n",
+                     "a  \nb\n", "- a  \n  b\n", "2 ** 3 and 4 ** 5\n", "** a **\n", "``a`b``\n", "a*b*c\n", "snake_case_name\n", "a `b\n",
+                     "a\u2028# b\n", "a\x0c# b\n", "a\x85b\n", "a\rb\n"):
             with self.subTest(text), self.assertRaises(b.SiteError):
                 b.render_markdown(text)
 
@@ -77,6 +81,22 @@ class Markdown(unittest.TestCase):
         html = b.render_markdown("Status: working draft; not owner-approved (see issue #15)\n\nText in `[square brackets]` is a placeholder.\n")
         self.assertIn("Status: working draft; not owner-approved (see issue #15)", html)
         self.assertIn("<code>[square brackets]</code>", html)
+
+
+class Property(unittest.TestCase):
+    def test_a_special_character_in_any_position_renders_known_markup_or_fails(self):
+        # Never literal markup in the output: whatever is not a generated tag or a code span holds none of * _ ` [ ] \\ < >.
+        generated = re.compile(r"</?(?:p|h[1-3]|ul|li|blockquote|strong|em|code)>|<code>.*?</code>|&(?:quot|#x27);")
+        positions = ("{c}x", "x{c}", "x{c}y", "x {c} y", "{c}{c}x{c}{c}", "**{c}**", "*{c}*", "_{c}_", "`{c}`", "**x{c}**", "*x {c}*", "- {c}x", "- x{c}",
+                     "- x\n  {c}y", "- x\n  y{c}", "> {c}x", "> x{c}", "> x\n> {c}y", "## {c}x", "## x{c}", "x\n{c}y", "x\ny{c}", "x\n\n{c}x")
+        for c in "*_`[]<>&#\\|~-+=!:.()\"' \t\x0c\x85\u2028":
+            for pos in positions:
+                src = pos.replace("{c}", c) + "\n"
+                try:
+                    out = b.render_markdown(src)
+                except b.SiteError:
+                    continue
+                self.assertNotRegex(generated.sub("", out), r"[*_`\[\]\\<>&]", (src, out))
 
 
 class Build(unittest.TestCase):
