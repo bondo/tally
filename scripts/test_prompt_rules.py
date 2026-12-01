@@ -4082,5 +4082,29 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         self.assertEqual([p for p in found if p.startswith("card-lines")], [])
 
 
+class FollowUpSeeNTests(unittest.TestCase):
+    """Owner decision 7315685273 item 2 (state issue #490): a follow-up's fixing PR says `see #<n>`, never a closing keyword."""
+
+    PATH = "docs/FOLLOW-UPS.md"
+
+    def text(self):
+        return (ROOT / self.PATH).read_text(encoding="utf-8")
+
+    def test_the_real_text_passes_the_rule(self):
+        self.assertIn("followups-see-n", {r.id for r in prompt_rules.DOC_RULES})
+        self.assertEqual(prompt_rules.check_doc_text(self.PATH, self.text()), [])
+
+    def test_the_old_closing_keyword_wording_is_rejected(self):
+        for old in ("Closing: fixing PR says `Closes #<n>`.", "the fixing PR says `Fixes #<n>`", "the PR says `Resolves #<n>`",
+                    "the PR says `Fix #<n>`", "the PR says `Close #<n>`", "the PR says `Closed #<n>`", "the PR says `Fixed: #<n>`",
+                    "the PR says `Resolve #<n>`", "the PR says `Resolved #<n>`", "the PR says `CLOSES: #<n>`"):
+            with self.subTest(old=old):
+                self.assertIn("followups-see-n", ids(prompt_rules.check_doc_text(self.PATH, self.text() + "\n" + old + "\n")))
+
+    def test_dropping_the_orchestrator_close_is_rejected(self):
+        weak = self.text().replace("the orchestrator closes the follow-up as completed after the merge", "")
+        self.assertIn("followups-see-n", ids(prompt_rules.check_doc_text(self.PATH, weak)))
+
+
 if __name__ == "__main__":
     unittest.main()
