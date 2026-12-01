@@ -62,7 +62,14 @@ class Markdown(unittest.TestCase):
                      "> > nested\n", "> # head\n", "> - item\n", "> 1. one\n", "> ```\n", "> | a |\n",
                      "***x***\n", "**a *b** c*\n", "*a _b* c_\n",
                      "  1. indented numbered\n", "   2) indented numbered\n", " # spaced heading\n", "   ## spaced\n", "- a\n  1. one\n",
-                     "a \\*literal\\* star\n", "a\\\nb\n", "## Title ##\n", "## Title #\n"):
+                     "a \\*literal\\* star\n", "a\\\nb\n", "## Title ##\n", "## Title #\n",
+                     # R2-01 (round 2 of #488): a block marker on a continuation line, leading spaces outside a list item, a lazy quote line,
+                     # `__`, autolinks and entities
+                     "- a\n  > q\n", "- a\n    1. x\n", "- a\n    # h\n", "- a\n  ===\n", "- a\n  ```\n", "- a\n  - b\n", "- a\n  + b\n",
+                     "   > quoted\n", "title\n  ===\n", " one leading space\n", "para\n continued\n",
+                     "> a quote\nthat wraps\n", ">     code\n",
+                     "__bold__\n", "a __b__ c\n", "Contact <privacy@example.org>\n", "<https://e.org>\n", "<mailto:x@y.z>\n",
+                     "&amp;\n", "&copy;\n", "&#169;\n", "&#x41;\n"):
             with self.subTest(text), self.assertRaises(b.SiteError):
                 b.render_markdown(text)
 
