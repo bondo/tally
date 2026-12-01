@@ -73,7 +73,7 @@ WRAPPER_PREFIX = re.compile(r"(^|/)(" + "|".join(map(re.escape, PINNED_WRAPPERS)
 # scripts/merge_ready.py and scripts/repo_slug.py (which it imports) are regular files with these SHA-256 pins and nothing in scripts/ can be imported
 # in place of a standard library module or repo_slug.py (merge_ready.py puts scripts/ first on sys.path; see merge_ready_shadow). A legitimate edit
 # of either file updates its pin in the same reviewed tooling PR (test_guard_merge_ready.py fails until it does).
-MERGE_READY_SHA256 = "0d15a7e00ad7d7e964e57bc503d7c20f8ccbf4a0c53bc5b736f1369161fc3c0e"
+MERGE_READY_SHA256 = "0834b8027da7fbf1e615842de6f0d5729c164b05749b325db29f739609d0eb1d"
 REPO_SLUG_SHA256 = "65666ea6c13c20c0f2530c60357913e0cd2c4a71e877d0b9890566774d3f9ead"
 MERGE_READY_PINS = {"merge_ready.py": MERGE_READY_SHA256, "repo_slug.py": REPO_SLUG_SHA256}
 MERGE_KINDS = ("working-draft-docs", "tasks-sync", "dependabot", "general")  # merge_ready.KINDS without owner-batch, which takes --approval
