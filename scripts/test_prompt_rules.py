@@ -1673,6 +1673,56 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
         self.assertRegex(text, r"at depth ≥ 6, the owner starts the next orchestrator")
         self.assertNotRegex(text, r"depth (?:is )?(?:≥|>=) ?7")
 
+    def test_lineage_depth_is_the_platform_value_of_the_own_session(self):
+        """Owner decision 7292827906 item 1 on #455 (M1-168): depth is `get_session` -> `lineage.depth` read on the
+        orchestrator's own session, never the predecessor's depth plus one; an owner-started orchestrator reads 0."""
+        doc = self.norm(self.ORCH_DOC)
+        own = r"`lineage\.depth`.{0,40}own session"
+        s31 = doc.split("* `orchestrator`:", 1)[1].split("* `", 1)[0]
+        s51 = doc.split("4. post a `handover` log comment", 1)[1].split("6. keep working", 1)[0]
+        boot = doc.split("### 8.1 orchestrator bootstrap", 1)[1].split("### 8.2", 1)[0]
+        f3 = doc.split("| f3 |", 1)[1].split("| f4 |", 1)[0]
+        for name, text in (("3.1", s31), ("5.1 steps 4-5", s51), ("8.1", boot), ("f3", f3)):
+            with self.subTest(place=name):
+                self.assertRegex(text, own)
+                self.assertIn("7292827906", text)
+        self.assertRegex(s31, r"never the predecessor's depth plus one")
+        self.assertRegex(s51, r"owner-started orchestrator reads 0 and spawns its successor itself")
+        card = self.norm(self.ORCH_MD)
+        self.assertRegex(card, own)
+        self.assertIn("7292827906", card)
+        self.assertRegex(card, r"owner-started orchestrator reads 0")
+        bcard = self.norm(self.ORCH_MD.with_name("orchestrator-card.md"))  # the card of M1-152 (#464)
+        self.assertRegex(bcard, own)
+        self.assertIn("7292827906", bcard)
+
+    def test_subscribe_only_ready_prs_and_fold_the_post_spawn_check(self):
+        """Owner decision 7289078829 items 1-2 on #455 (M1-168): PR subscriptions only on ready PRs (drafts are read at
+        every check-in; handover lists name ready PRs only); the post-spawn check is folded into a check-in due within 30 min."""
+        doc = self.norm(self.ORCH_DOC)
+        s51 = doc.split("4. post a `handover` log comment", 1)[1].split("6. keep working", 1)[0]
+        s52 = doc.split("4. post `handover-ack`", 1)[1].split("### 5.3", 1)[0]
+        s75 = doc.split("* **marking a pr ready:**", 1)[1].split("\n* ", 1)[0]
+        s76 = doc.split("### 7.6", 1)[1].split("2. **light accident check**", 1)[0]
+        spawn = doc.split("* **post-spawn check**", 1)[1].split("* **merge conflicts", 1)[0]
+        for name, text in (("5.1", s51), ("5.2", s52), ("7.5", s75), ("7.6", s76), ("7.1", spawn)):
+            with self.subTest(place=name):
+                self.assertIn("7289078829", text)
+        self.assertRegex(s51, r"every ready pr you are subscribed to")
+        self.assertRegex(s75, r"only now, not while it is a draft")
+        self.assertRegex(spawn, r"skipped when your own check-in is due within 30 minutes")
+        for path in (self.ORCH_MD, self.ORCH_MD.with_name("orchestrator-card.md")):
+            with self.subTest(path=path.name):
+                text = self.norm(path)
+                self.assertIn("7289078829", text)
+                self.assertRegex(text, r"subscribe[^.]{0,60}only (?:to|once|when)[^.]{0,40}ready")
+                self.assertRegex(text, r"within 30 minutes of the spawn")
+                self.assertNotRegex(text, r"design/docs prs use `subscribe_pr_activity`\.")  # the unconditional old rule (R1-01)
+                self.assertNotRegex(text, r"(?<!never )(?<!not )the predecessor's (?:depth )?plus one")  # depth is never derived (R1-02)
+        self.assertNotRegex(doc, r"design/docs prs use `subscribe_pr_activity`\.")
+        self.assertNotRegex(spawn, r"separate from the orchestrator's own check-in\.\s*\*")  # the old unconditional check
+        self.assertRegex(s75, r"the orchestrator subscribes")  # who subscribes when the implementer marks it ready (R1-03)
+
     def test_effort_is_medium_everywhere_the_orchestrator_is_described(self):
         self.assertRegex(self.norm(self.ORCH_MD), r"^you are the orchestrator for tally \(repo bondo/tally\)\. opus, medium effort")
         self.assertRegex(self.norm(self.ORCH_DOC), r"\| \*\*orchestrator\*\* \| opus / medium \|")
@@ -3788,6 +3838,248 @@ class FollowupsGoldensTests(unittest.TestCase):
                 cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
                 self.assertNotEqual(cut, norm)
                 self.assertTrue(self.problems(key, cut))
+
+
+class OrchestratorCardTests(unittest.TestCase):
+    """M1-152, owner decision 7269669470 group 1 on #431: the orchestrator reads a short card first (`agents/prompts/orchestrator-card.md`: the wake
+    routine, the hard rules and, for each step, the ORCHESTRATION.md section to read) and reads ORCHESTRATION.md only by section. The checker
+    needs the card, a length of about 150 lines (`CARD_MIN_LINES` to `CARD_MAX_LINES`) and every section the card points to in ORCHESTRATION.md."""
+
+    CARD = PROMPTS / "orchestrator-card.md"
+    DOC = ROOT / "docs" / "ORCHESTRATION.md"
+    PARTS = ("## Wake routine", "## Hard rules", "## Section pointers")
+
+    def card(self):
+        return self.CARD.read_text(encoding="utf-8")
+
+    def doc(self):
+        return self.DOC.read_text(encoding="utf-8")
+
+    def problems(self, card=None, doc=None):
+        return prompt_rules.check_card_text(self.card() if card is None else card, self.doc() if doc is None else doc)
+
+    def lines(self, n, pointer="§7.6"):
+        return "\n".join(["## Wake routine", "1. step " + pointer, "## Hard rules", "## Section pointers"] + [f"line {i}" for i in range(n - 4)]) + "\n"
+
+    def test_the_limit_is_about_150_lines(self):
+        self.assertEqual((prompt_rules.CARD_MIN_LINES, prompt_rules.CARD_MAX_LINES), (110, 160))
+
+    def test_the_real_card_exists_and_passes(self):
+        self.assertTrue(self.CARD.is_file())
+        self.assertEqual(self.problems(), [])
+        self.assertEqual(prompt_rules.check_card(PROMPTS, self.DOC), [])
+
+    def test_a_missing_card_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(ids(prompt_rules.check_card(d, self.DOC)), {"orchestrator-card.md"})
+            self.assertIn("cannot read", prompt_rules.check_card(d, self.DOC)[0])
+
+    def test_a_missing_doc_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIn("cannot read", prompt_rules.check_card(PROMPTS, Path(d) / "ORCHESTRATION.md")[0])
+
+    def test_the_length_limits(self):
+        low, high = prompt_rules.CARD_MIN_LINES, prompt_rules.CARD_MAX_LINES
+        for n, ok in ((low - 1, False), (low, True), (high, True), (high + 1, False), (10, False), (400, False)):
+            with self.subTest(lines=n):
+                found = ids(self.problems(card=self.lines(n)))
+                self.assertEqual("card-length" in found, not ok, found)
+
+    def test_a_pointer_to_a_missing_section_fails(self):
+        card = self.card() + "\nSee §99.9 for the rest.\n"
+        found = self.problems(card=card)
+        self.assertTrue(any(p.startswith("card-section") and "99.9" in p for p in found), found)
+
+    def test_a_section_the_doc_lost_fails(self):
+        doc = self.doc().replace("### 7.6 Collaborator inbox", "### 7.6x Collaborator inbox")
+        self.assertNotEqual(doc, self.doc())
+        found = self.problems(doc=doc)
+        self.assertTrue(any(p.startswith("card-section") and "7.6" in p for p in found), found)
+
+    def test_every_pointer_of_the_real_card_exists(self):
+        pointers = prompt_rules.card_pointers(self.card())
+        self.assertGreaterEqual(len(set(pointers)), 15)
+        anchors = prompt_rules.doc_sections(self.doc())
+        self.assertEqual([p for p in pointers if p not in anchors], [])
+
+    def test_a_card_without_pointers_fails(self):
+        card = re.sub(r"§\d[\d.]*[a-z]?", "", self.card())
+        self.assertIn("card-pointers", ids(self.problems(card=card)))
+
+    def test_sections_are_headings_or_bold_lead_ins_outside_code(self):
+        doc = "## 1. Roles\n### 1.1 Autonomy\n### 6.3a Review row\n**§7.7.2 Pause protocol.** text\n```\n## 9.9 fake\n**§9.8 fake**\n```\n"
+        self.assertEqual(prompt_rules.doc_sections(doc), {"1", "1.1", "6.3a", "7.7.2"})
+
+    def test_a_pointer_must_match_the_whole_number(self):
+        doc = "### 7.7 Usage\n**§7.7.2 Pause.**\n"
+        for pointer, ok in (("§7.7", True), ("§7.7.2", True), ("§7.7.9", False), ("§7", False), ("§7.7.2.1", False)):
+            with self.subTest(pointer=pointer):
+                found = prompt_rules.check_card_text(self.lines(prompt_rules.CARD_MIN_LINES, pointer), doc)
+                self.assertEqual(any(p.startswith("card-section") for p in found), not ok, found)
+
+    def test_pointers_are_read_from_prose_and_lists(self):
+        self.assertEqual(prompt_rules.card_pointers("a §7.7.2, b (§4.3) and §5.2 step 1. §1.1.\n- §3a"), ["7.7.2", "4.3", "5.2", "1.1", "3a"])
+
+    def test_the_three_parts_are_required(self):
+        for part in self.PARTS:
+            with self.subTest(part=part):
+                self.assertNotIn(part, self.card().replace(part, "## Other"))
+                self.assertIn("card-parts", ids(self.problems(card=self.card().replace(part, "## Other"))))
+
+    def test_every_wake_step_points_to_a_section(self):
+        card = self.card()
+        steps = [x for x in card.split("## Wake routine", 1)[1].split("\n## ", 1)[0].splitlines() if re.match(r"\d+\. ", x)]
+        self.assertGreaterEqual(len(steps), 8)
+        self.assertTrue(all(prompt_rules.card_pointers(x) for x in steps), [x for x in steps if not prompt_rules.card_pointers(x)])
+        bare = card.replace(steps[3], re.sub(r"§\d[\d.]*[a-z]?", "", steps[3]))
+        self.assertNotEqual(bare, card)
+        self.assertIn("card-steps", ids(self.problems(card=bare)))
+
+    def test_main_checks_the_card(self):
+        self.assertEqual(prompt_rules.main(["--prompts", str(PROMPTS), "--root", str(ROOT)]), 0)
+        with tempfile.TemporaryDirectory() as d:
+            shutil.copytree(PROMPTS, Path(d) / "p")
+            (Path(d) / "p" / "orchestrator-card.md").unlink()
+            self.assertEqual(prompt_rules.main(["--prompts", str(Path(d) / "p"), "--root", str(ROOT)]), 1)
+
+    # The prompt and the two ORCHESTRATION texts that send an orchestrator to the card (each pinned by an `orchestrator-card` rule).
+    PINNED = (
+        ("orchestrator", "first read `agents/prompts/orchestrator-card.md`"),
+        ("orchestrator", "read `docs/orchestration.md` only by section"),
+        ("docs/ORCHESTRATION.md", "read `agents/prompts/orchestrator-card.md` first, then `docs/orchestration.md` only by section"),
+        ("docs/ORCHESTRATION.md", "read the orchestrator card (`agents/prompts/orchestrator-card.md`), then only the sections of this file it points to"),
+    )
+    STALE = (
+        ("orchestrator", "Read: `docs/PLAN.md`, `docs/ORCHESTRATION.md` (it wins where this prompt differs), the state issue"),
+        ("docs/ORCHESTRATION.md", "commit or push. Read docs/ORCHESTRATION.md, then state issue #{state_issue}"),
+        ("docs/ORCHESTRATION.md", "1. Read this file, then the state body, then the comments since the last `handover`."),
+    )
+
+    def text(self, key):
+        path = ROOT / key if "/" in key else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def rule_problems(self, key, text):
+        found = prompt_rules.check_doc_text(key, text) if "/" in key else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("orchestrator-card")]
+
+    def test_the_real_files_carry_every_phrase(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase, prompt_rules.normalize(self.text(key)).lower().replace("# ", ""))
+
+    def test_the_real_files_pass_the_rules(self):
+        for key in sorted({k for k, _ in self.PINNED}):
+            with self.subTest(key=key):
+                self.assertEqual(self.rule_problems(key, self.text(key)), [])
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key)).replace("# ", "")
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.rule_problems(key, cut))
+
+    def test_the_whole_file_read_is_rejected(self):
+        for key, old in self.STALE:
+            with self.subTest(key=key, old=old[:60]):
+                self.assertTrue(self.rule_problems(key, self.text(key) + "\n\n" + old + "\n"))
+
+
+class OrchestratorCardRestatementTests(unittest.TestCase):
+    """PR #464 review round 1 (R1-01 to R1-04): where the card restates a rule of ORCHESTRATION.md it must keep the conditions of that rule. Each phrase
+    is pinned by a `card-pin` check of `check_card_text` (deleting it fails), and the narrower or older form of each must be rejected."""
+
+    CARD = PROMPTS / "orchestrator-card.md"
+    DOC = ROOT / "docs" / "ORCHESTRATION.md"
+    PINNED = (
+        "if the body's `orchestrator:` line does not name you and a winning claim names another session",  # R1-01, §5.3
+        "an ack for your own handover is not a loss: do §5.1 steps 7 and 8",  # R2-02
+        "except a pr that only writes down cited owner decisions (7239676323 item 4)",  # R1-02, §1.1
+        "in its §1.1 scope (tooling, build, ci, gates, security-rules, privacy docs, `docs/tasks.toml` rows, process-file prs that only write down "
+        "cited owner decisions, signed-off goldens)",
+        "retry once with a changed brief; ask the owner after a third failure",  # R1-03, §1.1 stop condition
+        "a 5-hour warning means start no new worker and no review round",  # §7.7.1
+        "set one extra check-in about 10 minutes out if none is pending",
+        "an unknown or missing `ratelimittype` counts as 5-hour",
+        "delete the check-in and every extra or post-spawn check",  # §7.7.2 step 3
+        "(b), an `[owner]` issue closed by a non-owner",  # §7.6 item 2
+        "one-line `decision` comment",
+        "up to 10 sessions at once, more when independent work exists",  # §7.1
+        "close single dependabot prs once the grouped one has merged, spawn escalation respawns and status-sync sessions",  # §1.1
+        "on collaborator input: tier 0 and tier 1 need no ask; tier 2 (code, tooling, `docs/tasks.toml`, settings, new workers, merges, `risk:high`, "
+        "closing owner issues) needs the owner",
+        "only you add `golden-update`",  # §1.1 labels
+        "you add `big-pr` for one concern that cannot be split",
+        "a worker prompt says pr bodies only through the github mcp tools",  # §7.8
+        # round 2 (R2-01): the seven lines that still dropped a condition
+        "over-cap deferrals of minors only when the fix is out of the pr's scope or the pr is at the line guard",  # §1.1 (3), §7.2.1
+        "with more than 8 open deferral follow-ups for one milestone, stop deferring and ask the owner",
+        "except review rounds, fix rounds, §7.4 respawns, status-sync sessions and the smoke task after an environment's setup-script change",  # §7.1
+        "except the standing acceptance of the google android sdk terms (7239863908)",  # §1.1
+        "settings outside git (repository settings, rulesets, environments, collaborator access), `.claude` permissions and settings, network allowlists",
+        "owner messages are still answered",  # §7.7.2 step 6
+        "if the read no longer shows a limit or a 5-hour warning, run §7.7.4 at once",
+        "for a reached `seven_day` limit say so in the `paused` comment and ask the owner whether to wait",  # §7.7.1
+        "when `used_tokens` reads 0 it is unknown: hand over at the first batch boundary after about 40 wakes or 20 spawned sessions",  # §5
+        "if no batch boundary comes before the hard stage, at the next step boundary",
+        "the server-side `update_pull_request_branch` of the next ready pr outside the merge agent's batch",  # §1, §7.5
+    )
+    STALE = (
+        "A winning claim by another session: post `lock-lost`, delete your triggers and stop.",
+        "two failed sessions in a row stop you (§1.1).",
+        "Only you add `golden-update` (after a review round) and `big-pr` (one concern that cannot be split).",
+        "- PR bodies only through the GitHub MCP tools, multi-line comment bodies from a file.",
+        "Up to 10 sessions at once; throttle only near a limit.",
+        "Delegated decisions: the approver for owner-only tooling, build, CI and gate PRs, the escalation reviewer's ruling.",
+        "Pause steps in order: reminder first, interrupt sessions, delete the check-in, one `PAUSED` comment.",
+        "An ack for your own handover is not a loss: do §5.1 step 7.",
+        "You never merge, edit code or write a file in the repo.",
+        "The approver, the escalation reviewer's ruling, over-cap deferrals of minors, `risk:high` starts.",
+        "a wake that is not the reminder reads `rate_limit_info` only and ends the turn (§7.7.4 resumes).",
+    )
+
+    def card(self):
+        return self.CARD.read_text(encoding="utf-8")
+
+    def problems(self, card):
+        return [p for p in prompt_rules.check_card_text(card, self.DOC.read_text(encoding="utf-8")) if p.startswith("card-pin")]
+
+    def test_the_real_card_carries_every_phrase(self):
+        norm = prompt_rules.normalize(self.card()).lower()
+        for phrase in self.PINNED:
+            with self.subTest(phrase=phrase[:60]):
+                self.assertIn(phrase, norm)
+        self.assertEqual(self.problems(self.card()), [])
+
+    def test_deleting_any_phrase_fails_a_check(self):
+        norm = prompt_rules.normalize(self.card())
+        for phrase in self.PINNED:
+            with self.subTest(phrase=phrase[:60]):
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(cut))
+
+    def test_the_narrower_forms_are_rejected(self):
+        for old in self.STALE:
+            with self.subTest(old=old[:60]):
+                self.assertTrue(self.problems(self.card() + "\n\n" + old + "\n"))
+
+    def test_a_stray_short_line_fails(self):
+        for stray in ("with", "(§1.1).", "`agents/prompts/orchestrator.md`", "define these authorities."):
+            with self.subTest(stray=stray):
+                found = ids(prompt_rules.check_card_text(self.card() + "\n" + stray + "\n", self.DOC.read_text(encoding="utf-8")))
+                self.assertIn("card-lines", found)
+
+    def test_the_real_card_has_no_stray_short_line(self):
+        found = prompt_rules.check_card_text(self.card(), self.DOC.read_text(encoding="utf-8"))
+        self.assertEqual([p for p in found if p.startswith("card-lines")], [])
+
+    def test_headings_tables_and_list_items_may_be_short(self):
+        card = self.card() + "\n## Short\n| a | b |\n- item\n1. step\n"
+        found = prompt_rules.check_card_text(card, self.DOC.read_text(encoding="utf-8"))
+        self.assertEqual([p for p in found if p.startswith("card-lines")], [])
 
 
 if __name__ == "__main__":

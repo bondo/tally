@@ -264,7 +264,7 @@ def active_lines(path):
 LOG = '"$LOG_DIR/coverage-impact.log"'
 SHOW_LINE = (
     f"  grep -qE 'uncovered changed lines|no coverage data' {LOG} 2>/dev/null && "
-    f"{{ sed -n '1,12p' {LOG} | sed 's/^/      /'; [ \"$(wc -l <{LOG})\" -le 12 ] || echo \"      ... more in {LOG[1:-1]}\"; }}"
+    f"{{ sed -n '1,12p' {LOG} | sed 's/^/      /'; awk 'NR > 12 {{ exit 1 }}' {LOG} || echo \"      ... more in {LOG[1:-1]}\"; }}"
 )
 
 
@@ -374,7 +374,7 @@ class Wiring(unittest.TestCase):
             (show + "\n", ""),
             (show, show.replace("uncovered changed lines", "- ")),
             (show, show.replace("|no coverage data", "")),
-            (show, show.replace("-le 12 ] || echo", "-le 12 ] && echo")),
+            (show, show.replace(f"exit 1 }}' {LOG} || echo", f"exit 1 }}' {LOG} && echo")),
             (impact + show + "\n", show + "\n" + impact),
         ]
         for old, new in cases:
