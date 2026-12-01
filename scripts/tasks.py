@@ -27,7 +27,8 @@ Usage:
           (the state issue's Branches table). They are not ready, and `review` lists them.
 --state:  the state issue body (gh api repos/{owner}/{repo}/issues/15 --jq .body > FILE): both lists come from
           its ```json block (sessions[].tasks, branches[].in_review; scripts/state_body.py validates the rest).
-          Instead of --claimed and --in-review, not with them.
+          Instead of --claimed and --in-review, not with them. An id there that the tasks ref does not have
+          (an open PR adds it) gives one warning line on stderr and is ignored; --claimed and --in-review fail on it.
 """
 
 from __future__ import annotations
@@ -661,13 +662,20 @@ def main(argv: list[str] | None = None) -> int:
         except (InputError, OSError) as e:
             print(f"error: --state {a.state}: {e}", file=sys.stderr)
             return 1
-    sources = (("--state", claimed), ("--state", in_review)) if a.state is not None else (
-        ("--claimed", claimed), ("--in-review", in_review))
-    for flag, ids in sources:
-        unknown_ids = sorted(set(ids) - set(graph.by_id))
-        if unknown_ids:
-            print(f"error: {flag} names unknown tasks: {unknown_ids}", file=sys.stderr)
-            return 1
+    if a.state is not None:
+        # M1-163: the state issue may name an id that only an open PR adds to the tasks ref (the M1-141 case):
+        # warn once per id and carry on without it. The explicit flags below still fail on an unknown id.
+        for tid in sorted(set(claimed + in_review) - set(graph.by_id)):
+            print(f"warning: --state names {tid}, which the tasks ref does not have (an open PR may add it); ignored",
+                  file=sys.stderr)
+        claimed = [c for c in claimed if c in graph.by_id]
+        in_review = [c for c in in_review if c in graph.by_id]
+    else:
+        for flag, ids in (("--claimed", claimed), ("--in-review", in_review)):
+            unknown_ids = sorted(set(ids) - set(graph.by_id))
+            if unknown_ids:
+                print(f"error: {flag} names unknown tasks: {unknown_ids}", file=sys.stderr)
+                return 1
     if a.assignee is not None and a.assignee not in ("agent", *ASSIGNEES):
         print(f"error: --assignee must be agent or one of {ASSIGNEES}", file=sys.stderr)
         return 1
