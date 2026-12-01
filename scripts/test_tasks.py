@@ -828,11 +828,42 @@ class StateBodyTest(unittest.TestCase):
                 self.assertEqual((code, out), (1, ""))
                 self.assertIn(needle, err)
 
-    def test_unknown_ids_in_the_body_exit_1(self):
-        code, _, err = self.run_state(self.state(sessions=(("session_01a", ["M0-99"]),)), "ready")
-        self.assertEqual(code, 1)
-        self.assertIn("--state", err)
-        self.assertIn("M0-99", err)
+    def test_unknown_ids_in_the_body_warn_and_the_command_goes_on(self):  # M1-163: an id only a PR branch adds
+        cases = {
+            "claimed": (self.state(sessions=(("session_01a", ["M0-01", "M0-99"]),)), "M0-99"),
+            "in review": (self.state(branches=(("b/x", ["M0-02", "M0-98"]),)), "M0-98"),
+        }
+        for name, (body, unknown) in cases.items():
+            with self.subTest(name):
+                for command in ("ready", "review"):
+                    code, out, err = self.run_state(body, command)
+                    self.assertEqual((code, out), (0, self.run_state(self.state(), command)[1]))  # output unchanged
+                    lines = err.splitlines()
+                    self.assertEqual(len(lines), 1)
+                    self.assertTrue(lines[0].startswith("warning: --state"), lines[0])
+                    self.assertIn(unknown, lines[0])
+
+    def test_one_warning_line_per_unknown_id_even_when_listed_twice(self):
+        code, out, err = self.run_state(self.state(sessions=(("session_01a", ["M0-99", "M0-01"]),),
+                                                   branches=(("b/x", ["M0-99", "M0-97"]),)), "--json", "status")
+        self.assertEqual(code, 0)
+        lines = err.splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertEqual([("M0-97" in ln, "M0-99" in ln) for ln in lines], [(True, False), (False, True)])
+        self.assertEqual({r["id"]: r["state"] for r in json.loads(out)},
+                         {"M0-01": "claimed", "M0-02": "ready", "M0-03": "ready", "M0-04": "blocked", "M0-FU": "blocked"})
+
+    def test_known_ids_in_the_body_give_no_warning(self):
+        code, _, err = self.run_state(self.state(), "ready")
+        self.assertEqual((code, err), (0, ""))
+
+    def test_unknown_ids_in_the_explicit_flags_still_fail(self):
+        for flag in ("--claimed", "--in-review"):
+            code, out, err = CliTest.run_cli(self, self.TEXT, flag, "M0-99", "ready")
+            self.assertEqual((code, out), (1, ""))
+            self.assertIn(flag, err)
+            self.assertIn("M0-99", err)
+            self.assertNotIn("warning", err)
 
     def test_reads_the_same_ids_as_state_body_py(self):
         import state_body
