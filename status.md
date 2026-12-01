@@ -177,7 +177,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-155 | Privacy text&#58; replace the M3-O3 to-confirm marker in section 2 (en and da) with what the real … | blocked | M3-O3 | implementer |  |
 | M1-156 | Tooling&#58; scripts/orch_wake.py part 1&#58; one wake digest of the ready query, the state validation an… | in progress | M1-152 | implementer | [#472](https://github.com/bondo/tally/issues/472) |
 | M1-157 | Tooling&#58; orch_wake.py part 2&#58; the 7.6 item 2 accident check and the open PRs' draft, CI and merg… | blocked | M1-156 | implementer |  |
-| M1-158 | Tooling&#58; state_body.py apply&#58; fetch the state body, edit the JSON block, render, validate, write | ready | M1-152 | implementer |  |
+| M1-158 | Tooling&#58; state_body.py apply&#58; fetch the state body, edit the JSON block, render, validate, write | in progress | M1-152 | implementer | [#483](https://github.com/bondo/tally/issues/483) |
 | M1-159 | Tooling&#58; agent_metrics.py pacing&#58; recompute the daily pacing cap from the state issue's commen… | done | none | implementer |  |
 | M1-160 | Tooling&#58; agent_metrics.py turns a get_session usage reply into a metrics&#58;session row | ready | M1-159 | implementer |  |
 | M1-161 | Tooling&#58; scripts/spawn_msg.py writes the reviewer, approver and implementer spawn messages … | ready | M1-152 | implementer |  |
@@ -297,7 +297,7 @@ flowchart LR
     n6["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
     n7["M1-156 Tooling: scripts/orch_wake.py part 1: … (in progress)"]:::progress
     n8["M1-157 Tooling: orch_wake.py part 2: the 7.6 … (blocked)"]:::blocked
-    n9["M1-158 Tooling: state_body.py apply: fetch the… (ready)"]:::ready
+    n9["M1-158 Tooling: state_body.py apply: fetch the… (in progress)"]:::progress
     n10["M1-160 Tooling: agent_metrics.py turns a get_… (ready)"]:::ready
     n11["M1-161 Tooling: scripts/spawn_msg.py writes… (ready)"]:::ready
     n12["M1-162 Tooling: a Stop hook keeps an impleme… (in progress)"]:::progress
@@ -526,6 +526,7 @@ flowchart LR
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#426](https://github.com/bondo/tally/issues/426): &#91;owner&#93; M1-O19&#58; set up the keyless rules deploy (service account, Workload Identity Federation, …
+- **PR to merge** [#468](https://github.com/bondo/tally/issues/468): M1-162&#58; a Stop hook keeps the turn open while scripts/verify.sh runs
 - **task** M1-17: waits on M1-142
 - **task** M1-167: waits on M1-166
 - **task** M1-154: waits on M1-130
