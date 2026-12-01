@@ -1525,15 +1525,15 @@ title = "Tooling: pages.yml main-only GitHub Pages deploy of site/, its frozen c
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
-risk = "normal"
+risk = "high"
 depends_on = ["M1-170", "M1-O21"]
-notes = "Split from M1-170 (owner decision 7301712027 on #475). Tooling env (TALLY_TASK=tooling), test-first with negative cases: .github/workflows/pages.yml builds with scripts/build_site.py and deploys with actions/deploy-pages on a push to main only (never on pull requests or forks; no secret; pinned actions; the deploy job alone has pages: write and id-token: write; the artifact is uploaded with include-hidden-files so /.well-known/ is served). scripts/check_pages_deploy.py freezes it; scripts/check_rules_deploy.py lets pages.yml alone hold id-token: write, on its deploy job only. No CNAME file (with an Actions deploy the custom domain is a repository setting, M1-O21). Source branch m1/tally-pages-170 (commits e59c943, bb6dbb0, e478077). M1-20 notes then say the hosting is decided (M1-171 deploys, the invite page and assetlinks.json go into site/)"
+notes = "Split from M1-170 (owner decision 7301712027 on #475). Size: as it stands on m1/tally-pages-170 the work measures about 530 counted lines (pages.yml 57, check_pages_deploy.py 183, test_pages_deploy.py 212, check_rules_deploy.py 30, test_rules_deploy.py 43, wiring 6), above the 500 limit, so the PR must come in under 500: trim the checker docstring and the repeated mutation cases of both test files without dropping a negative case, and if that is not enough, split the check_rules_deploy.py exception and its tests into their own task row that merges first. Risk high: a deploy workflow with id-token: write and a loosened gate, like M1-127. Tooling env (TALLY_TASK=tooling), test-first with negative cases: .github/workflows/pages.yml builds with scripts/build_site.py and deploys with actions/deploy-pages on a push to main only (never on pull requests or forks; no secret; pinned actions; the deploy job alone has pages: write and id-token: write; the artifact is uploaded with include-hidden-files so /.well-known/ is served). scripts/check_pages_deploy.py freezes it; scripts/check_rules_deploy.py lets pages.yml alone hold id-token: write, on its deploy job only. No CNAME file (with an Actions deploy the custom domain is a repository setting, M1-O21). Source branch m1/tally-pages-170 (commits e59c943, bb6dbb0, e478077). M1-20 notes then say the hosting is decided (M1-171 deploys, the invite page and assetlinks.json go into site/)"
 
 [[task]]
 id = "M1-O21"
 title = "Owner: enable GitHub Pages for bondo/tally (source GitHub Actions), set the custom domain tally.bjarkebjarke.dk with HTTPS, add the DNS CNAME, verify bjarkebjarke.dk"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
