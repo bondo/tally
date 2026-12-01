@@ -6,7 +6,7 @@
     hold a privacy/ folder of its own,
   * the markdown subset is a grammar, not a deny-list: every source line must match exactly one of a few anchored patterns (blank,
     `# `..`### ` heading, `> ` quote, `- ` item, two-space continuation of an item, paragraph) and its text must not start like another
-    block; inline text may hold only `**x**`, `*x*`, `_x_` and `code` spans, and any marker, `<`, `>`, `&`, `\\`, `[` or `]` left over
+    block; inline text may hold only `**x**`, `*x*`, `_x_` and `code` spans, and any marker, `<`, `>`, `&`, `\\`, `[`, `]`, `|` or `~` left over
     fails the build instead of printing garbage on a public page: extend the renderer and its tests first,
   * the pages carry one inline stylesheet: no script, no external file, no tracking.
 Standard library only. Usage: python3 -I scripts/build_site.py --out DIR  (DIR new or empty). Tests: scripts/test_build_site.py."""
@@ -29,8 +29,8 @@ CSS = (
     "@media(prefers-color-scheme:dark){body{color:#e8e8e8;background:#121212}a{color:#8ab4f8}}"
 )
 HEADING = re.compile(r"(#{1,3}) (\S.*)")
-BLOCK_START = re.compile(r"[#>|]|```|~~~|[-*+](?:\s|$)|[-=]+$")  # a text segment must not start like another block
-NUMBERED = re.compile(r"\d+[.)]\s")
+BLOCK_START = re.compile(r"[#>|]|```|~~~|[-*+](?:\s|$)|[-=]+$|(?:-\s*){3,}$")  # a text segment must not start like another block
+NUMBERED = re.compile(r"\d+[.)](?:\s|$)")
 ONE = re.compile(r"1[.)]\s")
 CONTROL = re.compile(r"[\x00-\x08\x0a-\x1f\x7f\x85\u2028\u2029]")  # lines break on \n only; a tab or another separator is refused
 TAG = re.compile(r"</?(?:strong|em)>")
@@ -48,9 +48,9 @@ def render_inline(text):
         codes.append(m.group(1))
         return f"\x00{len(codes) - 1}\x00"
 
-    text = re.sub(r"`([^`]+)`", stash, text)
-    if re.search(r"[<>&\\\[\]]", text):
-        raise SiteError("one of < > & \\ [ ] outside a code span (HTML, entities, links and escapes are not supported)")
+    text = re.sub(r"(?<!`)`([^`]+)`(?!`)", stash, text)
+    if re.search(r"[<>&\\\[\]|~]", text):
+        raise SiteError("one of < > & \\ [ ] | ~ outside a code span (HTML, entities, links, escapes, tables and strikethrough are not supported)")
     text = html.escape(text, quote=True)
     text = re.sub(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", r"<strong>\1</strong>", text)
     text = re.sub(r"(?<![\w*])\*(?=\S)(.+?)(?<=\S)\*(?![\w*])", r"<em>\1</em>", text)
@@ -98,7 +98,7 @@ def render_markdown(text):
             flush()
         elif line.endswith("  "):
             raise SiteError(f"{where}: two trailing spaces (a hard line break) are not supported")
-        elif (m := HEADING.fullmatch(line)) and not m[2].startswith("#") and not re.search(r"\s#+$", m[2]):
+        elif (m := HEADING.fullmatch(line)) and not m[2].startswith("#") and not re.search(r"\s#+\s*$", m[2]):
             flush()
             out.append(f"<h{len(m[1])}>{render_inline(m[2].strip())}</h{len(m[1])}>")
         elif m := re.fullmatch(r"> (\S.*)", line):
