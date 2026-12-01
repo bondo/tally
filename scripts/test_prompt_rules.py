@@ -203,17 +203,19 @@ class M011AlignmentTests(unittest.TestCase):
             ("orchestrator", "lock-takeover", "A holder that is working but has a stale `Updated:` is stalled, not dead:"),
             ("reviewer", "reviewer-report-only", ", and tests without negative cases"),
             ("orchestrator", "orch-deferral", "Never defer a blocker;"),
-            ("orchestrator", "orch-deferral", "without owner OK (`owner-ok` label)"),
+            ("orchestrator", "orch-deferral", "needs no owner OK (owner decision 7325527346)"),
             ("orchestrator", "orch-deferral", "re-deferral and majors still need the owner"),
             ("implementer", "impl-deferral", "you do not decide"),
-            ("implementer", "impl-deferral", "Put every owner-OK question in `needs_owner` of your WORKER-RESULT"),
+            ("implementer", "impl-deferral", "needs no owner OK (owner decision 7325527346)"),
+            ("implementer", "impl-deferral", "Put every question for the owner in `needs_owner` of your WORKER-RESULT"),
         ):
             with self.subTest(role=role, rule=rule_id, old=old):
                 self.weakened(role, rule_id, old)
 
     # R2-01: every clause of the two deferral rules is pinned; each change below must fail its rule.
     DEFERRAL_MUTATIONS = (
-        ("orchestrator", "orch-deferral", "never defer a major, ", ""),
+        ("orchestrator", "orch-deferral", "and name that decision on the follow-up issue's Owner OK line", ""),
+        ("orchestrator", "orch-deferral", "there is no limit on open deferral follow-ups per milestone (owner decision 7325454068); ", ""),
         ("orchestrator", "orch-deferral", "file the follow-up issue from", "maybe file an issue from"),
         ("orchestrator", "orch-deferral", "with all its labels (`target:<Mx>` per §3)", ""),
         ("orchestrator", "orch-deferral", "If everything above nit was deferred and no commit followed the reviewed range, "
@@ -233,17 +235,11 @@ class M011AlignmentTests(unittest.TestCase):
          "so fix everything it does not defer", "you may defer minor findings"),
         ("implementer", "impl-deferral", " (finding id, severity, `area`, reason)", ""),
         ("implementer", "impl-deferral", ", by the same §2 limits", ""),
-        ("implementer", "impl-deferral", "never a blocker; never a major, or a finding in the security-rules, sync-merge or release areas "
-         "or on a `risk:high` task, without owner OK",
-         "never a blocker, a major, or any finding in the security-rules, sync-merge or release areas or on a `risk:high` task without owner OK"),
+        ("implementer", "impl-deferral", "needs no owner OK (owner decision 7325527346)", "needs owner OK"),
+        ("implementer", "impl-deferral", "never a blocker;", "never a blocker or a major;"),
         ("implementer", "impl-deferral", "a minor or nit only once no blocker or major is open and the fix is not small; ", ""),
-        ("implementer", "impl-deferral", ", and with more than 8 open deferral follow-ups for the milestone (repo-wide review issues do not count) "
-         "ask the owner", ", and with more than 8 open follow-ups for the milestone ask the owner"),
-        ("orchestrator", "orch-deferral", "(findings of repo-wide reviews do not count, owner decision 7003661679)", ""),
-        ("orchestrator", "orch-deferral", "stop deferring and ask the owner which follow-ups to fix as their own small PRs "
-         "(as on #15 comment 6989510779); deferring resumes at 8 or fewer open",
-         "stop deferring and start the milestone's burn-down task `Mx-FU` next"),  # #256: Mx-FU depends on every task of its milestone
-        ("orchestrator", "orch-deferral", "(as on #15 comment 6989510779); deferring resumes at 8 or fewer open", ""),  # R1-02: owner starts them, end point
+        ("implementer", "impl-deferral", ", with no limit on open deferral follow-ups (owner decision 7325454068)", ""),
+        ("orchestrator", "orch-deferral", "the `Mx-FU` burn-down, the follow-up labels and the state issue's follow-up count stay", ""),
         ("implementer", "impl-deferral", "post the `decision` comment and any `accepted:` comment (with its `metrics:round` block, "
          "verdict `ready_deferred`) on the PR (§4, §6)", ""),
     )
@@ -252,6 +248,20 @@ class M011AlignmentTests(unittest.TestCase):
         for role, rule_id, old, new in self.DEFERRAL_MUTATIONS:
             with self.subTest(role=role, old=old[:50]):
                 self.weakened(role, rule_id, old, new)
+
+    def test_the_old_cap_and_owner_ok_wording_is_refused(self):
+        """Owner decisions 7325454068 and 7325527346: no cap, no owner OK for a major or a protected area."""
+        for role, rule_id, stale in (
+            ("orchestrator", "orch-deferral", "With more than 8 open deferral follow-ups for one milestone, stop deferring and ask the owner."),
+            ("orchestrator", "orch-deferral", "Never defer a major, or a finding in the security-rules areas, without owner OK (`owner-ok` label)."),
+            ("orchestrator", "delegated-decisions", "(3) Over-cap deferrals: past the 8-per-milestone follow-up cap; majors still need the owner."),
+            ("implementer", "impl-deferral", "and with more than 8 open deferral follow-ups for the milestone ask the owner"),
+            ("implementer", "impl-deferral", "never a major, or a finding in the security-rules areas, without owner OK"),
+            ("implementer", "impl-deferral", "Put every owner-OK question in `needs_owner` of your WORKER-RESULT"),
+        ):
+            with self.subTest(role=role, stale=stale[:50]):
+                found = ids(prompt_rules.check_text(role, prompt_rules.normalize(real(role)) + "\n" + stale))
+                self.assertIn(rule_id, found)
 
     def test_deleting_any_sentence_of_a_deferral_paragraph_fails_its_rule(self):
         """R2-01: no sentence or clause of the paragraph may be free text that nothing pins."""
@@ -265,10 +275,10 @@ class M011AlignmentTests(unittest.TestCase):
                         self.assertIn(rule_id, ids(prompt_rules.check_text(role, norm.replace(frag, "", 1))))
 
     def test_deferral_paragraphs_carry_the_follow_ups_section_2_and_4_limits(self):
-        for role, blocker in (("orchestrator", "never defer a blocker; never defer a major"), ("implementer", "never a blocker; never a major")):
+        for role, blocker in (("orchestrator", "never defer a blocker; a major"), ("implementer", "never a blocker;")):
             norm = prompt_rules.normalize(real(role))
-            for needle in (blocker, "security-rules, sync-merge or release", "`risk:high`", "owner OK",
-                           "more than 8 open deferral follow-ups", "`decision` comment", "`ready_deferred`", "not small", "no blocker or major is open"):
+            for needle in (blocker, "security-rules, sync-merge or release", "`risk:high`", "no owner OK",
+                           "owner decision 7325454068", "`decision` comment", "`ready_deferred`", "not small", "no blocker or major is open"):
                 self.assertIn(needle.lower(), norm.lower(), f"{role}: {needle}")
 
     def test_deferral_with_owner_ok_for_a_blocker_is_rejected(self):
@@ -1430,6 +1440,20 @@ class Pr4RuleTests(unittest.TestCase):
         ("docs/FOLLOW-UPS.md", "followups-labels", "It stops deferring and asks the owner to do M0-O10."),
         ("docs/FOLLOW-UPS.md", "followups-small-fix", "The orchestrator stops deferring and reports to the owner."),
         ("docs/PLAN.md", "plan-working-rules", "* The orchestrator never reads child transcripts. It reads only the final summary"),
+        # owner decisions 7325454068 and 7325527346: no cap on open deferral follow-ups, no owner OK for a major or protected-area deferral
+        ("docs/FOLLOW-UPS.md", "followups-no-deferral-owner-ok", "| `major` | Only with explicit owner OK (a comment from the owner). |"),
+        ("docs/FOLLOW-UPS.md", "followups-no-deferral-owner-ok", "| Any severity, `area` is `release` | Never without owner OK (`owner-ok` label). |"),
+        ("docs/FOLLOW-UPS.md", "followups-no-deferral-owner-ok", "More than 8 open deferral follow-ups for one milestone: the orchestrator stops deferring."),
+        ("docs/FOLLOW-UPS.md", "followups-no-deferral-owner-ok", "| `owner-ok` | Owner approved the deferral (required for majors and protected areas) |"),
+        ("docs/FOLLOW-UPS.md", "followups-cap-exemption", "The cap of 8 per milestone counts every follow-up deferred from an individual PR review."),
+        ("docs/ORCHESTRATION.md", "orch-deferral-no-owner-ok", "defer a minor past the 8-per-milestone cap in the cases of 7.2.1"),
+        ("docs/ORCHESTRATION.md", "orch-deferral-no-owner-ok", "(3) Over-cap deferrals: the orchestrator may defer a minor finding; majors still need the owner."),
+        ("docs/ORCHESTRATION.md", "orch-deferral-no-owner-ok", "More than 8 open deferral follow-ups for one milestone: stop deferring and ask the owner."),
+        ("docs/ORCHESTRATION.md", "orch-deferral-no-owner-ok", "Majors only with owner OK; blockers never; anything in `release` never without owner OK."),
+        ("docs/ORCHESTRATION.md", "orch-deferral-no-owner-ok", "the limit of 8 open follow-ups per milestone"),
+        ("REVIEW.md", "review-no-deferral-owner-ok", "| Fix, or `deferred` only with owner OK (`docs/FOLLOW-UPS.md`) |"),
+        ("REVIEW.md", "review-no-deferral-owner-ok", "Blockers are never deferred; majors and protected areas only with owner OK."),
+        ("REVIEW.md", "review-no-deferral-owner-ok", "(never deferred without owner OK, `docs/FOLLOW-UPS.md`)"),
     )
 
     def doc(self, path):
@@ -2628,9 +2652,10 @@ class DelegatedDecisionsTests(unittest.TestCase):
         ("the owner keeps a veto: a `veto #N` comment on #15 before the merge stops it", "the owner has no say"),
         ("after round 4 (or a later capped round) the escalation reviewer's ruling (`fix`, `split`, or what would have been `owner`) is final, "
          "and the orchestrator follows it without asking", "the escalation reviewer's ruling goes to the owner"),
-        ("the orchestrator may defer a minor finding past the 8-per-milestone follow-up cap when its fix is out of the PR's scope or the PR is "
-         "at the line guard, with the usual follow-up issue and `decision` comment; majors still need the owner",
-         "the orchestrator may defer any finding past the cap"),
+        ("the orchestrator defers a minor, a major, or a finding in the security-rules, sync-merge or release areas or on a `risk:high` task by the "
+         "other conditions of FOLLOW-UPS.md §2, with no per-milestone cap and no owner OK (owner decisions 7325454068 and 7325527346), with the "
+         "usual follow-up issue and `decision` comment; a blocker is never deferred",
+         "the orchestrator asks the owner before it defers a major"),
         ("the orchestrator starts `risk:high` tasks without asking; the implementer runs at high effort, not max, and a PR in the security-rules, "
          "sync-merge or release area gets a second reviewer and a clean second-reviewer pass before READY",
          "the orchestrator asks before it starts `risk:high` tasks"),
@@ -4014,8 +4039,9 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "you add `big-pr` for one concern that cannot be split",
         "a worker prompt says pr bodies only through the github mcp tools",  # §7.8
         # round 2 (R2-01): the seven lines that still dropped a condition
-        "over-cap deferrals of minors only when the fix is out of the pr's scope or the pr is at the line guard",  # §1.1 (3), §7.2.1
-        "with more than 8 open deferral follow-ups for one milestone, stop deferring and ask the owner",
+        "deferrals by §2 without a cap or owner ok (7325454068, 7325527346)",  # §1.1 (3), §7.2.1
+        "there is no cap on open deferral follow-ups (7325454068)",
+        "needs no owner ok (7325527346)",
         "except review rounds, fix rounds, §7.4 respawns, status-sync sessions and the smoke task after an environment's setup-script change",  # §7.1
         "except the standing acceptance of the google android sdk terms (7239863908)",  # §1.1
         "settings outside git (repository settings, rulesets, environments, collaborator access), `.claude` permissions and settings, network allowlists",
@@ -4037,6 +4063,8 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "An ack for your own handover is not a loss: do §5.1 step 7.",
         "You never merge, edit code or write a file in the repo.",
         "The approver, the escalation reviewer's ruling, over-cap deferrals of minors, `risk:high` starts.",
+        "With more than 8 open deferral follow-ups for one milestone, stop deferring and ask the owner.",
+        "Never defer a blocker; a major, a finding in the security-rules, sync-merge or release areas or on a `risk:high` task only with `owner-ok`.",
         "a wake that is not the reminder reads `rate_limit_info` only and ends the turn (§7.7.4 resumes).",
     )
 
