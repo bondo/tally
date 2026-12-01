@@ -41,7 +41,8 @@ UNSUPPORTED = (
     (re.compile(r"\s{0,3}\[[^\]]+\]:"), "a link definition or footnote"),
     (re.compile(r"\s{1,3}#"), "an indented heading"),
 )
-INDENTED_NUMBER = re.compile(r"\s{1,3}(\d+)[.)]\s")  # text inside a list item or paragraph, unless it is a `1.` or starts a block
+INDENTED_NUMBER = re.compile(r"\s{1,3}(\d+)[.)]\s")  # inside a list item a wrapped `7)` is text; a `1.` would start a list
+INLINE_FORBIDDEN = re.compile(r"__|<[A-Za-z][\w+.-]*:|<[^\s<>]*@|&(?:#|[A-Za-z]+;)")  # `__bold__`, autolinks, entities
 TAG = re.compile(r"</?(?:strong|em)>")
 
 
@@ -62,6 +63,8 @@ def render_inline(text):
     text = re.sub(r"`([^`]+)`", stash, text)
     if "](" in text or "![" in text or "][" in text or "[^" in text:
         raise SiteError("a link, an image or a footnote (not supported yet)")
+    if INLINE_FORBIDDEN.search(text):
+        raise SiteError("`__`, an autolink or an HTML entity (not supported)")
     if "\\" in text:
         raise SiteError("a backslash outside a code span (escapes are not supported)")
     text = html.escape(text, quote=True)
@@ -104,15 +107,15 @@ def render_markdown(text):
         for rule, what in UNSUPPORTED:
             if rule.match(line):
                 raise SiteError(f"{where}: {what} is not supported")
-        if (m := INDENTED_NUMBER.match(line)) and (not (items or para) or m[1] == "1"):
+        if line.startswith(" ") and not items:
+            raise SiteError(f"{where}: leading spaces outside a list item are not supported")
+        if (m := INDENTED_NUMBER.match(line)) and m[1] == "1":
             raise SiteError(f"{where}: an indented numbered list is not supported")
-        if line.startswith("    ") and not items:
-            raise SiteError(f"{where}: an indented code block is not supported")
         if line.startswith(">"):
             if para or items:
                 flush()
             inner = line[1:].strip()
-            if inner.startswith((">", "- ")) or HEADING.match(inner) or any(rule.match(inner) for rule, _ in UNSUPPORTED):
+            if line[1:].startswith("  ") or inner.startswith((">", "- ")) or HEADING.match(inner) or any(rule.match(inner) for rule, _ in UNSUPPORTED):
                 raise SiteError(f"{where}: only plain text is supported inside a quote")
             quote.append(inner)
         elif (m := HEADING.fullmatch(line)):
@@ -125,12 +128,15 @@ def render_markdown(text):
                 flush()
             items.append([line[2:].strip()])
         elif line.startswith("  ") and items:
-            items[-1].append(line.strip())
+            cont = line.strip()  # a continuation line is text: whatever would start a block there is refused (a wrapped `7)` is not one)
+            if cont.startswith((">", "#", "- ")) or re.match(r"1[.)]\s", cont) or any(r.match(cont) for r, w in UNSUPPORTED if w != "a numbered list"):
+                raise SiteError(f"{where}: a block marker on a list item's continuation line is not supported")
+            items[-1].append(cont)
         elif items:
             raise SiteError(f"{where}: an unindented line right after a list item (put a blank line before it)")
         else:
             if quote:
-                flush()
+                raise SiteError(f"{where}: a line right after a quote must start with > (lazy continuation is not supported)")
             para.append(line.strip())
     flush()
     return "\n".join(out) + "\n"
