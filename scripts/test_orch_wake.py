@@ -206,11 +206,12 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertIn("comments.txt", out)
 
     def test_a_claimed_id_that_exists_only_on_a_pr_branch_is_noted_not_fatal(self):
-        # tasks.py --state errors on an id the tasks ref does not know (M1-163 fixes that); the digest works around it.
+        # tasks.py --state warns on stderr and ignores such an id (M1-163); the digest shows the warning as a NOTE.
         state = test_state_body.changed("sessions.0.tasks", ["M1-14", "M1-99"])
         code, out, _ = self.wake(state)
         self.assertEqual(code, 0, out)
-        self.assertRegex(out, r"(?s)NOTE.*M1-99")
+        self.assertRegex(out, r"(?m)^NOTE: warning: --state names M1-99")
+        self.assertEqual(out.count("NOTE: warning: --state names M1-99"), 1)  # ready and review warn alike: shown once
         ready = out.split("## Ready")[1].split("## ")[0]
         self.assertIn("M1-20", ready)
         self.assertNotIn("M1-14", ready)  # the known claim still hides its task
@@ -219,8 +220,63 @@ class OfflineDigestTests(unittest.TestCase):
         state = test_state_body.changed("branches.0.in_review", ["M1-44", "M1-98"])
         code, out, _ = self.wake(state)
         self.assertEqual(code, 0, out)
-        self.assertRegex(out, r"(?s)NOTE.*M1-98")
+        self.assertRegex(out, r"(?m)^NOTE: warning: --state names M1-98")
         self.assertIn("M1-44", out.split("## Review")[1].split("## ")[0])
+
+    def test_both_kinds_of_pr_branch_only_id_at_once(self):
+        state = test_state_body.changed("sessions.0.tasks", ["M1-14", "M1-99"])
+        state = test_state_body.changed("branches.0.in_review", ["M1-44", "M1-98"], state)
+        code, out, _ = self.wake(state)
+        self.assertEqual(code, 0, out)
+        self.assertIn("NOTE: warning: --state names M1-99", out)
+        self.assertIn("NOTE: warning: --state names M1-98", out)
+
+    def test_only_warning_lines_of_tasks_py_become_notes(self):
+        stub = "import sys\nprint('no ready tasks')\nprint('warning: kept', file=sys.stderr)\nprint('chatter', file=sys.stderr)\n"
+        code, out, _ = self.wake(**{"tasks.py": stub})
+        self.assertEqual(code, 0, out)
+        self.assertIn("NOTE: warning: kept", out)
+        self.assertNotIn("chatter", out)
+
+    # --- R1-01: the saved tasks.py and what it prints ---
+
+    def test_an_empty_tasks_py_is_a_problem_not_empty_lists(self):
+        for text in ("", " \n"):
+            with self.subTest(text=text):
+                code, out, _ = self.wake(**{"tasks.py": text})
+                self.assertNotEqual(code, 0, out)
+                self.assertRegex(out, r"(?m)^PROBLEM: tasks\.py is empty")
+
+    def test_an_unreadable_tasks_py_is_a_problem(self):
+        write_dir(self.dir)
+        (self.dir / "tasks.py").write_bytes(b"\xff\xfe\x00")
+        code, out, _ = run_main("--offline", str(self.dir))
+        self.assertNotEqual(code, 0, out)
+        self.assertRegex(out, r"(?m)^PROBLEM: tasks\.py cannot be read")
+
+    def test_empty_output_from_tasks_py_with_exit_zero_is_a_problem(self):
+        code, out, _ = self.wake(**{"tasks.py": "pass\n"})
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("tasks.py ready answered nothing", out)
+        self.assertIn("tasks.py review answered nothing", out)
+
+    # --- R1-04: which line of stderr names the failure ---
+
+    def test_the_problem_line_is_the_error_line_not_the_first_stderr_line(self):
+        stub = "import sys\nprint('note: first', file=sys.stderr)\nprint('error: the real reason', file=sys.stderr)\nsys.exit(1)\n"
+        code, out, _ = self.wake(**{"tasks.py": stub})
+        self.assertNotEqual(code, 0)
+        self.assertIn("PROBLEM: tasks.py ready failed: error: the real reason", out)
+
+    def test_a_traceback_is_named_by_its_last_line(self):
+        code, out, _ = self.wake(**{"tasks.py": "raise ValueError('boom')\n"})
+        self.assertNotEqual(code, 0)
+        self.assertIn("PROBLEM: tasks.py ready failed: ValueError: boom", out)
+
+    def test_collab_inbox_failure_names_its_error_line(self):
+        code, out, _ = self.wake(**{"inbox-comments.json": json.dumps({"id": 1})})
+        self.assertNotEqual(code, 0)
+        self.assertIn("PROBLEM: collab_inbox.py failed: error: ", out)
 
     def test_another_tasks_py_failure_is_not_worked_around(self):
         code, out, _ = self.wake(**{"tasks.toml": "this is not = [valid"})
