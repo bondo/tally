@@ -213,8 +213,9 @@ class VerifyMarker(HookCase):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, True)
 
-    def start(self, session=SID):
-        env = clean_env({"TMPDIR": self.tmp, "SKIP_FIREBASE": "1", "PATH": os.environ.get("PATH", "")})
+    def start(self, session=SID, path_prefix=None):
+        path = os.environ.get("PATH", "")
+        env = clean_env({"TMPDIR": self.tmp, "SKIP_FIREBASE": "1", "PATH": f"{path_prefix}:{path}" if path_prefix else path})
         if session is not None:
             env["CLAUDE_CODE_SESSION_ID"] = session
         p = subprocess.Popen(["bash", os.path.join(self.repo, "scripts", "verify.sh"), "--fast"], env=env,
@@ -253,6 +254,64 @@ class VerifyMarker(HookCase):
                 self.assertNotEqual(p.returncode, 0)
                 self.assertEqual(markers(self.repo), [])
                 self.allowed(run_hook(self.repo))
+
+    def held_mv(self):
+        """A directory with an `mv` that ignores HUP, INT and TERM, writes `started`, renames only once the test writes `go`, then
+        writes `done`. A signal sent between `started` and `go` lands while verify.sh waits for the marker's rename, and the child
+        then exits normally: as the real mv does when the signal arrives as it exits or between fork and exec (issue 486)."""
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        with open(os.path.join(d, "mv"), "w") as f:
+            f.write(f"#!/bin/sh\ntrap '' HUP INT TERM\n: >'{d}/started'\nwhile [ ! -e '{d}/go' ]; do sleep 0.05; done\n"
+                    f"'{shutil.which('mv')}' \"$@\"\nst=$?\n: >'{d}/done'\nexit $st\n")
+        os.chmod(os.path.join(d, "mv"), 0o755)
+        return d
+
+    def assert_stopped_cleanly(self, p, sig):
+        """The run ends soon after the signal, failed, never starts the step after guards, and leaves no marker."""
+        self.assertTrue(wait_for(lambda: p.poll() is not None), f"verify.sh kept running after {sig.name}")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "tally-verify", "hook-tests.log")), "verify.sh ran the next step")
+        self.assertEqual(markers(self.repo), [])
+        self.allowed(run_hook(self.repo))
+
+    def reset(self, p):
+        """Ends a subTest's run and clears what it left (step logs, a killed run's marker), so the next signal is judged alone."""
+        self.stop(p)
+        shutil.rmtree(os.path.join(self.tmp, "tally-verify"), True)
+        for name in markers(self.repo):
+            os.remove(os.path.join(git_dir(self.repo), name))
+
+    def test_a_signal_during_the_marker_rename_stops_the_run_and_removes_the_marker(self):
+        """Issue 486: SIGINT while the rename's child exits normally let bash carry on into the guards step, marker in place."""
+        self.checkout("sleep 60")
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(sig=sig):
+                held = self.held_mv()
+                p = self.start(path_prefix=held)
+                try:
+                    self.assertTrue(wait_for(lambda: os.path.exists(os.path.join(held, "started"))), "verify.sh never ran mv")
+                    os.killpg(p.pid, sig)
+                    open(os.path.join(held, "go"), "w").close()
+                    self.assertTrue(wait_for(lambda: os.path.exists(os.path.join(held, "done"))), "mv never finished")
+                    self.assert_stopped_cleanly(p, sig)
+                finally:
+                    self.reset(p)
+
+    def test_a_signal_stops_the_run_even_when_the_step_exits_normally(self):
+        """A step whose command handles the signal and exits 0 (as a tool catching Ctrl-C may) must not let the run go on."""
+        self.checkout("trap 'exit 0' HUP INT TERM\n: >\"$TMPDIR/guards-started\"\nsleep 60 &\nwait")
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(sig=sig):
+                started = os.path.join(self.tmp, "guards-started")
+                p = self.start()
+                try:
+                    self.assertTrue(wait_for(lambda: os.path.exists(started)), "the guards step never started")
+                    os.killpg(p.pid, sig)
+                    self.assert_stopped_cleanly(p, sig)
+                finally:
+                    self.reset(p)
+                    os.remove(started)
 
     def test_a_run_without_a_session_id_does_not_block(self):
         self.checkout("sleep 60")
