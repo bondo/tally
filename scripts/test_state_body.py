@@ -586,8 +586,8 @@ class RotationTest(unittest.TestCase):
 class FakeGh:
     """A stand-in for `gh api` on one issue: reads return {"body", "comments"}; a PATCH replaces the body (M1-158)."""
 
-    def __init__(self, text, comments=3, concurrent=None, fail=None):
-        self.text, self.comments, self.concurrent, self.fail = text, comments, concurrent, fail
+    def __init__(self, text, comments=3, concurrent=None, fail=None, repo="o/r"):
+        self.text, self.comments, self.concurrent, self.fail, self.repo = text, comments, concurrent, fail, repo
         self.reads, self.patches, self.calls = 0, [], []
 
     def __call__(self, args, stdin=None):
@@ -605,9 +605,8 @@ class FakeGh:
             self.text = self.concurrent  # somebody else writes right after our first read
         return json.dumps({"body": snapshot, "comments": self.comments})
 
-    @staticmethod
-    def assert_issue(args):
-        assert args[0] == "api" and "repos/o/r/issues/7" in args, args
+    def assert_issue(self, args):
+        assert args[0] == "api" and f"repos/{self.repo}/issues/7" in args, args
 
 
 def apply_cli(gh, edit, *flags, stdin=None):
@@ -645,6 +644,32 @@ class ApplyEdit(unittest.TestCase):
     def test_a_row_is_removed_by_remove_true(self):
         out = state_body.apply_edit(copy.deepcopy(STATE), {"sessions": [{"id": S2, "remove": True}]})
         self.assertEqual(out["sessions"], [])
+
+    def test_a_branch_row_is_removed_by_name(self):
+        out = state_body.apply_edit(copy.deepcopy(STATE), {"branches": [{"name": "tooling/ci-hardening-44", "remove": True}]})
+        self.assertEqual(out["branches"], [])
+        with self.assertRaises(state_body.StateError) as cm:
+            state_body.apply_edit(copy.deepcopy(STATE), {"branches": [{"id": "x", "remove": True}]})
+        self.assertIn("branches[0]: needs the key 'name'", "\n".join(cm.exception.errors))
+
+    def test_null_clears_an_optional_field_but_keeps_a_nullable_one_null(self):  # R1-01
+        out = state_body.apply_edit(copy.deepcopy(STATE), {"sessions": [{"id": S2, "note": None, "pr": None, "branch": None}],
+                                                           "branches": [{"name": "tooling/ci-hardening-44", "holder": None, "pr": None}]})
+        self.assertNotIn("note", out["sessions"][0])
+        self.assertIsNone(out["sessions"][0]["pr"])
+        self.assertIsNone(out["sessions"][0]["branch"])
+        self.assertIsNone(out["branches"][0]["holder"])
+        self.assertIsNone(out["branches"][0]["pr"])
+
+    def test_malformed_rows_are_errors_not_tracebacks(self):  # R1-03
+        for what, raw, edit, fragment in (
+            ("existing row without its key", {"sessions": [{"role": "x"}]}, {"sessions": [{"id": S2, "tasks": []}]}, "sessions[0]: has no 'id'"),
+            ("existing row not an object", {"sessions": ["x"]}, {"sessions": [{"id": S2, "tasks": []}]}, "sessions[0]: expected an object"),
+            ("existing rows not a list", {"sessions": {"id": S2}}, {"sessions": [{"id": S2, "tasks": []}]}, "sessions: expected a list"),
+        ):
+            with self.subTest(what), self.assertRaises(state_body.StateError) as cm:
+                state_body.apply_edit(raw, edit)
+            self.assertIn(fragment, "\n".join(cm.exception.errors))
 
     def test_bad_edits_are_errors(self):
         for what, edit, fragment in (
@@ -708,6 +733,52 @@ class Apply(unittest.TestCase):
                 self.assertIn(fragment, err)
                 self.assertEqual(gh.patches, [])
                 self.assertNotIn("ok:", out)
+
+    def test_a_note_is_cleared_with_null_and_a_required_field_cannot_be_(self):  # R1-01
+        gh = FakeGh(body())
+        code, _, err = apply_cli(gh, {"sessions": [{"id": S2, "note": None}]})
+        self.assertEqual((code, err), (0, ""))
+        self.assertNotIn("note", state_body.load(gh.patches[0])["sessions"][0])
+        for field in ("status", "spawned", "role"):
+            with self.subTest(field):
+                gh = FakeGh(body())
+                code, _, err = apply_cli(gh, {"sessions": [{"id": S2, field: None}]})
+                self.assertEqual(code, 1)
+                self.assertIn(f"missing field '{field}'", err)
+                self.assertEqual(gh.patches, [])
+
+    def test_a_fetched_block_with_a_malformed_row_is_an_error_line(self):  # R1-03
+        for what, data in (("row without id", changed("sessions.0", {"role": "implementer"})), ("sessions an object", changed("sessions", {"a": 1}))):
+            with self.subTest(what):
+                gh = FakeGh(body(data))
+                code, _, err = apply_cli(gh, {"sessions": [{"id": S2, "tasks": []}]})
+                self.assertEqual(code, 1)
+                self.assertTrue(err.startswith("error:"), err)
+                self.assertNotIn("Traceback", err)
+                self.assertEqual(gh.patches, [])
+
+    def test_the_default_repository_is_this_owners_and_another_owner_is_refused(self):  # R1-04
+        def run(env):
+            old, gh = os.environ.get("GITHUB_REPOSITORY"), FakeGh(body(), repo="bondo/x")
+            os.environ["GITHUB_REPOSITORY"] = env
+            d = tempfile.TemporaryDirectory()
+            try:
+                edit = Path(d.name, "e.json")
+                edit.write_text('{"next": ["a"]}', encoding="utf-8")
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    code = state_body.main(["apply", "--issue", "7", str(edit)], gh=gh)
+            finally:
+                d.cleanup()
+                os.environ.pop("GITHUB_REPOSITORY") if old is None else os.environ.__setitem__("GITHUB_REPOSITORY", old)
+            return code, err.getvalue(), gh
+        code, err, gh = run("bondo/x")
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn(["api", "-X", "PATCH", "repos/bondo/x/issues/7", "--input", "-"], gh.calls)
+        code, err, gh = run("other/x")
+        self.assertEqual(code, 1)
+        self.assertIn("another owner", err)
+        self.assertEqual(gh.calls, [], "no gh call for a repository of another owner")
 
     def test_an_unreadable_edit_writes_nothing(self):
         for what, edit in (("not JSON", "{oops"), ("duplicate key", '{"next": ["a"], "next": ["b"]}'), ("empty", "")):
