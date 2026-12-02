@@ -10,6 +10,7 @@ import tempfile
 import tomllib
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from fractions import Fraction
 from pathlib import Path
 from unittest import mock
 
@@ -799,6 +800,185 @@ class PacingTests(unittest.TestCase):
                 self.assertTrue(floor <= int(f["cap"]) <= 10, (budget, orch, worker, hours, spent, f))
                 caps.append(int(f["cap"]))
             self.assertEqual(caps, sorted(caps, reverse=True))
+
+
+class SessionRowTests(unittest.TestCase):
+    """`agent_metrics.py session-row`: a saved get_session reply -> the metrics:session row (ORCHESTRATION 6.1)."""
+
+    ID = "session_013abc"
+    USAGE = {"cost_usd": 1.25, "input_tokens": 10, "output_tokens": 20, "cache_read_tokens": 30,
+             "cache_write_tokens": 40}
+    META = ["--date", "2026-12-02", "--batch", "M1-160", "--pr", "520", "--tasks", "M1-160", "--role",
+            "implementer", "--env", "tooling", "--result", "done"]
+
+    def reply(self, usage="default", wrapped=True, **meta):
+        """A get_session reply. usage: "default", a value (None is JSON null), or Ellipsis to leave the key out."""
+        em = {"last_served_model": "claude-sonnet-5-5", "usage": self.USAGE if usage == "default" else usage, **meta}
+        em = {k: v for k, v in em.items() if v is not Ellipsis}
+        body = {"id": self.ID, "session_context": {"model": "sonnet", "effort_level": "high"},
+                "configured_model": "sonnet", "external_metadata": em}
+        return {"ccr": body, "lineage": {"depth": 2}} if wrapped else body
+
+    def cli(self, reply, extra=None, raw=None):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, "reply.json")
+            path.write_text(raw if raw is not None else json.dumps(reply), encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = am.main(["session-row", str(path), *(self.META if extra is None else extra)])
+        return code, out.getvalue(), err.getvalue()
+
+    def parsed(self, out):
+        rows, errors = am.build([out])
+        self.assertEqual(errors, [])
+        self.assertEqual(len(rows), 1)
+        return rows[0]
+
+    def test_prints_the_row_that_parses_back_to_the_same_numbers(self):
+        code, out, err = self.cli(self.reply())
+        self.assertEqual((code, err), (0, ""))
+        row = self.parsed(out)
+        self.assertEqual(
+            (row["row_type"], row["date"], row["batch"], row["pr"], row["tasks"], row["role"], row["session_id"],
+             row["model"], row["effort"], row["env"], row["result"]),
+            ("session", "2026-12-02", "M1-160", "520", "M1-160", "implementer", self.ID, "claude-sonnet-5-5",
+             "high", "tooling", "done"))
+        self.assertEqual((row["cost_usd"], row["input_tokens"], row["output_tokens"], row["cache_read_tokens"],
+                          row["cache_write_tokens"]), ("1.25", "10", "20", "30", "40"))
+
+    def test_output_is_the_marker_the_6_1_header_and_one_row(self):
+        _, out, _ = self.cli(self.reply())
+        lines = out.splitlines()
+        self.assertEqual((len(lines), lines[0]), (3, "# metrics:session"))
+        section = (ROOT / "docs/ORCHESTRATION.md").read_text(encoding="utf-8").split("### 6.1", 1)[1].split("###", 1)[0]
+        self.assertIn(lines[1], section.splitlines())  # the header is the one ORCHESTRATION 6.1 prints
+
+    def test_the_reply_may_be_bare_or_wrapped_in_ccr(self):
+        a = self.parsed(self.cli(self.reply(wrapped=True))[1])
+        b = self.parsed(self.cli(self.reply(wrapped=False))[1])
+        self.assertEqual(a, b)
+
+    def test_cost_is_written_as_a_plain_decimal_never_a_float_repr_or_exponent(self):
+        for raw, want in (("1.25", "1.25"), ("3", "3"), ("0.1", "0.1"), ("0", "0"), ("1e-7", "0.0000001"),
+                          ("12.50", "12.50"), ('"4.5"', "4.5")):
+            text = ('{"ccr": {"id": "s1", "external_metadata": {"last_served_model": "m", "usage": {"cost_usd": '
+                    + raw + ', "input_tokens": 1, "output_tokens": 1, "cache_read_tokens": 0, "cache_write_tokens": 0}}}}')
+            code, out, err = self.cli(None, raw=text)
+            self.assertEqual((code, err), (0, ""), raw)
+            self.assertEqual(self.parsed(out)["cost_usd"], want, raw)
+
+    def test_alternative_usage_names_are_accepted(self):
+        usage = {"total_cost_usd": 2.5, "input_tokens": 1, "output_tokens": 2, "cache_read_input_tokens": 3,
+                 "cache_creation_input_tokens": 4}
+        code, out, err = self.cli(self.reply(usage))
+        self.assertEqual((code, err), (0, ""))
+        row = self.parsed(out)
+        self.assertEqual((row["cost_usd"], row["cache_read_tokens"], row["cache_write_tokens"]), ("2.5", "3", "4"))
+
+    def test_optional_counts_and_effort(self):
+        _, out, _ = self.cli(self.reply(), [*self.META, "--handoffs", "1", "--verify-fails", "2", "--ci-red-runs", "3",
+                                            "--post-cap-commits", "0", "--owner-interventions", "4"])
+        row = self.parsed(out)
+        self.assertEqual((row["handoffs"], row["verify_fails_before_push"], row["ci_red_runs"],
+                          row["post_cap_commits"], row["owner_interventions"]), ("1", "2", "3", "0", "4"))
+        self.assertEqual(row["effort"], "high")  # from session_context.effort_level
+        _, out, _ = self.cli(self.reply(), [*self.META, "--effort", "medium"])
+        self.assertEqual(self.parsed(out)["effort"], "medium")  # the argument wins
+
+    def test_unknown_values_stay_empty(self):
+        _, out, err = self.cli(self.reply(), ["--date", "2026-12-02", "--batch", "M1-160", "--role", "reviewer",
+                                              "--result", "done"])
+        row = self.parsed(out)
+        self.assertEqual((row["pr"], row["tasks"], row["env"], row["handoffs"]), ("", "", "", ""))
+
+    def test_fields_with_commas_are_quoted_and_round_trip(self):
+        _, out, _ = self.cli(self.reply(), [*self.META[:-2], "--result", "done, with a note"])
+        self.assertEqual(self.parsed(out)["result"], "done, with a note")
+
+    def test_a_model_that_differs_from_the_configured_one_is_noted_on_stderr_not_an_error(self):
+        code, out, err = self.cli(self.reply(last_served_model="claude-opus-5-5"))
+        self.assertEqual(code, 0)
+        self.assertEqual(self.parsed(out)["model"], "claude-opus-5-5")
+        self.assertIn("model-fallback", err)
+        self.assertEqual(self.cli(self.reply())[2], "")  # sonnet -> claude-sonnet-5-5 is the same model
+
+    # negative cases (M1-160 notes)
+    def test_each_missing_usage_field_is_an_error_naming_it_and_prints_nothing(self):
+        for field, usage_key in (("cost_usd", "cost_usd"), ("input_tokens", "input_tokens"),
+                                 ("output_tokens", "output_tokens"), ("cache_read_tokens", "cache_read_tokens"),
+                                 ("cache_write_tokens", "cache_write_tokens")):
+            usage = {k: v for k, v in self.USAGE.items() if k != usage_key}
+            code, out, err = self.cli(self.reply(usage))
+            self.assertEqual((code, out), (1, ""), field)
+            self.assertIn(field, err)
+            self.assertIn("missing", err)
+
+    def test_a_session_with_no_turns_is_an_error(self):
+        zeros = {"cost_usd": 0, "input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "cache_write_tokens": 0}
+        for usage in ({}, None, Ellipsis, zeros):
+            code, out, err = self.cli(self.reply(usage))
+            self.assertEqual((code, out), (1, ""), usage)
+            self.assertIn("no turns", err)
+
+    def test_a_zero_cost_with_tokens_is_a_real_row(self):
+        usage = {**self.USAGE, "cost_usd": 0}
+        code, out, _ = self.cli(self.reply(usage))
+        self.assertEqual(code, 0)
+        self.assertEqual(self.parsed(out)["cost_usd"], "0")
+
+    def test_bad_usage_values_are_errors_naming_the_field(self):
+        bad = [("input_tokens", -1), ("input_tokens", 1.5), ("input_tokens", "7"), ("input_tokens", True),
+               ("input_tokens", None), ("output_tokens", "many"), ("cache_read_tokens", [1]),
+               ("cost_usd", -0.5), ("cost_usd", "~1"), ("cost_usd", True), ("cost_usd", None), ("cost_usd", "$2"),
+               ("cost_usd", [1])]
+        for field, value in bad:
+            code, out, err = self.cli(self.reply({**self.USAGE, field: value}))
+            self.assertEqual((code, out), (1, ""), (field, value))
+            self.assertIn(field, err)
+
+    def test_the_reply_must_be_a_json_object_with_a_session_id(self):
+        for raw in ("not json", "[1]", "null", "{}", '{"ccr": {"external_metadata": {}}}',
+                    '{"ccr": {"id": "", "external_metadata": {"usage": {}}}}'):
+            code, out, err = self.cli(None, raw=raw)
+            self.assertEqual((code, out), (1, ""), raw)
+            self.assertNotEqual(err, "", raw)
+
+    def test_a_missing_reply_file_is_an_error(self):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = am.main(["session-row", "/nonexistent/reply.json", *self.META])
+        self.assertEqual((code, out.getvalue()), (1, ""))
+        self.assertIn("reply.json", err.getvalue())
+
+    def test_a_row_the_parser_would_reject_is_not_printed(self):
+        for extra in ([*self.META[:2], "2026-13-45", *self.META[3:]], [*self.META[:-2], "--result", "=cmd"],
+                      [*self.META[:2], "--date", "x"], [*self.META, "--handoffs", "-1"], [*self.META, "--handoffs", "x"]):
+            code, out, err = self.cli(self.reply(), extra)
+            self.assertEqual((code, out), (1, ""), extra)
+            self.assertNotEqual(err, "", extra)
+
+    def test_required_arguments_are_date_batch_role_and_result(self):
+        for drop in ("--date", "--batch", "--role", "--result"):
+            argv = list(self.META)
+            i = argv.index(drop)
+            del argv[i:i + 2]
+            with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+                self.cli(self.reply(), argv)
+
+    def test_property_random_usage_round_trips(self):
+        rng = random.Random(160)
+        for _ in range(60):
+            cents = rng.randint(0, 10**7)
+            usage = {"cost_usd": f"{cents // 100}.{cents % 100:02d}", "input_tokens": rng.randint(0, 10**9),
+                     "output_tokens": rng.randint(0, 10**9), "cache_read_tokens": rng.randint(0, 10**12),
+                     "cache_write_tokens": rng.randint(0, 10**9)}
+            usage["input_tokens"] = max(usage["input_tokens"], 1)
+            code, out, err = self.cli(self.reply(usage))
+            self.assertEqual((code, err), (0, ""), usage)
+            row = self.parsed(out)
+            self.assertEqual(Fraction(row["cost_usd"]), Fraction(usage["cost_usd"]))
+            for f in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens"):
+                self.assertEqual(int(row[f]), usage[f], (f, usage))
 
 
 if __name__ == "__main__":
