@@ -159,7 +159,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-142 | Email UI part 2b&#58; reset-password screen 28 UI and flow wiring | done | M1-135 | implementer |  |
 | M1-136 | Email UI part 3a&#58; create-account view model (AUTH-05) and the ProfileRepository interface | done | M1-134, M1-139 | implementer | [#452](https://github.com/bondo/tally/issues/452) |
 | M1-143 | Email UI part 3b&#58; create-account screen 26 (UI, strings, wiring) | done | M1-136 | implementer | [#459](https://github.com/bondo/tally/issues/459) |
-| M1-17 | Email UI part 4 (AUTH-05..08, AUTH-10)&#58; check your email (screen 27) replacing the VerifyEmail p… | ready | M1-15, M1-121, M1-16, M1-62, M1-134, M1-139, M1-135, M1-142, M1-136, M1-143 | implementer |  |
+| M1-17 | Email UI part 4 (AUTH-05..08, AUTH-10)&#58; check your email (screen 27) replacing the VerifyEmail p… | in progress | M1-15, M1-121, M1-16, M1-62, M1-134, M1-139, M1-135, M1-142, M1-136, M1-143 | implementer | [#498](https://github.com/bondo/tally/issues/498) |
 | M1-24 | LocaleConfig&#58; generateLocaleConfig and resources.properties (LANG-02) | done | M1-29 | implementer | [#287](https://github.com/bondo/tally/issues/287) |
 | M1-18 | Household data 1&#58; create household, create invite (emulator) | done | M1-54, M1-88, M1-60, M1-62, M1-02, M1-83 | implementer | [#395](https://github.com/bondo/tally/issues/395) |
 | M1-100 | Household data 1b&#58; invite lookup and join (HH-03) (emulator) | done | M1-18 | implementer |  |
@@ -249,7 +249,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O3 | Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and enable TOTP via R… | owner to-do | M1-O1 | owner |  |
 | M1-O4 | Enable the Play Integrity API for the Firebase project in the Google Cloud console | owner to-do | M1-O1, M1-26 | owner |  |
 | M1-O5 | Approve the privacy text (OQ-30) before anyone but the owner installs the app | owner to-do | M1-28, M1-150, M1-155 | owner |  |
-| M1-O6 | Deploy firestore.rules to the real project after each merged rules PR and before each tester build | owner to-do | M1-O1, M1-11, M1-O19, M1-127 | owner |  |
+| M1-O6 | Deploy firestore.rules to the real project after each merged rules PR and before each tester build | owner to-do | M1-O1, M1-11, M1-O19, M1-127 | owner | [#499](https://github.com/bondo/tally/issues/499) |
 | M1-O7 | Answer the M1 planning questions Q1-Q7 (docs/milestones/M1.md section 6.1) | done | none | owner |  |
 | M1-O8 | Turn on secret scanning non-provider patterns and validity checks (repo settings) | dropped | none | owner |  |
 | M1-O9 | Turn off CodeQL default setup when the advanced workflow of M1-73 merges | done | M1-73 | owner |  |
@@ -295,7 +295,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M1-17 Email UI part 4 (AUTH-05..08, AUTH-10)… (ready)"]:::ready
+    n0["M1-17 Email UI part 4 (AUTH-05..08, AUTH-10)… (in progress)"]:::progress
     n1["M1-167 Tooling: verify.sh runs its independent… (ready)"]:::ready
     n2["M1-154 Google sign-in on in v1: turn M1-86's … (ready)"]:::ready
     n3["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
