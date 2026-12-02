@@ -10,7 +10,9 @@ Usage: python3 -I scripts/merge_ready.py [--wait] [--approval <comment-id>] <N> 
 
 Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
   * the PR head is exactly <sha>;
-  * mergeable_state is `clean` (so the branch is up to date and nothing blocks it);
+  * mergeable_state is `clean` (so the branch is up to date and nothing blocks it), or `unstable` only because the github-advanced-security
+    `CodeQL` summary check is queued while every other check run is success or skipped, no commit status is other than success and the
+    latest codeql.yml run on <sha> succeeded (owner decision #490 7355439423 item 1; see codeql_case_problem);
   * every check the base ruleset requires has a latest run with conclusion `success` (none configured, missing or pending: refused);
   * no closing keyword (close/fix/resolve and their -s/-d forms) sits directly before an issue number or URL in the title, body or commits;
   * the base is `main` and the API's file and commit lists are complete (it caps them at 3000 and 250);
@@ -425,6 +427,37 @@ def check_problems(api, repo, base, sha):
     return problems
 
 
+# The owner-decided `unstable` case (#490 comment 7355439423 item 1, seen on #510): when the CodeQL workflow skips an analysis (nothing uploaded),
+# the github-advanced-security `CodeQL` summary check stays queued forever and GitHub reports `unstable`.
+CODEQL_APP, CODEQL_CHECK, CODEQL_WORKFLOW = "github-advanced-security", "CodeQL", "codeql.yml"
+GREEN = {"success", "skipped"}
+
+
+def codeql_case_problem(api, repo, sha):
+    """None if <sha> is `unstable` only through the CodeQL case, else why not: the queued CodeQL summary check from CODEQL_APP is the only check run
+    (the latest per app and name) that is not success or skipped, no commit status is other than success, and the latest CodeQL workflow run on
+    <sha> succeeded. The required checks are checked on their own (check_problems)."""
+    latest = {}
+    for r in api.pages(f"repos/{repo}/commits/{sha}/check-runs", key="check_runs"):
+        key = (r.get("app", {}).get("slug"), r["name"])
+        if key not in latest or r["id"] > latest[key]["id"]:
+            latest[key] = r
+    codeql = latest.pop((CODEQL_APP, CODEQL_CHECK), None)
+    if codeql is None or codeql.get("status") != "queued":
+        return f"no queued {CODEQL_CHECK} check from {CODEQL_APP}, so not the CodeQL case"
+    red = sorted(n for (_, n), r in latest.items() if r.get("status") != "completed" or r.get("conclusion") not in GREEN)
+    red += sorted(s.get("context") or "?" for s in api.pages(f"repos/{repo}/commits/{sha}/status", key="statuses") if s.get("state") != "success")
+    if red:
+        return f"not green besides the queued {CODEQL_CHECK} check: {', '.join(red)}"
+    data = api.get(f"repos/{repo}/actions/workflows/{CODEQL_WORKFLOW}/runs?head_sha={sha}&per_page=100")
+    runs = data.get("workflow_runs") or []
+    if len(runs) != data.get("total_count"):
+        return f"the API listed {len(runs)} of {data.get('total_count')} {CODEQL_WORKFLOW} runs: cannot tell the latest"
+    w = max((w for w in runs if w.get("head_sha") == sha), key=lambda w: w["id"], default=None)
+    if w is None or (w.get("status"), w.get("conclusion")) != ("completed", "success"):
+        return f"the {CODEQL_WORKFLOW} run on {sha[:7]} is {'missing' if w is None else w.get('conclusion') or w.get('status')}, not success"
+    return None
+
 APPROVAL_RE = re.compile(r"batch approval:(.*)", re.I)
 ENTRY_RE = re.compile(r"#(\d+)@([0-9a-f]{7,40})\b", re.I)
 
@@ -563,8 +596,10 @@ def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None):
         problems.append(f"base is {pr['base']['ref']}, not {BASE}")
     if pr["head"]["sha"] != sha:
         problems.append(f"head is {pr['head']['sha'][:7]}, not {sha[:7]}: the PR changed since it was reviewed")
-    if pr.get("mergeable_state") != "clean":
-        problems.append(f"mergeable_state is {pr.get('mergeable_state')}, not clean (behind, conflicting, blocked or checks not green)")
+    state = pr.get("mergeable_state")
+    why_not = codeql_case_problem(api, repo, sha) if state == "unstable" else "behind, conflicting, blocked or checks not green"
+    if state != "clean" and why_not:
+        problems.append(f"mergeable_state is {state}, not clean ({why_not})")  # unstable keeps this prefix, so STATE_WAIT_RE still waits
     texts = {"title": pr.get("title") or "", "body": pr.get("body") or ""}
     commits, files = api.pages(f"repos/{repo}/pulls/{n}/commits"), api.pages(f"repos/{repo}/pulls/{n}/files")
     for what, got, field in (("commits", commits, "commits"), ("files", files, "changed_files")):

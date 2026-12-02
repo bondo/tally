@@ -1482,29 +1482,31 @@ class CodeqlUnstableTests(unittest.TestCase):
 
     def test_everything_else_refuses_as_unstable(self):
         queued = dict(status="queued", conclusion=None, rid=9)
+        gas = dict(rid=9, app=57789, slug="github-advanced-security")
+        not_case, not_green, wf = r"no queued CodeQL check", r"not green besides .*: ", r"codeql.yml run on aaaaaaa is "
         cases = {
-            "other check red": dict(extra=[run("ui", conclusion="failure", rid=3)]),
-            "other check pending": dict(extra=[run("ui", status="in_progress", conclusion=None, rid=3)]),
-            "other check neutral": dict(extra=[run("ui", conclusion="neutral", rid=3)]),
-            "codeql failed": dict(codeql=run("CodeQL", conclusion="failure", rid=9, app=57789, slug="github-advanced-security")),
-            "codeql in progress": dict(codeql=run("CodeQL", status="in_progress", conclusion=None, rid=9, app=57789, slug="github-advanced-security")),
-            "other app": dict(codeql=run("CodeQL", **queued, app=15368, slug="github-actions")),
-            "other name": dict(codeql=run("CodeQL (java)", **queued, app=57789, slug="github-advanced-security")),
-            "commit status red": dict(statuses=[{"context": "ext", "state": "failure"}]),
-            "commit status pending": dict(statuses=[{"context": "ext", "state": "pending"}]),
-            "workflow failed": dict(wf_runs=[wf_run(conclusion="failure")]),
-            "workflow running": dict(wf_runs=[wf_run(status="in_progress", conclusion=None)]),
-            "workflow missing": dict(wf_runs=[]),
-            "workflow on another head": dict(wf_runs=[wf_run(head=OTHER_SHA)]),
-            "latest workflow run failed": dict(wf_runs=[wf_run(rid=5), wf_run(conclusion="failure", rid=6)]),
-            "workflow list truncated": dict(total=101),
+            "other check red": (dict(extra=[run("ui", conclusion="failure", rid=3)]), not_green + "ui"),
+            "other check pending": (dict(extra=[run("ui", status="in_progress", conclusion=None, rid=3)]), not_green + "ui"),
+            "other check neutral": (dict(extra=[run("ui", conclusion="neutral", rid=3)]), not_green + "ui"),
+            "codeql failed": (dict(codeql=run("CodeQL", conclusion="failure", **gas)), not_case),
+            "codeql in progress": (dict(codeql=run("CodeQL", status="in_progress", conclusion=None, **gas)), not_case),
+            "other app": (dict(codeql=run("CodeQL", **queued, app=15368, slug="github-actions")), not_case),
+            "other name": (dict(codeql=run("CodeQL (java)", **queued, app=57789, slug="github-advanced-security")), not_case),
+            "commit status red": (dict(statuses=[{"context": "ext", "state": "failure"}]), not_green + "ext"),
+            "commit status pending": (dict(statuses=[{"context": "ext", "state": "pending"}]), not_green + "ext"),
+            "workflow failed": (dict(wf_runs=[wf_run(conclusion="failure")]), wf + "failure"),
+            "workflow running": (dict(wf_runs=[wf_run(status="in_progress", conclusion=None)]), wf + "in_progress"),
+            "workflow missing": (dict(wf_runs=[]), wf + "missing"),
+            "workflow on another head": (dict(wf_runs=[wf_run(head=OTHER_SHA)]), wf + "missing"),
+            "latest workflow run failed": (dict(wf_runs=[wf_run(rid=5), wf_run(conclusion="failure", rid=6)]), wf + "failure"),
+            "workflow list truncated": (dict(total=101), r"listed 1 of 101 codeql.yml runs"),
         }
-        for name, kwargs in cases.items():
+        for name, (kwargs, reason) in cases.items():
             with self.subTest(name):
                 api = codeql_api(**kwargs)
                 code, text = go(api)
                 self.assertEqual(code, 1, text)
-                self.assertRegex(text, r"mergeable_state is unstable")
+                self.assertRegex(text, r"mergeable_state is unstable, not clean \(.*" + reason)
                 self.assertEqual(api.merged, [])
 
     def test_other_states_and_a_red_required_check_refuse_in_the_codeql_case(self):
