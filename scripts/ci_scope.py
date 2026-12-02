@@ -6,6 +6,8 @@ Used by the static job (checkout of the PR merge commit, fetch-depth 2; the job 
     python3 -I scripts/ci_scope.py gradle-exclude                    prints `-x testLicenseeGate` or nothing
 Used by verify.sh (issue 216, owner decision 7003898899):
     python3 -I scripts/ci_scope.py local-scope                       prints `skip` or `run`
+    python3 -I scripts/ci_scope.py local-steps                       prints `skip <steps>` or `run` for hook-tests, prompt-rules-tests,
+                                                                     firebase-rules (M1-173, owner decision 7337055374; never skips in CI)
 
 `skip` only for a pull request whose merge commit changes, against its first parent, nothing but known-unrelated paths.
 Everything else is `run`: a push (main always runs everything), an unknown or odd path, no paths, a git failure.
@@ -14,6 +16,7 @@ files); no origin/main, no merge base, a shallow clone whose history above the m
 reaches does not count), or any error: `run`.
 """
 
+import importlib.util
 import os
 import subprocess
 import sys
@@ -124,6 +127,64 @@ def local_scope():
     return gradle_selftests(paths) if paths is not None else "run"
 
 
+# M1-173 (owner decision 7337055374 on #490): verify.sh's three slowest steps, in the order it runs them, skip when the change since the
+# merge base reads none of their inputs. A path is either a known location or it makes every step run (fail closed, as for the gates).
+SLOW_STEPS = ("hook-tests", "prompt-rules-tests", "firebase-rules")
+KNOWN_PREFIXES = ("docs/", "handoff/", "agents/", "firebase/", "scripts/", ".githooks/", ".claude/", ".github/", "metrics/", "design/", "site/",
+                  "app/", "core/", "gradle/", "config/", "build-logic/", "buildSrc/")
+KNOWN_FILES = {"README.md", "CLAUDE.md", "REVIEW.md", ".gitignore", ".gitattributes", ".gitmodules", ".editorconfig", "build.gradle.kts",
+               "settings.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat", "flake.nix", "flake.lock", "shell.nix", "mypy.ini", "ruff.toml"}
+# firebase-rules (`cd firebase && npm test`): the emulator, jest, the rules and the tests, all inside firebase/ (the test
+# LocalSteps.test_firebase_reads_nothing_outside_its_directory checks that no file there climbs out); verify.sh and this file choose the step.
+FIREBASE_PREFIXES = ("firebase/",)
+SHARED_FILES = {"scripts/verify.sh", "scripts/ci_scope.py"}
+# prompt-rules-tests (test_prompt_rules.py, which also runs prompt_rules.py): the prompts and roles, the documents they pin, and the
+# scripts it imports or reads; scripts/ as a prefix, as for the hook suite. The test SlowSteps.test_every_file_the_prompt_rule_tests_name_is_an_input
+# fails when test_prompt_rules.py or prompt_rules.py name a repo file that is missing here.
+PROMPT_RULES_PREFIXES = ("agents/", "docs/reviews/", "scripts/")
+PROMPT_RULES_FILES = {
+    "CLAUDE.md", "REVIEW.md", "README.md", "handoff/TEMPLATE.md", "config/licensee/google-sdk-terms.txt", "docs/BRANCH-PROTECTION.md",
+    "docs/COLLABORATING.md", "docs/FOLLOW-UPS.md", "docs/ORCHESTRATION.md", "docs/PLAN.md", "docs/orchestrator-state.md", "docs/tasks.toml",
+    "docs/milestones/M1.md", "docs/product/naming.md",
+}
+
+
+def hook_suite_reads(paths):
+    """True when a path can affect the hook suite: the list of the pre-push scope (scripts/hooks/prepush_scope.py, one list for both,
+    whose own tests check it against the hook code). Fail closed: a module that does not load means true."""
+    try:
+        spec = importlib.util.spec_from_file_location("prepush_scope", os.path.join(ROOT, "scripts", "hooks", "prepush_scope.py"))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.hook_tests_scope(paths) != "skip"
+    except Exception:  # any failure to load the list means the step runs
+        return True
+
+
+def slow_steps_to_skip(paths):
+    """The slow verify.sh steps (in verify.sh order) that none of `paths` can affect; none for no paths, an odd path or an unknown location."""
+    if not paths:
+        return []
+    for p in paths:
+        if not p or p.startswith("/") or {".", ".."} & set(p.split("/")) or not (p in KNOWN_FILES or p.startswith(KNOWN_PREFIXES)):
+            return []
+    reads = {
+        "hook-tests": hook_suite_reads(paths),
+        "prompt-rules-tests": any(p in PROMPT_RULES_FILES or p.startswith(PROMPT_RULES_PREFIXES) for p in paths),
+        "firebase-rules": any(p in SHARED_FILES or p.startswith(FIREBASE_PREFIXES) for p in paths),
+    }
+    return [step for step in SLOW_STEPS if not reads[step]]
+
+
+def local_steps():
+    """`skip <steps>` when the change since the merge base leaves some slow steps' inputs alone, else `run`. CI never skips."""
+    if os.environ.get("GITHUB_ACTIONS") or os.environ.get("CI"):
+        return "run"
+    paths = local_paths()
+    skip = slow_steps_to_skip(paths) if paths is not None else []
+    return "skip " + " ".join(skip) if skip else "run"
+
+
 def scope():
     paths = changed_paths()
     return gradle_selftests(paths) if paths is not None else "run"
@@ -150,12 +211,15 @@ def main(argv):
     if argv[1:] == ["local-scope"]:
         print(local_scope())
         return 0
+    if argv[1:] == ["local-steps"]:
+        print(local_steps())
+        return 0
     if argv[1:2] == ["selftests"]:
         if len(argv) == 2:
             return selftests(SELFTESTS)
         if argv[2] == "--scripts" and len(argv) > 3:
             return selftests(argv[3:])
-    print("usage: ci_scope.py selftests [--scripts FILE...] | gradle-exclude | local-scope", file=sys.stderr)
+    print("usage: ci_scope.py selftests [--scripts FILE...] | gradle-exclude | local-scope | local-steps", file=sys.stderr)
     return 2
 
 

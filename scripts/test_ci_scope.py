@@ -743,7 +743,8 @@ ONLY_FIREBASE = ("firebase-rules",)
 SLOW_CASES = (
     ("docs/product/wireframes.md", SLOW), ("docs/milestones/M2.md", SLOW), ("handoff/x.md", SLOW), ("app/src/main/kotlin/A.kt", SLOW),
     ("core/domain/src/test/kotlin/B.kt", SLOW), ("app/src/main/res/values-da/strings.xml", SLOW), ("gradle/libs.versions.toml", SLOW),
-    ("config/detekt/detekt.yml", SLOW), ("build.gradle.kts", SLOW), ("site/index.html", SLOW), ("README.md", SLOW),
+    ("config/detekt/detekt.yml", SLOW), ("build.gradle.kts", SLOW), ("site/index.html", SLOW), ("README.md", NOT_PROMPTS),
+    ("docs/product/naming.md", NOT_PROMPTS), (".github/workflows/ci.yml", NOT_HOOKS), ("docs/PLAN.md", ONLY_FIREBASE),
     ("firebase/firestore.rules", NOT_FIREBASE), ("firebase/test/rules.test.ts", NOT_FIREBASE), ("firebase/package-lock.json", NOT_FIREBASE),
     ("firebase/firebase.json", NOT_FIREBASE), ("firebase/test/spike.rules", NOT_FIREBASE), ("firebase/jest.config.cjs", NOT_FIREBASE),
     (".githooks/pre-push", NOT_HOOKS), (".claude/settings.json", NOT_HOOKS), (".gitattributes", NOT_HOOKS),
@@ -783,6 +784,27 @@ class SlowSteps(unittest.TestCase):
                   "core/data/build.gradle.kts", "core/data/src/main/kotlin/A.kt", "scripts/x.py", "app/x.py", ".gitattributes", ".gitmodules",
                   "firebase/firestore.rules", "CLAUDE.md", "README.md", "metrics/x.json"):
             self.assertEqual("hook-tests" in ci_scope.slow_steps_to_skip([p]), prepush_scope.hook_tests_scope([p]) == "skip", p)
+
+
+    def test_every_file_the_prompt_rule_tests_name_is_an_input(self):
+        """A repo file that test_prompt_rules.py or prompt_rules.py names (as "a/b.md" or as "a", "b.md" parts) must run prompt-rules-tests."""
+        for script in ("test_prompt_rules.py", "prompt_rules.py"):
+            text = (ROOT / "scripts" / script).read_text(encoding="utf-8")
+            named = set(re.findall(r'"((?:[\w.-]+/)+[\w.-]+\.\w+)"', text))
+            named |= {"/".join(parts) for parts in (re.findall(r'"([\w.-]+)"', m) for m in re.findall(r'"[\w.-]+"(?:\s*[/,]\s*"[\w.-]+")+', text))}
+            named |= set(re.findall(r'"(CLAUDE\.md|REVIEW\.md|README\.md)"', text))
+            named -= {"docs/STATUS.md"}  # only named, in the list of old names the prompts must not use (test_prompt_rules.py line 156); never read
+            files = sorted(p for p in named if (ROOT / p).is_file())
+            self.assertGreater(len(files), 10, script)
+            for p in files:
+                self.assertNotIn("prompt-rules-tests", ci_scope.slow_steps_to_skip([p]), p)
+
+    def test_firebase_reads_nothing_outside_its_directory(self):
+        """firebase-rules skips when nothing under firebase/ changed, so no tracked file there may climb out of it."""
+        tracked = subprocess.run(["git", "ls-files", "-z", "firebase"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
+        offenders = [p for p in tracked if p and (ROOT / p).is_file() and "../" in (ROOT / p).read_text(encoding="utf-8", errors="replace")
+                     and not p.endswith("package-lock.json")]
+        self.assertEqual(offenders, [])
 
 
 def local_steps(cwd, **env):
@@ -902,58 +924,62 @@ class LocalSteps(unittest.TestCase):
         self.assertNotEqual(run_cli(repo, "local-steps", "extra", event=None)[0], 0)
 
 
-# verify.sh's slow-step block, run with a stub `step` and a stub python3 that prints what ci_scope.py would.
+# verify.sh's real step() function and slow-scope block, run with a stub python3 that prints what ci_scope.py would.
 SLOW_STUB = """set -u
 LOG_DIR=$(mktemp -d)
-step() { echo "RAN $1"; }
 SKIPPED=0
+fail=0
+slow_skip=" "
 %s
 %s
+for name in hook-tests prompt-rules-tests firebase-rules guards; do step "$name" true; done
 echo "SKIPPED $SKIPPED"
 """
-SLOW_LINES = ("slow_step hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4",
-              "slow_step prompt-rules-tests python3 -I scripts/test_prompt_rules.py",
-              "slow_step firebase-rules bash -c 'cd firebase && npm test --silent'")
+SLOW_STEP_LINES = ("step hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4", "step prompt-rules-tests python3 -I scripts/test_prompt_rules.py",
+                   "step firebase-rules bash -c 'cd firebase && npm test --silent'")
 SLOW_SKIP_LINE = "skip  %s (nothing they read changed since the merge base with origin/main; scripts/ci_scope.py)"
 
 
-def slow_block(verify):
-    """The top-level lines from `slow_skip=` through the `slow_step()` definition, or None."""
-    m = re.search(r"(?ms)^slow_skip=\n.*?^slow_step\(\) \{.*?\}$", verify)
-    return m.group(0) if m else None
+def slow_parts(verify):
+    """verify.sh's step() function and its top-level block from `slow_scope=` through the `fi` that prints the skip line, or None."""
+    fn = re.search(r"(?ms)^step\(\) \{.*?^\}$", verify)
+    block = re.search(r"(?ms)^slow_scope=\n.*?^fi$", verify)
+    return (fn.group(0), block.group(0)) if fn and block else None
 
 
-def run_slow_block(block, lines, stdout, code=0):
+def run_slow_parts(parts, stdout, code=0):
     bin_dir = tempfile.mkdtemp(prefix="ci-scope-bin-")
     fake = Path(bin_dir, "python3")
     fake.write_text(f"#!/bin/sh\nprintf '%s\\n' '{stdout}'\nexit {code}\n", encoding="utf-8")
     fake.chmod(0o755)
     env = {**os.environ, "PATH": bin_dir + os.pathsep + os.environ["PATH"]}
-    return subprocess.run(["bash", "-c", SLOW_STUB % (block, "\n".join(lines))], env=env, capture_output=True, text=True).stdout.splitlines()
+    out = subprocess.run(["bash", "-c", SLOW_STUB % parts], env=env, capture_output=True, text=True).stdout.splitlines()
+    return [re.sub(r"^ok    (\S+)\s+\d+s$", r"RAN \1", ln) for ln in out]
 
 
 def verify_slow_problems(verify):
     """What is wrong with how verify.sh scopes the slow steps (empty when right)."""
-    block = slow_block(verify)
-    if block is None:
-        return ["verify.sh has no top-level `slow_skip=` block that ends in slow_step()"]
+    parts = slow_parts(verify)
+    if parts is None:
+        return ["verify.sh has no step() function or no top-level `slow_scope=` block ending in `fi`"]
     problems = []
-    lines = [ln.strip() for ln in verify.splitlines() if ln.strip().startswith("slow_step ") and not ln.strip().startswith("slow_step()")]
-    if lines != list(SLOW_LINES):
-        problems.append(f"the slow_step lines are {lines}")
-    for line in SLOW_LINES:
-        if len([ln for ln in verify.splitlines() if ln.strip() == line]) != 1:
+    lines = verify.splitlines()
+    for line in SLOW_STEP_LINES:  # the steps keep their own lines, once each (firebase-rules in the SKIP_FIREBASE else branch)
+        if len([ln for ln in lines if ln.strip() == line]) != 1:
             problems.append(f"`{line}` is not run exactly once")
-    if "$(" in block or "`" in block:  # no command substitution once the signal traps are set (R2-01)
+    if not parts[1].startswith('slow_scope=\npython3 -I scripts/ci_scope.py local-steps >"$LOG_DIR/ci-steps.out" 2>/dev/null && read -r slow_scope '):
+        problems.append("the block does not read the output of `ci_scope.py local-steps`")
+    if "$(" in parts[1] or "`" in parts[1]:  # no command substitution once the signal traps are set (R2-01)
         problems.append("the block runs a command substitution")
-    run_all = ["RAN hook-tests", "RAN prompt-rules-tests", "RAN firebase-rules", "SKIPPED 0"]
-    for stdout, code in (("run", 0), ("", 0), ("skip", 0), ("Skip hook-tests", 0), ("skip hook-tests", 1), ("run hook-tests", 0),
-                         ("skip-hook-tests", 0), ("skip hook-testsx", 0), ("skip unknown-step", 0), ("", 1), ("skip " + " ".join(SLOW), 2)):
-        if run_slow_block(block, SLOW_LINES, stdout, code) != run_all:
+    run_all = ["RAN hook-tests", "RAN prompt-rules-tests", "RAN firebase-rules", "RAN guards", "SKIPPED 0"]
+    for stdout, code in (("run", 0), ("", 0), ("skip", 0), ("skip ", 0), ("Skip hook-tests", 0), ("skip hook-tests", 1), ("run hook-tests", 0),
+                         ("skip-hook-tests", 0), ("skiphook-tests", 0), ("skip hook-testsx", 0), ("skip guards", 0), ("skip unknown-step", 0), ("", 1),
+                         ("skip " + " ".join(SLOW), 2)):
+        if run_slow_parts(parts, stdout, code) != run_all:
             problems.append(f"does not run every step for scope output {stdout!r}, exit {code}")
     for skipped in (SLOW, ("hook-tests",), ("prompt-rules-tests", "firebase-rules"), ("firebase-rules",), ("firebase-rules", "hook-tests")):
-        want = [SLOW_SKIP_LINE % ", ".join(s for s in SLOW if s in skipped)] + [f"RAN {s}" for s in SLOW if s not in skipped] + ["SKIPPED 1"]
-        if run_slow_block(block, SLOW_LINES, "skip " + " ".join(skipped)) != want:
+        want = [SLOW_SKIP_LINE % ", ".join(s for s in SLOW if s in skipped)] + [f"RAN {s}" for s in (*SLOW, "guards") if s not in skipped] + ["SKIPPED 1"]
+        if run_slow_parts(parts, "skip " + " ".join(skipped)) != want:
             problems.append(f"does not skip exactly {skipped}")
     return problems
 
@@ -968,24 +994,27 @@ class VerifySlowWiring(unittest.TestCase):
     def test_mutations_are_flagged(self):
         verify = self.verify()
         cases = [
-            ('2>/dev/null && IFS= read -r slow_skip', '2>/dev/null; IFS= read -r slow_skip'),
-            (SLOW_LINES[0], "step " + SLOW_LINES[0].split(" ", 1)[1]),
-            (SLOW_LINES[1], "# " + SLOW_LINES[1]),
-            (SLOW_LINES[2], SLOW_LINES[2] + " || true"),
-            (SLOW_LINES[2], SLOW_LINES[1]),
-            ('"skip "*)', '"skip"*)'),
-            ("  SKIPPED=1\n    fi", "    fi"),
+            ('2>/dev/null && read -r slow_scope', '2>/dev/null; read -r slow_scope'),
+            ('  case "$slow_skip" in *" $name "*) return 0 ;; esac', ""),
+            (SLOW_STEP_LINES[0], "# " + SLOW_STEP_LINES[0]),
+            (SLOW_STEP_LINES[1], SLOW_STEP_LINES[1] + " || true"),
+            (SLOW_STEP_LINES[2], SLOW_STEP_LINES[1]),
+            ('  "skip "*)', '  "skip"*)'),
+            ('slow_skip="$slow_skip$slow_name "', 'slow_skip="$slow_skip"'),
+            ('hook-tests prompt-rules-tests firebase-rules; do', 'hook-tests prompt-rules-tests firebase-rules guards; do'),
+            ("; SKIPPED=1\nfi", "\nfi"),
+            ('[ -n "$slow_names" ]', '[ -z "$slow_names" ]'),
         ]
         for old, new in cases:
             self.assertIn(old, verify, old)
             self.assertNotEqual(verify_slow_problems(verify.replace(old, new, 1)), [], (old, new))
-        self.assertNotEqual(verify_slow_problems(verify.replace("local-steps", "local-scope", 1)), [])
+        self.assertNotEqual(verify_slow_problems(verify.replace("ci_scope.py local-steps >", "ci_scope.py local-scope >", 1)), [])
 
-    def test_the_wired_commands_are_what_ci_runs(self):
+    def test_ci_runs_the_steps_itself_and_never_the_scoped_script(self):
         ci = ci_text()
         for cmd in ("python3 -I scripts/hooks/run_hook_tests.py --jobs 8", "python3 -I scripts/test_prompt_rules.py", "npm test --silent"):
             self.assertIn(cmd, ci)
-        self.assertNotIn("verify.sh", "".join(ln for ln in ci.splitlines() if "run:" in ln))  # CI runs the steps themselves, never the scoped script
+        self.assertNotIn("verify.sh", "".join(ln for ln in ci.splitlines() if "run:" in ln))
         self.assertNotIn("local-steps", ci)
 
 
