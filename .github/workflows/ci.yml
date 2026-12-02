@@ -333,6 +333,8 @@ jobs:
         run: python3 -I scripts/test_tasks.py
       - name: state issue body tests (M1-77)
         run: python3 -I scripts/test_state_body.py
+      - name: verify.sh step runner tests (M1-174, see #512)
+        run: python3 -I scripts/test_verify_steps.py
       - name: issue form tests
         run: python3 -I scripts/test_issue_forms.py
       - name: issue forms validate
