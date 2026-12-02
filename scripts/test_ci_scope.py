@@ -848,6 +848,24 @@ class SlowSteps(unittest.TestCase):
             reads, unexplained = firebase_literal_reads("firebase/test/x.ts", text)
             self.assertEqual((set(reads), [u.split(":")[0] for u in unexplained]), (want_reads, want_unexplained), text)
 
+    def test_the_firebase_read_scan_is_linear_on_pathological_input(self):
+        """CodeQL: no nested or overlapping quantifiers. Many repeated literals with spaces and no closing paren must finish at once."""
+        import signal
+
+        def too_slow(*_):
+            raise AssertionError("firebase_literal_reads backtracks")
+
+        old = signal.signal(signal.SIGALRM, too_slow)
+        signal.alarm(10)
+        try:
+            for text in ('read(' + '"" ' * 40, "read(" + "'' ," * 40 + " x", 'path.join(__dirname, ' + '"a"  ' * 40, "read(" + '"a"' * 40 + ")"):
+                firebase_literal_reads("firebase/test/x.ts", text)
+            reads, unexplained = firebase_literal_reads("firebase/test/x.ts", 'read("..", "x", )')  # a trailing comma is still one literal call
+            self.assertEqual((reads, unexplained), (["firebase/x"], []))
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, old)
+
     def test_a_faulty_hook_scope_list_cannot_skip_the_hook_suite_for_its_own_change(self):
         """R1-03: the hook-tests answer comes from scripts/hooks/prepush_scope.py in the working tree; when that file (or ci_scope.py) is
         the change, hook-tests runs whatever the loaded list says (a broken or narrowed list, a module that does not load)."""
