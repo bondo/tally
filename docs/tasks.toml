@@ -1569,7 +1569,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decisions 7355439423 item 1 and 7355474708 on #490. The CodeQL summary check run of app github-advanced-security stays queued when the CodeQL workflow succeeded but skipped the java-kotlin analysis (nothing uploaded), so GitHub reports unstable (#510 head 0676ac9). merge_ready.py accepts unstable only when that check is queued, every other check run (latest per app and name) is success or skipped, no commit status is other than success, the latest codeql.yml run on the head succeeded and every required check is green; anything else refuses as before, and --wait still waits on pending required checks. Test-first in scripts/test_merge_ready.py (CodeqlUnstableTests). Owner merge (scripts/)"
+notes = "Owner decisions 7355439423 item 1 and 7355474708 on #490. The CodeQL summary check run of app github-advanced-security can stay queued for hours (about 2 h on #510 before it completed neutral) when the CodeQL workflow succeeded but skipped the java-kotlin analysis (nothing uploaded), so GitHub reports unstable (#510 head 0676ac9). merge_ready.py accepts unstable only when that check is queued, every other check run (latest per app and name) is success or skipped, no commit status is other than success, the latest codeql.yml run on the head succeeded and every required check is green; anything else refuses as before, and --wait still waits on pending required checks. Test-first in scripts/test_merge_ready.py (CodeqlUnstableTests). Owner merge (scripts/)"
 
 [[task]]
 id = "M1-O21"
