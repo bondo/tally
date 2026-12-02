@@ -451,9 +451,9 @@ usage fields (the first name in each group that is present is used):
   cache_read_tokens | cache_read_input_tokens         a whole number
   cache_write_tokens | cache_creation_input_tokens    a whole number
 A usage field that is missing or not a number is an error naming it. A session with no turns (no usage, an empty usage or
-every figure zero) is an error: write no row. A served model that is not the configured one is noted on stderr; log the
-model-fallback incident row (6.3) yourself. The row is checked by the same parser that reads it back, then printed;
-on any error nothing is printed (exit 1)."""
+every figure zero) is an error: write no row. A served model that is not the configured one is noted on stderr (a bare
+family alias such as opus pins no version, so only a change of family is seen then); log the model-fallback incident row
+(6.3) yourself. The row is checked by the same parser that reads it back, then printed; on any error nothing is printed (exit 1)."""
 SESSION_ROW_COLUMNS = SESSION_REQ[:8] + ["env"] + SESSION_REQ[8:] + ["post_cap_commits", "owner_interventions"]  # the 6.1 order
 USAGE_FIELDS = {  # column -> accepted usage names, the first being the canonical one
     "cost_usd": ("cost_usd", "total_cost_usd"),
@@ -482,6 +482,13 @@ def _usage_value(usage, column):
     return str(value), None
 
 
+def _same_model(configured, served):
+    """True when the served model is the configured one: a bare family alias (opus, sonnet, haiku) pins no version, so it
+    matches by family; a model id matches exactly, without its [1m]-style context suffix."""
+    configured = re.sub(r"\[.*?\]$", "", configured)
+    return configured in served.split("-") if re.fullmatch(r"[a-z]+", configured) else configured == served
+
+
 def session_row(reply, meta):
     """(the row text, notes, errors) for a parsed get_session reply and the arguments the reply does not hold."""
     body = reply.get("ccr") if isinstance(reply.get("ccr"), dict) else reply
@@ -506,7 +513,7 @@ def session_row(reply, meta):
     served = served if isinstance(served, str) else ""
     configured = body.get("configured_model")
     notes = []
-    if served and isinstance(configured, str) and configured and re.sub(r"\[.*?\]", "", configured) not in served:
+    if served and isinstance(configured, str) and configured and not _same_model(configured, served):
         notes.append(f"note: served model {served!r} is not the configured {configured!r}: log a model-fallback incident row")
     context = body.get("session_context")
     effort = meta.get("effort") or (context.get("effort_level") if isinstance(context, dict) else "")
