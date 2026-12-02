@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 137/169 (81%) | 32 |
+| M1 | Accounts and households | 138/170 (81%) | 32 |
 | M2 | Inventory lists | 0/2 (0%) | 2 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 137/169 done (81%), 32 open.
+**Progress:** 138/170 done (81%), 32 open.
 
 ### Tasks
 
@@ -174,7 +174,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-167 | Tooling&#58; verify.sh runs its independent slow steps concurrently (firebase-rules, hook-tests, prom… | ready | M1-166 | implementer |  |
 | M1-168 | Process&#58; write down two owner decisions&#58; the orchestrator's lineage depth is the platform valu… | done | none | implementer |  |
 | M1-153 | Tooling&#58; main-push debug APK signed with the stable test key and built with the real google-serv… | done | M1-63, M1-164 | implementer |  |
-| M1-154 | Google sign-in on in v1&#58; turn M1-86's switch on, so the Google button and the Google hint show | blocked | M3-O1, M3-O2, M1-130 | implementer |  |
+| M1-154 | Google sign-in on in v1&#58; turn M1-86's switch on, so the Google button and the Google hint show | ready | M3-O1, M3-O2, M1-130 | implementer |  |
 | M1-155 | Privacy text&#58; replace the M3-O3 to-confirm marker in section 2 (en and da) with what the real … | blocked | M3-O3 | implementer |  |
 | M1-156 | Tooling&#58; scripts/orch_wake.py part 1&#58; one wake digest of the ready query, the state validation an… | done | M1-152 | implementer |  |
 | M1-169 | Tooling&#58; scripts/orch_wake.py part 1b&#58; fetch the wake inputs with gh and git (REST only), and po… | ready | M1-156 | implementer |  |
@@ -261,8 +261,9 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O15 | Check once with a real Google sign-in which fields the Firebase Auth record keeps (privacy Q5) | dropped | M1-O1, M1-O2, M1-O16, M1-66, M1-16, M1-86 | owner |  |
 | M1-O16 | Enable Google sign-in in Firebase (needs a public support email for Tally) | dropped | M1-O1 | owner |  |
 | M1-129 | Email-verified start gate over Firebase (split from M1-121)&#58; EmailVerification from the ID tok… | done | M1-121 | implementer | [#450](https://github.com/bondo/tally/issues/450) |
-| M1-130 | Google cases over Firebase (split from M1-121)&#58; the non-Gmail collision message and the OQ-34(b… | in progress | M1-121 | implementer | [#495](https://github.com/bondo/tally/issues/495) |
+| M1-130 | Google cases over Firebase (split from M1-121)&#58; the non-Gmail collision message and the OQ-34(b… | done | M1-121 | implementer | [#495](https://github.com/bondo/tally/issues/495) |
 | M1-O20 | Check once in the real project what the email and password emulator tests recorded (M1-121) | owner to-do | M1-O1, M1-121, M1-129, M1-17 | owner |  |
+| M1-O22 | Check once in the real project, with Google sign-in on, what the Google emulator tests recorded … | owner to-do | M3-O1, M3-O2, M1-153, M1-154, M1-130 | owner |  |
 | M1-85 | Repo name and checkout path from one place, so the scripts work before and after the repo rename | done | none | implementer |  |
 | M1-86 | Google sign-in switch in &#58;app (off in v1)&#58; hide the Google button and the Google hint while off | done | M1-66, M1-16 | implementer |  |
 | M1-87 | Repo rename follow-up&#58; the old repo name and checkout path in process files, docs, README and a… | done | none | implementer |  |
@@ -296,7 +297,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-17 Email UI part 4 (AUTH-05..08, AUTH-10)… (ready)"]:::ready
     n1["M1-167 Tooling: verify.sh runs its independent… (ready)"]:::ready
-    n2["M1-154 Google sign-in on in v1: turn M1-86's … (blocked)"]:::blocked
+    n2["M1-154 Google sign-in on in v1: turn M1-86's … (ready)"]:::ready
     n3["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
     n4["M1-169 Tooling: scripts/orch_wake.py part 1b:… (ready)"]:::ready
     n5["M1-157 Tooling: orch_wake.py part 2: the 7.6 … (blocked)"]:::blocked
@@ -318,8 +319,8 @@ flowchart LR
     n21["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
     n22["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
     n23["M1-O6 Deploy firestore.rules to the real proj… (owner to-do)"]:::owner
-    n24["M1-130 Google cases over Firebase (split from… (in progress)"]:::progress
-    n25["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
+    n24["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
+    n25["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
     n26["M1-98 Isolated projects in the build: try org… (blocked)"]:::blocked
     n27["M1-124 Mutation testing without gradle-pites… (ready)"]:::ready
     n28["M1-122 Crashlytics opt-in (split from M1-25)… (ready)"]:::ready
@@ -327,7 +328,6 @@ flowchart LR
     n30["M1-O19 Owner: set up the keyless rules deploy… (owner to-do)"]:::owner
     n31["M1-138 Java API level check: also look up clas… (ready)"]:::ready
     n32["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n24 --> n2
     n32 --> n3
     n4 --> n5
     n8 --> n9
@@ -384,7 +384,6 @@ flowchart LR
     n16 --> n19
     n17 --> n19
     n18 --> n19
-    n24 --> n19
     n26 --> n19
     n27 --> n19
     n28 --> n19
@@ -392,7 +391,8 @@ flowchart LR
     n31 --> n19
     n3 --> n22
     n30 --> n23
-    n0 --> n25
+    n0 --> n24
+    n2 --> n25
     n27 --> n26
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
@@ -453,7 +453,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::owner
-    n1["M1-154 Google sign-in on in v1: turn M1-86's … (blocked)"]:::ext
+    n1["M1-154 Google sign-in on in v1: turn M1-86's … (ready)"]:::ext
     n1 --> n0
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
@@ -518,7 +518,6 @@ flowchart LR
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#426](https://github.com/bondo/tally/issues/426): &#91;owner&#93; M1-O19&#58; set up the keyless rules deploy (service account, Workload Identity Federation, …
-- **task** M1-154: waits on M1-130
 - **task** M1-155: waits on M3-O3
 - **task** M1-157: waits on M1-169
 - **task** M1-31: waits on M1-102
@@ -530,8 +529,9 @@ flowchart LR
 - **task** M1-39: waits on M1-17, M1-123
 - **task** M1-47: waits on M1-17, M1-19, M1-20 +7
 - **task** M1-48: waits on M1-17, M1-19, M1-20 +9
-- **task** M1-FU: waits on M1-17, M1-167, M1-154 +22
+- **task** M1-FU: waits on M1-17, M1-167, M1-154 +21
 - **task** M1-O5: waits on M1-155
 - **task** M1-O6: waits on M1-O19
 - **task** M1-O20: waits on M1-17
+- **task** M1-O22: waits on M1-154
 - **task** M1-98: waits on M1-124
