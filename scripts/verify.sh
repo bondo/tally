@@ -68,7 +68,7 @@ step_join() {
   local name="$1"
   local log="$LOG_DIR/${name// /_}.log"
   local pid="step_pid_${name//[^A-Za-z0-9]/_}"
-  local st= secs=0 verdict=ok
+  local st='' secs=0 verdict=ok
   [ -n "${!pid:-}" ] || return 0  # never launched: skipped by the scope, or not a step
   # The verdict is the step's own status, recorded by its subshell: after minutes, `wait <pid>` can return the status of a later child
   # that got the same pid (R1-01). `wait` only reaps; a missing or unreadable status file (a step killed before it wrote one) is a FAIL.
