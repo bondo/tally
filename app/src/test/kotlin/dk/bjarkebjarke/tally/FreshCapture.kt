@@ -28,8 +28,12 @@ fun SemanticsNodeInteraction.captureFreshFrame(): Bitmap {
     val node = fetchSemanticsNode("captureFreshFrame: no node to capture")
     val frame = (checkNotNull(node.root) as ViewRootForTest).view.rootView.drawFreshFrame()
     val bounds = node.boundsInWindow
-    val (left, top) = bounds.left.roundToInt() to bounds.top.roundToInt()
-    val crop = Bitmap.createBitmap(frame, left, top, bounds.right.roundToInt() - left, bounds.bottom.roundToInt() - top)
+    // R1-01 on PR 500: round each edge, then clamp to the frame, so the crop never reaches past it.
+    val left = bounds.left.roundToInt().coerceIn(0, frame.width - 1)
+    val top = bounds.top.roundToInt().coerceIn(0, frame.height - 1)
+    val right = bounds.right.roundToInt().coerceIn(left + 1, frame.width)
+    val bottom = bounds.bottom.roundToInt().coerceIn(top + 1, frame.height)
+    val crop = Bitmap.createBitmap(frame, left, top, right - left, bottom - top)
     if (crop !== frame) frame.recycle()
     return crop
 }
