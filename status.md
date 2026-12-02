@@ -260,7 +260,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O15 | Check once with a real Google sign-in which fields the Firebase Auth record keeps (privacy Q5) | dropped | M1-O1, M1-O2, M1-O16, M1-66, M1-16, M1-86 | owner |  |
 | M1-O16 | Enable Google sign-in in Firebase (needs a public support email for Tally) | dropped | M1-O1 | owner |  |
 | M1-129 | Email-verified start gate over Firebase (split from M1-121)&#58; EmailVerification from the ID tok… | done | M1-121 | implementer | [#450](https://github.com/bondo/tally/issues/450) |
-| M1-130 | Google cases over Firebase (split from M1-121)&#58; the non-Gmail collision message and the OQ-34(b… | ready | M1-121 | implementer |  |
+| M1-130 | Google cases over Firebase (split from M1-121)&#58; the non-Gmail collision message and the OQ-34(b… | in progress | M1-121 | implementer | [#495](https://github.com/bondo/tally/issues/495) |
 | M1-O20 | Check once in the real project what the email and password emulator tests recorded (M1-121) | owner to-do | M1-O1, M1-121, M1-129, M1-17 | owner |  |
 | M1-85 | Repo name and checkout path from one place, so the scripts work before and after the repo rename | done | none | implementer |  |
 | M1-86 | Google sign-in switch in &#58;app (off in v1)&#58; hide the Google button and the Google hint while off | done | M1-66, M1-16 | implementer |  |
@@ -317,7 +317,7 @@ flowchart LR
     n21["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
     n22["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
     n23["M1-O6 Deploy firestore.rules to the real proj… (owner to-do)"]:::owner
-    n24["M1-130 Google cases over Firebase (split from… (ready)"]:::ready
+    n24["M1-130 Google cases over Firebase (split from… (in progress)"]:::progress
     n25["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
     n26["M1-98 Isolated projects in the build: try org… (blocked)"]:::blocked
     n27["M1-124 Mutation testing without gradle-pites… (ready)"]:::ready
