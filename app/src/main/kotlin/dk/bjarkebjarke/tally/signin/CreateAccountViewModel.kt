@@ -91,34 +91,18 @@ class CreateAccountViewModel
 private fun CreateAccountUiState.finished(result: SignUpResult): CreateAccountUiState {
     val done = copy(busy = false)
     return when (result) {
-        SignUpResult.CheckYourEmail -> {
-            CreateAccountUiState(
-                checkYourEmail = true,
-                checkedEmail = Validation.normalizedEmail(email),
-            )
-        }
-
-        SignUpResult.InvalidEmail -> {
-            done.copy(emailInvalid = true)
-        }
-
-        SignUpResult.PasswordTooShort -> {
-            done.copy(passwordTooShort = true)
-        }
-
-        SignUpResult.TooManyAttempts -> {
-            done.copy(error = CreateAccountError.TooManyAttempts)
-        }
-
-        SignUpResult.NeedsConnection -> {
-            done.copy(error = CreateAccountError.NeedsConnection)
-        }
-
-        SignUpResult.Failed -> {
-            done.copy(error = CreateAccountError.Failed)
-        }
+        SignUpResult.CheckYourEmail -> checkYourEmailState(email)
+        SignUpResult.InvalidEmail -> done.copy(emailInvalid = true)
+        SignUpResult.PasswordTooShort -> done.copy(passwordTooShort = true)
+        SignUpResult.TooManyAttempts -> done.copy(error = CreateAccountError.TooManyAttempts)
+        SignUpResult.NeedsConnection -> done.copy(error = CreateAccountError.NeedsConnection)
+        SignUpResult.Failed -> done.copy(error = CreateAccountError.Failed)
     }
 }
+
+/** The state that sends the user to "check your email": the form emptied, the address kept in memory (R3-01). */
+private fun checkYourEmailState(email: String) =
+    CreateAccountUiState(checkYourEmail = true, checkedEmail = Validation.normalizedEmail(email))
 
 data class CreateAccountUiState(
     val name: String = "",
