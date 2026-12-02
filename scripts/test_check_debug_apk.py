@@ -242,7 +242,9 @@ class Wiring(unittest.TestCase):
         def apksigner(text, code=0, stream=""):
             return f"printf '%s\\n' '{text}'{stream}\nexit {code}"
 
-        def check(keytool=keytool_ok, signer=apksigner(BUILD_TOOLS_36.format(want)), pw=password):
+        signer_ok = apksigner(BUILD_TOOLS_36.format(want))
+
+        def check(keytool=keytool_ok, signer=signer_ok, pw=password):
             with tempfile.TemporaryDirectory() as tmp:
                 root, stubs = Path(tmp), Path(tmp, "stubs")
                 tools = root / "sdk/build-tools/36.0.0"
