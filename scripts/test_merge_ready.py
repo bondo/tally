@@ -78,8 +78,8 @@ def file_entry(name, status="modified", patch="@@ -1 +1 @@\n-old\n+new", previou
     return entry
 
 
-def run(name, status="completed", conclusion="success", rid=1, app=15368):
-    return {"id": rid, "name": name, "status": status, "conclusion": conclusion, "app": {"id": app}}
+def run(name, status="completed", conclusion="success", rid=1, app=15368, slug="github-actions"):
+    return {"id": rid, "name": name, "status": status, "conclusion": conclusion, "app": {"id": app, "slug": slug}}
 
 
 class FakeApi:
@@ -1453,6 +1453,83 @@ class WaitTests(unittest.TestCase):
                 self.assertEqual(wait.sleeps, [], "no waiting while something else is wrong")
                 self.assertEqual(api.merged, [])
 
+
+def codeql_api(state="unstable", codeql=None, extra=(), statuses=(), wf_runs=None, total=None, **kwargs):
+    """The owner-decided CodeQL case (#490 comment 7355439423 item 1, seen on #510): the required checks green, java-kotlin skipped,
+    the github-advanced-security `CodeQL` summary check queued, and the CodeQL workflow run on the head succeeded."""
+    codeql = codeql or run("CodeQL", status="queued", conclusion=None, rid=9, app=57789, slug="github-advanced-security")
+    checks = [*(run(c) for c in REQUIRED), run("analyze (java-kotlin)", conclusion="skipped", rid=2, app=15368), codeql, *extra]
+    api = make_api(state=state, checks=checks, **kwargs)
+    wf_runs = [wf_run()] if wf_runs is None else wf_runs
+    api.data[f"repos/{REPO}/commits/{SHA}/status"] = list(statuses)
+    api.data[f"repos/{REPO}/actions/workflows/codeql.yml/runs?head_sha={SHA}&per_page=100"] = {
+        "total_count": len(wf_runs) if total is None else total, "workflow_runs": wf_runs}
+    return api
+
+
+def wf_run(status="completed", conclusion="success", rid=5, head=SHA):
+    return {"id": rid, "name": "CodeQL", "path": ".github/workflows/codeql.yml", "head_sha": head, "status": status, "conclusion": conclusion}
+
+
+class CodeqlUnstableTests(unittest.TestCase):
+    """`unstable` merges only in the owner-decided CodeQL case (#490 comment 7355439423 item 1); everything else still refuses."""
+
+    def test_the_codeql_case_merges_with_the_same_pin(self):
+        api = codeql_api()
+        code, text = go(api)
+        self.assertEqual(code, 0, text)
+        self.assertEqual([m[1]["sha"] for m in api.merged], [SHA])
+
+    def test_everything_else_refuses_as_unstable(self):
+        queued = dict(status="queued", conclusion=None, rid=9)
+        gas = dict(rid=9, app=57789, slug="github-advanced-security")
+        not_case, not_green, wf = r"no queued CodeQL check", r"not green besides .*: ", r"codeql.yml run on aaaaaaa is "
+        cases = {
+            "other check red": (dict(extra=[run("ui", conclusion="failure", rid=3)]), not_green + "ui"),
+            "other check pending": (dict(extra=[run("ui", status="in_progress", conclusion=None, rid=3)]), not_green + "ui"),
+            "other check neutral": (dict(extra=[run("ui", conclusion="neutral", rid=3)]), not_green + "ui"),
+            "codeql failed": (dict(codeql=run("CodeQL", conclusion="failure", **gas)), not_case),
+            "codeql in progress": (dict(codeql=run("CodeQL", status="in_progress", conclusion=None, **gas)), not_case),
+            "newer codeql run failed": (dict(extra=[run("CodeQL", conclusion="failure", rid=10, app=57789, slug="github-advanced-security")]), not_case),
+            "other app": (dict(codeql=run("CodeQL", **queued, app=15368, slug="github-actions")), not_case),
+            "other name": (dict(codeql=run("CodeQL (java)", **queued, app=57789, slug="github-advanced-security")), not_case),
+            "commit status red": (dict(statuses=[{"context": "ext", "state": "failure"}]), not_green + "ext"),
+            "commit status pending": (dict(statuses=[{"context": "ext", "state": "pending"}]), not_green + "ext"),
+            "workflow failed": (dict(wf_runs=[wf_run(conclusion="failure")]), wf + "failure"),
+            "workflow running": (dict(wf_runs=[wf_run(status="in_progress", conclusion=None)]), wf + "in_progress"),
+            "workflow missing": (dict(wf_runs=[]), wf + "missing"),
+            "workflow on another head": (dict(wf_runs=[wf_run(head=OTHER_SHA)]), wf + "missing"),
+            "latest workflow run failed": (dict(wf_runs=[wf_run(rid=5), wf_run(conclusion="failure", rid=6)]), wf + "failure"),
+            "workflow list truncated": (dict(total=101), r"listed 1 of 101 codeql.yml runs"),
+        }
+        for name, (kwargs, reason) in cases.items():
+            with self.subTest(name):
+                api = codeql_api(**kwargs)
+                code, text = go(api)
+                self.assertEqual(code, 1, text)
+                self.assertRegex(text, r"mergeable_state is unstable, not clean \(.*" + reason)
+                self.assertEqual(api.merged, [])
+
+    def test_other_states_and_a_red_required_check_refuse_in_the_codeql_case(self):
+        for state in ("behind", "blocked", "dirty", "unknown"):
+            with self.subTest(state=state):
+                api = codeql_api(state=state)
+                self.assertEqual(go(api)[0], 1)
+                self.assertEqual(api.merged, [])
+        api = codeql_api(extra=[run("tasks", conclusion="failure", rid=4)])
+        code, text = go(api)
+        self.assertEqual(code, 1)
+        self.assertRegex(text, r"required check tasks: failure")
+        self.assertEqual(api.merged, [])
+
+    def test_a_pending_required_check_still_waits(self):
+        api = codeql_api(extra=[run("static", status="in_progress", conclusion=None, rid=4)])
+        wait = FakeWait(api)
+        code, text = go(api, flags=("--wait",), sleep=wait.sleep, clock=wait.clock)
+        self.assertEqual(code, 1, text)
+        self.assertRegex(text, r"mergeable_state is unstable(.|\n)*timed out")
+        self.assertGreater(len(wait.sleeps), 1)
+        self.assertEqual(api.merged, [])
 
 
 class WiringTests(unittest.TestCase):
