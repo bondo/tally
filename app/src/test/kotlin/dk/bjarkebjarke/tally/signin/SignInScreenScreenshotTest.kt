@@ -6,9 +6,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
-import com.github.takahirom.roborazzi.captureRoboImage
-import dk.bjarkebjarke.tally.ScreenshotOptions
 import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.start.StartUiState
 import org.junit.Rule
@@ -95,7 +94,7 @@ class SignInScreenScreenshotTest {
         content: @Composable () -> Unit,
     ) {
         compose.setContent(content)
-        compose.onRoot().captureRoboImage("src/test/screenshots/$fileName", roborazziOptions = ScreenshotOptions.exact)
+        compose.onRoot().captureGolden(fileName)
     }
 
     private companion object {

@@ -6,9 +6,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
-import com.github.takahirom.roborazzi.captureRoboImage
-import dk.bjarkebjarke.tally.ScreenshotOptions
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.captureGolden
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -120,7 +119,7 @@ class EmailSignInScreenScreenshotTest {
                 }
             }
         }
-        compose.onRoot().captureRoboImage("src/test/screenshots/$fileName", roborazziOptions = ScreenshotOptions.exact)
+        compose.onRoot().captureGolden(fileName)
     }
 
     @Composable
