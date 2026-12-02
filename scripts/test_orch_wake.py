@@ -285,15 +285,10 @@ class OfflineDigestTests(unittest.TestCase):
 
     def test_bad_usage(self):
         self.assertEqual(run_main("--offline", str(self.dir / "nope"))[0], 2)
-        for args in ([], ["--offline"]):
+        for args in (["--offline"], ["--nope"]):  # no arguments at all is the online run
             with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as cm:
                 orch_wake.main(args)
             self.assertEqual(cm.exception.code, 2)
-
-
-        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as cm:
-            orch_wake.main(["--offline"])
-        self.assertEqual(cm.exception.code, 2)
 
 
 class FakeGh:

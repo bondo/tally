@@ -3,14 +3,16 @@
 
 Prints one digest of what ORCHESTRATION.md 4.3 (ready query) and 7.6 item 1 (inbox) read: the state body check
 (state_body.py validate), the ready and review lists (tasks.py) and the collaborator inbox with `Next since:`
-(collab_inbox.py). It calls those scripts and copies none of their logic. The gh and git fetch into DIR is M1-169, the
-7.6 item 2 accident check and the open PRs' states are part 2 (M1-157).
+(collab_inbox.py). It calls those scripts and copies none of their logic. The 7.6 item 2 accident check and the open
+PRs' states are part 2 (M1-157).
 
 Usage:
-  python3 -I scripts/orch_wake.py --offline DIR  read saved JSON from DIR, no network
+  python3 -I scripts/orch_wake.py                fetch with gh and git (REST only) into a temp dir, then print the digest
+  python3 -I scripts/orch_wake.py --offline DIR  read saved JSON from DIR, no network (tests)
 
-The state issue named in the header is merge_ready.STATE_ISSUE; the `Inbox since:` comes from the state body's JSON block.
-Files in DIR: state.md, tasks.toml, issues.json, prs.json, followups.json (search results, `gh api --paginate --slurp`),
+The state issue is merge_ready.STATE_ISSUE; the tasks ref (tasks.toml and tasks.py are read from it, as in 4.3) and the
+`Inbox since:` come from the state body's JSON block. The fetch writes every file below; an empty answer or a failed call
+is a fetch error naming the call (`PROBLEM: FETCH FAILED: ...`, exit 1), never no items. Files in DIR: state.md, tasks.toml, issues.json, prs.json, followups.json (search results, `gh api --paginate --slurp`),
 inbox-issues.json, inbox-comments.json, inbox-review-comments.json, inbox-reviews.json (lists of REST pages); optional:
 tasks.py (default: this checkout's), comments.txt (comment count, for `rotate:`), collaborators.json, fetched-at.txt.
 
@@ -26,19 +28,126 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import re
 import subprocess
 import sys
+import tempfile
+from datetime import UTC, datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import collab_inbox  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
+import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 import state_body  # noqa: E402  # justified: must follow the sys.path insert above
 
 SEARCH_FILES = ("issues.json", "prs.json", "followups.json")
 INBOX_FILES = ("inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json")
 JSON_FILES = SEARCH_FILES + INBOX_FILES
 REQUIRED = ("state.md", "tasks.toml") + JSON_FILES
+REF_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._/-]*")
+CALL_TIMEOUT = 300  # seconds for one gh or git call
+
+
+class FetchError(Exception):
+    pass
+
+
+def make_runner():
+    """The real runner: argv -> CompletedProcess (text), run in the checkout; a missing tool or a timeout is a failed call."""
+    def run(argv):
+        try:
+            return subprocess.run(argv, capture_output=True, text=True, cwd=HERE.parent, timeout=CALL_TIMEOUT, check=False)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return subprocess.CompletedProcess(argv, 127, "", f"{type(e).__name__}: {e}")
+    return run
+
+
+def make_dir():
+    return Path(tempfile.mkdtemp(prefix="orch-wake-", dir=os.environ.get("TMPDIR") or None))
+
+
+def _need(run, argv):
+    """stdout of a call that must succeed and answer something; an empty answer is a failed fetch."""
+    p = run(argv)
+    call = " ".join(argv)
+    if p.returncode != 0:
+        why = (p.stderr or "").strip().splitlines()
+        raise FetchError(f"{call} failed ({why[0][:200] if why else 'exit ' + str(p.returncode)})")
+    if not p.stdout.strip():
+        raise FetchError(f"{call} answered nothing (empty); not read as no items")
+    return p.stdout
+
+
+def _pages(text, call):
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        raise FetchError(f"{call}: the answer is not JSON") from None
+
+
+def _block(text):
+    """The state block's JSON object when it can be read at all (for the fields the fetch needs), else {}."""
+    m = re.search(r"^```json[ \t]*\n(.*?)^```[ \t]*$", text, re.S | re.M)
+    try:
+        data = json.loads(m.group(1)) if m else {}
+    except json.JSONDecodeError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def fetch(dest, run, slug):
+    """Write every input file of the digest into dest. Raises FetchError on the first failed or empty call."""
+    dest = Path(dest)
+    began = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    (dest / "fetched-at.txt").write_text(began + "\n", encoding="utf-8")  # before the first request
+    gh = ["gh", "api"]
+    issue_call = [*gh, f"repos/{slug}/issues/{merge_ready.STATE_ISSUE}"]
+    issue = _pages(_need(run, issue_call), " ".join(issue_call))
+    body = issue.get("body") if isinstance(issue, dict) else None
+    if not isinstance(body, str) or not body.strip():
+        raise FetchError(f"{' '.join(issue_call)}: the state issue body is empty (a failed fetch?)")
+    (dest / "state.md").write_text(body, encoding="utf-8")
+    (dest / "comments.txt").write_text(f"{issue.get('comments')}\n", encoding="utf-8")
+    block = _block(body)
+
+    ref = block.get("tasks_ref") if isinstance(block.get("tasks_ref"), str) else "main"
+    if not REF_RE.fullmatch(ref):
+        raise FetchError(f"the state block's tasks_ref {ref[:60]!r} is not a branch name")
+    p = run(["git", "fetch", "-q", "origin", ref])
+    if p.returncode != 0:
+        raise FetchError(f"git fetch -q origin {ref} failed ({(p.stderr or '').strip()[:200]})")
+    for src, name in (("docs/tasks.toml", "tasks.toml"), ("scripts/tasks.py", "tasks.py")):
+        (dest / name).write_text(_need(run, ["git", "show", f"origin/{ref}:{src}"]), encoding="utf-8")
+
+    search = [*gh, "-X", "GET", "search/issues", "--paginate", "--slurp", "-f", "per_page=100", "-f"]
+    for name, q in (("issues.json", f"repo:{slug} is:issue -label:follow-up"),
+                    ("prs.json", f"repo:{slug} is:pr is:merged"),
+                    ("followups.json", f"repo:{slug} is:issue is:open label:follow-up")):
+        (dest / name).write_text(_need(run, [*search, f"q={q}"]), encoding="utf-8")
+
+    since = block.get("inbox_since")
+    try:
+        collab_inbox.parse_ts(since, "inbox_since")
+    except ValueError:
+        return  # an unreadable cursor: the state body is reported invalid by the digest, the inbox is not guessed
+    paged = [*gh, "-X", "GET", "--paginate", "--slurp", "-f", "per_page=100"]
+    since_args = ["-f", f"since={since}"]
+    for name, path, extra in (("inbox-issues.json", "issues", ["-f", "state=all"]),
+                              ("inbox-comments.json", "issues/comments", []),
+                              ("inbox-review-comments.json", "pulls/comments", [])):
+        (dest / name).write_text(_need(run, [*paged, *since_args, *extra, f"repos/{slug}/{path}"]), encoding="utf-8")
+    open_prs = _pages(_need(run, [*paged, "-f", "state=open", f"repos/{slug}/pulls"]), "open pull requests")
+    reviews = []
+    for pr in (x for page in open_prs for x in page):
+        call = [*paged, f"repos/{slug}/pulls/{pr['number']}/reviews"]
+        reviews.extend(_pages(_need(run, call), " ".join(call)))
+    (dest / "inbox-reviews.json").write_text(json.dumps(reviews), encoding="utf-8")
+    people = _pages(_need(run, [*paged, f"repos/{slug}/collaborators"]), "collaborators")
+    flat = [x for page in people for x in (page if isinstance(page, list) else [page])]
+    (dest / "collaborators.json").write_text(json.dumps(flat), encoding="utf-8")
 
 
 def _json_problem(name, text):
@@ -190,12 +299,21 @@ def digest(dest):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="One wake digest: ready and review lists, state check, collaborator inbox.")
-    ap.add_argument("--offline", metavar="DIR", required=True, help="read saved JSON from DIR (no network)")
+    ap.add_argument("--offline", metavar="DIR", help="read saved JSON from DIR instead of fetching (no network)")
     a = ap.parse_args(argv)
-    dest = Path(a.offline)
-    if not dest.is_dir():
-        print(f"error: --offline {a.offline}: not a directory", file=sys.stderr)
-        return 2
+    if a.offline is not None:
+        dest = Path(a.offline)
+        if not dest.is_dir():
+            print(f"error: --offline {a.offline}: not a directory", file=sys.stderr)
+            return 2
+    else:
+        dest = make_dir()
+        try:
+            fetch(dest, make_runner(), repo_slug.resolve())
+        except (repo_slug.RepoSlugError, FetchError) as e:
+            what = "FETCH FAILED" if isinstance(e, FetchError) else "NO REPOSITORY"
+            print(f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}\n\nPROBLEM: {what}: {e}\n\nFetched files: {dest}")
+            return 1
     text, ok = digest(dest)
     sys.stdout.write(text)
     return 0 if ok else 1
