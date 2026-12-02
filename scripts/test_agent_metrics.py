@@ -811,12 +811,12 @@ class SessionRowTests(unittest.TestCase):
     META = ["--date", "2026-12-02", "--batch", "M1-160", "--pr", "520", "--tasks", "M1-160", "--role",
             "implementer", "--env", "tooling", "--result", "done"]
 
-    def reply(self, usage="default", wrapped=True, **meta):
+    def reply(self, usage="default", wrapped=True, configured="sonnet", **meta):
         """A get_session reply. usage: "default", a value (None is JSON null), or Ellipsis to leave the key out."""
         em = {"last_served_model": "claude-sonnet-5-5", "usage": self.USAGE if usage == "default" else usage, **meta}
         em = {k: v for k, v in em.items() if v is not Ellipsis}
         body = {"id": self.ID, "session_context": {"model": "sonnet", "effort_level": "high"},
-                "configured_model": "sonnet", "external_metadata": em}
+                "configured_model": configured, "external_metadata": em}
         return {"ccr": body, "lineage": {"depth": 2}} if wrapped else body
 
     def cli(self, reply, extra=None, raw=None):
@@ -901,6 +901,18 @@ class SessionRowTests(unittest.TestCase):
         self.assertEqual(self.parsed(out)["model"], "claude-opus-5-5")
         self.assertIn("model-fallback", err)
         self.assertEqual(self.cli(self.reply())[2], "")  # sonnet -> claude-sonnet-5-5 is the same model
+
+    def test_a_configured_id_with_a_version_is_compared_exactly_a_bare_family_alias_by_family(self):
+        for configured, served, noted in (
+                ("claude-opus-5[1m]", "claude-opus-5-5", True),  # a prefix is not the same model
+                ("claude-opus-5-5", "claude-opus-5", True),
+                ("claude-opus-5[1m]", "claude-opus-5", False),  # the [..] context suffix is not part of the model
+                ("claude-sonnet-5-5", "claude-sonnet-5-5", False),
+                ("opus", "claude-sonnet-5-5", True),
+                ("opus", "claude-opus-5", False)):  # an alias pins no version: only a change of family is seen
+            code, _, err = self.cli(self.reply(configured=configured, last_served_model=served))
+            self.assertEqual(code, 0)
+            self.assertEqual("model-fallback" in err, noted, (configured, served))
 
     # negative cases (M1-160 notes)
     def test_each_missing_usage_field_is_an_error_naming_it_and_prints_nothing(self):
