@@ -15,6 +15,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.graphics.HardwareRendererCompat
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
@@ -36,17 +37,46 @@ class OverhangMarkTest {
     @get:Rule
     val compose = createComposeRule()
 
-    /** Renders the mark 300 dp wide (the test window is 320 dp wide), so every strip is wide enough to sample. */
-    private fun render(dark: Boolean): Pair<Bitmap, ColorScheme> {
+    /**
+     * Renders the mark 300 dp wide (the test window is 320 dp wide), so every strip is wide enough to sample. With
+     * [windowFrameDropped], HWUI drawing is off while the mark's window frame is drawn, so that frame never reaches the
+     * window's surface: the state HWUI left in CI when it dropped that frame as already drawn (issue 448).
+     */
+    private fun render(
+        dark: Boolean,
+        windowFrameDropped: Boolean = false,
+    ): Pair<Bitmap, ColorScheme> {
         lateinit var scheme: ColorScheme
-        compose.setContent {
-            TallyTheme(dark) {
-                scheme = MaterialTheme.colorScheme
-                Frame { OverhangMark(Modifier.size(MARK_DP.dp).testTag(TAG)) }
+        val drawing = HardwareRendererCompat.isDrawingEnabled()
+        if (windowFrameDropped) HardwareRendererCompat.setDrawingEnabled(false)
+        try {
+            compose.setContent {
+                TallyTheme(dark) {
+                    scheme = MaterialTheme.colorScheme
+                    Frame { OverhangMark(Modifier.size(MARK_DP.dp).testTag(TAG)) }
+                }
             }
+            compose.waitForIdle()
+            if (windowFrameDropped) {
+                withClue(
+                    "precondition: the window's last frame has no mark, so the window capture is one flat colour",
+                ) {
+                    compose
+                        .onNodeWithTag(TAG)
+                        .captureToImage()
+                        .asAndroidBitmap()
+                        .isFlat() shouldBe true
+                }
+            }
+            return compose.onNodeWithTag(TAG).captureToImage().asAndroidBitmap() to scheme
+        } finally {
+            HardwareRendererCompat.setDrawingEnabled(drawing)
         }
-        compose.waitForIdle()
-        return compose.onNodeWithTag(TAG).captureToImage().asAndroidBitmap() to scheme
+    }
+
+    private fun Bitmap.isFlat(): Boolean {
+        val pixels = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
+        return pixels.all { it == pixels.first() }
     }
 
     @Composable
@@ -68,8 +98,9 @@ class OverhangMarkTest {
     private fun check(
         dark: Boolean,
         roofRole: (ColorScheme) -> Color = { it.primary },
+        windowFrameDropped: Boolean = false,
     ) {
-        val (bitmap, scheme) = render(dark)
+        val (bitmap, scheme) = render(dark, windowFrameDropped)
 
         /** 5 of the 9 pixels must be the role's colour: robust to an edge pixel, not to a wrong role. */
         fun expect(
@@ -101,11 +132,21 @@ class OverhangMarkTest {
     @Test
     fun usesThemeRolesInDark() = check(dark = true)
 
-    /** The check must still fail on a wrong colour role, and its message must carry the sampled ARGB (issue 448). */
+    /**
+     * Issue 448, made certain: in CI HWUI sometimes dropped the window frame that first drew the mark, and the capture
+     * came back with only the window background (all nine samples 0xFFFAFAFA). The mark must still be checked as drawn.
+     */
+    @Test
+    fun usesThemeRolesWhenTheWindowFrameWithTheMarkWasDropped() = check(dark = false, windowFrameDropped = true)
+
+    /**
+     * The check must still fail on a wrong colour role, and its message must carry the sampled ARGB (issue 448). The
+     * sample must be the roof's real role, primary: this fails because another role was drawn, not because none was.
+     */
     @Test
     fun failsOnAWrongColourRoleAndNamesTheSampledArgb() {
         val error = shouldThrow<AssertionError> { check(dark = false, roofRole = { it.tertiary }) }
-        error.message.orEmpty() shouldContain "sampled ARGB 0x"
+        error.message.orEmpty() shouldContain "sampled ARGB ${argb(colorSchemeFor(darkTheme = false).primary.toArgb())}"
     }
 
     private companion object {
