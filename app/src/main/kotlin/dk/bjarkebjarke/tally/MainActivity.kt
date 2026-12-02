@@ -5,6 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
@@ -19,6 +22,8 @@ import dk.bjarkebjarke.tally.signin.ResetPasswordViewModel
 import dk.bjarkebjarke.tally.signin.SignInFlow
 import dk.bjarkebjarke.tally.signin.SignInRoute
 import dk.bjarkebjarke.tally.signin.SignInViewModel
+import dk.bjarkebjarke.tally.signin.VerifyEmailRoute
+import dk.bjarkebjarke.tally.signin.VerifyEmailViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import kotlinx.coroutines.flow.first
@@ -32,6 +37,7 @@ class MainActivity : ComponentActivity() {
     private val emailSignInModel: EmailSignInViewModel by viewModels()
     private val createAccountModel: CreateAccountViewModel by viewModels()
     private val resetPasswordModel: ResetPasswordViewModel by viewModels()
+    private val verifyEmailModel: VerifyEmailViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -55,7 +61,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             TallyApp(
                 start,
+                verifyEmail = {
+                    // A new account is signed in: the start gate shows this, so the flow's flag is spent (R3-01).
+                    LaunchedEffect(Unit) { createAccountModel.checkYourEmailShown() }
+                    VerifyEmailRoute(verifyEmailModel)
+                },
                 signIn = {
+                    val created by createAccountModel.uiState.collectAsStateWithLifecycle()
                     SignInFlow(
                         signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
                         emailSignIn = { onBack, onCreate, onForgot ->
@@ -66,6 +78,14 @@ class MainActivity : ComponentActivity() {
                         },
                         createAccount = { onBack -> CreateAccountRoute(createAccountModel, onBack) },
                         resetPassword = { onBack -> ResetPasswordRoute(resetPasswordModel, onBack) },
+                        checkYourEmail = created.checkYourEmail,
+                        verifyEmail = {
+                            VerifyEmailRoute(
+                                verifyEmailModel,
+                                email = created.checkedEmail,
+                                onSignedOut = createAccountModel::checkYourEmailShown,
+                            )
+                        },
                     )
                 },
             )

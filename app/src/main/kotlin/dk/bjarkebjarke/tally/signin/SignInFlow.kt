@@ -10,7 +10,8 @@ import androidx.compose.runtime.setValue
 /**
  * The sign-in step of the start gates (AUTH-01, AUTH-05, AUTH-07, AUTH-08): the sign-in screen, over it the email
  * sign-in screen ("Use email and password"), and over that create account or reset password ("Forgot password?").
- * Back returns one screen. The screens are slots, so the flow holds no view model.
+ * Back returns one screen. While [checkYourEmail] is set (AUTH-05, AUTH-10, R3-01), [verifyEmail] shows over all of
+ * them. The screens are slots, so the flow holds no view model.
  */
 @Composable
 fun SignInFlow(
@@ -22,10 +23,18 @@ fun SignInFlow(
     ) -> Unit,
     createAccount: @Composable (onBack: () -> Unit) -> Unit,
     resetPassword: @Composable (onBack: () -> Unit) -> Unit,
+    checkYourEmail: Boolean = false,
+    verifyEmail: @Composable () -> Unit = {},
 ) {
     // 0: sign-in, 1: email sign-in, 2: create account, 3: reset password. One back handler: no handler swap.
     var stage by rememberSaveable { mutableIntStateOf(0) }
-    BackHandler(enabled = stage > 0) { stage = if (stage == RESET) EMAIL else stage - 1 }
+    BackHandler(enabled = stage > 0 && !checkYourEmail) { stage = if (stage == RESET) EMAIL else stage - 1 }
+    // R3-01: an email that has an account signs nobody in, so the screen is only this flag, in memory (a cold start
+    // opens sign-in). The flag sits over whatever stage is showing, and Back is not the flow's then.
+    if (checkYourEmail) {
+        verifyEmail()
+        return
+    }
     when (stage) {
         0 -> signIn { stage = 1 }
         EMAIL -> emailSignIn({ stage = 0 }, { stage = 2 }, { stage = RESET })
