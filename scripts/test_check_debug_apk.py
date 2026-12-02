@@ -9,6 +9,7 @@ APK is rebuilt with the real google-services.json and signed with the stable tes
 steps only, each behind a step-level push-to-main `if:`, and an always() step (also push to main only) deletes the files.
 """
 
+import hashlib
 import os
 import re
 import shutil
@@ -31,6 +32,11 @@ PUSH_MAIN = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 PINNED_UPLOAD = "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
 SECRET_NAMES = {"TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON"}
 CLEANUP_IF = f"always() && {PUSH_MAIN}"
+# `apksigner verify --print-certs` output, recorded on 2026-12-02 against a throwaway PKCS12 key (incident 7329212465 on #490): build
+# tools 36.0.0 and 36.1.0 print "Signer #1 certificate", 37.0.0 prints one "V<n> Signer:" block per signature scheme.
+BUILD_TOOLS_36 = "Signer #1 certificate DN: CN=tally test\nSigner #1 certificate SHA-256 digest: {}\nSigner #1 certificate SHA-1 digest: 58844"
+BUILD_TOOLS_37 = "V2 Signer: certificate DN: CN=tally test\nV2 Signer: certificate SHA-256 digest: {}\nV2 Signer: certificate SHA-1 digest: 58844"
+BUILD_TOOLS_37_V3 = BUILD_TOOLS_37 + "\nV3 Signer: certificate DN: CN=tally test\nV3 Signer: certificate SHA-256 digest: {}"
 
 
 def named_secrets(node):
@@ -192,7 +198,7 @@ class Wiring(unittest.TestCase):
         # real google-services.json must not enter it.
         self.assertIn("--no-build-cache", signed["run"].split())
         cleanup = self.cleanup(ci)
-        self.assertEqual(cleanup["run"], 'rm -f "$RUNNER_TEMP/tally-test.p12" app/google-services.json')
+        self.assertEqual(cleanup["run"], 'rm -f "$RUNNER_TEMP/tally-test.p12" "$RUNNER_TEMP/tally-test.cer" app/google-services.json')
         for step in (keys, signed, cleanup):
             self.assertNotIn("echo \"$TALLY", step["run"])
             self.assertNotIn("set -x", step["run"])
@@ -211,6 +217,7 @@ class Wiring(unittest.TestCase):
             self.assertEqual((temp / "tally-test.p12").read_bytes(), b"keystore")
             self.assertEqual((work / "app/google-services.json").read_text(), "{}")
             self.assertEqual((temp / "tally-test.p12").stat().st_mode & 0o077, 0)
+            (temp / "tally-test.cer").write_bytes(b"cert")  # the signed step exports the key's certificate there (M1-172)
             subprocess.run(["bash", "-e", "-c", cleanup], cwd=work, env=env, check=True)
             self.assertEqual([p.name for p in temp.iterdir()] + [p.name for p in (work / "app").iterdir()], [])
             # The cleanup also runs when the keys step never did (an earlier step failed): nothing to delete is fine.
@@ -223,45 +230,69 @@ class Wiring(unittest.TestCase):
 
     def test_the_signer_check_fails_closed(self):
         # R1-01 on #470: GitHub runs a step without `shell:` as `bash -e {0}` (no pipefail), so the check must fail on its own when
-        # the keystore fingerprint is empty (keytool failing or printing another format), apksigner is missing or the signer differs.
+        # keytool fails, apksigner is missing or fails, or the signer differs. Incident 7329212465 on #490 (M1-172): apksigner 37
+        # prints another digest line, and keytool prints its errors on stdout, so a check that pipes them into sed failed with no
+        # output at all; each failure now prints what it compared (digests and apksigner's output, never the password).
         run = self.signed(yaml.safe_load((ROOT / CI).read_text()))["run"]
-        digest = "ab" * 32
-        keytool_ok = "printf '\\t SHA256: %s\\n' " + ":".join(["AB"] * 32)
+        want = hashlib.sha256(b"tally-test-cert").hexdigest()
+        other = "cd" * 32
+        password = "pw-must-never-print"
+        keytool_ok = 'while [ $# -gt 0 ]; do if [ "$1" = -file ]; then printf tally-test-cert > "$2"; fi; shift; done'
 
-        def check(keytool, apksigner=f"echo 'Signer #1 certificate SHA-256 digest: {digest}'", password="pw"):
+        def apksigner(text, code=0, stream=""):
+            return f"printf '%s\\n' '{text}'{stream}\nexit {code}"
+
+        signer_ok = apksigner(BUILD_TOOLS_36.format(want))
+
+        def check(keytool=keytool_ok, signer=signer_ok, pw=password):
             with tempfile.TemporaryDirectory() as tmp:
                 root, stubs = Path(tmp), Path(tmp, "stubs")
                 tools = root / "sdk/build-tools/36.0.0"
                 for d in (stubs, tools, root / "work", root / "temp"):
                     d.mkdir(parents=True)
                 scripts = {stubs / "keytool": keytool, root / "work/gradlew": "exit 0"}
-                if apksigner is not None:
-                    scripts[tools / "apksigner"] = apksigner
+                if signer is not None:
+                    scripts[tools / "apksigner"] = signer
                 for path, body in scripts.items():
                     path.write_text(f"#!/bin/sh\n{body}\n")
                     path.chmod(0o755)
                 summary = root / "summary"
                 env = {"PATH": f"{stubs}:{os.environ['PATH']}", "ANDROID_HOME": str(root / "sdk"), "RUNNER_TEMP": str(root / "temp"),
-                       "GITHUB_STEP_SUMMARY": str(summary), "TALLY_TEST_KEYSTORE_PASSWORD": password}
+                       "GITHUB_STEP_SUMMARY": str(summary), "TALLY_TEST_KEYSTORE_PASSWORD": pw}
                 done = subprocess.run(["bash", "-e", "-c", run], cwd=root / "work", env=env, capture_output=True, text=True)
-                return done.returncode, summary.read_text() if summary.exists() else ""
+                self.assertNotIn(password, done.stdout + done.stderr)
+                return done.returncode, summary.read_text() if summary.exists() else "", done.stdout + done.stderr
 
-        code, summary = check(keytool_ok)
-        self.assertEqual(code, 0)
-        self.assertIn(digest, summary)
-        for name, args in {
-            "keytool fails": {"keytool": "exit 1"},
-            "keytool prints another format": {"keytool": "echo 'SHA-256: " + ":".join(["AB"] * 32) + "'"},
-            "keytool prints nothing": {"keytool": "exit 0"},
-            "apksigner missing": {"keytool": keytool_ok, "apksigner": None},
-            "apksigner fails": {"keytool": keytool_ok, "apksigner": "exit 1"},
-            "another signer": {"keytool": keytool_ok, "apksigner": f"echo 'Signer #1 certificate SHA-256 digest: {'cd' * 32}'"},
-            "empty password": {"keytool": keytool_ok, "password": ""},
+        for name, output in {
+            "build-tools 36 (Signer #1)": BUILD_TOOLS_36.format(want),
+            "build-tools 37 (V2 Signer:), the format that broke main": BUILD_TOOLS_37.format(want),
+            "build-tools 37, a v2 and a v3 signer with the same key": BUILD_TOOLS_37_V3.format(want, want),
         }.items():
             with self.subTest(name):
-                code, summary = check(**args)
+                code, summary, _ = check(signer=apksigner(output))
+                self.assertEqual(code, 0)
+                self.assertIn(want, summary)
+        for name, (args, shown) in {
+            "keytool fails (its error is on stdout)": (
+                {"keytool": "echo 'keytool error: java.lang.Exception: Alias <tally-test> does not exist'; exit 1"}, ["Alias <tally-test>"]),
+            "keytool writes no certificate": ({"keytool": "exit 0"}, []),
+            "apksigner missing": ({"signer": None}, []),
+            "apksigner fails (its error is on stderr)": (
+                {"signer": apksigner("DOES NOT VERIFY\nERROR: Missing META-INF/MANIFEST.MF", 1, " >&2")}, ["DOES NOT VERIFY", "apksigner ("]),
+            "apksigner fails though it names the key": ({"signer": apksigner(BUILD_TOOLS_37.format(want), 1)}, ["apksigner ("]),
+            "keytool writes no certificate and apksigner names no digest (pipefail)": (
+                {"keytool": "exit 0", "signer": apksigner("Signer certificate: none")}, []),
+            "another signer": ({"signer": apksigner(BUILD_TOOLS_37.format(other))}, [want, other]),
+            "a second signer with another key": ({"signer": apksigner(BUILD_TOOLS_37_V3.format(want, other))}, [want, other]),
+            "a format with no SHA-256 line": ({"signer": apksigner("Signer certificate: " + want)}, [want, "none", "Signer certificate"]),
+            "empty password": ({"pw": ""}, ["TALLY_TEST_KEYSTORE_PASSWORD"]),
+        }.items():
+            with self.subTest(name):
+                code, summary, output = check(**args)
                 self.assertNotEqual(code, 0)
                 self.assertEqual(summary, "")
+                for text in shown:
+                    self.assertIn(text, output)
 
     def test_each_main_push_step_is_one_frozen_mapping(self):
         def set_key(pick, key, value):

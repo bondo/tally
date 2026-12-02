@@ -48,7 +48,7 @@ author and reviewer. Source of the process: `docs/PLAN.md` section 6.
 | Severity | Meaning | Author must |
 |---|---|---|
 | `blocker` | Data loss or corruption, security hole, crash on a main path, or a broken build/gate. Must not merge. | Fix |
-| `major` | Wrong behavior in a realistic case, a test that cannot catch the bug it claims to, a weakened gate, an untested gate, guard or other tooling check (item 10). | Fix, or `deferred` only with owner OK (`docs/FOLLOW-UPS.md`) |
+| `major` | Wrong behavior in a realistic case, a test that cannot catch the bug it claims to, a weakened gate, an untested gate, guard or other tooling check (item 10). | Fix, or `deferred` by the decider under `docs/FOLLOW-UPS.md` §2, with no owner OK (owner decision 7325527346) |
 | `minor` | Real but low-impact: edge case, unclear code that invites bugs, other untested change or missing non-critical test (item 10), an agent rubric score below 3 (item 12). | Fix (small fixes, about 30 changed lines or fewer, are always made now), mark `disputed` with a reason, or `deferred` per `docs/FOLLOW-UPS.md` with an issue link (see Loop and cap) |
 | `nit` | Style, naming, wording, taste. | Optional, or `deferred` per `docs/FOLLOW-UPS.md` |
 
@@ -90,7 +90,7 @@ Post one PR comment (or write one file for local reviews) containing a fenced `j
   never as `confirmed`, and does not block: the verdict, the cap and the loop count only findings that are confirmed (minor and nit need no verification).
 - `scores` (UI PRs, item 12; design reviews too): a list of `{screen, criterion, score, reason}`, left out when no screen changed.
 - `area`: `security-rules | sync-merge | release | process | general`. Use the first three whenever the finding concerns Firestore
-  rules and their tests, offline/last-write-wins merge, or the release workflow (never deferred without owner OK, `docs/FOLLOW-UPS.md`).
+  rules and their tests, offline/last-write-wins merge, or the release workflow (deferred like any other finding, with no owner OK, owner decision 7325527346; `docs/FOLLOW-UPS.md`).
 - `recommend` (the reviewer's advice, never a decision): `fix-now`, or `defer` (only for `minor`/`nit`, see below; blockers and majors are always `fix-now`).
   `recommend_reason` is one line, required for `defer`. The decider (orchestrator, or the implementer in a manual loop) may still say fix-now.
 - `status`: `open | fixed | disputed | withdrawn | deferred` (`deferred` = moved to a follow-up issue by the decider, who links it). The reviewer sets `fixed` or `withdrawn` after checking;
@@ -102,13 +102,13 @@ Post one PR comment (or write one file for local reviews) containing a fenced `j
 1. The author (the same implementer session in every round) fixes everything above `nit` and every `minor` whose fix is small
    (about 30 changed lines or fewer), or disputes with a reason, and pushes every turn.
 2. A new reviewer session runs the next round, with the whole PR diff.
-3. When only nits or deferred minors remain the reviewer posts `ready_nits_only`; the orchestrator then marks the PR READY and the merge agent squash-merges it (an owner-only PR waits for the owner's approval or, for PRs in the approver's scope (`docs/ORCHESTRATION.md` §1.1), the approver's record; `docs/ORCHESTRATION.md` §7.5).
+3. When only nits or deferred findings remain the reviewer posts `ready_nits_only`; the orchestrator then marks the PR READY and the merge agent squash-merges it (an owner-only PR waits for the owner's approval or, for PRs in the approver's scope (`docs/ORCHESTRATION.md` §1.1), the approver's record; `docs/ORCHESTRATION.md` §7.5).
    Deferral: once no blocker or major is open, a `minor` whose fix is larger than about 30 changed lines or outside the PR's scope, and any `nit`, may be deferred
    to follow-up issues instead of another round, by the rules and issue template of `docs/FOLLOW-UPS.md` (one issue per deferred finding: title, file:line, scenario; linked in the PR and its review table).
-   Blockers are never deferred; majors and protected areas only with owner OK. If every finding above `nit` was deferred and no commit
+   Blockers are never deferred; majors and protected areas are decided by §2's other conditions, with no owner OK (owner decision 7325527346). If every finding above `nit` was deferred and no commit
    followed the reviewed range, the decider accepts the PR without another round (`ready_deferred`, `accepted:` comment): the signal to mark the PR READY.
 4. **Maximum 4 rounds per batch** (a one-batch PR: per PR; `docs/ORCHESTRATION.md` 6.2). The cap and the "only nits remain" test count only unresolved, non-deferred findings.
-   If round 4 still has open findings above `nit` (deferred minors do not count), **one escalation reviewer per PR** (Opus, max effort,
+   If round 4 still has open findings above `nit` (deferred findings do not count), **one escalation reviewer per PR** (Opus, max effort,
    `agents/prompts/escalation-reviewer.md`, started by the orchestrator) reads the whole thread and decides `fix`, `split` or `owner`:
    - `fix`: the author fixes, and one more fresh round (round 5) reviews. Anything above `nit` still open after it goes to the owner.
    - `split`: the work moves to a new PR from `main` that takes `main` in with merge commits, never a rebase or force-push.
