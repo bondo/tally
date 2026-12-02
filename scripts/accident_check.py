@@ -93,22 +93,48 @@ def _recorded(label, number, sha, comments, owner):
     return False
 
 
+SHAPES = {"open-prs": list, "merged-prs": list, "closed-issues": list, "state-comments": list,
+          "pr-checks": dict, "pr-commits": dict, "pr-branches": dict}
+VALUE_TYPES = {"pr-checks": list, "pr-commits": list, "pr-branches": int}
+
+
+def usable(raw):
+    """(inputs, problems): the well-shaped entries of `raw`; a wrong shape is dropped with a problem, an absent one is the reader's to report."""
+    inputs, problems = {}, []
+    for name, shape in SHAPES.items():
+        if name not in raw:
+            continue
+        v = raw[name]
+        items = list(v.values()) if isinstance(v, dict) else v
+        want = VALUE_TYPES.get(name, dict)
+        if not isinstance(v, shape) or not all(isinstance(x, want) and not isinstance(x, bool) for x in items) or (
+                want is list and not all(isinstance(y, dict) for x in items for y in x)):
+            problems.append(f"{name}.json has the wrong shape (a {shape.__name__} of {want.__name__}s expected); it is not judged")
+        else:
+            inputs[name] = v
+    return inputs, problems
+
+
 def check(inputs, since, owner=merge_ready.OWNER):
-    """(hits, problems) of 7.6 item 2 (a) to (e) over the saved answers."""
+    """(hits, problems) of 7.6 item 2 (a) to (e). A part whose input is absent is skipped (the reader reports the file); the others run."""
     hits, problems = [], []
-    _merged(inputs["merged-prs"], since, owner, hits, problems)
-    _closed(inputs["closed-issues"], since, owner, hits, problems)
-    for p in inputs["open-prs"]:
+    if "merged-prs" in inputs:
+        _merged(inputs["merged-prs"], since, owner, hits, problems)
+    if "closed-issues" in inputs:
+        _closed(inputs["closed-issues"], since, owner, hits, problems)
+    for p in inputs.get("open-prs", []):
         n, head = p.get("number"), p.get("head") or {}
         for label in (x.get("name") for x in p.get("labels") or []):
-            if label in STEERING_LABELS and not _recorded(label, n, str(head.get("sha", "")).lower(), inputs["state-comments"], owner):
+            if "state-comments" in inputs and label in STEERING_LABELS and not _recorded(
+                    label, n, str(head.get("sha", "")).lower(), inputs["state-comments"], owner):
                 hits.append(f"(c) PR #{n} has the label {label}, which no owner note on the state issue records")
-        status = inputs["pr-branches"].get(str(n))
-        if status == 404:
-            hits.append(f"(d) open PR #{n} has no head branch {head.get('ref')}")
-        elif status != 200:
-            problems.append(f"(d) PR #{n}: the head branch check answered {status!r}, not 200 or 404")
-        if str(head.get("ref", "")).startswith(AGENT_BRANCH):
+        if "pr-branches" in inputs:
+            status = inputs["pr-branches"].get(str(n))
+            if status == 404:
+                hits.append(f"(d) open PR #{n} has no head branch {head.get('ref')}")
+            elif status != 200:
+                problems.append(f"(d) PR #{n}: the head branch check answered {status!r}, not 200 or 404")
+        if "pr-commits" in inputs and str(head.get("ref", "")).startswith(AGENT_BRANCH):
             commits = inputs["pr-commits"].get(str(n))
             if not commits:
                 problems.append(f"(e) PR #{n}: no commit list (a PR has at least one commit); cannot judge it")
@@ -122,9 +148,9 @@ def check(inputs, since, owner=merge_ready.OWNER):
 def states(inputs):
     """(lines, problems): per open PR, draft or ready, head SHA, check-run conclusions and mergeable state."""
     lines, problems = [], []
-    for p in sorted(inputs["open-prs"], key=lambda x: x.get("number", 0)):
+    for p in sorted(inputs.get("open-prs", []), key=lambda x: x.get("number", 0)):
         n = p.get("number")
-        runs = inputs["pr-checks"].get(str(n))
+        runs = inputs.get("pr-checks", {}).get(str(n))
         if runs is None or "mergeable_state" not in p or not isinstance(p.get("draft"), bool):
             problems.append(f"PR #{n}: draft, mergeable state or check runs are missing; its state is not shown")
             continue
