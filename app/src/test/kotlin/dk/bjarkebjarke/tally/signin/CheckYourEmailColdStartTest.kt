@@ -116,15 +116,18 @@ class CheckYourEmailColdStartTest {
     }
 
     @Test
-    fun signOutOnTheScreenWithNobodySignedInReturnsToSignIn() {
+    fun signOutOnTheScreenWithNobodySignedInReturnsToSignInAndTheAddressIsLowerCase() {
         val model = createModel()
         model.nameChanged("Kim")
-        model.emailChanged("kim@example.com")
+        model.emailChanged("Kim@Example.com")
         model.passwordChanged("twelve chars!")
-        model.createAccount()
         show(model)
-        compose.onNodeWithText("Check your email").assertExists()
+        compose.onNodeWithText("Sign in screen").performClick()
+        compose.onNodeWithText("Email screen").performClick()
+        compose.onNodeWithTag(CREATE_ACCOUNT_BUTTON_TAG).performClick()
+        compose.onNodeWithText("We sent a link to kim@example.com. Open it, then tap Continue.").assertExists()
         compose.onNodeWithText("Sign out").performClick()
         compose.onNodeWithText("Sign in screen").assertExists()
+        compose.onNodeWithText("Check your email").assertDoesNotExist()
     }
 }

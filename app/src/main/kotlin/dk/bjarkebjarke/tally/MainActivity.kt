@@ -5,7 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -22,6 +21,7 @@ import dk.bjarkebjarke.tally.signin.ResetPasswordViewModel
 import dk.bjarkebjarke.tally.signin.SignInFlow
 import dk.bjarkebjarke.tally.signin.SignInRoute
 import dk.bjarkebjarke.tally.signin.SignInViewModel
+import dk.bjarkebjarke.tally.signin.VerifyEmailGateRoute
 import dk.bjarkebjarke.tally.signin.VerifyEmailRoute
 import dk.bjarkebjarke.tally.signin.VerifyEmailViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
@@ -62,9 +62,9 @@ class MainActivity : ComponentActivity() {
             TallyApp(
                 start,
                 verifyEmail = {
-                    // A new account is signed in: the start gate shows this, so the flow's flag is spent (R3-01).
-                    LaunchedEffect(Unit) { createAccountModel.checkYourEmailShown() }
-                    VerifyEmailRoute(verifyEmailModel)
+                    VerifyEmailGateRoute(createAccountModel) { onSignedOut ->
+                        VerifyEmailRoute(verifyEmailModel, onSignedOut = onSignedOut)
+                    }
                 },
                 signIn = {
                     val created by createAccountModel.uiState.collectAsStateWithLifecycle()
