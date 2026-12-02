@@ -96,6 +96,20 @@ class StepRunner(RunnerCase):
         self.assertRegex(out, r"\nok    good +\d+s\nfail=1\n$")
         self.assertIn("FAILED: nope", Path(self.tmp, "logs", "bad.log").read_text(encoding="utf-8"))
 
+    def test_the_verdict_is_the_steps_own_status_not_whatever_wait_returns_for_its_pid(self):
+        """R1-01: a pid that bash has handed to a later child makes `wait <pid>` return that child's status; here the pid of a step that
+        passed stands in for it, and the failing step must still print FAIL (from its own recorded status), the passing one ok."""
+        out, _ = self.run_script("step_launch bad bash -c 'echo \"Error: nope\"; exit 3'\nstep_launch good true\nsleep 0.5\n"
+                                 "step_pid_bad=$step_pid_good\nstep_join bad\nstep_join good")
+        self.assertRegex(out, r"^FAIL  bad +\d+s\n(?s:.*)\nok    good +\d+s\nfail=1\n$")
+        self.assertIn("Error: nope", out)
+
+    def test_a_step_with_no_recorded_status_fails(self):
+        """The status file is how the verdict is read, so a step that left none (killed before it wrote it) is a failure, not a pass."""
+        out, _ = self.run_script("step_launch gone true\nsleep 0.5\nrm -f \"$LOG_DIR/gone.log.time\"\nstep_join gone")
+        self.assertRegex(out, r"^FAIL  gone +\d+s\n")
+        self.assertTrue(out.endswith("fail=1\n"))
+
     def test_a_step_that_fails_before_its_join_does_not_fail_the_run_early(self):
         """`fail` changes where the result prints, so a reader of the output sees the failure and the verdict together."""
         out, _ = self.run_script("step_launch bad false\nsleep 0.3\necho \"before: $fail\"\nstep_join bad\necho \"after: $fail\"")
