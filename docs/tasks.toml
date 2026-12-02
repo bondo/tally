@@ -1424,11 +1424,11 @@ notes = "Split from M1-156 (owner decision 7269669470 group 2 on #431). Tooling 
 id = "M1-157"
 title = "Tooling: orch_wake.py part 2: the 7.6 item 2 accident check and the open PRs' draft, CI and mergeable states"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-156", "M1-169", "M1-177"]
-notes = "Owner decision 7269669470 group 2 on #431. Tooling env (ORCHESTRATION 7.6 item 2 then names the script), owner merge. Adds to the digest the light accident check of 7.6 item 2 from API fields, (a) to (e) as written there ((e): foreign commits judged from the API commit list, never from git log names), and per open PR: draft or ready, head SHA, check-run conclusions, mergeable state. A hit prints first and makes the exit code non-zero; the script only reports (no revert, no label or branch change). Test-first: one fixture per accident case and its clean twin. Split before review (the 500-line rule, 767 changed lines in one PR): the judgement of the saved answers (scripts/accident_check.py and its tests) is M1-177; this task is the rest: orch_wake.py fetches the seven input files with gh (REST only), prints the open PRs' states and the accident check, the ACCIDENT lines first and exit status 3, and ORCHESTRATION 7.6 item 2 names the script (the finished version is commit f42a8af of branch m1/orch-wake-157-wiring)"
+notes = "Owner decision 7269669470 group 2 on #431. Tooling env (ORCHESTRATION 7.6 item 2 then names the script), owner merge. Adds to the digest the light accident check of 7.6 item 2 from API fields, (a) to (e) as written there ((e): foreign commits judged from the API commit list, never from git log names), and per open PR: draft or ready, head SHA, check-run conclusions, mergeable state. A hit prints first and makes the exit code non-zero; the script only reports (no revert, no label or branch change). Test-first: one fixture per accident case and its clean twin. Split before review (the 500-line rule, 767 changed lines in one PR): the judgement of the saved answers (scripts/accident_check.py and its tests) is M1-177; this task is the rest: orch_wake.py fetches the seven input files with gh (REST only), prints the open PRs' states and the accident check, the ACCIDENT lines first and exit status 3, and ORCHESTRATION 7.6 item 2 names the script"
 
 [[task]]
 id = "M1-158"
