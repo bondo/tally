@@ -142,7 +142,8 @@ class StepOrder(unittest.TestCase):
             "rules before the firebase steps": text.replace("  " + launch, "").replace("step firebase-install ", "  " + launch + "step firebase-install ", 1),
             "hook-tests launched before guards": text.replace(hook, "", 1).replace("step guards ", hook + "step guards ", 1),
             "a join before the last Gradle step": text.replace("step_join hook-tests\n", "", 1).replace("step build ", "step_join hook-tests\nstep build ", 1),
-            "joins out of launch order": text.replace("step_join hook-tests\nstep_join prompt-rules-tests\n", "step_join prompt-rules-tests\nstep_join hook-tests\n", 1),
+            "joins out of launch order": text.replace("step_join hook-tests\nstep_join prompt-rules-tests\n",
+                                                      "step_join prompt-rules-tests\nstep_join hook-tests\n", 1),
             "a join missing": text.replace("step_join firebase-rules\n", "", 1),
         }.items():
             with self.subTest(what):

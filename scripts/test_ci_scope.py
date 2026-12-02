@@ -1017,7 +1017,8 @@ slow_skip=" "
 for name in hook-tests prompt-rules-tests firebase-rules guards; do step "$name" true; done
 echo "SKIPPED $SKIPPED"
 """
-SLOW_STEP_LINES = ("step_launch hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4", "step_launch prompt-rules-tests python3 -I scripts/test_prompt_rules.py",
+SLOW_STEP_LINES = ("step_launch hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4",
+                   "step_launch prompt-rules-tests python3 -I scripts/test_prompt_rules.py",
                    "step_launch firebase-rules bash -c 'cd firebase && npm test --silent'")
 SLOW_SKIP_LINE = "skip  %s (nothing they read changed since the merge base with origin/main; scripts/ci_scope.py)"
 
