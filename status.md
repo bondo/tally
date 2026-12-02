@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 142/171 (83%) | 29 |
+| M1 | Accounts and households | 143/171 (83%) | 28 |
 | M2 | Inventory lists | 0/2 (0%) | 2 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 142/171 done (83%), 29 open.
+**Progress:** 143/171 done (83%), 28 open.
 
 ### Tasks
 
@@ -174,7 +174,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-167 | Tooling&#58; verify.sh runs its independent slow steps concurrently (firebase-rules, hook-tests, prom… | ready | M1-166, M1-173 | implementer |  |
 | M1-168 | Process&#58; write down two owner decisions&#58; the orchestrator's lineage depth is the platform valu… | done | none | implementer |  |
 | M1-153 | Tooling&#58; main-push debug APK signed with the stable test key and built with the real google-serv… | done | M1-63, M1-164 | implementer |  |
-| M1-154 | Google sign-in on in v1&#58; turn M1-86's switch on, so the Google button and the Google hint show | ready | M3-O1, M3-O2, M1-130 | implementer |  |
+| M1-154 | Google sign-in on in v1&#58; turn M1-86's switch on, so the Google button and the Google hint show | done | M3-O1, M3-O2, M1-130 | implementer |  |
 | M1-155 | Privacy text&#58; replace the M3-O3 to-confirm marker in section 2 (en and da) with what the real … | blocked | M3-O3 | implementer |  |
 | M1-156 | Tooling&#58; scripts/orch_wake.py part 1&#58; one wake digest of the ready query, the state validation an… | done | M1-152 | implementer |  |
 | M1-169 | Tooling&#58; scripts/orch_wake.py part 1b&#58; fetch the wake inputs with gh and git (REST only), and po… | ready | M1-156 | implementer |  |
@@ -297,93 +297,90 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-167 Tooling: verify.sh runs its independent… (ready)"]:::ready
-    n1["M1-154 Google sign-in on in v1: turn M1-86's … (ready)"]:::ready
-    n2["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
-    n3["M1-169 Tooling: scripts/orch_wake.py part 1b:… (ready)"]:::ready
-    n4["M1-157 Tooling: orch_wake.py part 2: the 7.6 … (blocked)"]:::blocked
-    n5["M1-160 Tooling: agent_metrics.py turns a get_… (ready)"]:::ready
-    n6["M1-161 Tooling: scripts/spawn_msg.py writes… (ready)"]:::ready
-    n7["M1-102 Household data 1d: start-up self-heal (… (ready)"]:::ready
-    n8["M1-31 Household data 2: leave, remove (mark… (blocked)"]:::blocked
-    n9["M1-19 Household UI: create, members, invite… (ready)"]:::ready
-    n10["M1-20 Invite link and join screen (HH-03), in… (blocked)"]:::blocked
-    n11["M1-21 Leave, remove, transfer and delete hou… (blocked)"]:::blocked
-    n12["M1-22 Account: change password with recent … (blocked)"]:::blocked
-    n13["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n14["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n15["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
-    n16["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
-    n17["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
-    n18["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n19["M1-O3 Check the Identity Platform upgrade ne… (owner to-do)"]:::owner
-    n20["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
-    n21["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
-    n22["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
-    n23["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
-    n24["M1-98 Isolated projects in the build: try org… (blocked)"]:::blocked
-    n25["M1-124 Mutation testing without gradle-pites… (ready)"]:::ready
-    n26["M1-122 Crashlytics opt-in (split from M1-25)… (ready)"]:::ready
-    n27["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
-    n28["M1-138 Java API level check: also look up clas… (ready)"]:::ready
-    n29["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n29 --> n2
-    n3 --> n4
-    n7 --> n8
-    n9 --> n10
-    n9 --> n11
-    n8 --> n11
-    n27 --> n12
+    n1["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
+    n2["M1-169 Tooling: scripts/orch_wake.py part 1b:… (ready)"]:::ready
+    n3["M1-157 Tooling: orch_wake.py part 2: the 7.6 … (blocked)"]:::blocked
+    n4["M1-160 Tooling: agent_metrics.py turns a get_… (ready)"]:::ready
+    n5["M1-161 Tooling: scripts/spawn_msg.py writes… (ready)"]:::ready
+    n6["M1-102 Household data 1d: start-up self-heal (… (ready)"]:::ready
+    n7["M1-31 Household data 2: leave, remove (mark… (blocked)"]:::blocked
+    n8["M1-19 Household UI: create, members, invite… (ready)"]:::ready
+    n9["M1-20 Invite link and join screen (HH-03), in… (blocked)"]:::blocked
+    n10["M1-21 Leave, remove, transfer and delete hou… (blocked)"]:::blocked
+    n11["M1-22 Account: change password with recent … (blocked)"]:::blocked
+    n12["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
+    n13["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n14["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
+    n15["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
+    n16["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
+    n17["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n18["M1-O3 Check the Identity Platform upgrade ne… (owner to-do)"]:::owner
+    n19["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
+    n20["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
+    n21["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
+    n22["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
+    n23["M1-98 Isolated projects in the build: try org… (blocked)"]:::blocked
+    n24["M1-124 Mutation testing without gradle-pites… (ready)"]:::ready
+    n25["M1-122 Crashlytics opt-in (split from M1-25)… (ready)"]:::ready
+    n26["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
+    n27["M1-138 Java API level check: also look up clas… (ready)"]:::ready
+    n28["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n28 --> n1
+    n2 --> n3
+    n6 --> n7
+    n8 --> n9
+    n8 --> n10
+    n7 --> n10
+    n26 --> n11
+    n11 --> n12
+    n10 --> n12
     n12 --> n13
-    n11 --> n13
-    n13 --> n14
-    n19 --> n14
-    n27 --> n15
+    n18 --> n13
+    n26 --> n14
+    n8 --> n15
+    n9 --> n15
+    n10 --> n15
+    n11 --> n15
+    n13 --> n15
+    n25 --> n15
+    n26 --> n15
+    n12 --> n15
+    n14 --> n15
+    n8 --> n16
     n9 --> n16
     n10 --> n16
     n11 --> n16
+    n13 --> n16
+    n25 --> n16
+    n26 --> n16
+    n7 --> n16
     n12 --> n16
     n14 --> n16
-    n26 --> n16
-    n27 --> n16
-    n13 --> n16
     n15 --> n16
+    n0 --> n17
+    n1 --> n17
+    n2 --> n17
+    n3 --> n17
+    n4 --> n17
+    n5 --> n17
+    n6 --> n17
+    n7 --> n17
+    n8 --> n17
     n9 --> n17
     n10 --> n17
     n11 --> n17
     n12 --> n17
-    n14 --> n17
-    n26 --> n17
-    n27 --> n17
-    n8 --> n17
     n13 --> n17
+    n14 --> n17
     n15 --> n17
     n16 --> n17
-    n0 --> n18
-    n1 --> n18
-    n2 --> n18
-    n3 --> n18
-    n4 --> n18
-    n5 --> n18
-    n6 --> n18
-    n7 --> n18
-    n8 --> n18
-    n9 --> n18
-    n10 --> n18
-    n11 --> n18
-    n12 --> n18
-    n13 --> n18
-    n14 --> n18
-    n15 --> n18
-    n16 --> n18
-    n17 --> n18
-    n24 --> n18
-    n25 --> n18
-    n26 --> n18
-    n27 --> n18
-    n28 --> n18
-    n2 --> n21
-    n1 --> n23
-    n25 --> n24
+    n23 --> n17
+    n24 --> n17
+    n25 --> n17
+    n26 --> n17
+    n27 --> n17
+    n1 --> n20
+    n24 --> n23
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -443,8 +440,6 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::owner
-    n1["M1-154 Google sign-in on in v1: turn M1-86's … (ready)"]:::ext
-    n1 --> n0
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -518,7 +513,6 @@ flowchart LR
 - **task** M1-39: waits on M1-123
 - **task** M1-47: waits on M1-19, M1-20, M1-21 +6
 - **task** M1-48: waits on M1-19, M1-20, M1-21 +8
-- **task** M1-FU: waits on M1-167, M1-154, M1-155 +20
+- **task** M1-FU: waits on M1-167, M1-155, M1-169 +19
 - **task** M1-O5: waits on M1-155
-- **task** M1-O22: waits on M1-154
 - **task** M1-98: waits on M1-124
