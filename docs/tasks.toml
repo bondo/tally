@@ -1353,11 +1353,12 @@ notes = "From the M1-165 measurement. Needs an owner decision first (the orchest
 id = "M1-167"
 title = "Tooling: verify.sh runs its independent slow steps concurrently (firebase-rules, hook-tests, prompt-rules-tests, detekt, build)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-166", "M1-173"]
-notes = "From the M1-165 measurement; depends on M1-166 (decided, implemented or rejected by the owner), since M1-166 removes the largest steps and the gain of the overlap is measured without them. Without the six gate self-tests verify.sh --fast takes about 1700 s, of which firebase-rules 460 s (Firestore emulator and jest, node only), hook-tests 304 s (already 4 processes), prompt-rules-tests 245 s, detekt 237 s, test-results-gate-tests 99 s, build 68 s, nix-shell-live 67 s, lint 51 s. The Python and node steps do not touch the Gradle project, so they can run beside the Gradle steps (one Gradle step at a time: the project lock). Same steps and same thresholds, nothing skipped; the quiet one-line-per-step output keeps its order and the FAIL details print in order after each step ends. Test-first (a step order and output test with negative cases: a failing step in the background still fails verify, its log is kept), wired into verify.sh and CI like the other self-tests. The machine has 4 cores, so measure first that the overlap gains time (hook-tests already uses all four); drop it if it does not. Over 400 lines is split. Owner merge (scripts/). Owner decision 7337055374: it is measured after M1-173 (local verify.sh skips firebase-rules, hook-tests and prompt-rules-tests when their inputs did not change), so the overlap is measured on the steps that remain"
+pr = 509
+notes = "From the M1-165 measurement; depends on M1-166 (decided, implemented or rejected by the owner), since M1-166 removes the largest steps and the gain of the overlap is measured without them. Without the six gate self-tests verify.sh --fast takes about 1700 s, of which firebase-rules 460 s (Firestore emulator and jest, node only), hook-tests 304 s (already 4 processes), prompt-rules-tests 245 s, detekt 237 s, test-results-gate-tests 99 s, build 68 s, nix-shell-live 67 s, lint 51 s. The Python and node steps do not touch the Gradle project, so they can run beside the Gradle steps (one Gradle step at a time: the project lock). Same steps and same thresholds, nothing skipped; the quiet one-line-per-step output keeps its order and the FAIL details print in order after each step ends. Test-first (a step order and output test with negative cases: a failing step in the background still fails verify, its log is kept), wired into verify.sh and CI like the other self-tests. The machine has 4 cores, so measure first that the overlap gains time (hook-tests already uses all four); drop it if it does not. Over 400 lines is split. Owner merge (scripts/). Owner decision 7337055374: it is measured after M1-173 (local verify.sh skips firebase-rules, hook-tests and prompt-rules-tests when their inputs did not change), so the overlap is measured on the steps that remain. Result (one cloud container, 4 cores, 2026-12-02, verify.sh --fast, Gradle warm and the gate self-tests skipped by scope, same tree): 1270 s with the steps one after the other, 603 s with hook-tests, prompt-rules-tests and firebase-rules launched in the background and joined before the summary (their own times grow under the overlap: hook-tests 341 s to 582 s, prompt-rules-tests 312 s to 460 s, firebase-rules 393 s to 469 s, and they still end inside the foreground work), so the overlap gains 52 %. Done: the step runner in verify.sh (step_launch and step_join, one fixed order, the failure details print at the join, the log is kept, a signal ends the background steps) and scripts/test_verify_steps.py, wired into verify.sh. firebase-rules launches after firebase-install, firebase-typecheck, firebase-lint, firebase-format, firebase-ts-tests and nix-shell-live: the live Nix shell hook runs npm ci in firebase/ and firebase-ts-tests writes fixtures there, which broke a jest run that overlapped them (measured). CI wiring of test_verify_steps.py is M1-174 (the workflow directory is a protected path)"
 
 [[task]]
 id = "M1-168"
@@ -1413,7 +1414,7 @@ notes = "Owner decision 7269669470 group 2 on #431. Tooling env (the card M1-152
 id = "M1-169"
 title = "Tooling: scripts/orch_wake.py part 1b: fetch the wake inputs with gh and git (REST only), and point ORCHESTRATION 4.3, 7.6 item 1 and the orchestrator card at the script"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-156"]
@@ -2688,3 +2689,13 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7255256073 item 2 on #431; from #436 (a flaky app unit test failed and the job log hid its name). Tooling env (TALLY_TASK=tooling), test-first with negative cases: when a unit or screenshot test job fails, the job log or the job summary names every failing test (class and method), or the JUnit XML reports are uploaded as an artifact, or both; a passing job adds no noise. A failing test of the checker first, then the workflow change, wired into scripts/verify.sh and the CI tasks job. Queued after M1-61 and the process PR for owner decision 7254118509 (ordering only, so no depends_on). About 100 to 200 changed lines"
+
+[[task]]
+id = "M1-174"
+title = "Tooling: the CI workflow runs scripts/test_verify_steps.py (the verify.sh step runner tests, M1-167)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-167"]
+notes = "Tooling env (TALLY_TASK=tooling: the workflow directory is a protected path). M1-167 wired scripts/test_verify_steps.py into verify.sh only, because its session could not edit the workflow. Add `python3 -I scripts/test_verify_steps.py` as a step of the guards or tasks job, next to test_ci_scope.py, and extend the CI_STEPS wiring check of test_ci_scope.py to it. About 10 changed lines. Owner merge (protected path)"
