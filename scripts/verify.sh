@@ -60,7 +60,7 @@ step_launch() {
   rm -f "$log.time"
   # In the background so a trapped signal need not wait for it (see issue 486 above); an async command would ignore SIGINT and
   # SIGQUIT, so the subshell restores them, and Ctrl-C reaches the step as it would in the foreground. Its stdin is /dev/null.
-  ( trap - INT QUIT; "$@"; st=$?; echo "$((SECONDS - start))" >"$log.time"; exit "$st" ) >"$log" 2>&1 &
+  ( trap - INT QUIT; "$@"; st=$?; echo "$st $((SECONDS - start))" >"$log.time"; exit "$st" ) >"$log" 2>&1 &
   printf -v "step_pid_${name//[^A-Za-z0-9]/_}" %s "$!"
 }
 
@@ -68,10 +68,13 @@ step_join() {
   local name="$1"
   local log="$LOG_DIR/${name// /_}.log"
   local pid="step_pid_${name//[^A-Za-z0-9]/_}"
-  local secs=0 verdict=ok
+  local st= secs=0 verdict=ok
   [ -n "${!pid:-}" ] || return 0  # never launched: skipped by the scope, or not a step
-  wait "${!pid}" || verdict=FAIL
-  read -r secs <"$log.time" 2>/dev/null
+  # The verdict is the step's own status, recorded by its subshell: after minutes, `wait <pid>` can return the status of a later child
+  # that got the same pid (R1-01). `wait` only reaps; a missing or unreadable status file (a step killed before it wrote one) is a FAIL.
+  wait "${!pid}" 2>/dev/null
+  read -r st secs <"$log.time" 2>/dev/null
+  [ "$st" = 0 ] || verdict=FAIL
   printf '%-5s %-22s %3ss\n' "$verdict" "$name" "$secs"
   if [ "$verdict" = FAIL ]; then
     grep -v '^Picked up' "$log" > "$log.f"
