@@ -228,6 +228,26 @@ class CreateAccountViewModelTest {
     }
 
     @Test
+    fun theCheckYourEmailScreenNamesTheSubmittedAddressNotAFieldEditedMeanwhile() {
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.emailChanged("alex@example.com")
+        dispatcher.scheduler.advanceUntilIdle()
+        authentication.emails shouldBe listOf("kim@example.com")
+        viewModel.uiState.value.checkedEmail shouldBe "kim@example.com"
+    }
+
+    @Test
+    fun theCheckYourEmailScreenNamesTheAddressInLowerCaseAsFirebaseKeepsIt() {
+        val viewModel = filled()
+        viewModel.emailChanged(" Kim@Example.COM ")
+        viewModel.createAccount()
+        viewModel.uiState.value.checkedEmail shouldBe "kim@example.com"
+    }
+
+    @Test
     fun aNewViewModelStartsWithoutTheCheckYourEmailScreenAsAColdStartDoes() {
         val savedState = SavedStateHandle()
         filledOn(savedState).createAccount()

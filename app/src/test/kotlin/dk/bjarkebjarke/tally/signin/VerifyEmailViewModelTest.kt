@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -171,5 +172,33 @@ class VerifyEmailViewModelTest {
         viewModel.signOut()
         viewModel.uiState.value.message shouldBe VerifyEmailMessage.Failed
         viewModel.uiState.value.busy shouldBe false
+    }
+
+    @Test
+    fun continueWhenFirebaseSaysTooManyAsksSaysTryAgainLater() {
+        passwords.reloadAnswer = PasswordAnswer.TooManyAttempts
+        val viewModel = viewModel()
+        viewModel.checkVerified()
+        viewModel.uiState.value.message shouldBe VerifyEmailMessage.TryAgainLater
+    }
+
+    @Test
+    fun aFailedSendAgainSaysFailed() {
+        passwords.verificationAnswer = PasswordAnswer.Failed
+        val viewModel = viewModel()
+        viewModel.sendAgain()
+        viewModel.uiState.value.message shouldBe VerifyEmailMessage.Failed
+    }
+
+    @Test
+    fun aSecondTapWhileBusyAsksFirebaseOnce() {
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val viewModel = viewModel()
+        viewModel.checkVerified()
+        viewModel.checkVerified()
+        viewModel.sendAgain()
+        dispatcher.scheduler.advanceUntilIdle()
+        steps shouldBe listOf("reloadEmailVerified")
     }
 }

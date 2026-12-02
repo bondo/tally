@@ -153,18 +153,37 @@ class SignInFlowTest {
     }
 
     @Test
-    fun withTheFlagClearedAgainTheFlowReturnsToSignIn() {
+    fun withTheFlagClearedAgainTheFlowReturnsToSignInFromTheCreateStage() {
         show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Create link").performClick()
         compose.runOnIdle { checkYourEmail = true }
         compose.runOnIdle { checkYourEmail = false }
         compose.onNodeWithText("Check screen").assertDoesNotExist()
+        compose.onNodeWithText("Create screen").assertDoesNotExist()
         compose.onNodeWithText("Use email and password").assertExists()
     }
 
     @Test
-    fun systemBackOnTheCheckYourEmailScreenIsNotHandledByTheFlow() {
+    fun systemBackWhileTheCheckYourEmailScreenShowsLeavesTheFlowAtSignIn() {
         show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Create link").performClick()
         compose.runOnIdle { checkYourEmail = true }
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe false }
+        systemBack()
+        compose.runOnIdle { checkYourEmail = false }
+        compose.onNodeWithText("Use email and password").assertExists()
+        compose.onNodeWithText("Email screen").assertDoesNotExist()
+    }
+
+    @Test
+    fun theResetStageAlsoReturnsToSignInAfterTheFlag() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Forgot link").performClick()
+        compose.runOnIdle { checkYourEmail = true }
+        compose.runOnIdle { checkYourEmail = false }
+        compose.onNodeWithText("Use email and password").assertExists()
     }
 }
