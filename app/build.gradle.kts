@@ -31,12 +31,12 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.0.1"
-        // M1-86 (owner decision 7110878938): the Google sign-in switch. Off in v1; an app update turns it on after
-        // M3-O1, M3-O2 and M3-O3. -Ptally.googleSignIn=true builds with it on (to look at the screens, not to ship).
+        // M1-86 (owner decision 7110878938) made the Google sign-in switch; M1-154 (7272832415 item 3) turns it on in
+        // v1. -Ptally.googleSignIn=false builds with it off (to look at the screens; the off state stays tested).
         buildConfigField(
             "boolean",
             "GOOGLE_SIGN_IN_ENABLED",
-            (providers.gradleProperty("tally.googleSignIn").orNull == "true").toString(),
+            (providers.gradleProperty("tally.googleSignIn").orNull != "false").toString(),
         )
     }
 

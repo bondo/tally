@@ -3,6 +3,7 @@
 import io
 import json
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -11,6 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import collab_inbox  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import orch_wake  # noqa: E402  # justified: must follow the sys.path insert above
 import test_state_body  # noqa: E402  # justified: must follow the sys.path insert above
@@ -30,6 +32,7 @@ TASKS_TOML = test_tasks.HEADER + "\n".join([
 EMPTY_SEARCH = [{"total_count": 0, "incomplete_results": False, "items": []}]
 STATE = test_state_body.STATE  # claims M1-14, M1-44 in review, inbox since SINCE, tasks_ref main
 
+INBOX = ("inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json", "collaborators.json")
 REQUIRED = ("state.md", "tasks.toml", "issues.json", "prs.json", "followups.json",
             "inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json")
 
@@ -283,10 +286,220 @@ class OfflineDigestTests(unittest.TestCase):
 
     def test_bad_usage(self):
         self.assertEqual(run_main("--offline", str(self.dir / "nope"))[0], 2)
-        for args in ([], ["--offline"]):
+        for args in (["--offline"], ["--nope"]):  # no arguments at all is the online run
             with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as cm:
                 orch_wake.main(args)
             self.assertEqual(cm.exception.code, 2)
+
+
+class FakeGh:
+    """Stands in for subprocess: records each argv and answers from a table keyed by a substring of the call."""
+
+    def __init__(self, answers=None, fail=(), refuse=(), fail_exact=()):
+        self.calls = []
+        self.fail = fail  # substrings of a call that answer HTTP 502
+        self.refuse = refuse  # substrings of a call that the proxy refuses (HTTP 403)
+        self.fail_exact = fail_exact  # whole calls that answer HTTP 502
+        self.exact = {f"gh api repos/{SLUG}": json.dumps({"full_name": SLUG, "owner": {"login": "bondo", "type": "User"}})}
+        self.answers = {
+            f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
+                {"body": test_state_body.body(STATE), "comments": 12}),
+            "search/issues": json.dumps(EMPTY_SEARCH),
+            f"repos/{SLUG}/issues/comments": json.dumps([[api_comment(1, "carol", 7, "COLLABORATOR", "hello from carol")]]),
+            f"repos/{SLUG}/issues": json.dumps([[]]),
+            f"repos/{SLUG}/pulls/comments": json.dumps([[]]),
+            f"repos/{SLUG}/pulls/319/reviews": json.dumps([[]]),
+            f"repos/{SLUG}/pulls/331/reviews": json.dumps([[]]),
+            f"repos/{SLUG}/pulls": json.dumps([[{"number": 319}, {"number": 331}]]),
+            f"repos/{SLUG}/collaborators": json.dumps([[{"id": 7, "login": "carol", "role_name": "write"}]]),
+            "show origin/main:docs/tasks.toml": TASKS_TOML,
+            "show origin/main:scripts/tasks.py": (Path(__file__).resolve().parent / "tasks.py").read_text(encoding="utf-8"),
+            "fetch": "",
+        }
+        self.answers.update(answers or {})
+
+    def __call__(self, argv):
+        self.calls.append(list(argv))
+        line = " ".join(argv)
+        if any(f in line for f in self.refuse):
+            return subprocess.CompletedProcess(argv, 1, "", "gh: Access to this GitHub API path is not permitted through this proxy. (HTTP 403)")
+        if line in self.fail_exact:
+            return subprocess.CompletedProcess(argv, 1, "", "gh: HTTP 502")
+        if line in self.exact:
+            return subprocess.CompletedProcess(argv, 0, self.exact[line], "")
+        if any(f in line for f in self.fail):
+            return subprocess.CompletedProcess(argv, 1, "", "gh: HTTP 502")
+        # the longest key wins, so .../issues/comments beats .../issues
+        keys = sorted((k for k in self.answers if k in line), key=len, reverse=True)
+        if not keys:
+            return subprocess.CompletedProcess(argv, 1, "", f"unexpected call: {line}")
+        return subprocess.CompletedProcess(argv, 0, self.answers[keys[0]], "")
+
+
+class OnlineFetchTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def fetch(self, gh):
+        orch_wake.fetch(self.dir, gh, SLUG)
+        return gh
+
+    def lines(self, gh):
+        return [" ".join(c) for c in gh.calls]
+
+    def test_writes_every_file_the_digest_reads(self):
+        self.fetch(FakeGh())
+        for name in REQUIRED + ("comments.txt", "fetched-at.txt", "collaborators.json", "tasks.py"):
+            self.assertTrue((self.dir / name).is_file(), name)
+        self.assertEqual((self.dir / "comments.txt").read_text().strip(), "12")
+        self.assertEqual(json.loads((self.dir / "collaborators.json").read_text())[0]["id"], 7)  # flat, not paged
+
+    def test_the_state_issue_number_comes_from_merge_ready(self):
+        gh = self.fetch(FakeGh())
+        self.assertIn(f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}", self.lines(gh)[0])
+
+    def test_tasks_py_and_the_task_file_come_from_the_tasks_ref_of_the_state(self):
+        state = test_state_body.changed("tasks_ref", "claude/orchestration-review")
+        gh = FakeGh({f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
+            {"body": test_state_body.body(state), "comments": 1}),
+            "show origin/claude/orchestration-review:docs/tasks.toml": TASKS_TOML,
+            "show origin/claude/orchestration-review:scripts/tasks.py": "print('from the ref')\n"})
+        self.fetch(gh)
+        text = "\n".join(self.lines(gh))
+        self.assertIn("fetch -q origin claude/orchestration-review", text)
+        self.assertEqual((self.dir / "tasks.py").read_text(), "print('from the ref')\n")
+
+    def test_the_inbox_is_fetched_since_the_state_cursor_and_reviews_per_open_pr(self):
+        gh = self.fetch(FakeGh())
+        text = "\n".join(self.lines(gh))
+        self.assertEqual(text.count(f"since={SINCE}"), 3)  # issues, issue comments, PR review comments
+        self.assertIn(f"repos/{SLUG}/pulls/319/reviews", text)
+        self.assertIn(f"repos/{SLUG}/pulls/331/reviews", text)
+        self.assertEqual(json.loads((self.dir / "inbox-reviews.json").read_text()), [[], []])
+
+    def test_fetched_at_is_taken_before_the_first_request(self):
+        stamps = []
+        gh = FakeGh()
+
+        def spying(argv):
+            if not stamps:
+                stamps.append((self.dir / "fetched-at.txt").read_text() if (self.dir / "fetched-at.txt").exists() else None)
+            return gh(argv)
+
+        orch_wake.fetch(self.dir, spying, SLUG)
+        self.assertIsNotNone(stamps[0])
+        collab_inbox.parse_ts(stamps[0].strip())
+
+    def test_a_failing_call_is_a_fetch_error_naming_the_call(self):
+        for failing in ("search/issues", f"repos/{SLUG}/pulls/comments", "show origin/main:scripts/tasks.py",
+                        f"repos/{SLUG}/collaborators", f"repos/{SLUG}/pulls/331/reviews"):
+            with self.subTest(failing=failing):
+                with self.assertRaises(orch_wake.FetchError) as cm:
+                    orch_wake.fetch(self.dir, FakeGh(fail=(failing,)), SLUG)
+                self.assertIn(failing.split("/")[-1].split(":")[-1], str(cm.exception))
+
+    def test_an_empty_answer_is_a_fetch_error_not_zero_items(self):
+        for key in ("search/issues", f"repos/{SLUG}/issues/comments", "show origin/main:docs/tasks.toml"):
+            with self.subTest(key=key):
+                with self.assertRaises(orch_wake.FetchError) as cm:
+                    orch_wake.fetch(self.dir, FakeGh({key: ""}), SLUG)
+                self.assertIn("empty", str(cm.exception))
+
+    def test_online_run_uses_the_fetched_tasks_py_and_names_the_files(self):
+        with mock.patch.object(orch_wake, "make_runner", return_value=FakeGh()), \
+                mock.patch.object(orch_wake, "make_dir", return_value=self.dir), \
+                mock.patch.object(orch_wake.repo_slug, "resolve", return_value=SLUG):
+            code, out, _ = run_main()
+        self.assertEqual(code, 0, out)
+        self.assertIn("M1-20", out)
+        self.assertIn(str(self.dir), out)  # the fetched files stay for the orchestrator's next steps
+
+    def test_online_fetch_failure_exits_nonzero_and_says_so(self):
+        with mock.patch.object(orch_wake, "make_runner", return_value=FakeGh(fail=("search/issues",))), \
+                mock.patch.object(orch_wake, "make_dir", return_value=self.dir), \
+                mock.patch.object(orch_wake.repo_slug, "resolve", return_value=SLUG):
+            code, out, _ = run_main()
+        self.assertNotEqual(code, 0)
+        self.assertIn("FETCH FAILED", out)
+
+    def test_an_unreadable_state_issue_stops_before_the_rest(self):
+        gh = FakeGh({f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": None, "comments": 3})})
+        with self.assertRaises(orch_wake.FetchError) as cm:
+            orch_wake.fetch(self.dir, gh, SLUG)
+        self.assertIn("empty", str(cm.exception))
+        self.assertEqual(len(gh.calls), 1)
+
+    # --- R1-01: the collaborators list is refused (403) in cloud sessions ---
+
+    def owner_answer(self, gh, answer):
+        gh.exact.update({f"gh api repos/{SLUG}": answer})
+
+    def test_a_refused_collaborators_call_is_a_note_while_the_repo_is_user_owned(self):
+        gh = FakeGh(refuse=(f"repos/{SLUG}/collaborators",))
+        notes = orch_wake.fetch(self.dir, gh, SLUG)
+        self.assertEqual(len(notes), 1)
+        self.assertRegex(notes[0], r"^NOTE: collaborators not fetched.*HTTP 403.*author_association")
+        self.assertFalse((self.dir / "collaborators.json").exists())
+        self.assertTrue((self.dir / "inbox-reviews.json").is_file())  # the rest was fetched
+
+    def test_a_refused_collaborators_call_of_an_organisation_repo_is_a_fetch_error(self):
+        gh = FakeGh(refuse=(f"repos/{SLUG}/collaborators",))
+        self.owner_answer(gh, json.dumps({"full_name": SLUG, "owner": {"login": "bondo", "type": "Organization"}}))
+        with self.assertRaises(orch_wake.FetchError) as cm:
+            orch_wake.fetch(self.dir, gh, SLUG)
+        self.assertIn("collaborators", str(cm.exception))
+
+    def test_only_a_403_makes_the_collaborators_call_optional(self):
+        with self.assertRaises(orch_wake.FetchError):
+            orch_wake.fetch(self.dir, FakeGh(fail=(f"repos/{SLUG}/collaborators",)), SLUG)  # HTTP 502
+
+    def test_an_unreadable_owner_type_keeps_the_refusal_a_fetch_error(self):
+        for answer in (json.dumps({"owner": {}}), json.dumps({"owner": {"type": "Bot"}}), "[]"):
+            with self.subTest(answer=answer):
+                gh = FakeGh(refuse=(f"repos/{SLUG}/collaborators",))
+                self.owner_answer(gh, answer)
+                with self.assertRaises(orch_wake.FetchError):
+                    orch_wake.fetch(self.dir, gh, SLUG)
+
+    def test_a_failed_repo_call_keeps_the_refusal_a_fetch_error(self):
+        gh = FakeGh(refuse=(f"repos/{SLUG}/collaborators",), fail_exact=(f"gh api repos/{SLUG}",))
+        with self.assertRaises(orch_wake.FetchError):
+            orch_wake.fetch(self.dir, gh, SLUG)
+
+    def test_online_run_with_a_refused_collaborators_call_prints_the_digest_and_the_note(self):
+        with mock.patch.object(orch_wake, "make_runner", return_value=FakeGh(refuse=(f"repos/{SLUG}/collaborators",))), \
+                mock.patch.object(orch_wake, "make_dir", return_value=self.dir), \
+                mock.patch.object(orch_wake.repo_slug, "resolve", return_value=SLUG):
+            code, out, _ = run_main()
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out, r"(?m)^NOTE: collaborators not fetched")
+        self.assertIn("## Inbox", out)
+
+    # --- R1-03: the branches that guard the git calls and the cursor ---
+
+    def test_a_tasks_ref_that_is_not_a_branch_name_reaches_no_git_call(self):
+        state = test_state_body.changed("tasks_ref", "--upload-pack=x")
+        gh = FakeGh({f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
+            {"body": test_state_body.body(state), "comments": 1})})
+        with self.assertRaises(orch_wake.FetchError) as cm:
+            orch_wake.fetch(self.dir, gh, SLUG)
+        self.assertIn("tasks_ref", str(cm.exception))
+        self.assertEqual([c for c in gh.calls if c[0] == "git"], [])
+
+    def test_a_failed_git_fetch_is_a_fetch_error_naming_it(self):
+        with self.assertRaises(orch_wake.FetchError) as cm:
+            orch_wake.fetch(self.dir, FakeGh(fail=("fetch -q origin",)), SLUG)
+        self.assertIn("git fetch -q origin main", str(cm.exception))
+
+    def test_an_unreadable_inbox_cursor_fetches_no_inbox(self):
+        state = test_state_body.changed("inbox_since", "yesterday")
+        gh = FakeGh({f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
+            {"body": test_state_body.body(state), "comments": 1})})
+        orch_wake.fetch(self.dir, gh, SLUG)
+        self.assertEqual([n for n in INBOX if (self.dir / n).exists()], [])
+        self.assertEqual([c for c in gh.calls if "since=" in " ".join(c)], [])
 
 
 if __name__ == "__main__":
