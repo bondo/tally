@@ -1353,11 +1353,12 @@ notes = "From the M1-165 measurement. Needs an owner decision first (the orchest
 id = "M1-167"
 title = "Tooling: verify.sh runs its independent slow steps concurrently (firebase-rules, hook-tests, prompt-rules-tests, detekt, build)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-166", "M1-173"]
-notes = "From the M1-165 measurement; depends on M1-166 (decided, implemented or rejected by the owner), since M1-166 removes the largest steps and the gain of the overlap is measured without them. Without the six gate self-tests verify.sh --fast takes about 1700 s, of which firebase-rules 460 s (Firestore emulator and jest, node only), hook-tests 304 s (already 4 processes), prompt-rules-tests 245 s, detekt 237 s, test-results-gate-tests 99 s, build 68 s, nix-shell-live 67 s, lint 51 s. The Python and node steps do not touch the Gradle project, so they can run beside the Gradle steps (one Gradle step at a time: the project lock). Same steps and same thresholds, nothing skipped; the quiet one-line-per-step output keeps its order and the FAIL details print in order after each step ends. Test-first (a step order and output test with negative cases: a failing step in the background still fails verify, its log is kept), wired into verify.sh and CI like the other self-tests. The machine has 4 cores, so measure first that the overlap gains time (hook-tests already uses all four); drop it if it does not. Over 400 lines is split. Owner merge (scripts/). Owner decision 7337055374: it is measured after M1-173 (local verify.sh skips firebase-rules, hook-tests and prompt-rules-tests when their inputs did not change), so the overlap is measured on the steps that remain"
+pr = 509
+notes = "From the M1-165 measurement; depends on M1-166 (decided, implemented or rejected by the owner), since M1-166 removes the largest steps and the gain of the overlap is measured without them. Without the six gate self-tests verify.sh --fast takes about 1700 s, of which firebase-rules 460 s (Firestore emulator and jest, node only), hook-tests 304 s (already 4 processes), prompt-rules-tests 245 s, detekt 237 s, test-results-gate-tests 99 s, build 68 s, nix-shell-live 67 s, lint 51 s. The Python and node steps do not touch the Gradle project, so they can run beside the Gradle steps (one Gradle step at a time: the project lock). Same steps and same thresholds, nothing skipped; the quiet one-line-per-step output keeps its order and the FAIL details print in order after each step ends. Test-first (a step order and output test with negative cases: a failing step in the background still fails verify, its log is kept), wired into verify.sh and CI like the other self-tests. The machine has 4 cores, so measure first that the overlap gains time (hook-tests already uses all four); drop it if it does not. Over 400 lines is split. Owner merge (scripts/). Owner decision 7337055374: it is measured after M1-173 (local verify.sh skips firebase-rules, hook-tests and prompt-rules-tests when their inputs did not change), so the overlap is measured on the steps that remain. Result (one cloud container, 4 cores, 2026-12-02, verify.sh --fast, Gradle warm and the gate self-tests skipped by scope, same tree): 1270 s with the steps one after the other, 603 s with hook-tests, prompt-rules-tests and firebase-rules launched in the background and joined before the summary (their own times grow under the overlap: hook-tests 341 s to 582 s, prompt-rules-tests 312 s to 460 s, firebase-rules 393 s to 469 s, and they still end inside the foreground work), so the overlap gains 52 %. Done: the step runner in verify.sh (step_launch and step_join, one fixed order, the failure details print at the join, the log is kept, a signal ends the background steps) and scripts/test_verify_steps.py, wired into verify.sh. firebase-rules launches after firebase-install, firebase-typecheck, firebase-lint, firebase-format, firebase-ts-tests and nix-shell-live: the live Nix shell hook runs npm ci in firebase/ and firebase-ts-tests writes fixtures there, which broke a jest run that overlapped them (measured). CI wiring of test_verify_steps.py is M1-174 (the workflow directory is a protected path)"
 
 [[task]]
 id = "M1-168"
@@ -1413,7 +1414,7 @@ notes = "Owner decision 7269669470 group 2 on #431. Tooling env (the card M1-152
 id = "M1-169"
 title = "Tooling: scripts/orch_wake.py part 1b: fetch the wake inputs with gh and git (REST only), and point ORCHESTRATION 4.3, 7.6 item 1 and the orchestrator card at the script"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-156"]
@@ -2295,13 +2296,23 @@ notes = "Dropped 2026-11-23: moved off the v1 path to M3-O1 in M3 (owner decisio
 # ---------------------------------------------------------------- M2 (planner task and burn-down only; the M2 plan adds the rest)
 
 [[task]]
+id = "M2-02"
+title = "Brainstorm AI features Tally could add, possibly only for whitelisted or paying users: a proposal doc for the owner"
+milestone = "M2"
+status = "todo"
+assignee = "planner"
+risk = "normal"
+depends_on = ["milestone:M1"]
+notes = "Owner decision in issue 490 (comment 7352122080). Output is docs/proposals/ai-features.md in its own docs PR for the owner's batch approval; nothing is built, and ideas the owner adopts become tasks (and a PLAN amendment) later. The proposal must take into account: PLAN.md's current AI-at-runtime line (no AI code and no LLM or cloud AI calls), which the owner decides whether to change; the Firebase Spark backend with no Cloud Functions, so how an API key would be kept off the device and how gating (a whitelist, or paying users via Google Play Billing) would be enforced server-side; privacy (docs/privacy, no Analytics, what household data would leave the device, and the en and da privacy text); cost per user and abuse limits; English and Danish. For each idea: user value, how it would work, cost, privacy, effort, and what it needs from the owner."
+
+[[task]]
 id = "M2-01"
 title = "Plan M2: docs/milestones/M2.md and PR-sized tasks in this file"
 milestone = "M2"
 status = "todo"
 assignee = "planner"
 risk = "normal"
-depends_on = ["milestone:M1"]
+depends_on = ["milestone:M1", "M2-02"]
 notes = "Agenda (issue 257; decide before the M2 rules PRs): counter storage and the increment problem (#207); caps for items per list and invites per household before external testers (#204, 7003828200); revisit the accepted residual that one account can still use up the quota through many lists (lists per user unbounded, 7064904144); the two-phase list delete (#208); sync and merge simulation tests (#39); the Undo create rule for the original createdBy (7000527780); the anonymise rule shape and its gap after leave, removal, stop sharing and household deletion (7000513565); kept uids on households, tombstones and lists.updatedBy (7003847292, M2 half of closed #205), and, only if M1-FU re-defers #281, a member's invites under an abandoned tombstone (R1-A-02, R1-B-07 of PR #265); the post-v1 undo/redo reading the owner confirms (PLAN section 7); list and item name lengths (M1.md P4); item writes per batch under the access-call limits, 5 when every call counts, and whether production caches calls on one document as the emulator does (ADR 0002, item e); #198 items 4 and 5; for the M6 plan: Baseline and Startup Profiles and the Compose stability report (checklist follow-up 6). Privacy Q4, Q8, Q11 (#15 comment 7082747493): when the anonymise cases, the kept uids (#205) and the export (OQ-38) are decided, update the to-confirm markers in docs/privacy section 7 and add the export to the privacy text (en and da). Sign-out wording: the list and item listeners feed LocalUserData.unsentChangesSeen from hasPendingWrites (M1-67's FirestoreSession answers false until a listener exists, so the question uses wireframe 45, not 39). Carried from M1-25: the last-opened store (OQ-35) must be cleared in LocalUserData.clear() at sign-out, with a test (privacy Q13)"
 
 [[task]]
@@ -2688,3 +2699,13 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7255256073 item 2 on #431; from #436 (a flaky app unit test failed and the job log hid its name). Tooling env (TALLY_TASK=tooling), test-first with negative cases: when a unit or screenshot test job fails, the job log or the job summary names every failing test (class and method), or the JUnit XML reports are uploaded as an artifact, or both; a passing job adds no noise. A failing test of the checker first, then the workflow change, wired into scripts/verify.sh and the CI tasks job. Queued after M1-61 and the process PR for owner decision 7254118509 (ordering only, so no depends_on). About 100 to 200 changed lines"
+
+[[task]]
+id = "M1-174"
+title = "Tooling: the CI workflow runs scripts/test_verify_steps.py (the verify.sh step runner tests, M1-167)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-167"]
+notes = "Tooling env (TALLY_TASK=tooling: the workflow directory is a protected path). M1-167 wired scripts/test_verify_steps.py into verify.sh only, because its session could not edit the workflow. Add `python3 -I scripts/test_verify_steps.py` as a step of the guards or tasks job, next to test_ci_scope.py, and extend the CI_STEPS wiring check of test_ci_scope.py to it. About 10 changed lines. Owner merge (protected path)"
