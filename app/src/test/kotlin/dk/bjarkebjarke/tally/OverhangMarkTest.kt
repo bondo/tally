@@ -187,8 +187,9 @@ class OverhangMarkTest {
     }
 
     /**
-     * R1-01 on PR 500: [captureFreshFrame] crops at the node's rounded edges, clamped to the frame. A node moved
-     * 10.5 px right, so from 10.5 px to the window's right edge, was once cropped 310 px from x = 11 of 320 px.
+     * R1-01 on PR 500: [captureFreshFrame] crops at the node's rounded edges, clamped to the frame. The node is moved
+     * 10.5 px right; its bounds in window are clipped to the window, 10.5 to 320 px (measured). The old crop rounded
+     * left and width apart: 310 px (309.5 rounded) from x = 11, past the 320 px frame.
      */
     @Test
     fun aFreshFrameOfAFractionalNodeAtTheWindowEdgeIsCroppedToIt() {
