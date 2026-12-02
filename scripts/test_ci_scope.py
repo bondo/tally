@@ -1017,14 +1017,15 @@ slow_skip=" "
 for name in hook-tests prompt-rules-tests firebase-rules guards; do step "$name" true; done
 echo "SKIPPED $SKIPPED"
 """
-SLOW_STEP_LINES = ("step hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4", "step prompt-rules-tests python3 -I scripts/test_prompt_rules.py",
-                   "step firebase-rules bash -c 'cd firebase && npm test --silent'")
+SLOW_STEP_LINES = ("step_launch hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4", "step_launch prompt-rules-tests python3 -I scripts/test_prompt_rules.py",
+                   "step_launch firebase-rules bash -c 'cd firebase && npm test --silent'")
 SLOW_SKIP_LINE = "skip  %s (nothing they read changed since the merge base with origin/main; scripts/ci_scope.py)"
 
 
 def slow_parts(verify):
-    """verify.sh's step() function and its top-level block from `slow_scope=` through the `fi` that prints the skip line, or None."""
-    fn = re.search(r"(?ms)^step\(\) \{.*?^\}$", verify)
+    """verify.sh's step runner (the block between its `step-runner:` comments, M1-167) and its top-level block from `slow_scope=` through the
+    `fi` that prints the skip line, or None."""
+    fn = re.search(r"(?ms)^# step-runner:begin\n.*?^# step-runner:end$", verify)
     block = re.search(r"(?ms)^slow_scope=\n.*?^fi$", verify)
     return (fn.group(0), block.group(0)) if fn and block else None
 
@@ -1043,7 +1044,7 @@ def verify_slow_problems(verify):
     """What is wrong with how verify.sh scopes the slow steps (empty when right)."""
     parts = slow_parts(verify)
     if parts is None:
-        return ["verify.sh has no step() function or no top-level `slow_scope=` block ending in `fi`"]
+        return ["verify.sh has no step runner block or no top-level `slow_scope=` block ending in `fi`"]
     problems = []
     lines = verify.splitlines()
     for line in SLOW_STEP_LINES:  # the steps keep their own lines, once each (firebase-rules in the SKIP_FIREBASE else branch)

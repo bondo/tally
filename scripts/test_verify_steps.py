@@ -102,6 +102,54 @@ class StepRunner(RunnerCase):
         self.assertRegex(out, r"^before: 0\nFAIL  bad +\d+s\n +full log: .*\nafter: 1\n")
 
 
+def order_problems(text):
+    """What is wrong with where verify.sh launches and joins the background steps (empty when right). firebase-rules (jest over every file
+    in firebase/, with the emulator) must start after the steps that run `npm ci` there (firebase-install, nix-shell-live: its shell hook)
+    or write fixture files there (firebase-ts-tests); all three launch after guards and join after the last Gradle step, in launch order."""
+    lines = [ln.strip() for ln in text.splitlines()]
+
+    def at(prefix):
+        hits = [i for i, ln in enumerate(lines) if ln.startswith(prefix)]
+        return hits[0] if len(hits) == 1 else None
+
+    marks = {k: at(v) for k, v in {
+        "guards": "step guards ", "hook": "step_launch hook-tests ", "prompt": "step_launch prompt-rules-tests ",
+        "rules": "step_launch firebase-rules ", "install": "step firebase-install ", "fbts": "step firebase-ts-tests ",
+        "nix": "step nix-shell-live ", "build": "step build ", "join-hook": "step_join hook-tests", "join-prompt": "step_join prompt-rules-tests",
+        "join-rules": "step_join firebase-rules", "summary": 'summary="verify'}.items()}
+    missing = [k for k, v in marks.items() if v is None]
+    if missing:
+        return [f"not exactly one line for: {', '.join(missing)}"]
+    problems = []
+    for first, then in (("guards", "hook"), ("guards", "prompt"), ("install", "rules"), ("fbts", "rules"), ("nix", "rules"), ("build", "join-hook"),
+                        ("join-hook", "join-prompt"), ("join-prompt", "join-rules"), ("join-rules", "summary")):
+        if not marks[first] < marks[then]:
+            problems.append(f"{first} must come before {then}")
+    return problems
+
+
+class StepOrder(unittest.TestCase):
+    def test_the_real_verify_sh_orders_its_background_steps_right(self):
+        self.assertEqual(order_problems(VERIFY.read_text(encoding="utf-8")), [])
+
+    def test_a_launch_or_join_in_the_wrong_place_is_flagged(self):
+        text = VERIFY.read_text(encoding="utf-8")
+        launch = "step_launch firebase-rules bash -c 'cd firebase && npm test --silent'\n"
+        hook = "step_launch hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4\n"
+        self.assertIn(launch, text)
+        self.assertIn(hook, text)
+        for what, mutated in {
+            "rules before the firebase steps": text.replace("  " + launch, "").replace("step firebase-install ", "  " + launch + "step firebase-install ", 1),
+            "hook-tests launched before guards": text.replace(hook, "", 1).replace("step guards ", hook + "step guards ", 1),
+            "a join before the last Gradle step": text.replace("step_join hook-tests\n", "", 1).replace("step build ", "step_join hook-tests\nstep build ", 1),
+            "joins out of launch order": text.replace("step_join hook-tests\nstep_join prompt-rules-tests\n", "step_join prompt-rules-tests\nstep_join hook-tests\n", 1),
+            "a join missing": text.replace("step_join firebase-rules\n", "", 1),
+        }.items():
+            with self.subTest(what):
+                self.assertNotEqual(mutated, text)
+                self.assertNotEqual(order_problems(mutated), [], what)
+
+
 class RealVerify(unittest.TestCase):
     """The real scripts/verify.sh in a scratch git checkout: guards is a stub, every Gradle step fails fast (no ./gradlew), and the three slow
     steps are stubs that log `<name> start|end <pid> <time>` to $STUB_LOG, sleep `STUB_SLEEP` seconds, and exit 1 when STUB_FAIL names them."""

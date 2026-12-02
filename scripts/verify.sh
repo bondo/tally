@@ -103,13 +103,29 @@ if [ -n "$slow_names" ]; then
   echo "skip  $slow_names (nothing they read changed since the merge base with origin/main; scripts/ci_scope.py)"; SKIPPED=1
 fi
 step guards ./scripts/guards.sh
-# M1-167: these three run beside everything below and are joined at the end. They take no Gradle lock and read nothing Gradle writes
-# (hook-tests: scripts/hooks; prompt-rules-tests: the documents and scripts; firebase-rules: the Firestore emulator and jest, node only).
-# firebase-rules needs node_modules, so firebase-install runs here, in the foreground (the firebase steps below use it too).
+# M1-167: hook-tests and prompt-rules-tests run beside everything below; firebase-rules too, once the firebase steps are through. They
+# take no Gradle lock and read nothing Gradle writes (hook-tests: the hook scripts; prompt-rules-tests: the documents and scripts;
+# firebase-rules: the Firestore emulator and jest, node only). All three are joined just before the summary, in this order.
 step_launch hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4
 step_launch prompt-rules-tests python3 -I scripts/test_prompt_rules.py
+# The steps that install into, or write files in, firebase/ (npm ci, also inside the live Nix shell hook; the fixtures of firebase-ts-tests)
+# cannot overlap firebase-rules, whose jest reads node_modules and every file in firebase/. They run first, in the foreground.
 step firebase-install bash -c 'cd firebase && npm ci --ignore-scripts --silent'
-[ "${SKIP_FIREBASE:-0}" = 1 ] || step_launch firebase-rules bash -c 'cd firebase && npm test --silent'
+step firebase-typecheck bash -c 'cd firebase && npm run typecheck --silent'
+step firebase-lint bash -c 'cd firebase && npm run lint --silent'
+step firebase-format bash -c 'cd firebase && npm run format:check --silent'
+step firebase-ts-tests python3 -I scripts/test_firebase_ts.py
+# M1-96: the live Nix check needs nix; the CI firebase job always runs it, so a workstation without nix says so instead of failing.
+if command -v nix >/dev/null 2>&1; then
+  step nix-shell-live python3 -I scripts/check_nix_shell.py --live
+else
+  echo "skip  nix-shell-live (nix is not installed; the CI firebase job runs it)"; SKIPPED=1
+fi
+if [ "${SKIP_FIREBASE:-0}" = 1 ]; then
+  echo "skip  firebase-rules (SKIP_FIREBASE=1)"; SKIPPED=1
+else
+  step_launch firebase-rules bash -c 'cd firebase && npm test --silent'
+fi
 step ci-scope-tests python3 -I scripts/test_ci_scope.py
 step verify-steps-tests python3 -I scripts/test_verify_steps.py
 # Issue 216 (owner decision 7003898899): the slow Gradle gate self-tests run only when one of their inputs changed since the
@@ -207,24 +223,10 @@ else
   echo "skip  unit-tests, coverage, coverage-impact, mutation, screenshots (--fast)"; SKIPPED=1
 fi
 step build gradle :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
-step firebase-typecheck bash -c 'cd firebase && npm run typecheck --silent'
-step firebase-lint bash -c 'cd firebase && npm run lint --silent'
-step firebase-format bash -c 'cd firebase && npm run format:check --silent'
-step firebase-ts-tests python3 -I scripts/test_firebase_ts.py
-# M1-96: the live Nix check needs nix; the CI firebase job always runs it, so a workstation without nix says so instead of failing.
-if command -v nix >/dev/null 2>&1; then
-  step nix-shell-live python3 -I scripts/check_nix_shell.py --live
-else
-  echo "skip  nix-shell-live (nix is not installed; the CI firebase job runs it)"; SKIPPED=1
-fi
 # M1-167: the steps launched after guards report here, in the order they were launched.
 step_join hook-tests
 step_join prompt-rules-tests
-if [ "${SKIP_FIREBASE:-0}" = 1 ]; then
-  echo "skip  firebase-rules (SKIP_FIREBASE=1)"; SKIPPED=1
-else
-  step_join firebase-rules
-fi
+step_join firebase-rules
 
 summary="verify: all steps passed"
 [ "$SKIPPED" = 1 ] && summary="$summary (some skipped)"
