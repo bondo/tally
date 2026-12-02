@@ -20,7 +20,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Dp
-import dk.bjarkebjarke.tally.BuildConfig
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import io.kotest.matchers.floats.plusOrMinus
@@ -170,11 +169,7 @@ class EmailSignInScreenTest {
             }
         }
         val google = "Wrong email or password. If you signed up with Google, use Continue with Google."
-        if (BuildConfig.GOOGLE_SIGN_IN_ENABLED) {
-            compose.onNodeWithText(google).assertExists()
-        } else {
-            compose.onNodeWithText("Wrong email or password.").assertExists()
-        }
+        compose.onNodeWithText(google).assertExists()
     }
 
     @Test
