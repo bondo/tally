@@ -12,7 +12,8 @@ Usage:
 
 The state issue is merge_ready.STATE_ISSUE; the tasks ref (tasks.toml and tasks.py are read from it, as in 4.3) and the
 `Inbox since:` come from the state body's JSON block. The fetch writes every file below; an empty answer or a failed call
-is a fetch error naming the call (`PROBLEM: FETCH FAILED: ...`, exit 1), never no items. Files in DIR: state.md, tasks.toml, issues.json, prs.json, followups.json (search results, `gh api --paginate --slurp`),
+is a fetch error naming the call (`PROBLEM: FETCH FAILED: ...`, exit 1), never no items. The one exception: a collaborators list the proxy refuses (HTTP 403)
+is a `NOTE:` while the repo is user-owned (7.6 item 1: the inbox is then filtered by author_association). Files in DIR: state.md, tasks.toml, issues.json, prs.json, followups.json (search results, `gh api --paginate --slurp`),
 inbox-issues.json, inbox-comments.json, inbox-review-comments.json, inbox-reviews.json (lists of REST pages); optional:
 tasks.py (default: this checkout's), comments.txt (comment count, for `rotate:`), collaborators.json, fetched-at.txt.
 
@@ -71,7 +72,10 @@ def make_dir():
 
 def _need(run, argv):
     """stdout of a call that must succeed and answer something; an empty answer is a failed fetch."""
-    p = run(argv)
+    return _checked(run(argv), argv)
+
+
+def _checked(p, argv):
     call = " ".join(argv)
     if p.returncode != 0:
         why = (p.stderr or "").strip().splitlines()
@@ -98,8 +102,27 @@ def _block(text):
     return data if isinstance(data, dict) else {}
 
 
+def _collaborators(dest, run, slug, paged):
+    """Write collaborators.json; the NOTE lines to show. The proxy of a cloud session refuses the list (HTTP 403): while the repo is
+    owned by a user, that is a NOTE and collab_inbox.py filters by author_association (7.6 item 1); every other failure is an error."""
+    call = [*paged, f"repos/{slug}/collaborators"]
+    p = run(call)
+    why = (p.stderr or "").strip().splitlines()
+    refused = p.returncode != 0 and bool(why) and "HTTP 403" in why[0]
+    if not refused:
+        people = _pages(_checked(p, call), "collaborators")
+        flat = [x for page in people for x in (page if isinstance(page, list) else [page])]
+        (dest / "collaborators.json").write_text(json.dumps(flat), encoding="utf-8")
+        return []
+    repo = _pages(_need(run, ["gh", "api", f"repos/{slug}"]), f"repos/{slug}")
+    owner = repo.get("owner") if isinstance(repo, dict) else None
+    if not isinstance(owner, dict) or owner.get("type") != "User":
+        raise FetchError(f"{' '.join(call)} failed ({why[0][:200]}) and the repository is not owned by a user: required (7.6 item 1)")
+    return [f"NOTE: collaborators not fetched ({why[0][:120]}); the inbox is filtered by author_association (7.6 item 1)"]
+
+
 def fetch(dest, run, slug):
-    """Write every input file of the digest into dest. Raises FetchError on the first failed or empty call."""
+    """Write every input file of the digest into dest and return its NOTE lines. Raises FetchError on the first failed or empty call."""
     dest = Path(dest)
     began = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     (dest / "fetched-at.txt").write_text(began + "\n", encoding="utf-8")  # before the first request
@@ -132,7 +155,7 @@ def fetch(dest, run, slug):
     try:
         collab_inbox.parse_ts(since, "inbox_since")
     except ValueError:
-        return  # an unreadable cursor: the state body is reported invalid by the digest, the inbox is not guessed
+        return []  # an unreadable cursor: the state body is reported invalid by the digest, the inbox is not guessed
     paged = [*gh, "-X", "GET", "--paginate", "--slurp", "-f", "per_page=100"]
     since_args = ["-f", f"since={since}"]
     for name, path, extra in (("inbox-issues.json", "issues", ["-f", "state=all"]),
@@ -145,9 +168,7 @@ def fetch(dest, run, slug):
         call = [*paged, f"repos/{slug}/pulls/{pr['number']}/reviews"]
         reviews.extend(_pages(_need(run, call), " ".join(call)))
     (dest / "inbox-reviews.json").write_text(json.dumps(reviews), encoding="utf-8")
-    people = _pages(_need(run, [*paged, f"repos/{slug}/collaborators"]), "collaborators")
-    flat = [x for page in people for x in (page if isinstance(page, list) else [page])]
-    (dest / "collaborators.json").write_text(json.dumps(flat), encoding="utf-8")
+    return _collaborators(dest, run, slug, paged)
 
 
 def _json_problem(name, text):
@@ -223,11 +244,11 @@ def run_tasks(dest, script, command, notes):
     return out, None
 
 
-def digest(dest):
-    """(text, ok) for the saved inputs in dest."""
+def digest(dest, fetch_notes=()):
+    """(text, ok) for the saved inputs in dest; fetch_notes: the NOTE lines of the fetch."""
     dest = Path(dest)
     texts, problems = read_inputs(dest)
-    notes: set[str] = set()
+    notes: set[str] = set(fetch_notes)
     sections: list[str] = []
     data = None
 
@@ -301,6 +322,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="One wake digest: ready and review lists, state check, collaborator inbox.")
     ap.add_argument("--offline", metavar="DIR", help="read saved JSON from DIR instead of fetching (no network)")
     a = ap.parse_args(argv)
+    fetch_notes = []
     if a.offline is not None:
         dest = Path(a.offline)
         if not dest.is_dir():
@@ -309,12 +331,12 @@ def main(argv=None):
     else:
         dest = make_dir()
         try:
-            fetch(dest, make_runner(), repo_slug.resolve())
+            fetch_notes = fetch(dest, make_runner(), repo_slug.resolve())
         except (repo_slug.RepoSlugError, FetchError) as e:
             what = "FETCH FAILED" if isinstance(e, FetchError) else "NO REPOSITORY"
             print(f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}\n\nPROBLEM: {what}: {e}\n\nFetched files: {dest}")
             return 1
-    text, ok = digest(dest)
+    text, ok = digest(dest, fetch_notes)
     sys.stdout.write(text)
     return 0 if ok else 1
 
