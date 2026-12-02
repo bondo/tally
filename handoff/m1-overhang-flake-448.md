@@ -13,6 +13,13 @@ nothing drawn) in CI `unit` and `screenshots`; see #448. Follow-up fix, no docs/
   65/150 renders blank (41/150 under 4 busy CPU loops); `captureFreshFrame` 0/600 blank, 0/300 under load.
   `OverhangMarkTest` class 20 runs in a row with `--rerun`: 20/20 green (80 test executions).
 
+- Draft PR #500. `scripts/verify.sh` at 7c0e309: all steps passed (some skipped).
+- Self-review (verifier subagent): no blocker or major. Fixed in 1ead424: a test that a second fresh capture after a
+  recomposition and a later window capture still show the mark (finding 1, not reproduced in 40 runs), crop rounding,
+  frame recycle, KDoc limits and wording. Finding 2 (red test might fail with an NPE) did not happen: the red run
+  failed with the 0xFFFAFAFA sample message. Finding 3 (Roborazzi tests share the window-PixelCopy path) is proposed
+  as a follow-up in the WORKER-RESULT.
+
 ## Next (in order)
 1. Review rounds: fix findings on this branch (one implementer for the PR).
 2. Final commit: delete this file.
