@@ -171,7 +171,7 @@ def job_in(text, name):
 
 
 # Steps that merged PRs could not add themselves (ci.yml is protected): (job, command, source finding).
-# Each also runs in verify.sh. Sources: PR 224 R1-02, PR 231, PR 235 R1-04, PR 239 R2-02, M1-51.
+# Each also runs in verify.sh. Sources: PR 224 R1-02, PR 231, PR 235 R1-04, PR 239 R2-02, M1-51, M1-174.
 CI_STEPS = [
     ("static", "python3 -I scripts/test_check_gradle_wrapper.py", "PR 231"),
     ("static", "python3 -I scripts/check_gradle_wrapper.py", "PR 231"),
@@ -183,6 +183,7 @@ CI_STEPS = [
     ("tasks", "python3 -I scripts/test_check_build_guards.py", "M1-51"),
     ("tasks", "python3 -I scripts/check_build_guards.py", "M1-51"),
     ("tasks", "python3 -I scripts/test_state_body.py", "M1-77"),
+    ("tasks", "python3 -I scripts/test_verify_steps.py", "M1-174, see #512"),
 ]
 
 
