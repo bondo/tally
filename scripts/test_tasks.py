@@ -442,7 +442,8 @@ class FollowUpTest(unittest.TestCase):
     def test_drift_open_follow_up_after_burn_down_done(self):
         parts = [task("M0-01", status="done"), task("M0-FU", status="done", deps=["M0-01"])]
         msg = self.drift_of([fu_issue(1, "nit", "M0")], *parts)
-        self.assertIn("#1: target M0 but burn-down M0-FU is already done", msg)
+        self.assertIn("#1: target M0 but burn-down M0-FU is already done (retarget it)", msg)  # 7325527346: no owner OK to retarget
+        self.assertNotIn("owner OK", msg)
         self.assertEqual("", self.drift_of([fu_issue(1, "nit", "M1")], *parts))
 
     def test_drift_open_follow_up_after_burn_down_dropped(self):

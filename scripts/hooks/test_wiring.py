@@ -400,7 +400,8 @@ class OwnerRules(unittest.TestCase):
         review = read("REVIEW.md")
         self.has(review, "`deferred`", "every remaining minor is deferred")
         for text in (review, read("docs", "PLAN.md")):  # R10-54: the merge condition must agree with the verdict rule
-            self.has(text, "only nits or deferred minors remain", "deferred minors do not count")  # R12-53: the round-4 cap
+            self.has(text, "only nits or deferred findings remain", "deferred findings do not count")  # R12-53: the round-4 cap
+            self.assertNotIn("deferred minors", text)  # R1-01 of #496: a deferred major (7325527346) does not count either
         self.has(read("agents", "prompts", "implementer.md"), "defer")
         self.has(read("docs", "PLAN.md"), "deferred")
 

@@ -47,7 +47,7 @@ STATUSES = ("todo", "done", "dropped")
 RISKS = ("normal", "high")
 ASSIGNEES = ("owner", "implementer", "planner", "process", "retro")
 SEVERITIES = ("blocker", "major", "minor", "nit")
-PROTECTED_AREAS = ("security-rules", "sync-merge", "release")  # never deferred without owner-ok
+PROTECTED_AREAS = ("security-rules", "sync-merge", "release")  # deferred only with the owner-ok label (owner decision 7325527346)
 BURN_DOWN = "FU"
 REQUIRED = ("id", "title", "milestone", "status", "assignee", "risk", "depends_on")
 OPTIONAL = ("issue", "pr", "notes")
@@ -533,7 +533,7 @@ def followup_drift(graph: Graph, fus: list[FollowUp]) -> list[str]:
         else:
             fu = graph.by_id.get(f"{f.target}-{BURN_DOWN}")
             if fu is not None and fu.status in ("done", "dropped"):
-                msgs.append(f"{n}: target {f.target} but burn-down {fu.id} is already {fu.status} (retarget with owner OK)")
+                msgs.append(f"{n}: target {f.target} but burn-down {fu.id} is already {fu.status} (retarget it)")
     return msgs
 
 
