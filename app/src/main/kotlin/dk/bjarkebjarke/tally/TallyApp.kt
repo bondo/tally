@@ -27,8 +27,11 @@ import androidx.navigation3.ui.NavDisplay
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.home.HomeScreen
+import dk.bjarkebjarke.tally.signin.NoVerifyEmailActions
 import dk.bjarkebjarke.tally.signin.SignInScreen
 import dk.bjarkebjarke.tally.signin.SignInUiState
+import dk.bjarkebjarke.tally.signin.VerifyEmailScreen
+import dk.bjarkebjarke.tally.signin.VerifyEmailUiState
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import dk.bjarkebjarke.tally.update.UpdateScreen
@@ -39,9 +42,10 @@ fun TallyApp(
     viewModel: StartViewModel,
     modifier: Modifier = Modifier,
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
+    verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TallyApp(state, modifier, signIn = signIn)
+    TallyApp(state, modifier, signIn = signIn, verifyEmail = verifyEmail)
 }
 
 /**
@@ -54,6 +58,7 @@ fun TallyApp(
     modifier: Modifier = Modifier,
     darkTheme: Boolean = isSystemInDarkTheme(),
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
+    verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
 ) {
     TallyTheme(darkTheme) {
         Surface(modifier.fillMaxSize()) {
@@ -66,7 +71,7 @@ fun TallyApp(
                         entryProvider {
                             entry<StartStep.Update> { UpdateScreen() }
                             entry<StartStep.SignIn> { signIn() }
-                            entry<StartStep.VerifyEmail> { StepPlaceholder(R.string.gate_verify_title) }
+                            entry<StartStep.VerifyEmail> { verifyEmail() }
                             entry<StartStep.EnterName> { StepPlaceholder(R.string.gate_name_title) }
                             entry<StartStep.Notice> { key -> StepPlaceholder(noticeTitle(key.notice)) }
                             entry<StartStep.Home> { HomeScreen() }
@@ -84,7 +89,7 @@ private fun noticeTitle(notice: HouseholdNotice): Int =
         HouseholdNotice.HouseholdDeleted -> R.string.gate_notice_deleted
     }
 
-/** A gate step until its screen exists (M1-17 verify, M1-39 name, M1-21 notices): its title only. */
+/** A gate step until its screen exists (M1-39 name, M1-21 notices): its title only. */
 @Composable
 private fun StepPlaceholder(
     @StringRes title: Int,

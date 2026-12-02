@@ -7,3 +7,6 @@ data class VerifyEmailActions(
     val onSignOut: () -> Unit,
     val onMessageShown: () -> Unit,
 )
+
+/** Buttons that do nothing, for previews and for the root's default screen. */
+val NoVerifyEmailActions = VerifyEmailActions({}, {}, {}, {})

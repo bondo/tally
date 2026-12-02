@@ -14,7 +14,6 @@
     <string name="gate_update_body">Denne version af Tally er for gammel til at virke. Hent den nye version, og åbn den.</string>
     <string name="gate_update_button">Hent opdateringen</string>
     <string name="gate_update_note">Åbner siden med udgivelser på GitHub.</string>
-    <string name="gate_verify_title">Bekræft din e-mail</string>
     <string name="gate_name_title">Hvad skal vi kalde dig?</string>
     <string name="gate_notice_removed">Du er fjernet fra husstanden</string>
     <string name="gate_notice_deleted">Denne husstand er slettet</string>
@@ -44,6 +43,16 @@
     <string name="reset_sent">Hvis der findes en konto til denne e-mail, har vi sendt en e-mail med et link.</string>
     <string name="reset_invalid_email">Skriv en gyldig e-mailadresse.</string>
     <string name="reset_failed">Noget gik galt. Prøv igen.</string>
+    <!-- AUTH-06, AUTH-10, wireframe 27: check your email. -->
+    <string name="verify_title">Tjek din e-mail</string>
+    <string name="verify_body">Vi har sendt et link til %1$s. Åbn det, og tryk så på Fortsæt.</string>
+    <string name="verify_body_no_email">Vi har sendt et link til din e-mail. Åbn det, og tryk så på Fortsæt.</string>
+    <string name="verify_note">Har du allerede en konto med denne e-mail, sendes der ingen ny e-mail. Log ind på den måde, du oprettede kontoen.</string>
+    <string name="verify_continue">Fortsæt</string>
+    <string name="verify_send_again">Send igen</string>
+    <string name="verify_not_verified">Din e-mail er ikke bekræftet endnu</string>
+    <string name="verify_try_later">Prøv igen senere</string>
+    <string name="verify_sent_again">Vi har sendt linket igen</string>
     <!-- AUTH-05, wireframe 26: create account. -->
     <string name="create_account_title">Opret konto</string>
     <string name="create_account_button">Opret konto</string>
