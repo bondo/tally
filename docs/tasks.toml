@@ -1424,11 +1424,11 @@ notes = "Split from M1-156 (owner decision 7269669470 group 2 on #431). Tooling 
 id = "M1-157"
 title = "Tooling: orch_wake.py part 2: the 7.6 item 2 accident check and the open PRs' draft, CI and mergeable states"
 milestone = "M1"
-status = "done"
+status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-156", "M1-169"]
-notes = "Owner decision 7269669470 group 2 on #431. Tooling env (ORCHESTRATION 7.6 item 2 then names the script), owner merge. Adds to the digest the light accident check of 7.6 item 2 from API fields, (a) to (e) as written there ((e): foreign commits judged from the API commit list, never from git log names), and per open PR: draft or ready, head SHA, check-run conclusions, mergeable state. A hit prints first and makes the exit code non-zero; the script only reports (no revert, no label or branch change). Test-first: one fixture per accident case and its clean twin"
+depends_on = ["M1-156", "M1-169", "M1-177"]
+notes = "Owner decision 7269669470 group 2 on #431. Tooling env (ORCHESTRATION 7.6 item 2 then names the script), owner merge. Adds to the digest the light accident check of 7.6 item 2 from API fields, (a) to (e) as written there ((e): foreign commits judged from the API commit list, never from git log names), and per open PR: draft or ready, head SHA, check-run conclusions, mergeable state. A hit prints first and makes the exit code non-zero; the script only reports (no revert, no label or branch change). Test-first: one fixture per accident case and its clean twin. Split before review (the 500-line rule, 767 changed lines in one PR): the judgement of the saved answers (scripts/accident_check.py and its tests) is M1-177; this task is the rest: orch_wake.py fetches the seven input files with gh (REST only), prints the open PRs' states and the accident check, the ACCIDENT lines first and exit status 3, and ORCHESTRATION 7.6 item 2 names the script (the finished version is commit f42a8af of branch m1/orch-wake-157-wiring)"
 
 [[task]]
 id = "M1-158"
@@ -2719,3 +2719,13 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-157"]
 notes = "Found in M1-157. 7.6 item 2(e) says open `claude/*` PR branches, and accident_check.py (AGENT_BRANCH) follows it. Task branches the orchestrator names (m1/orch-wake-157) are agent branches too, so a collaborator's web edit on one is not judged on a wake. Needs an owner decision first on how the script tells an agent branch from a collaborator's own PR branch (a collaborator's PR is all foreign commits by design): a branch list from the state body's `branches` rows, or a branch prefix. Then change the sentence in 7.6 item 2(e) (owner-only doc) and AGENT_BRANCH with tests: one fixture per branch kind and its clean twin. Tooling env, owner merge"
+
+[[task]]
+id = "M1-177"
+title = "Tooling: accident_check.py judges the 7.6 item 2 accident cases (a) to (e) and the open PRs' states from saved REST answers"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-156", "M1-169"]
+notes = "Split from M1-157 (the 500-line rule). Pure judgement, no network: accident_check.py check() returns the hits and problems of (a) to (e) (a hit per case with a clean twin, an input that cannot be judged is a problem, never clean), states() the draft or ready state, head SHA, check-run conclusions and mergeable state per open PR, usable() drops wrong-shaped inputs. Wired into verify.sh and ci.yml. The fetch and the digest are M1-157"

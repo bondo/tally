@@ -15,7 +15,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import collab_inbox  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import orch_wake  # noqa: E402  # justified: must follow the sys.path insert above
-import test_accident_check as acc  # noqa: E402  # justified: must follow the sys.path insert above
 import test_state_body  # noqa: E402  # justified: must follow the sys.path insert above
 import test_tasks  # noqa: E402  # justified: must follow the sys.path insert above
 
@@ -33,11 +32,9 @@ TASKS_TOML = test_tasks.HEADER + "\n".join([
 EMPTY_SEARCH = [{"total_count": 0, "incomplete_results": False, "items": []}]
 STATE = test_state_body.STATE  # claims M1-14, M1-44 in review, inbox since SINCE, tasks_ref main
 
-CLOSED = f"state=closed -f sort=updated -f direction=desc repos/{SLUG}/pulls"  # the call that lists the closed PRs
 INBOX = ("inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json", "collaborators.json")
-ACCIDENT = ("open-prs.json", "merged-prs.json", "closed-issues.json", "state-comments.json", "pr-checks.json", "pr-commits.json", "pr-branches.json")
 REQUIRED = ("state.md", "tasks.toml", "issues.json", "prs.json", "followups.json",
-            "inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json") + ACCIDENT
+            "inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json")
 
 
 def api_comment(cid, login, uid, assoc, text, created=AFTER, issue=12):
@@ -62,8 +59,6 @@ def write_dir(root, state=STATE, **override):
         "inbox-review-comments.json": json.dumps([[]]),
         "inbox-reviews.json": json.dumps([[]]),
         "comments.txt": "12",
-        "open-prs.json": "[]", "merged-prs.json": "[]", "closed-issues.json": "[]", "state-comments.json": "[]",
-        "pr-checks.json": "{}", "pr-commits.json": "{}", "pr-branches.json": "{}",
     }
     files.update(override)
     for name, text in files.items():
@@ -186,7 +181,7 @@ class OfflineDigestTests(unittest.TestCase):
     def test_an_api_error_body_is_an_error_never_no_items(self):
         error = json.dumps({"message": "Bad credentials", "status": "401"})
         for name in ("issues.json", "prs.json", "followups.json", "inbox-issues.json", "inbox-comments.json",
-                     "inbox-review-comments.json", "inbox-reviews.json") + ACCIDENT:
+                     "inbox-review-comments.json", "inbox-reviews.json"):
             for text in (error, json.dumps([json.loads(error)])):
                 with self.subTest(name=name, text=text[:20]):
                     code, out, _ = self.wake(**{name: text})
@@ -289,73 +284,6 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertIn("PROBLEM", out)
         self.assertIn("tasks.py ready failed", out)
 
-    # --- M1-157: the accident check and the open PRs' states ---
-
-    def accident_wake(self, **override):
-        files = {k + ".json": json.dumps(v) for k, v in {
-            "open-prs": [acc.pr(12)], "pr-checks": {"12": [{"conclusion": "success"}]}, "pr-commits": {"12": [acc.AGENT]},
-            "pr-branches": {"12": 200}}.items()}
-        files.update({k: v if isinstance(v, str) else json.dumps(v) for k, v in override.items()})
-        return self.wake(**files)
-
-    def test_a_clean_wake_says_the_accident_check_is_clean_and_lists_the_open_prs(self):
-        code, out, _ = self.accident_wake()
-        self.assertEqual(code, 0, out)
-        self.assertNotIn("ACCIDENT", out)
-        self.assertRegex(out, r"(?s)## Accident check\nclean")
-        self.assertRegex(out, r"(?m)^#12 draft 0123456 checks: 1 success; mergeable: clean$")
-
-    def test_no_open_pr_is_clean_not_an_error(self):
-        code, out, _ = self.wake()
-        self.assertEqual(code, 0, out)
-        self.assertRegex(out, r"(?s)## Open PRs\nnone")
-
-    def test_every_accident_case_prints_first_and_exits_nonzero(self):
-        cases = {
-            "a": {"merged-prs.json": [acc.merged(10, "carol")]},
-            "b": {"closed-issues.json": [acc.issue(5, "[owner] Decide", "carol")]},
-            "c": {"open-prs.json": [acc.pr(12, labels=["big-pr"])]},
-            "d": {"pr-branches.json": {"12": 404}},
-            "e": {"pr-commits.json": {"12": [acc.FOREIGN]}},
-        }
-        for case, files in cases.items():
-            with self.subTest(case=case):
-                code, out, _ = self.accident_wake(**files)
-                self.assertEqual(code, 3, out)
-                self.assertRegex(out, rf"(?m)^ACCIDENT: \({case}\) ")
-                self.assertLess(out.index("ACCIDENT"), out.index("## State"))  # a hit prints first
-                self.assertIn("## Ready", out)  # the rest of the digest still runs
-                self.assertNotIn("PROBLEM", out)
-
-    def test_a_hit_prints_before_a_problem_and_wins_the_exit_code(self):
-        code, out, _ = self.accident_wake(**{"merged-prs.json": [acc.merged(10, "carol")], "prs.json": ""})
-        self.assertEqual(code, 3, out)
-        self.assertLess(out.index("ACCIDENT"), out.index("PROBLEM"))
-
-    def test_an_accident_input_that_cannot_be_judged_is_a_problem_not_clean(self):
-        code, out, _ = self.accident_wake(**{"pr-branches.json": {}})
-        self.assertEqual(code, 1, out)
-        self.assertRegex(out, r"(?m)^PROBLEM: \(d\) PR #12")
-        self.assertNotRegex(out, r"(?s)## Accident check\nclean")
-
-    def test_a_cursor_that_cannot_be_read_does_not_make_the_accident_check_clean(self):
-        code, out, _ = self.wake(test_state_body.changed("inbox_since", "yesterday"))
-        self.assertNotEqual(code, 0)
-        self.assertIn("accident check not run", out)
-        self.assertNotRegex(out, r"(?s)## Accident check\nclean")
-
-    def test_a_hit_still_shows_when_another_accident_input_is_unusable(self):
-        code, out, _ = self.accident_wake(**{"merged-prs.json": [acc.merged(10, "carol")], "pr-commits.json": ""})
-        self.assertEqual(code, 3, out)
-        self.assertRegex(out, r"(?m)^ACCIDENT: \(a\) ")
-        self.assertRegex(out, r"(?m)^PROBLEM: pr-commits\.json is empty")
-        self.assertRegex(out, r"(?s)## Accident check\nnot fully run")
-
-    def test_a_wrong_shaped_accident_file_is_a_problem_not_a_crash(self):
-        code, out, _ = self.accident_wake(**{"open-prs.json": {"a": 1}})
-        self.assertEqual(code, 1, out)
-        self.assertRegex(out, r"(?m)^PROBLEM: open-prs\.json has the wrong shape")
-
     def test_bad_usage(self):
         self.assertEqual(run_main("--offline", str(self.dir / "nope"))[0], 2)
         for args in (["--offline"], ["--nope"]):  # no arguments at all is the online run
@@ -367,9 +295,8 @@ class OfflineDigestTests(unittest.TestCase):
 class FakeGh:
     """Stands in for subprocess: records each argv and answers from a table keyed by a substring of the call."""
 
-    def __init__(self, answers=None, fail=(), refuse=(), fail_exact=(), missing=()):
+    def __init__(self, answers=None, fail=(), refuse=(), fail_exact=()):
         self.calls = []
-        self.missing = missing  # substrings of a call that answer HTTP 404
         self.fail = fail  # substrings of a call that answer HTTP 502
         self.refuse = refuse  # substrings of a call that the proxy refuses (HTTP 403)
         self.fail_exact = fail_exact  # whole calls that answer HTTP 502
@@ -385,18 +312,6 @@ class FakeGh:
             f"repos/{SLUG}/pulls/331/reviews": json.dumps([[]]),
             f"repos/{SLUG}/pulls": json.dumps([[{"number": 319}, {"number": 331}]]),
             f"repos/{SLUG}/collaborators": json.dumps([[{"id": 7, "login": "carol", "role_name": "write"}]]),
-            f"repos/{SLUG}/pulls/319": json.dumps(acc.pr(319, "claude/a", acc.SHA)),
-            f"repos/{SLUG}/pulls/331": json.dumps(acc.pr(331, "m1/b", "f" * 40, draft=False, state="blocked")),
-            f"repos/{SLUG}/pulls/319/commits": json.dumps([[acc.AGENT]]),
-            f"repos/{SLUG}/pulls/331/commits": json.dumps([[acc.FOREIGN]]),  # not a claude/* branch: never asked for
-            CLOSED: json.dumps(
-                [{"number": 300, "merged_at": AFTER}, {"number": 301, "merged_at": None}, {"number": 299, "merged_at": "2026-11-01T00:00:00Z"}]),
-            f"repos/{SLUG}/pulls/300": json.dumps(acc.merged(300, "bondo")),
-            f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}/comments": json.dumps([[acc.note("big-pr on #1")], [acc.note("hello")]]),
-            "check-runs": json.dumps([{"total_count": 1, "check_runs": [{"name": "build", "status": "completed", "conclusion": "success"}]},
-                                      {"total_count": 1, "check_runs": [{"name": "lint", "status": "in_progress", "conclusion": None}]}]),
-            f"repos/{SLUG}/branches/claude/a": json.dumps({"name": "claude/a"}),
-            f"repos/{SLUG}/branches/m1/b": json.dumps({"name": "m1/b"}),
             "show origin/main:docs/tasks.toml": TASKS_TOML,
             "show origin/main:scripts/tasks.py": (Path(__file__).resolve().parent / "tasks.py").read_text(encoding="utf-8"),
             "fetch": "",
@@ -408,8 +323,6 @@ class FakeGh:
         line = " ".join(argv)
         if any(f in line for f in self.refuse):
             return subprocess.CompletedProcess(argv, 1, "", "gh: Access to this GitHub API path is not permitted through this proxy. (HTTP 403)")
-        if any(f in line for f in self.missing):
-            return subprocess.CompletedProcess(argv, 1, "", "gh: Not Found (HTTP 404)")
         if line in self.fail_exact:
             return subprocess.CompletedProcess(argv, 1, "", "gh: HTTP 502")
         if line in self.exact:
@@ -465,84 +378,6 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertIn(f"repos/{SLUG}/pulls/319/reviews", text)
         self.assertIn(f"repos/{SLUG}/pulls/331/reviews", text)
         self.assertEqual(json.loads((self.dir / "inbox-reviews.json").read_text()), [[], []])
-
-    # --- M1-157: the files of the accident check ---
-
-    def test_writes_the_accident_files_flat_and_keyed_by_pr_number(self):
-        self.fetch(FakeGh())
-        read = lambda n: json.loads((self.dir / n).read_text())  # noqa: E731  # justified: a tiny local reader
-        self.assertEqual([p["number"] for p in read("open-prs.json")], [319, 331])
-        self.assertEqual([c["name"] for c in read("pr-checks.json")["319"]], ["build", "lint"])  # the pages' check runs, flattened
-        self.assertEqual(sorted(read("pr-branches.json").items()), [("319", 200), ("331", 200)])
-        self.assertEqual([c["sha"] for c in read("pr-commits.json")["319"]], [acc.AGENT["sha"]])
-        self.assertEqual([c["body"] for c in read("state-comments.json")], ["big-pr on #1", "hello"])
-
-    def test_only_prs_merged_since_the_cursor_are_fetched_one_by_one(self):
-        gh = self.fetch(FakeGh())
-        merged_prs = json.loads((self.dir / "merged-prs.json").read_text())
-        self.assertEqual([p["number"] for p in merged_prs], [300])  # 301 is not merged, 299 merged before the cursor
-        self.assertIn(f"gh api repos/{SLUG}/pulls/300", self.lines(gh))
-        self.assertNotIn(f"gh api repos/{SLUG}/pulls/299", self.lines(gh))
-
-    def test_commits_are_fetched_for_claude_branches_only(self):
-        gh = self.fetch(FakeGh())
-        self.assertEqual(sorted(json.loads((self.dir / "pr-commits.json").read_text())), ["319"])
-        self.assertFalse([c for c in self.lines(gh) if "pulls/331/commits" in c])
-
-    def test_a_missing_head_branch_is_recorded_as_404_and_any_other_failure_is_a_fetch_error(self):
-        self.fetch(FakeGh(missing=("branches/claude/a",)))
-        self.assertEqual(json.loads((self.dir / "pr-branches.json").read_text())["319"], 404)
-        with self.assertRaises(orch_wake.FetchError) as cm:
-            orch_wake.fetch(self.dir, FakeGh(fail=("branches/claude/a",)), SLUG)
-        self.assertIn("branches/claude/a", str(cm.exception))
-
-    def test_a_deleted_head_repository_is_404_without_a_call(self):
-        gone = acc.pr(319, "claude/a", repo=None)
-        gh = self.fetch(FakeGh({f"repos/{SLUG}/pulls/319": json.dumps(gone)}))
-        self.assertEqual(json.loads((self.dir / "pr-branches.json").read_text())["319"], 404)
-        self.assertFalse([c for c in self.lines(gh) if "branches/claude/a" in c])
-
-    def test_closed_owner_issues_since_the_cursor_are_fetched_whole(self):
-        listed = [[{"number": 5, "title": "[owner] Decide", "state": "closed", "closed_at": AFTER},
-                   {"number": 6, "title": "Typo", "state": "closed", "closed_at": AFTER},
-                   {"number": 7, "title": "[owner] Old", "state": "closed", "closed_at": "2026-11-01T00:00:00Z"},
-                   {"number": 8, "title": "[owner] Open", "state": "open", "closed_at": None}]]
-        whole = acc.issue(5, "[owner] Decide", "carol")
-        gh = self.fetch(FakeGh({f"repos/{SLUG}/issues": json.dumps(listed), f"repos/{SLUG}/issues/5": json.dumps(whole)}))
-        self.assertEqual(json.loads((self.dir / "closed-issues.json").read_text()), [whole])
-        self.assertFalse([c for c in self.lines(gh) if c.endswith(("issues/6", "issues/7", "issues/8"))])
-
-    def test_a_failing_or_empty_accident_call_is_a_fetch_error_naming_the_call(self):
-        for failing in (f"repos/{SLUG}/pulls/319", "check-runs", f"repos/{SLUG}/pulls/319/commits", f"repos/{SLUG}/pulls/300",
-                        f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}/comments", CLOSED):
-            for how in ("fail", "empty"):
-                with self.subTest(failing=failing, how=how):
-                    gh = FakeGh(fail=(failing,)) if how == "fail" else FakeGh({failing: ""})
-                    with self.assertRaises(orch_wake.FetchError) as cm:
-                        orch_wake.fetch(self.dir, gh, SLUG)
-                    self.assertIn(failing.split("/")[-1].split(" ")[0], str(cm.exception))
-
-    def test_a_full_page_of_closed_prs_all_updated_since_the_cursor_is_a_fetch_error(self):
-        page = [{"number": 1000 - i, "merged_at": None, "updated_at": AFTER} for i in range(100)]
-        with self.assertRaises(orch_wake.FetchError) as cm:
-            orch_wake.fetch(self.dir, FakeGh({CLOSED: json.dumps(page)}), SLUG)
-        self.assertIn("100", str(cm.exception))
-
-    def test_an_unreadable_cursor_fetches_no_accident_files_either(self):
-        state = test_state_body.changed("inbox_since", "yesterday")
-        gh = FakeGh({f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(state), "comments": 1})})
-        orch_wake.fetch(self.dir, gh, SLUG)
-        self.assertEqual([n for n in ACCIDENT if (self.dir / n).exists()], [])
-
-    def test_online_run_prints_the_states_and_a_clean_accident_check(self):
-        with mock.patch.object(orch_wake, "make_runner", return_value=FakeGh()), \
-                mock.patch.object(orch_wake, "make_dir", return_value=self.dir), \
-                mock.patch.object(orch_wake.repo_slug, "resolve", return_value=SLUG):
-            code, out, _ = run_main()
-        self.assertEqual(code, 0, out)
-        self.assertRegex(out, r"(?s)## Accident check\nclean")
-        self.assertRegex(out, r"(?m)^#319 draft 0123456 checks: 1 pending, 1 success; mergeable: clean$")
-        self.assertRegex(out, r"(?m)^#331 ready fffffff checks: .*mergeable: blocked$")
 
     def test_fetched_at_is_taken_before_the_first_request(self):
         stamps = []
