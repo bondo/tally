@@ -124,6 +124,25 @@ class SignInScreenTest {
             .assertExists()
     }
 
+    /** M1-130: the non-Gmail collision (OQ-34(a), wireframe 44). */
+    @Test
+    @Config(qualifiers = "en")
+    fun theCollisionMessageInEnglish() {
+        show(SignInUiState(message = SignInMessage.EmailHasPasswordAccount))
+        compose
+            .onNodeWithText("This email already has an account. Sign in with your email and password.")
+            .assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theCollisionMessageInDanish() {
+        show(SignInUiState(message = SignInMessage.EmailHasPasswordAccount))
+        compose
+            .onNodeWithText("Der findes allerede en konto med denne e-mail. Log ind med din e-mail og adgangskode.")
+            .assertExists()
+    }
+
     @Test
     @Config(qualifiers = "en")
     fun failedMessageInEnglish() {

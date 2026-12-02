@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.PasswordResetResult
@@ -31,7 +32,7 @@ import java.util.UUID
 /**
  * M1-121: email and password (M1.md, M1-15), and M1-129 the email-verified gate, against the Auth emulator with email
  * enumeration protection on, as in the real project (M1-O1). What these record about Firebase is checked once in the
- * real project before the app relies on it: M1-O20 the password cases, and with Google (off in v1) M1-130 adds one.
+ * real project before the app relies on it: M1-O20 the password cases, M1-O22 those with Google (M1-130).
  */
 @RunWith(AndroidJUnit4::class)
 class PasswordEmulatorTest {
@@ -166,8 +167,56 @@ class PasswordEmulatorTest {
             }
 
             assertEquals(2, FirebaseEmulator.oobCodes(withPassword, RESET).size)
-            assertEquals(2, FirebaseEmulator.oobCodes(onlyGoogle, RESET).size) // OQ-34(b): its link is M1-130's
+            assertEquals(2, FirebaseEmulator.oobCodes(onlyGoogle, RESET).size) // OQ-34(b): its link is the next test
             assertEquals(emptyList<String>(), FirebaseEmulator.oobCodes(unknown, RESET))
+        }
+
+    /**
+     * OQ-34(b), the reverse case (M1-130): a reset for an email with only Google. Recorded on the Auth emulator
+     * (firebase-tools 15.36.0): the email goes out; its link gives the same account (same uid, no data lost) a
+     * password and removes Google from it; the next Google sign-in adds Google back to that account.
+     */
+    @Test
+    fun aResetForOnlyGoogleGivesTheSameAccountAPassword() =
+        emulatorTest {
+            val email = email("google")
+            val uid = signInWithGoogle(email)
+            auth.signOut()
+
+            assertEquals(PasswordResetResult.SentIfAccountExists, account.resetPassword(email))
+            FirebaseEmulator.resetPassword(FirebaseEmulator.oobCodes(email, RESET).single(), OTHER_PASSWORD)
+
+            assertEquals(PasswordSignInResult.SignedIn, account.signIn(email, OTHER_PASSWORD))
+            assertEquals(uid, auth.currentUser?.uid)
+            assertEquals(listOf("password"), providers(email))
+            auth.signOut()
+            assertEquals(uid, signInWithGoogle(email))
+            assertEquals(setOf("password", GoogleAuthProvider.PROVIDER_ID), providers(email).toSet())
+        }
+
+    /**
+     * M1-130, M1.md docs check 3, wireframe 44: a Google account whose email has a password account and that Firebase
+     * does not trust for the email (any but `@gmail.com`) fails, nobody is signed in and the account keeps only its
+     * password. The emulator trusts no provider by domain: a Google token with `email_verified` false stands in for it.
+     */
+    @Test
+    fun aGoogleAccountWhoseEmailHasAPasswordAccountIsTheCollision() =
+        emulatorTest {
+            val email = email("collision")
+            auth.createUserWithEmailAndPassword(email, PASSWORD).await()
+            val uid = checkNotNull(auth.currentUser).uid
+            auth.signOut()
+
+            assertEquals(
+                GoogleSignInResult.EmailHasPasswordAccount,
+                FirebaseAuthentication(auth).signInWithGoogle(googleIdToken(email, verified = false)),
+            )
+
+            assertNull(auth.currentUser)
+            val accounts = FirebaseEmulator.accounts(email)
+            assertEquals(1, accounts.length())
+            assertEquals(uid, accounts.getJSONObject(0).getString("localId"))
+            assertEquals(listOf("password"), providers(email))
         }
 
     /**
@@ -220,6 +269,11 @@ class PasswordEmulatorTest {
         return checkNotNull(auth.currentUser).uid
     }
 
+    private fun providers(email: String): List<String> {
+        val infos = FirebaseEmulator.accounts(email).getJSONObject(0).getJSONArray("providerUserInfo")
+        return List(infos.length()) { infos.getJSONObject(it).getString("providerId") }
+    }
+
     private suspend fun emailVerifiedClaim() =
         checkNotNull(auth.currentUser)
             .getIdToken(false)
@@ -229,12 +283,14 @@ class PasswordEmulatorTest {
     private fun email(kind: String) = "$kind-${UUID.randomUUID()}@example.com"
 
     /** The Auth emulator takes strict JSON claims as a fake Google ID token; `sub` is the Google account id. */
-    private fun googleIdToken(email: String) =
-        JSONObject()
-            .put("sub", "google-$email")
-            .put("email", email)
-            .put("email_verified", true)
-            .toString()
+    private fun googleIdToken(
+        email: String,
+        verified: Boolean = true,
+    ) = JSONObject()
+        .put("sub", "google-$email")
+        .put("email", email)
+        .put("email_verified", verified)
+        .toString()
 
     private fun emulatorTest(block: suspend CoroutineScope.() -> Unit) {
         runBlocking { withTimeout(TEST_TIMEOUT_MS, block) }

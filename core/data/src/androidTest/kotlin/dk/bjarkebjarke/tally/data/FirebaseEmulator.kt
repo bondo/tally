@@ -142,6 +142,15 @@ object FirebaseEmulator {
         send("POST", identityToolkit("accounts:update"), JSONObject().put("oobCode", code), "Verifying the email")
     }
 
+    /** Sets [password] through the link of a reset email, as the user does on Firebase's action page. */
+    fun resetPassword(
+        code: String,
+        password: String,
+    ) {
+        val body = JSONObject().put("oobCode", code).put("newPassword", password)
+        send("POST", identityToolkit("accounts:resetPassword"), body, "Resetting the password")
+    }
+
     /** The accounts with [email], as an administrator sees them (`localId`, `providerUserInfo`). */
     fun accounts(email: String): JSONArray {
         val url = URL("http://$HOST:$AUTH_PORT/identitytoolkit.googleapis.com/v1/projects/$PROJECT_ID/accounts:lookup")

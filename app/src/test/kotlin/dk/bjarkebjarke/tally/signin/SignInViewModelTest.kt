@@ -85,6 +85,15 @@ class SignInViewModelTest {
         second.uiState.value shouldBe SignInUiState(message = SignInMessage.Failed)
     }
 
+    /** M1-130: the non-Gmail collision has its own message (OQ-34(a), wireframe 44), not the failed one. */
+    @Test
+    fun aGoogleAccountWhoseEmailHasAPasswordAccountShowsTheCollisionMessage() {
+        authentication.googleResult = GoogleSignInResult.EmailHasPasswordAccount
+        val viewModel = viewModel()
+        viewModel.continueWithGoogle()
+        viewModel.uiState.value shouldBe SignInUiState(message = SignInMessage.EmailHasPasswordAccount)
+    }
+
     @Test
     fun aShownMessageIsCleared() {
         connectivity.online = false

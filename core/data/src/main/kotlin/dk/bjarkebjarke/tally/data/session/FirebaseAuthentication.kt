@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.session
 
 import com.google.firebase.FirebaseException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.GoogleAuthProvider
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
@@ -41,10 +42,8 @@ class FirebaseAuthentication(
         return try {
             auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
             GoogleSignInResult.SignedIn
-        } catch (expected: FirebaseException) {
-            // A refused token, no network, too many attempts or a disabled account. M1-130 tells the email collision
-            // (AUTH-10) apart.
-            GoogleSignInResult.Failed
+        } catch (failure: FirebaseException) {
+            googleAnswer(failure)
         }
     }
 
@@ -53,3 +52,17 @@ class FirebaseAuthentication(
     override fun current(): AccountProfile =
         auth.currentUser.let { AccountProfile(name = it?.displayName?.ifBlank { null }, email = it?.email) }
 }
+
+/**
+ * Firebase's exception after a Google sign-in as a [GoogleSignInResult] (M1-130). Firebase does not trust the Google
+ * account for an email that has a password account (any but `@gmail.com`): that is the collision. Anything else (a
+ * refused token, no network, too many attempts, a disabled account) is [GoogleSignInResult.Failed].
+ */
+internal fun googleAnswer(failure: FirebaseException): GoogleSignInResult =
+    if (failure is FirebaseAuthUserCollisionException &&
+        failure.errorCode == "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL"
+    ) {
+        GoogleSignInResult.EmailHasPasswordAccount
+    } else {
+        GoogleSignInResult.Failed
+    }
