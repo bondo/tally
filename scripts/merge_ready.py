@@ -458,6 +458,7 @@ def codeql_case_problem(api, repo, sha):
         return f"the {CODEQL_WORKFLOW} run on {sha[:7]} is {'missing' if w is None else w.get('conclusion') or w.get('status')}, not success"
     return None
 
+
 APPROVAL_RE = re.compile(r"batch approval:(.*)", re.I)
 ENTRY_RE = re.compile(r"#(\d+)@([0-9a-f]{7,40})\b", re.I)
 

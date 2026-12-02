@@ -1490,6 +1490,7 @@ class CodeqlUnstableTests(unittest.TestCase):
             "other check neutral": (dict(extra=[run("ui", conclusion="neutral", rid=3)]), not_green + "ui"),
             "codeql failed": (dict(codeql=run("CodeQL", conclusion="failure", **gas)), not_case),
             "codeql in progress": (dict(codeql=run("CodeQL", status="in_progress", conclusion=None, **gas)), not_case),
+            "newer codeql run failed": (dict(extra=[run("CodeQL", conclusion="failure", rid=10, app=57789, slug="github-advanced-security")]), not_case),
             "other app": (dict(codeql=run("CodeQL", **queued, app=15368, slug="github-actions")), not_case),
             "other name": (dict(codeql=run("CodeQL (java)", **queued, app=57789, slug="github-advanced-security")), not_case),
             "commit status red": (dict(statuses=[{"context": "ext", "state": "failure"}]), not_green + "ext"),
