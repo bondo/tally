@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 141/171 (82%) | 30 |
+| M1 | Accounts and households | 142/171 (83%) | 29 |
 | M2 | Inventory lists | 0/2 (0%) | 2 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 141/171 done (82%), 30 open.
+**Progress:** 142/171 done (83%), 29 open.
 
 ### Tasks
 
@@ -250,7 +250,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O3 | Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and enable TOTP via R… | owner to-do | M1-O1 | owner |  |
 | M1-O4 | Enable the Play Integrity API for the Firebase project in the Google Cloud console | owner to-do | M1-O1, M1-26 | owner |  |
 | M1-O5 | Approve the privacy text (OQ-30) before anyone but the owner installs the app | owner to-do | M1-28, M1-150, M1-155 | owner |  |
-| M1-O6 | Deploy firestore.rules to the real project after each merged rules PR and before each tester build | owner to-do | M1-O1, M1-11, M1-O19, M1-127 | owner |  |
+| M1-O6 | Deploy firestore.rules to the real project after each merged rules PR and before each tester build | done | M1-O1, M1-11, M1-O19, M1-127 | owner |  |
 | M1-O7 | Answer the M1 planning questions Q1-Q7 (docs/milestones/M1.md section 6.1) | done | none | owner |  |
 | M1-O8 | Turn on secret scanning non-provider patterns and validity checks (repo settings) | dropped | none | owner |  |
 | M1-O9 | Turn off CodeQL default setup when the advanced workflow of M1-73 merges | done | M1-73 | owner |  |
@@ -318,34 +318,33 @@ flowchart LR
     n19["M1-O3 Check the Identity Platform upgrade ne… (owner to-do)"]:::owner
     n20["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
     n21["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
-    n22["M1-O6 Deploy firestore.rules to the real proj… (owner to-do)"]:::owner
-    n23["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
-    n24["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
-    n25["M1-98 Isolated projects in the build: try org… (blocked)"]:::blocked
-    n26["M1-124 Mutation testing without gradle-pites… (ready)"]:::ready
-    n27["M1-122 Crashlytics opt-in (split from M1-25)… (ready)"]:::ready
-    n28["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
-    n29["M1-138 Java API level check: also look up clas… (ready)"]:::ready
-    n30["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n30 --> n2
+    n22["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
+    n23["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
+    n24["M1-98 Isolated projects in the build: try org… (blocked)"]:::blocked
+    n25["M1-124 Mutation testing without gradle-pites… (ready)"]:::ready
+    n26["M1-122 Crashlytics opt-in (split from M1-25)… (ready)"]:::ready
+    n27["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
+    n28["M1-138 Java API level check: also look up clas… (ready)"]:::ready
+    n29["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n29 --> n2
     n3 --> n4
     n7 --> n8
     n9 --> n10
     n9 --> n11
     n8 --> n11
-    n28 --> n12
+    n27 --> n12
     n12 --> n13
     n11 --> n13
     n13 --> n14
     n19 --> n14
-    n28 --> n15
+    n27 --> n15
     n9 --> n16
     n10 --> n16
     n11 --> n16
     n12 --> n16
     n14 --> n16
+    n26 --> n16
     n27 --> n16
-    n28 --> n16
     n13 --> n16
     n15 --> n16
     n9 --> n17
@@ -353,8 +352,8 @@ flowchart LR
     n11 --> n17
     n12 --> n17
     n14 --> n17
+    n26 --> n17
     n27 --> n17
-    n28 --> n17
     n8 --> n17
     n13 --> n17
     n15 --> n17
@@ -377,14 +376,14 @@ flowchart LR
     n15 --> n18
     n16 --> n18
     n17 --> n18
+    n24 --> n18
     n25 --> n18
     n26 --> n18
     n27 --> n18
     n28 --> n18
-    n29 --> n18
     n2 --> n21
-    n1 --> n24
-    n26 --> n25
+    n1 --> n23
+    n25 --> n24
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
