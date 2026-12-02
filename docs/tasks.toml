@@ -2626,7 +2626,7 @@ status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1"]
-notes = "Owner decisions 7239676323 item 2 and 7242591575 on #399; settings outside git, the owner's hands. Google Cloud: a service account whose only role is roles/firebaserules.admin; a workload identity pool and provider that trust only repo:bondo/tally on refs/heads/main; the impersonation binding from that identity to the service account; no JSON key is created or stored and there is no repository secret. GitHub: the environment firebase-prod, restricted to main, with the owner as required reviewer, and its non-secret variables (project id, WIF provider name, service account email). The orchestrator files the issue with the exact steps; M1-127 depends on it"
+notes = "Owner decisions 7239676323 item 2 and 7242591575 on #399; settings outside git, the owner's hands. Google Cloud: a service account whose only roles are roles/firebaserules.admin and roles/serviceusage.serviceUsageConsumer; a workload identity pool and provider that trust only repo:bondo/tally on refs/heads/main; the impersonation binding from that identity to the service account; no JSON key is created or stored and there is no repository secret. GitHub: the environment firebase-prod, restricted to main, with the owner as required reviewer, and its non-secret variables (project id, WIF provider name, service account email). The orchestrator files the issue with the exact steps; M1-127 depends on it"
 
 [[task]]
 id = "M1-127"
