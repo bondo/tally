@@ -106,17 +106,19 @@ fun VerifyEmailScreen(
                     stringResource(R.string.verify_title),
                     Modifier.semantics { heading() },
                     textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineSmall,
                 )
                 Text(
                     state.email?.let { stringResource(R.string.verify_body, it) }
                         ?: stringResource(R.string.verify_body_no_email),
                     textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Text(
                     stringResource(R.string.verify_note),
                     textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Button(actions.onContinue, Modifier.fillMaxWidth().padding(top = Spacing.l), enabled = !state.busy) {
