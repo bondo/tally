@@ -48,24 +48,42 @@ LOG_DIR="${TMPDIR:-/tmp}/tally-verify"
 mkdir -p "$LOG_DIR"
 slow_skip=" "
 
-step() {
+# step-runner:begin
+# M1-167: a step is launched (in the background; its log and its own duration go to files) and joined (its one line, the details of a
+# failure, `fail`) as two calls; `step` is both at once. The slow steps that touch neither Gradle nor the working tree are launched
+# early, run beside the foreground steps, and are joined just before the summary, in one fixed order. No command substitution (R2-01).
+step_launch() {
   local name="$1"; shift
   case "$slow_skip" in *" $name "*) return 0 ;; esac  # M1-173: a scoped-out slow step; the slow-scope block below says so once
   local log="$LOG_DIR/${name// /_}.log"
   local start=$SECONDS
+  rm -f "$log.time"
   # In the background so a trapped signal need not wait for it (see issue 486 above); an async command would ignore SIGINT and
   # SIGQUIT, so the subshell restores them, and Ctrl-C reaches the step as it would in the foreground. Its stdin is /dev/null.
-  ( trap - INT QUIT; "$@" ) >"$log" 2>&1 &
-  if wait "$!"; then
-    printf 'ok    %-22s %3ss\n' "$name" "$((SECONDS - start))"
-  else
-    printf 'FAIL  %-22s %3ss\n' "$name" "$((SECONDS - start))"
+  ( trap - INT QUIT; "$@"; st=$?; echo "$((SECONDS - start))" >"$log.time"; exit "$st" ) >"$log" 2>&1 &
+  printf -v "step_pid_${name//[^A-Za-z0-9]/_}" %s "$!"
+}
+
+step_join() {
+  local name="$1"
+  local log="$LOG_DIR/${name// /_}.log"
+  local pid="step_pid_${name//[^A-Za-z0-9]/_}"
+  local secs=0 verdict=ok
+  [ -n "${!pid:-}" ] || return 0  # never launched: skipped by the scope, or not a step
+  wait "${!pid}" || verdict=FAIL
+  read -r secs <"$log.time" 2>/dev/null
+  printf '%-5s %-22s %3ss\n' "$verdict" "$name" "$secs"
+  if [ "$verdict" = FAIL ]; then
     grep -v '^Picked up' "$log" > "$log.f"
     { grep -E '^guard|FAILED|Error|error:|warning:|Violation|\* What went wrong|^e: |^> ' "$log.f" || tail -25 "$log.f"; } | head -25
     echo "      full log: $log"
     fail=1
   fi
+  printf -v "$pid" %s ""
 }
+
+step() { step_launch "$@"; step_join "$1"; }
+# step-runner:end
 
 gradle() { ./gradlew -q --console=plain "$@"; }
 
@@ -85,8 +103,15 @@ if [ -n "$slow_names" ]; then
   echo "skip  $slow_names (nothing they read changed since the merge base with origin/main; scripts/ci_scope.py)"; SKIPPED=1
 fi
 step guards ./scripts/guards.sh
-step hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4
+# M1-167: these three run beside everything below and are joined at the end. They take no Gradle lock and read nothing Gradle writes
+# (hook-tests: scripts/hooks; prompt-rules-tests: the documents and scripts; firebase-rules: the Firestore emulator and jest, node only).
+# firebase-rules needs node_modules, so firebase-install runs here, in the foreground (the firebase steps below use it too).
+step_launch hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4
+step_launch prompt-rules-tests python3 -I scripts/test_prompt_rules.py
+step firebase-install bash -c 'cd firebase && npm ci --ignore-scripts --silent'
+[ "${SKIP_FIREBASE:-0}" = 1 ] || step_launch firebase-rules bash -c 'cd firebase && npm test --silent'
 step ci-scope-tests python3 -I scripts/test_ci_scope.py
+step verify-steps-tests python3 -I scripts/test_verify_steps.py
 # Issue 216 (owner decision 7003898899): the slow Gradle gate self-tests run only when one of their inputs changed since the
 # merge base with origin/main; anything but a clean `skip` from scripts/ci_scope.py runs them. CI on main always runs them.
 gate_exclude=()
@@ -126,7 +151,6 @@ step rules-deploy python3 -I scripts/check_rules_deploy.py
 step build-site-tests python3 -I scripts/test_build_site.py
 step pages-deploy-tests python3 -I scripts/test_pages_deploy.py
 step pages-deploy python3 -I scripts/check_pages_deploy.py
-step prompt-rules-tests python3 -I scripts/test_prompt_rules.py
 step prompt-rules python3 -I scripts/prompt_rules.py
 step tasks-validate python3 -I scripts/tasks.py validate
 step owner-drift-tests python3 -I scripts/test_owner_drift_check.py
@@ -183,7 +207,6 @@ else
   echo "skip  unit-tests, coverage, coverage-impact, mutation, screenshots (--fast)"; SKIPPED=1
 fi
 step build gradle :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
-step firebase-install bash -c 'cd firebase && npm ci --ignore-scripts --silent'
 step firebase-typecheck bash -c 'cd firebase && npm run typecheck --silent'
 step firebase-lint bash -c 'cd firebase && npm run lint --silent'
 step firebase-format bash -c 'cd firebase && npm run format:check --silent'
@@ -194,10 +217,13 @@ if command -v nix >/dev/null 2>&1; then
 else
   echo "skip  nix-shell-live (nix is not installed; the CI firebase job runs it)"; SKIPPED=1
 fi
+# M1-167: the steps launched after guards report here, in the order they were launched.
+step_join hook-tests
+step_join prompt-rules-tests
 if [ "${SKIP_FIREBASE:-0}" = 1 ]; then
   echo "skip  firebase-rules (SKIP_FIREBASE=1)"; SKIPPED=1
 else
-  step firebase-rules bash -c 'cd firebase && npm test --silent'
+  step_join firebase-rules
 fi
 
 summary="verify: all steps passed"

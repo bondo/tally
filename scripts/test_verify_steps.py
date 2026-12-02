@@ -99,7 +99,7 @@ class StepRunner(RunnerCase):
     def test_a_step_that_fails_before_its_join_does_not_fail_the_run_early(self):
         """`fail` changes where the result prints, so a reader of the output sees the failure and the verdict together."""
         out, _ = self.run_script("step_launch bad false\nsleep 0.3\necho \"before: $fail\"\nstep_join bad\necho \"after: $fail\"")
-        self.assertRegex(out, r"^before: 0\nFAIL  bad +\d+s\nafter: 1\n")
+        self.assertRegex(out, r"^before: 0\nFAIL  bad +\d+s\n +full log: .*\nafter: 1\n")
 
 
 class RealVerify(unittest.TestCase):
@@ -159,12 +159,12 @@ class RealVerify(unittest.TestCase):
     def test_their_results_print_once_each_in_a_fixed_order_after_the_foreground_steps(self):
         out, _ = self.start().communicate(timeout=300)
         lines = out.splitlines()
-        at = {n: [i for i, line in enumerate(lines) if re.match(rf"^(ok|FAIL)  {n} ", line)] for n in (*SLOW, "build")}
+        at = {n: [i for i, line in enumerate(lines) if re.match(rf"^(ok|FAIL) +{n} ", line)] for n in (*SLOW, "build")}
         for name, found in at.items():
             self.assertEqual(len(found), 1, f"{name}: {out}")
         self.assertLess(at["build"][0], at[SLOW[0]][0])
         self.assertEqual(sorted(at[n][0] for n in SLOW), [at[n][0] for n in SLOW])
-        self.assertTrue(all(re.match(rf"^ok  {n} ", lines[at[n][0]]) for n in SLOW), out)
+        self.assertTrue(all(re.match(rf"^ok +{n} ", lines[at[n][0]]) for n in SLOW), out)
 
     def test_a_failing_slow_step_fails_the_run_keeps_its_log_and_does_not_hide_the_others(self):
         p = self.start(STUB_FAIL="prompt-rules-tests")
