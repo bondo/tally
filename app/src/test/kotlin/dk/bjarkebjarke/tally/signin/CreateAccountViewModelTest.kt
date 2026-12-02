@@ -190,7 +190,7 @@ class CreateAccountViewModelTest {
         val viewModel = filled()
         viewModel.togglePasswordVisible()
         viewModel.createAccount()
-        viewModel.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true)
+        viewModel.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "kim@example.com")
     }
 
     @Test
@@ -198,7 +198,7 @@ class CreateAccountViewModelTest {
         authentication.createUserAnswer = PasswordAnswer.EmailInUse
         val viewModel = filled()
         viewModel.createAccount()
-        viewModel.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true)
+        viewModel.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "kim@example.com")
     }
 
     @Test
@@ -209,6 +209,49 @@ class CreateAccountViewModelTest {
         viewModel.uiState.value.name shouldBe "  Kim Larsen "
         viewModel.uiState.value.email shouldBe " kim@example.com "
         viewModel.uiState.value.password shouldBe "twelve chars!"
+    }
+
+    @Test
+    fun theCheckYourEmailScreenGetsTheTrimmedEmailAndNothingElseOfTheForm() {
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "kim@example.com")
+    }
+
+    @Test
+    fun anEmailThatHasAnAccountGetsTheSameStateAndNobodyIsSignedIn() {
+        authentication.createUserAnswer = PasswordAnswer.EmailInUse
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "kim@example.com")
+        profiles.saved shouldBe emptyList()
+    }
+
+    @Test
+    fun theCheckYourEmailScreenNamesTheSubmittedAddressNotAFieldEditedMeanwhile() {
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.emailChanged("alex@example.com")
+        dispatcher.scheduler.advanceUntilIdle()
+        authentication.emails shouldBe listOf("kim@example.com")
+        viewModel.uiState.value.checkedEmail shouldBe "kim@example.com"
+    }
+
+    @Test
+    fun theCheckYourEmailScreenNamesTheAddressInLowerCaseAsFirebaseKeepsIt() {
+        val viewModel = filled()
+        viewModel.emailChanged(" Kim@Example.COM ")
+        viewModel.createAccount()
+        viewModel.uiState.value.checkedEmail shouldBe "kim@example.com"
+    }
+
+    @Test
+    fun aNewViewModelStartsWithoutTheCheckYourEmailScreenAsAColdStartDoes() {
+        val savedState = SavedStateHandle()
+        filledOn(savedState).createAccount()
+        empty(savedState).uiState.value.checkYourEmail shouldBe false
     }
 
     @Test
