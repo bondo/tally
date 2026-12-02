@@ -859,7 +859,7 @@ class SlowSteps(unittest.TestCase):
             spec = importlib.util.spec_from_file_location("ci_scope_copy", top / "scripts" / "ci_scope.py")
             copy = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(copy)
-            for p in ("scripts/hooks/prepush_scope.py", "scripts/ci_scope.py"):
+            for p in ("scripts/hooks/prepush_scope.py", "scripts/ci_scope.py", "scripts/verify.sh"):
                 self.assertNotIn("hook-tests", copy.slow_steps_to_skip([p]), (what, p))
             if what == "always skip":  # the broken list is what the copy loads, so it is the file-name rule that runs the step
                 self.assertIn("hook-tests", copy.slow_steps_to_skip(["docs/product/x.md"]), what)
