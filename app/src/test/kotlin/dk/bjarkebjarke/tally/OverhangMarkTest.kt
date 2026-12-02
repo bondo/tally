@@ -6,6 +6,9 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -120,7 +123,7 @@ class OverhangMarkTest {
                 (hits >= MAJORITY) shouldBe true
             }
         }
-        expect(34.5, 32.5, roofRole(scheme), "the roof's middle") // on the centre line of the left slope
+        expect(ROOF_X, ROOF_Y, roofRole(scheme), "the roof's middle") // on the centre line of the left slope
         expect(60.0, 50.0, scheme.primaryContainer, "the card")
         expect(35.25, 58.25, scheme.tertiary, "the check's short stroke") // the middle of A to B
         expect(58.0, 57.0, scheme.primary, "the short row")
@@ -142,7 +145,8 @@ class OverhangMarkTest {
 
     /**
      * The check must still fail on a wrong colour role, and its message must carry the sampled ARGB (issue 448). The
-     * sample must be the roof's real role, primary: this fails because another role was drawn, not because none was.
+     * message must name primary, the roof's real role, among the samples: this fails because another role was drawn,
+     * not because none was.
      */
     @Test
     fun failsOnAWrongColourRoleAndNamesTheSampledArgb() {
@@ -150,10 +154,37 @@ class OverhangMarkTest {
         error.message.orEmpty() shouldContain "sampled ARGB ${argb(colorSchemeFor(darkTheme = false).primary.toArgb())}"
     }
 
+    /**
+     * [captureFreshFrame] draws with a throwaway renderer: a second capture after a recomposition, and the window's own
+     * frame after it, must still show the mark in its new colours (issue 448).
+     */
+    @Test
+    fun aFreshFrameFollowsARecompositionAndLeavesTheWindowDrawing() {
+        var dark by mutableStateOf(false)
+        compose.setContent { TallyTheme(dark) { Frame { OverhangMark(Modifier.size(MARK_DP.dp).testTag(TAG)) } } }
+        compose.waitForIdle()
+        val node = compose.onNodeWithTag(TAG)
+        val light = node.captureFreshFrame().patchAt(ROOF_X, ROOF_Y)
+        dark = true
+        compose.waitForIdle()
+        val primary = { scheme: ColorScheme -> scheme.primary.toArgb() }
+        light.toSet() shouldBe setOf(primary(colorSchemeFor(darkTheme = false)))
+        node.captureFreshFrame().patchAt(ROOF_X, ROOF_Y).toSet() shouldBe
+            setOf(primary(colorSchemeFor(darkTheme = true)))
+        node
+            .captureToImage()
+            .asAndroidBitmap()
+            .patchAt(ROOF_X, ROOF_Y)
+            .toSet() shouldBe
+            setOf(primary(colorSchemeFor(darkTheme = true)))
+    }
+
     private companion object {
         const val TAG = "overhang_mark"
         const val MARK_DP = 300
         const val VIEW_BOX = 100.0
         const val MAJORITY = 5
+        const val ROOF_X = 34.5
+        const val ROOF_Y = 32.5
     }
 }

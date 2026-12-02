@@ -21,18 +21,17 @@ import kotlin.math.roundToInt
  * guard (an absolute 2 ms window) does not force that frame. The window then keeps its earlier frame, and the capture
  * shows only the window background. A new [HardwareRenderer] has drawn no frame, so it has none to call this one a
  * repeat of; the sync result is checked anyway, so a dropped frame fails loudly instead of reading as a blank capture.
+ * Limits: no light source is set, so elevation shadows are not drawn as on a device, and only the node's own window is
+ * drawn (no popups or dialogs).
  */
 fun SemanticsNodeInteraction.captureFreshFrame(): Bitmap {
     val node = fetchSemanticsNode("captureFreshFrame: no node to capture")
     val frame = (checkNotNull(node.root) as ViewRootForTest).view.rootView.drawFreshFrame()
     val bounds = node.boundsInWindow
-    return Bitmap.createBitmap(
-        frame,
-        bounds.left.roundToInt(),
-        bounds.top.roundToInt(),
-        bounds.width.roundToInt(),
-        bounds.height.roundToInt(),
-    )
+    val (left, top) = bounds.left.roundToInt() to bounds.top.roundToInt()
+    val crop = Bitmap.createBitmap(frame, left, top, bounds.right.roundToInt() - left, bounds.bottom.roundToInt() - top)
+    if (crop !== frame) frame.recycle()
+    return crop
 }
 
 /** Records this view's tree into a new render node and draws it with a new renderer into an [ImageReader]. */
