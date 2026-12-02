@@ -14,6 +14,7 @@
     <string name="gate_update_body">This version of Tally is too old to work. Get the new version, then open it.</string>
     <string name="gate_update_button">Get the update</string>
     <string name="gate_update_note">Opens the releases page on GitHub.</string>
+    <string name="gate_verify_title">Verify your email</string>
     <string name="gate_name_title">What should we call you?</string>
     <string name="gate_notice_removed">You were removed from the household</string>
     <string name="gate_notice_deleted">This household was deleted</string>
@@ -42,16 +43,6 @@
     <string name="reset_sent">If an account exists for this email, we sent an email with a link.</string>
     <string name="reset_invalid_email">Enter a valid email address.</string>
     <string name="reset_failed">Something went wrong. Try again.</string>
-    <!-- AUTH-06, AUTH-10, wireframe 27: check your email. -->
-    <string name="verify_title">Check your email</string>
-    <string name="verify_body">We sent a link to %1$s. Open it, then tap Continue.</string>
-    <string name="verify_body_no_email">We sent a link to your email. Open it, then tap Continue.</string>
-    <string name="verify_note">If you already have an account with this email, no new email is sent: sign in the way you created it.</string>
-    <string name="verify_continue">Continue</string>
-    <string name="verify_send_again">Send again</string>
-    <string name="verify_not_verified">Your email is not verified yet</string>
-    <string name="verify_try_later">Try again later</string>
-    <string name="verify_sent_again">We sent the link again</string>
     <!-- AUTH-05, wireframe 26: create account. -->
     <string name="create_account_title">Create account</string>
     <string name="create_account_button">Create account</string>
