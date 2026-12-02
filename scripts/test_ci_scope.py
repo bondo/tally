@@ -6,7 +6,9 @@ for anything else: unknown paths, an empty list, a push, a diff that cannot be c
 ci_scope.py (`selftests`, `gradle-exclude`); the CI jobs have no condition at all (no `if:`, `needs:` or `paths:`), so every
 required check always runs and reports."""
 
+import importlib.util
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -744,7 +746,7 @@ SLOW_CASES = (
     ("docs/product/wireframes.md", SLOW), ("docs/milestones/M2.md", SLOW), ("handoff/x.md", SLOW), ("app/src/main/kotlin/A.kt", SLOW),
     ("core/domain/src/test/kotlin/B.kt", SLOW), ("app/src/main/res/values-da/strings.xml", SLOW), ("gradle/libs.versions.toml", SLOW),
     ("config/detekt/detekt.yml", SLOW), ("build.gradle.kts", SLOW), ("site/index.html", SLOW), ("README.md", NOT_PROMPTS),
-    ("docs/product/naming.md", NOT_PROMPTS), (".github/workflows/ci.yml", NOT_HOOKS), ("docs/PLAN.md", ONLY_FIREBASE),
+    ("docs/product/naming.md", NOT_PROMPTS), (".github/workflows/ci.yml", NOT_HOOKS), ("docs/PLAN.md", ()),
     ("firebase/firestore.rules", NOT_FIREBASE), ("firebase/test/rules.test.ts", NOT_FIREBASE), ("firebase/package-lock.json", NOT_FIREBASE),
     ("firebase/firebase.json", NOT_FIREBASE), ("firebase/test/spike.rules", NOT_FIREBASE), ("firebase/jest.config.cjs", NOT_FIREBASE),
     (".githooks/pre-push", NOT_HOOKS), (".claude/settings.json", NOT_HOOKS), (".gitattributes", NOT_HOOKS),
@@ -754,6 +756,23 @@ SLOW_CASES = (
     ("docs/reviews/README.md", NOT_PROMPTS), ("docs/milestones/M1.md", NOT_PROMPTS), ("config/licensee/google-sdk-terms.txt", NOT_PROMPTS),
     ("scripts/verify.sh", ()), ("scripts/ci_scope.py", ()),
 )
+
+
+FIREBASE_READ_CALL = re.compile(r"""\b(?:read\(|path\.(?:join|resolve)\(\s*__dirname\s*,)\s*((?:(?:"[^"\n]*"|'[^'\n]*')\s*,?\s*)+)\)""")
+DOT_DOT = re.compile(r"""["']\.\.["']|(?:\.\./)+""")
+
+
+def firebase_literal_reads(rel, text):
+    """(repo paths a firebase/ source reads through `read(...)` or `path.join(__dirname, ...)` with only string literals, the `..` segments
+    that no such call explains). `rel` is the file's repo path; the literals resolve against its directory."""
+    reads, explained = [], []
+    for m in FIREBASE_READ_CALL.finditer(text):
+        parts = re.findall(r""""([^"\n]*)"|'([^'\n]*)'""", m.group(1))
+        reads.append(posixpath.normpath(posixpath.join(posixpath.dirname(rel), *(a or b for a, b in parts))))
+        explained.append(range(m.start(), m.end()))
+    unexplained = [("a quoted .. segment: " if m.group(0)[0] in "\"'" else "a ../ segment: ") + m.group(0) for m in DOT_DOT.finditer(text)
+                   if not any(m.start() in r for r in explained)]
+    return reads, unexplained
 
 
 class SlowSteps(unittest.TestCase):
@@ -799,12 +818,51 @@ class SlowSteps(unittest.TestCase):
             for p in files:
                 self.assertNotIn("prompt-rules-tests", ci_scope.slow_steps_to_skip([p]), p)
 
-    def test_firebase_reads_nothing_outside_its_directory(self):
-        """firebase-rules skips when nothing under firebase/ changed, so no tracked file there may climb out of it."""
+    def test_firebase_reads_only_files_that_run_its_step(self):
+        """firebase-rules skips when nothing it reads changed (R1-01): every repo file a tracked firebase/ source reads through a literal
+        path call (`read("..", "..", "docs", "PLAN.md")`, `path.join(__dirname, ...)`) must run the step, and no `..` segment may stay unexplained."""
         tracked = subprocess.run(["git", "ls-files", "-z", "firebase"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
-        offenders = [p for p in tracked if p and (ROOT / p).is_file() and "../" in (ROOT / p).read_text(encoding="utf-8", errors="replace")
-                     and not p.endswith("package-lock.json")]
-        self.assertEqual(offenders, [])
+        outside_seen = set()
+        for rel in (p for p in tracked if p.endswith((".ts", ".js", ".cjs", ".mjs", ".json")) and not p.endswith("package-lock.json")):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            read_paths, unexplained = firebase_literal_reads(rel, text)
+            self.assertEqual(unexplained, [], rel)
+            for p in read_paths:
+                self.assertNotIn("firebase-rules", ci_scope.slow_steps_to_skip([p]), (rel, p))
+                if not p.startswith("firebase/"):
+                    outside_seen.add(p)
+        self.assertEqual(outside_seen, {"docs/PLAN.md"})  # the audit: harness.ts reads the data model from the plan
+
+    def test_the_firebase_read_scan_sees_quoted_dot_dot_segments(self):
+        cases = {
+            'const A = read("..", "..", "docs", "PLAN.md");': ({"docs/PLAN.md"}, []),
+            'fs.readFileSync(path.join(__dirname, "..", "..", "app", "x.xml"), "utf8")': ({"app/x.xml"}, []),
+            "path.join(__dirname, '..', 'firestore.rules')": ({"firebase/firestore.rules"}, []),
+            'read("spike.rules")': ({"firebase/test/spike.rules"}, []),
+            'const up = ".."; read(up, "docs", "PLAN.md")': (set(), ["a quoted .. segment"]),
+            'path.resolve(process.cwd(), "..", "docs", "PLAN.md")': (set(), ["a quoted .. segment"]),
+            'fs.readFileSync(`${__dirname}/../../docs/PLAN.md`, "utf8")': (set(), ["a ../ segment"]),
+            'require("../../scripts/x.js")': (set(), ["a ../ segment"]),
+        }
+        for text, (want_reads, want_unexplained) in cases.items():
+            reads, unexplained = firebase_literal_reads("firebase/test/x.ts", text)
+            self.assertEqual((set(reads), [u.split(":")[0] for u in unexplained]), (want_reads, want_unexplained), text)
+
+    def test_a_faulty_hook_scope_list_cannot_skip_the_hook_suite_for_its_own_change(self):
+        """R1-03: the hook-tests answer comes from scripts/hooks/prepush_scope.py in the working tree; when that file (or ci_scope.py) is
+        the change, hook-tests runs whatever the loaded list says (a broken or narrowed list, a module that does not load)."""
+        for what, body in (("always skip", "def hook_tests_scope(paths):\n    return 'skip'\n"), ("does not load", "raise RuntimeError('x')\n")):
+            top = Path(tempfile.mkdtemp(prefix="ci-scope-root-"))
+            (top / "scripts" / "hooks").mkdir(parents=True)
+            shutil.copy(SCRIPT, top / "scripts" / "ci_scope.py")
+            (top / "scripts" / "hooks" / "prepush_scope.py").write_text(body, encoding="utf-8")
+            spec = importlib.util.spec_from_file_location("ci_scope_copy", top / "scripts" / "ci_scope.py")
+            copy = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(copy)
+            for p in ("scripts/hooks/prepush_scope.py", "scripts/ci_scope.py"):
+                self.assertNotIn("hook-tests", copy.slow_steps_to_skip([p]), (what, p))
+            if what == "always skip":  # the broken list is what the copy loads, so it is the file-name rule that runs the step
+                self.assertIn("hook-tests", copy.slow_steps_to_skip(["docs/product/x.md"]), what)
 
 
 def local_steps(cwd, **env):
