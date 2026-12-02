@@ -2711,7 +2711,7 @@ depends_on = ["M1-167"]
 notes = "Tooling env (TALLY_TASK=tooling: the workflow directory is a protected path). M1-167 wired scripts/test_verify_steps.py into verify.sh only, because its session could not edit the workflow. Add `python3 -I scripts/test_verify_steps.py` as a step of the guards or tasks job, next to test_ci_scope.py, and extend the CI_STEPS wiring check of test_ci_scope.py to it. About 10 changed lines. Owner merge (protected path)"
 
 [[task]]
-id = "M1-176"
+id = "M1-178"
 title = "Orchestration: ORCHESTRATION 7.6 item 2(e) and accident_check.py judge foreign commits on every agent branch, not only claude/*"
 milestone = "M1"
 status = "todo"
