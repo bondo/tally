@@ -221,6 +221,40 @@ class ForeignCommitTests(unittest.TestCase):  # (e)
         self.assertIn("#12", problems[0])
 
 
+class PartialInputTests(unittest.TestCase):
+    def test_a_check_whose_input_is_absent_is_skipped_and_the_others_still_run(self):
+        raw = inputs(**{"merged-prs": [merged(10, "carol")], "pr-commits": {"12": [FOREIGN]}})
+        del raw["pr-branches"]
+        hits, problems = accident_check.check(raw, SINCE)
+        self.assertEqual(problems, [])  # the absent file is reported by the reader, not here
+        self.assertEqual(sorted(h[:3] for h in hits), ["(a)", "(e)"])
+
+    def test_states_without_open_prs_input_shows_nothing(self):
+        self.assertEqual(accident_check.states({}), ([], []))
+
+
+class UsableTests(unittest.TestCase):
+    def test_well_shaped_inputs_pass_unchanged(self):
+        usable, problems = accident_check.usable(inputs())
+        self.assertEqual((usable, problems), (inputs(), []))
+
+    def test_a_wrong_shape_is_dropped_with_a_problem_naming_the_file(self):
+        for name, bad in (("open-prs", {"a": 1}), ("merged-prs", [1, 2]), ("closed-issues", "x"), ("state-comments", {}),
+                          ("pr-checks", [{"a": 1}]), ("pr-commits", {"12": "x"}), ("pr-branches", {"12": "200"})):
+            with self.subTest(name=name):
+                usable, problems = accident_check.usable(inputs(**{name: bad}))
+                self.assertNotIn(name, usable)
+                self.assertEqual(len(problems), 1)
+                self.assertIn(f"{name}.json", problems[0])
+
+    def test_an_absent_file_is_left_to_the_reader(self):
+        raw = inputs()
+        del raw["pr-checks"]
+        usable, problems = accident_check.usable(raw)
+        self.assertNotIn("pr-checks", usable)
+        self.assertEqual(problems, [])
+
+
 class StateTests(unittest.TestCase):
     def lines(self, **override):
         return accident_check.states(inputs(**override))

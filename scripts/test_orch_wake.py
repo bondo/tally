@@ -33,6 +33,7 @@ TASKS_TOML = test_tasks.HEADER + "\n".join([
 EMPTY_SEARCH = [{"total_count": 0, "incomplete_results": False, "items": []}]
 STATE = test_state_body.STATE  # claims M1-14, M1-44 in review, inbox since SINCE, tasks_ref main
 
+CLOSED = f"state=closed -f sort=updated -f direction=desc repos/{SLUG}/pulls"  # the call that lists the closed PRs
 INBOX = ("inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json", "collaborators.json")
 ACCIDENT = ("open-prs.json", "merged-prs.json", "closed-issues.json", "state-comments.json", "pr-checks.json", "pr-commits.json", "pr-branches.json")
 REQUIRED = ("state.md", "tasks.toml", "issues.json", "prs.json", "followups.json",
@@ -343,6 +344,18 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertIn("accident check not run", out)
         self.assertNotRegex(out, r"(?s)## Accident check\nclean")
 
+    def test_a_hit_still_shows_when_another_accident_input_is_unusable(self):
+        code, out, _ = self.accident_wake(**{"merged-prs.json": [acc.merged(10, "carol")], "pr-commits.json": ""})
+        self.assertEqual(code, 3, out)
+        self.assertRegex(out, r"(?m)^ACCIDENT: \(a\) ")
+        self.assertRegex(out, r"(?m)^PROBLEM: pr-commits\.json is empty")
+        self.assertRegex(out, r"(?s)## Accident check\nnot fully run")
+
+    def test_a_wrong_shaped_accident_file_is_a_problem_not_a_crash(self):
+        code, out, _ = self.accident_wake(**{"open-prs.json": {"a": 1}})
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"(?m)^PROBLEM: open-prs\.json has the wrong shape")
+
     def test_bad_usage(self):
         self.assertEqual(run_main("--offline", str(self.dir / "nope"))[0], 2)
         for args in (["--offline"], ["--nope"]):  # no arguments at all is the online run
@@ -376,7 +389,7 @@ class FakeGh:
             f"repos/{SLUG}/pulls/331": json.dumps(acc.pr(331, "m1/b", "f" * 40, draft=False, state="blocked")),
             f"repos/{SLUG}/pulls/319/commits": json.dumps([[acc.AGENT]]),
             f"repos/{SLUG}/pulls/331/commits": json.dumps([[acc.FOREIGN]]),  # not a claude/* branch: never asked for
-            "state=closed -f sort=updated -f direction=desc " + f"repos/{SLUG}/pulls": json.dumps(
+            CLOSED: json.dumps(
                 [{"number": 300, "merged_at": AFTER}, {"number": 301, "merged_at": None}, {"number": 299, "merged_at": "2026-11-01T00:00:00Z"}]),
             f"repos/{SLUG}/pulls/300": json.dumps(acc.merged(300, "bondo")),
             f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}/comments": json.dumps([[acc.note("big-pr on #1")], [acc.note("hello")]]),
@@ -501,13 +514,19 @@ class OnlineFetchTests(unittest.TestCase):
 
     def test_a_failing_or_empty_accident_call_is_a_fetch_error_naming_the_call(self):
         for failing in (f"repos/{SLUG}/pulls/319", "check-runs", f"repos/{SLUG}/pulls/319/commits", f"repos/{SLUG}/pulls/300",
-                        f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}/comments", "state=closed"):
+                        f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}/comments", CLOSED):
             for how in ("fail", "empty"):
                 with self.subTest(failing=failing, how=how):
                     gh = FakeGh(fail=(failing,)) if how == "fail" else FakeGh({failing: ""})
                     with self.assertRaises(orch_wake.FetchError) as cm:
                         orch_wake.fetch(self.dir, gh, SLUG)
                     self.assertIn(failing.split("/")[-1].split(" ")[0], str(cm.exception))
+
+    def test_a_full_page_of_closed_prs_all_updated_since_the_cursor_is_a_fetch_error(self):
+        page = [{"number": 1000 - i, "merged_at": None, "updated_at": AFTER} for i in range(100)]
+        with self.assertRaises(orch_wake.FetchError) as cm:
+            orch_wake.fetch(self.dir, FakeGh({CLOSED: json.dumps(page)}), SLUG)
+        self.assertIn("100", str(cm.exception))
 
     def test_an_unreadable_cursor_fetches_no_accident_files_either(self):
         state = test_state_body.changed("inbox_since", "yesterday")
