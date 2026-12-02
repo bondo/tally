@@ -758,7 +758,9 @@ SLOW_CASES = (
 )
 
 
-FIREBASE_READ_CALL = re.compile(r"""\b(?:read\(|path\.(?:join|resolve)\(\s*__dirname\s*,)\s*((?:(?:"[^"\n]*"|'[^'\n]*')\s*,?\s*)+)\)""")
+# One literal, then comma-separated literals, then an optional trailing comma: every separator is a comma, so no two quantifiers can split the
+# same whitespace and nothing nests (CodeQL: polynomial or exponential backtracking).
+FIREBASE_READ_CALL = re.compile(r"""\b(?:read\(|path\.(?:join|resolve)\(\s*__dirname\s*,)\s*((?:"[^"\n]*"|'[^'\n]*')(?:\s*,\s*(?:"[^"\n]*"|'[^'\n]*'))*)\s*(?:,\s*)?\)""")
 DOT_DOT = re.compile(r"""["']\.\.["']|(?:\.\./)+""")
 
 
