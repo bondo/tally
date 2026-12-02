@@ -115,11 +115,12 @@ jobs:
           ./gradlew -q --console=plain --no-build-cache -Pandroid.injected.signing.store.file="$RUNNER_TEMP/tally-test.p12" \
             -Pandroid.injected.signing.store.password="$TALLY_TEST_KEYSTORE_PASSWORD" -Pandroid.injected.signing.key.alias=tally-test \
             -Pandroid.injected.signing.key.password="$TALLY_TEST_KEYSTORE_PASSWORD" :app:assembleDebug
-          want=$(keytool -list -v -storetype PKCS12 -keystore "$RUNNER_TEMP/tally-test.p12" -storepass:env TALLY_TEST_KEYSTORE_PASSWORD -alias tally-test | sed -n 's/^[[:space:]]*SHA256: //p' | tr -d : | tr A-F a-f)
+          keytool -exportcert -storetype PKCS12 -keystore "$RUNNER_TEMP/tally-test.p12" -storepass:env TALLY_TEST_KEYSTORE_PASSWORD -alias tally-test -file "$RUNNER_TEMP/tally-test.cer"
+          want=$(sha256sum < "$RUNNER_TEMP/tally-test.cer" | cut -d ' ' -f 1)
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
-          got=$("$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-          test -n "$want"
-          test "$got" = "$want"
+          certs=$("$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk) || { printf '%s\n' "$certs" "apksigner ($apksigner) failed" >&2; exit 1; }
+          got=$(sed -n 's/^.*certificate SHA-256 digest: //p' <<< "$certs" | sort -u)
+          test "$got" = "$want" || { printf '%s\n' "$certs" "APK signer SHA-256: ${got:-none} ($apksigner); tally-test key: $want" >&2; exit 1; }
           echo "Debug APK signer certificate SHA-256 (the stable test key, compare with #454): $got" >> "$GITHUB_STEP_SUMMARY"
       - name: short commit sha for the debug APK artifact name
         id: sha
@@ -134,7 +135,7 @@ jobs:
           if-no-files-found: error
       - name: delete the test keystore and google-services.json (push to main only, M1-153)
         if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: rm -f "$RUNNER_TEMP/tally-test.p12" app/google-services.json
+        run: rm -f "$RUNNER_TEMP/tally-test.p12" "$RUNNER_TEMP/tally-test.cer" app/google-services.json
       - name: coverage impact tests (M1-07)
         run: python3 -I scripts/test_coverage_impact.py
       - name: test impact, uncovered changed lines (M1-07)
