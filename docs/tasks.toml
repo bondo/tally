@@ -2286,13 +2286,23 @@ notes = "Dropped 2026-11-23: moved off the v1 path to M3-O1 in M3 (owner decisio
 # ---------------------------------------------------------------- M2 (planner task and burn-down only; the M2 plan adds the rest)
 
 [[task]]
+id = "M2-02"
+title = "Brainstorm AI features Tally could add, possibly only for whitelisted or paying users: a proposal doc for the owner"
+milestone = "M2"
+status = "todo"
+assignee = "planner"
+risk = "normal"
+depends_on = ["milestone:M1"]
+notes = "Owner decision in issue 490 (comment 7352122080). Output is docs/proposals/ai-features.md in its own docs PR for the owner's batch approval; nothing is built, and ideas the owner adopts become tasks (and a PLAN amendment) later. The proposal must take into account: PLAN.md's current AI-at-runtime line (no AI code and no LLM or cloud AI calls), which the owner decides whether to change; the Firebase Spark backend with no Cloud Functions, so how an API key would be kept off the device and how gating (a whitelist, or paying users via Google Play Billing) would be enforced server-side; privacy (docs/privacy, no Analytics, what household data would leave the device, and the en and da privacy text); cost per user and abuse limits; English and Danish. For each idea: user value, how it would work, cost, privacy, effort, and what it needs from the owner."
+
+[[task]]
 id = "M2-01"
 title = "Plan M2: docs/milestones/M2.md and PR-sized tasks in this file"
 milestone = "M2"
 status = "todo"
 assignee = "planner"
 risk = "normal"
-depends_on = ["milestone:M1"]
+depends_on = ["milestone:M1", "M2-02"]
 notes = "Agenda (issue 257; decide before the M2 rules PRs): counter storage and the increment problem (#207); caps for items per list and invites per household before external testers (#204, 7003828200); revisit the accepted residual that one account can still use up the quota through many lists (lists per user unbounded, 7064904144); the two-phase list delete (#208); sync and merge simulation tests (#39); the Undo create rule for the original createdBy (7000527780); the anonymise rule shape and its gap after leave, removal, stop sharing and household deletion (7000513565); kept uids on households, tombstones and lists.updatedBy (7003847292, M2 half of closed #205), and, only if M1-FU re-defers #281, a member's invites under an abandoned tombstone (R1-A-02, R1-B-07 of PR #265); the post-v1 undo/redo reading the owner confirms (PLAN section 7); list and item name lengths (M1.md P4); item writes per batch under the access-call limits, 5 when every call counts, and whether production caches calls on one document as the emulator does (ADR 0002, item e); #198 items 4 and 5; for the M6 plan: Baseline and Startup Profiles and the Compose stability report (checklist follow-up 6). Privacy Q4, Q8, Q11 (#15 comment 7082747493): when the anonymise cases, the kept uids (#205) and the export (OQ-38) are decided, update the to-confirm markers in docs/privacy section 7 and add the export to the privacy text (en and da). Sign-out wording: the list and item listeners feed LocalUserData.unsentChangesSeen from hasPendingWrites (M1-67's FirestoreSession answers false until a listener exists, so the question uses wireframe 45, not 39). Carried from M1-25: the last-opened store (OQ-35) must be cleared in LocalUserData.clear() at sign-out, with a test (privacy Q13)"
 
 [[task]]
