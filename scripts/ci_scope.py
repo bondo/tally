@@ -134,10 +134,16 @@ KNOWN_PREFIXES = ("docs/", "handoff/", "agents/", "firebase/", "scripts/", ".git
                   "app/", "core/", "gradle/", "config/", "build-logic/", "buildSrc/")
 KNOWN_FILES = {"README.md", "CLAUDE.md", "REVIEW.md", ".gitignore", ".gitattributes", ".gitmodules", ".editorconfig", "build.gradle.kts",
                "settings.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat", "flake.nix", "flake.lock", "shell.nix", "mypy.ini", "ruff.toml"}
-# firebase-rules (`cd firebase && npm test`): the emulator, jest, the rules and the tests, all inside firebase/ (the test
-# LocalSteps.test_firebase_reads_nothing_outside_its_directory checks that no file there climbs out); verify.sh and this file choose the step.
+# firebase-rules (`cd firebase && npm test`): the emulator, jest, the rules and the tests in firebase/, plus docs/PLAN.md, which
+# firebase/test/harness.ts reads for the data model (R1-01). SlowSteps.test_firebase_reads_only_files_that_run_its_step scans every firebase/
+# source for literal path reads and for any `..` segment it cannot resolve, and fails on a file read here that is not in this list;
+# verify.sh and this file choose the step.
 FIREBASE_PREFIXES = ("firebase/",)
+FIREBASE_FILES = {"docs/PLAN.md"}
 SHARED_FILES = {"scripts/verify.sh", "scripts/ci_scope.py"}
+# hook-tests takes its answer from the loaded scripts/hooks/prepush_scope.py, so a change to the file that decides (or to this one,
+# which loads it) runs the step whatever that file says (R1-03).
+HOOK_SCOPE_FILES = {"scripts/hooks/prepush_scope.py", "scripts/ci_scope.py", "scripts/verify.sh"}
 # prompt-rules-tests (test_prompt_rules.py, which also runs prompt_rules.py): the prompts and roles, the documents they pin, and the
 # scripts it imports or reads; scripts/ as a prefix, as for the hook suite. The test SlowSteps.test_every_file_the_prompt_rule_tests_name_is_an_input
 # fails when test_prompt_rules.py or prompt_rules.py name a repo file that is missing here.
@@ -169,9 +175,9 @@ def slow_steps_to_skip(paths):
         if not p or p.startswith("/") or {".", ".."} & set(p.split("/")) or not (p in KNOWN_FILES or p.startswith(KNOWN_PREFIXES)):
             return []
     reads = {
-        "hook-tests": hook_suite_reads(paths),
+        "hook-tests": any(p in HOOK_SCOPE_FILES for p in paths) or hook_suite_reads(paths),
         "prompt-rules-tests": any(p in PROMPT_RULES_FILES or p.startswith(PROMPT_RULES_PREFIXES) for p in paths),
-        "firebase-rules": any(p in SHARED_FILES or p.startswith(FIREBASE_PREFIXES) for p in paths),
+        "firebase-rules": any(p in SHARED_FILES or p in FIREBASE_FILES or p.startswith(FIREBASE_PREFIXES) for p in paths),
     }
     return [step for step in SLOW_STEPS if not reads[step]]
 
