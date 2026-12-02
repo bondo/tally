@@ -40,7 +40,8 @@ class OverhangMarkTest {
     /**
      * Renders the mark 300 dp wide (the test window is 320 dp wide), so every strip is wide enough to sample. With
      * [windowFrameDropped], HWUI drawing is off while the mark's window frame is drawn, so that frame never reaches the
-     * window's surface: the state HWUI left in CI when it dropped that frame as already drawn (issue 448).
+     * window's surface: the state HWUI left in CI when it dropped that frame as already drawn (issue 448). The sample
+     * comes from [captureFreshFrame], not from the window's last frame (`captureToImage`).
      */
     private fun render(
         dark: Boolean,
@@ -68,7 +69,7 @@ class OverhangMarkTest {
                         .isFlat() shouldBe true
                 }
             }
-            return compose.onNodeWithTag(TAG).captureToImage().asAndroidBitmap() to scheme
+            return compose.onNodeWithTag(TAG).captureFreshFrame() to scheme
         } finally {
             HardwareRendererCompat.setDrawingEnabled(drawing)
         }
