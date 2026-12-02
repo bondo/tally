@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -71,7 +72,7 @@ class CreateAccountViewModel
                     account.createAccount(current.email, current.password) {
                         profiles.saveName(Validation.normalizedName(current.name))
                     }
-                state.update { it.finished(result) }
+                state.update { it.finished(result, current.email) }
                 if (result == SignUpResult.CheckYourEmail) {
                     savedState.remove<String>(NAME_KEY)
                     savedState.remove<String>(EMAIL_KEY)
@@ -88,10 +89,13 @@ class CreateAccountViewModel
         }
     }
 
-private fun CreateAccountUiState.finished(result: SignUpResult): CreateAccountUiState {
+private fun CreateAccountUiState.finished(
+    result: SignUpResult,
+    submittedEmail: String,
+): CreateAccountUiState {
     val done = copy(busy = false)
     return when (result) {
-        SignUpResult.CheckYourEmail -> checkYourEmailState(email)
+        SignUpResult.CheckYourEmail -> checkYourEmailState(submittedEmail)
         SignUpResult.InvalidEmail -> done.copy(emailInvalid = true)
         SignUpResult.PasswordTooShort -> done.copy(passwordTooShort = true)
         SignUpResult.TooManyAttempts -> done.copy(error = CreateAccountError.TooManyAttempts)
@@ -100,9 +104,9 @@ private fun CreateAccountUiState.finished(result: SignUpResult): CreateAccountUi
     }
 }
 
-/** The state that sends the user to "check your email": the form emptied, the address kept in memory (R3-01). */
+/** The state for "check your email": the form emptied, the address as Firebase keeps it, in memory (R3-01). */
 private fun checkYourEmailState(email: String) =
-    CreateAccountUiState(checkYourEmail = true, checkedEmail = Validation.normalizedEmail(email))
+    CreateAccountUiState(checkYourEmail = true, checkedEmail = Validation.normalizedEmail(email).lowercase(Locale.ROOT))
 
 data class CreateAccountUiState(
     val name: String = "",

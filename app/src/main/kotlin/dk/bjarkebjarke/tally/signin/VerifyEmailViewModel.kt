@@ -36,7 +36,7 @@ class VerifyEmailViewModel
         fun opened() = state.update { it.copy(email = profiles.current().email, message = null) }
 
         fun checkVerified() =
-            run {
+            answer {
                 when (account.checkVerified()) {
                     VerificationResult.Verified -> null
                     VerificationResult.NotVerifiedYet -> VerifyEmailMessage.NotVerifiedYet
@@ -47,7 +47,7 @@ class VerifyEmailViewModel
             }
 
         fun sendAgain() =
-            run {
+            answer {
                 when (account.sendVerificationAgain()) {
                     VerificationResult.Sent -> VerifyEmailMessage.SentAgain
                     VerificationResult.TryAgainLater -> VerifyEmailMessage.TryAgainLater
@@ -57,7 +57,7 @@ class VerifyEmailViewModel
             }
 
         fun signOut() =
-            run {
+            answer {
                 val result =
                     when (val first = signOutSteps()) {
                         is SignOutResult.ConfirmUnsentChanges -> signOutSteps.discardingUnsentChanges()
@@ -69,7 +69,7 @@ class VerifyEmailViewModel
         /** The screen has shown the message: it does not show it again. */
         fun messageShown() = state.update { it.copy(message = null) }
 
-        private fun run(step: suspend () -> VerifyEmailMessage?) {
+        private fun answer(step: suspend () -> VerifyEmailMessage?) {
             if (state.value.busy) return
             state.update { it.copy(busy = true, message = null) }
             viewModelScope.launch {

@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.signin
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,9 +29,11 @@ fun SignInFlow(
 ) {
     // 0: sign-in, 1: email sign-in, 2: create account, 3: reset password. One back handler: no handler swap.
     var stage by rememberSaveable { mutableIntStateOf(0) }
-    BackHandler(enabled = stage > 0 && !checkYourEmail) { stage = if (stage == RESET) EMAIL else stage - 1 }
+    BackHandler(enabled = stage > 0) { stage = if (stage == RESET) EMAIL else stage - 1 }
     // R3-01: an email that has an account signs nobody in, so the screen is only this flag, in memory (a cold start
-    // opens sign-in). The flag sits over whatever stage is showing, and Back is not the flow's then.
+    // opens sign-in). The stage goes back to sign-in when the flag is set, so that Sign out from the screen lands on
+    // the same screen whether or not the email had an account (AUTH-10), and Back is not the flow's meanwhile.
+    LaunchedEffect(checkYourEmail) { if (checkYourEmail) stage = 0 }
     if (checkYourEmail) {
         verifyEmail()
         return
