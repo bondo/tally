@@ -163,6 +163,6 @@ private fun VerifyEmailMessage.text(): Int =
 @Composable
 private fun VerifyEmailScreenPreview() {
     TallyTheme {
-        VerifyEmailScreen(VerifyEmailUiState(email = "kim@example.com"), VerifyEmailActions({}, {}, {}, {}))
+        VerifyEmailScreen(VerifyEmailUiState(email = "kim@example.com"), NoVerifyEmailActions)
     }
 }

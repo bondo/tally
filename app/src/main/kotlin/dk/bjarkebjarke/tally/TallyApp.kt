@@ -27,9 +27,9 @@ import androidx.navigation3.ui.NavDisplay
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.home.HomeScreen
+import dk.bjarkebjarke.tally.signin.NoVerifyEmailActions
 import dk.bjarkebjarke.tally.signin.SignInScreen
 import dk.bjarkebjarke.tally.signin.SignInUiState
-import dk.bjarkebjarke.tally.signin.VerifyEmailActions
 import dk.bjarkebjarke.tally.signin.VerifyEmailScreen
 import dk.bjarkebjarke.tally.signin.VerifyEmailUiState
 import dk.bjarkebjarke.tally.start.StartUiState
@@ -42,12 +42,7 @@ fun TallyApp(
     viewModel: StartViewModel,
     modifier: Modifier = Modifier,
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
-    verifyEmail: @Composable () -> Unit = {
-        VerifyEmailScreen(
-            VerifyEmailUiState(),
-            VerifyEmailActions({}, {}, {}, {}),
-        )
-    },
+    verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TallyApp(state, modifier, signIn = signIn, verifyEmail = verifyEmail)
@@ -63,12 +58,7 @@ fun TallyApp(
     modifier: Modifier = Modifier,
     darkTheme: Boolean = isSystemInDarkTheme(),
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
-    verifyEmail: @Composable () -> Unit = {
-        VerifyEmailScreen(
-            VerifyEmailUiState(),
-            VerifyEmailActions({}, {}, {}, {}),
-        )
-    },
+    verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
 ) {
     TallyTheme(darkTheme) {
         Surface(modifier.fillMaxSize()) {

@@ -69,7 +69,12 @@ class CheckYourEmailColdStartTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun createModel() = CreateAccountViewModel(account, FakeProfileRepository(steps), SavedStateHandle())
+    private fun createModel(email: String = "kim@example.com") =
+        CreateAccountViewModel(account, FakeProfileRepository(steps), SavedStateHandle()).also {
+            it.nameChanged("Kim")
+            it.emailChanged(email)
+            it.passwordChanged("twelve chars!")
+        }
 
     private fun show(model: CreateAccountViewModel) =
         compose.setContent {
@@ -93,11 +98,8 @@ class CheckYourEmailColdStartTest {
         }
 
     @Test
-    fun anExistingEmailEndsOnCheckYourEmailWithNobodySignedInAndNoEmailSent() {
-        val model = createModel()
-        model.nameChanged("Kim")
-        model.emailChanged("kim@example.com")
-        model.passwordChanged("twelve chars!")
+    fun anExistingEmailEndsOnCheckYourEmailWithNobodySignedInAndNoEmailThenSignOutReturnsToSignIn() {
+        val model = createModel("Kim@Example.com")
         show(model)
         compose.onNodeWithText("Sign in screen").performClick()
         compose.onNodeWithText("Email screen").performClick()
@@ -106,6 +108,9 @@ class CheckYourEmailColdStartTest {
         compose.onNodeWithText("We sent a link to kim@example.com. Open it, then tap Continue.").assertExists()
         steps.contains("sendEmailVerification") shouldBe false
         steps.contains("saveName") shouldBe false
+        compose.onNodeWithText("Sign out").performClick()
+        compose.onNodeWithText("Sign in screen").assertExists()
+        compose.onNodeWithText("Check your email").assertDoesNotExist()
     }
 
     @Test
@@ -115,19 +120,39 @@ class CheckYourEmailColdStartTest {
         compose.onNodeWithText("Check your email").assertDoesNotExist()
     }
 
+    private fun showGate(model: CreateAccountViewModel) =
+        compose.setContent {
+            TallyTheme(false) {
+                val verify =
+                    VerifyEmailViewModel(
+                        account,
+                        signOut,
+                        FakeAccountProfiles(AccountProfile("Kim", "kim@example.com")),
+                    )
+                VerifyEmailGateRoute(model) { onSignedOut -> VerifyEmailRoute(verify, onSignedOut = onSignedOut) }
+            }
+        }
+
+    private fun createAfterTheGateShows(model: CreateAccountViewModel) {
+        compose.runOnIdle { model.createAccount() }
+        compose.waitForIdle()
+    }
+
+    // R1-09: a new account is signed in at once, so the gate shows the screen before create account answers.
     @Test
-    fun signOutOnTheScreenWithNobodySignedInReturnsToSignInAndTheAddressIsLowerCase() {
+    fun theFlagSetAfterTheGateShowsIsSpent() {
         val model = createModel()
-        model.nameChanged("Kim")
-        model.emailChanged("Kim@Example.com")
-        model.passwordChanged("twelve chars!")
-        show(model)
-        compose.onNodeWithText("Sign in screen").performClick()
-        compose.onNodeWithText("Email screen").performClick()
-        compose.onNodeWithTag(CREATE_ACCOUNT_BUTTON_TAG).performClick()
-        compose.onNodeWithText("We sent a link to kim@example.com. Open it, then tap Continue.").assertExists()
+        showGate(model)
+        createAfterTheGateShows(model)
+        model.uiState.value.checkYourEmail shouldBe false
+    }
+
+    @Test
+    fun signOutFromTheGateLeavesNoFlagBehind() {
+        val model = createModel()
+        showGate(model)
+        createAfterTheGateShows(model)
         compose.onNodeWithText("Sign out").performClick()
-        compose.onNodeWithText("Sign in screen").assertExists()
-        compose.onNodeWithText("Check your email").assertDoesNotExist()
+        model.uiState.value.checkYourEmail shouldBe false
     }
 }
