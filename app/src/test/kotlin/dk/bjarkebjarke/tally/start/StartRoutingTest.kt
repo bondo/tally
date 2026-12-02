@@ -143,7 +143,7 @@ class StartRoutingTest {
         session.signedIn = true
         email.isVerified = false
         val viewModel = start()
-        compose.onNodeWithText(text(R.string.gate_verify_title)).assertExists()
+        compose.onNodeWithText(text(R.string.verify_title)).assertExists()
         compose.onNodeWithText(home).assertDoesNotExist()
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.VerifyEmail)
     }
