@@ -505,7 +505,6 @@ flowchart LR
 - **owner to-do** [#374](https://github.com/bondo/tally/issues/374): &#91;owner&#93; M1-O3&#58; Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and …
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
-- **PR to merge** [#513](https://github.com/bondo/tally/issues/513): Docs&#58; stories.md says Google sign-in is on in v1 (M1-154)
 - **task** M1-155: waits on M3-O3
 - **task** M1-31: waits on M1-102
 - **task** M1-20: waits on M1-19
