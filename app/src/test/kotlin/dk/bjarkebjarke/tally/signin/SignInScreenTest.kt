@@ -292,10 +292,10 @@ class SignInScreenTest {
         google shouldBe 0
     }
 
-    /** The default follows the build switch, which is off in v1. */
+    /** The default follows the build switch, which is on in v1 (M1-154). */
     @Test
     fun theDefaultIsTheBuildSwitch() {
         compose.setContent { TallyTheme(false) { SignInScreen(SignInUiState(), {}, {}, {}) } }
-        compose.onNodeWithText("Continue with Google").assertDoesNotExist()
+        compose.onNodeWithText("Continue with Google").assertExists()
     }
 }
