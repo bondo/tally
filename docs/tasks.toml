@@ -2172,11 +2172,11 @@ issue = 291
 id = "M1-O6"
 title = "Deploy firestore.rules to the real project after each merged rules PR and before each tester build"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1", "M1-11", "M1-O19", "M1-127"]
-notes = "docs/milestones/M1.md R7 (issue 209): CI deploys (M1-127); compare the live ruleset with main before a tester build. No manual deploy for the pending rules of #401 and #402 (owner decision 7243432828 item 2, #399): the first CI deploy after M1-O19 covers them, and once the workflow of M1-127 has deployed once this task is done by CI (owner decision 7239676323 item 2, refined by 7242591575, #399); each deploy waits for the owner's approval of the firebase-prod environment in GitHub. First CI deploy (owner decision 7255378847, #431): a small PR that changes only a comment line in firebase/firestore.rules, merged after M1-O19 (#426) is done and M1-127 is merged, starts it; that run finishes this task. No workflow_dispatch, no manual deploy. A run before #426 is done creates firebase-prod with no protection rules, so #426 step 4 adds the required reviewer and the main-only branch rule to that existing environment before the variables"
+notes = "docs/milestones/M1.md R7 (issue 209): CI deploys (M1-127); compare the live ruleset with main before a tester build. No manual deploy for the pending rules of #401 and #402 (owner decision 7243432828 item 2, #399): the first CI deploy after M1-O19 covers them, and once the workflow of M1-127 has deployed once this task is done by CI (owner decision 7239676323 item 2, refined by 7242591575, #399); each deploy waits for the owner's approval of the firebase-prod environment in GitHub. First CI deploy (owner decision 7255378847, #431): a small PR that changes only a comment line in firebase/firestore.rules, merged after M1-O19 (#426) is done and M1-127 is merged, starts it; that run finishes this task. No workflow_dispatch, no manual deploy. A run before #426 is done creates firebase-prod with no protection rules, so #426 step 4 adds the required reviewer and the main-only branch rule to that existing environment before the variables. Done: the first CI rules deploy ran (#490 comment 7340678590: run 46842325382 for 603ac39, released ruleset 06955ae8 identical to firebase/firestore.rules); owner go-ahead on #490 (orchestrator #87 chat, 2026-12-02)"
 
 [[task]]
 id = "M1-O7"
