@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 146/173 (84%) | 27 |
+| M1 | Accounts and households | 147/173 (84%) | 26 |
 | M2 | Inventory lists | 0/3 (0%) | 3 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 146/173 done (84%), 27 open.
+**Progress:** 147/173 done (84%), 26 open.
 
 ### Tasks
 
@@ -290,7 +290,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-133 | Tooling&#58; scripts/rules_readback.py reads the released Firestore ruleset back from the Firebase Rul… | done | none | implementer |  |
 | M1-138 | Java API level check&#58; also look up classes named only in annotations on record components (follo… | ready | M1-61 | implementer |  |
 | M1-137 | Tooling&#58; CI shows the failing unit or screenshot test names (or uploads the JUnit reports) | done | none | implementer |  |
-| M1-174 | Tooling&#58; the CI workflow runs scripts/test_verify_steps.py (the verify.sh step runner tests, M1-… | ready | M1-167 | implementer |  |
+| M1-174 | Tooling&#58; the CI workflow runs scripts/test_verify_steps.py (the verify.sh step runner tests, M1-… | done | M1-167 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -324,9 +324,8 @@ flowchart LR
     n23["M1-122 Crashlytics opt-in (split from M1-25)… (ready)"]:::ready
     n24["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
     n25["M1-138 Java API level check: also look up clas… (ready)"]:::ready
-    n26["M1-174 Tooling: the CI workflow runs scripts… (ready)"]:::ready
-    n27["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n27 --> n0
+    n26["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n26 --> n0
     n4 --> n5
     n6 --> n7
     n6 --> n8
@@ -377,7 +376,6 @@ flowchart LR
     n23 --> n15
     n24 --> n15
     n25 --> n15
-    n26 --> n15
     n0 --> n18
     n22 --> n21
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -516,6 +514,6 @@ flowchart LR
 - **task** M1-39: waits on M1-123
 - **task** M1-47: waits on M1-19, M1-20, M1-21 +6
 - **task** M1-48: waits on M1-19, M1-20, M1-21 +8
-- **task** M1-FU: waits on M1-155, M1-157, M1-160 +18
+- **task** M1-FU: waits on M1-155, M1-157, M1-160 +17
 - **task** M1-O5: waits on M1-155
 - **task** M1-98: waits on M1-124
