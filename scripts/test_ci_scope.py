@@ -6,7 +6,9 @@ for anything else: unknown paths, an empty list, a push, a diff that cannot be c
 ci_scope.py (`selftests`, `gradle-exclude`); the CI jobs have no condition at all (no `if:`, `needs:` or `paths:`), so every
 required check always runs and reports."""
 
+import importlib.util
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -731,6 +733,371 @@ class LicenseeGateInputs(unittest.TestCase):
         for new in ("", "        // " + line.lstrip(), line.replace("licenseeVersion", "otherName")):
             self.assertNotEqual(self.problems(build.replace(line, new, 1)), [], new)
         self.assertNotEqual(self.problems(build.replace("val testLicenseeGate =", "val renamedGate =", 1)), [])
+
+
+# M1-173 (owner decision 7337055374 on #490): the slow verify.sh steps hook-tests, prompt-rules-tests and firebase-rules run only when
+# the change since the merge base reads one of their inputs. Pairs of (path, the slow steps that may be skipped when only it changed).
+SLOW = ("hook-tests", "prompt-rules-tests", "firebase-rules")
+NOT_FIREBASE = ("hook-tests", "prompt-rules-tests")
+NOT_HOOKS = ("prompt-rules-tests", "firebase-rules")
+NOT_PROMPTS = ("hook-tests", "firebase-rules")
+ONLY_FIREBASE = ("firebase-rules",)
+SLOW_CASES = (
+    ("docs/product/wireframes.md", SLOW), ("docs/milestones/M2.md", SLOW), ("handoff/x.md", SLOW), ("app/src/main/kotlin/A.kt", SLOW),
+    ("core/domain/src/test/kotlin/B.kt", SLOW), ("app/src/main/res/values-da/strings.xml", SLOW), ("gradle/libs.versions.toml", SLOW),
+    ("config/detekt/detekt.yml", SLOW), ("build.gradle.kts", SLOW), ("site/index.html", SLOW), ("README.md", NOT_PROMPTS),
+    ("docs/product/naming.md", NOT_PROMPTS), (".github/workflows/ci.yml", NOT_HOOKS), ("docs/PLAN.md", ()),
+    ("firebase/firestore.rules", NOT_FIREBASE), ("firebase/test/rules.test.ts", NOT_FIREBASE), ("firebase/package-lock.json", NOT_FIREBASE),
+    ("firebase/firebase.json", NOT_FIREBASE), ("firebase/test/spike.rules", NOT_FIREBASE), ("firebase/jest.config.cjs", NOT_FIREBASE),
+    (".githooks/pre-push", NOT_HOOKS), (".claude/settings.json", NOT_HOOKS), (".gitattributes", NOT_HOOKS),
+    ("scripts/hooks/pretooluse_guard.py", ONLY_FIREBASE), ("scripts/guards.sh", ONLY_FIREBASE), ("scripts/tasks.py", ONLY_FIREBASE),
+    ("scripts/prompt_rules.py", ONLY_FIREBASE), ("scripts/test_prompt_rules.py", ONLY_FIREBASE), ("agents/prompts/reviewer.md", ONLY_FIREBASE),
+    ("agents/roles.yaml", ONLY_FIREBASE), ("docs/ORCHESTRATION.md", ONLY_FIREBASE), ("docs/tasks.toml", ONLY_FIREBASE), ("REVIEW.md", ONLY_FIREBASE),
+    ("docs/reviews/README.md", NOT_PROMPTS), ("docs/milestones/M1.md", NOT_PROMPTS), ("config/licensee/google-sdk-terms.txt", NOT_PROMPTS),
+    ("scripts/verify.sh", ()), ("scripts/ci_scope.py", ()),
+)
+
+
+# One literal, then comma-separated literals, then an optional trailing comma: every separator is a comma, so no two quantifiers can split the
+# same whitespace and nothing nests (CodeQL: polynomial or exponential backtracking).
+FIREBASE_READ_CALL = re.compile(
+    r"""\b(?:read\(|path\.(?:join|resolve)\(\s*__dirname\s*,)\s*"""
+    r"""((?:"[^"\n]*"|'[^'\n]*')(?:\s*,\s*(?:"[^"\n]*"|'[^'\n]*'))*)"""
+    r"""\s*(?:,\s*)?\)"""
+)
+DOT_DOT = re.compile(r"""["']\.\.["']|(?:\.\./)+""")
+
+
+def firebase_literal_reads(rel, text):
+    """(repo paths a firebase/ source reads through `read(...)` or `path.join(__dirname, ...)` with only string literals, the `..` segments
+    that no such call explains). `rel` is the file's repo path; the literals resolve against its directory."""
+    reads, explained = [], []
+    for m in FIREBASE_READ_CALL.finditer(text):
+        parts = re.findall(r""""([^"\n]*)"|'([^'\n]*)'""", m.group(1))
+        reads.append(posixpath.normpath(posixpath.join(posixpath.dirname(rel), *(a or b for a, b in parts))))
+        explained.append(range(m.start(), m.end()))
+    unexplained = [("a quoted .. segment: " if m.group(0)[0] in "\"'" else "a ../ segment: ") + m.group(0) for m in DOT_DOT.finditer(text)
+                   if not any(m.start() in r for r in explained)]
+    return reads, unexplained
+
+
+class SlowSteps(unittest.TestCase):
+    def test_each_input_runs_its_step_and_only_the_steps_that_read_it(self):
+        for p, skippable in SLOW_CASES:
+            self.assertEqual(ci_scope.slow_steps_to_skip([p]), list(skippable), p)
+
+    def test_one_relevant_path_among_unrelated_ones_runs_its_step(self):
+        self.assertEqual(ci_scope.slow_steps_to_skip(["docs/product/a.md", "firebase/firestore.rules", "app/src/main/kotlin/A.kt"]),
+                         ["hook-tests", "prompt-rules-tests"])
+        self.assertEqual(ci_scope.slow_steps_to_skip(["firebase/firestore.rules", "agents/roles.yaml", ".githooks/pre-push"]), [])
+        self.assertEqual(ci_scope.slow_steps_to_skip(["docs/a.md", "scripts/verify.sh"]), [])
+
+    def test_no_paths_odd_paths_and_unknown_locations_run_every_step(self):
+        self.assertEqual(ci_scope.slow_steps_to_skip([]), [])
+        for p in ("", "/abs/path", "docs/../x.md", "docs/./x.md", "new-top-level-dir/x", "Makefile", "x.kt", "src/main/A.kt"):
+            self.assertEqual(ci_scope.slow_steps_to_skip(["docs/x.md", p]), [], p)
+
+    def test_the_hook_suite_inputs_are_those_of_the_pre_push_scope(self):
+        """One list of what the hook suite reads: scripts/hooks/prepush_scope.py, whose own test parses the hook code against it."""
+        hooks_dir = str(ROOT / "scripts" / "hooks")
+        sys.path.insert(0, hooks_dir)
+        try:
+            import prepush_scope
+        finally:
+            sys.path.remove(hooks_dir)
+        for p in ("docs/PLAN.md", "docs/x.md", "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/TallyAppTest.kt", "app/src/main/kotlin/A.kt",
+                  "core/data/build.gradle.kts", "core/data/src/main/kotlin/A.kt", "scripts/x.py", "app/x.py", ".gitattributes", ".gitmodules",
+                  "firebase/firestore.rules", "CLAUDE.md", "README.md", "metrics/x.json"):
+            self.assertEqual("hook-tests" in ci_scope.slow_steps_to_skip([p]), prepush_scope.hook_tests_scope([p]) == "skip", p)
+
+
+    def test_every_file_the_prompt_rule_tests_name_is_an_input(self):
+        """A repo file that test_prompt_rules.py or prompt_rules.py names (as "a/b.md" or as "a", "b.md" parts) must run prompt-rules-tests."""
+        for script in ("test_prompt_rules.py", "prompt_rules.py"):
+            text = (ROOT / "scripts" / script).read_text(encoding="utf-8")
+            named = set(re.findall(r'"((?:[\w.-]+/)+[\w.-]+\.\w+)"', text))
+            named |= {"/".join(parts) for parts in (re.findall(r'"([\w.-]+)"', m) for m in re.findall(r'"[\w.-]+"(?:\s*[/,]\s*"[\w.-]+")+', text))}
+            named |= set(re.findall(r'"(CLAUDE\.md|REVIEW\.md|README\.md)"', text))
+            named -= {"docs/STATUS.md"}  # only named, in the list of old names the prompts must not use (test_prompt_rules.py line 156); never read
+            files = sorted(p for p in named if (ROOT / p).is_file())
+            self.assertGreater(len(files), 10, script)
+            for p in files:
+                self.assertNotIn("prompt-rules-tests", ci_scope.slow_steps_to_skip([p]), p)
+
+    def test_firebase_reads_only_files_that_run_its_step(self):
+        """firebase-rules skips when nothing it reads changed (R1-01): every repo file a tracked firebase/ source reads through a literal
+        path call (`read("..", "..", "docs", "PLAN.md")`, `path.join(__dirname, ...)`) must run the step, and no `..` segment may stay unexplained."""
+        tracked = subprocess.run(["git", "ls-files", "-z", "firebase"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
+        outside_seen = set()
+        for rel in (p for p in tracked if p.endswith((".ts", ".js", ".cjs", ".mjs", ".json")) and not p.endswith("package-lock.json")):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            read_paths, unexplained = firebase_literal_reads(rel, text)
+            self.assertEqual(unexplained, [], rel)
+            for p in read_paths:
+                self.assertNotIn("firebase-rules", ci_scope.slow_steps_to_skip([p]), (rel, p))
+                if not p.startswith("firebase/"):
+                    outside_seen.add(p)
+        self.assertEqual(outside_seen, {"docs/PLAN.md"})  # the audit: harness.ts reads the data model from the plan
+
+    def test_the_firebase_read_scan_sees_quoted_dot_dot_segments(self):
+        cases = {
+            'const A = read("..", "..", "docs", "PLAN.md");': ({"docs/PLAN.md"}, []),
+            'fs.readFileSync(path.join(__dirname, "..", "..", "app", "x.xml"), "utf8")': ({"app/x.xml"}, []),
+            "path.join(__dirname, '..', 'firestore.rules')": ({"firebase/firestore.rules"}, []),
+            'read("spike.rules")': ({"firebase/test/spike.rules"}, []),
+            'const up = ".."; read(up, "docs", "PLAN.md")': (set(), ["a quoted .. segment"]),
+            'path.resolve(process.cwd(), "..", "docs", "PLAN.md")': (set(), ["a quoted .. segment"]),
+            'fs.readFileSync(`${__dirname}/../../docs/PLAN.md`, "utf8")': (set(), ["a ../ segment"]),
+            'require("../../scripts/x.js")': (set(), ["a ../ segment"]),
+        }
+        for text, (want_reads, want_unexplained) in cases.items():
+            reads, unexplained = firebase_literal_reads("firebase/test/x.ts", text)
+            self.assertEqual((set(reads), [u.split(":")[0] for u in unexplained]), (want_reads, want_unexplained), text)
+
+    def test_the_firebase_read_scan_is_linear_on_pathological_input(self):
+        """CodeQL: no nested or overlapping quantifiers. Many repeated literals with spaces and no closing paren must finish at once."""
+        import signal
+
+        def too_slow(*_):
+            raise AssertionError("firebase_literal_reads backtracks")
+
+        old = signal.signal(signal.SIGALRM, too_slow)
+        signal.alarm(10)
+        try:
+            for text in ('read(' + '"" ' * 40, "read(" + "'' ," * 40 + " x", 'path.join(__dirname, ' + '"a"  ' * 40, "read(" + '"a"' * 40 + ")"):
+                firebase_literal_reads("firebase/test/x.ts", text)
+            reads, unexplained = firebase_literal_reads("firebase/test/x.ts", 'read("..", "x", )')  # a trailing comma is still one literal call
+            self.assertEqual((reads, unexplained), (["firebase/x"], []))
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, old)
+
+    def test_a_faulty_hook_scope_list_cannot_skip_the_hook_suite_for_its_own_change(self):
+        """R1-03: the hook-tests answer comes from scripts/hooks/prepush_scope.py in the working tree; when that file (or ci_scope.py) is
+        the change, hook-tests runs whatever the loaded list says (a broken or narrowed list, a module that does not load)."""
+        for what, body in (("always skip", "def hook_tests_scope(paths):\n    return 'skip'\n"), ("does not load", "raise RuntimeError('x')\n")):
+            top = Path(tempfile.mkdtemp(prefix="ci-scope-root-"))
+            (top / "scripts" / "hooks").mkdir(parents=True)
+            shutil.copy(SCRIPT, top / "scripts" / "ci_scope.py")
+            (top / "scripts" / "hooks" / "prepush_scope.py").write_text(body, encoding="utf-8")
+            spec = importlib.util.spec_from_file_location("ci_scope_copy", top / "scripts" / "ci_scope.py")
+            copy = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(copy)
+            for p in ("scripts/hooks/prepush_scope.py", "scripts/ci_scope.py", "scripts/verify.sh"):
+                self.assertNotIn("hook-tests", copy.slow_steps_to_skip([p]), (what, p))
+            if what == "always skip":  # the broken list is what the copy loads, so it is the file-name rule that runs the step
+                self.assertIn("hook-tests", copy.slow_steps_to_skip(["docs/product/x.md"]), what)
+
+
+def local_steps(cwd, **env):
+    drop = ("GIT_DIR", "GITHUB_EVENT_NAME", "GITHUB_ACTIONS", "CI")
+    r = subprocess.run([sys.executable, "-I", str(SCRIPT), "local-steps"], cwd=cwd, capture_output=True, text=True,
+                       env={**{k: v for k, v in os.environ.items() if k not in drop}, **env})
+    return r.stdout.strip() if r.returncode == 0 else f"exit {r.returncode}: {r.stdout.strip()}"
+
+
+ALL_SKIP = "skip hook-tests prompt-rules-tests firebase-rules"
+
+
+class LocalSteps(unittest.TestCase):
+    """`local-steps` (verify.sh): `skip <names>` for the slow steps whose inputs did not change since the merge base, else `run`."""
+
+    def test_unrelated_changes_skip_all_three_committed_staged_unstaged_or_untracked(self):
+        _src, repo = local_repo()
+        write(repo, "docs/committed.md")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "docs")
+        self.assertEqual(local_steps(repo), ALL_SKIP)
+        write(repo, "app/src/main/kotlin/Staged.kt")
+        git(repo, "add", "-A")
+        write(repo, "docs/committed.md", "changed\n")
+        write(repo, "gradle/libs.versions.toml")
+        self.assertEqual(local_steps(repo), ALL_SKIP)
+
+    def test_each_input_runs_its_step_in_every_kind_of_change(self):
+        """Every SLOW_CASES path committed; the first of each step's own inputs also staged, unstaged, untracked, deleted and renamed away."""
+        firsts = {"firebase/firestore.rules", ".githooks/pre-push", "agents/roles.yaml", "scripts/verify.sh"}
+        for p, skippable in SLOW_CASES:
+            for how in ("committed", "staged", "unstaged", "untracked", "deleted", "renamed-staged", "renamed-committed") if p in firsts else ("committed",):
+                _src, repo = local_repo()
+                write(repo, "docs/unrelated.md")
+                if how in ("unstaged", "deleted") or how.startswith("renamed"):  # the file exists on the branch already
+                    write(repo, p, "before\n")
+                git(repo, "add", "-A")
+                git(repo, "commit", "-q", "-m", "setup")
+                git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")  # the setup commit is on main, not a change
+                if how == "deleted":
+                    os.unlink(Path(repo, p))
+                elif how.startswith("renamed"):  # to a path that skips: only the old path makes the step run (--no-renames)
+                    git(repo, "mv", p, "docs/moved.txt")
+                else:
+                    write(repo, p, "after\n")
+                if how in ("committed", "staged"):
+                    git(repo, "add", "-A")
+                if how in ("committed", "renamed-committed"):
+                    git(repo, "commit", "-q", "-m", "change")
+                self.assertEqual(local_steps(repo), "skip " + " ".join(skippable) if skippable else "run", (p, how))
+
+    def test_a_change_merged_in_from_main_is_not_a_change_of_the_branch(self):
+        src, repo = local_repo()
+        write(src, "firebase/firestore.rules")
+        git(src, "add", "-A")
+        git(src, "commit", "-q", "-m", "main moves on")
+        git(repo, "fetch", "-q", "origin")
+        git(repo, "merge", "-q", "--no-ff", "-m", "update from main", "origin/main")
+        write(repo, "docs/x.md")
+        self.assertEqual(local_steps(repo), ALL_SKIP)
+
+    def test_a_shallow_clone_whose_cut_is_below_the_merge_base_is_scoped(self):
+        _src, repo = local_repo(shallow_depth=2)
+        write(repo, "docs/x.md")
+        self.assertEqual(local_steps(repo), ALL_SKIP)
+        write(repo, "firebase/firestore.rules")
+        self.assertEqual(local_steps(repo), "skip hook-tests prompt-rules-tests")
+
+    def test_an_incomplete_history_runs_every_step(self):
+        """The history rules of local-scope (M1-166): no origin/main, no merge base, a merge base not fetched, a cut object missing."""
+        cases = []
+        _src, repo = local_repo()
+        write(repo, "docs/x.md")
+        git(repo, "update-ref", "-d", "refs/remotes/origin/main")
+        cases.append(("no origin/main", repo))
+        _src, repo = local_repo()
+        git(repo, "checkout", "-q", "--orphan", "unrelated")
+        write(repo, "docs/x.md")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "no common history")
+        cases.append(("no merge base", repo))
+        src, repo = local_repo(shallow_depth=1)
+        git(src, "checkout", "-q", "main")
+        git(src, "commit", "-q", "--allow-empty", "-m", "main moves on")
+        git(src, "commit", "-q", "--allow-empty", "-m", "and again")
+        git(repo, "fetch", "-q", "--depth", "1", "origin", "main")  # origin/main is cut off above HEAD: no merge base
+        write(repo, "docs/x.md")
+        cases.append(("shallow, merge base not fetched", repo))
+        _src, repo = local_repo(shallow_depth=2)
+        shallow = Path(repo, git_out(repo, "rev-parse", "--git-path", "shallow"))
+        shallow.write_text(shallow.read_text(encoding="utf-8") + "1234567890123456789012345678901234567890\n", encoding="utf-8")
+        write(repo, "docs/x.md")
+        cases.append(("a cut whose object is missing", repo))
+        for what, repo in cases:
+            self.assertEqual(local_steps(repo), "run", what)
+
+    def test_nothing_changed_not_a_repository_and_an_undecodable_path_run_every_step(self):
+        _src, repo = local_repo()
+        self.assertEqual(local_steps(repo), "run", "nothing changed")
+        self.assertEqual(local_steps(tempfile.mkdtemp(prefix="ci-scope-nogit-")), "run", "not a repository")
+        _src, repo = local_repo()
+        fd = os.open(os.path.join(os.fsencode(repo), b"docs-\xff.md"), os.O_CREAT | os.O_WRONLY)
+        os.close(fd)
+        self.assertEqual(local_steps(repo), "run", "a path that is not UTF-8")
+
+    def test_ci_runs_every_step(self):
+        """CI (a push to main, a pull request) never skips: GITHUB_ACTIONS or CI set means run, whatever changed."""
+        _src, repo = local_repo()
+        write(repo, "docs/x.md")
+        self.assertEqual(local_steps(repo), ALL_SKIP)
+        for env in ({"GITHUB_ACTIONS": "true"}, {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "push"},
+                    {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "pull_request"}, {"CI": "true"}):
+            self.assertEqual(local_steps(repo, **env), "run", env)
+
+    def test_unknown_arguments_fail(self):
+        _src, repo = local_repo()
+        self.assertNotEqual(run_cli(repo, "local-steps", "extra", event=None)[0], 0)
+
+
+# verify.sh's real step() function and slow-scope block, run with a stub python3 that prints what ci_scope.py would.
+SLOW_STUB = """set -u
+LOG_DIR=$(mktemp -d)
+SKIPPED=0
+fail=0
+slow_skip=" "
+%s
+%s
+for name in hook-tests prompt-rules-tests firebase-rules guards; do step "$name" true; done
+echo "SKIPPED $SKIPPED"
+"""
+SLOW_STEP_LINES = ("step hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4", "step prompt-rules-tests python3 -I scripts/test_prompt_rules.py",
+                   "step firebase-rules bash -c 'cd firebase && npm test --silent'")
+SLOW_SKIP_LINE = "skip  %s (nothing they read changed since the merge base with origin/main; scripts/ci_scope.py)"
+
+
+def slow_parts(verify):
+    """verify.sh's step() function and its top-level block from `slow_scope=` through the `fi` that prints the skip line, or None."""
+    fn = re.search(r"(?ms)^step\(\) \{.*?^\}$", verify)
+    block = re.search(r"(?ms)^slow_scope=\n.*?^fi$", verify)
+    return (fn.group(0), block.group(0)) if fn and block else None
+
+
+def run_slow_parts(parts, stdout, code=0):
+    bin_dir = tempfile.mkdtemp(prefix="ci-scope-bin-")
+    fake = Path(bin_dir, "python3")
+    fake.write_text(f"#!/bin/sh\nprintf '%s\\n' '{stdout}'\nexit {code}\n", encoding="utf-8")
+    fake.chmod(0o755)
+    env = {**os.environ, "PATH": bin_dir + os.pathsep + os.environ["PATH"]}
+    out = subprocess.run(["bash", "-c", SLOW_STUB % parts], env=env, capture_output=True, text=True).stdout.splitlines()
+    return [re.sub(r"^ok    (\S+)\s+\d+s$", r"RAN \1", ln) for ln in out]
+
+
+def verify_slow_problems(verify):
+    """What is wrong with how verify.sh scopes the slow steps (empty when right)."""
+    parts = slow_parts(verify)
+    if parts is None:
+        return ["verify.sh has no step() function or no top-level `slow_scope=` block ending in `fi`"]
+    problems = []
+    lines = verify.splitlines()
+    for line in SLOW_STEP_LINES:  # the steps keep their own lines, once each (firebase-rules in the SKIP_FIREBASE else branch)
+        if len([ln for ln in lines if ln.strip() == line]) != 1:
+            problems.append(f"`{line}` is not run exactly once")
+    if not parts[1].startswith('slow_scope=\npython3 -I scripts/ci_scope.py local-steps >"$LOG_DIR/ci-steps.out" 2>/dev/null && read -r slow_scope '):
+        problems.append("the block does not read the output of `ci_scope.py local-steps`")
+    if "$(" in parts[1] or "`" in parts[1]:  # no command substitution once the signal traps are set (R2-01)
+        problems.append("the block runs a command substitution")
+    run_all = ["RAN hook-tests", "RAN prompt-rules-tests", "RAN firebase-rules", "RAN guards", "SKIPPED 0"]
+    for stdout, code in (("run", 0), ("", 0), ("skip", 0), ("skip ", 0), ("Skip hook-tests", 0), ("skip hook-tests", 1), ("run hook-tests", 0),
+                         ("skip-hook-tests", 0), ("skiphook-tests", 0), ("skip hook-testsx", 0), ("skip guards", 0), ("skip unknown-step", 0), ("", 1),
+                         ("skip " + " ".join(SLOW), 2)):
+        if run_slow_parts(parts, stdout, code) != run_all:
+            problems.append(f"does not run every step for scope output {stdout!r}, exit {code}")
+    for skipped in (SLOW, ("hook-tests",), ("prompt-rules-tests", "firebase-rules"), ("firebase-rules",), ("firebase-rules", "hook-tests")):
+        want = [SLOW_SKIP_LINE % ", ".join(s for s in SLOW if s in skipped)] + [f"RAN {s}" for s in (*SLOW, "guards") if s not in skipped] + ["SKIPPED 1"]
+        if run_slow_parts(parts, "skip " + " ".join(skipped)) != want:
+            problems.append(f"does not skip exactly {skipped}")
+    return problems
+
+
+class VerifySlowWiring(unittest.TestCase):
+    def verify(self):
+        return (ROOT / "scripts" / "verify.sh").read_text(encoding="utf-8")
+
+    def test_real_verify_sh_has_no_problems(self):
+        self.assertEqual(verify_slow_problems(self.verify()), [])
+
+    def test_mutations_are_flagged(self):
+        verify = self.verify()
+        cases = [
+            ('2>/dev/null && read -r slow_scope', '2>/dev/null; read -r slow_scope'),
+            ('  case "$slow_skip" in *" $name "*) return 0 ;; esac', ""),
+            (SLOW_STEP_LINES[0], "# " + SLOW_STEP_LINES[0]),
+            (SLOW_STEP_LINES[1], SLOW_STEP_LINES[1] + " || true"),
+            (SLOW_STEP_LINES[2], SLOW_STEP_LINES[1]),
+            ('  "skip "*)', '  "skip"*)'),
+            ('slow_skip="$slow_skip$slow_name "', 'slow_skip="$slow_skip"'),
+            ('hook-tests prompt-rules-tests firebase-rules; do', 'hook-tests prompt-rules-tests firebase-rules guards; do'),
+            ("; SKIPPED=1\nfi", "\nfi"),
+            ('[ -n "$slow_names" ]', '[ -z "$slow_names" ]'),
+        ]
+        for old, new in cases:
+            self.assertIn(old, verify, old)
+            self.assertNotEqual(verify_slow_problems(verify.replace(old, new, 1)), [], (old, new))
+        self.assertNotEqual(verify_slow_problems(verify.replace("ci_scope.py local-steps >", "ci_scope.py local-scope >", 1)), [])
+
+    def test_ci_runs_the_steps_itself_and_never_the_scoped_script(self):
+        ci = ci_text()
+        for cmd in ("python3 -I scripts/hooks/run_hook_tests.py --jobs 8", "python3 -I scripts/test_prompt_rules.py", "npm test --silent"):
+            self.assertIn(cmd, ci)
+        self.assertNotIn("verify.sh", "".join(ln for ln in ci.splitlines() if "run:" in ln))
+        self.assertNotIn("local-steps", ci)
 
 
 if __name__ == "__main__":

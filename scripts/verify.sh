@@ -46,9 +46,11 @@ SKIPPED=0
 fail=0
 LOG_DIR="${TMPDIR:-/tmp}/tally-verify"
 mkdir -p "$LOG_DIR"
+slow_skip=" "
 
 step() {
   local name="$1"; shift
+  case "$slow_skip" in *" $name "*) return 0 ;; esac  # M1-173: a scoped-out slow step; the slow-scope block below says so once
   local log="$LOG_DIR/${name// /_}.log"
   local start=$SECONDS
   # In the background so a trapped signal need not wait for it (see issue 486 above); an async command would ignore SIGINT and
@@ -67,6 +69,21 @@ step() {
 
 gradle() { ./gradlew -q --console=plain "$@"; }
 
+# M1-173 (owner decision 7337055374): the slow hook-tests, prompt-rules-tests and firebase-rules steps run only when the change since the
+# merge base with origin/main touches one of their inputs (scripts/ci_scope.py local-steps prints `skip <steps>` or `run`); anything but a
+# clean `skip` runs all three. CI never goes through verify.sh: every PR and main run runs every step. No command substitution (R2-01).
+slow_scope=
+python3 -I scripts/ci_scope.py local-steps >"$LOG_DIR/ci-steps.out" 2>/dev/null && read -r slow_scope <"$LOG_DIR/ci-steps.out"
+slow_names=
+case "$slow_scope" in
+  "skip "*)
+    for slow_name in hook-tests prompt-rules-tests firebase-rules; do
+      case " ${slow_scope#skip} " in *" $slow_name "*) slow_skip="$slow_skip$slow_name "; slow_names="${slow_names:+$slow_names, }$slow_name" ;; esac
+    done ;;
+esac
+if [ -n "$slow_names" ]; then
+  echo "skip  $slow_names (nothing they read changed since the merge base with origin/main; scripts/ci_scope.py)"; SKIPPED=1
+fi
 step guards ./scripts/guards.sh
 step hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4
 step ci-scope-tests python3 -I scripts/test_ci_scope.py
