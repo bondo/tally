@@ -87,8 +87,8 @@ def active_lines(text):
 
 
 def runs(text, command):
-    """True if an active line is exactly the command as a verify.sh `step <name> <cmd>` or a workflow `run: <cmd>`."""
-    pattern = re.compile(rf"^(?:step\s+[\w-]+\s+|(?:-\s+)?run:\s+){re.escape(command)}$")
+    """True if an active line is exactly the command as a verify.sh `step <name> <cmd>` (or `step_launch`, M1-167) or a workflow `run: <cmd>`."""
+    pattern = re.compile(rf"^(?:step(?:_launch)?\s+[\w-]+\s+|(?:-\s+)?run:\s+){re.escape(command)}$")
     return any(pattern.match(ln) for ln in active_lines(text))
 
 
@@ -130,7 +130,7 @@ def ordered(text, commands):
     lines = active_lines(text)
     at = -1
     for cmd in commands:
-        hits = [i for i, ln in enumerate(lines) if i > at and re.match(rf"^(?:step\s+[\w-]+\s+|(?:-\s+)?run:\s+){re.escape(cmd)}$", ln)]
+        hits = [i for i, ln in enumerate(lines) if i > at and re.match(rf"^(?:step(?:_launch)?\s+[\w-]+\s+|(?:-\s+)?run:\s+){re.escape(cmd)}$", ln)]
         if not hits:
             return False
         at = hits[0]
