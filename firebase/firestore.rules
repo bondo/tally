@@ -13,6 +13,7 @@ rules_version = '2';
 // (firebase/test/harness.ts), which fails unless an unverified token is denied.
 // Layout (docs/adr/0002-rules-spike.md): one allow statement per method of a match; in its function
 // the conditions that make no get()/exists() call come first, so the ADR's call counts hold.
+// A push to main that changes this file, even a comment, deploys it after the owner's approval (M1-127).
 service cloud.firestore {
   match /databases/{database}/documents {
     // PLAN 3.1 "Signed in": a verified email. The own users doc and config/app are the two exceptions.

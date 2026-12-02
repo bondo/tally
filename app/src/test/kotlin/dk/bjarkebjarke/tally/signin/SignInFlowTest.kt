@@ -4,6 +4,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -30,6 +33,8 @@ class SignInFlowTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    private var checkYourEmail by mutableStateOf(false)
+
     private fun show() {
         val connectivity = FakeConnectivity()
         val signIn = SignInViewModel(GoogleSignIn(connectivity, FakeGoogleCredentials(), FakeAuthentication()))
@@ -46,6 +51,8 @@ class SignInFlowTest {
                     },
                     createAccount = { onBack -> Text("Create screen", Modifier.clickable(onClick = onBack)) },
                     resetPassword = { onBack -> Text("Reset screen", Modifier.clickable(onClick = onBack)) },
+                    checkYourEmail = checkYourEmail,
+                    verifyEmail = { Text("Check screen") },
                 )
             }
         }
@@ -132,6 +139,51 @@ class SignInFlowTest {
         systemBack()
         compose.onNodeWithText("Email screen").assertExists()
         systemBack()
+        compose.onNodeWithText("Use email and password").assertExists()
+    }
+
+    @Test
+    fun theCheckYourEmailScreenReplacesWhateverIsShownWhileItsFlagIsSet() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Create link").performClick()
+        compose.runOnIdle { checkYourEmail = true }
+        compose.onNodeWithText("Check screen").assertExists()
+        compose.onNodeWithText("Create screen").assertDoesNotExist()
+    }
+
+    @Test
+    fun withTheFlagClearedAgainTheFlowReturnsToSignInFromTheCreateStage() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Create link").performClick()
+        compose.runOnIdle { checkYourEmail = true }
+        compose.runOnIdle { checkYourEmail = false }
+        compose.onNodeWithText("Check screen").assertDoesNotExist()
+        compose.onNodeWithText("Create screen").assertDoesNotExist()
+        compose.onNodeWithText("Use email and password").assertExists()
+    }
+
+    @Test
+    fun systemBackWhileTheCheckYourEmailScreenShowsLeavesTheFlowAtSignIn() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Create link").performClick()
+        compose.runOnIdle { checkYourEmail = true }
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe false }
+        systemBack()
+        compose.runOnIdle { checkYourEmail = false }
+        compose.onNodeWithText("Use email and password").assertExists()
+        compose.onNodeWithText("Email screen").assertDoesNotExist()
+    }
+
+    @Test
+    fun theResetStageAlsoReturnsToSignInAfterTheFlag() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Forgot link").performClick()
+        compose.runOnIdle { checkYourEmail = true }
+        compose.runOnIdle { checkYourEmail = false }
         compose.onNodeWithText("Use email and password").assertExists()
     }
 }
