@@ -13,7 +13,7 @@ Every push to main uploads the debug APK that the `unit` job already builds (`:a
   * M1-153: on a push to main only, the APK is rebuilt with the real google-services.json and signed with the stable test key. Three
     frozen steps: EXPECTED_KEYS writes the keystore (outside the checkout) and google-services.json from two secrets, EXPECTED_SIGNED
     rebuilds and signs it (store and key password from the third secret, the alias tally-test written here, not a secret) and checks
-    the signer, EXPECTED_CLEANUP deletes both files (always(), and a push to main). Same-repo pull request runs receive repository
+    the signer, EXPECTED_CLEANUP deletes both files and the exported certificate (always(), and a push to main). Same-repo pull request runs receive repository
     secrets, so each step that names one has the step-level push-to-main `if:`, and no other step, job or the workflow names a
     secret (SECRET_NAMES are the only ones). No other workflow file names these three, the whole secrets context or
     `secrets: inherit` (S1-04). Order: the unit tests, the keys, the signed build, the upload, the cleanup,
@@ -81,7 +81,10 @@ EXPECTED_KEYS = {
 # The signer check fails the step when the APK is not signed with the key in the keystore (AGP ignoring the injected signing config
 # would leave the runner's own debug key), and writes the certificate's SHA-256 to the job summary for the comparison with #454.
 # A step without `shell:` runs as `bash -e {0}`, with no pipefail and no -e on the left of `&&` (R1-01 on #470): hence the
-# pipefail and one `test` per line, so an empty fingerprint fails the step.
+# pipefail, and each check exits on its own. M1-172 (incident 7329212465 on #490): keytool prints its errors on stdout (which the
+# old sed pipe swallowed), and apksigner 37 prints "V2 Signer: certificate SHA-256 digest:" where 36 printed "Signer #1 certificate ...", so the
+# key's digest is the SHA-256 of its exported certificate (no format to parse), every signer line counts (one distinct digest
+# must remain), and a failure prints apksigner's output and both digests (certificate digests are public; never the password).
 # --no-build-cache (S1-02): setup-gradle saves the build cache from main and pull request runs restore it, so no output made
 # from the real google-services.json may enter it.
 EXPECTED_SIGNED = {
@@ -94,20 +97,22 @@ EXPECTED_SIGNED = {
         './gradlew -q --console=plain --no-build-cache -Pandroid.injected.signing.store.file="$RUNNER_TEMP/tally-test.p12" \\\n'
         '  -Pandroid.injected.signing.store.password="$TALLY_TEST_KEYSTORE_PASSWORD" -Pandroid.injected.signing.key.alias=tally-test \\\n'
         '  -Pandroid.injected.signing.key.password="$TALLY_TEST_KEYSTORE_PASSWORD" :app:assembleDebug\n'
-        'want=$(keytool -list -v -storetype PKCS12 -keystore "$RUNNER_TEMP/tally-test.p12" -storepass:env TALLY_TEST_KEYSTORE_PASSWORD'
-        " -alias tally-test | sed -n 's/^[[:space:]]*SHA256: //p' | tr -d : | tr A-F a-f)\n"
+        'keytool -exportcert -storetype PKCS12 -keystore "$RUNNER_TEMP/tally-test.p12" -storepass:env TALLY_TEST_KEYSTORE_PASSWORD'
+        ' -alias tally-test -file "$RUNNER_TEMP/tally-test.cer"\n'
+        'want=$(sha256sum < "$RUNNER_TEMP/tally-test.cer" | cut -d \' \' -f 1)\n'
         'apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)\n'
-        'got=$("$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk'
-        " | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')\n"
-        'test -n "$want"\n'
-        'test "$got" = "$want"\n'
+        'certs=$("$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk)'
+        ' || { printf \'%s\\n\' "$certs" "apksigner ($apksigner) failed" >&2; exit 1; }\n'
+        "got=$(sed -n 's/^.*certificate SHA-256 digest: //p' <<< \"$certs\" | sort -u)\n"
+        'test "$got" = "$want"'
+        ' || { printf \'%s\\n\' "$certs" "APK signer SHA-256: ${got:-none} ($apksigner); tally-test key: $want" >&2; exit 1; }\n'
         'echo "Debug APK signer certificate SHA-256 (the stable test key, compare with #454): $got" >> "$GITHUB_STEP_SUMMARY"\n'
     ),
 }
 EXPECTED_CLEANUP = {
     "name": "delete the test keystore and google-services.json (push to main only, M1-153)",
     "if": f"always() && {PUSH_MAIN}",
-    "run": 'rm -f "$RUNNER_TEMP/tally-test.p12" app/google-services.json',
+    "run": 'rm -f "$RUNNER_TEMP/tally-test.p12" "$RUNNER_TEMP/tally-test.cer" app/google-services.json',
 }
 # Every unit step with an `if:`, continue-on-error or a secret is one of these, each once (test_ci_scope.py, test_coverage_impact.py).
 UNIT_CONDITIONAL_STEPS = (EXPECTED_REPORTS, EXPECTED_KEYS, EXPECTED_SIGNED, EXPECTED_UPLOAD, EXPECTED_CLEANUP)

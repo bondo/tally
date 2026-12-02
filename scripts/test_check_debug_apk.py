@@ -230,20 +230,17 @@ class Wiring(unittest.TestCase):
 
     def test_the_signer_check_fails_closed(self):
         # R1-01 on #470: GitHub runs a step without `shell:` as `bash -e {0}` (no pipefail), so the check must fail on its own when
-        # keytool fails, apksigner is missing or fails, or the signer differs. Incident 7329212465 on #490 (M1-172): keytool and
-        # apksigner print their errors on stdout, so a check that pipes them into sed failed with no output at all; each failure
-        # now prints what it compared (digests and apksigner's output, never the password).
+        # keytool fails, apksigner is missing or fails, or the signer differs. Incident 7329212465 on #490 (M1-172): apksigner 37
+        # prints another digest line, and keytool prints its errors on stdout, so a check that pipes them into sed failed with no
+        # output at all; each failure now prints what it compared (digests and apksigner's output, never the password).
         run = self.signed(yaml.safe_load((ROOT / CI).read_text()))["run"]
         want = hashlib.sha256(b"tally-test-cert").hexdigest()
         other = "cd" * 32
         password = "pw-must-never-print"
-        listed = ":".join(want[i : i + 2].upper() for i in range(0, 64, 2))
-        # Either way of reading the key's certificate: `-list -v` (its fingerprint line) or `-exportcert -file` (its DER bytes).
-        keytool_ok = (f'case " $* " in *" -list "*) printf "\\t SHA256: {listed}\\n";; esac\n'
-                      'while [ $# -gt 0 ]; do if [ "$1" = -file ]; then printf tally-test-cert > "$2"; fi; shift; done')
+        keytool_ok = 'while [ $# -gt 0 ]; do if [ "$1" = -file ]; then printf tally-test-cert > "$2"; fi; shift; done'
 
-        def apksigner(text, code=0):
-            return f"printf '%s\\n' '{text}'\nexit {code}"
+        def apksigner(text, code=0, stream=""):
+            return f"printf '%s\\n' '{text}'{stream}\nexit {code}"
 
         def check(keytool=keytool_ok, signer=apksigner(BUILD_TOOLS_36.format(want)), pw=password):
             with tempfile.TemporaryDirectory() as tmp:
@@ -278,8 +275,11 @@ class Wiring(unittest.TestCase):
                 {"keytool": "echo 'keytool error: java.lang.Exception: Alias <tally-test> does not exist'; exit 1"}, ["Alias <tally-test>"]),
             "keytool writes no certificate": ({"keytool": "exit 0"}, []),
             "apksigner missing": ({"signer": None}, []),
-            "apksigner fails (its error is on stdout)": (
-                {"signer": apksigner("DOES NOT VERIFY\nERROR: Missing META-INF/MANIFEST.MF", 1)}, ["DOES NOT VERIFY"]),
+            "apksigner fails (its error is on stderr)": (
+                {"signer": apksigner("DOES NOT VERIFY\nERROR: Missing META-INF/MANIFEST.MF", 1, " >&2")}, ["DOES NOT VERIFY", "apksigner ("]),
+            "apksigner fails though it names the key": ({"signer": apksigner(BUILD_TOOLS_37.format(want), 1)}, ["apksigner ("]),
+            "keytool writes no certificate and apksigner names no digest (pipefail)": (
+                {"keytool": "exit 0", "signer": apksigner("Signer certificate: none")}, []),
             "another signer": ({"signer": apksigner(BUILD_TOOLS_37.format(other))}, [want, other]),
             "a second signer with another key": ({"signer": apksigner(BUILD_TOOLS_37_V3.format(want, other))}, [want, other]),
             "a format with no SHA-256 line": ({"signer": apksigner("Signer certificate: " + want)}, [want, "none", "Signer certificate"]),
