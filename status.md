@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 138/170 (81%) | 32 |
+| M1 | Accounts and households | 139/170 (81%) | 31 |
 | M2 | Inventory lists | 0/2 (0%) | 2 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 138/170 done (81%), 32 open.
+**Progress:** 139/170 done (81%), 31 open.
 
 ### Tasks
 
@@ -283,7 +283,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-122 | Crashlytics opt-in (split from M1-25)&#58; Send crash reports switch, manifest flag off, no Analyti… | ready | M1-25, M1-125 | implementer |  |
 | M1-123 | Account navigation (part B of M1-25)&#58; home top-bar avatar opens Account over the home, wiring i… | ready | M1-25, M1-125 | implementer |  |
 | M1-125 | Account screen UI (part of M1-25)&#58; AccountScreen with the sign-out question (wireframes 18, 39,… | done | M1-25 | implementer |  |
-| M1-O19 | Owner&#58; set up the keyless rules deploy (service account, Workload Identity Federation, firebase-p… | owner to-do | M1-O1 | owner |  |
+| M1-O19 | Owner&#58; set up the keyless rules deploy (service account, Workload Identity Federation, firebase-p… | done | M1-O1 | owner |  |
 | M1-127 | Tooling&#58; CI workflow that deploys firestore.rules from main after a merge that changes it, key… | done | M1-O19, M1-133 | implementer |  |
 | M1-133 | Tooling&#58; scripts/rules_readback.py reads the released Firestore ruleset back from the Firebase Rul… | done | none | implementer |  |
 | M1-138 | Java API level check&#58; also look up classes named only in annotations on record components (follo… | ready | M1-61 | implementer |  |
@@ -325,10 +325,9 @@ flowchart LR
     n27["M1-124 Mutation testing without gradle-pites… (ready)"]:::ready
     n28["M1-122 Crashlytics opt-in (split from M1-25)… (ready)"]:::ready
     n29["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
-    n30["M1-O19 Owner: set up the keyless rules deploy… (owner to-do)"]:::owner
-    n31["M1-138 Java API level check: also look up clas… (ready)"]:::ready
-    n32["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n32 --> n3
+    n30["M1-138 Java API level check: also look up clas… (ready)"]:::ready
+    n31["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n31 --> n3
     n4 --> n5
     n8 --> n9
     n10 --> n11
@@ -388,9 +387,8 @@ flowchart LR
     n27 --> n19
     n28 --> n19
     n29 --> n19
-    n31 --> n19
+    n30 --> n19
     n3 --> n22
-    n30 --> n23
     n0 --> n24
     n2 --> n25
     n27 --> n26
@@ -517,7 +515,6 @@ flowchart LR
 - **owner to-do** [#374](https://github.com/bondo/tally/issues/374): &#91;owner&#93; M1-O3&#58; Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and …
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
-- **owner to-do** [#426](https://github.com/bondo/tally/issues/426): &#91;owner&#93; M1-O19&#58; set up the keyless rules deploy (service account, Workload Identity Federation, …
 - **task** M1-155: waits on M3-O3
 - **task** M1-157: waits on M1-169
 - **task** M1-31: waits on M1-102
@@ -531,7 +528,6 @@ flowchart LR
 - **task** M1-48: waits on M1-17, M1-19, M1-20 +9
 - **task** M1-FU: waits on M1-17, M1-167, M1-154 +21
 - **task** M1-O5: waits on M1-155
-- **task** M1-O6: waits on M1-O19
 - **task** M1-O20: waits on M1-17
 - **task** M1-O22: waits on M1-154
 - **task** M1-98: waits on M1-124
