@@ -1,6 +1,10 @@
 package dk.bjarkebjarke.tally
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -12,11 +16,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.graphics.HardwareRendererCompat
 import io.kotest.assertions.throwables.shouldThrow
@@ -28,6 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.roundToInt
 
 /**
  * M1-131 (owner decision 7243432828 item 1): the in-app mark is the icon 04-4 "Overhang" shape drawn in theme roles on
@@ -179,11 +186,39 @@ class OverhangMarkTest {
             setOf(primary(colorSchemeFor(darkTheme = true)))
     }
 
+    /**
+     * R1-01 on PR 500: [captureFreshFrame] crops at the node's rounded edges, clamped to the frame. A node moved
+     * 10.5 px right, so from 10.5 px to the window's right edge, was once cropped 310 px from x = 11 of 320 px.
+     */
+    @Test
+    fun aFreshFrameOfAFractionalNodeAtTheWindowEdgeIsCroppedToIt() {
+        lateinit var scheme: ColorScheme
+        compose.setContent {
+            TallyTheme(darkTheme = false) {
+                scheme = MaterialTheme.colorScheme
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer { translationX = FRACTIONAL_PX }
+                        .height(MARK_DP.dp)
+                        .background(scheme.primary)
+                        .testTag(TAG),
+                )
+            }
+        }
+        compose.waitForIdle()
+        val window = compose.onRoot().fetchSemanticsNode().boundsInWindow
+        val capture = compose.onNodeWithTag(TAG).captureFreshFrame()
+        capture.width shouldBe window.right.roundToInt() - FRACTIONAL_PX.roundToInt()
+        capture.patchAt(VIEW_BOX / 2, VIEW_BOX / 2).toSet() shouldBe setOf(scheme.primary.toArgb())
+    }
+
     private companion object {
         const val TAG = "overhang_mark"
         const val MARK_DP = 300
         const val VIEW_BOX = 100.0
         const val MAJORITY = 5
+        const val FRACTIONAL_PX = 10.5f
         const val ROOF_X = 34.5
         const val ROOF_Y = 32.5
     }
