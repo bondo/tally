@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -71,7 +72,7 @@ class CreateAccountViewModel
                     account.createAccount(current.email, current.password) {
                         profiles.saveName(Validation.normalizedName(current.name))
                     }
-                state.update { it.finished(result) }
+                state.update { it.finished(result, current.email) }
                 if (result == SignUpResult.CheckYourEmail) {
                     savedState.remove<String>(NAME_KEY)
                     savedState.remove<String>(EMAIL_KEY)
@@ -79,8 +80,8 @@ class CreateAccountViewModel
             }
         }
 
-        /** The "check your email" screen is showing: the flag is spent. */
-        fun checkYourEmailShown() = state.update { it.copy(checkYourEmail = false) }
+        /** The "check your email" screen is over: the flag is spent (it is also called when Sign out leaves it). */
+        fun checkYourEmailShown() = state.update { it.copy(checkYourEmail = false, checkedEmail = "") }
 
         private companion object {
             const val NAME_KEY = "name"
@@ -88,10 +89,13 @@ class CreateAccountViewModel
         }
     }
 
-private fun CreateAccountUiState.finished(result: SignUpResult): CreateAccountUiState {
+private fun CreateAccountUiState.finished(
+    result: SignUpResult,
+    submittedEmail: String,
+): CreateAccountUiState {
     val done = copy(busy = false)
     return when (result) {
-        SignUpResult.CheckYourEmail -> CreateAccountUiState(checkYourEmail = true)
+        SignUpResult.CheckYourEmail -> checkYourEmailState(submittedEmail)
         SignUpResult.InvalidEmail -> done.copy(emailInvalid = true)
         SignUpResult.PasswordTooShort -> done.copy(passwordTooShort = true)
         SignUpResult.TooManyAttempts -> done.copy(error = CreateAccountError.TooManyAttempts)
@@ -99,6 +103,10 @@ private fun CreateAccountUiState.finished(result: SignUpResult): CreateAccountUi
         SignUpResult.Failed -> done.copy(error = CreateAccountError.Failed)
     }
 }
+
+/** The state for "check your email": the form emptied, the address as Firebase keeps it, in memory (R3-01). */
+private fun checkYourEmailState(email: String) =
+    CreateAccountUiState(checkYourEmail = true, checkedEmail = Validation.normalizedEmail(email).lowercase(Locale.ROOT))
 
 data class CreateAccountUiState(
     val name: String = "",
@@ -113,6 +121,8 @@ data class CreateAccountUiState(
     val error: CreateAccountError? = null,
     /** Created, or the email already had an account (AUTH-10): the "check your email" screen follows (M1-17). */
     val checkYourEmail: Boolean = false,
+    /** The address the "check your email" screen names; memory only, as the flag (R3-01). */
+    val checkedEmail: String = "",
 )
 
 /** The one error under the form that no field owns. */
