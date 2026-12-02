@@ -951,8 +951,8 @@ class SessionRowTests(unittest.TestCase):
         self.assertIn("reply.json", err.getvalue())
 
     def test_a_row_the_parser_would_reject_is_not_printed(self):
-        for extra in ([*self.META[:2], "2026-13-45", *self.META[3:]], [*self.META[:-2], "--result", "=cmd"],
-                      [*self.META[:2], "--date", "x"], [*self.META, "--handoffs", "-1"], [*self.META, "--handoffs", "x"]):
+        for extra in ([*self.META, "--date", "2026-13-45"], [*self.META[:-2], "--result", "=cmd"],
+                      [*self.META, "--date", "x"], [*self.META, "--handoffs=-1"], [*self.META, "--handoffs", "x"]):
             code, out, err = self.cli(self.reply(), extra)
             self.assertEqual((code, out), (1, ""), extra)
             self.assertNotEqual(err, "", extra)

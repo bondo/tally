@@ -24,6 +24,7 @@ Usage: python3 -I scripts/agent_metrics.py [--check] [-o docs/agent-metrics.csv]
        python3 -I scripts/agent_metrics.py --caused-by ISSUE_BODY_FILE   (prints N, exit 1 without exactly one such line)
   input defaults to docs/metrics/*.txt. --check exits 1 when the output file differs from what the inputs give.
        python3 -I scripts/agent_metrics.py pacing --help   (the daily pacing cap from saved state-issue comments)
+       python3 -I scripts/agent_metrics.py session-row --help   (a saved get_session reply -> the metrics:session row)
 """
 
 import argparse
@@ -34,6 +35,7 @@ import json
 import math
 import re
 import sys
+from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 
@@ -435,10 +437,141 @@ def pacing_main(argv):
     return 0
 
 
+SESSION_ROW_HELP = """Print the metrics:session row (ORCHESTRATION section 6.1) for one session from the saved JSON of its get_session reply.
+
+REPLY_JSON is the reply as returned (the object may sit under "ccr" or be bare). Read once the session is idle: cost and
+tokens come from external_metadata.usage, the model from external_metadata.last_served_model, the session id from id and
+the effort (unless --effort is given) from session_context.effort_level. Everything else is not in the reply and is given
+as arguments; unknown values stay empty, nothing is estimated.
+
+usage fields (the first name in each group that is present is used):
+  cost_usd | total_cost_usd           a non-negative number (or a plain decimal string)
+  input_tokens                        a whole number
+  output_tokens                       a whole number
+  cache_read_tokens | cache_read_input_tokens         a whole number
+  cache_write_tokens | cache_creation_input_tokens    a whole number
+A usage field that is missing or not a number is an error naming it. A session with no turns (no usage, an empty usage or
+every figure zero) is an error: write no row. A served model that is not the configured one is noted on stderr; log the
+model-fallback incident row (6.3) yourself. The row is checked by the same parser that reads it back, then printed;
+on any error nothing is printed (exit 1)."""
+SESSION_ROW_COLUMNS = SESSION_REQ[:8] + ["env"] + SESSION_REQ[8:] + ["post_cap_commits", "owner_interventions"]  # the 6.1 order
+USAGE_FIELDS = {  # column -> accepted usage names, the first being the canonical one
+    "cost_usd": ("cost_usd", "total_cost_usd"),
+    "input_tokens": ("input_tokens",),
+    "output_tokens": ("output_tokens",),
+    "cache_read_tokens": ("cache_read_tokens", "cache_read_input_tokens"),
+    "cache_write_tokens": ("cache_write_tokens", "cache_creation_input_tokens"),
+}
+
+
+def _usage_value(usage, column):
+    """(value as text, error). Whole tokens as digits, cost as a plain decimal; floats are never formed."""
+    names = USAGE_FIELDS[column]
+    name = next((n for n in names if n in usage), None)
+    if name is None:
+        return None, f"usage.{column} is missing (also accepted: {', '.join(names[1:])})" if names[1:] else f"usage.{column} is missing"
+    value = usage[name]
+    if column == "cost_usd":
+        if isinstance(value, str) and MONEY.match(value):
+            value = Decimal(value)
+        if isinstance(value, bool) or not isinstance(value, Decimal | int) or value < 0 or not Decimal(value).is_finite():
+            return None, f"usage.{name} {value!r} is not a non-negative number"
+        return format(Decimal(value), "f"), None
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None, f"usage.{name} {value!r} is not a whole number of 0 or more"
+    return str(value), None
+
+
+def session_row(reply, meta):
+    """(the row text, notes, errors) for a parsed get_session reply and the arguments the reply does not hold."""
+    body = reply.get("ccr") if isinstance(reply.get("ccr"), dict) else reply
+    session_id = body.get("id")
+    if not isinstance(session_id, str) or not session_id:
+        return None, [], ["the reply has no session id (id)"]
+    em = body.get("external_metadata")
+    em = em if isinstance(em, dict) else {}
+    usage = em.get("usage")
+    if not isinstance(usage, dict) or not usage:
+        return None, [], [f"session {session_id} has no turns: external_metadata.usage is missing or empty"]
+    figures, errors = {}, []
+    for column in USAGE_FIELDS:
+        figures[column], error = _usage_value(usage, column)
+        if error:
+            errors.append(error)
+    if errors:
+        return None, [], errors
+    if all(Fraction(v) == 0 for v in figures.values()):
+        return None, [], [f"session {session_id} has no turns: every usage figure is zero"]
+    served = em.get("last_served_model")
+    served = served if isinstance(served, str) else ""
+    configured = body.get("configured_model")
+    notes = []
+    if served and isinstance(configured, str) and configured and re.sub(r"\[.*?\]", "", configured) not in served:
+        notes.append(f"note: served model {served!r} is not the configured {configured!r}: log a model-fallback incident row")
+    context = body.get("session_context")
+    effort = meta.get("effort") or (context.get("effort_level") if isinstance(context, dict) else "")
+    row = {"date": meta["date"], "batch": meta["batch"], "pr": meta.get("pr", ""), "tasks": meta.get("tasks", ""),
+           "role": meta["role"], "session_id": session_id, "model": served,
+           "effort": effort if isinstance(effort, str) else "", "env": meta.get("env", ""), "result": meta["result"],
+           **figures, **{k: meta.get(k, "") for k in ("handoffs", "verify_fails_before_push", "ci_red_runs",
+                                                         "post_cap_commits", "owner_interventions")}}
+    columns = SESSION_ROW_COLUMNS
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(columns)
+    writer.writerow([row[c] for c in columns])
+    text = "# metrics:session\n" + buf.getvalue()
+    _, problems = build([text], ["row"])
+    if problems:
+        return None, notes, [re.sub(r"^row:\d+: ", "", p) for p in problems]
+    return text, notes, []
+
+
+def session_row_main(argv):
+    ap = argparse.ArgumentParser(prog="agent_metrics.py session-row", description=SESSION_ROW_HELP,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("reply", metavar="REPLY_JSON", help="the saved get_session reply")
+    ap.add_argument("--date", required=True, help="YYYY-MM-DD")
+    ap.add_argument("--batch", required=True)
+    ap.add_argument("--role", required=True)
+    ap.add_argument("--result", required=True)
+    ap.add_argument("--pr", default="")
+    ap.add_argument("--tasks", default="", help="task ids, space-separated")
+    ap.add_argument("--env", default="", help="the environment kind: normal or tooling")
+    ap.add_argument("--effort", default="", help="default: session_context.effort_level of the reply")
+    ap.add_argument("--handoffs", default="")
+    ap.add_argument("--verify-fails", dest="verify_fails_before_push", default="")
+    ap.add_argument("--ci-red-runs", dest="ci_red_runs", default="")
+    ap.add_argument("--post-cap-commits", default="")
+    ap.add_argument("--owner-interventions", default="")
+    args = ap.parse_args(argv)
+    try:
+        reply = json.loads(Path(args.reply).read_text(encoding="utf-8"), parse_float=Decimal)
+    except OSError as e:
+        print(f"{args.reply}: cannot read ({e.strerror})", file=sys.stderr)
+        return 1
+    except ValueError as e:
+        print(f"{args.reply}: not JSON ({e})", file=sys.stderr)
+        return 1
+    if not isinstance(reply, dict):
+        print(f"{args.reply}: expected a JSON object (a get_session reply)", file=sys.stderr)
+        return 1
+    text, notes, errors = session_row(reply, vars(args))
+    for line in notes:
+        print(line, file=sys.stderr)
+    if errors:
+        print("\n".join(f"{args.reply}: {e}" for e in errors), file=sys.stderr)
+        return 1
+    print(text, end="")
+    return 0
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["pacing"]:
         return pacing_main(argv[1:])
+    if argv[:1] == ["session-row"]:
+        return session_row_main(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("inputs", nargs="*", help="saved comment files (default docs/metrics/*.txt)")
     ap.add_argument("-o", "--output", default=str(ROOT / "docs/agent-metrics.csv"))
