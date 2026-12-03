@@ -9,12 +9,15 @@ household, users/{uid} self-heal order; docs/milestones/M1.md M1-18 / M1-31 Hous
 
 ## Done
 - acf5db2 the split rows; 2ea2c06 failing tests (SelfHealTest, HouseholdsEmulatorTest); 00785c4 the implementation
-  (HouseholdStart.deleteOwnMember, SelfHealStep.deleteOwnMemberIn, SelfHealNotices writes in order).
-- SelfHealTest green locally (12 tests); core:data androidTest compiles (emulator tests run only in CI's `ui` job).
+  (HouseholdStart.deleteOwnMember, SelfHealStep.deleteOwnMemberIn, SelfHealNotices writes in order); 9fd3bfa the
+  self-review fixes (verifier: 2 minors, 5 nits; all fixed except nit 7, a compile-red test commit, which is test-first).
+- Full `scripts/verify.sh` green before the first push; `--fast` green after the fixes. Draft PR 549.
+- WORKER-RESULT posted on PR 549; the orchestrator told.
 
 ## Next (in order)
-1. Full `scripts/verify.sh`, push, open the draft PR (template), verifier subagent, WORKER-RESULT comment, send_message.
-2. Review rounds on this PR. The status of M1-31.1 goes to done in this PR's final commit; M1-31 stays todo.
+1. Review rounds on PR 549 (fresh reviewer per round, started by the orchestrator on push): fix or dispute each finding.
+2. Final commit: M1-31.1 `status = "done"` in docs/tasks.toml (M1-31 stays todo) and delete this file; refresh the
+   PR body (review table), full `scripts/verify.sh`, CI green, then ready.
 
 ## Decisions made
 - Two writes (delete, then clear), not one batch, because PLAN 3.1 names the order and the crash test between them.
