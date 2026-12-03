@@ -415,9 +415,9 @@ successor takes them over only after the outgoing one has released them.
 3. Rewrite the state body from the template (§3): fill every field of the block (§3.1; `next` concrete), `render` and `validate --comments N` it. A `rotate:` line means the handover is a rotation: do §5.4 too.
 4. Post a `handover` log comment: what changed since the last handover, open questions, anything
    you suspect is stale, the id of every trigger **this session created** (`list_triggers`, only those whose `persistent_session_id` is you or that
-   you recorded in the body; never a trigger that spawns worker sessions) with its purpose, every ready PR you are subscribed to (drafts are not subscribed, 7289078829), and your lineage depth (`lineage.depth` of your own session, §3.1; 7292827906).
+   you recorded in the body; never a trigger that spawns worker sessions) with its purpose, every ready PR you are subscribed to (drafts are not subscribed, 7289078829), and your lineage depth (`lineage.depth` of your own session, §3.1; 7292827906). The comment does not carry the §8.1 prompt: it says to start the next orchestrator with `/orchestrator` (owner decision 7388825967 item 4 on #539).
 5. Spawn the successor with the bootstrap prompt (§8.1), unless lineage depth is ≥ 6 (§9, F3), read as in §3.1 (7292827906).
-   In that case, ask the owner to start it from the app with the same prompt. An owner-started orchestrator reads 0 and spawns its successor itself.
+   In that case, ask the owner to start it from the app with the same prompt (the owner types `/orchestrator`, §8.1). An owner-started orchestrator reads 0 and spawns its successor itself.
 6. Keep working as orchestrator, and keep your own check-in, until the successor's `handover-ack` comment
    appears (look every 5 minutes with `send_later`; the successor also messages you as soon as its ack is posted, §5.2 step 4: check at once; the 5-minute checks stay the fallback, owner decision, #373 comment 7136480651). No ack after 30 minutes: the successor failed. Log
    a `dead-session` incident, spawn one more, and if that fails too, stop and ask the owner (§1.1 stop condition).
@@ -937,6 +937,8 @@ an unknown placeholder, a failed or empty `gh api` answer or a missing PR field 
 `python3 -I scripts/spawn_msg.py reviewer --pr N --orchestrator <your session id>` (also `approver [--state-issue N]` and `implementer --task ID --inputs TEXT`; `--offline DIR` reads saved JSON instead of fetching). §8.1 and §8.4 to §8.6 stay by hand.
 
 ### 8.1 Orchestrator bootstrap (successor, or owner-started)
+
+The owner starts an orchestrator by typing `/orchestrator` in a new session (`.claude/skills/orchestrator/SKILL.md`: this text with the state issue and the predecessor read by the session itself; `scripts/orchestrator_skill.py` fails when it differs from the block below). Pasting the block, placeholders filled, stays valid (M1-190).
 
 ```
 You are the Tally orchestrator for bondo/tally (rules: agents/prompts/orchestrator.md,

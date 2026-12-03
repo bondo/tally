@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.household
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
 import io.kotest.matchers.shouldBe
@@ -49,11 +51,29 @@ class PreferencesHouseholdNameStoreTest {
     @Test
     fun aDeletedCopyIsGoneAlsoForANewStore() =
         runTest {
-            store().delete() // with no copy, too
+            store().delete() shouldBe true // with no copy, too
             store().save(HouseholdNameCopy("home", "Home"))
-            store().delete()
+            store().delete() shouldBe true
             store().copy() shouldBe null
             context.getSharedPreferences("household_name", Context.MODE_PRIVATE).all shouldBe emptyMap()
+        }
+
+    /** M1-186: a delete whose write fails answers false, so the sign-out fails as a failed clearPersistence does. */
+    @Test
+    fun aDeleteWhoseWriteFailsAnswersFalse() =
+        runTest {
+            val real = context.getSharedPreferences("household_name", Context.MODE_PRIVATE)
+            val failingDisk =
+                object : ContextWrapper(context) {
+                    override fun getSharedPreferences(
+                        name: String,
+                        mode: Int,
+                    ): SharedPreferences =
+                        object : SharedPreferences by real {
+                            override fun edit(): SharedPreferences.Editor = FailingEditor(real.edit())
+                        }
+                }
+            PreferencesHouseholdNameStore(failingDisk, Dispatchers.Unconfined).delete() shouldBe false
         }
 
     @Test
@@ -92,4 +112,13 @@ class PreferencesHouseholdNameStoreTest {
             store.delete()
             dispatched shouldBe 3
         }
+}
+
+/** An editor whose write to disk fails: [commit] answers false, as Android's does when the file cannot be written. */
+private class FailingEditor(
+    private val real: SharedPreferences.Editor,
+) : SharedPreferences.Editor by real {
+    override fun clear(): SharedPreferences.Editor = apply { real.clear() }
+
+    override fun commit() = false
 }

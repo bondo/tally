@@ -74,8 +74,8 @@ interface HouseholdNameStore {
 
     suspend fun save(copy: HouseholdNameCopy)
 
-    /** Deletes the copy, if there is one. */
-    suspend fun delete()
+    /** Deletes the copy, if there is one; false when it could not (the copy may still be there). */
+    suspend fun delete(): Boolean
 }
 
 /**
