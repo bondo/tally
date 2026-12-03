@@ -1028,6 +1028,20 @@ class SlotMergeTest(unittest.TestCase):
         self.assertTrue(clean)
         self.assertEqual(tasks.parse(merged).by_id["M1-907"].status, "done")
 
+    def test_branches_on_planned_rows_with_one_last_digit_add_derived_rows_without_conflict(self):
+        g = tasks.parse(self.base)
+        rows = [t.id for t in g.tasks if t.status == "todo" and t.assignee != "owner" and not tasks.is_burn_down(t)]
+        a, b = next((x, y) for x in rows for y in rows if x < y and x[-1] == y[-1])
+
+        def below(text, tid, child):
+            i = text.index(f'id = "{tid}"\n')
+            j = text.index("\nnotes = ", i)
+            k = text.index("\n", j + 1) + 1
+            return text[:k] + "\n" + task(child, milestone="M1") + text[k:]
+        clean, merged = merge(self.base, below(self.base, a, tasks.next_id(g, a)), below(self.base, b, tasks.next_id(g, b)))
+        self.assertTrue(clean, (a, b))
+        self.assertTrue({f"{a}.1", f"{b}.1"} <= set(tasks.parse(merged).by_id))
+
     def test_two_prs_that_pick_the_same_id_conflict_instead_of_merging_silently(self):
         clean, _ = merge(self.base, add_row(self.base, 7, self.row("M1-907")), add_row(self.base, 7, self.row("M1-907", "todo")))
         self.assertFalse(clean)
@@ -1040,38 +1054,83 @@ class SlotMergeTest(unittest.TestCase):
         self.assertIn("M1-907: in slot 9, but its id ends in 7", "\n".join(cm.exception.errors))
 
 
+class DerivedIdTest(unittest.TestCase):
+    """Rows a branch adds mid-flight take ids derived from its own task (M1-184.1) and sit directly below it (R1-01)."""
+
+    def test_derived_ids_validate_directly_below_their_parent_or_siblings(self):
+        rows = [task("M1-184", milestone="M1"), task("M1-184.1", milestone="M1"), task("M1-184.1.1", milestone="M1"),
+                task("M1-184.2", milestone="M1"), task("M1-185", milestone="M1"),
+                task("M0.5-03", milestone="M0.5"), task("M0.5-03.1", milestone="M0.5")]
+        g = tasks.parse('milestones = ["M0", "M0.5", "M1"]\n\n' + milestone_tables("M0", "M0.5", "M1") + "\n".join(rows), burn_down=False)
+        self.assertEqual(ready_ids(g), ["M0.5-03", "M0.5-03.1", "M1-184", "M1-184.1", "M1-184.1.1", "M1-184.2", "M1-185"])
+
+    def test_malformed_derived_ids_fail(self):
+        for bad in ("M1-184.0", "M1-184.01", "M1-184.", "M1-184.a", "M1-184..1", "M1-O4.1", "M1-FU.1", "M1-1.1"):
+            assignee = "owner" if "-O" in bad else "implementer"
+            self.assertIn("id must look like", errors_of(task("M1-184", milestone="M1"), task(bad, milestone="M1", assignee=assignee)), bad)
+
+    def test_a_derived_row_away_from_its_parent_fails(self):
+        err = errors_of(task("M1-184", milestone="M1"), task("M1-185", milestone="M1"), task("M1-184.1", milestone="M1"))
+        self.assertIn("M1-184.1: a derived row goes directly below M1-184 or a row derived from it", err)
+        self.assertIn("M1-184.1: derived from M1-184, which has no row", errors_of(task("M1-185", milestone="M1"), task("M1-184.1", milestone="M1")))
+
+    def test_derived_rows_follow_their_parent_into_its_slot_and_sort_with_it(self):
+        g = graph(slots({4: [task("M1-184", milestone="M1"), task("M1-184.1", milestone="M1")], 3: [task("M1-193", milestone="M1")],
+                         5: [task("M1-185", milestone="M1")]}))
+        self.assertEqual(ready_ids(g), ["M1-184", "M1-184.1", "M1-185", "M1-193"])
+
+
 class NextIdTest(unittest.TestCase):
-    """The next id in a branch's own slot: the last digit stays, so two open branches never pick the same id (M1-184)."""
+    """next-id: a derived id for a branch's extra row, or a new top-level id for the orchestrator (M1-184, R1-01)."""
 
-    def test_next_id_keeps_the_last_digit_and_skips_taken_ids(self):
-        g = graph(task("M1-184", milestone="M1"), task("M1-194", milestone="M1"), task("M1-195", milestone="M1"),
-                  task("M1-03", milestone="M1"), task("M1-O4", milestone="M1", assignee="owner"))
-        self.assertEqual(tasks.next_id(g, "M1-184"), "M1-204")
-        self.assertEqual(tasks.next_id(g, "M1-174"), "M1-204")
-        self.assertEqual(tasks.next_id(g, "M1-186"), "M1-196")
-        self.assertEqual(tasks.next_id(g, "M1-03"), "M1-13")
-        self.assertEqual(tasks.next_id(g, "M1-O4"), "M1-O14")
-        self.assertEqual(tasks.next_id(g, "M0-07"), "M0-17")
-
-    def test_next_id_rejects_bad_ids_and_overflow(self):
-        g = graph(task("M1-994", milestone="M1"))
-        for bad in ("M1-994", "M1-FU", "M9-01", "M1-1", "M1-ABC", "x"):
+    def test_derived_next_id_is_the_next_free_child_of_the_task(self):
+        g = graph(task("M1-184", milestone="M1"), task("M1-184.1", milestone="M1"), task("M1-184.2", milestone="M1"),
+                  task("M1-122", milestone="M1"), task("M1-102", milestone="M1"))
+        self.assertEqual(tasks.next_id(g, "M1-184"), "M1-184.3")
+        self.assertEqual(tasks.next_id(g, "M1-184.1"), "M1-184.1.1")
+        self.assertNotEqual(tasks.next_id(g, "M1-102"), tasks.next_id(g, "M1-122"))  # same last digit, never the same id
+        for bad in ("M1-999", "M1-FU", "M1-O4", "M9-01", "x"):
             with self.assertRaises(tasks.TaskFileError, msg=bad):
                 tasks.next_id(g, bad)
 
-    def test_cli_prints_the_next_id_and_needs_exactly_one_id(self):
+    def test_new_id_skips_ids_in_flight_and_their_slots(self):
+        g = graph(task("M1-180", milestone="M1"), task("M1-181", milestone="M1"), task("M1-181.1", milestone="M1"),
+                  task("M1-102", milestone="M1"), task("M1-O30", milestone="M1", assignee="owner"))
+        self.assertEqual(tasks.new_id(g, "M1", []), "M1-182")
+        self.assertEqual(tasks.new_id(g, "M1", ["M1-182", "M1-183", "M1-184", "M1-102"]), "M1-185")
+        self.assertEqual(tasks.new_id(g, "M1", ["M1-182", "M1-185"]), "M1-186")  # 185 is free, but slot 5 is in flight
+        self.assertEqual(tasks.new_id(g, "M1", ["M0-07"]), "M1-182")
+        self.assertEqual(tasks.new_id(g, "M1", ["M0-02"]), "M1-183")  # slots are shared by every milestone
+
+    def test_new_id_fails_closed(self):
+        g = graph(task("M1-180", milestone="M1"), task("M0-01"))
+        with self.assertRaises(tasks.TaskFileError):
+            tasks.new_id(g, "M1", [f"M1-19{n}" for n in range(10)])  # every slot in flight: wait for a merge
+        with self.assertRaises(tasks.TaskFileError):
+            tasks.new_id(graph(task("M0-01")), "M1", [])  # no rows yet: its planning PR numbers them
+        with self.assertRaises(tasks.TaskFileError):
+            tasks.new_id(g, "M9", [])
+        with self.assertRaises(tasks.TaskFileError):
+            tasks.new_id(graph(task("M1-999", milestone="M1")), "M1", [])
+
+    def test_cli_next_id(self):
         run = CliTest.run_cli
-        code, out, _ = run(self, task("M0-01") + task("M0-11"), "next-id", "M0-01")
-        self.assertEqual((code, out.strip()), (0, "M0-21"))
+        code, out, _ = run(self, task("M0-01") + task("M0-01.1"), "next-id", "M0-01")
+        self.assertEqual((code, out.strip()), (0, "M0-01.2"))
+        with tempfile.TemporaryDirectory() as d:
+            state = Path(d, "state.md")
+            state.write_text('x\n```json\n{"schema": 1, "sessions": [{"tasks": ["M0-02"]}], "branches": [{"in_review": ["M0-03"]}]}\n```\n')
+            code, out, err = run(self, task("M0-01"), "--state", str(state), "next-id", "M0")
+            self.assertEqual((code, out.strip()), (0, "M0-04"), err)
+        code, _, err = run(self, task("M0-01"), "next-id", "M0")
+        self.assertEqual(code, 1)
+        self.assertIn("a new id needs --state", err)
         code, _, err = run(self, task("M0-01"), "next-id")
         self.assertEqual(code, 1)
         self.assertIn("next-id needs one task id", err)
         code, _, err = run(self, task("M0-01"), "ready", "M0-01")
         self.assertEqual(code, 1)
         self.assertIn("only next-id takes a task id", err)
-        code, _, err = run(self, task("M0-01"), "next-id", "M0-FU")
-        self.assertEqual(code, 1)
-        self.assertIn("error:", err)
 
 
 if __name__ == "__main__":
