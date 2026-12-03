@@ -78,8 +78,9 @@ def file_entry(name, status="modified", patch="@@ -1 +1 @@\n-old\n+new", previou
     return entry
 
 
-def run(name, status="completed", conclusion="success", rid=1, app=15368, slug="github-actions"):
-    return {"id": rid, "name": name, "status": status, "conclusion": conclusion, "app": {"id": app, "slug": slug}}
+def run(name, status="completed", conclusion="success", rid=1, app=15368, slug="github-actions", output=None):
+    out = {"title": None, "summary": None, "annotations_count": 0} if output is None else output
+    return {"id": rid, "name": name, "status": status, "conclusion": conclusion, "app": {"id": app, "slug": slug}, "output": out}
 
 
 class FakeApi:
@@ -1454,10 +1455,20 @@ class WaitTests(unittest.TestCase):
                 self.assertEqual(api.merged, [])
 
 
+NO_ALERTS = {"title": "No new alerts in code changed by this pull request", "summary": "Code scanning results / CodeQL", "annotations_count": 0}
+GAS = dict(rid=9, app=57789, slug="github-advanced-security")
+
+
+def summary(output=None, **kwargs):
+    """The `CodeQL` summary check run, completed neutral with `output` (no new alerts when None)."""
+    return run("CodeQL", **{"conclusion": "neutral", "output": NO_ALERTS if output is None else output, **GAS, **kwargs})
+
+
 def codeql_api(state="unstable", codeql=None, extra=(), statuses=(), wf_runs=None, total=None, **kwargs):
-    """The owner-decided CodeQL case (#490 comment 7355439423 item 1, seen on #510): the required checks green, java-kotlin skipped,
-    the github-advanced-security `CodeQL` summary check queued, and the CodeQL workflow run on the head succeeded."""
-    codeql = codeql or run("CodeQL", status="queued", conclusion=None, rid=9, app=57789, slug="github-advanced-security")
+    """The owner-decided CodeQL case (#490 comment 7355439423 item 1, seen on #510), narrowed by M1-182 (owner decision 7369209055 on #520): the
+    required checks green, java-kotlin skipped, the github-advanced-security `CodeQL` summary check completed neutral with no new alerts,
+    and the CodeQL workflow run on the head succeeded."""
+    codeql = codeql or run("CodeQL", conclusion="neutral", output=NO_ALERTS, **GAS)
     checks = [*(run(c) for c in REQUIRED), run("analyze (java-kotlin)", conclusion="skipped", rid=2, app=15368), codeql, *extra]
     api = make_api(state=state, checks=checks, **kwargs)
     wf_runs = [wf_run()] if wf_runs is None else wf_runs
@@ -1471,28 +1482,71 @@ def wf_run(status="completed", conclusion="success", rid=5, head=SHA):
     return {"id": rid, "name": "CodeQL", "path": ".github/workflows/codeql.yml", "head_sha": head, "status": status, "conclusion": conclusion}
 
 
+# The real summary on every CodeQL-case head seen so far (#510, #514, #517, #519, #523, #524): completed neutral, no annotations, no verdict.
+NOT_FOUND = {"title": "1 configuration not found", "annotations_count": 0, "summary": "**Warning**: Code scanning cannot determine the alerts introduced "
+             "by this pull request, because 1 configuration present on refs/heads/main was not found (/language:java-kotlin)"}
+
+
+def alerts(n=2):
+    return {"title": f"{n} new alerts including 1 high severity security vulnerability", "summary": "Code scanning results / CodeQL", "annotations_count": n}
+
+
 class CodeqlUnstableTests(unittest.TestCase):
-    """`unstable` merges only in the owner-decided CodeQL case (#490 comment 7355439423 item 1); everything else still refuses."""
+    """`unstable` merges only in the owner-decided CodeQL case (#490 comment 7355439423 item 1) and only with a CodeQL verdict without new alerts
+    (M1-182, owner decision 7369209055 on #520: read from the check runs on the head, not the code-scanning API); everything else still refuses."""
 
     def test_the_codeql_case_merges_with_the_same_pin(self):
-        api = codeql_api()
-        code, text = go(api)
-        self.assertEqual(code, 0, text)
+        for name, codeql in (("neutral", run("CodeQL", conclusion="neutral", output=NO_ALERTS, **GAS)),
+                             ("success", run("CodeQL", conclusion="success", output=NO_ALERTS, **GAS))):
+            with self.subTest(name):
+                api = codeql_api(codeql=codeql)
+                code, text = go(api)
+                self.assertEqual(code, 0, text)
+                self.assertEqual([m[1]["sha"] for m in api.merged], [SHA])
+
+    def test_per_language_runs_without_alerts_still_merge(self):
+        clean = {"title": None, "summary": None, "annotations_count": 0}
+        extra = [run(f"analyze ({lang})", rid=20 + i, output=clean) for i, lang in enumerate(("actions", "python"))]
+        api = codeql_api(extra=extra)
+        self.assertEqual(go(api)[0], 0)
         self.assertEqual([m[1]["sha"] for m in api.merged], [SHA])
 
     def test_everything_else_refuses_as_unstable(self):
         queued = dict(status="queued", conclusion=None, rid=9)
-        gas = dict(rid=9, app=57789, slug="github-advanced-security")
-        not_case, not_green, wf = r"no queued CodeQL check", r"not green besides .*: ", r"codeql.yml run on aaaaaaa is "
+        not_case, not_green, wf = r"no CodeQL check from", r"not green besides .*: ", r"codeql.yml run on aaaaaaa is "
+        no_verdict, new_alerts, unreadable = r"CodeQL summary has no verdict yet", r"reports new alerts", r"cannot be read"
+        not_positive = r"does not report 'No new alerts'.*no verdict"
         cases = {
             "other check red": (dict(extra=[run("ui", conclusion="failure", rid=3)]), not_green + "ui"),
             "other check pending": (dict(extra=[run("ui", status="in_progress", conclusion=None, rid=3)]), not_green + "ui"),
             "other check neutral": (dict(extra=[run("ui", conclusion="neutral", rid=3)]), not_green + "ui"),
-            "codeql failed": (dict(codeql=run("CodeQL", conclusion="failure", **gas)), not_case),
-            "codeql in progress": (dict(codeql=run("CodeQL", status="in_progress", conclusion=None, **gas)), not_case),
-            "newer codeql run failed": (dict(extra=[run("CodeQL", conclusion="failure", rid=10, app=57789, slug="github-advanced-security")]), not_case),
-            "other app": (dict(codeql=run("CodeQL", **queued, app=15368, slug="github-actions")), not_case),
-            "other name": (dict(codeql=run("CodeQL (java)", **queued, app=57789, slug="github-advanced-security")), not_case),
+            "codeql failed": (dict(codeql=run("CodeQL", conclusion="failure", output=alerts(), **GAS)), new_alerts),
+            "codeql failed without output": (dict(codeql=run("CodeQL", conclusion="failure", output=NO_ALERTS, **GAS)), new_alerts),
+            "codeql action required": (dict(codeql=run("CodeQL", conclusion="action_required", output=NO_ALERTS, **GAS)), new_alerts),
+            "codeql queued": (dict(codeql=run("CodeQL", output=NO_ALERTS, **queued, app=57789, slug="github-advanced-security")), no_verdict),
+            "codeql in progress": (dict(codeql=run("CodeQL", status="in_progress", conclusion=None, output=NO_ALERTS, **GAS)), no_verdict),
+            "codeql configuration not found (real text)": (dict(codeql=summary(NOT_FOUND)), not_positive),
+            "codeql configuration not found, success": (dict(codeql=summary(NOT_FOUND, conclusion="success")), not_positive),
+            "codeql unknown title": (dict(codeql=summary({**NO_ALERTS, "title": "Code scanning results"})), not_positive),
+            "codeql cannot determine title": (dict(codeql=summary({**NO_ALERTS, "title": "Cannot determine the alerts"})), not_positive),
+            "codeql title merely mentions no new alerts": (dict(codeql=summary({**NO_ALERTS, "title": "Was there no new alerts?"})), not_positive),
+            "codeql neutral with alerts": (dict(codeql=summary(alerts(1))), new_alerts),
+            "codeql alerts in the title only": (dict(codeql=summary({**NO_ALERTS, "title": "3 new alerts"})), new_alerts),
+            "codeql annotations only": (dict(codeql=summary({**NO_ALERTS, "annotations_count": 1})), new_alerts),
+            "codeql no output": (dict(codeql={**run("CodeQL", conclusion="neutral", **GAS), "output": None}), unreadable),
+            "codeql output missing": (dict(codeql={k: v for k, v in run("CodeQL", conclusion="neutral", **GAS).items() if k != "output"}), unreadable),
+            "codeql empty title": (dict(codeql=summary({**NO_ALERTS, "title": ""})), unreadable),
+            "codeql title not text": (dict(codeql=summary({**NO_ALERTS, "title": 3})), unreadable),
+            "codeql annotations not a number": (dict(codeql=summary({**NO_ALERTS, "annotations_count": "0"})), unreadable),
+            "newer codeql run failed": (dict(extra=[summary(conclusion="failure", rid=10)]), new_alerts),
+            "other app": (dict(codeql=run("CodeQL", output=NO_ALERTS, app=15368, slug="github-actions")), not_case),
+            "other name": (dict(codeql=run("CodeQL (java)", conclusion="neutral", output=NO_ALERTS, **GAS)), not_case),
+            "analyze run with alerts": (dict(extra=[run("analyze (python)", rid=20, output={"annotations_count": 2})]),
+                                       r"analyze \(python\) run has 2 annotations"),
+            "analyze run failed": (dict(extra=[run("analyze (actions)", conclusion="failure", rid=20)]), not_green + r"analyze \(actions\)"),
+            "analyze run without output": (dict(extra=[{**run("analyze (actions)", rid=20), "output": None}]), r"analyze \(actions\).*" + unreadable),
+            "analyze annotations not a number": (dict(extra=[run("analyze (actions)", rid=20, output={"annotations_count": None})]),
+                                                 r"analyze \(actions\).*" + unreadable),
             "commit status red": (dict(statuses=[{"context": "ext", "state": "failure"}]), not_green + "ext"),
             "commit status pending": (dict(statuses=[{"context": "ext", "state": "pending"}]), not_green + "ext"),
             "workflow failed": (dict(wf_runs=[wf_run(conclusion="failure")]), wf + "failure"),
@@ -1529,6 +1583,15 @@ class CodeqlUnstableTests(unittest.TestCase):
         self.assertEqual(code, 1, text)
         self.assertRegex(text, r"mergeable_state is unstable(.|\n)*timed out")
         self.assertGreater(len(wait.sleeps), 1)
+        self.assertEqual(api.merged, [])
+
+    def test_a_queued_summary_refuses_at_once_even_with_wait(self):
+        api = codeql_api(codeql=run("CodeQL", status="queued", conclusion=None, output=NO_ALERTS, **GAS))
+        wait = FakeWait(api)
+        code, text = go(api, flags=("--wait",), sleep=wait.sleep, clock=wait.clock)
+        self.assertEqual(code, 1, text)
+        self.assertRegex(text, r"no verdict yet")
+        self.assertEqual(wait.sleeps, [], "only a pending required check is waited for; the verdict is asked for again later")
         self.assertEqual(api.merged, [])
 
 
