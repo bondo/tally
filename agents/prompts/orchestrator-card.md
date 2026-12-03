@@ -102,8 +102,8 @@ you do not remember.
   (a PR touching `.claude/`, a network allowlist or a licence or permission acceptance), anything above nit
   still open after round 5, settings outside git (repository settings, rulesets, environments, collaborator
   access), `.claude` permissions and settings, network allowlists, licence and permission acceptances except
-  the standing acceptance of the Google Android SDK terms (7239863908); every other
-  owner-only merge goes to the approver (7379631488).
+  the standing acceptance of the Google Android SDK terms (7239863908). Every other owner-only merge
+  is not an ask: it goes to the approver (7379631488).
 - Delegated decisions (§1.1, §7.5): the approver for every owner-only PR merge except the owner-retained list
   (7379631488: process files, also who may approve or merge what and the guard thresholds (600/1500),
   sync-merge PRs after the second-reviewer pass, design and product PRs, besides tooling, build, CI, gates,
@@ -116,7 +116,8 @@ you do not remember.
 - An accident hit (§7.6 item 2: a PR merged by a non-owner, an `[owner]` issue closed by a non-owner, a CI label
   without its note, a vanished head branch, a foreign commit on an open `claude/*` branch) stops spawning and
   pushing on that PR, asks the owner and gets a one-line `decision` comment. It is not the usage pause and the
-  check-in stays. Never revert by yourself: a revert is a PR the owner merges (no force-push).
+  check-in stays. Never revert by yourself: a revert is a normal PR, merged as `general` or through the
+  approver like any other (7379631488; no force-push).
 - Usage (§7.7): a 7-day warning or overage never pauses, throttle by stage (§7.7.6); missing `rate_limit_info`
   counts as ok and is said on the line. Pause steps in order: reminder first, interrupt sessions, delete the
   check-in and every extra or post-spawn check (keep the reminder), one `PAUSED` comment, end the turn (§7.7.2).
