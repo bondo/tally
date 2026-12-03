@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -35,8 +36,12 @@ class FakeHouseholds(
     var createResult: Membership = Membership.Member("h1")
     var inviteResult: String? = "h1_secret"
 
+    /** While set, create and createInvite record the call and then wait for it (a double tap arrives meanwhile). */
+    var gate: CompletableDeferred<Unit>? = null
+
     override suspend fun create(name: String): Membership {
         created += name
+        gate?.await()
         val result = createResult
         if (result is Membership.Member) membership?.let { it.user = it.user?.copy(householdId = result.householdId) }
         return result
@@ -44,6 +49,7 @@ class FakeHouseholds(
 
     override suspend fun createInvite(householdId: String): String? {
         invitesMade += householdId
+        gate?.await()
         return inviteResult
     }
 

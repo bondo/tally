@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -199,5 +200,52 @@ class HouseholdViewModelTest {
         membership.user = CurrentUser("sam", null)
         viewModel.uiState.value.householdId shouldBe null
         viewModel.uiState.value.household shouldBe null
+    }
+
+    @Test
+    fun aSuccessfulRevokeClearsTheMessageOfAnEarlierOne() {
+        inHousehold()
+        details.invites = listOf(OpenInvite("c1", "sam", now + 1000))
+        val viewModel = viewModel()
+        connectivity.online = false
+        viewModel.revoke("c1")
+        connectivity.online = true
+        viewModel.revoke("c1")
+        viewModel.uiState.value.invites shouldBe emptyList()
+        viewModel.uiState.value.message shouldBe null
+    }
+
+    @Test
+    fun anInviteReadThatCouldNotBeMadeIsMarkedFailedAndRetriedOnRequest() {
+        inHousehold()
+        details.invites = listOf(OpenInvite("c1", "sam", now + 1000))
+        connectivity.online = false
+        val viewModel = viewModel()
+        viewModel.uiState.value.invitesFailed shouldBe true
+        viewModel.uiState.value.invites shouldBe emptyList()
+        connectivity.online = true
+        viewModel.retryInvites()
+        viewModel.uiState.value.invitesFailed shouldBe false
+        viewModel.uiState.value.invites shouldBe listOf(InviteRow("c1", 1))
+    }
+
+    @Test
+    fun aSecondCreateOrInviteWhileTheFirstIsPendingDoesNothing() {
+        inHousehold()
+        val viewModel = viewModel()
+        households.gate = CompletableDeferred()
+        viewModel.invite()
+        viewModel.invite()
+        households.invitesMade shouldBe listOf("h1")
+        viewModel.uiState.value.busy shouldBe true
+        households.gate?.complete(Unit)
+        viewModel.uiState.value.busy shouldBe false
+        membership.user = CurrentUser("sam", null)
+        viewModel.nameChanged("Vestergade 12")
+        households.gate = CompletableDeferred()
+        viewModel.create()
+        viewModel.create()
+        households.created shouldBe listOf("Vestergade 12")
+        households.gate?.complete(Unit)
     }
 }
