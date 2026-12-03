@@ -2770,3 +2770,13 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-174"]
 notes = "CI tasks job failed on PRs 517 and 522 with FileNotFoundError on /proc/<pid>/stat in RealVerify.test_a_signal_ends_the_running_slow_steps_too. The pid_alive helper reads the stat file once and treats a missing one as not alive (and parses the state after the last closing parenthesis); unit tests cover a live pid, a zombie, a missing entry, a reaped pid and a command name with spaces. The RealVerify test is unchanged apart from calling the helper"
+
+[[task]]
+id = "M1-182"
+title = "Tooling: merge_ready.py: the owner-decided CodeQL case refuses when the CodeQL check runs on the PR head report new alerts or have no verdict"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Closes the follow-up for finding R1-01 of PR 514 (issue 515); owner decision 7369209055 on issue 520: no code-scanning alerts API (the Claude GitHub App gets 403), the check runs on the head instead. Tooling env, owner merge (scripts/merge_ready.py, with the MERGE_READY_SHA256 pin updated in the same PR). In the unstable CodeQL case codeql_case_problem now reads the CodeQL summary check and the analyze (...) runs from commits/{sha}/check-runs: a queued or in-progress summary (no verdict), a conclusion other than success or neutral, an alert count in the title, annotations, or output that cannot be read (no title or annotation count) refuse; a completed neutral or success summary without alerts merges as before. REST only, fail-closed. Tests: queued summary, alerts in a per-language run, unreadable output, and the positive cases"

@@ -10,9 +10,10 @@ Usage: python3 -I scripts/merge_ready.py [--wait] [--approval <comment-id>] <N> 
 
 Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
   * the PR head is exactly <sha>;
-  * mergeable_state is `clean` (so the branch is up to date and nothing blocks it), or `unstable` only because the github-advanced-security
-    `CodeQL` summary check is queued while every other check run is success or skipped, no commit status is other than success and the
-    latest codeql.yml run on <sha> succeeded (owner decision #490 7355439423 item 1; see codeql_case_problem);
+  * mergeable_state is `clean` (so the branch is up to date and nothing blocks it), or `unstable` only in the CodeQL case: every other check run is
+    success or skipped, no commit status is other than success, the latest codeql.yml run on <sha> succeeded, and the github-advanced-security
+    `CodeQL` summary check and the `analyze (...)` runs on <sha> report no new alerts (a queued or unreadable summary, a failure or annotations
+    refuse; owner decisions #490 7355439423 item 1 and #520 7369209055; see codeql_case_problem);
   * every check the base ruleset requires has a latest run with conclusion `success` (none configured, missing or pending: refused);
   * no closing keyword (close/fix/resolve and their -s/-d forms) sits directly before an issue number or URL in the title, body or commits;
   * the base is `main` and the API's file and commit lists are complete (it caps them at 3000 and 250);
@@ -428,27 +429,58 @@ def check_problems(api, repo, base, sha):
 
 
 # The owner-decided `unstable` case (#490 comment 7355439423 item 1, seen on #510): when the CodeQL workflow skips an analysis (nothing uploaded),
-# the github-advanced-security `CodeQL` summary check stays queued forever and GitHub reports `unstable`.
-CODEQL_APP, CODEQL_CHECK, CODEQL_WORKFLOW = "github-advanced-security", "CodeQL", "codeql.yml"
+# the github-advanced-security `CodeQL` summary check can stay queued for hours and GitHub reports `unstable`. Narrowed by M1-182 (owner decision
+# 7369209055 on #520, finding R1-01 of #514): the case merges only once the CodeQL check runs on the head give a verdict without new alerts. They are
+# read through `commits/{sha}/check-runs` (the code-scanning alerts API is closed to the GitHub App), and unreadable output refuses.
+CODEQL_APP, CODEQL_CHECK, CODEQL_WORKFLOW, ANALYZE_PREFIX = "github-advanced-security", "CodeQL", "codeql.yml", "analyze ("
 GREEN = {"success", "skipped"}
+ALERT_COUNT_RE = re.compile(r"\b[1-9]\d*\s+(?:new\s+)?alerts?\b", re.I)
+
+
+def annotations_count(run):
+    """The number of annotations of a check run, or None when its output is missing or not a count (unreadable)."""
+    out = run.get("output")
+    n = out.get("annotations_count") if isinstance(out, dict) else None
+    return n if isinstance(n, int) and not isinstance(n, bool) and n >= 0 else None
+
+
+def codeql_verdict_problem(codeql, analyses):
+    """None if the CodeQL summary check run has a verdict without new alerts and no per-language analyze run has annotations, else why not."""
+    if codeql.get("status") != "completed":
+        return f"the {CODEQL_CHECK} summary has no verdict yet ({codeql.get('status')})"
+    n, title = annotations_count(codeql), (codeql.get("output") or {}).get("title") if isinstance(codeql.get("output"), dict) else None
+    if n is None or not isinstance(title, str) or not title.strip():
+        return f"the {CODEQL_CHECK} summary output cannot be read (no title or annotation count), so no verdict"
+    if codeql.get("conclusion") not in ("success", "neutral") or n or ALERT_COUNT_RE.search(title):
+        return f"the {CODEQL_CHECK} check reports new alerts ({codeql.get('conclusion')}: {title.strip()[:80]!r}, {n} annotations)"
+    for r in analyses:
+        n = annotations_count(r)
+        if n is None:
+            return f"the {r['name']} run output cannot be read (no annotation count), so no verdict"
+        if n:
+            return f"the {r['name']} run reports new alerts ({n} annotations)"
+    return None
 
 
 def codeql_case_problem(api, repo, sha):
-    """None if <sha> is `unstable` only through the CodeQL case, else why not: the queued CodeQL summary check from CODEQL_APP is the only check run
-    (the latest per app and name) that is not success or skipped, no commit status is other than success, and the latest CodeQL workflow run on
-    <sha> succeeded. The required checks are checked on their own (check_problems)."""
+    """None if <sha> is `unstable` only through the CodeQL case, else why not: the CodeQL summary check from CODEQL_APP (the latest per app and
+    name) has a verdict without new alerts, and so have the `analyze (...)` runs; every other check run is success or skipped, no commit status is
+    other than success, and the latest CodeQL workflow run on <sha> succeeded. The required checks are checked on their own (check_problems)."""
     latest = {}
     for r in api.pages(f"repos/{repo}/commits/{sha}/check-runs", key="check_runs"):
         key = (r.get("app", {}).get("slug"), r["name"])
         if key not in latest or r["id"] > latest[key]["id"]:
             latest[key] = r
     codeql = latest.pop((CODEQL_APP, CODEQL_CHECK), None)
-    if codeql is None or codeql.get("status") != "queued":
-        return f"no queued {CODEQL_CHECK} check from {CODEQL_APP}, so not the CodeQL case"
+    if codeql is None:
+        return f"no {CODEQL_CHECK} check from {CODEQL_APP}, so not the CodeQL case"
     red = sorted(n for (_, n), r in latest.items() if r.get("status") != "completed" or r.get("conclusion") not in GREEN)
     red += sorted(s.get("context") or "?" for s in api.pages(f"repos/{repo}/commits/{sha}/status", key="statuses") if s.get("state") != "success")
     if red:
-        return f"not green besides the queued {CODEQL_CHECK} check: {', '.join(red)}"
+        return f"not green besides the {CODEQL_CHECK} check: {', '.join(red)}"
+    verdict = codeql_verdict_problem(codeql, sorted((r for (_, n), r in latest.items() if n.startswith(ANALYZE_PREFIX)), key=lambda r: r["name"]))
+    if verdict:
+        return verdict
     data = api.get(f"repos/{repo}/actions/workflows/{CODEQL_WORKFLOW}/runs?head_sha={sha}&per_page=100")
     runs = data.get("workflow_runs") or []
     if len(runs) != data.get("total_count"):

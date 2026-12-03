@@ -1459,6 +1459,11 @@ NO_ALERTS = {"title": "No new alerts in code changed by this pull request", "sum
 GAS = dict(rid=9, app=57789, slug="github-advanced-security")
 
 
+def summary(output=None, **kwargs):
+    """The `CodeQL` summary check run, completed neutral with `output` (no new alerts when None)."""
+    return run("CodeQL", **{"conclusion": "neutral", "output": NO_ALERTS if output is None else output, **GAS, **kwargs})
+
+
 def codeql_api(state="unstable", codeql=None, extra=(), statuses=(), wf_runs=None, total=None, **kwargs):
     """The owner-decided CodeQL case (#490 comment 7355439423 item 1, seen on #510), narrowed by M1-182 (owner decision 7369209055 on #520): the
     required checks green, java-kotlin skipped, the github-advanced-security `CodeQL` summary check completed neutral with no new alerts,
@@ -1514,21 +1519,22 @@ class CodeqlUnstableTests(unittest.TestCase):
             "codeql action required": (dict(codeql=run("CodeQL", conclusion="action_required", output=NO_ALERTS, **GAS)), new_alerts),
             "codeql queued": (dict(codeql=run("CodeQL", output=NO_ALERTS, **queued, app=57789, slug="github-advanced-security")), no_verdict),
             "codeql in progress": (dict(codeql=run("CodeQL", status="in_progress", conclusion=None, output=NO_ALERTS, **GAS)), no_verdict),
-            "codeql neutral with alerts": (dict(codeql=run("CodeQL", conclusion="neutral", output=alerts(1), **GAS)), new_alerts),
-            "codeql alerts in the title only": (dict(codeql=run("CodeQL", conclusion="neutral", output={**NO_ALERTS, "title": "3 new alerts"}, **GAS)), new_alerts),
-            "codeql annotations only": (dict(codeql=run("CodeQL", conclusion="neutral", output={**NO_ALERTS, "annotations_count": 1}, **GAS)), new_alerts),
+            "codeql neutral with alerts": (dict(codeql=summary(alerts(1))), new_alerts),
+            "codeql alerts in the title only": (dict(codeql=summary({**NO_ALERTS, "title": "3 new alerts"})), new_alerts),
+            "codeql annotations only": (dict(codeql=summary({**NO_ALERTS, "annotations_count": 1})), new_alerts),
             "codeql no output": (dict(codeql={**run("CodeQL", conclusion="neutral", **GAS), "output": None}), unreadable),
             "codeql output missing": (dict(codeql={k: v for k, v in run("CodeQL", conclusion="neutral", **GAS).items() if k != "output"}), unreadable),
-            "codeql empty title": (dict(codeql=run("CodeQL", conclusion="neutral", output={**NO_ALERTS, "title": ""}, **GAS)), unreadable),
-            "codeql title not text": (dict(codeql=run("CodeQL", conclusion="neutral", output={**NO_ALERTS, "title": 3}, **GAS)), unreadable),
-            "codeql annotations not a number": (dict(codeql=run("CodeQL", conclusion="neutral", output={**NO_ALERTS, "annotations_count": "0"}, **GAS)), unreadable),
-            "newer codeql run failed": (dict(extra=[run("CodeQL", conclusion="failure", rid=10, output=NO_ALERTS, app=57789, slug="github-advanced-security")]), new_alerts),
+            "codeql empty title": (dict(codeql=summary({**NO_ALERTS, "title": ""})), unreadable),
+            "codeql title not text": (dict(codeql=summary({**NO_ALERTS, "title": 3})), unreadable),
+            "codeql annotations not a number": (dict(codeql=summary({**NO_ALERTS, "annotations_count": "0"})), unreadable),
+            "newer codeql run failed": (dict(extra=[summary(conclusion="failure", rid=10)]), new_alerts),
             "other app": (dict(codeql=run("CodeQL", output=NO_ALERTS, app=15368, slug="github-actions")), not_case),
             "other name": (dict(codeql=run("CodeQL (java)", conclusion="neutral", output=NO_ALERTS, **GAS)), not_case),
-            "analyze run with alerts": (dict(extra=[run("analyze (python)", rid=20, output={"title": None, "summary": None, "annotations_count": 2})]), r"analyze \(python\).*" + new_alerts),
+            "analyze run with alerts": (dict(extra=[run("analyze (python)", rid=20, output={"annotations_count": 2})]), r"analyze \(python\).*" + new_alerts),
             "analyze run failed": (dict(extra=[run("analyze (actions)", conclusion="failure", rid=20)]), not_green + r"analyze \(actions\)"),
             "analyze run without output": (dict(extra=[{**run("analyze (actions)", rid=20), "output": None}]), r"analyze \(actions\).*" + unreadable),
-            "analyze annotations not a number": (dict(extra=[run("analyze (actions)", rid=20, output={"annotations_count": None})]), r"analyze \(actions\).*" + unreadable),
+            "analyze annotations not a number": (dict(extra=[run("analyze (actions)", rid=20, output={"annotations_count": None})]),
+                                                 r"analyze \(actions\).*" + unreadable),
             "commit status red": (dict(statuses=[{"context": "ext", "state": "failure"}]), not_green + "ext"),
             "commit status pending": (dict(statuses=[{"context": "ext", "state": "pending"}]), not_green + "ext"),
             "workflow failed": (dict(wf_runs=[wf_run(conclusion="failure")]), wf + "failure"),
@@ -1567,13 +1573,13 @@ class CodeqlUnstableTests(unittest.TestCase):
         self.assertGreater(len(wait.sleeps), 1)
         self.assertEqual(api.merged, [])
 
-    def test_a_queued_summary_waits_for_its_verdict_with_wait(self):
+    def test_a_queued_summary_refuses_at_once_even_with_wait(self):
         api = codeql_api(codeql=run("CodeQL", status="queued", conclusion=None, output=NO_ALERTS, **GAS))
         wait = FakeWait(api)
         code, text = go(api, flags=("--wait",), sleep=wait.sleep, clock=wait.clock)
         self.assertEqual(code, 1, text)
-        self.assertRegex(text, r"no verdict yet(.|\n)*timed out")
-        self.assertGreater(len(wait.sleeps), 1)
+        self.assertRegex(text, r"no verdict yet")
+        self.assertEqual(wait.sleeps, [], "only a pending required check is waited for; the verdict is asked for again later")
         self.assertEqual(api.merged, [])
 
 
