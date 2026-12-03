@@ -379,6 +379,35 @@ class HouseholdsEmulatorTest {
         }
 
     @Test
+    fun anOfflineAcknowledgementNeverClearsWithoutDeletingTheCopyAndTheNextStartFinishesIt() =
+        emulatorTest {
+            signIn("Ann")
+            val home = member(households.create("Home"))
+            val code = checkNotNull(households.createInvite(home))
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(code))
+            signIn("Ann")
+            removeMember(home, bob)
+            signIn("Bob")
+            names.save(HouseholdNameCopy(home, "Home"))
+            val notices = SelfHealNotices(start, names, timeoutMs = OFFLINE_TIMEOUT_MS)
+            assertEquals(HouseholdNotice.Removed("Home"), notices.pending().first())
+
+            session.firestore().disableNetwork().await() // offline when the user taps OK
+            notices.acknowledge()
+            session.firestore().enableNetwork().await()
+            session.firestore().waitForPendingWrites().await() // a clear queued offline has landed by now
+            val cleared = fields("users/$bob", "householdId") == listOf(null)
+            assertEquals(cleared, names.copy() == null) // the copy goes exactly when householdId does (HH-06 name)
+
+            val next = SelfHealNotices(start, names) // the next start, online
+            assertEquals(if (cleared) null else HouseholdNotice.Removed("Home"), next.pending().first())
+            next.acknowledge()
+            assertEquals(listOf(null), fields("users/$bob", "householdId"))
+            assertNull(names.copy())
+        }
+
+    @Test
     fun anUnverifiedUsersReadFailsSoARefusedMemberReadIsNeverTakenForARemoval() =
         emulatorTest {
             signIn("Ann")
@@ -497,5 +526,6 @@ class HouseholdsEmulatorTest {
     private companion object {
         const val TEST_TIMEOUT_MS = 60_000L
         const val DAY_MS = 86_400_000L
+        const val OFFLINE_TIMEOUT_MS = 3_000L
     }
 }
