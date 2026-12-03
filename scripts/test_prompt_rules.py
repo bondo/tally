@@ -622,7 +622,8 @@ class M015Tests(unittest.TestCase):
             ("resolve, resolves or resolved directly before an issue number", "resolve, resolves or resolved before an issue number"),
             ('write "gated on #n", "see #n" or "mark #n done"', "write nothing"),
             ("scan the body for them first", "skip the scan"),
-            ("before you send it (to the merge agent, or as a batch-approval request to the owner for an owner-only pr)", "after the owner merged"),
+            ("before you send it (to the merge agent, or as a batch-approval request for an owner-only pr (the approver, or the owner for the "
+             "retained list, 7379631488))", "after the owner merged"),
         ):
             self.assert_fails("orchestrator", "orch-merge-request", old, new)
         # each closing word is pinned, so one dropped from the list fails the rule
@@ -2612,8 +2613,8 @@ class TokenRulesAndOwnerMergeTests(unittest.TestCase):
         for old, new in (
             ("owner-only prs wait for the owner's batch approval (below), every other one goes to the merge agent",
              "every ready pr goes to the owner"),
-            ("to the merge agent, or as a batch-approval request to the owner for an owner-only pr) the orchestrator checks",
-             "to the owner) the orchestrator checks"),
+            ("to the merge agent, or as a batch-approval request for an owner-only pr (the approver, or the owner for the retained list, "
+             "7379631488)) the orchestrator checks", "to the owner) the orchestrator checks"),
             ("then the merge agent merges it: a `general` pr under the standing authorization, an owner-only pr as kind `owner-batch` once the "
              "owner's batch approval lists it (§7.5)", "then the owner merges it"),
             ("by the merge agent itself with `scripts/update-branch.sh` (above) when it is in the merge agent's batch; otherwise",
@@ -2624,8 +2625,8 @@ class TokenRulesAndOwnerMergeTests(unittest.TestCase):
         self.assertIn("orch-owner-merge-exceptions", self.role_replace(
             "orchestrator", "(the merge agent merges them as `owner-batch` once approved, and every other ready pr, §7.5)", "(never the merge agent)"))
         self.assertIn("orch-merge-request", self.role_replace(
-            "orchestrator", "before you send it (to the merge agent, or as a batch-approval request to the owner for an owner-only pr), check that",
-            "after the owner merged, check that"))
+            "orchestrator", "before you send it (to the merge agent, or as a batch-approval request for an owner-only pr (the approver, or the "
+            "owner for the retained list, 7379631488)), check that", "after the owner merged, check that"))
 
     # Issue 218: the manual dispatcher line stays until detekt 2.0 is stable.
     def test_the_dispatcher_review_line_needs_its_scope_and_its_severity(self):

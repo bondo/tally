@@ -1103,7 +1103,8 @@ RULES = (
         "orch-merge-request", ("orchestrator",),
         (
             r"merge request \(§7\.5, retro r2, r6\)",
-            r"before you send it \(to the merge agent, or as a batch-approval request to the owner for an owner-only pr\), check that",
+            r"before you send it \(to the merge agent, or as a batch-approval request for an owner-only pr \(the approver, or the owner for the "
+            r"retained list, 7379631488\)\), check that",
             r"\(1\) the pr body is refreshed \(scope, review table, test evidence; no \"still to do\" or \"not yet reviewed\"\)",
             r"\(2\) the request says squash",
             r"\(3\) no commit message or pr body has close, closes, closed, fix, fixes, fixed, resolve, resolves or resolved "
@@ -2219,8 +2220,8 @@ DOC_RULES = (
         "orch-owner-merge-exceptions", ORCH,
         (
             r"ready prs are `is:open is:pr draft:false`; owner-only prs wait for the owner's batch approval \(below\), every other one goes to the merge agent",
-            r"\*\*before the merge request\*\* \(to the merge agent, or as a batch-approval request to the owner for an owner-only pr\) "
-            r"the orchestrator checks",
+            r"\*\*before the merge request\*\* \(to the merge agent, or as a batch-approval request for an owner-only pr \(the approver, or the "
+            r"owner for the retained list, 7379631488\)\) the orchestrator checks",
             r"scan the pr body for them before the merge request",
             r"after each merge, the next ready pr is updated: by the merge agent itself with `scripts/update-branch\.sh` \(above\) when it is in "
             r"the merge agent's batch; otherwise the \*\*orchestrator\*\* updates it with `update_pull_request_branch`",
