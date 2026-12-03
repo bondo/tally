@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""The light accident check of ORCHESTRATION.md 7.6 item 2, (a) to (e), and the open PRs' states (M1-157).
+
+Pure judgement of parsed REST answers; orch_wake.py fetches them and prints the result. It only reports: no revert, no label or
+branch change. `inputs` maps a file name (without .json) to what the fetch saved:
+  open-prs        single-PR objects of every open PR (draft, mergeable_state, labels, head.sha/ref/repo)
+  merged-prs      single-PR objects of the PRs merged since the cursor (merged_by, labels and head.sha for (c))
+  closed-issues   single-issue objects of the `[owner]` issues closed since the cursor (closed_by)
+  state-comments  the comments of the state issue (the records of 7.6 item 2(c))
+  pr-checks       {pr number: check runs of the head}
+  pr-commits      {pr number: API commit list}, for the claude/* PRs
+  pr-branches     {pr number: 200 or 404}, whether the head branch exists
+An input that cannot be judged (missing key, null where a login belongs, an odd status) is a problem, never a clean check.
+Functions return (hits, problems) or (lines, problems).
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import collab_inbox  # noqa: E402  # justified: must follow the sys.path insert above
+import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
+
+AGENT_NAME = "Claude"
+AGENT_EMAIL = "noreply@anthropic.com"
+STEERING_LABELS = ("golden-update", "big-pr")  # CI-steering labels (7.6 item 2(c)); golden-update's record also names the head SHA
+AGENT_BRANCH = "claude/"  # 7.6 item 2(e): the branches whose commits are judged
+OWNER_TITLE = "[owner]"
+MIN_SHA = 7
+
+
+def _login(obj):
+    user = obj if isinstance(obj, dict) else {}
+    return user.get("login") if isinstance(user.get("login"), str) else None
+
+
+def _since(value, since):
+    """True when the API time `value` is at or after the cursor; None when it is no time."""
+    try:
+        return collab_inbox.parse_ts(value) >= collab_inbox.parse_ts(since)
+    except ValueError:
+        return None
+
+
+def foreign(commit, owner):
+    """7.6 item 2(e): neither the owner (author or committer login) nor the agent (author name and email); never by trailer or message."""
+    if owner in (_login(commit.get("author")), _login(commit.get("committer"))):
+        return False
+    who = (commit.get("commit") or {}).get("author") or {}
+    return not (who.get("name") == AGENT_NAME and str(who.get("email", "")).lower() == AGENT_EMAIL)
+
+
+def _merged(prs, since, owner, hits, problems):
+    for p in prs:
+        when = _since(p.get("merged_at"), since)
+        if when is None:
+            problems.append(f"(a) merged PR #{p.get('number')} has no readable merged_at")
+        elif when:
+            by = _login(p.get("merged_by"))
+            if by is None:
+                problems.append(f"(a) PR #{p.get('number')} was merged but has no merged_by; cannot judge it")
+            elif by != owner:
+                hits.append(f"(a) PR #{p['number']} was merged by {by}, not the owner")
+
+
+def _closed(issues, since, owner, hits, problems):
+    for i in issues:
+        if not str(i.get("title", "")).lower().startswith(OWNER_TITLE):
+            continue
+        when = _since(i.get("closed_at"), since)
+        if when is None:
+            problems.append(f"(b) issue #{i.get('number')} has no readable closed_at; cannot judge it")
+        if not when:
+            continue
+        by = _login(i.get("closed_by"))
+        if by is None:
+            problems.append(f"(b) issue #{i.get('number')} is closed but has no closed_by; cannot judge it")
+        elif by != owner:
+            hits.append(f"(b) {OWNER_TITLE} issue #{i['number']} was closed by {by}, not the owner")
+
+
+def _recorded(label, number, sha, comments, owner):
+    """7.6 item 2(c): an owner comment on the state issue naming the label, `#number` and (golden-update) the head SHA."""
+    for c in comments:
+        body = str(c.get("body", ""))
+        if _login(c.get("user")) != owner or label not in body or not re.search(rf"#{number}(?!\d)", body):
+            continue
+        if label != "golden-update" or any(sha.startswith(t.lower()) for t in re.findall(rf"\b[0-9a-fA-F]{{{MIN_SHA},40}}\b", body)):
+            return True
+    return False
+
+
+SHAPES = {"open-prs": list, "merged-prs": list, "closed-issues": list, "state-comments": list,
+          "pr-checks": dict, "pr-commits": dict, "pr-branches": dict}
+VALUE_TYPES = {"pr-checks": list, "pr-commits": list, "pr-branches": int}
+
+
+def _entry_problem(name, x):
+    """The first nested field of one saved entry that cannot be judged (as text), else None. Only fields the judgement reads."""
+    if not isinstance(x, dict):
+        return "is not an object"
+    if name == "pr-commits":
+        if not isinstance(x.get("sha"), str) or not isinstance(x.get("commit"), dict) or not isinstance(x["commit"].get("author"), dict):
+            return "has no sha or commit.author object"
+        return None
+    if name in ("open-prs", "merged-prs", "closed-issues") and (not isinstance(x.get("number"), int) or isinstance(x.get("number"), bool)):
+        return "has no number"
+    if name in ("open-prs", "merged-prs"):
+        labels, head = x.get("labels"), x.get("head")
+        if not isinstance(labels, list) or not all(isinstance(m, dict) and isinstance(m.get("name"), str) for m in labels):
+            return "has no labels list of {name}"
+        if not isinstance(head, dict):
+            return "has no head"
+        if name == "open-prs" and not isinstance(head.get("ref"), str):
+            return "has no head.ref"
+        if not isinstance(head.get("sha"), str):
+            return "has no head.sha"
+    return None
+
+
+def _well_formed(name, items, problems, where=""):
+    kept = []
+    for i, x in enumerate(items):
+        why = _entry_problem(name, x)
+        if why:
+            problems.append(f"{name}.json {where}entry {i}{f' (#{x['number']})' if isinstance(x, dict) and 'number' in x else ''} {why}; it is not judged")
+        else:
+            kept.append(x)
+    return kept
+
+
+def usable(raw):
+    """(inputs, problems): the well-shaped entries of `raw`. A wrong top-level shape drops the file, a bad entry only itself, each with a problem
+    naming the field; an absent file is the reader's to report."""
+    inputs, problems = {}, []
+    for name, shape in SHAPES.items():
+        if name not in raw:
+            continue
+        v = raw[name]
+        items = list(v.values()) if isinstance(v, dict) else v
+        want = VALUE_TYPES.get(name, dict)
+        if not isinstance(v, shape) or not all(isinstance(x, want) and not isinstance(x, bool) for x in items) or (
+                want is list and not all(isinstance(y, dict) for x in items for y in x)):
+            problems.append(f"{name}.json has the wrong shape (a {shape.__name__} of {want.__name__}s expected); it is not judged")
+        elif name == "pr-commits":
+            inputs[name] = {k: _well_formed(name, commits, problems, f"PR #{k} ") for k, commits in v.items()}
+        elif shape is list:
+            inputs[name] = _well_formed(name, v, problems)
+        else:
+            inputs[name] = v
+    return inputs, problems
+
+
+def _labelled(prs, comments, owner, hits):
+    """7.6 item 2(c): each CI-steering label on these PRs needs an owner note on the state issue."""
+    for p in prs:
+        n, sha = p.get("number"), str((p.get("head") or {}).get("sha", "")).lower()
+        for label in (x.get("name") for x in p.get("labels") or []):
+            if label in STEERING_LABELS and not _recorded(label, n, sha, comments, owner):
+                hits.append(f"(c) PR #{n} has the label {label}, which no owner note on the state issue records")
+
+
+def check(inputs, since, owner=merge_ready.OWNER):
+    """(hits, problems) of 7.6 item 2 (a) to (e). A part whose input is absent is skipped (the reader reports the file); the others run."""
+    hits, problems = [], []
+    if "merged-prs" in inputs:
+        _merged(inputs["merged-prs"], since, owner, hits, problems)
+    if "closed-issues" in inputs:
+        _closed(inputs["closed-issues"], since, owner, hits, problems)
+    if "state-comments" in inputs:  # (c) on the open PRs and on those merged since the cursor (their label steered the CI that passed them)
+        _labelled([*inputs.get("open-prs", []), *(p for p in inputs.get("merged-prs", []) if _since(p.get("merged_at"), since))],
+                  inputs["state-comments"], owner, hits)
+    for p in inputs.get("open-prs", []):
+        n, head = p.get("number"), p.get("head") or {}
+        if "pr-branches" in inputs:
+            status = inputs["pr-branches"].get(str(n))
+            if status == 404:
+                hits.append(f"(d) open PR #{n} has no head branch {head.get('ref')}")
+            elif status != 200:
+                problems.append(f"(d) PR #{n}: the head branch check answered {status!r}, not 200 or 404")
+        if "pr-commits" in inputs and str(head.get("ref", "")).startswith(AGENT_BRANCH):
+            commits = inputs["pr-commits"].get(str(n))
+            if not commits:
+                problems.append(f"(e) PR #{n}: no commit list (a PR has at least one commit); cannot judge it")
+            for c in commits or []:
+                if foreign(c, owner):
+                    who = _login(c.get("author")) or ((c.get("commit") or {}).get("author") or {}).get("email") or "unknown"
+                    hits.append(f"(e) PR #{n} has a foreign commit {str(c.get('sha', ''))[:8]} by {who}")
+    return hits, problems
+
+
+def states(inputs):
+    """(lines, problems): per open PR, draft or ready, head SHA, check-run conclusions and mergeable state."""
+    lines, problems = [], []
+    for p in sorted(inputs.get("open-prs", []), key=lambda x: x.get("number", 0)):
+        n = p.get("number")
+        runs = inputs.get("pr-checks", {}).get(str(n))
+        if runs is None or "mergeable_state" not in p or not isinstance(p.get("draft"), bool):
+            problems.append(f"PR #{n}: draft, mergeable state or check runs are missing; its state is not shown")
+            continue
+        counts: dict[str, int] = {}
+        for r in runs:
+            key = r.get("conclusion") or "pending"
+            counts[key] = counts.get(key, 0) + 1
+        checks = ", ".join(f"{v} {k}" for k, v in sorted(counts.items())) or "no checks"
+        sha = str((p.get("head") or {}).get("sha", ""))[:MIN_SHA]
+        lines.append(f"#{n} {'draft' if p['draft'] else 'ready'} {sha} checks: {checks}; mergeable: {p['mergeable_state']}")
+    return lines, problems
