@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,6 +21,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -65,6 +67,7 @@ fun AccountRoute(
             viewModel::signOutAnyway,
             viewModel::cancelSignOut,
             viewModel::failureShown,
+            viewModel::setCrashReports,
         )
     AccountScreen(state, actions, modifier)
 }
@@ -119,6 +122,7 @@ fun AccountScreen(
                     .heightIn(min = Sizes.listRowMin)
                     .padding(horizontal = Sizes.screenGutter, vertical = Spacing.s),
             )
+            CrashReportsRow(state.sendCrashReports, actions.onCrashReports)
             RowText(
                 R.string.account_privacy,
                 null,
@@ -142,6 +146,26 @@ private fun openLink(
         open(url)
     } catch (_: IllegalArgumentException) {
         // Nothing can open the link.
+    }
+}
+
+/** Privacy Q3: the whole row is the switch; it is off until the user turns it on. */
+@Composable
+private fun CrashReportsRow(
+    on: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(on, role = Role.Switch, onValueChange = onChange)
+            .heightIn(min = Sizes.listRowMin)
+            .padding(horizontal = Sizes.screenGutter, vertical = Spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.l),
+    ) {
+        RowText(R.string.account_crash_title, R.string.account_crash_body, Modifier.weight(1f))
+        Switch(on, null)
     }
 }
 
@@ -226,7 +250,7 @@ private fun AccountScreenPreview() {
     TallyTheme {
         AccountScreen(
             AccountUiState(AccountProfile("Sam Jensen", "sam@example.com")),
-            AccountActions({}, {}, {}, {}, {}),
+            AccountActions({}, {}, {}, {}, {}, {}),
         )
     }
 }
