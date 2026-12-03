@@ -192,6 +192,13 @@ def _at_or_after(value, cutoff):
         return False
 
 
+def _readable_before(value, cutoff):
+    try:
+        return collab_inbox.parse_ts(value) < cutoff
+    except ValueError:
+        return False
+
+
 def _branch_status(run, repo, ref):
     """200 when the head branch exists, 404 when it is gone (or its repository is); any other failure is a fetch error."""
     if repo is None:
@@ -216,13 +223,15 @@ def _accident_files(dest, run, slug, since, numbers, paged):
 
     cutoff = collab_inbox.parse_ts(since)
     closed = get(f"repos/{slug}/pulls", "-X", "GET", "-f", "per_page=100", "-f", "state=closed", "-f", "sort=updated", "-f", "direction=desc")
-    if len(closed) >= 100 and _at_or_after(closed[-1].get("updated_at"), cutoff):
-        raise FetchError(f"more than 100 closed PRs were updated since {since}: the merges since the cursor cannot all be read")
+    if len(closed) >= 100 and not _readable_before(closed[-1].get("updated_at"), cutoff):  # a full page that may continue past the cursor
+        raise FetchError(f"a full page of {len(closed)} closed PRs may reach past {since} (or its last updated_at is unreadable): merges cannot all be read")
     save("merged-prs.json", [get(f"repos/{slug}/pulls/{p['number']}") for p in closed if _at_or_after(p.get("merged_at"), cutoff)])
     listed = _flat(json.loads((dest / "inbox-issues.json").read_text(encoding="utf-8")))
     save("closed-issues.json", [get(f"repos/{slug}/issues/{i['number']}") for i in listed if i.get("state") == "closed"
                                 and str(i.get("title", "")).lower().startswith(accident_check.OWNER_TITLE) and _at_or_after(i.get("closed_at"), cutoff)])
-    save("state-comments.json", _flat(get(f"repos/{slug}/issues/{merge_ready.STATE_ISSUE}/comments", *PAGED)))
+    # 7.6 item 2(c): a label is recorded on the state issue current then, so a rotation must not hide it (merge_ready.py reads approvals alike)
+    issues = [merge_ready.STATE_ISSUE, *([merge_ready.PREVIOUS_STATE_ISSUE] if merge_ready.PREVIOUS_STATE_ISSUE else [])]
+    save("state-comments.json", [c for number in issues for c in _flat(get(f"repos/{slug}/issues/{number}/comments", *PAGED))])
     prs = [get(f"repos/{slug}/pulls/{n}") for n in numbers]
     save("open-prs.json", prs)
     checks, commits, branches = {}, {}, {}
@@ -323,7 +332,7 @@ def accident_part(texts, since, problems, sections):
     lines, state_problems = accident_check.states(inputs)
     problems += shape + found + state_problems
     sections.append("## Open PRs\n" + ("\n".join(lines) if lines else "none" if "open-prs" in inputs else "not read (see the problems above)"))
-    whole = len(inputs) == len(ACCIDENT_FILES) and not found
+    whole = len(inputs) == len(ACCIDENT_FILES) and not (shape or found)  # a dropped entry was not judged either
     verdict = f"{len(hits)} hit(s), printed first as ACCIDENT lines" if hits else "clean (7.6 item 2 (a) to (e))"
     sections.append("## Accident check\n" + (verdict if whole else f"not fully run: an input could not be judged (see the problems above); {verdict}"))
     return hits

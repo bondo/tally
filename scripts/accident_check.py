@@ -6,7 +6,7 @@ branch change. `inputs` maps a file name (without .json) to what the fetch saved
   open-prs        single-PR objects of every open PR (draft, mergeable_state, labels, head.sha/ref/repo)
   merged-prs      single-PR objects of the PRs merged since the cursor (merged_by, labels and head.sha for (c))
   closed-issues   single-issue objects of the `[owner]` issues closed since the cursor (closed_by)
-  state-comments  the comments of the state issue (the records of 7.6 item 2(c))
+  state-comments  the comments of the current and the previous state issue (the records of 7.6 item 2(c))
   pr-checks       {pr number: check runs of the head}
   pr-commits      {pr number: API commit list}, for the claude/* PRs
   pr-branches     {pr number: 200 or 404}, whether the head branch exists
