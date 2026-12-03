@@ -2667,9 +2667,10 @@ class DelegatedDecisionsTests(unittest.TestCase):
     # The shared block of ORCHESTRATION 1.1 and the orchestrator prompt: (rule's clause, a weakened form).
     BLOCK = (
         ("Delegated decisions (owner decision, #15 comment 7075812943, 2026-11-22): four decision types go to agents.", "Decisions stay with the owner."),
-        ("the orchestrator spawns a fresh Opus high approver session per PR (`agents/prompts/approver.md`)", "the orchestrator asks the owner per PR"),
-        ("and posts the anchored `batch approval: #N@sha` decision record on #15 with its session id", "and comments on the PR"),
-        ("the merge agent merges it as `owner-batch`", "the merge agent waits for the owner"),
+        ("the orchestrator spawns one fresh approver session per wake for all READY owner-only PRs in its scope (`agents/prompts/approver.md`",
+         "the orchestrator asks the owner per PR"),
+        ("and posts the anchored `batch approval: #A@sha, #B@sha` decision record on #15 with its session id", "and comments on the PR"),
+        ("the merge agent merges each listed PR as `owner-batch`", "the merge agent waits for the owner"),
         ("the owner keeps a veto: a `veto #N` comment on #15 before the merge stops it", "the owner has no say"),
         ("after round 4 (or a later capped round) the escalation reviewer's ruling (`fix`, `split`, or what would have been `owner`) is final, "
          "and the orchestrator follows it without asking", "the escalation reviewer's ruling goes to the owner"),
@@ -2767,7 +2768,7 @@ class DelegatedDecisionsTests(unittest.TestCase):
             ("It checks `REVIEW.md`, the clean final round, CI, that no closing keyword precedes an issue number, the PR's changed paths against the "
              "owner-retained list (§1.1) and the owner's veto", "It checks CI"),
             ("it never merges, edits or pushes", "it may merge"),
-            ("The merge agent merges the listed PR as `owner-batch` with `--approval <comment-id>`", "The orchestrator merges the PR"),
+            ("The merge agent merges each listed PR as `owner-batch` with `--approval <comment-id>`", "The orchestrator merges the PR"),
             ("the merge agent right before it runs `scripts/merge_ready.py`", "the merge agent after the merge"),
             ("is refused by the approver and waits for the owner's own batch approval", "is approved as well"),
         ):
@@ -2872,17 +2873,18 @@ class DelegatedDecisionsTests(unittest.TestCase):
     # The approver prompt.
     def test_each_approver_clause_is_pinned(self):
         for old in (
-            "Fresh session, one per PR",
+            "Fresh session, one per wake (owner decision 7368963250 item 2 on #520)",
             "Opus, high effort, or Sonnet, medium effort when the PR's only owner-only path is `docs/tasks.toml` "
-            "(`agents/roles.yaml`, owner decision 7254118509 item 4; you do not change your own effort or model)",
+            "(in a batch only when that holds for every PR in it; `agents/roles.yaml`, owner decision 7254118509 item 4; "
+            "you do not change your own effort or model)",
             "Inputs (from the spawn message): the PR number, the head SHA, the round history and the deferral records",
             "1. Head:", "2. Scope:", "3. REVIEW.md:", "4. Clean final round:", "5. CI:", "6. No closing keyword:", "7. Veto:",
             "refuse if one fails",
             "a design or product doc, is not yours to approve",
             "security-rules content (`firebase/` rules and their tests)", "or a privacy doc (`docs/privacy/**`)",
             "a PR in the security-rules, sync-merge or release area also has a clean independent second-reviewer pass (§7.2.2)",
-            "whose first line is `batch approval: #N@<full head sha> (approver session <your session id>)`",
-            "post one PR comment `approval refused` with the failed items and their evidence",
+            "whose first line is `batch approval: #A@<full head sha>, #B@<full head sha> (approver session <your session id>)`",
+            "a PR that fails an item is left out of the list and gets its own PR comment `approval refused` with the failed items and their evidence",
             "Then post the WORKER-RESULT block",
             "NEVER merge, mark ready, label, review-approve, edit files, or push to the PR branch",
             "Your last action: send_message to the orchestrator session named in the spawn message",
@@ -2910,7 +2912,8 @@ class DelegatedDecisionsTests(unittest.TestCase):
         for old, new in (
             ("approver: model: opus effort: high", "approver: model: sonnet effort: medium"),
             ("approver: model: opus effort: high", "approver: model: opus effort: max"),
-            ("session: fresh, one per PR (inputs: PR number, head SHA, round history, deferral records)", "session: long-lived"),
+            ("session: fresh, one per wake for all READY owner-only PRs in scope, one PR for a security-rules, sync-merge or release PR "
+             "(inputs: PR number, head SHA, round history, deferral records, for each PR; owner decision 7368963250 item 2)", "session: long-lived"),
             ("prompt: agents/prompts/approver.md", "prompt: agents/prompts/reviewer.md"),
         ):
             with self.subTest(old=old):
@@ -3617,24 +3620,30 @@ class Decisions7254118509Tests(unittest.TestCase):
         (ORCH, "with a new check-in of your own at the §1.1 cadence"),
         (ORCH, "task rows: {if this pr's docs/tasks.toml diff changes more than status lines: \"" + TASK_ROWS + "\" (owner decision, #431 "
                "comment 7254118509 item 3); otherwise omit this line}"),
-        (ORCH, "| **approver** | opus / high (sonnet / medium when the pr's only owner-only path is `docs/tasks.toml`, role `approver-sonnet`) |"),
+        (ORCH, "| **approver** | opus / high (sonnet / medium when the pr's only owner-only path is `docs/tasks.toml`, in a batch only when that "
+               "holds for every pr in it, role `approver-sonnet`) |"),
         (ORCH, "approver model (owner decision, #431 comment 7254118509 item 4, 2026-11-29): an approver for " + ONLY_TASKS +
-               " runs sonnet / medium (role `approver-sonnet` in `agents/roles.yaml`); every other approver stays opus / high"),
+               " runs sonnet / medium (role `approver-sonnet` in `agents/roles.yaml`), in a batch (owner decision 7368963250 item 2) only when "
+               "that holds for every pr in it; every other approver stays opus / high"),
         (ORCH, "this amends 7075812943 for that case only; the approver's scope and checks are unchanged"),
         (ORCH, ", or sonnet medium (role `approver-sonnet`; owner decision, #431 comment 7254118509 item 4) when the pr's only owner-only path "
                "is `docs/tasks.toml`,"),
         (APPROVER, "you are the approver for tally. opus, high effort, or sonnet, medium effort when the pr's only owner-only path is "
-                   "`docs/tasks.toml` (`agents/roles.yaml`, owner decision 7254118509 item 4; you do not change your own effort or model)."),
+                   "`docs/tasks.toml` (in a batch only when that holds for every pr in it; `agents/roles.yaml`, owner decision 7254118509 "
+                   "item 4; you do not change your own effort or model)."),
         ("orchestrator", "keep one `send_later` check-in and re-schedule it on every wake"),
         ("orchestrator", "its cadence (owner decision 7254118509 item 1, §1.1): " + CADENCE + "; worker messages and pr events still wake you at once"),
         ("orchestrator", "when a pr's docs/tasks.toml diff changes more than status lines, the reviewer spawn message carries the task-row check "
                          "of §8.3 (owner decision 7254118509 item 3)"),
         ("orchestrator", "an approver for " + ONLY_TASKS + " runs sonnet / medium (role `approver-sonnet`), every other approver opus / high "
                          "(owner decision 7254118509 item 4)"),
-        (ROLES_YAML, "approver: model: opus effort: high session: fresh, one per pr (inputs: pr number, head sha, round history, deferral records) "
+        (ROLES_YAML, "approver: model: opus effort: high session: fresh, one per wake for all ready owner-only prs in scope, one pr for a security-rules, "
+                     "sync-merge or release pr (inputs: pr number, head sha, round history, deferral records, for each pr; owner decision "
+                     "7368963250 item 2) "
                      "prompt: agents/prompts/approver.md use_when: - every pr in the approver's scope except one whose only owner-only path is "
                      "docs/tasks.toml (owner decision 7254118509 item 4)"),
-        (ROLES_YAML, "approver-sonnet: model: sonnet effort: medium session: fresh, one per pr (inputs as for approver) "
+        (ROLES_YAML, "approver-sonnet: model: sonnet effort: medium session: fresh, one per wake, only for a batch in which every pr's only "
+                     "owner-only path is docs/tasks.toml (inputs as for approver; owner decision 7368963250 item 2) "
                      "prompt: agents/prompts/approver.md use_when: - a pr whose only owner-only path is docs/tasks.toml (owner decision "
                      "7254118509 item 4)"),
     )
@@ -3686,6 +3695,103 @@ class Decisions7254118509Tests(unittest.TestCase):
         roles = self.text(self.ROLES_YAML)
         self.assertEqual(roles.count("prompt: agents/prompts/approver.md"), 2)  # approver and approver-sonnet share the prompt
         self.assertRegex(roles, r"(?m)^  approver-sonnet:\n    model: sonnet\n    effort: medium\n")
+
+
+class Decisions7368963250Tests(unittest.TestCase):
+    """Owner decision 7368963250 item 2 (issue #520, 2026-12-03): one approver session per wake covers all READY owner-only PRs in its scope, with
+    one `batch approval: #A@sha, #B@sha (approver session ...)` record; a refused PR is left out of the list and gets its own `approval refused`
+    comment; security-rules, sync-merge and release PRs keep one approver each. Each phrase must be in the real file and pinned by a
+    `decisions-7368` rule (deleting it fails the checker); the replaced one-approver-per-PR wording must be rejected."""
+
+    ORCH, ROLES_YAML = "docs/ORCHESTRATION.md", "agents/roles.yaml"
+    PINNED = (
+        (ORCH, "the orchestrator spawns one fresh approver session per wake for all ready owner-only prs in its scope (`agents/prompts/approver.md`; "
+               "owner decision 7368963250 item 2 on #520; a security-rules, sync-merge or release pr keeps one approver each), which checks each pr "
+               "against review.md, the round history, the deferral records and ci and posts the anchored `batch approval: #a@sha, #b@sha` decision "
+               "record on #15 with its session id (a refused pr is left out of the list and gets its own `approval refused` comment); the merge "
+               "agent merges each listed pr as `owner-batch`"),
+        (ORCH, "| one wake (all ready owner-only prs in its scope; one pr for a security-rules, sync-merge or release pr, 7368963250 item 2); "
+               "fresh session started by the orchestrator (§7.5)"),
+        (ORCH, "under owner decision 7368963250 item 2 (#520), the orchestrator spawns one fresh approver session per wake for all ready owner-only "
+               "prs in the approver's scope (`agents/prompts/approver.md`, opus high, `agents/roles.yaml`)"),
+        (ORCH, "in a batch only when that holds for every pr in it"),
+        (ORCH, "a security-rules, sync-merge or release pr keeps one approver each (7368963250 item 2)"),
+        (ORCH, "and the owner's veto, for each pr separately (a pass on one pr never offsets a failure of another)"),
+        (ORCH, "it then posts one `batch approval: #a@sha, #b@sha (approver session <id>)` first line on #15 listing the prs it approves; a pr it "
+               "refuses is left out of the list and gets its own `approval refused` comment on the pr (when it refuses every pr it posts no "
+               "record), and it posts a worker-result on each pr"),
+        (ORCH, "the merge agent merges each listed pr as `owner-batch` with `--approval <comment-id>`, in list order"),
+        (ORCH, "| one anchored `batch approval:` record on #15 listing the prs it approves, an `approval refused` comment on each refused pr, "
+               "and a worker-result on each pr |"),
+        ("orchestrator", "(owner decision 7254118509 item 4); in a batch (7368963250 item 2) sonnet / medium only when that holds for every pr in it"),
+        ("approver", "the batch runs as sonnet / medium only when every pr in it has `docs/tasks.toml` as its only owner-only path, otherwise as "
+                     "opus / high (owner decision 7254118509 item 4)"),
+        (ROLES_YAML, "use_when: - every pr in the approver's scope except one whose only owner-only path is docs/tasks.toml (owner decision "
+                     "7254118509 item 4); every batch with a pr whose owner-only paths go beyond docs/tasks.toml (owner decision 7368963250 item 2)"),
+        (ROLES_YAML, "use_when: - a pr whose only owner-only path is docs/tasks.toml (owner decision 7254118509 item 4); in a batch only when "
+                     "every pr in it is such a pr (owner decision 7368963250 item 2)"),
+        ("orchestrator", "approver (§7.5, owner decision 7368963250 item 2 on #520): spawn one per wake for all ready owner-only prs in the "
+                         "approver's scope, each ready with a clean final round (a security-rules, sync-merge or release-area pr only after its "
+                         "clean second-reviewer pass, §7.2.2, and with its own approver), with the pr number, the head sha, the round history and "
+                         "the deferral records of each;"),
+        ("approver", "fresh session, one per wake (owner decision 7368963250 item 2 on #520), started by the orchestrator once an owner-only pr "
+                     "in your scope (§1.1: tooling, build, ci or gate, security rules, privacy docs) is ready"),
+        ("approver", "batch (owner decision 7368963250 item 2 on #520): your spawn message names every ready owner-only pr in your scope at that "
+                     "wake, or exactly one pr when it is a security-rules, sync-merge or release pr (those keep one approver each); run items 1 "
+                     "to 7 for each pr separately, and a pr that fails any item is refused alone without holding back the others"),
+        ("approver", "if at least one pr passes every item, post one comment on #15 whose first line is `batch approval: #a@<full head sha>, "
+                     "#b@<full head sha> (approver session <your session id>)` listing every pr that passed"),
+        ("approver", "a pr that fails an item is left out of the list and gets its own pr comment `approval refused` with the failed items and "
+                     "their evidence; when every pr fails, post nothing on #15"),
+        ("approver", "as a pr comment on each pr in the batch"),
+        ("approver", "a batch gets one approval record"),
+        (ROLES_YAML, "approver: model: opus effort: high session: fresh, one per wake for all ready owner-only prs in scope, one pr for a "
+                     "security-rules, sync-merge or release pr (inputs: pr number, head sha, round history, deferral records, for each pr; owner "
+                     "decision 7368963250 item 2)"),
+        (ROLES_YAML, "approver-sonnet: model: sonnet effort: medium session: fresh, one per wake, only for a batch in which every pr's only "
+                     "owner-only path is docs/tasks.toml (inputs as for approver; owner decision 7368963250 item 2)"),
+    )
+    STALE = (
+        (ORCH, "The orchestrator spawns one fresh approver session per PR (`agents/prompts/approver.md`, Opus high, `agents/roles.yaml`)."),
+        (ORCH, "the orchestrator spawns a fresh Opus high approver session per PR (`agents/prompts/approver.md`)"),
+        (ORCH, "| One PR; fresh session started by the orchestrator (§7.5) |"),
+        (ORCH, "It then posts one `batch approval: #N@sha (approver session <id>)` first line on #15, or refuses."),
+        ("orchestrator", "Approver (§7.5): spawn one per PR once the PR is READY with a clean final round."),
+        ("approver", "Fresh session, one per PR, started by the orchestrator once an owner-only PR in your scope."),
+        ("approver", "Otherwise post nothing on #15 and post one PR comment `approval refused` with the failed items."),
+        (ROLES_YAML, "approver: model: opus effort: high session: fresh, one per PR (inputs: PR number, head SHA, round history, deferral records)"),
+    )
+
+    def text(self, key):
+        path = ROOT / key if "/" in key else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def problems(self, key, text):
+        found = prompt_rules.check_doc_text(key, text) if "/" in key else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("decisions-7368")]
+
+    def test_the_real_files_carry_every_phrase(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase, prompt_rules.normalize(self.text(key)).lower().replace("# ", ""))
+
+    def test_the_real_files_pass_the_rules(self):
+        for key in sorted({k for k, _ in self.PINNED}):
+            with self.subTest(key=key):
+                self.assertEqual(self.problems(key, self.text(key)), [])
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key)).replace("# ", "")
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(key, cut))
+
+    def test_the_replaced_wording_is_rejected(self):
+        for key, old in self.STALE:
+            with self.subTest(key=key, old=old[:60]):
+                self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
 
 
 class Decisions7269544123Tests(unittest.TestCase):
@@ -4065,6 +4171,8 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "when `used_tokens` reads 0 it is unknown: hand over at the first batch boundary after about 40 wakes or 20 spawned sessions",  # §5
         "if no batch boundary comes before the hard stage, at the next step boundary",
         "the server-side `update_pull_request_branch` of the next ready pr outside the merge agent's batch",  # §1, §7.5
+        "one approver session per wake for all ready owner-only prs in the approver's scope (§1.1; owner decision 7368963250 item 2; a "
+        "security-rules, sync-merge or release pr keeps its own)",
     )
     STALE = (
         "A winning claim by another session: post `lock-lost`, delete your triggers and stop.",
@@ -4080,6 +4188,7 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "With more than 8 open deferral follow-ups for one milestone, stop deferring and ask the owner.",
         "Never defer a blocker; a major, a finding in the security-rules, sync-merge or release areas or on a `risk:high` task only with `owner-ok`.",
         "a wake that is not the reminder reads `rate_limit_info` only and ends the turn (§7.7.4 resumes).",
+        "Then the merge agent, or an approver for an owner-only PR in the approver's scope (§1.1), else the owner's batch approval.",
     )
 
     def card(self):
