@@ -5,6 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.TransactionOptions
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
@@ -66,13 +67,26 @@ class FirestoreHouseholdStart(
             if (expected.code == PERMISSION_DENIED) HouseholdDoc.Refused else null
         }
 
+    /**
+     * A write-only transaction with one attempt, not a plain update: Firestore queues an update offline and sends it
+     * later, after the caller timed out and kept the household-name copy, which then outlives the clear. A transaction
+     * fails offline instead, and no retry outlives the call.
+     */
     override suspend fun clear(uid: String): Boolean {
         if (signedInUid() != uid) return false
         return try {
-            started { session.firestore().document("users/$uid").update(HOUSEHOLD_ID, null) }.await()
+            val db = session.firestore()
+            started {
+                val user = db.document("users/$uid")
+                db.runTransaction(ONE_ATTEMPT) { it.update(user, HOUSEHOLD_ID, null) }
+            }.await()
             true
         } catch (expected: FirebaseFirestoreException) {
             false
         }
+    }
+
+    private companion object {
+        val ONE_ATTEMPT: TransactionOptions = TransactionOptions.Builder().setMaxAttempts(1).build()
     }
 }
