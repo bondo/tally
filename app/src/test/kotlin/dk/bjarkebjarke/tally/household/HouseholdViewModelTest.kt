@@ -4,7 +4,6 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
-import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
@@ -127,23 +126,25 @@ class HouseholdViewModelTest {
     }
 
     @Test
-    fun aSlowInviteReadOfAHouseholdLeftMeanwhileIsDropped() {
+    fun aRetryStillReadingWhenTheHouseholdChangesIsDroppedAndEachReadAsksForItsHousehold() {
         inHousehold()
-        details.invites = listOf(invite("c1"))
-        details.openGate = CompletableDeferred()
-        val gate = details.openGate
+        connectivity.online = false
         viewModel
+        connectivity.online = true
+        details.invites = listOf(invite("c1"))
+        val gate = CompletableDeferred<Unit>().also { details.openGate = it }
+        viewModel.retryInvites()
         details.invites = listOf(invite("c2"))
         membership.user = CurrentUser("sam", "h2")
-        gate?.complete(Unit)
+        gate.complete(Unit)
         (state.householdId to state.invites) shouldBe ("h2" to listOf(InviteRow("c2", 1)))
+        details.openedFor shouldBe listOf("h1", "h2")
     }
 
     @Test
     fun inviteMakesACodeForTheScreenToShareAndListsItAndSaysSoWhenOfflineOrFailed() {
         inHousehold()
-        val code = Invites.newCode("h1".padEnd(20, 'x'), java.security.SecureRandom())
-        households.inviteResult = code
+        val code = "h1_secret"
         details.invites = listOf(invite(code))
         viewModel.invite()
         households.invitesMade shouldBe listOf("h1")
