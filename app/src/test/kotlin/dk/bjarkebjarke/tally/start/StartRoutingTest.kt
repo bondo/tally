@@ -25,9 +25,15 @@ import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +51,7 @@ class StartRoutingTest {
     private val name = FakeNameState()
     private val notices = FakeHouseholdNotices()
     private val context: Context = ApplicationProvider.getApplicationContext()
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val signIn = context.getString(R.string.app_tag)
     private val home = context.getString(R.string.lists_empty_title)
 
@@ -55,7 +62,7 @@ class StartRoutingTest {
         name: NameState = this.name,
         notices: HouseholdNotices = this.notices,
     ): StartViewModel {
-        val viewModel = StartViewModel(update, source, email, name, notices)
+        val viewModel = StartViewModel(update, source, email, name, notices, applicationScope)
         compose.setContent { TallyApp(viewModel) }
         return viewModel
     }
@@ -183,6 +190,29 @@ class StartRoutingTest {
         notices.notice shouldBe null
         compose.onNodeWithText(home).assertExists()
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
+    }
+
+    /** The self-heal's writes outlive the start screen: the acknowledgement runs in the application scope. */
+    @Test
+    fun theAcknowledgementRunsInTheApplicationScope() {
+        session.signedIn = true
+        val acknowledging = CompletableDeferred<Unit>()
+        val viewModel =
+            start(
+                notices =
+                    object : HouseholdNotices {
+                        override fun pending() = flowOf(HouseholdNotice.Removed(null))
+
+                        override suspend fun acknowledge() = acknowledging.await()
+                    },
+            )
+        viewModel.acknowledgeNotice()
+        val running =
+            applicationScope.coroutineContext.job.children
+                .single()
+        running.isActive shouldBe true
+        acknowledging.complete(Unit)
+        running.isCompleted shouldBe true
     }
 
     @Test
