@@ -338,6 +338,13 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertRegex(out, r"(?m)^PROBLEM: \(d\) PR #12")
         self.assertNotRegex(out, r"(?s)## Accident check\nclean")
 
+    def test_a_dropped_entry_is_never_a_clean_accident_check(self):
+        code, out, _ = self.accident_wake(**{"open-prs.json": [acc.pr(12), {"number": 13}], "pr-branches.json": {"12": 200, "13": 404}})
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"(?m)^PROBLEM: open-prs\.json entry 1 \(#13\)")
+        self.assertRegex(out, r"(?s)## Accident check\nnot fully run")
+        self.assertNotRegex(out, r"(?s)## Accident check\nclean")
+
     def test_a_cursor_that_cannot_be_read_does_not_make_the_accident_check_clean(self):
         code, out, _ = self.wake(test_state_body.changed("inbox_since", "yesterday"))
         self.assertNotEqual(code, 0)
@@ -393,6 +400,7 @@ class FakeGh:
                 [{"number": 300, "merged_at": AFTER}, {"number": 301, "merged_at": None}, {"number": 299, "merged_at": "2026-11-01T00:00:00Z"}]),
             f"repos/{SLUG}/pulls/300": json.dumps(acc.merged(300, "bondo")),
             f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}/comments": json.dumps([[acc.note("big-pr on #1")], [acc.note("hello")]]),
+            f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": json.dumps([[acc.note("big-pr on #2, recorded before the rotation")]]),
             "check-runs": json.dumps([{"total_count": 1, "check_runs": [{"name": "build", "status": "completed", "conclusion": "success"}]},
                                       {"total_count": 1, "check_runs": [{"name": "lint", "status": "in_progress", "conclusion": None}]}]),
             f"repos/{SLUG}/branches/claude/a": json.dumps({"name": "claude/a"}),
@@ -475,7 +483,8 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertEqual([c["name"] for c in read("pr-checks.json")["319"]], ["build", "lint"])  # the pages' check runs, flattened
         self.assertEqual(sorted(read("pr-branches.json").items()), [("319", 200), ("331", 200)])
         self.assertEqual([c["sha"] for c in read("pr-commits.json")["319"]], [acc.AGENT["sha"]])
-        self.assertEqual([c["body"] for c in read("state-comments.json")], ["big-pr on #1", "hello"])
+        self.assertEqual([c["body"] for c in read("state-comments.json")],
+                         ["big-pr on #1", "hello", "big-pr on #2, recorded before the rotation"])  # the current state issue, then the previous one
 
     def test_only_prs_merged_since_the_cursor_are_fetched_one_by_one(self):
         gh = self.fetch(FakeGh())
@@ -514,7 +523,7 @@ class OnlineFetchTests(unittest.TestCase):
 
     def test_a_failing_or_empty_accident_call_is_a_fetch_error_naming_the_call(self):
         for failing in (f"repos/{SLUG}/pulls/319", "check-runs", f"repos/{SLUG}/pulls/319/commits", f"repos/{SLUG}/pulls/300",
-                        f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}/comments", CLOSED):
+                        f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}/comments", f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments", CLOSED):
             for how in ("fail", "empty"):
                 with self.subTest(failing=failing, how=how):
                     gh = FakeGh(fail=(failing,)) if how == "fail" else FakeGh({failing: ""})
@@ -527,6 +536,44 @@ class OnlineFetchTests(unittest.TestCase):
         with self.assertRaises(orch_wake.FetchError) as cm:
             orch_wake.fetch(self.dir, FakeGh({CLOSED: json.dumps(page)}), SLUG)
         self.assertIn("100", str(cm.exception))
+
+    # --- R1 of #519: label records of both state issues, the full-page guard's other half ---
+
+    def labelled_wake(self, answers=None):
+        """An online run where open PR 319 has the label big-pr; its record, if any, comes from `answers` (the previous state issue's comments)."""
+        pr319 = acc.pr(319, "claude/a", acc.SHA, labels=["big-pr"])
+        gh = FakeGh({f"repos/{SLUG}/pulls/319": json.dumps(pr319), **(answers or {})})
+        with mock.patch.object(orch_wake, "make_runner", return_value=gh), mock.patch.object(orch_wake, "make_dir", return_value=self.dir), \
+                mock.patch.object(orch_wake.repo_slug, "resolve", return_value=SLUG):
+            return gh, *run_main()
+
+    def test_a_label_recorded_on_the_previous_state_issue_is_no_accident_after_a_rotation(self):
+        previous = {f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": json.dumps([[acc.note("big-pr on #319, one concern, round 1")]])}
+        _, code, out, _ = self.labelled_wake(previous)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("ACCIDENT", out)
+
+    def test_the_same_label_with_no_record_on_either_state_issue_is_a_hit(self):
+        _, code, out, _ = self.labelled_wake()
+        self.assertEqual(code, 3, out)
+        self.assertRegex(out, r"(?m)^ACCIDENT: \(c\) PR #319 ")
+
+    def test_no_previous_state_issue_means_no_call_for_it(self):
+        with mock.patch.object(merge_ready, "PREVIOUS_STATE_ISSUE", None):
+            gh = self.fetch(FakeGh())
+        self.assertFalse([c for c in self.lines(gh) if str(merge_ready.PREVIOUS_STATE_ISSUE) in c])
+        self.assertEqual([c["body"] for c in json.loads((self.dir / "state-comments.json").read_text())], ["big-pr on #1", "hello"])
+
+    def test_a_full_page_of_closed_prs_last_updated_before_the_cursor_is_no_error(self):
+        page = [{"number": 1000 - i, "merged_at": AFTER if i == 0 else None, "updated_at": AFTER if i < 50 else "2026-11-01T00:00:00Z"} for i in range(100)]
+        gh = FakeGh({CLOSED: json.dumps(page), f"repos/{SLUG}/pulls/1000": json.dumps(acc.merged(1000, "bondo"))})
+        self.fetch(gh)
+        self.assertEqual([p["number"] for p in json.loads((self.dir / "merged-prs.json").read_text())], [1000])
+
+    def test_a_full_page_whose_last_pr_has_no_readable_updated_at_is_a_fetch_error(self):
+        page = [{"number": 1000 - i, "merged_at": None} for i in range(100)]
+        with self.assertRaises(orch_wake.FetchError):
+            orch_wake.fetch(self.dir, FakeGh({CLOSED: json.dumps(page)}), SLUG)
 
     def test_an_unreadable_cursor_fetches_no_accident_files_either(self):
         state = test_state_body.changed("inbox_since", "yesterday")
