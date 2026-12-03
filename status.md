@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 154/181 (85%) | 27 |
+| M1 | Accounts and households | 156/182 (85%) | 26 |
 | M2 | Inventory lists | 0/3 (0%) | 3 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 154/181 done (85%), 27 open.
+**Progress:** 156/182 done (85%), 26 open.
 
 ### Tasks
 
@@ -182,9 +182,9 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-158 | Tooling&#58; state_body.py apply&#58; fetch the state body, edit the JSON block, render, validate, write | done | M1-152 | implementer |  |
 | M1-159 | Tooling&#58; agent_metrics.py pacing&#58; recompute the daily pacing cap from the state issue's commen… | done | none | implementer |  |
 | M1-160 | Tooling&#58; agent_metrics.py turns a get_session usage reply into a metrics&#58;session row | done | M1-159 | implementer |  |
-| M1-176 | Docs&#58; ORCHESTRATION 6.1 names agent_metrics.py session-row as the way to write the metrics&#58;se… | ready | M1-160 | implementer |  |
+| M1-176 | Docs&#58; ORCHESTRATION 6.1 names agent_metrics.py session-row as the way to write the metrics&#58;se… | done | M1-160 | implementer |  |
 | M1-161 | Tooling&#58; scripts/spawn_msg.py part 1&#58; the implementer spawn message from PR data | done | M1-152 | implementer | [#522](https://github.com/bondo/tally/issues/522) |
-| M1-179 | Tooling&#58; scripts/spawn_msg.py part 2&#58; the reviewer spawn message from PR data | ready | M1-161 | implementer |  |
+| M1-179 | Tooling&#58; scripts/spawn_msg.py part 2&#58; the reviewer spawn message from PR data | in progress | M1-161 | implementer | [#530](https://github.com/bondo/tally/issues/530) |
 | M1-180 | Tooling&#58; scripts/spawn_msg.py part 3&#58; the approver message (ORCHESTRATION 8.7), the gh fetch, an… | blocked | M1-179 | implementer |  |
 | M1-162 | Tooling&#58; a Stop hook keeps an implementer from ending its turn while scripts/verify.sh runs | done | none | implementer |  |
 | M1-163 | Tooling&#58; tasks.py --state warns, instead of failing, on a state id that exists only on a PR branch | done | none | implementer |  |
@@ -248,7 +248,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-80 | State issue part A2&#58; state_body.py render (short summary above the block), tasks.py --state reads… | done | M1-77 | implementer |  |
 | M1-78 | State issue part B&#58; rotation (milestone end, ~250 comments or ~15 KB body), merge_ready.py --ap… | done | M1-77 | implementer |  |
 | M1-79 | State issue part C&#58; ORCHESTRATION.md 2, 3, 4.3, 5 and orchestrator-state.md for the JSON block, r… | done | M1-77, M1-78, M1-80 | process | [#365](https://github.com/bondo/tally/issues/365) |
-| M1-FU | Follow-up burn-down for M1 | blocked | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-95, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-82, M1-13, M1-14, M1-67, M1-66, M1-88, M1-89, M1-15, M1-121, M1-16, M1-99, M1-131, M1-134, M1-139, M1-140, M1-141, M1-135, M1-142, M1-136, M1-143, M1-17, M1-24, M1-18, M1-100, M1-101, M1-132, M1-164, M1-150, M1-151, M1-152, M1-165, M1-166, M1-167, M1-168, M1-153, M1-154, M1-155, M1-156, M1-169, M1-157, M1-158, M1-159, M1-160, M1-176, M1-161, M1-179, M1-180, M1-162, M1-163, M1-102, M1-31, M1-19, M1-170, M1-171, M1-172, M1-173, M1-175, M1-20, M1-21, M1-22, M1-32, M1-23, M1-25, M1-26, M1-27, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-36, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-73, M1-74, M1-45, M1-46, M1-68, M1-84, M1-69, M1-47, M1-48, M1-34, M1-77, M1-80, M1-78, M1-79, M1-129, M1-130, M1-85, M1-86, M1-87, M1-90, M1-91, M1-92, M1-97, M1-120, M1-126, M1-93, M1-94, M1-98, M1-124, M1-96, M1-122, M1-123, M1-125, M1-127, M1-133, M1-138, M1-137, M1-174, M1-178, M1-177, M1-181, M1-183, M1-182 | implementer |  |
+| M1-FU | Follow-up burn-down for M1 | blocked | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-95, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-82, M1-13, M1-14, M1-67, M1-66, M1-88, M1-89, M1-15, M1-121, M1-16, M1-99, M1-131, M1-134, M1-139, M1-140, M1-141, M1-135, M1-142, M1-136, M1-143, M1-17, M1-24, M1-18, M1-100, M1-101, M1-132, M1-164, M1-150, M1-151, M1-152, M1-165, M1-166, M1-167, M1-168, M1-153, M1-154, M1-155, M1-156, M1-169, M1-157, M1-158, M1-159, M1-160, M1-176, M1-161, M1-179, M1-180, M1-162, M1-163, M1-102, M1-31, M1-19, M1-170, M1-171, M1-172, M1-173, M1-175, M1-20, M1-21, M1-22, M1-32, M1-23, M1-25, M1-26, M1-27, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-36, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-73, M1-74, M1-45, M1-46, M1-68, M1-84, M1-69, M1-47, M1-48, M1-34, M1-77, M1-80, M1-78, M1-79, M1-129, M1-130, M1-85, M1-86, M1-87, M1-90, M1-91, M1-92, M1-97, M1-120, M1-126, M1-93, M1-94, M1-98, M1-124, M1-96, M1-122, M1-123, M1-125, M1-127, M1-133, M1-138, M1-137, M1-174, M1-178, M1-177, M1-181, M1-183, M1-182, M1-184 | implementer |  |
 | M1-O1 | Create the Firebase project (Spark), Firestore in eur3, email sign-in, google-services.json secret | done | all of M0, M0.5-O2, M1-29, M1-O10 | owner |  |
 | M1-O2 | Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in) | dropped | M1-O1, M1-O16 | owner |  |
 | M1-O3 | Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and enable TOTP via R… | owner to-do | M1-O1 | owner |  |
@@ -299,6 +299,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-181 | Tooling&#58; test_verify_steps.py treats a pid reaped between the /proc exists check and the stat read… | done | M1-174 | implementer |  |
 | M1-183 | Process&#58; write down batch approvals, one approver session per wake for all READY owner-only PRs… | done | none | implementer |  |
 | M1-182 | Tooling&#58; merge_ready.py&#58; the owner-decided CodeQL case refuses when the CodeQL check runs on the… | done | none | implementer | [#524](https://github.com/bondo/tally/issues/524) |
+| M1-184 | Tooling&#58; parallel PRs stop conflicting on docs/tasks.toml and picking the same id (per-digit slot… | done | none | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -307,88 +308,86 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
-    n1["M1-176 Docs: ORCHESTRATION 6.1 names agent_m… (ready)"]:::ready
-    n2["M1-179 Tooling: scripts/spawn_msg.py part 2:… (ready)"]:::ready
-    n3["M1-180 Tooling: scripts/spawn_msg.py part 3:… (blocked)"]:::blocked
-    n4["M1-102 Household data 1d: start-up self-heal (… (ready)"]:::ready
-    n5["M1-31 Household data 2: leave, remove (mark… (blocked)"]:::blocked
-    n6["M1-19 Household UI: create, members, invite… (ready)"]:::ready
-    n7["M1-20 Invite link and join screen (HH-03), in… (blocked)"]:::blocked
-    n8["M1-21 Leave, remove, transfer and delete hou… (blocked)"]:::blocked
-    n9["M1-22 Account: change password with recent … (blocked)"]:::blocked
-    n10["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n11["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n12["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
-    n13["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
-    n14["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
-    n15["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n16["M1-O3 Check the Identity Platform upgrade ne… (owner to-do)"]:::owner
-    n17["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
-    n18["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
-    n19["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
-    n20["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
-    n21["M1-98 Isolated projects in the build: try org… (blocked)"]:::blocked
-    n22["M1-124 Mutation testing without gradle-pites… (ready)"]:::ready
-    n23["M1-122 Crashlytics opt-in (split from M1-25)… (ready)"]:::ready
-    n24["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
-    n25["M1-138 Java API level check: also look up clas… (ready)"]:::ready
-    n26["M1-178 Orchestration: ORCHESTRATION 7.6 item … (ready)"]:::ready
-    n27["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n27 --> n0
-    n2 --> n3
-    n4 --> n5
-    n6 --> n7
-    n6 --> n8
-    n5 --> n8
-    n24 --> n9
+    n1["M1-179 Tooling: scripts/spawn_msg.py part 2:… (in progress)"]:::progress
+    n2["M1-180 Tooling: scripts/spawn_msg.py part 3:… (blocked)"]:::blocked
+    n3["M1-102 Household data 1d: start-up self-heal (… (ready)"]:::ready
+    n4["M1-31 Household data 2: leave, remove (mark… (blocked)"]:::blocked
+    n5["M1-19 Household UI: create, members, invite… (ready)"]:::ready
+    n6["M1-20 Invite link and join screen (HH-03), in… (blocked)"]:::blocked
+    n7["M1-21 Leave, remove, transfer and delete hou… (blocked)"]:::blocked
+    n8["M1-22 Account: change password with recent … (blocked)"]:::blocked
+    n9["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
+    n10["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n11["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
+    n12["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
+    n13["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
+    n14["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n15["M1-O3 Check the Identity Platform upgrade ne… (owner to-do)"]:::owner
+    n16["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
+    n17["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
+    n18["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
+    n19["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
+    n20["M1-98 Isolated projects in the build: try org… (blocked)"]:::blocked
+    n21["M1-124 Mutation testing without gradle-pites… (ready)"]:::ready
+    n22["M1-122 Crashlytics opt-in (split from M1-25)… (ready)"]:::ready
+    n23["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
+    n24["M1-138 Java API level check: also look up clas… (ready)"]:::ready
+    n25["M1-178 Orchestration: ORCHESTRATION 7.6 item … (ready)"]:::ready
+    n26["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n26 --> n0
+    n1 --> n2
+    n3 --> n4
+    n5 --> n6
+    n5 --> n7
+    n4 --> n7
+    n23 --> n8
+    n8 --> n9
+    n7 --> n9
     n9 --> n10
-    n8 --> n10
-    n10 --> n11
-    n16 --> n11
-    n24 --> n12
+    n15 --> n10
+    n23 --> n11
+    n5 --> n12
+    n6 --> n12
+    n7 --> n12
+    n8 --> n12
+    n10 --> n12
+    n22 --> n12
+    n23 --> n12
+    n9 --> n12
+    n11 --> n12
+    n5 --> n13
     n6 --> n13
     n7 --> n13
     n8 --> n13
+    n10 --> n13
+    n22 --> n13
+    n23 --> n13
+    n4 --> n13
     n9 --> n13
     n11 --> n13
-    n23 --> n13
-    n24 --> n13
-    n10 --> n13
     n12 --> n13
+    n0 --> n14
+    n1 --> n14
+    n2 --> n14
+    n3 --> n14
+    n4 --> n14
+    n5 --> n14
     n6 --> n14
     n7 --> n14
     n8 --> n14
     n9 --> n14
-    n11 --> n14
-    n23 --> n14
-    n24 --> n14
-    n5 --> n14
     n10 --> n14
+    n11 --> n14
     n12 --> n14
     n13 --> n14
-    n0 --> n15
-    n1 --> n15
-    n2 --> n15
-    n3 --> n15
-    n4 --> n15
-    n5 --> n15
-    n6 --> n15
-    n7 --> n15
-    n8 --> n15
-    n9 --> n15
-    n10 --> n15
-    n11 --> n15
-    n12 --> n15
-    n13 --> n15
-    n14 --> n15
-    n21 --> n15
-    n22 --> n15
-    n23 --> n15
-    n24 --> n15
-    n25 --> n15
-    n26 --> n15
-    n0 --> n18
-    n22 --> n21
+    n20 --> n14
+    n21 --> n14
+    n22 --> n14
+    n23 --> n14
+    n24 --> n14
+    n25 --> n14
+    n0 --> n17
+    n21 --> n20
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -515,8 +514,6 @@ flowchart LR
 - **owner to-do** [#374](https://github.com/bondo/tally/issues/374): &#91;owner&#93; M1-O3&#58; Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and …
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
-- **PR to merge** [#526](https://github.com/bondo/tally/issues/526): M1-184&#58; parallel PRs stop conflicting on docs/tasks.toml (rows in per-digit slots, tasks.py next…
-- **PR to merge** [#528](https://github.com/bondo/tally/issues/528): Docs&#58; ORCHESTRATION 6.1 names agent_metrics.py session-row (M1-176)
 - **task** M1-155: waits on M3-O3
 - **task** M1-180: waits on M1-179
 - **task** M1-31: waits on M1-102
@@ -528,6 +525,6 @@ flowchart LR
 - **task** M1-39: waits on M1-123
 - **task** M1-47: waits on M1-19, M1-20, M1-21 +6
 - **task** M1-48: waits on M1-19, M1-20, M1-21 +8
-- **task** M1-FU: waits on M1-155, M1-176, M1-179 +18
+- **task** M1-FU: waits on M1-155, M1-179, M1-180 +17
 - **task** M1-O5: waits on M1-155
 - **task** M1-98: waits on M1-124
