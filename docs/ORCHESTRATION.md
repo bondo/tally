@@ -525,7 +525,7 @@ date,batch,pr,tasks,role,session_id,model,effort,env,result,cost_usd,input_token
 {date},{batch},{pr},{task ids space-separated},reviewer,{session_id},{last_served_model},high,{normal|tooling},done,{cost},{in},{out},{cache_r},{cache_w},0,,,,
 ```
 
-`cost_usd` and the token fields come from `get_session` → `external_metadata.usage`.
+Write the row with `python3 -I scripts/agent_metrics.py session-row <reply.json>` on the saved `get_session` reply of the idle session; it prints the block above and checks it with the parser that reads it back. It reads `external_metadata.usage`: `cost_usd`, `input_tokens`, `output_tokens`, `cache_read_tokens` and `cache_write_tokens` (it also accepts `total_cost_usd`, `cache_read_input_tokens` and `cache_creation_input_tokens`), `last_served_model`, the session `id` and `session_context.effort_level`. You pass only what the reply does not hold: `--date`, `--batch`, `--role`, `--result` and, when known, `--pr`, `--tasks`, `--env` and the optional counts. A session with no turns gets no row.
 `model` is `last_served_model`. If it differs from `configured_model`, say so in an incident row.
 `env` is the environment kind. `post_cap_commits` counts commits this session pushed after the 4-round cap; `owner_interventions` counts owner decisions this session's work needed. Both are per session, so sums over rows do not double-count. Unknown values stay empty; `env`, `post_cap_commits` and `owner_interventions` may be absent from older comments.
 
