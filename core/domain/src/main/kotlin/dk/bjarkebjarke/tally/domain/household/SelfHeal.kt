@@ -139,7 +139,8 @@ class SelfHealNotices(
             if (seen != null) {
                 held.value = null
                 healed = seen.uid
-                // A failed delete leaves the copy for the sign-out's (M1-186); its name fits no later notice.
+                // A failed write keeps the copy for the next start's notice. A failed copy delete (names.delete)
+                // leaves the copy for the sign-out's (M1-186); its name fits no later notice.
                 if (withTimeoutOrNull(timeoutMs) { writes(seen) } == true) names.delete()
             }
         }
