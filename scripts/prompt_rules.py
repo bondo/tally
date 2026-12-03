@@ -154,6 +154,15 @@ _PROCESS_PR = (
     "a process-file PR (ORCHESTRATION.md, agents/prompts/, agents/roles.yaml, REVIEW.md, CLAUDE.md) whose diff only writes down owner decisions "
     "already posted on the state issue (#399 or #373), each cited by comment id,"
 )
+# The exact-change limit of item 4, lifted by owner decision 7379631488 on #520: kept as stale wording (_STALE_7379).
+_EXACT = (
+    "a change to who may approve or merge what, to guard thresholds, permissions or settings stays with the owner, unless a cited owner "
+    "decision states that exact change"
+)
+_EXACT_APPROVER = (
+    "a PR that changes who may approve or merge what, guard thresholds, permissions or settings is not yours, unless a cited owner decision "
+    "states that exact change"
+)
 _DECISIONS_ORCH = tuple(re.escape(t) for t in (
     "Approver scope, widened again (owner decision, #399 comment 7239676323, 2026-11-28, items 1 and 4)",
     _TASKS_PR + ", as `owner-batch`",
@@ -229,7 +238,7 @@ _DECISIONS_7379_ORCH = tuple(re.escape(t) for t in (
     "The owner keeps the veto: a `veto #N` comment on the state issue before the merge stops it.",
     "This replaces the scope limits of 7075812943 item (1), 7123360368, 7239676323 item 4 and 7243276183; the record, the merge as "
     "`owner-batch` and the batch per wake (7368963250 item 2) are unchanged.",
-    "A PR that changes the guard limits (600, 1500) goes to the approver like every other owner-only merge (owner decision 7379631488 on #520).",
+    "A PR that changes the guard thresholds (600/1500) goes to the approver like every other owner-only merge (owner decision 7379631488 on #520).",
     "Under owner decision 7379631488 (#520) the approver's scope is every owner-only PR merge (§1.1): besides tooling, build, CI and gate, "
     "security-rules, privacy-doc, task-file and golden PRs, also process files (including changes to who may approve or merge what), "
     "sync-merge PRs after the clean second-reviewer pass, and PRs that implement design or product changes.",
@@ -238,7 +247,8 @@ _DECISIONS_7379_ORCH = tuple(re.escape(t) for t in (
 ))
 _DECISIONS_7379_ORCHESTRATOR = tuple(re.escape(t) for t in (
     "The approver's scope is every owner-only PR merge (owner decision 7379631488 on #520; §1.1), including process files (including changes "
-    "to who may approve or merge what), sync-merge PRs after the clean second-reviewer pass and PRs that implement design or product changes.",
+    "to who may approve or merge what or to the guard thresholds (600/1500)), sync-merge PRs after the clean second-reviewer pass and PRs "
+    "that implement design or product changes.",
     "Only a PR with anything on the owner-retained list (" + _OWNER_PR_7379 + ") is not approver work: ask the owner for the batch approval.",
 ))
 _DECISIONS_7379_APPROVER = tuple(re.escape(t) for t in (
@@ -246,7 +256,7 @@ _DECISIONS_7379_APPROVER = tuple(re.escape(t) for t in (
     "decision 7379631488 on #520) is READY",
     "2. Scope (owner decision 7379631488 items 2 to 4 on #520): every owner-only PR merge is yours:",
     "process files (ORCHESTRATION.md, agents/prompts/, agents/roles.yaml, REVIEW.md, CLAUDE.md, including changes to who may approve or merge "
-    "what and to guard thresholds), sync-merge PRs (after the clean independent second-reviewer pass, item 4) and PRs that implement design "
+    "what and to the guard thresholds (600/1500)), sync-merge PRs (after the clean independent second-reviewer pass, item 4) and PRs that implement design "
     "or product changes;",
     "and none is on the owner-retained list below: " + _OWNER_PR_7379 + " is not yours.",
     "The checks of the earlier scope stay (§1.1):",
@@ -259,8 +269,7 @@ _DECISIONS_7379_ROLES = tuple(re.escape(t) for t in (
 _STALE_7379 = (
     r"approval of the m0\.5 design", r"guard thresholds \(600/1500\), design and product sign-off", r"merges of prs with sync-merge content",
     r"changes to the process files that define these authorities",
-    r"to guard thresholds, permissions or settings stays with the owner, unless a cited owner decision states that exact change",
-    r"guard thresholds, permissions or settings is not yours, unless a cited owner decision",
+    re.escape(_EXACT), re.escape(_EXACT_APPROVER),
     r"a golden that shows a new or changed design \(not yet signed off\) stays with the owner",
     r"the goldens render a design the owner has already signed off", r"screenshot goldens of a signed-off design",
     r"outside the approver's scope \(§1\.1\), is (?:refused by the approver|not approver work)",
@@ -2521,8 +2530,8 @@ CARD_PINS = (
     # owner decision 7379631488 on #520: every owner-only merge goes to the approver except the owner-retained list
     r"merges of prs that stay with the owner \(a pr touching `\.claude/`, a network allowlist or a licence or permission acceptance\)",
     r"the approver for every owner-only pr merge except the owner-retained list \(7379631488: process files, also who may approve or merge "
-    r"what, sync-merge prs after the second-reviewer pass, design and product prs, besides tooling, build, ci, gates, security-rules, privacy "
-    r"docs, `docs/tasks\.toml` rows and goldens\)",
+    r"what and the guard thresholds \(600/1500\), sync-merge prs after the second-reviewer pass, design and product prs, besides tooling, "
+    r"build, ci, gates, security-rules, privacy docs, `docs/tasks\.toml` rows and goldens\)",
     r"retry once with a changed brief; ask the owner after a third failure",
     r"a 5-hour warning means start no new worker and no review round",
     r"set one extra check-in about 10 minutes out if none is pending",
