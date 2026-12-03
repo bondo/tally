@@ -476,6 +476,8 @@ class CliTest(unittest.TestCase):
             if "M0-FU" not in text:  # the CLI is strict: add the burn-down task the file must have
                 text += task("M0-FU")
             f.write_text(HEADER + text, encoding="utf-8")
+            Path(d, "milestones").mkdir()
+            Path(d, "milestones", "M0.md").write_text("M0 plan\n", encoding="utf-8")  # next-id hands out ids in planned milestones only
             out, err = io.StringIO(), io.StringIO()
             with redirect_stdout(out), redirect_stderr(err):
                 code = tasks.main(["--file", str(f), *args])
@@ -1042,6 +1044,19 @@ class SlotMergeTest(unittest.TestCase):
         self.assertTrue(clean, (a, b))
         self.assertTrue({f"{a}.1", f"{b}.1"} <= set(tasks.parse(merged).by_id))
 
+    def test_parallel_branches_that_each_add_an_owner_row_from_the_allocator_merge_cleanly(self):
+        g = tasks.parse(self.base)
+        first = tasks.new_id(g, "M1", [], owner=True)
+        second = tasks.new_id(g, "M1", [first], owner=True)  # the orchestrator records the first id in flight (§4.4)
+        self.assertNotEqual(first, second)
+        rows = []
+        for tid in (first, second):
+            row = task(tid, milestone="M1", assignee="owner")
+            rows.append(add_row(self.base, tasks.id_key(tid)[0] % 10, row))
+        clean, merged = merge(self.base, *rows)
+        self.assertTrue(clean, (first, second))
+        self.assertTrue({first, second} <= set(tasks.parse(merged).by_id))
+
     def test_two_prs_that_pick_the_same_id_conflict_instead_of_merging_silently(self):
         clean, _ = merge(self.base, add_row(self.base, 7, self.row("M1-907")), add_row(self.base, 7, self.row("M1-907", "todo")))
         self.assertFalse(clean)
@@ -1102,6 +1117,16 @@ class NextIdTest(unittest.TestCase):
         self.assertEqual(tasks.new_id(g, "M1", ["M0-07"]), "M1-182")
         self.assertEqual(tasks.new_id(g, "M1", ["M0-02"]), "M1-183")  # slots are shared by every milestone
 
+    def test_owner_ids_come_from_the_allocator_and_skip_owner_ids_in_flight(self):
+        g = graph(task("M1-181", milestone="M1"), task("M1-O22", milestone="M1", assignee="owner"),
+                  task("M1-O30", milestone="M1", assignee="owner"))
+        self.assertEqual(tasks.new_id(g, "M1", [], owner=True), "M1-O31")
+        self.assertEqual(tasks.new_id(g, "M1", ["M1-O31", "M1-182"], owner=True), "M1-O33")  # O31 taken, slot 2 busy
+        self.assertEqual(tasks.new_id(g, "M1", ["M1-O32"]), "M1-183")  # an owner row in flight keeps its slot too
+        self.assertEqual(tasks.new_id(g, "M0", [], owner=True), "M0-O1")  # a milestone without owner rows starts at O1
+        with self.assertRaises(tasks.TaskFileError):
+            tasks.new_id(g, "M1", [f"M1-O4{n}" for n in range(10)], owner=True)
+
     def test_new_id_fails_closed(self):
         g = graph(task("M1-180", milestone="M1"), task("M0-01"))
         with self.assertRaises(tasks.TaskFileError):
@@ -1122,7 +1147,16 @@ class NextIdTest(unittest.TestCase):
             state.write_text('x\n```json\n{"schema": 1, "sessions": [{"tasks": ["M0-02"]}], "branches": [{"in_review": ["M0-03"]}]}\n```\n')
             code, out, err = run(self, task("M0-01"), "--state", str(state), "next-id", "M0")
             self.assertEqual((code, out.strip()), (0, "M0-04"), err)
+            code, out, err = run(self, task("M0-01") + task("M0-O4", assignee="owner"), "--state", str(state), "next-id", "M0-O")
+            self.assertEqual((code, out.strip()), (0, "M0-O5"), err)
+            for m in ("M1", "M1-O"):  # M1 has a row but no plan (milestones/M1.md): its planning PR numbers it (R2-02)
+                code, _, err = run(self, task("M0-01") + task("M1-01", milestone="M1"), "--state", str(state), "next-id", m)
+                self.assertEqual(code, 1, m)
+                self.assertIn("M1 is not planned yet", err)
         code, _, err = run(self, task("M0-01"), "next-id", "M0")
+        self.assertEqual(code, 1)
+        self.assertIn("a new id needs --state", err)
+        code, _, err = run(self, task("M0-01"), "next-id", "M0-O")
         self.assertEqual(code, 1)
         self.assertIn("a new id needs --state", err)
         code, _, err = run(self, task("M0-01"), "next-id")
