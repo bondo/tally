@@ -4124,6 +4124,8 @@ class Decisions7379631488Tests(unittest.TestCase):
 
     ORCH, ROLES_YAML = "docs/ORCHESTRATION.md", "agents/roles.yaml"
     OWNER_PR = "a pr touching `.claude/`, a network allowlist or a licence or permission acceptance"
+    REVERT = ("a revert is a normal pr, merged as `general` or through the approver like any other (owner decision 7379631488 on #520); no "
+              "force-push")
     PINNED = (
         (ORCH, "* merges of prs that stay with the owner (below, §7.5): every other owner-only merge, design and product prs included, goes to "
                "the approver (owner decision, #520 comment 7379631488 item 2);"),
@@ -4149,13 +4151,15 @@ class Decisions7379631488Tests(unittest.TestCase):
                "what), sync-merge prs after the clean second-reviewer pass, and prs that implement design or product changes."),
         (ORCH, "a pr whose changed paths include anything on the owner-retained list (§1.1: " + OWNER_PR + ") is refused by the approver and "
                "waits for the owner's own batch approval."),
+        (ORCH, REVERT),
         ("orchestrator", "the approver's scope is every owner-only pr merge (owner decision 7379631488 on #520; §1.1), including process files "
                          "(including changes to who may approve or merge what or to the guard thresholds (600/1500)), sync-merge prs after "
                          "the clean second-reviewer pass and prs that implement design or product changes."),
         ("orchestrator", "only a pr with anything on the owner-retained list (" + OWNER_PR + ") is not approver work: ask the owner for the "
                          "batch approval."),
-        ("orchestrator", "licence and permission acceptances (never accept them for the owner); every other owner-only merge, design and "
-                         "product prs included, goes to the approver (owner decision 7379631488 on #520)."),
+        ("orchestrator", "licence and permission acceptances (never accept them for the owner). every other owner-only merge, design and "
+                         "product prs included, is not an ask: it goes to the approver (owner decision 7379631488 on #520)."),
+        ("orchestrator", REVERT),
         ("approver", "started by the orchestrator once an owner-only pr in your scope (§1.1: every owner-only pr merge except the owner-retained "
                      "list, owner decision 7379631488 on #520) is ready"),
         ("approver", "2. scope (owner decision 7379631488 items 2 to 4 on #520): every owner-only pr merge is yours, including"),
@@ -4164,8 +4168,9 @@ class Decisions7379631488Tests(unittest.TestCase):
                      "and prs that implement design or product changes, and every other owner-only path (§7.5);"),
         ("approver", "and none is on the owner-retained list below: " + OWNER_PR + " is not yours."),
         ("approver", "the checks of the earlier scope stay (§1.1):"),
-        ("approver", "a process-file pr that writes down owner decisions passes only when a review round checked every changed line against a "
-                     "cited decision (#399 comment 7239676323 item 4)"),
+        ("approver", "a process-file pr that writes down owner decisions passes only when each decision is already posted on a state issue "
+                     "and cited by comment id, and a review round checked every changed line against a cited decision (#399 comment "
+                     "7239676323 item 4)"),
         (ROLES_YAML, "owner decisions, #15 comment 7075812943 and #520 comment 7379631488: approves every owner-only pr merge except the "
                      "owner-retained list (a pr touching .claude/, a network allowlist or a licence or permission acceptance) in the owner's "
                      "place"),
@@ -4190,6 +4195,11 @@ class Decisions7379631488Tests(unittest.TestCase):
                      "docs) is READY."),
         ("approver", "The goldens render a design the owner has already signed off."),
         (ROLES_YAML, "# approves owner-only PRs in its scope (tooling, build, CI, gate, security rules, privacy docs)"),
+        # round 1 of #533: R1-01 (revert), R1-03 (the weaker decision-recording check), R1-04 (an item of the ask list)
+        (ORCH, "Never self-revert (a revert is a PR the owner merges; no force-push)."),
+        ("orchestrator", "Never self-revert (a revert is a PR the owner merges; no force-push)."),
+        ("orchestrator", "Ask for: licence and permission acceptances (never accept them for the owner); every other owner-only merge."),
+        ("approver", "A process-file PR that writes down owner decisions passes only when a review round checked every changed line."),
     )
 
     def text(self, key):
@@ -4391,8 +4401,10 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "if the body's `orchestrator:` line does not name you and a winning claim names another session",  # R1-01, §5.3
         "an ack for your own handover is not a loss: do §5.1 steps 7 and 8",  # R2-02
         "merges of prs that stay with the owner (a pr touching `.claude/`, a network allowlist or a licence or permission acceptance)",  # 7379631488
-        "except the standing acceptance of the google android sdk terms (7239863908); every other owner-only merge goes to the approver "
-        "(7379631488)",
+        "except the standing acceptance of the google android sdk terms (7239863908). every other owner-only merge is not an ask: it goes to "
+        "the approver (7379631488)",
+        "never revert by yourself: a revert is a normal pr, merged as `general` or through the approver like any other (7379631488; no "
+        "force-push)",
         "the approver for every owner-only pr merge except the owner-retained list (7379631488: process files, also who may approve or merge "
         "what and the guard thresholds (600/1500), sync-merge prs after the second-reviewer pass, design and product prs, besides tooling, "
         "build, ci, gates, security-rules, privacy docs, `docs/tasks.toml` rows and goldens)",
@@ -4446,6 +4458,8 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "- Delegated decisions (§1.1, §7.5): the approver for owner-only PRs in its §1.1 scope (process-file PRs that only write down cited "
         "owner decisions, signed-off goldens).",
         "network allowlists, design sign-off, licence and permission acceptances",
+        "Never revert by yourself: a revert is a PR the owner merges (no force-push).",  # round 1 of #533
+        "the standing acceptance of the Google Android SDK terms (7239863908); every other owner-only merge goes to the approver.",
     )
 
     def card(self):

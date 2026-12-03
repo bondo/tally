@@ -108,8 +108,8 @@ APPROVAL_FORM = (r"an owner approval given in a decision comment or in the owner
                  r"\(#15 comment 7014222068\); the check proves the account only, not the person\. only an owner approval starts with `batch approval:`; "
                  r"a proposed, requested, declined or quoted list never does, whatever its notes say")
 ORDER_TAIL = (
-    r"every ready `general` pr to the merge agent first, and asks? the owner for a batch approval of owner-only prs "
-    r"only once no `general` pr is ready to go; an exception needs a stated reason in the merge request"
+    r"every ready `general` pr to the merge agent first, and asks? for a batch approval of owner-only prs \(the approver, or the owner for "
+    r"the retained list, 7379631488\) only once no `general` pr is ready to go; an exception needs a stated reason in the merge request"
 )
 ALL = ROLES
 
@@ -245,14 +245,16 @@ _DECISIONS_7379_ORCH = tuple(re.escape(t) for t in (
     "sync-merge PRs after the clean second-reviewer pass, and PRs that implement design or product changes.",
     "A PR whose changed paths include anything on the owner-retained list (§1.1: " + _OWNER_PR_7379 + ") is refused by the approver and "
     "waits for the owner's own batch approval.",
+    "a revert is a normal PR, merged as `general` or through the approver like any other (owner decision 7379631488 on #520); no force-push",
 ))
 _DECISIONS_7379_ORCHESTRATOR = tuple(re.escape(t) for t in (
     "The approver's scope is every owner-only PR merge (owner decision 7379631488 on #520; §1.1), including process files (including changes "
     "to who may approve or merge what or to the guard thresholds (600/1500)), sync-merge PRs after the clean second-reviewer pass and PRs "
     "that implement design or product changes.",
     "Only a PR with anything on the owner-retained list (" + _OWNER_PR_7379 + ") is not approver work: ask the owner for the batch approval.",
-    "licence and permission acceptances (never accept them for the owner); every other owner-only merge, design and product PRs included, "
-    "goes to the approver (owner decision 7379631488 on #520).",
+    "licence and permission acceptances (never accept them for the owner). Every other owner-only merge, design and product PRs included, "
+    "is not an ask: it goes to the approver (owner decision 7379631488 on #520).",
+    "a revert is a normal PR, merged as `general` or through the approver like any other (owner decision 7379631488 on #520); no force-push",
 ))
 _DECISIONS_7379_APPROVER = tuple(re.escape(t) for t in (
     "started by the orchestrator once an owner-only PR in your scope (§1.1: every owner-only PR merge except the owner-retained list, owner "
@@ -263,8 +265,8 @@ _DECISIONS_7379_APPROVER = tuple(re.escape(t) for t in (
     "or product changes, and every other owner-only path (§7.5);",
     "and none is on the owner-retained list below: " + _OWNER_PR_7379 + " is not yours.",
     "The checks of the earlier scope stay (§1.1):",
-    "a process-file PR that writes down owner decisions passes only when a review round checked every changed line against a cited "
-    "decision (#399 comment 7239676323 item 4)",
+    "a process-file PR that writes down owner decisions passes only when each decision is already posted on a state issue and cited by "
+    "comment id, and a review round checked every changed line against a cited decision (#399 comment 7239676323 item 4)",
 ))
 _DECISIONS_7379_ROLES = tuple(re.escape(t) for t in (
     "Owner decisions, #15 comment 7075812943 and #520 comment 7379631488: approves every owner-only PR merge except the owner-retained list "
@@ -281,6 +283,8 @@ _STALE_7379 = (
     r"changing the guard limits \(600, 1500\) stays with the owner", r"such as a design or product doc, is not yours to approve",
     r"in your scope \(§1\.1: tooling, build, ci or gate, security rules, privacy docs\)",
     r"approves owner-only prs in its scope \(tooling, build, ci, gate, security rules, privacy docs",
+    r"a revert is a pr the owner merges", r"writes down owner decisions passes only when a review round checked",  # round 1 of #533
+    r"\(never accept them for the owner\); every other owner-only merge",
 )
 
 # Owner decision 7254118509 items 1, 3 and 4 (#431, 2026-11-29): the orchestrator check-in is 3 h idle and 45 min in flight, the reviewer
@@ -2577,8 +2581,10 @@ CARD_PINS = (
     r"an ack for your own handover is not a loss: do §5\.1 steps 7 and 8",
     # owner decision 7379631488 on #520: every owner-only merge goes to the approver except the owner-retained list
     r"merges of prs that stay with the owner \(a pr touching `\.claude/`, a network allowlist or a licence or permission acceptance\)",
-    r"except the standing acceptance of the google android sdk terms \(7239863908\); every other owner-only merge goes to the approver "
-    r"\(7379631488\)",
+    r"except the standing acceptance of the google android sdk terms \(7239863908\)\. every other owner-only merge is not an ask: it goes "
+    r"to the approver \(7379631488\)",
+    r"never revert by yourself: a revert is a normal pr, merged as `general` or through the approver like any other \(7379631488; no "
+    r"force-push\)",
     r"the approver for every owner-only pr merge except the owner-retained list \(7379631488: process files, also who may approve or merge "
     r"what and the guard thresholds \(600/1500\), sync-merge prs after the second-reviewer pass, design and product prs, besides tooling, "
     r"build, ci, gates, security-rules, privacy docs, `docs/tasks\.toml` rows and goldens\)",
@@ -2630,6 +2636,7 @@ CARD_STALE = (  # the narrower forms the card had
     r"the approver for owner-only tooling, build, ci and gate prs",
     r"except a pr that only writes down cited owner decisions", r"signed-off goldens",  # narrower than 7379631488
     r"guard thresholds \(600/1500\), the process files that define these authorities", r"network allowlists, design sign-off",
+    r"a revert is a pr the owner merges", r"\(7239863908\); every other owner-only merge",  # round 1 of #533
     r"delete the check-in, one `paused` comment",
     r"an ack for your own handover is not a loss: do §5\.1 step 7\.",
     r"you never merge, edit code",
