@@ -4171,6 +4171,8 @@ class Decisions7379631488Tests(unittest.TestCase):
         ("approver", "a process-file pr that writes down owner decisions passes only when each decision is already posted on a state issue "
                      "and cited by comment id, and a review round checked every changed line against a cited decision (#399 comment "
                      "7239676323 item 4)"),
+        ("docs/reviews/README.md", "proposes the changes as a small docs pr, merged through the approver like any owner-only merge (owner decision 7379631488 on #520)"),  # round 2 of #533
+        ("docs/agent-tuning.md", "changes to `agents/roles.yaml`, thresholds and protected files are owner-only merges that go to the approver (owner decision 7379631488 on #520), except a change to `.claude/`, which the owner merges."),
         (ROLES_YAML, "owner decisions, #15 comment 7075812943 and #520 comment 7379631488: approves every owner-only pr merge except the "
                      "owner-retained list (a pr touching .claude/, a network allowlist or a licence or permission acceptance) in the owner's "
                      "place"),
@@ -4200,6 +4202,8 @@ class Decisions7379631488Tests(unittest.TestCase):
         ("orchestrator", "Never self-revert (a revert is a PR the owner merges; no force-push)."),
         ("orchestrator", "Ask for: licence and permission acceptances (never accept them for the owner); every other owner-only merge."),
         ("approver", "A process-file PR that writes down owner decisions passes only when a review round checked every changed line."),
+        ("docs/reviews/README.md", "The R6 retro proposes the changes as a small docs PR; the owner merges."),  # round 2 of #533
+        ("docs/agent-tuning.md", "Changes to `agents/roles.yaml`, thresholds and protected files are owner merges."),
     )
 
     def text(self, key):
