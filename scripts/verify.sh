@@ -158,6 +158,7 @@ step issue-forms python3 -I scripts/issue_forms.py
 step collab-inbox-tests python3 -I scripts/test_collab_inbox.py
 step orch-wake-tests python3 -I scripts/test_orch_wake.py
 step accident-check-tests python3 -I scripts/test_accident_check.py
+step spawn-msg-tests python3 -I scripts/test_spawn_msg.py
 step repo-slug-tests python3 -I scripts/test_repo_slug.py
 step merge-ready-tests python3 -I scripts/test_merge_ready.py
 step status-visual-tests python3 -I scripts/test_status_visual.py
