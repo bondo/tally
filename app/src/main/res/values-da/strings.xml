@@ -69,6 +69,8 @@
     <string name="account_sign_out">Log ud</string>
     <string name="account_sign_out_body">Fjerner dine lister fra denne telefon</string>
     <string name="account_sign_out_failed">Kunne ikke logge ud. Prøv igen.</string>
+    <string name="account_crash_title">Send nedbrudsrapporter</string>
+    <string name="account_crash_body">Slået fra, indtil du slår det til. Hjælper med at rette nedbrud.</string>
     <string name="account_privacy">Privatlivspolitik</string>
     <string name="account_privacy_url">https://github.com/bondo/tally/blob/main/docs/privacy/privacy-da.md</string>
     <string name="sign_out_question_title">Log ud?</string>

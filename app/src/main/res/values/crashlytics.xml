@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/com_google_firebase_crashlytics_mapping_file_id"> <!-- justified: Crashlytics reads this resource by name at runtime -->
+    <!-- M1-122: Crashlytics refuses to start without a build ID, which only its Gradle plugin generates (with an upload of
+         the R8 mapping at release time). That plugin is not applied, so the ID is fixed here; reports from a release build
+         therefore show obfuscated traces until the plugin is added (owner question in the M1-122 PR). -->
+    <string name="com.google.firebase.crashlytics.mapping_file_id" translatable="false">tally-no-mapping-upload</string>
+</resources>

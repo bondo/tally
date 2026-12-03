@@ -89,6 +89,22 @@ class ManifestSurfaceTest {
             )
     }
 
+    @Test
+    fun crashReportsAreOffUntilTheUserTurnsThemOn() {
+        // M1-122 (privacy Q3): Crashlytics reads this before anything else; the Send crash reports switch turns it on.
+        val flags =
+            elements("meta-data")
+                .filter { it.android("name") == "firebase_crashlytics_collection_enabled" }
+                .map { it.android("value") }
+        flags shouldBe listOf("false")
+    }
+
+    @Test
+    fun analyticsCollectionStaysOutOfTheManifest() {
+        elements("meta-data").map { it.android("name") } shouldNotContainAnyOf
+            listOf("firebase_analytics_collection_enabled", "google_analytics_adid_collection_enabled")
+    }
+
     private companion object {
         const val ANDROID = "http://schemas.android.com/apk/res/android"
         const val PROPERTY = "tally.releaseManifest"
