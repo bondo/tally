@@ -44,8 +44,11 @@ def check(doc=DOC, skill=SKILL):
         found.append("ORCHESTRATION.md: section 8.1 has no fenced bootstrap")
     elif "/orchestrator" not in sec.replace(fence.group(0), ""):
         found.append("ORCHESTRATION.md 8.1: must point at /orchestrator as the owner's way to start one")
-    if "/orchestrator" not in (section(doc_text, "5.1") or ""):
+    out = section(doc_text, "5.1") or ""
+    if not re.search(r"types `?/orchestrator", out):
         found.append("ORCHESTRATION.md 5.1: must point at /orchestrator (step 5)")
+    if "does not carry the §8.1 prompt" not in out:
+        found.append("ORCHESTRATION.md 5.1 step 4: the handover comment must say it does not carry the §8.1 prompt (owner decision 7388825967 item 4)")
     front = re.match(r"---\n(.*?)\n---\n", skill_text, re.S)
     if not front:
         found.append("SKILL.md: frontmatter missing")

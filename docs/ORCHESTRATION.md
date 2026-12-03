@@ -415,7 +415,7 @@ successor takes them over only after the outgoing one has released them.
 3. Rewrite the state body from the template (§3): fill every field of the block (§3.1; `next` concrete), `render` and `validate --comments N` it. A `rotate:` line means the handover is a rotation: do §5.4 too.
 4. Post a `handover` log comment: what changed since the last handover, open questions, anything
    you suspect is stale, the id of every trigger **this session created** (`list_triggers`, only those whose `persistent_session_id` is you or that
-   you recorded in the body; never a trigger that spawns worker sessions) with its purpose, every ready PR you are subscribed to (drafts are not subscribed, 7289078829), and your lineage depth (`lineage.depth` of your own session, §3.1; 7292827906).
+   you recorded in the body; never a trigger that spawns worker sessions) with its purpose, every ready PR you are subscribed to (drafts are not subscribed, 7289078829), and your lineage depth (`lineage.depth` of your own session, §3.1; 7292827906). The comment does not carry the §8.1 prompt: it says to start the next orchestrator with `/orchestrator` (owner decision 7388825967 item 4 on #539).
 5. Spawn the successor with the bootstrap prompt (§8.1), unless lineage depth is ≥ 6 (§9, F3), read as in §3.1 (7292827906).
    In that case, ask the owner to start it from the app with the same prompt (the owner types `/orchestrator`, §8.1). An owner-started orchestrator reads 0 and spawns its successor itself.
 6. Keep working as orchestrator, and keep your own check-in, until the successor's `handover-ack` comment
