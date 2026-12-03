@@ -204,7 +204,6 @@ class AppGraphTest {
         authentication shouldBeSameInstanceAs session
         userData.shouldBeInstanceOf<HouseholdLocalUserData>()
         field<LocalUserData>(userData, "firestore") shouldBeSameInstanceAs firestoreSession
-        field<HouseholdNameStore>(userData, "names") shouldBeSameInstanceAs nameStore
         field<SelfHealNotices>(userData, "notices") shouldBeSameInstanceAs notices
     }
 

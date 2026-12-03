@@ -222,7 +222,9 @@ class SelfHealTest :
             }
         }
 
-        test("signed out reads nothing; a notice is only the signed-in user's, and forget drops it unwritten") {
+        test(
+            "signed out reads nothing; a notice is only the signed-in user's; forget drops it and the copy unwritten",
+        ) {
             runTest {
                 val start = FakeStart(removed(), uid = null)
                 val names = FakeNames()
@@ -236,11 +238,11 @@ class SelfHealTest :
                 start.uid = ME
                 start.facts = removed()
                 notices.pending().first() shouldBe HouseholdNotice.Removed("Home") // read again
-                notices.forget() // the sign-out (M1-186)
+                notices.forget() shouldBe true // the sign-out (M1-186)
                 start.facts = HouseholdFacts.NoHousehold
                 notices.pending().first() shouldBe null
                 start.calls shouldBe listOf("read $ME", "read other", "read $ME", "read $ME") // none signed out
-                names.saved shouldBe HouseholdNameCopy(HOME, "Home")
+                names.saved shouldBe null
             }
         }
     })

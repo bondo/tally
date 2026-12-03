@@ -58,14 +58,16 @@ private class Phone(
     val names = FakeHouseholdNameStore(HOME, deleteFails = deleteFails, steps = steps)
     val start = RemovedStart()
     val notices = SelfHealNotices(start, names)
-    val userData = HouseholdLocalUserData(firestore, names, notices)
+    val userData = HouseholdLocalUserData(firestore, notices)
 }
 
 /** M1-186: step 3 of the M1-14 sign-out deletes the household-name copy next to clearPersistence (HH-06 name). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HouseholdLocalUserDataTest :
     FunSpec({
-        test("a clear deletes Firestore's copy, then the name copy, and forgets the notice; false if either failed") {
+        test(
+            "a clear deletes Firestore's copy, forgets the notice, then deletes the name copy; false if either failed",
+        ) {
             checkAll(Arb.boolean(), Arb.boolean()) { clearFails, deleteFails ->
                 val phone = Phone(clearFails, deleteFails)
                 phone.notices.pending().first() shouldBe HouseholdNotice.Removed("Home")

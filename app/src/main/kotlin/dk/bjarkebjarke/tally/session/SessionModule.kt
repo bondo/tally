@@ -16,7 +16,6 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData
-import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
@@ -77,9 +76,8 @@ object SessionModule {
     @Provides
     fun localUserData(
         session: FirestoreSession,
-        names: HouseholdNameStore,
         notices: SelfHealNotices,
-    ): LocalUserData = HouseholdLocalUserData(session, names, notices)
+    ): LocalUserData = HouseholdLocalUserData(session, notices)
 
     /** The account picker opens in MainActivity while it is started ([StartedActivity]). */
     @Provides
