@@ -25,12 +25,59 @@ def clean_env(extra=None):
     return env
 
 
+def pid_alive(pid, proc="/proc"):
+    """True while `pid` is a live, non-zombie process (read from `proc`, /proc by default)."""
+    if not os.path.exists(f"{proc}/{pid}"):
+        return False
+    return Path(f"{proc}/{pid}/stat").read_text().split()[2] != "Z"
+
+
 def runner_block():
     text = VERIFY.read_text(encoding="utf-8")
     m = re.search(r"^# step-runner:begin\n(.*?)^# step-runner:end$", text, re.S | re.M)
     if not m:
         raise AssertionError("scripts/verify.sh has no `# step-runner:begin` ... `# step-runner:end` block")
     return m.group(1)
+
+
+class PidAlive(unittest.TestCase):
+    """pid_alive reads /proc/<pid>/stat; a process can be reaped between the directory check and the read (M1-181)."""
+
+    def setUp(self):
+        self.proc = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.proc, True)
+
+    def fake(self, pid, state=None, comm="sleep"):
+        Path(self.proc, str(pid)).mkdir()
+        if state is not None:
+            Path(self.proc, str(pid), "stat").write_text(f"{pid} ({comm}) {state} 1 1 1 0 -1\n", encoding="utf-8")
+
+    def test_a_running_process_is_alive(self):
+        self.fake(41, "S")
+        self.assertTrue(pid_alive(41, self.proc))
+
+    def test_a_zombie_is_not_alive(self):
+        self.fake(42, "Z")
+        self.assertFalse(pid_alive(42, self.proc))
+
+    def test_a_pid_with_no_proc_entry_is_not_alive(self):
+        self.assertFalse(pid_alive(43, self.proc))
+
+    def test_a_pid_reaped_between_the_exists_check_and_the_stat_read_is_not_alive(self):
+        self.fake(44)  # the directory is still there, the stat file is gone
+        self.assertFalse(pid_alive(44, self.proc))
+
+    def test_a_command_name_with_spaces_does_not_hide_the_state(self):
+        self.fake(45, "Z", comm="my step (x)")
+        self.assertFalse(pid_alive(45, self.proc))
+        self.fake(46, "S", comm="my step (x)")
+        self.assertTrue(pid_alive(46, self.proc))
+
+    def test_real_processes(self):
+        self.assertTrue(pid_alive(os.getpid()))
+        child = subprocess.Popen(["true"])
+        child.wait()
+        self.assertFalse(pid_alive(child.pid))
 
 
 class RunnerCase(unittest.TestCase):
@@ -255,7 +302,7 @@ class RealVerify(unittest.TestCase):
         deadline = time.time() + 10
         alive = pids
         while alive and time.time() < deadline:
-            alive = [pid for pid in alive if os.path.exists(f"/proc/{pid}") and Path(f"/proc/{pid}/stat").read_text().split()[2] != "Z"]
+            alive = [pid for pid in alive if pid_alive(pid)]
             time.sleep(0.1)
         self.assertEqual(alive, [], "a slow step outlived the signal that ended the run")
 
