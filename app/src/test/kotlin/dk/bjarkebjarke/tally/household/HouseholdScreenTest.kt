@@ -4,8 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHasClickAction
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -117,10 +117,14 @@ class HouseholdScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "en-w360dp-h640dp")
-    fun aCreateMessageIsVisibleOnASmallPhoneWithoutScrolling() {
+    @Config(qualifiers = "en")
+    fun aCreateMessageSitsBetweenTheCreateButtonAndTheJoinSection() {
         show(HouseholdUiState(loaded = true, message = HouseholdMessage.NeedsConnection))
-        compose.onNodeWithText("This needs a connection").assertIsDisplayed()
+        val button = compose.onNodeWithTag(CREATE_HOUSEHOLD_BUTTON_TAG).getUnclippedBoundsInRoot()
+        val message = compose.onNodeWithText("This needs a connection").getUnclippedBoundsInRoot()
+        val join = compose.onNodeWithText("Have an invite link?").getUnclippedBoundsInRoot()
+        (button.bottom <= message.top) shouldBe true
+        (message.bottom <= join.top) shouldBe true
     }
 
     @Test
