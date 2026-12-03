@@ -8,11 +8,16 @@ import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.internal.GeneratedComponentManager
 import dagger.hilt.internal.GeneratedComponentManagerHolder
 import dk.bjarkebjarke.tally.connectivity.AndroidConnectivity
+import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdStart
 import dk.bjarkebjarke.tally.data.session.CredentialManagerGoogleCredentials
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
+import dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData
+import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
+import dk.bjarkebjarke.tally.domain.household.HouseholdStart
+import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
@@ -25,6 +30,7 @@ import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
+import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
 import dk.bjarkebjarke.tally.session.StartedActivity
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
@@ -74,6 +80,15 @@ class AppGraphTest {
     lateinit var notices: HouseholdNotices
 
     @Inject
+    lateinit var noticesProvider: Provider<HouseholdNotices>
+
+    @Inject
+    lateinit var nameStore: HouseholdNameStore
+
+    @Inject
+    lateinit var nameStores: Provider<HouseholdNameStore>
+
+    @Inject
     lateinit var authentication: Authentication
 
     @Inject
@@ -110,15 +125,34 @@ class AppGraphTest {
         FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
     }
 
-    /** M1-62: until the gate tasks bind real sources, every gate passes (M1-27, M1-39, M1-102). */
+    /** M1-62: until the gate tasks bind real sources, every gate passes (M1-27, M1-39). */
     @Test
     fun gateStandInsAllPass() {
         hilt.inject()
         runBlocking {
             update.updateRequired().first() shouldBe false
             name.saved().first() shouldBe true
-            notices.pending().first() shouldBe null
         }
+    }
+
+    /**
+     * M1-186: the notices are the self-heal's over Firestore and the app-private name copy, in place of the M1-62
+     * stand-in, one per process, so a notice survives the start screen's re-collection; signed out, there is none.
+     */
+    @Test
+    fun theNoticesAreOneSelfHealOverFirestoreAndTheNameCopy() {
+        hilt.inject()
+        notices.shouldBeInstanceOf<SelfHealNotices>()
+        notices shouldBeSameInstanceAs noticesProvider.get()
+        nameStore.shouldBeInstanceOf<PreferencesHouseholdNameStore>()
+        nameStore shouldBeSameInstanceAs nameStores.get()
+        val start = field<HouseholdStart>(notices, "start")
+        start.shouldBeInstanceOf<FirestoreHouseholdStart>()
+        field<FirestoreSession>(start, "session") shouldBeSameInstanceAs firestoreSession
+        field<Any>(start, "auth") shouldBeSameInstanceAs field<Any>(session, "auth")
+        field<HouseholdNameStore>(start, "names") shouldBeSameInstanceAs nameStore
+        field<HouseholdNameStore>(notices, "names") shouldBeSameInstanceAs nameStore
+        runBlocking { notices.pending().first() shouldBe null }
     }
 
     /**
@@ -160,14 +194,17 @@ class AppGraphTest {
     /**
      * M1-88: one Firebase Auth session is both the session state the start routes on and the sign-in, and one Firestore
      * holder is both the copy sign-out deletes and every repository's Firestore (M1-67). Separate instances would
-     * route on a session the sign-in never changes, or delete a copy no repository writes to.
+     * route on a session the sign-in never changes, or delete a copy no repository writes to. M1-186: the copy
+     * sign-out deletes also holds the household-name copy the household reads save, and the self-heal's notice.
      */
     @Test
     fun oneFirebaseSessionIsTheStateTheSignInAndTheLocalCopy() {
         hilt.inject()
         session.shouldBeInstanceOf<FirebaseAuthentication>()
         authentication shouldBeSameInstanceAs session
-        userData shouldBeSameInstanceAs firestoreSession
+        userData.shouldBeInstanceOf<HouseholdLocalUserData>()
+        field<LocalUserData>(userData, "firestore") shouldBeSameInstanceAs firestoreSession
+        field<SelfHealNotices>(userData, "notices") shouldBeSameInstanceAs notices
     }
 
     /** M1-88: the graph builds [googleSignIn] and [signOut] too; SignInAndSignOutWiringTest checks what they use. */
@@ -195,6 +232,16 @@ class AppGraphTest {
         field("webClientId") shouldBe
             CredentialManagerGoogleCredentials.webClientId(RuntimeEnvironment.getApplication())
     }
+
+    /** A constructor argument kept as [name], to check the wiring; renaming the field means renaming it here. */
+    private inline fun <reified T> field(
+        owner: Any,
+        name: String,
+    ): T =
+        owner.javaClass
+            .getDeclaredField(name)
+            .apply { isAccessible = true }
+            .get(owner) as T
 
     /**
      * Sign-out's steps 2 to 5 run in the application scope, with a SupervisorJob (checklist section 5): one failed

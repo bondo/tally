@@ -27,6 +27,9 @@ class FirestoreHouseholdStart(
     private val auth: FirebaseAuth,
     private val names: HouseholdNameStore,
 ) : HouseholdStart {
+    /** The app's self-heal (M1-186): on the default Firebase app's Auth, the session's. */
+    constructor(session: FirestoreSession, names: HouseholdNameStore) : this(session, FirebaseAuth.getInstance(), names)
+
     override fun signedInUid(): String? = auth.currentUser?.uid
 
     /**

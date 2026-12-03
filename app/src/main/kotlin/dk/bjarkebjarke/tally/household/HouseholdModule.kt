@@ -1,0 +1,40 @@
+package dk.bjarkebjarke.tally.household
+
+import android.content.Context
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdStart
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
+import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import kotlinx.coroutines.Dispatchers
+import javax.inject.Singleton
+
+/**
+ * The household-name copy (M1-132; M1-19 reuses it) and the start-up self-heal over Firestore (M1-102, M1-187), bound
+ * by M1-186. GateModule gives the self-heal to the start as its notices; SessionModule's local user data deletes the
+ * copy and forgets the notice at every sign-out.
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+object HouseholdModule {
+    @Provides
+    @Singleton
+    fun householdNameStore(
+        @ApplicationContext context: Context,
+    ): HouseholdNameStore = PreferencesHouseholdNameStore(context, Dispatchers.IO)
+
+    /**
+     * One per process: a notice stays across the start screen's collections until it is acknowledged, and a finished
+     * self-heal does not run again. On the app's one [FirestoreSession] and the default Firebase app's Auth.
+     */
+    @Provides
+    @Singleton
+    fun selfHealNotices(
+        session: FirestoreSession,
+        names: HouseholdNameStore,
+    ): SelfHealNotices = SelfHealNotices(FirestoreHouseholdStart(session, names), names)
+}

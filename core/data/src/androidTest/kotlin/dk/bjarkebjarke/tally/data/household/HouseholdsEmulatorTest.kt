@@ -518,8 +518,9 @@ class HouseholdsEmulatorTest {
             saved = copy
         }
 
-        override suspend fun delete() {
+        override suspend fun delete(): Boolean {
             saved = null
+            return true
         }
     }
 

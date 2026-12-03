@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.household
 
+import android.annotation.SuppressLint
 import android.content.Context
 import androidx.core.content.edit
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
@@ -37,5 +38,7 @@ class PreferencesHouseholdNameStore(
             }
         }
 
-    override suspend fun delete() = withContext(io) { prefs.edit { clear() } }
+    /** A commit, not an apply: the sign-out fails when the file could not be written (M1-186). */
+    @SuppressLint("UseKtx") // justified: the KTX edit drops the commit result that the sign-out needs
+    override suspend fun delete(): Boolean = withContext(io) { prefs.edit().clear().commit() }
 }

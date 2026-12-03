@@ -349,6 +349,10 @@ jobs:
         run: python3 -I scripts/test_accident_check.py
       - name: spawn_msg.py tests (M1-161)
         run: python3 -I scripts/test_spawn_msg.py
+      - name: orchestrator skill tests (M1-190)
+        run: python3 -I scripts/test_orchestrator_skill.py
+      - name: orchestrator skill equals ORCHESTRATION 8.1 (M1-190)
+        run: python3 -I scripts/orchestrator_skill.py
       - name: repo slug tests (M1-85, one place for the repository name)
         run: python3 -I scripts/test_repo_slug.py
       - name: merge_ready.py tests

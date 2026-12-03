@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,7 +46,13 @@ fun TallyApp(
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TallyApp(state, modifier, signIn = signIn, verifyEmail = verifyEmail)
+    TallyApp(
+        state,
+        modifier,
+        signIn = signIn,
+        verifyEmail = verifyEmail,
+        onAcknowledgeNotice = viewModel::acknowledgeNotice,
+    )
 }
 
 /**
@@ -59,6 +66,7 @@ fun TallyApp(
     darkTheme: Boolean = isSystemInDarkTheme(),
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
+    onAcknowledgeNotice: () -> Unit = {},
 ) {
     TallyTheme(darkTheme) {
         Surface(modifier.fillMaxSize()) {
@@ -73,7 +81,11 @@ fun TallyApp(
                             entry<StartStep.SignIn> { signIn() }
                             entry<StartStep.VerifyEmail> { verifyEmail() }
                             entry<StartStep.EnterName> { StepPlaceholder(R.string.gate_name_title) }
-                            entry<StartStep.Notice> { key -> StepPlaceholder(noticeTitle(key.notice)) }
+                            entry<StartStep.Notice> { key ->
+                                StepPlaceholder(noticeTitle(key.notice)) {
+                                    Button(onAcknowledgeNotice) { Text(stringResource(R.string.gate_notice_ok)) }
+                                }
+                            }
                             entry<StartStep.Home> { HomeScreen() }
                         },
                 )
@@ -89,15 +101,19 @@ private fun noticeTitle(notice: HouseholdNotice): Int =
         is HouseholdNotice.HouseholdDeleted -> R.string.gate_notice_deleted
     }
 
-/** A gate step until its screen exists (M1-39 name, M1-21 notices): its title only. */
+/**
+ * A gate step until its screen exists (M1-39 name, M1-21 notices): its title, and below it the step's [action] (the
+ * notice step's acknowledge, M1-186).
+ */
 @Composable
 private fun StepPlaceholder(
     @StringRes title: Int,
     modifier: Modifier = Modifier,
+    action: @Composable () -> Unit = {},
 ) {
     Column(
         modifier.fillMaxSize().safeDrawingPadding().padding(Sizes.screenGutter),
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -106,6 +122,7 @@ private fun StepPlaceholder(
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.headlineSmall,
         )
+        action()
     }
 }
 

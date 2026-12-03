@@ -108,8 +108,7 @@ class SelfHealNotices(
     private val lock = Mutex()
     private val held = MutableStateFlow<Held?>(null)
 
-    @Volatile
-    private var healed: String? = null // the user whose self-heal finished; written under lock, but by forget
+    private var healed: String? = null // the user whose self-heal finished; read and written under lock
 
     override fun pending(): Flow<HouseholdNotice?> =
         flow {
@@ -124,19 +123,23 @@ class SelfHealNotices(
             if (seen != null) {
                 held.value = null
                 healed = seen.uid
+                // A failed delete leaves the copy for the sign-out's (M1-186); its name fits no later notice.
                 if (!seen.clear || withTimeoutOrNull(timeoutMs) { start.clear(seen.uid) } == true) names.delete()
             }
         }
     }
 
     /**
-     * Drops the notice without any write, and lets the next collection read again: for the sign-out (M1-186). A
-     * self-heal still running for the user who signed out can raise its notice after this, for that user only.
+     * For the sign-out (M1-186): drops the notice without the clear, deletes the household-name copy, and lets the next
+     * collection read again; false when the copy could not be deleted. It waits for a self-heal or an acknowledgement
+     * still running (each bounded by [timeoutMs] on the server), so a copy their reads save goes too (R1-01).
      */
-    fun forget() {
-        held.value = null
-        healed = null
-    }
+    suspend fun forget(): Boolean =
+        lock.withLock {
+            held.value = null
+            healed = null
+            names.delete()
+        }
 
     private suspend fun heal(uid: String) {
         if (healed == uid || held.value?.uid == uid) return
