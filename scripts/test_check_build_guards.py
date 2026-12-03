@@ -1354,6 +1354,14 @@ class IsolatedProjects(unittest.TestCase):
             with self.subTest(key=key):
                 self.assert_flagged(f"gradle.properties: {key} also names isolated projects", PROPS + f"{key}=false\n")
 
+    def test_only_java_line_ends_split_properties(self):
+        # java.util.Properties ends a line at \\n, \\r or \\r\\n only: a vertical tab keeps the mode inside the previous value
+        for sep in ("\x0b", "\x0c", "\x1c", "\x85", "\u2028"):
+            with self.subTest(sep=repr(sep)):
+                found = self.problems(f"kotlin.code.style=official{sep}{IP}=true\n")
+                self.assertTrue(found and found[0].startswith(self.MISSING), found)
+        self.assertEqual(self.problems(f"a=b\r{IP}=true\r"), [])
+
     def test_no_gradle_properties_is_flagged(self):
         found = self.problems(None)
         self.assertEqual(len(found), 1, found)
@@ -1376,6 +1384,8 @@ class IsolatedProjects(unittest.TestCase):
         for rel, text in (("scripts/run_gradle.py", f'subprocess.run(["./gradlew", "{flag}", "build"])\n'),
                           ("scripts/screenshots.py", f"cmd = './gradlew -P{IP}=false x'\n"),
                           ("scripts/args.py", f'ARGS = ["--project-prop", "{IP}=false"]\n'),
+                          ("scripts/split_d.py", f'subprocess.run(["./gradlew", "-D", "{IP}=false", "build"])\n'),
+                          ("scripts/split_p.py", f'ARGS = ["-P", "{IP}=false"]\n'),
                           ("shell.nix", f'shellHook = "export GRADLE_OPTS={flag}";\n'),
                           ("flake.nix", "  GRADLE_OPTS = \"-Dorg.gradle.unsafe.isolatedProjects=false\";\n"),
                           (".github/actions/setup.yml", f"run: ./gradlew {flag}\n"),
