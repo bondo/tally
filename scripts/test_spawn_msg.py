@@ -1,4 +1,4 @@
-"""Tests for scripts/spawn_msg.py (M1-161 part 1: the implementer message). Run: python3 -I scripts/test_spawn_msg.py"""
+"""Tests for scripts/spawn_msg.py (M1-161 part 1: the implementer message; M1-179: the reviewer message). Run: python3 -I scripts/test_spawn_msg.py"""
 
 import io
 import json
@@ -14,6 +14,7 @@ import spawn_msg  # noqa: E402  # justified: must follow the sys.path insert abo
 ORCH = "session_013srDQhuy3KCgMbvJ2QBvqw"
 HEAD = "a" * 40
 BASE = "b" * 40
+MID = "c" * 40
 TASKS_TOML = '''[[task]]
 id = "M1-9"
 title = "Tooling: the nine"
@@ -34,6 +35,46 @@ ARGS = ("--task", "M1-9", "--inputs", "x")
 def pr_json(body="Scope text", assoc="OWNER"):
     return {"number": 7, "title": "M1-9: nine", "body": body, "author_association": assoc,
             "head": {"ref": "m1/nine-9", "sha": HEAD}, "base": {"ref": "main", "sha": BASE}}
+
+
+STATUS_PATCH = '''@@ -1,6 +1,6 @@
+ [[task]]
+ id = "M1-9"
+ title = "Tooling: the nine"
+ milestone = "M1"
+-status = "todo"
++status = "done"
+ notes = "n"
+'''
+ROW_PATCH = STATUS_PATCH + '''@@ -20,3 +20,4 @@
+ [[task]]
++id = "M1-77"
++title = "a new row"
+'''
+
+
+def comment(cid, rounds, assoc="OWNER", findings=(), verdict="changes_requested", head=HEAD, prefix="ROUND"):
+    data = {"round": rounds, "reviewed_range": f"{BASE}..{head}", "findings": list(findings), "verdict": verdict}
+    return {"id": cid, "author_association": assoc, "body": prefix + "\n```json\n" + json.dumps(data) + "\n```\n\nWORKER-RESULT"}
+
+
+def finding(fid, status="open", title="Something wrong"):
+    return {"id": fid, "severity": "major", "title": title, "status": status}
+
+
+def write_review_dir(root, comments=(), patch=STATUS_PATCH, files=None, compare=True, **override):
+    root = Path(root)
+    texts = {
+        "pr.json": json.dumps(pr_json()),
+        "compare.json": json.dumps({"merge_base_commit": {"sha": BASE}}) if compare else json.dumps({}),
+        "comments.json": json.dumps([list(comments)]),
+        "files.json": json.dumps([files if files is not None else [{"filename": "docs/tasks.toml", "patch": patch}]]),
+    }
+    texts.update(override)
+    for name, text in texts.items():
+        if text is not None:
+            (root / name).write_text(text, encoding="utf-8")
+    return root
 
 
 def run(*argv):
@@ -113,6 +154,113 @@ class ImplementerTest(Base):
         code, out, err = self.spawn(*ARGS)
         self.assertEqual((code, out), (1, ""))
         self.assertIn("tasks-toml", err)
+
+
+class ReviewerTest(Base):
+    def review(self, **dir_args):
+        write_review_dir(self.dir, **dir_args)
+        return run("reviewer", "--offline", str(self.dir), "--orchestrator", ORCH)
+
+    def test_first_round(self):
+        code, out, err = self.review()
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn(f"Role: agents/prompts/reviewer.md. PR #7, round 1, whole diff {BASE}..{HEAD}, focus since {BASE}.", out)
+        self.assertIn("Open findings to re-check: none. Tasks this PR claims to finish: M1-9.", out)
+        self.assertIn(f"Orchestrator session: {ORCH}.", out)
+        self.assertNotIn("Task rows:", out)
+        self.assertNotRegex(out, r"[{}]")
+
+    def test_later_round_counts_rounds_and_lists_open_findings(self):
+        found = [finding("R1-01", title="Bad exit code"), finding("R1-02", status="fixed", title="Gone"),
+                 finding("R1-03", status="deferred"), finding("R1-04", status="withdrawn")]
+        code, out, _ = self.review(comments=[comment(11, 1, findings=found, head=MID)])
+        self.assertEqual(code, 0)
+        self.assertIn(f"round 2, whole diff {BASE}..{HEAD}, focus since {MID}.", out)
+        self.assertIn("Open findings to re-check: R1-01 Bad exit code.", out)
+        self.assertNotIn("Gone", out)
+
+    def test_the_latest_status_of_a_finding_wins(self):
+        r1 = comment(11, 1, findings=[finding("R1-01")], head=MID)
+        r2 = comment(12, 2, findings=[finding("R1-01", status="fixed")], head=HEAD)
+        code, out, _ = self.review(comments=[r1, r2])
+        self.assertEqual(code, 0)
+        self.assertIn("round 3,", out)
+        self.assertIn("Open findings to re-check: none.", out)
+
+    def test_a_round_json_from_a_non_owner_is_ignored(self):
+        fake = comment(11, 5, assoc="COLLABORATOR", findings=[finding("R5-01")])
+        code, out, _ = self.review(comments=[fake])
+        self.assertEqual(code, 0)
+        self.assertIn("round 1,", out)
+        self.assertNotIn("R5-01", out)
+
+    def test_a_round_still_in_progress_is_ignored(self):
+        early = comment(11, 1, findings=[finding("R1-01")], head=MID, prefix="ROUND IN PROGRESS")
+        code, out, _ = self.review(comments=[early])
+        self.assertEqual(code, 0)
+        self.assertIn("round 1,", out)
+        self.assertNotIn("R1-01", out)
+
+    def test_a_short_sha_or_trailing_focus_text_in_reviewed_range_is_read(self):
+        short = comment(11, 1, findings=[], head="1234567")
+        code, out, _ = self.review(comments=[short])
+        self.assertEqual(code, 0)
+        self.assertIn("focus since 1234567.", out)
+        text = comment(12, 2, findings=[], head=MID + " (focus " + BASE[:7] + ".." + MID[:7] + ")")
+        code, out, _ = self.review(comments=[short, text])
+        self.assertEqual(code, 0)
+        self.assertIn(f"round 3, whole diff {BASE}..{HEAD}, focus since {MID}.", out)
+
+    def test_a_latest_round_without_a_readable_head_is_an_error_not_a_stale_head(self):
+        early = comment(11, 1, findings=[], head=MID)
+        late = comment(12, 2, findings=[], head="not a sha")
+        code, out, err = self.review(comments=[early, late])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("reviewed_range", err)
+
+    def test_a_comment_with_broken_json_is_ignored(self):
+        broken = {"id": 3, "author_association": "OWNER", "body": "```json\n{not json\n```"}
+        code, out, _ = self.review(comments=[broken])
+        self.assertEqual(code, 0)
+        self.assertIn("round 1,", out)
+
+    def test_task_rows_line_only_when_more_than_status_lines_change(self):
+        _, out, _ = self.review(patch=ROW_PATCH)
+        self.assertIn("Task rows: check every new or changed row item by item", out)
+        self.assertIn("and say so in your findings comment", out)
+        _, out, _ = self.review(patch=STATUS_PATCH)
+        self.assertNotIn("Task rows", out)
+
+    def test_no_tasks_toml_in_the_diff_says_none(self):
+        code, out, _ = self.review(files=[{"filename": "scripts/x.py", "patch": "@@ -1 +1 @@\n-a\n+b\n"}])
+        self.assertEqual(code, 0)
+        self.assertIn("Tasks this PR claims to finish: none.", out)
+
+    def test_a_tasks_toml_without_a_patch_is_an_error(self):
+        code, out, err = self.review(files=[{"filename": "docs/tasks.toml"}])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("files.json", err)
+
+    def test_missing_merge_base_is_an_error(self):
+        code, out, err = self.review(compare=False)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("merge_base_commit.sha", err)
+
+    def test_missing_empty_or_unparsable_files_are_errors(self):
+        for name in ("compare.json", "comments.json", "files.json"):
+            for text in (None, "", "   ", "{nope"):
+                with tempfile.TemporaryDirectory() as d:
+                    write_review_dir(d, **{name: text})
+                    if text is None:
+                        (Path(d) / name).unlink(missing_ok=True)
+                    code, out, err = run("reviewer", "--offline", d, "--orchestrator", ORCH)
+                    self.assertEqual((code, out), (1, ""), (name, text))
+                    self.assertIn(name, err)
+
+    def test_an_api_error_body_instead_of_a_list_is_an_error(self):
+        code, out, err = self.review(**{"comments.json": json.dumps({"message": "Not Found"})})
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("comments.json", err)
 
 
 class MissingFieldTest(Base):
