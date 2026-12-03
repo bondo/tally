@@ -190,7 +190,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-163 | Tooling&#58; tasks.py --state warns, instead of failing, on a state id that exists only on a PR branch | done | none | implementer |  |
 | M1-102 | Household data 1d&#58; start-up self-heal (removed, tombstone), HH-06 and removal notices with the … | done | M1-101, M1-132 | implementer |  |
 | M1-186 | Household notices wiring&#58; the household-name copy's deletion in the sign-out (step 3), the self-h… | blocked | M1-102, M1-187 | implementer |  |
-| M1-187 | Household data 1e&#58; the self-heal's Firestore reads and clear, FirestoreHouseholdStart (emulator) | ready | M1-102 | implementer |  |
+| M1-187 | Household data 1e&#58; the self-heal's Firestore reads and clear, FirestoreHouseholdStart (emulator) | in progress | M1-102 | implementer | [#541](https://github.com/bondo/tally/issues/541) |
 | M1-31 | Household data 2&#58; leave, remove (marker, resumable), transfer, delete with cleanup resume (em… | blocked | M1-11, M1-102, M1-187 | implementer |  |
 | M1-19 | Household UI&#58; create, members, invite share sheet, revoke (HH-01, HH-02, HH-04) | ready | M1-101, M1-132 | implementer |  |
 | M1-170 | Tooling&#58; static site builder for tally.bjarkebjarke.dk&#58; site/ placeholder index, en/da privacy page… | done | none | implementer |  |
@@ -312,7 +312,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
     n1["M1-186 Household notices wiring: the househol… (blocked)"]:::blocked
-    n2["M1-187 Household data 1e: the self-heal's Fire… (ready)"]:::ready
+    n2["M1-187 Household data 1e: the self-heal's Fire… (in progress)"]:::progress
     n3["M1-31 Household data 2: leave, remove (mark… (blocked)"]:::blocked
     n4["M1-19 Household UI: create, members, invite… (ready)"]:::ready
     n5["M1-20 Invite link and join screen (HH-03), in… (blocked)"]:::blocked
