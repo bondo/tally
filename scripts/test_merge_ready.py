@@ -1125,6 +1125,11 @@ class OwnerBatchTests(unittest.TestCase):
         listed = f"#70@{'7' * 7} (docs), #{N}@{C1[:7]} (the wrapper PR)"
         self.merged(batch_api(listed=listed, earlier={70: True}, comment=approval_comment(listed, line="\n  batch approval: ")))
 
+    def test_an_owner_relayed_record_with_its_owner_message_note_is_read(self):  # M1-185: the merge agent checks that event itself (§7.5)
+        note = "(owner message session_013srDQikucJovNzpVGjkgmd/4bc222ff-194e-430e-a5f9-4a553e06b6b4)"
+        self.merged(batch_api(listed=f"#{N}@{C1[:7]} {note}"))
+        self.assertEqual(merge_ready.approval_entries(f"batch approval: #{N}@{C1} {note}"), [(N, C1)])
+
     def test_an_approved_sha_prefix_that_two_commits_share_is_refused(self):  # R2-02: the head listed first must not count as the approved commit
         twin = M2[:7] + "c" * 33
         self.refused(batch_api(listed=f"#{N}@{M2[:7]}", commits=[commit(M2, [twin]), commit(twin, [BASE0])]), r"not exactly one of the commits")
