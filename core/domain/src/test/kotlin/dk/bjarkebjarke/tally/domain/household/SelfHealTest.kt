@@ -229,7 +229,7 @@ class SelfHealTest :
                 start.uid = ME
                 start.facts = removed()
                 notices.pending().first() shouldBe HouseholdNotice.Removed("Home") // read again
-                notices.forget() // the sign-out (M1-185)
+                notices.forget() // the sign-out (M1-186)
                 start.facts = HouseholdFacts.NoHousehold
                 notices.pending().first() shouldBe null
                 notices.acknowledge()

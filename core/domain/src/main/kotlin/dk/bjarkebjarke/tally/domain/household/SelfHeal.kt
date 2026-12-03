@@ -130,7 +130,7 @@ class SelfHealNotices(
     }
 
     /**
-     * Drops the notice without any write, and lets the next collection read again: for the sign-out (M1-185). A
+     * Drops the notice without any write, and lets the next collection read again: for the sign-out (M1-186). A
      * self-heal still running for the user who signed out can raise its notice after this, for that user only.
      */
     fun forget() {
