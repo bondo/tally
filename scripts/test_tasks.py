@@ -476,6 +476,8 @@ class CliTest(unittest.TestCase):
             if "M0-FU" not in text:  # the CLI is strict: add the burn-down task the file must have
                 text += task("M0-FU")
             f.write_text(HEADER + text, encoding="utf-8")
+            Path(d, "milestones").mkdir()
+            Path(d, "milestones", "M0.md").write_text("M0 plan\n", encoding="utf-8")  # next-id hands out ids in planned milestones only
             out, err = io.StringIO(), io.StringIO()
             with redirect_stdout(out), redirect_stderr(err):
                 code = tasks.main(["--file", str(f), *args])
@@ -914,6 +916,285 @@ class StateBodyTest(unittest.TestCase):
                         state_body.load(text)
                     with self.assertRaises(tasks.InputError):
                         tasks.state_ids(text)
+
+
+REPO_FILE = Path(__file__).resolve().parent.parent / tasks.DEFAULT_FILE
+
+
+def slots(rows=None):
+    """The slot area (M1-184): '# slot 0' to '# slot 9', each followed by the rows given for it in `rows`."""
+    rows = rows or {}
+    return "".join(f"# slot {n}\n" + "".join(rows.get(n, [])) for n in range(10))
+
+
+def merge(base, ours, theirs):
+    """Three-way merge as git does it for a PR branch and main; returns (clean, merged text)."""
+    with tempfile.TemporaryDirectory() as d:
+        paths = [Path(d, n) for n in ("ours", "base", "theirs")]
+        for path, text in zip(paths, (ours, base, theirs), strict=True):
+            path.write_text(text, encoding="utf-8")
+        res = subprocess.run(["git", "merge-file", "-p", *map(str, paths)], capture_output=True, text=True)
+        return res.returncode == 0, res.stdout
+
+
+def add_row(text, slot, row):
+    """What a PR does: the new row directly below the slot line of its id's last digit."""
+    line = f"# slot {slot}\n"
+    assert text.count(line) == 1
+    return text.replace(line, line + row + "\n")
+
+
+def flip(text, tid):
+    """What a PR does to finish a task: its status line to done (only that row's line)."""
+    head = f'id = "{tid}"\n'
+    i = text.index(head)
+    j = text.index('status = "todo"', i)
+    return text[:j] + 'status = "done"' + text[j + len('status = "todo"'):]
+
+
+class SlotTest(unittest.TestCase):
+    """New rows go under the slot of their id's last digit, so parallel PRs do not conflict (M1-184)."""
+
+    def test_rows_in_their_slots_validate_and_sort_after_the_rows_above_in_id_order(self):
+        g = graph(task("M1-05", milestone="M1"), task("M0-01"),
+                  slots({1: [task("M1-21", milestone="M1"), task("M1-11", milestone="M1")], 4: [task("M1-14", milestone="M1")],
+                         3: [task("M1-O3", milestone="M1", assignee="owner")]}))
+        self.assertEqual(ready_ids(g), ["M0-01", "M1-05", "M1-11", "M1-14", "M1-21", "M1-O3"])
+
+    def test_a_row_in_another_slot_fails(self):
+        self.assertIn("M1-14: in slot 3, but its number ends in 4", errors_of(slots({3: [task("M1-14", milestone="M1")]})))
+        self.assertIn("M1-O2: in slot 0, but its number ends in 2",
+                      errors_of(slots({0: [task("M1-O2", milestone="M1", assignee="owner")]})))
+
+    def test_a_burn_down_row_stays_above_the_slots(self):
+        self.assertIn("M1-FU: a burn-down row stays above the slot lines", errors_of(slots({9: [task("M1-FU", milestone="M1")]})))
+
+    def test_missing_repeated_or_unordered_slot_lines_fail(self):
+        want = "the slot lines must be '# slot 0' to '# slot 9', each once, in order"
+        full = slots()
+        for bad in (full.replace("# slot 7\n", ""), full + "# slot 9\n", full.replace("# slot 2\n", "# slot 3\n# slot 2\n", 1),
+                    "# slot 0\n"):
+            self.assertIn(want, errors_of(task("M0-01"), bad))
+
+    def test_only_task_rows_may_follow_the_slot_lines(self):
+        bad = slots() + milestone_tables("M0")
+        self.assertIn("only [[task]] rows may follow the slot lines, not [[milestone]]", errors_of(task("M0-01"), bad))
+
+    def test_a_row_header_hidden_in_a_string_cannot_be_placed(self):
+        hidden = task("M0-02").replace('title = "t M0-02"', 'title = """t\n[[task]]\nM0-02"""')
+        self.assertIn("cannot place rows in slots", errors_of(task("M0-01"), hidden, slots()))
+
+    def test_duplicate_ids_across_the_rows_above_and_the_slots_fail(self):
+        self.assertIn("duplicate id", errors_of(task("M1-14", milestone="M1"), slots({4: [task("M1-14", milestone="M1")]})))
+        self.assertIn("duplicate id", errors_of(slots({4: [task("M1-14", milestone="M1"), task("M1-14", milestone="M1")]})))
+
+    def test_without_slot_lines_every_row_keeps_its_file_position(self):
+        g = graph(task("M0-03"), task("M0-01"))
+        self.assertEqual(ready_ids(g), ["M0-03", "M0-01"])
+
+    def test_the_repository_file_has_the_slot_area(self):
+        text = REPO_FILE.read_text(encoding="utf-8")
+        self.assertEqual([ln for ln in text.splitlines() if ln.startswith("# slot ")], [f"# slot {n}" for n in range(10)])
+        self.assertIn('id = "M1-184"', text.split("# slot 4\n", 1)[1].split("# slot 5\n", 1)[0])
+
+
+class SlotMergeTest(unittest.TestCase):
+    """Git's own three-way merge on the repository file: the property the slots exist for (M1-184)."""
+
+    def setUp(self):
+        self.base = REPO_FILE.read_text(encoding="utf-8")
+        g = tasks.parse(self.base)
+
+        def can_finish(t):  # done must not depend on a todo agent task (validate), so pick rows whose deps are finished
+            return (t.status == "todo" and t.assignee != "owner" and not tasks.is_burn_down(t)
+                    and all(d in g.by_id and (g.by_id[d].status != "todo" or g.by_id[d].assignee == "owner") for d in t.depends_on))
+        self.todo = [t.id for t in g.tasks if can_finish(t)][:2]
+        self.assertEqual(len(self.todo), 2)
+
+    def row(self, tid, status="done"):
+        return task(tid, milestone="M1", status=status)
+
+    def test_parallel_prs_in_different_slots_that_each_finish_a_task_merge_cleanly(self):
+        for a, b in ((7, 8), (0, 9), (5, 6), (1, 3)):
+            pr_a = flip(add_row(add_row(self.base, a, self.row(f"M1-90{a}")), a, self.row(f"M1-91{a}", "todo")), self.todo[0])
+            pr_b = flip(add_row(self.base, b, self.row(f"M1-90{b}")), self.todo[1])
+            clean, merged = merge(self.base, pr_a, pr_b)
+            self.assertTrue(clean, (a, b))
+            g = tasks.parse(merged)
+            self.assertTrue({f"M1-90{a}", f"M1-91{a}", f"M1-90{b}"} <= set(g.by_id))
+            self.assertEqual([g.by_id[t].status for t in self.todo], ["done", "done"])
+
+    def test_a_pr_that_finishes_a_row_in_a_slot_merges_with_a_new_row_in_that_slot(self):
+        base = add_row(self.base, 7, self.row("M1-907", "todo"))
+        clean, merged = merge(base, flip(base, "M1-907"), add_row(base, 7, self.row("M1-917")))
+        self.assertTrue(clean)
+        self.assertEqual(tasks.parse(merged).by_id["M1-907"].status, "done")
+
+    def test_branches_on_planned_rows_with_one_last_digit_add_derived_rows_without_conflict(self):
+        g = tasks.parse(self.base)
+        rows = [t.id for t in g.tasks if t.status == "todo" and t.assignee != "owner" and not tasks.is_burn_down(t)]
+        a, b = next((x, y) for x in rows for y in rows if x < y and x[-1] == y[-1])
+
+        def below(text, tid, child):
+            i = text.index(f'id = "{tid}"\n')
+            j = text.index("\nnotes = ", i)
+            k = text.index("\n", j + 1) + 1
+            return text[:k] + "\n" + task(child, milestone="M1") + text[k:]
+        clean, merged = merge(self.base, below(self.base, a, tasks.next_id(g, a)), below(self.base, b, tasks.next_id(g, b)))
+        self.assertTrue(clean, (a, b))
+        self.assertTrue({f"{a}.1", f"{b}.1"} <= set(tasks.parse(merged).by_id))
+
+    def test_parallel_branches_that_each_add_an_owner_row_from_the_allocator_merge_cleanly(self):
+        g = tasks.parse(self.base)
+        first = tasks.new_id(g, "M1", [], owner=True)
+        second = tasks.new_id(g, "M1", [first], owner=True)  # the orchestrator records the first id in flight (§4.4)
+        self.assertNotEqual(first, second)
+        rows = []
+        for tid in (first, second):
+            row = task(tid, milestone="M1", assignee="owner")
+            rows.append(add_row(self.base, tasks.id_key(tid)[0] % 10, row))
+        clean, merged = merge(self.base, *rows)
+        self.assertTrue(clean, (first, second))
+        self.assertTrue({first, second} <= set(tasks.parse(merged).by_id))
+
+    def test_two_prs_that_pick_the_same_id_conflict_instead_of_merging_silently(self):
+        clean, _ = merge(self.base, add_row(self.base, 7, self.row("M1-907")), add_row(self.base, 7, self.row("M1-907", "todo")))
+        self.assertFalse(clean)
+
+    def test_appending_at_the_end_of_the_file_still_conflicts_and_fails_validation_after_slot_9(self):
+        a, b = self.base + "\n" + self.row("M1-907"), self.base + "\n" + self.row("M1-908")
+        self.assertFalse(merge(self.base, a, b)[0])
+        with self.assertRaises(tasks.TaskFileError) as cm:
+            tasks.parse(a)
+        self.assertIn("M1-907: in slot 9, but its number ends in 7", "\n".join(cm.exception.errors))
+
+
+class DerivedIdTest(unittest.TestCase):
+    """Rows a branch adds mid-flight take ids derived from its own task (M1-184.1) and sit directly below it (R1-01)."""
+
+    def test_derived_ids_validate_directly_below_their_parent_or_siblings(self):
+        rows = [task("M1-184", milestone="M1"), task("M1-184.1", milestone="M1"), task("M1-184.1.1", milestone="M1"),
+                task("M1-184.2", milestone="M1"), task("M1-185", milestone="M1"),
+                task("M0.5-03", milestone="M0.5"), task("M0.5-03.1", milestone="M0.5")]
+        g = tasks.parse('milestones = ["M0", "M0.5", "M1"]\n\n' + milestone_tables("M0", "M0.5", "M1") + "\n".join(rows), burn_down=False)
+        self.assertEqual(ready_ids(g), ["M0.5-03", "M0.5-03.1", "M1-184", "M1-184.1", "M1-184.1.1", "M1-184.2", "M1-185"])
+
+    def test_malformed_derived_ids_fail(self):
+        for bad in ("M1-184.0", "M1-184.01", "M1-184.", "M1-184.a", "M1-184..1", "M1-O4.1", "M1-FU.1", "M1-1.1"):
+            assignee = "owner" if "-O" in bad else "implementer"
+            self.assertIn("id must look like", errors_of(task("M1-184", milestone="M1"), task(bad, milestone="M1", assignee=assignee)), bad)
+
+    def test_a_derived_row_away_from_its_parent_fails(self):
+        err = errors_of(task("M1-184", milestone="M1"), task("M1-185", milestone="M1"), task("M1-184.1", milestone="M1"))
+        self.assertIn("M1-184.1: a derived row goes directly below M1-184 or a row derived from it", err)
+        self.assertIn("M1-184.1: derived from M1-184, which has no row", errors_of(task("M1-185", milestone="M1"), task("M1-184.1", milestone="M1")))
+
+    def test_derived_rows_follow_their_parent_into_its_slot_and_sort_with_it(self):
+        g = graph(slots({4: [task("M1-184", milestone="M1"), task("M1-184.1", milestone="M1")], 3: [task("M1-193", milestone="M1")],
+                         5: [task("M1-185", milestone="M1")]}))
+        self.assertEqual(ready_ids(g), ["M1-184", "M1-184.1", "M1-185", "M1-193"])
+
+
+class NextIdTest(unittest.TestCase):
+    """next-id: a derived id for a branch's extra row, or a new top-level id for the orchestrator (M1-184, R1-01)."""
+
+    def test_derived_next_id_is_the_next_free_child_of_the_task(self):
+        g = graph(task("M1-184", milestone="M1"), task("M1-184.1", milestone="M1"), task("M1-184.2", milestone="M1"),
+                  task("M1-122", milestone="M1"), task("M1-102", milestone="M1"))
+        self.assertEqual(tasks.next_id(g, "M1-184"), "M1-184.3")
+        self.assertEqual(tasks.next_id(g, "M1-184.1"), "M1-184.1.1")
+        self.assertNotEqual(tasks.next_id(g, "M1-102"), tasks.next_id(g, "M1-122"))  # same last digit, never the same id
+        for bad in ("M1-999", "M1-FU", "M1-O4", "M9-01", "x"):
+            with self.assertRaises(tasks.TaskFileError, msg=bad):
+                tasks.next_id(g, bad)
+
+    def test_new_id_skips_ids_in_flight_and_their_slots(self):
+        g = graph(task("M1-180", milestone="M1"), task("M1-181", milestone="M1"), task("M1-181.1", milestone="M1"),
+                  task("M1-102", milestone="M1"), task("M1-O30", milestone="M1", assignee="owner"))
+        self.assertEqual(tasks.new_id(g, "M1", []), "M1-182")
+        self.assertEqual(tasks.new_id(g, "M1", ["M1-182", "M1-183", "M1-184", "M1-102"]), "M1-185")
+        self.assertEqual(tasks.new_id(g, "M1", ["M1-182", "M1-185"]), "M1-186")  # 185 is free, but slot 5 is in flight
+        self.assertEqual(tasks.new_id(g, "M1", ["M0-07"]), "M1-182")
+        self.assertEqual(tasks.new_id(g, "M1", ["M0-02"]), "M1-183")  # slots are shared by every milestone
+
+    def test_owner_ids_come_from_the_allocator_and_skip_owner_ids_in_flight(self):
+        g = graph(task("M1-181", milestone="M1"), task("M1-O22", milestone="M1", assignee="owner"),
+                  task("M1-O30", milestone="M1", assignee="owner"))
+        self.assertEqual(tasks.new_id(g, "M1", [], owner=True), "M1-O31")
+        self.assertEqual(tasks.new_id(g, "M1", ["M1-O31", "M1-182"], owner=True), "M1-O33")  # O31 taken, slot 2 busy
+        self.assertEqual(tasks.new_id(g, "M1", ["M1-O32"]), "M1-183")  # an owner row in flight keeps its slot too
+        self.assertEqual(tasks.new_id(g, "M0", [], owner=True), "M0-O1")  # a milestone without owner rows starts at O1
+        with self.assertRaises(tasks.TaskFileError):
+            tasks.new_id(g, "M1", [f"M1-O4{n}" for n in range(10)], owner=True)
+
+    def test_new_id_fails_closed(self):
+        g = graph(task("M1-180", milestone="M1"), task("M0-01"))
+        with self.assertRaises(tasks.TaskFileError):
+            tasks.new_id(g, "M1", [f"M1-19{n}" for n in range(10)])  # every slot in flight: wait for a merge
+        with self.assertRaises(tasks.TaskFileError):
+            tasks.new_id(graph(task("M0-01")), "M1", [])  # no rows yet: its planning PR numbers them
+        with self.assertRaises(tasks.TaskFileError):
+            tasks.new_id(g, "M9", [])
+        with self.assertRaises(tasks.TaskFileError):
+            tasks.new_id(graph(task("M1-999", milestone="M1")), "M1", [])
+
+    def test_next_id_reads_the_plan_from_the_ref_and_refuses_stdin(self):
+        """R3-02: the documented path is --ref; a broken ref check must not report an unplanned milestone as planned."""
+        script = str(Path(__file__).resolve().parent / "tasks.py")
+        text = HEADER + task("M0-01") + task("M0-FU") + task("M1-01", milestone="M1") + task("M1-FU", milestone="M1")
+        state = '```json\n{"schema": 1, "sessions": [], "branches": []}\n```\n'
+        with tempfile.TemporaryDirectory() as d:
+            git = ["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+            Path(d, "docs", "milestones").mkdir(parents=True)
+            Path(d, "docs", "tasks.toml").write_text(text, encoding="utf-8")
+            Path(d, "docs", "milestones", "M0.md").write_text("M0 plan\n", encoding="utf-8")
+            Path(d, "state.md").write_text(state, encoding="utf-8")
+            for cmd in (["init", "-q"], ["add", "docs"], ["commit", "-q", "-m", "x"]):
+                subprocess.run(git + cmd, check=True, capture_output=True)
+            Path(d, "docs", "milestones", "M1.md").write_text("only in the work tree\n", encoding="utf-8")
+            Path(d, "milestones").mkdir()  # where a '-' file's sibling plan would be: stdin must be refused, not read as planned
+            Path(d, "milestones", "M0.md").write_text("M0 plan\n", encoding="utf-8")
+
+            def run(*args, stdin=None):
+                return subprocess.run([sys.executable, "-I", script, *args], cwd=d, input=stdin, capture_output=True, text=True)
+            for m, want in (("M0", "M0-02"), ("M0-O", "M0-O1")):
+                res = run("--ref", "HEAD", "--state", "state.md", "next-id", m)
+                self.assertEqual((res.returncode, res.stdout.strip()), (0, want), res.stderr)
+            res = run("--ref", "HEAD", "--state", "state.md", "next-id", "M1")  # M1.md is not at HEAD
+            self.assertEqual(res.returncode, 1)
+            self.assertIn("M1 is not planned yet", res.stderr)
+            res = run("--file", "-", "--state", "state.md", "next-id", "M0", stdin=text)  # no plan to look at: refuse
+            self.assertEqual(res.returncode, 1)
+            self.assertIn("M0 is not planned yet", res.stderr)
+
+    def test_cli_next_id(self):
+        run = CliTest.run_cli
+        code, out, _ = run(self, task("M0-01") + task("M0-01.1"), "next-id", "M0-01")
+        self.assertEqual((code, out.strip()), (0, "M0-01.2"))
+        with tempfile.TemporaryDirectory() as d:
+            state = Path(d, "state.md")
+            state.write_text('x\n```json\n{"schema": 1, "sessions": [{"tasks": ["M0-02"]}], "branches": [{"in_review": ["M0-03"]}]}\n```\n')
+            code, out, err = run(self, task("M0-01"), "--state", str(state), "next-id", "M0")
+            self.assertEqual((code, out.strip()), (0, "M0-04"), err)
+            code, out, err = run(self, task("M0-01") + task("M0-O4", assignee="owner"), "--state", str(state), "next-id", "M0-O")
+            self.assertEqual((code, out.strip()), (0, "M0-O5"), err)
+            for m in ("M1", "M1-O"):  # M1 has a row but no plan (milestones/M1.md): its planning PR numbers it (R2-02)
+                code, _, err = run(self, task("M0-01") + task("M1-01", milestone="M1") + task("M1-FU", milestone="M1"),
+                                     "--state", str(state), "next-id", m)
+                self.assertEqual(code, 1, m)
+                self.assertIn("M1 is not planned yet", err)
+        code, _, err = run(self, task("M0-01"), "next-id", "M0")
+        self.assertEqual(code, 1)
+        self.assertIn("a new id needs --state", err)
+        code, _, err = run(self, task("M0-01"), "next-id", "M0-O")
+        self.assertEqual(code, 1)
+        self.assertIn("a new id needs --state", err)
+        code, _, err = run(self, task("M0-01"), "next-id")
+        self.assertEqual(code, 1)
+        self.assertIn("next-id needs one task id", err)
+        code, _, err = run(self, task("M0-01"), "ready", "M0-01")
+        self.assertEqual(code, 1)
+        self.assertIn("only next-id takes a task id", err)
 
 
 if __name__ == "__main__":

@@ -197,9 +197,10 @@ class SchemaTest(unittest.TestCase):
         self.assert_error(changed("sessions.0.role", "Implementer!"), "sessions[0].role: expected a role")
 
     def test_task_ids_take_two_or_three_digits(self):
-        for ok in ("M1-99", "M1-100", "M1-999", "M1-O2", "M1-FU", "M0.5-100"):
+        for ok in ("M1-99", "M1-100", "M1-999", "M1-O2", "M1-FU", "M0.5-100", "M1-184.1", "M1-184.12.3", "M0.5-03.1"):
             self.assertEqual(errors(body(changed("sessions.0.tasks", [ok]))), "", ok)
-        for bad in ("M1-1", "M1-1000", "M1-0100", "M1-ABC", "M1-10x", "M1-\u0661\u0660\u0660", "M1-100\n"):
+        for bad in ("M1-1", "M1-1000", "M1-0100", "M1-ABC", "M1-10x", "M1-\u0661\u0660\u0660", "M1-100\n",
+                    "M1-184.0", "M1-184.01", "M1-184.", "M1-O2.1", "M1-FU.1", "M1-1.1"):
             self.assert_error(changed("sessions.0.tasks", [bad]), "sessions[0].tasks[0]: expected a task id")
 
     def test_next_holds_one_to_three_actions(self):
