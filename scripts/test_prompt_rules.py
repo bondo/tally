@@ -2875,7 +2875,8 @@ class DelegatedDecisionsTests(unittest.TestCase):
         for old in (
             "Fresh session, one per wake (owner decision 7368963250 item 2 on #520)",
             "Opus, high effort, or Sonnet, medium effort when the PR's only owner-only path is `docs/tasks.toml` "
-            "(`agents/roles.yaml`, owner decision 7254118509 item 4; you do not change your own effort or model)",
+            "(in a batch only when that holds for every PR in it; `agents/roles.yaml`, owner decision 7254118509 item 4; "
+            "you do not change your own effort or model)",
             "Inputs (from the spawn message): the PR number, the head SHA, the round history and the deferral records",
             "1. Head:", "2. Scope:", "3. REVIEW.md:", "4. Clean final round:", "5. CI:", "6. No closing keyword:", "7. Veto:",
             "refuse if one fails",
@@ -3622,12 +3623,14 @@ class Decisions7254118509Tests(unittest.TestCase):
         (ORCH, "| **approver** | opus / high (sonnet / medium when the pr's only owner-only path is `docs/tasks.toml`, in a batch only when that "
                "holds for every pr in it, role `approver-sonnet`) |"),
         (ORCH, "approver model (owner decision, #431 comment 7254118509 item 4, 2026-11-29): an approver for " + ONLY_TASKS +
-               " runs sonnet / medium (role `approver-sonnet` in `agents/roles.yaml`); every other approver stays opus / high"),
+               " runs sonnet / medium (role `approver-sonnet` in `agents/roles.yaml`), in a batch (owner decision 7368963250 item 2) only when "
+               "that holds for every pr in it; every other approver stays opus / high"),
         (ORCH, "this amends 7075812943 for that case only; the approver's scope and checks are unchanged"),
         (ORCH, ", or sonnet medium (role `approver-sonnet`; owner decision, #431 comment 7254118509 item 4) when the pr's only owner-only path "
                "is `docs/tasks.toml`,"),
         (APPROVER, "you are the approver for tally. opus, high effort, or sonnet, medium effort when the pr's only owner-only path is "
-                   "`docs/tasks.toml` (`agents/roles.yaml`, owner decision 7254118509 item 4; you do not change your own effort or model)."),
+                   "`docs/tasks.toml` (in a batch only when that holds for every pr in it; `agents/roles.yaml`, owner decision 7254118509 "
+                   "item 4; you do not change your own effort or model)."),
         ("orchestrator", "keep one `send_later` check-in and re-schedule it on every wake"),
         ("orchestrator", "its cadence (owner decision 7254118509 item 1, §1.1): " + CADENCE + "; worker messages and pr events still wake you at once"),
         ("orchestrator", "when a pr's docs/tasks.toml diff changes more than status lines, the reviewer spawn message carries the task-row check "
