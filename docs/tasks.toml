@@ -2818,6 +2818,17 @@ depends_on = []
 notes = "Owner decision 7368963250 item 3 on #520. On 2026-12-03 PRs 519, 522 and 523 all conflicted here after 517 merged (rows appended at the end), and parallel PRs picked the same next free id more than once (M1-176, M1-177). A new top-level row goes below the slot line of its number's last digit, with an id from tasks.py next-id <milestone> (or <milestone>-O for an owner row) --state (skips ids and slots in flight; planned milestones only); an extra row a branch adds takes an id derived from its own task (M1-184.1) and sits directly below it. Tests run git's own three-way merge on this file. Tooling env, owner merge"
 
 # slot 5
+[[task]]
+id = "M1-185"
+title = "Process: the orchestrator posts the owner's batch approvals given in its session, accepted by the merge agent like the owner's own (Trust orchestrator)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 531
+notes = "Owner decisions 7377322851, 7377376183 and 7378458193 item 2 on #520 (after merge agent #20 refused the relayed approval 7377323223). ORCHESTRATION 1.1, 7.5 and 8.6 (the merge agent's spawn text; there is no merge-agent prompt file), the orchestrator prompt and the card: when the owner approves merges in the orchestrator's session, the orchestrator posts the batch approval record itself with a note naming where it was given, and never without an owner approval in its session; the merge agent accepts it like the owner's own, with no event check (the owner chose Trust orchestrator over a get_event check and accepts the risk). Approver records unchanged. prompt_rules.py pins it (failing tests first); merge_ready.py unchanged, it already reads the note (test added)"
+
 # slot 6
 # slot 7
 # slot 8

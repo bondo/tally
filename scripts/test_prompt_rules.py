@@ -3796,6 +3796,139 @@ class Decisions7368963250Tests(unittest.TestCase):
                 self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
 
 
+class Decisions7377322851Tests(unittest.TestCase):
+    """Owner decisions 7377322851, 7377376183 and 7378458193 item 2 (issue #520, 2026-12-03; M1-185): when the owner approves merges in the
+    orchestrator's session, the orchestrator posts the `batch approval:` record itself, naming the exact heads and, in a note, where the approval
+    was given; it is not a relayed approval, and the merge agent accepts it like the owner's own, with no event check ("Trust orchestrator"; the
+    owner accepts the risk). The orchestrator never posts one without an owner approval in its session. Each phrase must be in the real file and
+    pinned by a `decisions-7377` rule or a card pin; a record with no note, the old one-way wording (the orchestrator does not post it for the
+    owner) and the dropped get_event design must be rejected."""
+
+    ORCH = "docs/ORCHESTRATION.md"
+    NOTE = "(owner approval in orchestrator session <session id> at <UTC time>)"
+    PINNED = (
+        (ORCH, "Batch approvals the orchestrator posts for the owner (owner decisions 7377322851 and 7377376183 on #520, 7378458193 item 2) are "
+               "not a relayed approval: when the owner approves merges in the orchestrator's session, the orchestrator posts the `batch approval:` "
+               "record on the current state issue itself, naming the exact `#N@sha` heads and, in a note, where the approval was given, and the "
+               "merge agent accepts it like the owner's own, with no event check."),
+        (ORCH, "The orchestrator never posts an approval without an owner approval in its session."),
+        (ORCH, "The owner chose this over a verified relay and accepts the risk that nothing catches an orchestrator mistake (7378458193 item 2)."),
+        (ORCH, "The approver's records are unchanged."),
+        (ORCH, "A record the orchestrator posts for the owner names where the approval was given and is accepted like the owner's own "
+               "(orchestrator-posted batch approval, below)."),
+        (ORCH, "with the first line `batch approval: #N@sha, #M@sha (owner approval in orchestrator session <session id> at <UTC time>)`"),
+        (ORCH, "never for its own conclusion, a worker's or a peer session's message, a scheduled task, a summary, or other heads than the owner "
+               "approved"),
+        (ORCH, "The merge agent accepts such a record like the owner's own, with no event check, and `scripts/merge_ready.py` runs every check "
+               "as for any batch approval."),
+        (ORCH, "an orchestrator-posted record on the state issue is no approval passed on: the merge agent accepts it like the owner's own (below)"),
+        (ORCH, "An orchestrator-posted batch approval (a record whose note says the owner approved in the orchestrator's session): accept it like "
+               "the owner's own, with no event check (owner decision 7378458193 item 2, §7.5)."),
+        ("orchestrator", "never pass an owner approval on to a worker. When the owner approves merges in your session, post the `batch approval:` "
+                         "line on the state issue yourself (not a relayed approval), naming the exact `#N@sha` heads, with a note naming where the "
+                         "approval was given (owner decisions 7377322851 and 7378458193 item 2 on #520); the merge agent accepts it like the "
+                         "owner's own. Never post one without an owner approval in your session."),
+    )
+    STALE = (
+        (ORCH, "The orchestrator does not post the batch approval line on the owner's behalf."),
+        (ORCH, "The orchestrator never posts a `batch approval:` line for the owner."),
+        (ORCH, "Before it runs `scripts/merge_ready.py` on such a record, the merge agent calls `get_event` with that session id and event uuid."),
+        (ORCH, "merge on it only after your own four `get_event` checks of §7.5"),
+        ("orchestrator", "The orchestrator does not post the batch approval line on the owner's behalf; the owner posts it."),
+        ("orchestrator", "the merge agent checks that event itself (§7.5)."),
+    )
+    CARD_PINNED = (
+        "never pass an owner approval on to a worker (§1.1). when the owner approves merges in your session, post the `batch approval:` line on "
+        "the state issue yourself (not a relayed approval), with a note naming where the approval was given (7377322851, 7378458193 item 2); "
+        "the merge agent accepts it like the owner's own (§7.5)",
+        "never post one without an owner approval in your session",
+    )
+    CARD_STALE = (
+        "- You do not post the batch approval line on the owner's behalf; the owner posts it (§7.5).",
+        "- The merge agent checks that event itself (§7.5).",
+    )
+
+    def test_a_get_event_mention_elsewhere_is_allowed(self):  # R1-05: only the dropped design is stale, not the tool name
+        text = self.text(self.ORCH) + "\n\nThe orchestrator may read one worker event with `get_event` (§7.4).\n"
+        self.assertEqual(self.problems(self.ORCH, text), [])
+
+    def test_the_rule_messages_describe_the_trust_design(self):  # R1-01: a failure message must not send the fixer back to get_event
+        for rule in [r for r in prompt_rules.DOC_RULES + prompt_rules.RULES if r.id.startswith("decisions-7377")]:
+            with self.subTest(rule=rule.id):
+                self.assertNotIn("get_event", rule.message)
+                self.assertNotIn("owner-message", rule.message)
+                self.assertIn("no event check", rule.message)
+
+    def text(self, key):
+        path = ROOT / key if "/" in key else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def problems(self, key, text):
+        found = prompt_rules.check_doc_text(key, text) if "/" in key else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("decisions-7377")]
+
+    def card_problems(self, card):
+        doc = (ROOT / self.ORCH).read_text(encoding="utf-8")
+        return [p for p in prompt_rules.check_card_text(card, doc) if p.startswith("card-pin")]
+
+    def test_the_real_files_carry_every_phrase(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase.lower(), prompt_rules.normalize(self.text(key)).lower())
+
+    def test_the_real_files_pass_the_rules(self):
+        for key in sorted({k for k, _ in self.PINNED}):
+            with self.subTest(key=key):
+                self.assertEqual(self.problems(key, self.text(key)), [])
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key))
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(key, cut))
+
+    def test_a_relayed_line_with_no_note_is_rejected(self):
+        for bare in ("", "(posted by the orchestrator)"):
+            with self.subTest(bare=bare):
+                norm = prompt_rules.normalize(self.text(self.ORCH))
+                text = norm.replace(self.NOTE, bare)
+                self.assertNotEqual(text, norm)
+                self.assertTrue(self.problems(self.ORCH, text))
+        for key, check in (("orchestrator", lambda t: self.problems("orchestrator", t)), ("orchestrator-card", self.card_problems)):
+            with self.subTest(key=key):
+                norm = prompt_rules.normalize(self.text(key))
+                text = norm.replace("with a note naming where the approval was given", "")
+                self.assertNotEqual(text, norm)
+                self.assertTrue(check(text))
+
+    def test_dropping_never_without_an_owner_approval_or_the_owners_risk_is_rejected(self):
+        for old in ("The orchestrator never posts an approval without an owner approval in its session.",
+                    "accepts the risk that nothing catches an orchestrator mistake (7378458193 item 2)"):
+            with self.subTest(old=old[:40]):
+                norm = prompt_rules.normalize(self.text(self.ORCH))
+                text = norm.replace(old, " ")
+                self.assertNotEqual(text, norm)
+                self.assertTrue(self.problems(self.ORCH, text))
+
+    def test_the_old_wording_is_rejected(self):
+        for key, old in self.STALE:
+            with self.subTest(key=key, old=old[:60]):
+                self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
+        for old in self.CARD_STALE:
+            with self.subTest(old=old[:60]):
+                self.assertTrue(self.card_problems(self.text("orchestrator-card") + "\n" + old + "\n"))
+
+    def test_the_card_carries_and_pins_the_rule(self):
+        norm = prompt_rules.normalize(self.text("orchestrator-card")).lower()
+        self.assertEqual(self.card_problems(self.text("orchestrator-card")), [])
+        for phrase in self.CARD_PINNED:
+            with self.subTest(phrase=phrase[:60]):
+                self.assertIn(phrase, norm)
+                self.assertTrue(self.card_problems(re.sub(re.escape(phrase), " ", norm)))
+
+
 class Decisions7269544123Tests(unittest.TestCase):
     """Owner decision 7269544123 (state issue #431, 2026-11-30): the orchestrator hands over at about 50% of a 1M window (it replaces the 30% of
     7254118509 item 2, from orchestrator #74 on); the 200k rule of 7158603054 item 2 is unchanged. Each phrase must be in the real file and
