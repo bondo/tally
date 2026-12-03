@@ -1,4 +1,4 @@
-# Handoff: M1-186 process PR (branch m1/approver-all-merges)
+# Handoff: M1-188 process PR (branch m1/approver-all-merges)
 
 Delete this file in the PR's final commit (squash merge keeps it off `main`).
 
@@ -10,7 +10,7 @@ allowlists, licence and permission acceptances, `.claude` permissions and settin
 ## Done
 - 201fcd7, 51d9926: failing pins and tests first (`_DECISIONS_7379_*`, `_STALE_7379`, narrowed `RETAINED`, card pins; test class
   `Decisions7379631488Tests`; updated DelegatedDecisions, AutonomyDecisions, FollowupsGoldens, 7368 and card restatement tests).
-- 295c871: the texts and task row M1-186 (done, slot 6). `prompt_rules.py` ok, `guards.sh` ok, `tasks.py validate` ok.
+- 295c871: the texts and task row first as M1-186, moved to M1-188 (slot 8) on the orchestrator's id (M1-186 is taken by #532). `prompt_rules.py` ok, `guards.sh` ok, `tasks.py validate` ok.
 
 ## Next (in order)
 1. Full `python3 -I scripts/test_prompt_rules.py` and `scripts/verify.sh --fast` green; fix what fails.
