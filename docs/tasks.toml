@@ -1550,8 +1550,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-101", "M1-132", "M1-19.3"]
-notes = "Adds the household icon to the M1 home top bar (Q1 A, see #194), leading to this screen; M1-60 left it out until the screen exists. Split (size: about 1130 changed lines in full, guard 600) into M1-19.1 (CurrentMembership interface, fakes, HouseholdViewModel with tests), M1-19.2 (screen, route, strings, icons, Compose tests) and M1-19.3 (Firestore CurrentMembership, bindings, navigation entry, the home top bar icon). This row stays todo until M1-19.3 is done"
-
+notes = "Adds the household icon to the M1 home top bar (Q1 A, see #194), leading to this screen; M1-60 left it out until the screen exists. Split (size: about 1130 changed lines in full, guard 600) into four rows: M1-19.1 (CurrentMembership interface, fakes, HouseholdViewModel with tests; PR 534), M1-19.2 (screen frame, create form, route, messages), M1-19.4 (members, invites, revoke, share sheet, retry UI) and M1-19.3 (Firestore CurrentMembership, bindings, navigation entry, the home top bar icon). This row stays todo until M1-19.3 is done"
 [[task]]
 id = "M1-19.1"
 title = "Household UI part 1: CurrentMembership interface, household fakes, HouseholdViewModel (HH-01, HH-02, HH-04)"
@@ -1565,14 +1564,13 @@ notes = "Split from M1-19 (size). CurrentMembership and CurrentUser (core/domain
 
 [[task]]
 id = "M1-19.2"
-title = "Household UI screen: stateless HouseholdScreen and HouseholdRoute (create, members, invite share sheet, revoke), strings en/da, Compose tests"
+title = "Household UI screen part 1: HouseholdScreen frame, HH-01 create form, messages, HouseholdRoute (without the share sheet), strings en/da, Compose tests"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-19.1"]
-notes = "Split from M1-19 (size). Wireframes 14 and 15 (HH-01, HH-02, HH-04) over M1-19.1's HouseholdViewModel. A tested draft (HouseholdScreen, HouseholdRoute, strings in both languages, three icons, HouseholdScreenTest, detekt and spotless green) is in commit 0a12497 on m1/household-ui-19, also refs/pull/534/head (git fetch origin pull/534/head; restore it with git checkout 0a12497 -- <paths>). The invite link format in inviteLink() is M1-20's to confirm. Members menu, Leave and Delete are M1-21"
-
+notes = "Split from M1-19 (size). Planned about 380 counted lines. Wireframe 14 (HH-01) over M1-19.1's HouseholdViewModel. Takes from the tested draft (commit 0a12497 on m1/household-ui-19, also refs/pull/534/head (git fetch origin pull/534/head; restore its files with git checkout 0a12497 -- <paths>)) the screen frame, CreateForm and Message with the name-error and message mappers, HouseholdRoute without shareInvite and inviteLink, the create and message strings en/da, ic_home, and the test setup with the create and message tests (HouseholdScreenTest). Also restores the KDoc that the PR 534 size budget dropped (accepted nit R3-03, recorded here, no follow-up issue): retryInvites, invite(), HouseholdUiState.loaded and householdId (dropped in b03d7a5, in HouseholdViewModel.kt), and the class KDoc of FakeCurrentMembership, FakeHouseholds and FakeHouseholdDetails (dropped in c35461a, in FakeHouseholds.kt). M1-19.4 adds the members, invites and share sheet to this screen"
 [[task]]
 id = "M1-19.3"
 title = "Household UI wiring: Firestore CurrentMembership, bindings for Households and HouseholdDetails, navigation entry, household icon in the home top bar"
@@ -1580,8 +1578,18 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-19.1", "M1-19.2"]
-notes = "Split from M1-19 (size). Annotates HouseholdViewModel with @HiltViewModel and @Inject (M1-19.1 leaves them out: Hilt needs the bindings below). Implements CurrentMembership (core/domain) over a snapshot listener on users/{uid} (householdId), with emulator tests; binds FirestoreHouseholds and FirestoreHouseholdDetails with M1-132's store (PreferencesHouseholdNameStore); adds the Household entry to the Navigation 3 root and the household icon to the home top bar (Q1 A, see #194) leading to HouseholdRoute, with a Compose test; the invite link format in inviteLink() (HouseholdScreen.kt) is M1-20's to confirm. Then M1-19 and this task are done together"
+depends_on = ["M1-19.1", "M1-19.2", "M1-19.4"]
+notes = "Split from M1-19 (size). Annotates HouseholdViewModel with @HiltViewModel and @Inject (M1-19.1 leaves them out: Hilt needs the bindings below). Implements CurrentMembership (core/domain) over a snapshot listener on users/{uid} (householdId), with emulator tests; binds FirestoreHouseholds and FirestoreHouseholdDetails with M1-132's store (PreferencesHouseholdNameStore); adds the Household entry to the Navigation 3 root and the household icon to the home top bar (Q1 A, see #194) leading to HouseholdRoute, with a Compose test; the invite link format in inviteLink() (HouseholdRoute.kt, where the draft has it) is M1-20's to confirm. Then M1-19 and this task are done together"
+
+[[task]]
+id = "M1-19.4"
+title = "Household UI screen part 2: HH-04 members, HH-02 open invites and revoke, share sheet, retry for failed invite reads, strings en/da, Compose tests"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-19.2"]
+notes = "Split from M1-19 (size). Planned about 250 counted lines. Wireframe 15 (HH-02, HH-04) on the screen of M1-19.2, which it edits (the same screen, strings and test files, hence the dependency). Takes from the tested draft (commit 0a12497 on m1/household-ui-19, also refs/pull/534/head (git fetch origin pull/534/head; restore its files with git checkout 0a12497 -- <paths>)) Members, MemberList and Invites with revoke, the share sheet (shareInvite and inviteLink, in HouseholdRoute.kt), the member and invite strings en/da, ic_link and ic_share, and their Compose tests. New work: the retry for a failed invite read (HouseholdUiState.invitesFailed and retryInvites(), R1-03 of PR 534), which the draft lacks. The invite link format in inviteLink() is M1-20's to confirm. Members menu, Leave and Delete are M1-21"
 
 [[task]]
 id = "M1-170"
