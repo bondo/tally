@@ -15,9 +15,10 @@ Usage:
   drift     places where the file disagrees with GitHub (closed issue / merged PR vs. status);
             needs --issues and/or --prs (or --followups for the follow-up rules), otherwise exit 2
   followups open follow-up issues (docs/FOLLOW-UPS.md), counted by severity; needs --followups
-  next-id X  X a task id: the next id derived from it (M1-184 -> M1-184.1), for an extra row the task's branch adds.
-            X a milestone (needs --state): a new top-level id for the orchestrator, above every id on the tasks ref and in
-            the state block, in a slot no new row in flight uses
+  next-id X  X a task id: the next id derived from it (M1-184 -> M1-184.1), for an extra agent row its branch adds.
+            X a milestone M1, or M1-O for an owner id (needs --state; M needs docs/milestones/M.md): a new top-level id for
+            the orchestrator, above every id of its kind on the tasks ref and in the state block, in a slot no new row in
+            flight uses
 
 New rows (M1-184, ORCHESTRATION 4.4): a new top-level row goes below the line '# slot <last digit of its number>' of the
 slot lines at the end of the file ('# slot 0' to '# slot 9'); rows there sort after the rows above, by id. A derived row
@@ -286,23 +287,35 @@ def next_id(graph: Graph, tid: str) -> str:
     return f"{tid}.{max(taken, default=0) + 1}"
 
 
-def new_id(graph: Graph, milestone: str, in_flight: list[str]) -> str:
-    """A new top-level agent id for the orchestrator to hand out (ORCHESTRATION 4.4).
+def new_id(graph: Graph, milestone: str, in_flight: list[str], owner: bool = False) -> str:
+    """A new top-level agent (or, with owner, owner) id for the orchestrator to hand out (ORCHESTRATION 4.4).
 
-    in_flight: every task id of the state block (claimed or in review). The id is above every number of the milestone on
-    the tasks ref and in flight, and its last digit is not that of a top-level id in flight that the ref lacks (a new
-    row on its way into that slot), so new rows in parallel PRs go below different slot lines. Fails closed.
+    in_flight: every task id of the state block (claimed or in review; the orchestrator records each id it hands out
+    there). The id is above every number of its kind in the milestone on the tasks ref and in flight, and its last digit
+    is not that of a top-level id in flight that the ref lacks (a new row on its way into that slot), so new rows in
+    parallel PRs go below different slot lines. Fails closed.
     """
-    mine = [t for t in graph.tasks if t.milestone == milestone and t.assignee != "owner" and not is_burn_down(t)]
-    if milestone not in graph.milestones or not mine:
+    mine = [t for t in graph.tasks if t.milestone == milestone and (t.assignee == "owner") == owner and not is_burn_down(t)]
+    if milestone not in graph.milestones or not (mine or owner):
         raise TaskFileError([f"next-id: milestone {milestone!r} has no rows yet (its planning PR numbers them) or is unknown"])
-    new = [m for x in in_flight if x not in graph.by_id and (m := re.fullmatch(r"([A-Za-z0-9.]+)-O?(\d+)", x))]
-    busy = {int(m.group(2)) % 10 for m in new}
-    top = max([(id_key(t.id) or (0,))[0] for t in mine] + [int(m.group(2)) for m in new if m.group(1) == milestone])
-    free = [n for n in range(top + 1, min(top + 11, 1000)) if n % 10 not in busy]
+    new = [m for x in in_flight if x not in graph.by_id and (m := re.fullmatch(r"([A-Za-z0-9.]+)-(O?)(\d+)", x))]
+    busy = {int(m.group(3)) % 10 for m in new}
+    top = max([(id_key(t.id) or (0,))[0] for t in mine]
+              + [int(m.group(3)) for m in new if m.group(1) == milestone and bool(m.group(2)) == owner], default=0)
+    free = [n for n in range(top + 1, top + 11) if n % 10 not in busy and (owner or n <= 999)]
     if not free:
         raise TaskFileError([f"next-id: no free id in {milestone}: every slot has a new row in flight, or past {milestone}-999"])
-    return f"{milestone}-{free[0]:02d}"
+    return f"{milestone}-O{free[0]}" if owner else f"{milestone}-{free[0]:02d}"
+
+
+def planned(milestone: str, file: str | None, ref: str | None) -> bool:
+    """docs/milestones/<M>.md exists next to the task file read (R2-02): before that, the planning PR numbers M's rows."""
+    rel = f"docs/milestones/{milestone}.md"
+    if ref:
+        return subprocess.run(["git", "cat-file", "-e", f"{ref}:{rel}"], capture_output=True).returncode == 0
+    if file == "-":
+        return False
+    return Path(file or Path(__file__).resolve().parent.parent / DEFAULT_FILE).parent.joinpath("milestones", f"{milestone}.md").is_file()
 
 
 def parse_milestone_info(raw: object, milestones: list[str], errors: list[str]) -> dict[str, Milestone]:
@@ -787,11 +800,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ok: {len(graph.tasks)} tasks in {len(graph.milestones)} milestones")
         return 0
     if a.command == "next-id":
-        if a.id in graph.milestones and a.state is None:
+        owner = a.id.endswith("-O") and a.id[:-2] in graph.milestones
+        milestone = a.id[:-2] if owner else a.id
+        if milestone in graph.milestones and a.state is None:
             print("error: next-id: a new id needs --state (the state issue body: the ids in flight)", file=sys.stderr)
             return 1
+        if milestone in graph.milestones and not planned(milestone, a.file, a.ref):
+            print(f"error: next-id: {milestone} is not planned yet (no docs/milestones/{milestone}.md): its planning PR numbers "
+                  "its rows", file=sys.stderr)
+            return 1
         try:
-            print(new_id(graph, a.id, in_flight) if a.id in graph.milestones else next_id(graph, a.id))
+            print(new_id(graph, milestone, in_flight, owner) if milestone in graph.milestones else next_id(graph, a.id))
         except TaskFileError as e:
             print(f"error: {e}", file=sys.stderr)
             return 1

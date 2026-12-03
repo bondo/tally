@@ -1150,7 +1150,8 @@ class NextIdTest(unittest.TestCase):
             code, out, err = run(self, task("M0-01") + task("M0-O4", assignee="owner"), "--state", str(state), "next-id", "M0-O")
             self.assertEqual((code, out.strip()), (0, "M0-O5"), err)
             for m in ("M1", "M1-O"):  # M1 has a row but no plan (milestones/M1.md): its planning PR numbers it (R2-02)
-                code, _, err = run(self, task("M0-01") + task("M1-01", milestone="M1"), "--state", str(state), "next-id", m)
+                code, _, err = run(self, task("M0-01") + task("M1-01", milestone="M1") + task("M1-FU", milestone="M1"),
+                                     "--state", str(state), "next-id", m)
                 self.assertEqual(code, 1, m)
                 self.assertIn("M1 is not planned yet", err)
         code, _, err = run(self, task("M0-01"), "next-id", "M0")
