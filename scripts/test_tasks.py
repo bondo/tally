@@ -929,7 +929,7 @@ def merge(base, ours, theirs):
     """Three-way merge as git does it for a PR branch and main; returns (clean, merged text)."""
     with tempfile.TemporaryDirectory() as d:
         paths = [Path(d, n) for n in ("ours", "base", "theirs")]
-        for path, text in zip(paths, (ours, base, theirs)):
+        for path, text in zip(paths, (ours, base, theirs), strict=True):
             path.write_text(text, encoding="utf-8")
         res = subprocess.run(["git", "merge-file", "-p", *map(str, paths)], capture_output=True, text=True)
         return res.returncode == 0, res.stdout
