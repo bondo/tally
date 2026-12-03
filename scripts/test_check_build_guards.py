@@ -1364,12 +1364,32 @@ class IsolatedProjects(unittest.TestCase):
         for rel, text in (("scripts/verify.sh", f"gradle() {{ ./gradlew -q {flag} \"$@\"; }}\n"),
                           ("scripts/screenshots.sh", f"./gradlew -P{IP}=false verify\n"),
                           ("gradlew", f'DEFAULT_JVM_OPTS="{flag}"\n'),
-                          (".github/workflows/ci.yml", f"  GRADLE_OPTS: -Dorg.gradle.daemon=false {flag}\n"),
+                          (".github/workflows/ci.yml", f"env:\n  GRADLE_OPTS: -Dorg.gradle.daemon=false {flag}\n"),
                           (".github/workflows/codeql.yaml", "run: ./gradlew -Dorg.gradle.unsafe.isolated-projects=false x\n"),
                           (".githooks/pre-push", "./gradlew --project-prop org.gradle.unsafe.isolatedProjects=false x\n"),
                           ("tools/run.sh", "export GRADLE_OPTS=-Dorg.gradle.unsafe.ISOLATED_PROJECTS=false\n")):
             with self.subTest(rel=rel):
-                self.assert_flagged(f"{rel}:1: names isolated projects", extra={rel: text})
+                self.assert_flagged(f"{rel}:{text.count(chr(10))}: names isolated projects", extra={rel: text})
+
+    def test_a_gradle_argument_in_python_nix_or_any_github_yaml_is_flagged(self):
+        flag = f"-D{IP}=false"
+        for rel, text in (("scripts/run_gradle.py", f'subprocess.run(["./gradlew", "{flag}", "build"])\n'),
+                          ("scripts/screenshots.py", f"cmd = './gradlew -P{IP}=false x'\n"),
+                          ("scripts/args.py", f'ARGS = ["--project-prop", "{IP}=false"]\n'),
+                          ("shell.nix", f'shellHook = "export GRADLE_OPTS={flag}";\n'),
+                          ("flake.nix", "  GRADLE_OPTS = \"-Dorg.gradle.unsafe.isolatedProjects=false\";\n"),
+                          (".github/actions/setup.yml", f"run: ./gradlew {flag}\n"),
+                          (".github/dependabot.yaml", f"env:\n  GRADLE_OPTS: {flag}\n")):
+            with self.subTest(rel=rel):
+                self.assert_flagged(f"{rel}:{text.count(chr(10))}: names isolated projects", extra={rel: text})
+
+    def test_python_and_nix_that_only_mention_the_mode_pass(self):
+        extra = {"scripts/notes.py": f'KEY = "{IP}"\nDOC = "isolated projects"\n# subprocess.run(["-D{IP}=false"])\n',
+                 "scripts/test_check_build_guards.py": f'FLAG = "-D{IP}=false"\n',
+                 "scripts/check_build_guards.py": f'FLAG = "-D{IP}=false"\n',
+                 "shell.nix": f"# -D{IP}=false is not set here\n", "flake.nix": "{ description = \"isolated projects\"; }\n",
+                 ".github/ISSUE_TEMPLATE/idea.yml": "name: isolated projects idea\n"}
+        self.assertEqual(self.problems(extra=extra), [])
 
     def test_comments_and_unrelated_files_pass(self):
         extra = {"scripts/verify.sh": f"# Gradle reads {IP} from gradle.properties (M1-98)\nstep build gradle build\n",
