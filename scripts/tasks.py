@@ -15,6 +15,10 @@ Usage:
   drift     places where the file disagrees with GitHub (closed issue / merged PR vs. status);
             needs --issues and/or --prs (or --followups for the follow-up rules), otherwise exit 2
   followups open follow-up issues (docs/FOLLOW-UPS.md), counted by severity; needs --followups
+  next-id ID the next free id in ID's slot (same milestone, kind and last digit): the id for an extra row a branch adds
+
+Slots (M1-184, ORCHESTRATION 4.4): rows below the lines '# slot 0' to '# slot 9' at the end of the file sit in the slot
+of their id's last digit, so parallel PRs that add rows touch different places. They sort after the rows above, by id.
 
 --issues: JSON from GitHub issue list or search: an array of {"number", "title", "state", "state_reason"},
           {"items": [...]}, an array of such pages (gh api --paginate --slurp), or JSON lines.
@@ -55,6 +59,8 @@ MILESTONE_DEP = "milestone:"
 MILESTONE_FIELDS = ("id", "title", "purpose")
 MAX_MILESTONE_TITLE = 40
 MAX_MILESTONE_PURPOSE = 110
+SLOT_LINE = re.compile(r"# slot (\d)")
+TABLE_LINE = re.compile(r"\[\[?\s*[A-Za-z0-9_.\"' -]+\s*\]\]?")
 OWNER_TITLE = re.compile(r"^\[owner\]\s+([A-Za-z0-9.]+-[A-Za-z0-9]+)\b")
 
 
@@ -122,6 +128,8 @@ def parse(text: str, burn_down: bool = True) -> Graph:
     if not isinstance(raw_tasks, list):
         raise TaskFileError(errors + ["task must be an array of tables ([[task]])"])
 
+    slot_of, slot_errors = slot_rows(text, len(raw_tasks))
+    errors += slot_errors
     tasks: list[Task] = []
     seen: set[str] = set()
     for i, raw in enumerate(raw_tasks):
@@ -170,7 +178,18 @@ def parse(text: str, burn_down: bool = True) -> Graph:
             errors.append(f"{where}: notes must be a string")
         if len(set(t.depends_on)) != len(t.depends_on):
             errors.append(f"{where}: depends_on has duplicates")
+        slot = slot_of[i]
+        if slot is not None and isinstance(t.id, str):
+            if not t.id[-1:].isdigit():
+                errors.append(f"{t.id}: a burn-down row stays above the slot lines")
+            elif int(t.id[-1]) != slot:
+                errors.append(f"{t.id}: in slot {slot}, but its id ends in {t.id[-1]} (move it below '# slot {t.id[-1]}')")
         tasks.append(t)
+    # Rows in the slots come after the rows above, in id order (agent ids, then owner ids), whatever their slot.
+    in_slots = sorted((t for t in tasks if slot_of[t.index] is not None and id_number(t.id) is not None),
+                      key=lambda t: (t.assignee == "owner", id_number(t.id) or 0))
+    for rank, t in enumerate(in_slots):
+        t.index = len(raw_tasks) + rank
 
     ids = {t.id for t in tasks}
     for t in tasks:
@@ -208,6 +227,58 @@ def parse(text: str, burn_down: bool = True) -> Graph:
     if cycle:
         raise TaskFileError(["dependency cycle: " + " -> ".join(cycle)])
     return graph
+
+
+def slot_rows(text: str, count: int) -> tuple[list[int | None], list[str]]:
+    """The slot (0 to 9) of each [[task]] row in file order, None for rows above the slot lines (M1-184).
+
+    The slot lines are optional (test fixtures have none), but when present they are '# slot 0' to '# slot 9', once
+    each, in order, and only [[task]] rows follow them. A row header tomllib does not see as one (inside a multi-line
+    string) makes the rows impossible to place: an error, never a guess.
+    """
+    errors: list[str] = []
+    seen: list[int] = []
+    out: list[int | None] = []
+    for line in text.splitlines():
+        s = line.strip()
+        m = SLOT_LINE.fullmatch(s)
+        if m:
+            seen.append(int(m.group(1)))
+        elif s == "[[task]]":
+            out.append(seen[-1] if seen else None)
+        elif seen and TABLE_LINE.fullmatch(s):
+            errors.append(f"only [[task]] rows may follow the slot lines, not {s}")
+    if seen and seen != list(range(10)):
+        errors.append("the slot lines must be '# slot 0' to '# slot 9', each once, in order")
+    if len(out) != count:
+        errors.append(f"{len(out)} [[task]] lines for {count} rows (one inside a string?): cannot place rows in slots")
+        return [None] * count, errors
+    return out, errors
+
+
+def id_number(tid: str) -> int | None:
+    """The number of an agent (M1-184) or owner (M1-O4) id; None for a burn-down or a malformed id."""
+    m = re.fullmatch(r"[A-Za-z0-9.]+-O?(\d+)", tid) if isinstance(tid, str) else None
+    return int(m.group(1)) if m else None
+
+
+def next_id(graph: Graph, tid: str) -> str:
+    """The next free id in tid's slot: same milestone, same kind (agent or owner), same last digit, above every taken one.
+
+    A branch owns the last digits of its task ids while it is open (ORCHESTRATION 4.4), so an extra row it adds takes this
+    id and cannot clash with another open branch's rows.
+    """
+    m = re.fullmatch(r"([A-Za-z0-9.]+)-(O\d+|\d{2,3})", tid)
+    if not m or m.group(1) not in graph.milestones:
+        raise TaskFileError([f"next-id: {tid!r} is not an agent or owner id of a known milestone (like M1-184 or M1-O4)"])
+    milestone, owner = m.group(1), m.group(2).startswith("O")
+    num = int(m.group(2).lstrip("O"))
+    taken = [n for t in graph.tasks if t.milestone == milestone and (t.assignee == "owner") == owner
+             and (n := id_number(t.id)) is not None and n % 10 == num % 10]
+    nxt = max([num, *taken]) + 10
+    if not owner and nxt > 999:
+        raise TaskFileError([f"next-id: {tid} has no free id left in its slot (agent ids have at most three digits)"])
+    return f"{milestone}-O{nxt}" if owner else f"{milestone}-{nxt:02d}"
 
 
 def parse_milestone_info(raw: object, milestones: list[str], errors: list[str]) -> dict[str, Milestone]:
@@ -632,8 +703,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     ap.add_argument("--check", action="store_true",
                     help="drift only: exit 1 if an owner task is todo while its issue is closed or its PR merged")
-    ap.add_argument("command", choices=("validate", "ready", "review", "status", "drift", "followups"))
+    ap.add_argument("command", choices=("validate", "ready", "review", "status", "drift", "followups", "next-id"))
+    ap.add_argument("id", nargs="?", help="next-id only: a task id whose slot to use (e.g. M1-184)")
     a = ap.parse_args(argv)
+    if (a.command == "next-id") != (a.id is not None):
+        print("error: " + ("next-id needs one task id" if a.id is None else "only next-id takes a task id"), file=sys.stderr)
+        return 1
 
     try:
         graph = parse(read_text(a.file, a.ref))
@@ -685,6 +760,13 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if a.command == "validate":
         print(f"ok: {len(graph.tasks)} tasks in {len(graph.milestones)} milestones")
+        return 0
+    if a.command == "next-id":
+        try:
+            print(next_id(graph, a.id))
+        except TaskFileError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
         return 0
     if a.command == "drift":
         if issues is None and prs is None and not a.followups:
