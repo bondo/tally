@@ -5,8 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyApp
@@ -23,9 +26,17 @@ import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,8 +54,14 @@ class StartRoutingTest {
     private val name = FakeNameState()
     private val notices = FakeHouseholdNotices()
     private val context: Context = ApplicationProvider.getApplicationContext()
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val signIn = context.getString(R.string.app_tag)
     private val home = context.getString(R.string.lists_empty_title)
+
+    @After
+    fun endTheApplicationScope() {
+        applicationScope.cancel()
+    }
 
     private fun start(
         source: SessionState = session,
@@ -53,7 +70,7 @@ class StartRoutingTest {
         name: NameState = this.name,
         notices: HouseholdNotices = this.notices,
     ): StartViewModel {
-        val viewModel = StartViewModel(update, source, email, name, notices)
+        val viewModel = StartViewModel(update, source, email, name, notices, applicationScope)
         compose.setContent { TallyApp(viewModel) }
         return viewModel
     }
@@ -167,6 +184,44 @@ class StartRoutingTest {
         compose.onNodeWithText(text(R.string.gate_notice_removed)).assertExists()
         compose.onNodeWithText(home).assertDoesNotExist()
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home")))
+    }
+
+    /** M1-186: until M1-21's dialog, the notice step's button acknowledges the notice, and the start goes on. */
+    @Test
+    fun theNoticeStepsButtonAcknowledgesTheNotice() {
+        session.signedIn = true
+        notices.notice = HouseholdNotice.HouseholdDeleted("Home")
+        val viewModel = start()
+        compose.onNodeWithText(home).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.gate_notice_ok)).assertHasClickAction().performClick()
+        compose.waitForIdle()
+        notices.notice shouldBe null
+        compose.onNodeWithText(home).assertExists()
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
+    }
+
+    /** The self-heal's writes outlive the start screen: the acknowledgement runs in the application scope. */
+    @Test
+    fun theAcknowledgementRunsInTheApplicationScope() {
+        session.signedIn = true
+        val acknowledging = CompletableDeferred<Unit>()
+        val viewModel =
+            start(
+                notices =
+                    object : HouseholdNotices {
+                        override fun pending() = flowOf(HouseholdNotice.Removed(null))
+
+                        override suspend fun acknowledge() = acknowledging.await()
+                    },
+            )
+        viewModel.acknowledgeNotice()
+        val running =
+            applicationScope.coroutineContext.job.children
+                .single()
+        viewModel.viewModelScope.cancel() // the start screen is gone, as when its ViewModel is cleared
+        running.isActive shouldBe true
+        acknowledging.complete(Unit)
+        running.isCompleted shouldBe true
     }
 
     @Test
