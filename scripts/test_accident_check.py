@@ -121,64 +121,42 @@ class ClosedOwnerIssueTests(unittest.TestCase):  # (b)
         self.assertIn("#5", problems[0])
 
 
-class SteeringLabelTests(unittest.TestCase):  # (c)
-    def labelled(self, label, comments):
-        return hits_of(**{"open-prs": [pr(12, labels=[label])], "state-comments": comments})
+class SteeringLabelTests(unittest.TestCase):  # (c), on an open PR and (R1-01) on a PR merged since the last wake
+    def labelled(self, kind, label, comments, at=AFTER, sha=SHA):
+        if kind == "open":
+            return hits_of(**{"open-prs": [pr(12, labels=[label], sha=sha)], "state-comments": comments})
+        return hits_of(**{"merged-prs": [merged(12, "bondo", at, labels=[label], sha=sha)], "state-comments": comments})
+
+    def each(self, label, comments, want, **kw):
+        for kind in ("open", "merged"):
+            with self.subTest(kind=kind):
+                hits, problems = self.labelled(kind, label, comments, **kw)
+                self.assertEqual(problems, [])
+                self.assertEqual(len(hits), want, hits)
+                for part in hits:
+                    self.assertTrue("(c)" in part and "#12" in part and label in part)
 
     def test_big_pr_without_a_record_is_a_hit(self):
-        hits, _ = self.labelled("big-pr", [])
-        self.assertEqual(len(hits), 1)
-        self.assertIn("(c)", hits[0])
-        self.assertIn("big-pr", hits[0])
-        self.assertIn("#12", hits[0])
+        self.each("big-pr", [], 1)
 
     def test_clean_twin_big_pr_recorded_by_the_owner(self):
-        self.assertEqual(self.labelled("big-pr", [note("big-pr on #12: one concern, head 0123456, round 1")]), ([], []))
+        self.each("big-pr", [note("big-pr on #12: one concern, head 0123456, round 1")], 0)
 
     def test_golden_update_needs_the_head_sha_in_the_record(self):
-        self.assertEqual(len(self.labelled("golden-update", [note("golden-update on #12, round 1")])[0]), 1)
-        self.assertEqual(self.labelled("golden-update", [note("golden-update on #12, head 0123456, round 1")]), ([], []))
+        self.each("golden-update", [note("golden-update on #12, round 1")], 1)
+        self.each("golden-update", [note("golden-update on #12, head 0123456, round 1")], 0)
+        self.each("golden-update", [note("golden-update on #12, head 89abcde, round 1")], 1)  # another head
 
-    def test_a_record_for_another_head_sha_does_not_count(self):
-        self.assertEqual(len(self.labelled("golden-update", [note("golden-update on #12, head 89abcde, round 1")])[0]), 1)
-
-    def test_a_record_by_someone_else_does_not_count(self):
-        hits, _ = self.labelled("big-pr", [note("big-pr on #12", login="carol")])
-        self.assertEqual(len(hits), 1)
-
-    def test_a_record_for_another_pr_or_label_does_not_count(self):
-        for text in ("big-pr on #123", "big-pr on #1", "golden-update on #12 head 0123456"):
-            with self.subTest(text=text):
-                self.assertEqual(len(self.labelled("big-pr", [note(text)])[0]), 1)
+    def test_a_record_by_someone_else_or_for_another_pr_does_not_count(self):
+        for text, login in (("big-pr on #12", "carol"), ("big-pr on #123", "bondo"), ("big-pr on #1", "bondo"), ("golden-update on #12 head 0123456", "bondo")):
+            with self.subTest(text=text, login=login):
+                self.each("big-pr", [note(text, login=login)], 1)
 
     def test_other_labels_are_not_steering_labels(self):
-        self.assertEqual(self.labelled("area:ui", []), ([], []))
-
-
-class MergedSteeringLabelTests(unittest.TestCase):  # (c) on a PR merged since the last wake (R1-01)
-    def merged_with(self, label, comments, at=AFTER, sha=SHA):
-        return hits_of(**{"merged-prs": [merged(10, "bondo", at, labels=[label], sha=sha)], "state-comments": comments})
-
-    def test_an_unrecorded_label_on_a_merged_pr_is_a_hit(self):
-        hits, problems = self.merged_with("big-pr", [])
-        self.assertEqual(problems, [])
-        self.assertEqual(len(hits), 1)
-        self.assertIn("(c)", hits[0])
-        self.assertIn("#10", hits[0])
-        self.assertIn("big-pr", hits[0])
-
-    def test_clean_twin_the_label_on_the_merged_pr_is_recorded(self):
-        self.assertEqual(self.merged_with("big-pr", [note("big-pr on #10, round 1")]), ([], []))
-
-    def test_golden_update_on_a_merged_pr_needs_its_head_sha_in_the_record(self):
-        self.assertEqual(len(self.merged_with("golden-update", [note("golden-update on #10, round 1")])[0]), 1)
-        self.assertEqual(self.merged_with("golden-update", [note("golden-update on #10, head 0123456, round 1")]), ([], []))
+        self.each("area:ui", [], 0)
 
     def test_a_pr_merged_before_the_last_wake_is_not_judged_again(self):
-        self.assertEqual(self.merged_with("big-pr", [], at=BEFORE), ([], []))
-
-    def test_a_merged_pr_with_another_label_is_clean(self):
-        self.assertEqual(self.merged_with("area:ui", []), ([], []))
+        self.assertEqual(self.labelled("merged", "big-pr", [], at=BEFORE), ([], []))
 
 
 class HeadBranchTests(unittest.TestCase):  # (d)
@@ -285,79 +263,55 @@ class UsableTests(unittest.TestCase):
 class NestedFieldTests(unittest.TestCase):
     """R1-02: a nested field that is missing or odd is a problem naming the field, never a crash and never a clean check."""
 
-    def broken(self, name, entry, field):
-        raw = inputs(**{name: entry})
-        usable, problems = accident_check.usable(raw)
-        self.assertEqual(len(problems), 1, problems)
-        self.assertIn(field, problems[0])
-        self.assertIn(f"{name}.json", problems[0])
-        hits, more = accident_check.check(usable, SINCE)  # does not raise
-        accident_check.states(usable)
-        return usable, hits, more
+    def bad(self, make, **change):
+        entry = make()
+        for key, value in change.items():
+            entry.pop(key, None) if value is None else entry.__setitem__(key, value)
+        return entry
 
-    def test_an_open_pr_without_a_head_ref_or_sha_is_a_problem_naming_the_field(self):
-        for label, head, field in (("no head", None, "head"), ("no ref", {"sha": SHA}, "head.ref"), ("ref not text", {"ref": 7, "sha": SHA}, "head.ref"),
-                                   ("no sha", {"ref": "claude/work"}, "head.sha")):
-            with self.subTest(label):
-                bad = pr(12)
-                bad["head"] = head
-                usable, _, _ = self.broken("open-prs", [bad], field)
-                self.assertEqual(usable["open-prs"], [])  # not judged, so not clean either
+    def test_an_entry_with_a_missing_or_odd_nested_field_is_dropped_with_a_problem_naming_it(self):
+        cases = [("open-prs", lambda: self.bad(lambda: pr(12), head=None), "head"),
+                 ("open-prs", lambda: self.bad(lambda: pr(12), head={"sha": SHA}), "head.ref"),
+                 ("open-prs", lambda: self.bad(lambda: pr(12), head={"ref": 7, "sha": SHA}), "head.ref"),
+                 ("open-prs", lambda: self.bad(lambda: pr(12), head={"ref": "claude/work"}), "head.sha"),
+                 ("open-prs", lambda: self.bad(lambda: pr(12), number=None), "number"),
+                 ("open-prs", lambda: self.bad(lambda: pr(12), labels=["big-pr"]), "labels"),
+                 ("open-prs", lambda: self.bad(lambda: pr(12), labels=None), "labels"),
+                 ("merged-prs", lambda: self.bad(lambda: merged(10, "carol"), number=None), "number"),
+                 ("merged-prs", lambda: self.bad(lambda: merged(10, "bondo"), labels=None), "labels"),
+                 ("merged-prs", lambda: self.bad(lambda: merged(10, "bondo"), head={}), "head.sha"),
+                 ("closed-issues", lambda: self.bad(lambda: issue(5, "[owner] Decide", "carol"), number=None), "number")]
+        for name, make, field in cases:
+            with self.subTest(name=name, field=field):
+                usable, problems = accident_check.usable(inputs(**{name: [make()]}))
+                self.assertEqual(usable[name], [])  # not judged, so not clean either
+                self.assertEqual(len(problems), 1, problems)
+                self.assertIn(field, problems[0])
+                self.assertIn(f"{name}.json", problems[0])
+                accident_check.check(usable, SINCE)  # does not raise
+                accident_check.states(usable)
 
-    def test_an_open_pr_without_a_number_or_with_odd_labels_is_a_problem(self):
-        no_number = pr(12)
-        del no_number["number"]
-        self.broken("open-prs", [no_number], "number")
-        odd = pr(12)
-        odd["labels"] = ["big-pr"]
-        self.broken("open-prs", [odd], "labels")
-        gone = pr(12)
-        del gone["labels"]
-        self.broken("open-prs", [gone], "labels")
-
-    def test_a_good_entry_next_to_a_bad_one_is_still_judged(self):
-        bad = pr(13)
-        bad["head"] = None
-        usable, problems = accident_check.usable(inputs(**{"open-prs": [pr(12), bad]}))
-        self.assertEqual([p["number"] for p in usable["open-prs"]], [12])
-        self.assertEqual(len(problems), 1)
-
-    def test_a_commit_without_its_nested_author_is_a_problem_not_a_crash(self):
+    def test_a_commit_without_its_nested_author_is_dropped_with_a_problem_not_a_crash(self):
         for label, bad in (("author null", {"sha": "a" * 40, "commit": {"author": None}}), ("commit not a dict", {"sha": "a" * 40, "commit": "x"}),
                            ("no commit", {"sha": "a" * 40})):
             with self.subTest(label):
-                usable, _, _ = self.broken("pr-commits", {"12": [AGENT, bad]}, "commit")
+                usable, problems = accident_check.usable(inputs(**{"pr-commits": {"12": [AGENT, bad]}}))
                 self.assertEqual(usable["pr-commits"]["12"], [AGENT])
+                self.assertEqual(len(problems), 1)
+                self.assertIn("commit", problems[0])
+                accident_check.check(usable, SINCE)
 
-    def test_a_commit_that_is_not_an_object_drops_the_commit_file_with_a_problem(self):
+    def test_an_entry_that_is_not_an_object_drops_its_file_with_a_problem(self):
         usable, problems = accident_check.usable(inputs(**{"pr-commits": {"12": [AGENT, "x"]}}))
         self.assertNotIn("pr-commits", usable)
-        self.assertEqual(len(problems), 1)
         self.assertIn("pr-commits.json", problems[0])
 
-    def test_a_merged_pr_or_closed_issue_without_a_number_is_a_problem_not_a_crash(self):
-        no_number = merged(10, "carol")
-        del no_number["number"]
-        self.broken("merged-prs", [no_number], "number")
-        closed = issue(5, "[owner] Decide", "carol")
-        del closed["number"]
-        self.broken("closed-issues", [closed], "number")
-
-    def test_a_merged_pr_without_labels_or_head_sha_is_a_problem_naming_the_field(self):
-        no_labels = merged(10, "bondo")
-        del no_labels["labels"]
-        self.broken("merged-prs", [no_labels], "labels")
-        no_sha = merged(10, "bondo")
-        no_sha["head"] = {}
-        self.broken("merged-prs", [no_sha], "head.sha")
-
-    def test_other_hits_survive_a_bad_entry(self):
-        bad = pr(13)
-        bad["head"] = None
+    def test_a_good_entry_next_to_a_bad_one_is_still_judged_and_other_hits_survive(self):
+        bad = self.bad(lambda: pr(13), head=None)
         usable, problems = accident_check.usable(inputs(**{"open-prs": [pr(12), bad], "merged-prs": [merged(10, "carol")]}))
         hits, _ = accident_check.check(usable, SINCE)
-        self.assertEqual(len(problems), 1)
-        self.assertEqual(len(hits), 1)
+        self.assertEqual([p["number"] for p in usable["open-prs"]], [12])
+        self.assertEqual((len(problems), len(hits)), (1, 1))
 
 
 class StateTests(unittest.TestCase):
