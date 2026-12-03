@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -113,6 +114,13 @@ class HouseholdScreenTest {
             state = state.copy(message = message)
             compose.onNodeWithText(text).assertExists()
         }
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h640dp")
+    fun aCreateMessageIsVisibleOnASmallPhoneWithoutScrolling() {
+        show(HouseholdUiState(loaded = true, message = HouseholdMessage.NeedsConnection))
+        compose.onNodeWithText("This needs a connection").assertIsDisplayed()
     }
 
     @Test
