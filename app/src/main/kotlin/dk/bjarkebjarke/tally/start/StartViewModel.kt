@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.start
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
@@ -11,6 +12,7 @@ import dk.bjarkebjarke.tally.domain.start.StartFacts
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.domain.start.startStep
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -36,6 +38,7 @@ class StartViewModel
         email: EmailVerification,
         name: NameState,
         private val notices: HouseholdNotices,
+        @ApplicationScope private val externalScope: CoroutineScope,
     ) : ViewModel() {
         val uiState: StateFlow<StartUiState> =
             combine(
@@ -47,10 +50,11 @@ class StartViewModel
 
         /**
          * The user has seen the notice step's notice (M1-186's button until M1-21's dialog): it ends, and the
-         * self-heal's writes run in this scope, the start-up root's, which outlives the step.
+         * self-heal's writes (the clear, then the copy's deletion) run in [externalScope], the application's, so
+         * leaving the app right after does not end them halfway.
          */
         fun acknowledgeNotice() {
-            viewModelScope.launch { notices.acknowledge() }
+            externalScope.launch { notices.acknowledge() }
         }
 
         private companion object {
