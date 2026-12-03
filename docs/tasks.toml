@@ -2780,3 +2780,13 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Docs and prompt PR that only writes down a cited owner decision, so the approver may approve it (7239676323 item 4). ORCHESTRATION 1 (role table), 1.1 and 7.5, the approver, orchestrator and card prompts and roles.yaml now say: one approver session per wake, one batch approval record listing the approved PRs, a refused PR left out of the list with its own approval refused comment, security-rules, sync-merge and release PRs keep one approver each. prompt_rules.py pins the new wording (failing test first); scripts/merge_ready.py is unchanged, it already accepts a list"
+
+[[task]]
+id = "M1-185"
+title = "Process: the orchestrator posts the owner's batch approvals given in its session, verifiable by the merge agent"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decisions 7377322851 and 7377376183 on #520, after merge agent #20 refused the relayed approval 7377323223 (an approval the orchestrator posts from the owner's account cannot be told apart from its own). ORCHESTRATION 1.1, 7.5 and 8.6 (the merge agent's spawn text; there is no merge-agent prompt file), the orchestrator prompt and the card: the orchestrator posts the record with (owner message <session id>/<event uuid>) and never without an owner approval in its session; the merge agent calls get_event and checks a real user turn, the text approves exactly those heads, newer than each head's first check suite, the orchestrator the state body names, else refuses as before. Approver records unchanged. prompt_rules.py pins it (failing test first); merge_ready.py unchanged, it already reads the note (test added)"

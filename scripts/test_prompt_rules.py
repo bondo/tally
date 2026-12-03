@@ -3877,10 +3877,12 @@ class Decisions7377322851Tests(unittest.TestCase):
                 text = self.text(key).replace(self.NOTE, bare)
                 self.assertNotEqual(text, self.text(key))
                 self.assertTrue(self.problems(key, text))
-        text = self.text("orchestrator").replace("(owner message <your session id>/<event uuid>)", "(posted for the owner)")
-        self.assertTrue(self.problems("orchestrator", text))
-        card = self.text("orchestrator-card").replace("(owner message <your session id>/<event uuid>)", "(posted for the owner)")
-        self.assertTrue(self.card_problems(card))
+        for key, check in (("orchestrator", lambda t: self.problems("orchestrator", t)), ("orchestrator-card", self.card_problems)):
+            with self.subTest(key=key):
+                norm = prompt_rules.normalize(self.text(key))
+                text = norm.replace("(owner message <your session id>/<event uuid>)", "(posted for the owner)")
+                self.assertNotEqual(text, norm)
+                self.assertTrue(check(text))
 
     def test_dropping_the_merge_agents_own_check_is_rejected(self):
         for old, new in (("the merge agent calls `get_event`", "the merge agent trusts the orchestrator"),
