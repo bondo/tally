@@ -930,6 +930,11 @@ A spawn message points at the role prompt and adds only the per-task parameters 
 rules are never copied into prompts. `scripts/prompt_rules.py` pins the rules the prompts must carry (M0-11). Where a prompt and the bodies
 below still disagree, the bodies win. Placeholders are `{…}`.
 
+**`scripts/spawn_msg.py` writes the implementer (§8.2), reviewer (§8.3) and approver (§8.7) messages from the PR's `gh api` data (M1-161, M1-179, M1-180; owner decision 7269669470 group 3 on #431).**
+The fenced blocks of those sections are the one home of that text: the script reads them and fills the placeholders (branch, head and base sha, round, `reviewed_through`, open findings, tasks, round history, deferral records, the quoted collaborator text);
+an unknown placeholder, a failed or empty `gh api` answer or a missing PR field is an error (`PROBLEM:` on stderr, nothing on stdout), so change a placeholder here and in the script together. The orchestrator pastes the script's output as the spawn prompt and never retypes a template.
+`python3 -I scripts/spawn_msg.py reviewer --pr N --orchestrator <your session id>` (also `approver [--state-issue N]` and `implementer --task ID --inputs TEXT`; `--offline DIR` reads saved JSON instead of fetching). §8.1 and §8.4 to §8.6 stay by hand.
+
 ### 8.1 Orchestrator bootstrap (successor, or owner-started)
 
 ```
@@ -1016,6 +1021,17 @@ Check that the state issue body names you as active before your first merge (a `
 An orchestrator-posted batch approval (a record whose note says the owner approved in the orchestrator's session): accept it like the owner's own, with no event check (owner decision 7378458193 item 2, §7.5).
 Merge one READY PR at a time with `scripts/merge_ready.py` and `scripts/update-branch.sh` only. Orchestrator session: {orchestrator_session}.
 Merge requests: wait for the first merge request; the orchestrator sends it with send_message (PR number, head sha, kind) once the body names you. Your last action for each request: send_message to {orchestrator_session} with the one-line result.
+```
+
+### 8.7 Approver
+
+Written by `scripts/spawn_msg.py approver` for one PR (§7.5: the PR number, the head SHA, the round history and the deferral records, and the §8.3 closing message). One approver takes all READY owner-only PRs in its scope, except that a security-rules, sync-merge or release PR keeps one approver each (7368963250 item 2). For a batch the orchestrator runs the script once per PR and puts the outputs one after another in one prompt; the `Role:` and last-action lines then repeat, and the approver sends one line for the whole batch (`agents/prompts/approver.md`). The profile (Opus high, or Sonnet medium, `approver-sonnet`, for a `docs/tasks.toml`-only PR, in a batch only when that holds for every PR in it) is set at `create_session`, not in the message. The message names no scope: the approver's scope is `agents/prompts/approver.md` and §1.1.
+The round history labels each round JSON by its kind (reviewer or second reviewer, from the `R` or `S` finding ids) and its comment. The deferral records come from where the decider writes them (`docs/FOLLOW-UPS.md` §6, since a round JSON has no issue field): the owner-written PR body's `### Deferred follow-ups` list and the owner's decision comments on the PR, plus the `accepted:` comment of a `ready_deferred` PR; a deferred finding with no link there says so, and nothing found says `none`.
+
+```
+Role: agents/prompts/approver.md. PR #{pr}, head {head_sha}. State issue: #{state_issue}.
+Round history: {round history}. Deferral records: {deferral records}.
+Orchestrator session: {orchestrator_session}. Your last action: send_message to {orchestrator_session} with the compact one-line WORKER-RESULT.
 ```
 
 ## 9. Known failure modes and mitigations
