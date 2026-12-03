@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""One wake digest for the orchestrator (M1-156, owner decision 7269669470 group 2 on #431), part 1.
+"""One wake digest for the orchestrator (M1-156 and M1-157, owner decision 7269669470 group 2 on #431).
 
-Prints one digest of what ORCHESTRATION.md 4.3 (ready query) and 7.6 item 1 (inbox) read: the state body check
-(state_body.py validate), the ready and review lists (tasks.py) and the collaborator inbox with `Next since:`
-(collab_inbox.py). It calls those scripts and copies none of their logic. The 7.6 item 2 accident check and the open
-PRs' states are part 2 (M1-157).
+Prints one digest of what ORCHESTRATION.md 4.3 (ready query), 7.6 item 1 (inbox) and 7.6 item 2 (accident check) read: the state
+body check (state_body.py validate), the ready and review lists (tasks.py), the collaborator inbox with `Next since:`
+(collab_inbox.py), per open PR its draft or ready state, head SHA, check-run conclusions and mergeable state, and the light
+accident check (a) to (e) (accident_check.py). It calls those scripts and copies none of their logic. It only reports: no
+revert, no label or branch change. An accident hit prints first, as `ACCIDENT:` lines, and the exit status is 3.
 
 Usage:
   python3 -I scripts/orch_wake.py                fetch with gh and git (REST only) into a temp dir, then print the digest
@@ -16,15 +17,16 @@ is a fetch error naming the call (`PROBLEM: FETCH FAILED: ...`, exit 1), never n
 list the proxy refuses (HTTP 403) is a `NOTE:` while the repo is user-owned (7.6 item 1: the inbox is then filtered by
 author_association).
 Files in DIR: state.md, tasks.toml, issues.json, prs.json, followups.json (search results, `gh api --paginate --slurp`),
-inbox-issues.json, inbox-comments.json, inbox-review-comments.json, inbox-reviews.json (lists of REST pages); optional:
-tasks.py (default: this checkout's), comments.txt (comment count, for `rotate:`), collaborators.json, fetched-at.txt.
+inbox-issues.json, inbox-comments.json, inbox-review-comments.json, inbox-reviews.json (lists of REST pages), and the seven files
+accident_check.py reads (its docstring; `_accident_files` says how each is fetched; merges and closes are those since `Inbox since:`);
+optional: tasks.py (default: this checkout's), comments.txt (comment count, for `rotate:`), collaborators.json, fetched-at.txt.
 
 A missing, empty or unparsable file, and an API error body, is a problem, never "no items". Every problem prints
 first, as `PROBLEM: ...`, and the exit status is 1; a part whose inputs are unusable is not run, the others still are.
 A state id that exists only on a PR branch makes tasks.py --state print `warning: ...` and ignore it (M1-163); the digest shows
 each such stderr line of tasks.py as a `NOTE:` line (exit 0). An empty or unreadable tasks.py, and a tasks.py that prints
 nothing, is a problem (it always prints at least one line).
-Exit status: 0 clean, 1 a problem, 2 bad usage.
+Exit status: 0 clean, 1 a problem, 2 bad usage, 3 an accident hit (also when there are problems).
 """
 
 from __future__ import annotations
@@ -38,9 +40,11 @@ import sys
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import quote
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import accident_check  # noqa: E402  # justified: must follow the sys.path insert above
 import collab_inbox  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
@@ -48,9 +52,11 @@ import state_body  # noqa: E402  # justified: must follow the sys.path insert ab
 
 SEARCH_FILES = ("issues.json", "prs.json", "followups.json")
 INBOX_FILES = ("inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json")
-JSON_FILES = SEARCH_FILES + INBOX_FILES
+ACCIDENT_FILES = ("open-prs.json", "merged-prs.json", "closed-issues.json", "state-comments.json", "pr-checks.json", "pr-commits.json", "pr-branches.json")
+JSON_FILES = SEARCH_FILES + INBOX_FILES + ACCIDENT_FILES
 REQUIRED = ("state.md", "tasks.toml") + JSON_FILES
 REF_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._/-]*")
+PAGED = ["-X", "GET", "--paginate", "--slurp", "-f", "per_page=100"]  # flags of a paged read (gh api, REST only)
 CALL_TIMEOUT = 300  # seconds for one gh or git call
 
 
@@ -165,12 +171,79 @@ def fetch(dest, run, slug):
                               ("inbox-review-comments.json", "pulls/comments", [])):
         (dest / name).write_text(_need(run, [*paged, *since_args, *extra, f"repos/{slug}/{path}"]), encoding="utf-8")
     open_prs = _pages(_need(run, [*paged, "-f", "state=open", f"repos/{slug}/pulls"]), "open pull requests")
+    numbers = [pr["number"] for page in open_prs for pr in page]
     reviews = []
-    for pr in (x for page in open_prs for x in page):
-        call = [*paged, f"repos/{slug}/pulls/{pr['number']}/reviews"]
+    for number in numbers:
+        call = [*paged, f"repos/{slug}/pulls/{number}/reviews"]
         reviews.extend(_pages(_need(run, call), " ".join(call)))
     (dest / "inbox-reviews.json").write_text(json.dumps(reviews), encoding="utf-8")
+    _accident_files(dest, run, slug, since, numbers, paged)
     return _collaborators(dest, run, slug, paged)
+
+
+def _flat(pages):
+    return [x for page in pages for x in (page if isinstance(page, list) else [page])]
+
+
+def _at_or_after(value, cutoff):
+    try:
+        return collab_inbox.parse_ts(value) >= cutoff
+    except ValueError:
+        return False
+
+
+def _readable_before(value, cutoff):
+    try:
+        return collab_inbox.parse_ts(value) < cutoff
+    except ValueError:
+        return False
+
+
+def _branch_status(run, repo, ref):
+    """200 when the head branch exists, 404 when it is gone (or its repository is); any other failure is a fetch error."""
+    if repo is None:
+        return 404
+    call = ["gh", "api", f"repos/{repo}/branches/{quote(ref, safe='/')}"]
+    p = run(call)
+    if p.returncode != 0 and "HTTP 404" in (p.stderr or ""):
+        return 404
+    _checked(p, call)
+    return 200
+
+
+def _accident_files(dest, run, slug, since, numbers, paged):
+    """Write the files accident_check.py reads (its docstring): whole PR and issue objects, never the list forms, which lack merged_by,
+    closed_by and mergeable_state."""
+    def get(path, *extra):
+        call = ["gh", "api", *extra, path]
+        return _pages(_need(run, call), " ".join(call))
+
+    def save(name, data):
+        (dest / name).write_text(json.dumps(data), encoding="utf-8")
+
+    cutoff = collab_inbox.parse_ts(since)
+    closed = get(f"repos/{slug}/pulls", "-X", "GET", "-f", "per_page=100", "-f", "state=closed", "-f", "sort=updated", "-f", "direction=desc")
+    if len(closed) >= 100 and not _readable_before(closed[-1].get("updated_at"), cutoff):  # a full page that may continue past the cursor
+        raise FetchError(f"a full page of {len(closed)} closed PRs may reach past {since} (or its last updated_at is unreadable): merges cannot all be read")
+    save("merged-prs.json", [get(f"repos/{slug}/pulls/{p['number']}") for p in closed if _at_or_after(p.get("merged_at"), cutoff)])
+    listed = _flat(json.loads((dest / "inbox-issues.json").read_text(encoding="utf-8")))
+    save("closed-issues.json", [get(f"repos/{slug}/issues/{i['number']}") for i in listed if i.get("state") == "closed"
+                                and str(i.get("title", "")).lower().startswith(accident_check.OWNER_TITLE) and _at_or_after(i.get("closed_at"), cutoff)])
+    # 7.6 item 2(c): a label is recorded on the state issue current then, so a rotation must not hide it (merge_ready.py reads approvals alike)
+    issues = [merge_ready.STATE_ISSUE, *([merge_ready.PREVIOUS_STATE_ISSUE] if merge_ready.PREVIOUS_STATE_ISSUE else [])]
+    save("state-comments.json", [c for number in issues for c in _flat(get(f"repos/{slug}/issues/{number}/comments", *PAGED))])
+    prs = [get(f"repos/{slug}/pulls/{n}") for n in numbers]
+    save("open-prs.json", prs)
+    checks, commits, branches = {}, {}, {}
+    for pr in prs:
+        n, head = pr["number"], pr["head"]
+        checks[str(n)] = [r for page in get(f"repos/{slug}/commits/{head['sha']}/check-runs", *PAGED) for r in page["check_runs"]]
+        if head["ref"].startswith(accident_check.AGENT_BRANCH):
+            commits[str(n)] = _flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED))
+        branches[str(n)] = _branch_status(run, (head.get("repo") or {}).get("full_name"), head["ref"])
+    save("pr-checks.json", checks)
+    save("pr-commits.json", commits)
+    save("pr-branches.json", branches)
 
 
 def _json_problem(name, text):
@@ -246,8 +319,27 @@ def run_tasks(dest, script, command, notes):
     return out, None
 
 
+def accident_part(texts, since, problems, sections):
+    """The 7.6 item 2 accident check and the open PRs' states of the usable files in `texts`: the hits; problems and sections are added to.
+    A part whose input is unusable is not run (its file is a problem already), the others are."""
+    if since is None:
+        problems.append("accident check not run: the state body has no usable `Inbox since:`")
+        sections.append("## Open PRs\nnot read (see the problems above)\n\n## Accident check\nnot run (see the problems above)")
+        return []
+    raw = {n[:-5]: json.loads(texts[n]) for n in ACCIDENT_FILES if n in texts}
+    inputs, shape = accident_check.usable(raw)
+    hits, found = accident_check.check(inputs, since)
+    lines, state_problems = accident_check.states(inputs)
+    problems += shape + found + state_problems
+    sections.append("## Open PRs\n" + ("\n".join(lines) if lines else "none" if "open-prs" in inputs else "not read (see the problems above)"))
+    whole = len(inputs) == len(ACCIDENT_FILES) and not (shape or found)  # a dropped entry was not judged either
+    verdict = f"{len(hits)} hit(s), printed first as ACCIDENT lines" if hits else "clean (7.6 item 2 (a) to (e))"
+    sections.append("## Accident check\n" + (verdict if whole else f"not fully run: an input could not be judged (see the problems above); {verdict}"))
+    return hits
+
+
 def digest(dest, fetch_notes=()):
-    """(text, ok) for the saved inputs in dest; fetch_notes: the NOTE lines of the fetch."""
+    """(text, exit code) for the saved inputs in dest: 3 an accident hit, 1 a problem, else 0; fetch_notes: the NOTE lines of the fetch."""
     dest = Path(dest)
     texts, problems = read_inputs(dest)
     notes: set[str] = set(fetch_notes)
@@ -310,14 +402,17 @@ def digest(dest, fetch_notes=()):
             problems.append(f"collab_inbox.py failed: {_why(err, code)}")
             sections.append("## Inbox\nnot read (collab_inbox.py failed, see the problems above)")
 
+    hits = accident_part(texts, since, problems, sections)
+
     ref = (data or {}).get("tasks_ref", "?")
     lines = [f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}, tasks ref {ref}", ""]
+    lines += [f"ACCIDENT: {h}" for h in hits]  # a hit prints first (7.6 item 2)
     lines += [f"PROBLEM: {p}" for p in problems]
     lines += sorted(notes)
     if problems or notes:
         lines.append("")
     lines += ["\n\n".join(sections), "", f"Fetched files: {dest}"]
-    return "\n".join(lines) + "\n", not problems
+    return "\n".join(lines) + "\n", 3 if hits else 1 if problems else 0
 
 
 def main(argv=None):
@@ -338,9 +433,9 @@ def main(argv=None):
             what = "FETCH FAILED" if isinstance(e, FetchError) else "NO REPOSITORY"
             print(f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}\n\nPROBLEM: {what}: {e}\n\nFetched files: {dest}")
             return 1
-    text, ok = digest(dest, fetch_notes)
+    text, code = digest(dest, fetch_notes)
     sys.stdout.write(text)
-    return 0 if ok else 1
+    return code
 
 
 if __name__ == "__main__":
