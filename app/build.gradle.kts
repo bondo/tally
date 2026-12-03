@@ -327,6 +327,8 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.appcheck)
+    // M1-122: Crashlytics only, off until the user opts in (privacy Q3); no Analytics.
+    implementation(libs.firebase.crashlytics)
     // M1-26 (R5): Play Integrity in release, the debug provider in debug builds; neither is enforced yet (M1-O4).
     releaseImplementation(libs.firebase.appcheck.playintegrity)
     debugImplementation(libs.firebase.appcheck.debug)
