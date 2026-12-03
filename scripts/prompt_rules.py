@@ -370,6 +370,12 @@ _CARD_ORCH_DOC = (
     r"read `agents/prompts/orchestrator-card\.md` first, then `docs/orchestration\.md` only by section",
     r"read the orchestrator card \(`agents/prompts/orchestrator-card\.md`\), then only the sections of this file it points to",
 )
+# M1-176: the metrics:session row is written by `agent_metrics.py session-row` from a saved get_session reply.
+_SESSION_ROW_ORCH = (
+    r"write the row with `python3 -i scripts/agent_metrics\.py session-row <reply\.json>`",
+    r"it reads `external_metadata\.usage`: `cost_usd`, `input_tokens`, `output_tokens`, `cache_read_tokens` and `cache_write_tokens`",
+)
+_SESSION_ROW_CARD = r"write each session's `metrics:session` row with `scripts/agent_metrics\.py session-row` \(§6\.1\)"
 _CARD_STALE_ORCHESTRATOR = (r"read: `docs/plan\.md`, `docs/orchestration\.md` \(it wins",)
 _CARD_STALE_DOC = (r"read docs/orchestration\.md, then state issue", r"read this file, then the state body")
 _STALE_HANDOVER_30 = (r"about 30% of a 1m window", r"the 30% is owner decision", r"30% by owner decision", r"near 30% context")
@@ -1546,6 +1552,8 @@ DOC_RULES = (
     DocRule("decisions-7368-orch", ORCH, _DECISIONS_7368_ORCH,
             "ORCHESTRATION 1 (role table), 1.1 and 7.5 carry one approver per wake for all READY owner-only PRs in scope (#520 comment 7368963250 item 2)",
             forbidden=_STALE_7368),
+    DocRule("orch-session-row-script", ORCH, _SESSION_ROW_ORCH,
+            "ORCHESTRATION 6.1 names `scripts/agent_metrics.py session-row` as the way to write the metrics:session row and the usage keys it reads (M1-176)"),
     DocRule("decisions-7368-roles", "agents/roles.yaml", _DECISIONS_7368_ROLES,
             "roles.yaml: the approver profiles are one fresh session per wake (#520 comment 7368963250 item 2)",
             forbidden=_STALE_7368),
@@ -2452,6 +2460,7 @@ _CODE_FENCE = re.compile(r"^```.*?^```[^\n]*$", re.M | re.S)
 # Where the card restates a rule it must keep that rule's conditions (PR #464 review round 1, R1-01 to R1-03).
 # Regexes over the normalized card, case-insensitive.
 CARD_PINS = (
+    _SESSION_ROW_CARD,
     r"if the body's `orchestrator:` line does not name you and a winning claim names another session",
     r"an ack for your own handover is not a loss: do §5\.1 steps 7 and 8",
     r"except a pr that only writes down cited owner decisions \(7239676323 item 4\)",
