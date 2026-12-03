@@ -286,7 +286,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-126 | Tooling&#58; pre-push guard honours the PR's golden-update label, as CI does | done | none | implementer | [#420](https://github.com/bondo/tally/issues/420) |
 | M1-93 | Build names&#58; rootProject.name tally, convention plugin ids tally.*, catalog aliases, tallyChecks … | done | M1-68 | implementer | [#414](https://github.com/bondo/tally/issues/414) |
 | M1-94 | Tooling&#58; drop LISTICLES_TASK and the dev/listicles package root; docs name TALLY_TASK=tooling | done | M1-O17, M1-91, M1-92 | implementer | [#413](https://github.com/bondo/tally/issues/413) |
-| M1-98 | Isolated projects in the build&#58; try org.gradle.unsafe.isolated-projects=true and enable it once the… | ready | M1-84, M1-124 | implementer |  |
+| M1-98 | Isolated projects in the build&#58; try org.gradle.unsafe.isolated-projects=true and enable it once the… | in progress | M1-84, M1-124 | implementer | [#544](https://github.com/bondo/tally/issues/544) |
 | M1-124 | Mutation testing without gradle-pitest-plugin&#58; a build-logic PIT task that works with isolated … | done | M1-05 | implementer |  |
 | M1-O17 | Owner&#58; add TALLY_TASK=tooling to the Tally tooling environment (keep LISTICLES_TASK for now) | done | M1-91 | owner |  |
 | M1-O18 | Owner&#58; remove LISTICLES_TASK from the Tally tooling environment; drop the listicles2 path in th… | done | M1-94 | owner |  |
@@ -337,7 +337,7 @@ flowchart LR
     n18["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
     n19["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
     n20["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
-    n21["M1-98 Isolated projects in the build: try org… (ready)"]:::ready
+    n21["M1-98 Isolated projects in the build: try org… (in progress)"]:::progress
     n22["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
     n23["M1-138 Java API level check: also look up clas… (ready)"]:::ready
     n24["M1-178 Orchestration: ORCHESTRATION 7.6 item … (ready)"]:::ready
