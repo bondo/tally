@@ -1,6 +1,7 @@
 """Tests for scripts/check_pit_config.py (M1-05, PLAN P16). Run: python3 -I scripts/test_check_pit_config.py
 
-PIT with kotest-pitest runs on core/domain with a mutation score floor of 80 (owner decision, issue 15; raise later, never lower).
+PIT runs on core/domain with a mutation score floor of 80 (owner decision, issue 15; raise later, never lower), through the tally.pitest
+plugin of build-logic (M1-124; gradle-pitest-plugin is incompatible with isolated projects).
 The checker reads the build files, so a removed plugin, a lowered or commented-out threshold, or a dropped verify.sh step fails.
 """
 
@@ -26,17 +27,30 @@ MUTATORS = (
 GOOD_MUTATORS = "    mutators.set(listOf(" + ", ".join(f'"{m}"' for m in MUTATORS) + "))\n"
 
 GOOD_DOMAIN = (
-    "plugins {\n    alias(libs.plugins.pitest)\n}\n"
-    "pitest {\n    pitestVersion.set(libs.versions.pitest.get())\n    junit5PluginVersion.set(\"1.2.3\")\n"
+    "plugins {\n    alias(libs.plugins.tally.pitest)\n}\n"
+    "pitest {\n"
     + GOOD_MUTATORS +
     '    targetClasses.set(listOf("dk.bjarkebjarke.tally.domain.*"))\n    mutationThreshold.set(80)\n}\n'
 )
 GOOD_ROOT = "tasks.named(\"koverVerify\") { dependsOn(\":core:domain:pitest\") }\n"
-GOOD_VERIFY = "if [ x ]; then\n  step mutation gradle :core:domain:pitest\nfi\n"
+GOOD_VERIFY = (
+    "if [ x ]; then\n  step pit-task-tests python3 -I scripts/test_pit_task.py\n  step mutation gradle :core:domain:pitest\nfi\n"
+)
+GOOD_PLUGIN = (
+    'mainClass.set("org.pitest.mutationtest.commandline.MutationCoverageReport")\n'
+    'libs.findLibrary("pitest-command-line").get()\nlibs.findLibrary("pitest-junit5-plugin").get()\n'
+    '"--mutators=${mutators.get().joinToString(",")}",\n"--mutationThreshold=${mutationThreshold.get()}",\n"--testPlugin=junit5",\n'
+)
+GOOD_CATALOG = (
+    '[libraries]\npitest-command-line = { module = "org.pitest:pitest-command-line", version.ref = "pitest" }\n'
+    'pitest-junit5-plugin = { module = "org.pitest:pitest-junit5-plugin", version.ref = "pitestJunit5" }\n'
+    '[plugins]\ntally-pitest = { id = "tally.pitest" }\n'
+)
 GOOD_CI = (
     "  tasks:\n    steps:\n"
     "      - name: pit config tests\n        run: python3 -I scripts/test_check_pit_config.py\n"
     "      - name: pit config\n        run: python3 -I scripts/check_pit_config.py\n"
+    "      - name: pit task\n        run: python3 -I scripts/test_pit_task.py\n"
 )
 
 
@@ -47,13 +61,18 @@ class RealFiles(unittest.TestCase):
             read("build.gradle.kts"),
             read("scripts", "verify.sh"),
             read(".github", "workflows", "ci.yml"),
+            read("build-logic", "src", "main", "kotlin", "PitestPlugin.kt"),
+            read("gradle", "libs.versions.toml"),
         )
         self.assertEqual(problems, [])
 
 
 class Negative(unittest.TestCase):
-    def check(self, domain=None, root=None, verify=None, ci=None):
-        return c.problems(domain or GOOD_DOMAIN, root or GOOD_ROOT, verify or GOOD_VERIFY, GOOD_CI if ci is None else ci)
+    def check(self, domain=None, root=None, verify=None, ci=None, plugin=None, catalog=None):
+        return c.problems(
+            domain or GOOD_DOMAIN, root or GOOD_ROOT, verify or GOOD_VERIFY, GOOD_CI if ci is None else ci,
+            GOOD_PLUGIN if plugin is None else plugin, GOOD_CATALOG if catalog is None else catalog,
+        )
 
     def test_good_fixture_passes(self):
         self.assertEqual(self.check(), [])
@@ -73,9 +92,35 @@ class Negative(unittest.TestCase):
     def test_non_literal_threshold_fails(self):
         self.assertTrue(self.check(domain=GOOD_DOMAIN.replace("set(80)", "set(thr)")))
 
-    def test_missing_plugin_or_junit5_engine_support_fails(self):
-        self.assertTrue(self.check(domain=GOOD_DOMAIN.replace("alias(libs.plugins.pitest)", "")))
-        self.assertTrue(self.check(domain=GOOD_DOMAIN.replace("junit5PluginVersion", "otherVersion")))
+    def test_missing_plugin_fails(self):
+        self.assertTrue(self.check(domain=GOOD_DOMAIN.replace("alias(libs.plugins.tally.pitest)", "")))
+        self.assertTrue(self.check(domain=GOOD_DOMAIN.replace("alias(", "// alias(")))
+
+    def test_gradle_pitest_plugin_is_refused(self):
+        # M1-98: gradle-pitest-plugin 1.19.0 reads rootProject.buildscript, which isolated projects mode rejects.
+        old = GOOD_DOMAIN.replace("libs.plugins.tally.pitest", "libs.plugins.pitest")
+        self.assertTrue(self.check(domain=old))
+        self.assertTrue(self.check(domain=GOOD_DOMAIN + 'plugins { id("info.solidsoft.pitest") }\n'))
+        self.assertTrue(self.check(catalog=GOOD_CATALOG + 'pitest = { id = "info.solidsoft.pitest", version.ref = "pitestPlugin" }\n'))
+
+    def test_plugin_must_keep_pit_command_line_junit5_and_the_modules_settings(self):
+        # The task is only as strict as what it passes to PIT: a dropped threshold flag would turn the gate off unseen.
+        for needle in (
+            "MutationCoverageReport", '"--testPlugin=junit5"', '"--mutationThreshold=${mutationThreshold.get()}"',
+            '"--mutators=${mutators.get().joinToString(",")}"', '"pitest-command-line"', '"pitest-junit5-plugin"',
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, GOOD_PLUGIN)
+                self.assertTrue(self.check(plugin=GOOD_PLUGIN.replace(needle, "x")))
+                self.assertTrue(self.check(plugin="// " + GOOD_PLUGIN.replace("\n", "\n// ")))
+        self.assertTrue(self.check(plugin="--mutationThreshold=0"))
+
+    def test_catalog_must_list_pit_and_its_junit5_plugin(self):
+        for lib in ("pitest-command-line", "pitest-junit5-plugin"):
+            with self.subTest(lib=lib):
+                self.assertTrue(self.check(catalog=GOOD_CATALOG.replace(f"{lib} = ", f"{lib}-x = ")))
+                self.assertTrue(self.check(catalog=GOOD_CATALOG.replace(f"org.pitest:{lib}", "org.other:" + lib)))
+                self.assertTrue(self.check(catalog=GOOD_CATALOG.replace(f"{lib} = ", f"# {lib} = ")))
 
     def test_kotest_pitest_extension_is_refused(self):
         # kotest-extensions-pitest 1.2.0 needs Kotest 5 classes (io.kotest.mpp) and crashes the PIT minion on Kotest 6.
@@ -132,6 +177,7 @@ class Negative(unittest.TestCase):
         self.assertTrue(self.check(ci=""))
         self.assertTrue(self.check(ci=GOOD_CI.replace("scripts/check_pit_config.py", "scripts/other.py")))
         self.assertTrue(self.check(ci=GOOD_CI.replace("scripts/test_check_pit_config.py", "scripts/other.py")))
+        self.assertTrue(self.check(ci=GOOD_CI.replace("scripts/test_pit_task.py", "scripts/other.py")))
         self.assertTrue(self.check(ci=GOOD_CI.replace("run: ", "run: # ")))
         self.assertTrue(self.check(ci=GOOD_CI.replace("run: python3", "run: python3 -c 1; true #")))
 
@@ -143,6 +189,15 @@ class Negative(unittest.TestCase):
         self.assertTrue(self.check(verify="step unit-tests gradle test\n"))
         self.assertTrue(self.check(verify="# step mutation gradle :core:domain:pitest\n"))
         self.assertTrue(self.check(verify="step mutation gradle :core:domain:pitest || true\n"))
+
+    def test_verify_must_run_the_fixture_tests_of_the_task(self):
+        # M1-124: the fixture whose surviving mutants fail the task is what proves the threshold works.
+        step = "step pit-task-tests python3 -I scripts/test_pit_task.py\n"
+        self.assertIn(step, GOOD_VERIFY)
+        for bad in (GOOD_VERIFY.replace(step, ""), GOOD_VERIFY.replace("  " + step, "  # " + step),
+                    GOOD_VERIFY.replace(step, "step pit-task-tests python3 -I scripts/test_pit_task.py || true\n")):
+            with self.subTest(bad=bad):
+                self.assertTrue(self.check(verify=bad))
 
 
 if __name__ == "__main__":

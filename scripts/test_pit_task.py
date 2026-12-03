@@ -55,8 +55,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class FixtureTest {
+    // A branch in the test class itself: PIT mutates it (and the score drops) when test classes are not kept out of the mutable code.
+    private fun same(x: Int): Int = if (x > 0) x else x
+
     @Test
     fun adult() {
+        assertEquals(3, same(3))
         assertTrue(isAdult(18))
         assertFalse(isAdult(17))
         assertTrue(isAdult(40))
@@ -85,8 +89,8 @@ class FixtureTest {
 """
 
 
-def gradle(*args, init):
-    cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", "--no-daemon", "-I", init, *args]
+def gradle(*args, init=None):
+    cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", "--no-daemon", *(["-I", init] if init else []), *args]
     # Retry only Maven/Gradle 429 (rate limit) so a throttled download is not read as a test failure.
     for attempt in range(5):
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -118,7 +122,10 @@ class PitTaskTest(unittest.TestCase):
             reports = os.path.join(d, "build", "reports", "pitest")
             names = sorted(os.listdir(reports)) if os.path.isdir(reports) else []
             xml = os.path.join(reports, "mutations.xml")
-            xml_text = open(xml, encoding="utf-8").read() if os.path.exists(xml) else ""
+            xml_text = ""
+            if os.path.exists(xml):
+                with open(xml, encoding="utf-8") as f:
+                    xml_text = f.read()
             return rc, out, names, xml_text
 
     def test_tests_that_kill_every_mutant_pass_and_write_xml_and_html_reports(self):
@@ -126,13 +133,16 @@ class PitTaskTest(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("mutations.xml", names)
         self.assertIn("index.html", names)  # timestampedReports is off: the reports sit directly in the report directory
-        self.assertIn('status="KILLED"', xml)
-        self.assertNotIn('status="SURVIVED"', xml)
+        self.assertIn("status='KILLED'", xml)
+        self.assertNotIn("status='SURVIVED'", xml)
+        # Only the module's main classes are mutated (mutableCodePaths); targetClasses fixture.* also matches the test classes.
+        self.assertIn("<mutatedClass>fixture.MainKt</mutatedClass>", xml)
+        self.assertNotIn("<mutatedClass>fixture.FixtureTest", xml)
 
     def test_a_surviving_mutant_below_the_threshold_fails_the_task(self):
         rc, out, _, xml = self.run_fixture(WEAK_TEST, 80)
         self.assertNotEqual(rc, 0, out)
-        self.assertIn('status="SURVIVED"', xml, "the task failed before PIT ran, not on the threshold:\n" + out)
+        self.assertIn("status='SURVIVED'", xml, "the task failed before PIT ran, not on the threshold:\n" + out)
         self.assertIn("threshold", out.lower())
         self.assertIn("80", out)
 
@@ -140,7 +150,7 @@ class PitTaskTest(unittest.TestCase):
         # The same weak tests pass when the threshold is 0, so the failure above is the threshold and nothing else.
         rc, out, _, xml = self.run_fixture(WEAK_TEST, 0)
         self.assertEqual(rc, 0, out)
-        self.assertIn('status="SURVIVED"', xml)
+        self.assertIn("status='SURVIVED'", xml)
 
     def test_a_test_that_fails_fails_the_task(self):
         failing = STRONG_TEST.replace("assertEquals(6, twice(3))", "assertEquals(7, twice(3))")
@@ -149,14 +159,8 @@ class PitTaskTest(unittest.TestCase):
 
 
 class DomainWiring(unittest.TestCase):
-    def test_domain_pitest_runs_on_the_new_task_and_koverVerify_still_depends_on_it(self):
-        init = tempfile.NamedTemporaryFile("w", suffix=".init.gradle", delete=False)
-        init.write("// no change\n")
-        init.close()
-        try:
-            rc, out = gradle("koverVerify", "--dry-run", init=init.name)
-        finally:
-            os.unlink(init.name)
+    def test_koverVerify_still_depends_on_domain_pitest(self):
+        rc, out = gradle("koverVerify", "--dry-run")
         self.assertEqual(rc, 0, out)
         self.assertIn(":core:domain:pitest", out)
 

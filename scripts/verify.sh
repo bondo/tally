@@ -222,6 +222,7 @@ if [ "$FAST" = 0 ]; then
   step coverage-impact python3 -I scripts/coverage_impact.py --xml build/reports/kover/report.xml --base origin/main
   # M1-07: the step passes with uncovered changed lines (koverVerify is the gate); show them, and the files with no coverage data (the one exception to "details only on failure").
   grep -qE 'uncovered changed lines|no coverage data' "$LOG_DIR/coverage-impact.log" 2>/dev/null && { sed -n '1,12p' "$LOG_DIR/coverage-impact.log" | sed 's/^/      /'; awk 'NR > 12 { exit 1 }' "$LOG_DIR/coverage-impact.log" || echo "      ... more in $LOG_DIR/coverage-impact.log"; }
+  step pit-task-tests python3 -I scripts/test_pit_task.py
   step mutation gradle :core:domain:pitest
   step screenshots ./scripts/screenshots.sh verify
 else

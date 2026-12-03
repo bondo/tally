@@ -30,6 +30,10 @@ gradlePlugin {
             id = "tally.android.application"
             implementationClass = "AndroidApplicationConventionPlugin"
         }
+        register("pitest") {
+            id = "tally.pitest"
+            implementationClass = "PitestPlugin"
+        }
         register("dependencyFloors") {
             id = "tally.dependency.floors"
             implementationClass = "DependencyFloorsPlugin"
