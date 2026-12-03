@@ -2820,7 +2820,7 @@ notes = "Owner decision 7368963250 item 3 on #520. On 2026-12-03 PRs 519, 522 an
 # slot 5
 [[task]]
 id = "M1-185"
-title = "Process: the orchestrator posts the owner's batch approvals given in its session, verifiable by the merge agent"
+title = "Process: the orchestrator posts the owner's batch approvals given in its session, accepted by the merge agent like the owner's own (Trust orchestrator)"
 milestone = "M1"
 status = "done"
 assignee = "implementer"
