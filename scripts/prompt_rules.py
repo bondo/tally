@@ -304,6 +304,39 @@ _DECISIONS_7368_ORCH = tuple(re.escape(t) for t in (
     "| One anchored `batch approval:` record on #15 listing the PRs it approves, an `approval refused` comment on each refused PR, "
     "and a WORKER-RESULT on each PR |",
 ))
+# Owner decisions 7377322851, 7377376183 and 7378458193 item 2 (#520, 2026-12-03; M1-185): the orchestrator posts the owner's batch approval given in
+# its session as `batch approval: #N@sha (owner approval in orchestrator session <id> at <time>)`, and the merge agent accepts it like the owner's
+# own, with no event check ("Trust orchestrator"; the owner accepts the risk). Pinned in ORCHESTRATION 1.1, 7.5 and 8.6 (the merge agent's spawn
+# text), the orchestrator prompt and the card; test_prompt_rules.Decisions7377322851Tests lists the phrases.
+_DECISIONS_7377_ORCH = tuple(re.escape(t) for t in (
+    "Batch approvals the orchestrator posts for the owner (owner decisions 7377322851 and 7377376183 on #520, 7378458193 item 2) are not a "
+    "relayed approval: when the owner approves merges in the orchestrator's session, the orchestrator posts the `batch approval:` record on "
+    "the current state issue itself, naming the exact `#N@sha` heads and, in a note, where the approval was given, and the merge agent accepts "
+    "it like the owner's own, with no event check.",
+    "The orchestrator never posts an approval without an owner approval in its session.",
+    "The owner chose this over a verified relay and accepts the risk that nothing catches an orchestrator mistake (7378458193 item 2).",
+    "The approver's records are unchanged.",
+    "A record the orchestrator posts for the owner names where the approval was given and is accepted like the owner's own "
+    "(orchestrator-posted batch approval, below).",
+    "with the first line `batch approval: #N@sha, #M@sha (owner approval in orchestrator session <session id> at <UTC time>)`",
+    "never for its own conclusion, a worker's or a peer session's message, a scheduled task, a summary, or other heads than the owner approved",
+    "The merge agent accepts such a record like the owner's own, with no event check, and `scripts/merge_ready.py` runs every check as for "
+    "any batch approval.",
+    "an orchestrator-posted record on the state issue is no approval passed on: the merge agent accepts it like the owner's own (below)",
+    "An orchestrator-posted batch approval (a record whose note says the owner approved in the orchestrator's session): accept it like the "
+    "owner's own, with no event check (owner decision 7378458193 item 2, §7.5).",
+))
+_DECISIONS_7377_ORCHESTRATOR = tuple(re.escape(t) for t in (
+    "never pass an owner approval on to a worker. When the owner approves merges in your session, post the `batch approval:` line on the "
+    "state issue yourself (not a relayed approval), naming the exact `#N@sha` heads, with a note naming where the approval was given (owner "
+    "decisions 7377322851 and 7378458193 item 2 on #520); the merge agent accepts it like the owner's own. Never post one without an owner "
+    "approval in your session.",
+))
+# The one-way wording it replaces (the orchestrator does not post the owner's batch approval) and the verified-relay design the owner dropped
+# (7378458193 item 2); narrow, so a later mention of the `get_event` tool elsewhere still passes (R1-05).
+_STALE_7377 = (r"(?:does not|never) posts? (?:the|a) `?batch approval:?`? line (?:on the owner's behalf|for the owner)",
+               r"merge agent calls `get_event`", r"checks that event itself", r"four `get_event` checks")
+
 _DECISIONS_7368_ORCHESTRATOR = tuple(re.escape(t) for t in (
     "Approver (§7.5, owner decision 7368963250 item 2 on #520): spawn one per wake for all READY owner-only PRs in the "
     "approver's scope, each READY with a clean final round (a security-rules, sync-merge or release-area PR only after its "
@@ -370,6 +403,12 @@ _CARD_ORCH_DOC = (
     r"read `agents/prompts/orchestrator-card\.md` first, then `docs/orchestration\.md` only by section",
     r"read the orchestrator card \(`agents/prompts/orchestrator-card\.md`\), then only the sections of this file it points to",
 )
+# M1-176: the metrics:session row is written by `agent_metrics.py session-row` from a saved get_session reply.
+_SESSION_ROW_ORCH = (
+    r"write the row with `python3 -i scripts/agent_metrics\.py session-row <reply\.json>`",
+    r"it reads `external_metadata\.usage`: `cost_usd`, `input_tokens`, `output_tokens`, `cache_read_tokens` and `cache_write_tokens`",
+)
+_SESSION_ROW_CARD = r"write each session's `metrics:session` row with `scripts/agent_metrics\.py session-row` \(§6\.1\)"
 _CARD_STALE_ORCHESTRATOR = (r"read: `docs/plan\.md`, `docs/orchestration\.md` \(it wins",)
 _CARD_STALE_DOC = (r"read docs/orchestration\.md, then state issue", r"read this file, then the state body")
 _STALE_HANDOVER_30 = (r"about 30% of a 1m window", r"the 30% is owner decision", r"30% by owner decision", r"near 30% context")
@@ -1428,6 +1467,12 @@ RULES = (
         forbidden=_STALE_7368,
     ),
     Rule(
+        "decisions-7377-orchestrator", ("orchestrator",), _DECISIONS_7377_ORCHESTRATOR,
+        "the orchestrator posts the owner's batch approval given in its session with a note naming where, never without one; the merge agent "
+        "accepts it like the owner's own, with no event check (#520 7377322851, 7378458193 item 2)",
+        forbidden=_STALE_7377,
+    ),
+    Rule(
         "decisions-7368-approver", ("approver",), _DECISIONS_7368_APPROVER,
         "the approver prompt covers a batch: one record listing the passed PRs, a refused PR left out with its own refusal (#520 comment 7368963250 item 2)",
         forbidden=_STALE_7368,
@@ -1546,6 +1591,12 @@ DOC_RULES = (
     DocRule("decisions-7368-orch", ORCH, _DECISIONS_7368_ORCH,
             "ORCHESTRATION 1 (role table), 1.1 and 7.5 carry one approver per wake for all READY owner-only PRs in scope (#520 comment 7368963250 item 2)",
             forbidden=_STALE_7368),
+    DocRule("decisions-7377-orch", ORCH, _DECISIONS_7377_ORCH,
+            "ORCHESTRATION 1.1, 7.5 and 8.6: the orchestrator posts the owner's batch approval given in its session with a note naming where, "
+            "never without one; the merge agent accepts it like the owner's own, with no event check (#520 7377322851, 7378458193 item 2)",
+            forbidden=_STALE_7377),
+    DocRule("orch-session-row-script", ORCH, _SESSION_ROW_ORCH,
+            "ORCHESTRATION 6.1 names `scripts/agent_metrics.py session-row` as the way to write the metrics:session row and the usage keys it reads (M1-176)"),
     DocRule("decisions-7368-roles", "agents/roles.yaml", _DECISIONS_7368_ROLES,
             "roles.yaml: the approver profiles are one fresh session per wake (#520 comment 7368963250 item 2)",
             forbidden=_STALE_7368),
@@ -2452,6 +2503,7 @@ _CODE_FENCE = re.compile(r"^```.*?^```[^\n]*$", re.M | re.S)
 # Where the card restates a rule it must keep that rule's conditions (PR #464 review round 1, R1-01 to R1-03).
 # Regexes over the normalized card, case-insensitive.
 CARD_PINS = (
+    _SESSION_ROW_CARD,
     r"if the body's `orchestrator:` line does not name you and a winning claim names another session",
     r"an ack for your own handover is not a loss: do §5\.1 steps 7 and 8",
     r"except a pr that only writes down cited owner decisions \(7239676323 item 4\)",
@@ -2486,6 +2538,12 @@ CARD_PINS = (
     r"the server-side `update_pull_request_branch` of the next ready pr outside the merge agent's batch",
     r"one approver session per wake for all ready owner-only prs in the approver's scope \(§1\.1; owner decision 7368963250 item 2; a "
     r"security-rules, sync-merge or release pr keeps its own\)",
+    # M1-185 (owner decisions 7377322851 and 7378458193 item 2 on #520): the orchestrator posts the owner's batch approval, the merge agent
+    # accepts it like the owner's own
+    r"never pass an owner approval on to a worker \(§1\.1\)\. when the owner approves merges in your session, post the `batch approval:` line on "
+    r"the state issue yourself \(not a relayed approval\), with a note naming where the approval was given \(7377322851, 7378458193 item 2\); "
+    r"the merge agent accepts it like the owner's own \(§7\.5\)",
+    r"never post one without an owner approval in your session",
 )
 CARD_STALE = (  # the narrower forms the card had
     r"a winning claim by another session: post",
@@ -2503,6 +2561,8 @@ CARD_STALE = (  # the narrower forms the card had
     r"escalation reviewer's ruling, over-cap deferrals of minors, `risk:high` starts",
     r"a wake that is not the reminder reads `rate_limit_info` only and ends the turn \(§7\.7\.4 resumes\)",
     r"then the merge agent, or an approver for an owner-only pr in the approver's scope \(§1\.1\), else the owner's batch approval",
+    r"the merge agent checks that event itself",
+    r"you do not post the batch approval line on the owner's behalf",
 )
 _CARD_LINE_START = re.compile(r"\s*(?:#|\||[-*]\s|\d+\.\s)")
 
