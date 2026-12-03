@@ -916,5 +916,163 @@ class StateBodyTest(unittest.TestCase):
                         tasks.state_ids(text)
 
 
+REPO_FILE = Path(__file__).resolve().parent.parent / tasks.DEFAULT_FILE
+
+
+def slots(rows=None):
+    """The slot area (M1-184): '# slot 0' to '# slot 9', each followed by the rows given for it in `rows`."""
+    rows = rows or {}
+    return "".join(f"# slot {n}\n" + "".join(rows.get(n, [])) for n in range(10))
+
+
+def merge(base, ours, theirs):
+    """Three-way merge as git does it for a PR branch and main; returns (clean, merged text)."""
+    with tempfile.TemporaryDirectory() as d:
+        paths = [Path(d, n) for n in ("ours", "base", "theirs")]
+        for path, text in zip(paths, (ours, base, theirs)):
+            path.write_text(text, encoding="utf-8")
+        res = subprocess.run(["git", "merge-file", "-p", *map(str, paths)], capture_output=True, text=True)
+        return res.returncode == 0, res.stdout
+
+
+def add_row(text, slot, row):
+    """What a PR does: the new row directly below the slot line of its id's last digit."""
+    line = f"# slot {slot}\n"
+    assert text.count(line) == 1
+    return text.replace(line, line + row + "\n")
+
+
+def flip(text, tid):
+    """What a PR does to finish a task: its status line to done (only that row's line)."""
+    head = f'id = "{tid}"\n'
+    i = text.index(head)
+    j = text.index('status = "todo"', i)
+    return text[:j] + 'status = "done"' + text[j + len('status = "todo"'):]
+
+
+class SlotTest(unittest.TestCase):
+    """New rows go under the slot of their id's last digit, so parallel PRs do not conflict (M1-184)."""
+
+    def test_rows_in_their_slots_validate_and_sort_after_the_rows_above_in_id_order(self):
+        g = graph(task("M1-05", milestone="M1"), task("M0-01"),
+                  slots({1: [task("M1-21", milestone="M1"), task("M1-11", milestone="M1")], 4: [task("M1-14", milestone="M1")],
+                         3: [task("M1-O3", milestone="M1", assignee="owner")]}))
+        self.assertEqual(ready_ids(g), ["M0-01", "M1-05", "M1-11", "M1-14", "M1-21", "M1-O3"])
+
+    def test_a_row_in_another_slot_fails(self):
+        self.assertIn("M1-14: in slot 3, but its id ends in 4", errors_of(slots({3: [task("M1-14", milestone="M1")]})))
+        self.assertIn("M1-O2: in slot 0, but its id ends in 2",
+                      errors_of(slots({0: [task("M1-O2", milestone="M1", assignee="owner")]})))
+
+    def test_a_burn_down_row_stays_above_the_slots(self):
+        self.assertIn("M1-FU: a burn-down row stays above the slot lines", errors_of(slots({9: [task("M1-FU", milestone="M1")]})))
+
+    def test_missing_repeated_or_unordered_slot_lines_fail(self):
+        want = "the slot lines must be '# slot 0' to '# slot 9', each once, in order"
+        full = slots()
+        for bad in (full.replace("# slot 7\n", ""), full + "# slot 9\n", full.replace("# slot 2\n", "# slot 3\n# slot 2\n", 1),
+                    "# slot 0\n"):
+            self.assertIn(want, errors_of(task("M0-01"), bad))
+
+    def test_only_task_rows_may_follow_the_slot_lines(self):
+        bad = slots() + milestone_tables("M0")
+        self.assertIn("only [[task]] rows may follow the slot lines, not [[milestone]]", errors_of(task("M0-01"), bad))
+
+    def test_a_row_header_hidden_in_a_string_cannot_be_placed(self):
+        hidden = task("M0-02").replace('title = "t M0-02"', 'title = """t\n[[task]]\nM0-02"""')
+        self.assertIn("cannot place rows in slots", errors_of(task("M0-01"), hidden, slots()))
+
+    def test_duplicate_ids_across_the_rows_above_and_the_slots_fail(self):
+        self.assertIn("duplicate id", errors_of(task("M1-14", milestone="M1"), slots({4: [task("M1-14", milestone="M1")]})))
+        self.assertIn("duplicate id", errors_of(slots({4: [task("M1-14", milestone="M1"), task("M1-14", milestone="M1")]})))
+
+    def test_without_slot_lines_every_row_keeps_its_file_position(self):
+        g = graph(task("M0-03"), task("M0-01"))
+        self.assertEqual(ready_ids(g), ["M0-03", "M0-01"])
+
+    def test_the_repository_file_has_the_slot_area(self):
+        text = REPO_FILE.read_text(encoding="utf-8")
+        self.assertEqual([ln for ln in text.splitlines() if ln.startswith("# slot ")], [f"# slot {n}" for n in range(10)])
+        self.assertIn('id = "M1-184"', text.split("# slot 4\n", 1)[1].split("# slot 5\n", 1)[0])
+
+
+class SlotMergeTest(unittest.TestCase):
+    """Git's own three-way merge on the repository file: the property the slots exist for (M1-184)."""
+
+    def setUp(self):
+        self.base = REPO_FILE.read_text(encoding="utf-8")
+        g = tasks.parse(self.base)
+
+        def can_finish(t):  # done must not depend on a todo agent task (validate), so pick rows whose deps are finished
+            return (t.status == "todo" and t.assignee != "owner" and not tasks.is_burn_down(t)
+                    and all(d in g.by_id and (g.by_id[d].status != "todo" or g.by_id[d].assignee == "owner") for d in t.depends_on))
+        self.todo = [t.id for t in g.tasks if can_finish(t)][:2]
+        self.assertEqual(len(self.todo), 2)
+
+    def row(self, tid, status="done"):
+        return task(tid, milestone="M1", status=status)
+
+    def test_parallel_prs_in_different_slots_that_each_finish_a_task_merge_cleanly(self):
+        for a, b in ((7, 8), (0, 9), (5, 6), (1, 3)):
+            pr_a = flip(add_row(add_row(self.base, a, self.row(f"M1-90{a}")), a, self.row(f"M1-91{a}", "todo")), self.todo[0])
+            pr_b = flip(add_row(self.base, b, self.row(f"M1-90{b}")), self.todo[1])
+            clean, merged = merge(self.base, pr_a, pr_b)
+            self.assertTrue(clean, (a, b))
+            g = tasks.parse(merged)
+            self.assertTrue({f"M1-90{a}", f"M1-91{a}", f"M1-90{b}"} <= set(g.by_id))
+            self.assertEqual([g.by_id[t].status for t in self.todo], ["done", "done"])
+
+    def test_a_pr_that_finishes_a_row_in_a_slot_merges_with_a_new_row_in_that_slot(self):
+        base = add_row(self.base, 7, self.row("M1-907", "todo"))
+        clean, merged = merge(base, flip(base, "M1-907"), add_row(base, 7, self.row("M1-917")))
+        self.assertTrue(clean)
+        self.assertEqual(tasks.parse(merged).by_id["M1-907"].status, "done")
+
+    def test_two_prs_that_pick_the_same_id_conflict_instead_of_merging_silently(self):
+        clean, _ = merge(self.base, add_row(self.base, 7, self.row("M1-907")), add_row(self.base, 7, self.row("M1-907", "todo")))
+        self.assertFalse(clean)
+
+    def test_appending_at_the_end_of_the_file_still_conflicts_and_fails_validation_after_slot_9(self):
+        a, b = self.base + "\n" + self.row("M1-907"), self.base + "\n" + self.row("M1-908")
+        self.assertFalse(merge(self.base, a, b)[0])
+        with self.assertRaises(tasks.TaskFileError) as cm:
+            tasks.parse(a)
+        self.assertIn("M1-907: in slot 9, but its id ends in 7", "\n".join(cm.exception.errors))
+
+
+class NextIdTest(unittest.TestCase):
+    """The next id in a branch's own slot: the last digit stays, so two open branches never pick the same id (M1-184)."""
+
+    def test_next_id_keeps_the_last_digit_and_skips_taken_ids(self):
+        g = graph(task("M1-184", milestone="M1"), task("M1-194", milestone="M1"), task("M1-195", milestone="M1"),
+                  task("M1-03", milestone="M1"), task("M1-O4", milestone="M1", assignee="owner"))
+        self.assertEqual(tasks.next_id(g, "M1-184"), "M1-204")
+        self.assertEqual(tasks.next_id(g, "M1-174"), "M1-204")
+        self.assertEqual(tasks.next_id(g, "M1-186"), "M1-196")
+        self.assertEqual(tasks.next_id(g, "M1-03"), "M1-13")
+        self.assertEqual(tasks.next_id(g, "M1-O4"), "M1-O14")
+        self.assertEqual(tasks.next_id(g, "M0-07"), "M0-17")
+
+    def test_next_id_rejects_bad_ids_and_overflow(self):
+        g = graph(task("M1-994", milestone="M1"))
+        for bad in ("M1-994", "M1-FU", "M9-01", "M1-1", "M1-ABC", "x"):
+            with self.assertRaises(tasks.TaskFileError, msg=bad):
+                tasks.next_id(g, bad)
+
+    def test_cli_prints_the_next_id_and_needs_exactly_one_id(self):
+        run = CliTest.run_cli
+        code, out, _ = run(self, task("M0-01") + task("M0-11"), "next-id", "M0-01")
+        self.assertEqual((code, out.strip()), (0, "M0-21"))
+        code, _, err = run(self, task("M0-01"), "next-id")
+        self.assertEqual(code, 1)
+        self.assertIn("next-id needs one task id", err)
+        code, _, err = run(self, task("M0-01"), "ready", "M0-01")
+        self.assertEqual(code, 1)
+        self.assertIn("only next-id takes a task id", err)
+        code, _, err = run(self, task("M0-01"), "next-id", "M0-FU")
+        self.assertEqual(code, 1)
+        self.assertIn("error:", err)
+
+
 if __name__ == "__main__":
     unittest.main()
