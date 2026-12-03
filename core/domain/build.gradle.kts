@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.tally.jvm.library)
     alias(libs.plugins.kover)
     alias(libs.plugins.licensee)
-    alias(libs.plugins.pitest)
+    alias(libs.plugins.tally.pitest)
 }
 
 // M0.5-10: shipped dependencies must be on the owner's licence allowlist.
@@ -45,10 +45,9 @@ kover {
 }
 
 // M1-05 (PLAN P16): mutation testing so tests without real assertions cannot satisfy the coverage gate.
+// M1-124: the task comes from tally.pitest (build-logic), not gradle-pitest-plugin, which isolated projects mode rejects.
 // The floor is 80 (owner decision, issue 15): raise it later, never lower it (scripts/check_pit_config.py).
 pitest {
-    pitestVersion.set(libs.versions.pitest.get())
-    junit5PluginVersion.set("1.2.3")
     targetClasses.set(listOf("dk.bjarkebjarke.tally.domain.*"))
     targetTests.set(listOf("dk.bjarkebjarke.tally.domain.*"))
     // PIT defaults without VOID_METHOD_CALLS: Kotlin's generated null checks (Intrinsics.checkNotNull*) are equivalent mutants no test

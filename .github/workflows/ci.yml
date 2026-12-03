@@ -85,6 +85,8 @@ jobs:
         run: |
           trap 'python3 -I scripts/failing_tests.py --summary "$GITHUB_STEP_SUMMARY" app/build/test-results core/*/build/test-results' ERR
           ./gradlew -q --console=plain testDebugUnitTest :core:domain:test koverVerify :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: PIT task fixture tests (tally.pitest; M1-124)
+        run: python3 -I scripts/test_pit_task.py
       - name: unit test reports of a failing run (JUnit XML with the failing class's stdout; M1-164, issue 448)
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
