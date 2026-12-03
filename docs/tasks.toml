@@ -2770,3 +2770,13 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-174"]
 notes = "CI tasks job failed on PRs 517 and 522 with FileNotFoundError on /proc/<pid>/stat in RealVerify.test_a_signal_ends_the_running_slow_steps_too. The pid_alive helper reads the stat file once and treats a missing one as not alive (and parses the state after the last closing parenthesis); unit tests cover a live pid, a zombie, a missing entry, a reaped pid and a command name with spaces. The RealVerify test is unchanged apart from calling the helper"
+
+[[task]]
+id = "M1-183"
+title = "Process: write down batch approvals, one approver session per wake for all READY owner-only PRs in scope (owner decision 7368963250 item 2 on #520)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Docs and prompt PR that only writes down a cited owner decision, so the approver may approve it (7239676323 item 4). ORCHESTRATION 1 (role table), 1.1 and 7.5, the approver, orchestrator and card prompts and roles.yaml now say: one approver session per wake, one batch approval record listing the approved PRs, a refused PR left out of the list with its own approval refused comment, security-rules, sync-merge and release PRs keep one approver each. prompt_rules.py pins the new wording (failing test first); scripts/merge_ready.py is unchanged, it already accepts a list"

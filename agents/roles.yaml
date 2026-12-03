@@ -52,7 +52,7 @@ roles:
   approver:
     model: opus
     effort: high
-    session: fresh, one per PR (inputs: PR number, head SHA, round history, deferral records)
+    session: fresh, one per wake for all READY owner-only PRs in scope, one PR for a security-rules, sync-merge or release PR (inputs: PR number, head SHA, round history, deferral records, for each PR; owner decision 7368963250 item 2)
     prompt: agents/prompts/approver.md
     use_when:
       - every PR in the approver's scope except one whose only owner-only path is docs/tasks.toml (owner decision 7254118509 item 4)
@@ -60,7 +60,7 @@ roles:
   approver-sonnet:
     model: sonnet
     effort: medium
-    session: fresh, one per PR (inputs as for approver)
+    session: fresh, one per wake, only for a batch in which every PR's only owner-only path is docs/tasks.toml (inputs as for approver; owner decision 7368963250 item 2)
     prompt: agents/prompts/approver.md
     use_when:
       - a PR whose only owner-only path is docs/tasks.toml (owner decision 7254118509 item 4)

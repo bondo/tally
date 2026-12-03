@@ -2767,7 +2767,7 @@ class DelegatedDecisionsTests(unittest.TestCase):
             ("It checks `REVIEW.md`, the clean final round, CI, that no closing keyword precedes an issue number, the PR's changed paths against the "
              "owner-retained list (§1.1) and the owner's veto", "It checks CI"),
             ("it never merges, edits or pushes", "it may merge"),
-            ("The merge agent merges the listed PR as `owner-batch` with `--approval <comment-id>`", "The orchestrator merges the PR"),
+            ("The merge agent merges each listed PR as `owner-batch` with `--approval <comment-id>`", "The orchestrator merges the PR"),
             ("the merge agent right before it runs `scripts/merge_ready.py`", "the merge agent after the merge"),
             ("is refused by the approver and waits for the owner's own batch approval", "is approved as well"),
         ):
