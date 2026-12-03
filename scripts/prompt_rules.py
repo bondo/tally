@@ -130,14 +130,13 @@ _DELEGATED = tuple(re.escape(t) for t in (
     "the orchestrator starts `risk:high` tasks without asking; the implementer runs at high effort, not max, and a PR in the security-rules, "
     "sync-merge or release area gets a second reviewer and a clean second-reviewer pass before READY",
 ))
+# Narrowed by owner decision 7379631488 item 2 on #520 (the owner is asked only for what no agent can do through a merge).
 RETAINED = re.escape(
-    "Stays with the owner: settings outside git (repository settings, rulesets, environments, collaborator access), `.claude` permissions and "
-    "settings, network allowlists, licence and permission acceptances (except the standing acceptance of the Google Android SDK terms for "
-    "com.google.firebase and com.google.android.gms, #399 comment 7239863908, §1.1), "
-    "guard thresholds (600/1500), design and product sign-off, merges of PRs "
-    "with sync-merge content (sync and merge logic), the owner task M1-O5 (approving the privacy text before anyone but the owner installs the "
-    "app), and changes to the process files that define these authorities (CLAUDE.md, REVIEW.md, ORCHESTRATION.md approval rules, "
-    "agents/roles.yaml, agents/prompts/), except a PR that only writes down owner decisions as 7239676323 item 4 states (above)."
+    "Stays with the owner (owner decision, #520 comment 7379631488 item 2): settings outside git (repository settings, rulesets, environments, "
+    "collaborator access), network allowlists, licence and permission acceptances (except the standing acceptance of the Google Android SDK "
+    "terms for com.google.firebase and com.google.android.gms, #399 comment 7239863908, §1.1), and `.claude` permissions and settings: a PR "
+    "touching `.claude/` stays with the owner. The owner's own tasks in `docs/tasks.toml` (such as M1-O5, approving the privacy text before "
+    "anyone but the owner installs the app) are not merges and stay with the owner."
 )
 # Owner decision, #15 comment 7123360368 (2026-11-24): the approver's scope also takes security-rules PRs and privacy-doc changes. The one home
 # of the rule is ORCHESTRATION 1.1; the approver and orchestrator prompts point to it.
@@ -155,10 +154,6 @@ _PROCESS_PR = (
     "a process-file PR (ORCHESTRATION.md, agents/prompts/, agents/roles.yaml, REVIEW.md, CLAUDE.md) whose diff only writes down owner decisions "
     "already posted on the state issue (#399 or #373), each cited by comment id,"
 )
-_EXACT = (
-    "a change to who may approve or merge what, to guard thresholds, permissions or settings stays with the owner, unless a cited owner "
-    "decision states that exact change"
-)
 _DECISIONS_ORCH = tuple(re.escape(t) for t in (
     "Approver scope, widened again (owner decision, #399 comment 7239676323, 2026-11-28, items 1 and 4)",
     _TASKS_PR + ", as `owner-batch`",
@@ -166,27 +161,20 @@ _DECISIONS_ORCH = tuple(re.escape(t) for t in (
     "open against them, `scripts/tasks.py validate` passes, CI is green and there is no veto",
     "other owner-retained paths in the same PR still need the owner",
     _PROCESS_PR + " after a clean review round that checked every changed line against a cited decision",
-    _EXACT,
     "Standing acceptance of the Google Android SDK terms (owner decision, #399 comment 7239863908, 2026-11-28)",
     "the PR that needs such an artifact adds its exact `group:artifact:version` line to `config/licensee/google-sdk-terms.txt`, citing this "
     "comment, and lists the added lines in its PR body; the reviewer checks each added line is in scope",
     "licence and permission acceptances (except the standing acceptance of the Google Android SDK terms for "
     "com.google.firebase and com.google.android.gms, #399 comment 7239863908, §1.1)",
-    "agents/prompts/), except a PR that only writes down owner decisions as 7239676323 item 4 states (above)",
     "Still with the owner: any artifact outside those two groups, any other licence, and any other permission acceptance",
     "except the standing acceptance of the Google Android SDK terms (#399 comment 7239863908, below)",
-    "The approver's scope also takes task-file PRs and decision-recording process PRs (owner decision, #399 comment 7239676323 items 1 and 4; §1.1)",
 ))
+# The checks of item 1 stay in the approver prompt after owner decision 7379631488 widened its scope to every owner-only merge.
 _DECISIONS_APPROVER = tuple(re.escape(t) for t in (
-    "Also yours (§1.1, #399 comment 7239676323 items 1 and 4): " + _TASKS_PR,
-    "a review round explicitly checked the new or changed tasks (ids, dependencies, risk, notes, the PR-size rule) with no finding above nit "
-    "open against them and `scripts/tasks.py validate` passes",
-    _PROCESS_PR + " after a clean review round that checked every changed line against a cited decision",
+    _TASKS_PR + " passes only when a review round explicitly checked the new or changed tasks (ids, dependencies, risk, notes, the PR-size "
+    "rule) with no finding above nit open against them and `scripts/tasks.py validate` passes (#399 comment 7239676323 item 1)",
     "licence and permission acceptances (except the standing acceptance of the Google Android SDK terms for "
     "com.google.firebase and com.google.android.gms, #399 comment 7239863908, §1.1)",
-    "agents/prompts/), except a PR that only writes down owner decisions as 7239676323 item 4 states (above)",
-    "a PR that changes who may approve or merge what, guard thresholds, permissions or settings is not yours, unless a cited owner decision "
-    "states that exact change",
 ))
 
 # Owner decisions 7242447401 item 1 and 7243276183 (#399, 2026-11-28): implementers accept routine follow-ups on their own branch; the
@@ -200,30 +188,86 @@ _FOLLOWUPS_REST = "Anything else still needs the spawn task or the owner; approv
 _GOLDENS = (
     "the approver may approve, as `owner-batch`, a PR whose owner-only paths include screenshot goldens (`app/src/test/screenshots/**`), "
     "provided a review round checked the new or changed goldens and found them intended (no finding open against them, the `golden-update` "
-    "note on the state issue names the head and round), the goldens render a design the owner has already signed off (wireframes, design "
-    "tokens, icon decisions), CI is green and there is no veto"
+    "note on the state issue names the head and round), CI is green and there is no veto"
 )
-_GOLDENS_NEW = "A golden that shows a new or changed design (not yet signed off) stays with the owner"
 _DECISIONS_7243_ORCH = tuple(re.escape(t) for t in (
     "Approver scope, goldens (owner decision, #399 comment 7243276183, 2026-11-28): " + _GOLDENS,
-    _GOLDENS_NEW,
     "This widens the approver scope of 7075812943, 7123360368 and 7239676323",
-    "The approver's scope also takes a PR whose owner-only paths include screenshot goldens of a signed-off design (owner decision, #399 "
-    "comment 7243276183; §1.1)",
     "Routine follow-ups from the orchestrator on your own branch (merging main with a merge commit, the fix round of a review of your PR, "
     "PR-body refreshes) are part of this task (owner decision 7242447401 item 1 on #399)",
 ))
 _DECISIONS_7243_APPROVER = tuple(re.escape(t) for t in (
-    "And yours (§1.1, #399 comment 7243276183): a PR whose owner-only paths include screenshot goldens (`app/src/test/screenshots/**`), "
-    "as `owner-batch`, provided a review round checked the new or changed goldens and found them intended (no finding open against them, "
-    "the `golden-update` note on the state issue names the head and round), the goldens render a design the owner has already signed off "
-    "(wireframes, design tokens, icon decisions), CI is green and there is no veto",
-    _GOLDENS_NEW,
+    "a PR whose owner-only paths include screenshot goldens (`app/src/test/screenshots/**`) passes only when a review round checked the new "
+    "or changed goldens and found them intended (no finding open against them, the `golden-update` note on the state issue names the head "
+    "and round; #399 comment 7243276183), also for a golden of a new or changed design (7379631488)",
 ))
 _DECISIONS_7242_IMPLEMENTER = tuple(re.escape(t) for t in (
     "Routine follow-ups from the orchestrator (owner decision, #399 comment 7242447401 item 1): " + _FOLLOWUPS,
     _FOLLOWUPS_REST,
 ))
+
+# Owner decision 7379631488 items 2 to 4 (#520, 2026-12-03): the approver approves every owner-only PR merge, including process files (also
+# changes to who may approve or merge what), sync-merge PRs after the second-reviewer pass and PRs that implement design or product changes; the
+# owner is asked only for settings outside git, network allowlists, licence and permission acceptances and `.claude` permissions and settings
+# (RETAINED); the veto stays. Pinned in ORCHESTRATION 1.1 and 7.5, the orchestrator, approver and card prompts and roles.yaml;
+# test_prompt_rules.Decisions7379631488Tests lists the phrases.
+_OWNER_PR_7379 = "a PR touching `.claude/`, a network allowlist or a licence or permission acceptance"
+_DECISIONS_7379_ORCH = tuple(re.escape(t) for t in (
+    "* merges of PRs that stay with the owner (below, §7.5): every other owner-only merge, design and product PRs included, goes to the "
+    "approver (owner decision, #520 comment 7379631488 item 2);",
+    "Owner decision 7379631488 on #520 (below) lifts the limit of item 4: any process-file PR, including a change to who may approve or merge "
+    "what or to guard thresholds, goes to the approver.",
+    "A golden that shows a new or changed design goes to the approver too, with the same checks (owner decision 7379631488 on #520: PRs that "
+    "implement design or product changes).",
+    "Approver scope, all owner-only merges (owner decision, #520 comment 7379631488 items 2 to 4, 2026-12-03): the approver approves every "
+    "owner-only PR merge, as `owner-batch`, including process files (including changes to who may approve or merge what), sync-merge PRs "
+    "(after the existing independent second-reviewer pass, §7.2.2) and PRs that implement design or product changes.",
+    "The owner is asked only for what no agent can do through a merge: the list below.",
+    "The approver keeps all its checks: REVIEW.md, the clean final round, the deferral records, CI, closing keywords, the owner-retained list "
+    "and the veto (§7.5), the review-round checks of new or changed tasks and goldens (7239676323 item 1, 7243276183) and the clean "
+    "second-reviewer pass of a security-rules, sync-merge or release PR.",
+    "The owner keeps the veto: a `veto #N` comment on the state issue before the merge stops it.",
+    "This replaces the scope limits of 7075812943 item (1), 7123360368, 7239676323 item 4 and 7243276183; the record, the merge as "
+    "`owner-batch` and the batch per wake (7368963250 item 2) are unchanged.",
+    "A PR that changes the guard limits (600, 1500) goes to the approver like every other owner-only merge (owner decision 7379631488 on #520).",
+    "Under owner decision 7379631488 (#520) the approver's scope is every owner-only PR merge (§1.1): besides tooling, build, CI and gate, "
+    "security-rules, privacy-doc, task-file and golden PRs, also process files (including changes to who may approve or merge what), "
+    "sync-merge PRs after the clean second-reviewer pass, and PRs that implement design or product changes.",
+    "A PR whose changed paths include anything on the owner-retained list (§1.1: " + _OWNER_PR_7379 + ") is refused by the approver and "
+    "waits for the owner's own batch approval.",
+))
+_DECISIONS_7379_ORCHESTRATOR = tuple(re.escape(t) for t in (
+    "The approver's scope is every owner-only PR merge (owner decision 7379631488 on #520; §1.1), including process files (including changes "
+    "to who may approve or merge what), sync-merge PRs after the clean second-reviewer pass and PRs that implement design or product changes.",
+    "Only a PR with anything on the owner-retained list (" + _OWNER_PR_7379 + ") is not approver work: ask the owner for the batch approval.",
+))
+_DECISIONS_7379_APPROVER = tuple(re.escape(t) for t in (
+    "started by the orchestrator once an owner-only PR in your scope (§1.1: every owner-only PR merge except the owner-retained list, owner "
+    "decision 7379631488 on #520) is READY",
+    "2. Scope (owner decision 7379631488 items 2 to 4 on #520): every owner-only PR merge is yours:",
+    "process files (ORCHESTRATION.md, agents/prompts/, agents/roles.yaml, REVIEW.md, CLAUDE.md, including changes to who may approve or merge "
+    "what and to guard thresholds), sync-merge PRs (after the clean independent second-reviewer pass, item 4) and PRs that implement design "
+    "or product changes;",
+    "and none is on the owner-retained list below: " + _OWNER_PR_7379 + " is not yours.",
+    "The checks of the earlier scope stay (§1.1):",
+))
+_DECISIONS_7379_ROLES = tuple(re.escape(t) for t in (
+    "Owner decisions, #15 comment 7075812943 and #520 comment 7379631488: approves every owner-only PR merge except the owner-retained list "
+    "(a PR touching .claude/, a network allowlist or a licence or permission acceptance) in the owner's place",
+))
+# The wording 7379631488 replaced: the wider owner-retained list, the exact-change limit, the signed-off-design limit on goldens.
+_STALE_7379 = (
+    r"approval of the m0\.5 design", r"guard thresholds \(600/1500\), design and product sign-off", r"merges of prs with sync-merge content",
+    r"changes to the process files that define these authorities",
+    r"to guard thresholds, permissions or settings stays with the owner, unless a cited owner decision states that exact change",
+    r"guard thresholds, permissions or settings is not yours, unless a cited owner decision",
+    r"a golden that shows a new or changed design \(not yet signed off\) stays with the owner",
+    r"the goldens render a design the owner has already signed off", r"screenshot goldens of a signed-off design",
+    r"outside the approver's scope \(§1\.1\), is (?:refused by the approver|not approver work)",
+    r"changing the guard limits \(600, 1500\) stays with the owner", r"such as a design or product doc, is not yours to approve",
+    r"in your scope \(§1\.1: tooling, build, ci or gate, security rules, privacy docs\)",
+    r"approves owner-only prs in its scope \(tooling, build, ci, gate, security rules, privacy docs",
+)
 
 # Owner decision 7254118509 items 1, 3 and 4 (#431, 2026-11-29): the orchestrator check-in is 3 h idle and 45 min in flight, the reviewer
 # spawn message carries the task-row checklist, and an approver for a PR whose only owner-only path is docs/tasks.toml runs Sonnet / medium.
@@ -313,7 +357,7 @@ _DECISIONS_7368_ORCHESTRATOR = tuple(re.escape(t) for t in (
 ))
 _DECISIONS_7368_APPROVER = tuple(re.escape(t) for t in (
     "Fresh session, one per wake (owner decision 7368963250 item 2 on #520), started by the orchestrator once an owner-only PR "
-    "in your scope (§1.1: tooling, build, CI or gate, security rules, privacy docs) is READY",
+    "in your scope (§1.1: every owner-only PR merge except the owner-retained list, owner decision 7379631488 on #520) is READY",
     "Batch (owner decision 7368963250 item 2 on #520): your spawn message names every READY owner-only PR in your scope at that "
     "wake, or exactly one PR when it is a security-rules, sync-merge or release PR (those keep one approver each); run items 1 "
     "to 7 for each PR separately, and a PR that fails any item is refused alone without holding back the others",
@@ -1382,31 +1426,36 @@ RULES = (
             r"the head sha, the round "
             r"history and the deferral records of each; check for a `veto #n` comment on #15 before you send the merge request, and tell the merge agent "
             r"to read #15 for one right before it runs `scripts/merge_ready\.py`",
-            r"a pr with anything on the owner-retained list, or with an owner-only path outside the approver's scope \(§1\.1\), is not "
-            r"approver work: ask the owner for the batch approval",
+            r"only a pr with anything on the owner-retained list \(a pr touching `\.claude/`, a network allowlist or a licence or permission "
+            r"acceptance\) is not approver work: ask the owner for the batch approval",
         ),
         "the orchestrator prompt carries the four delegated decisions, the exact owner-retained list and the approver and veto steps "
         "(owner decision, #15 comment 7075812943; ORCHESTRATION 1.1, 7.5)",
     ),
     Rule(
         "decisions-7239-approver", ("approver",), _DECISIONS_APPROVER,
-        "the approver prompt carries the task-file and decision-recording scope and the exact-change limit (#399 comment 7239676323 items 1, 4)",
+        "the approver prompt carries the task-file check and the licence exception (#399 comments 7239676323 item 1, 7239863908)",
     ),
     Rule(
         "decisions-7239-orchestrator", ("orchestrator",), tuple(re.escape(t) for t in (
             "licence and permission acceptances (except the standing acceptance of the Google Android SDK terms for "
             "com.google.firebase and com.google.android.gms, #399 comment 7239863908, §1.1)",
-            "agents/prompts/), except a PR that only writes down owner decisions as 7239676323 item 4 states (above)",
         )),
-        "the orchestrator prompt carries the exceptions to the owner-retained list (#399 comments 7239676323 item 4, 7239863908)",
+        "the orchestrator prompt carries the exception to the owner-retained list (#399 comment 7239863908)",
     ),
     Rule(
         "decisions-7243-approver", ("approver",), _DECISIONS_7243_APPROVER,
         "the approver prompt carries the golden scope of #399 comment 7243276183",
     ),
     Rule(
-        "decisions-7243-orchestrator", ("orchestrator",), _DECISIONS_7243_ORCH[3:4],
-        "the orchestrator prompt names the golden scope of the approver (#399 comment 7243276183)",
+        "decisions-7379-orchestrator", ("orchestrator",), _DECISIONS_7379_ORCHESTRATOR,
+        "the orchestrator prompt sends every owner-only PR merge to the approver except the owner-retained list (#520 comment 7379631488)",
+        forbidden=_STALE_7379,
+    ),
+    Rule(
+        "decisions-7379-approver", ("approver",), _DECISIONS_7379_APPROVER,
+        "the approver prompt takes every owner-only PR merge except the owner-retained list, with the earlier checks (#520 comment 7379631488)",
+        forbidden=_STALE_7379,
     ),
     Rule(
         "decisions-7254-orchestrator", ("orchestrator",), _DECISIONS_7254_ORCHESTRATOR,
@@ -1454,17 +1503,16 @@ RULES = (
             r"\(in a batch only when that holds for every pr in it; `agents/roles\.yaml`, owner decision 7254118509 item 4; "
             r"you do not change your own effort or model\)\. "
             r"fresh session, one per wake \(owner decision 7368963250 item 2 on #520\), started by the orchestrator once an owner-only pr "
-            r"in your scope \(§1\.1: tooling, build, ci or gate, "
-            r"security rules, privacy docs\) is ready",
+            r"in your scope \(§1\.1: every owner-only pr merge except the owner-retained list, owner decision 7379631488 on #520\) is ready",
             r"you decide in the owner's place whether the pr may be merged as `owner-batch`\. you never merge it",
             r"inputs \(from the spawn message\): the pr number, the head sha, the round history and the deferral records",
             r"check every item and refuse if one fails; a pass on one item never offsets a failure of another",
             r"1\. head: the pr head is the head sha you were given\. a later commit needs a new approval",
-            r"2\. scope: every owner-only changed path is tooling, build, ci or gate \(`scripts/`, build files, `ci\.yml` and other workflows, "
+            r"every owner-only pr merge is yours: tooling, build, ci or gate \(`scripts/`, build files, `ci\.yml` and other workflows, "
             r"`verification-metadata`, architecture and gate tests, `merge_ready\.py` and similar\), security-rules content \(`firebase/` rules and "
-            r"their tests\) or a privacy doc \(`docs/privacy/\*\*`\); a path that may merge as `general` "
-            r"\(as `scripts/merge_ready\.py` `owner_only` decides, e\.g\. `docs/tasks\.toml`\) does not count; and none is on the owner-retained list below\. "
-            r"an owner-only path outside those classes, such as a design or product doc, is not yours to approve",
+            r"their tests\), a privacy doc \(`docs/privacy/\*\*`\), process files",
+            r"a path that may merge as `general` "
+            r"\(as `scripts/merge_ready\.py` `owner_only` decides, e\.g\. `docs/tasks\.toml`\) does not count; and none is on the owner-retained list below",
             r"3\. review\.md: the pr meets it: about 400 changed lines or fewer, a failing test committed first with negative cases and wired into "
             r"`scripts/verify\.sh` and ci, and no suppression, baseline, skipped test or lowered threshold without the owner's recorded decision",
             r"4\. clean final round: the last round was a fresh reviewer's whole-diff round \(or, for later commits, a delta review\) with no "
@@ -1532,9 +1580,15 @@ RULES = (
 ORCH = "docs/ORCHESTRATION.md"
 DOC_RULES = (
     DocRule("decisions-7239-orch", ORCH, _DECISIONS_ORCH,
-            "ORCHESTRATION 1.1 and 7.5 carry the approver scope of #399 comment 7239676323 items 1, 4 and the standing acceptance 7239863908"),
-    DocRule("decisions-7243-orch", ORCH, _DECISIONS_7243_ORCH[:4] + _DECISIONS_7243_ORCH[4:],
-            "ORCHESTRATION 1.1, 7.5 and 8.2 carry #399 comments 7243276183 (goldens to the approver) and 7242447401 item 1 (routine follow-ups)"),
+            "ORCHESTRATION 1.1 carries the approver scope of #399 comment 7239676323 items 1, 4 and the standing acceptance 7239863908"),
+    DocRule("decisions-7243-orch", ORCH, _DECISIONS_7243_ORCH,
+            "ORCHESTRATION 1.1 and 8.2 carry #399 comments 7243276183 (goldens to the approver) and 7242447401 item 1 (routine follow-ups)"),
+    DocRule("decisions-7379-orch", ORCH, _DECISIONS_7379_ORCH,
+            "ORCHESTRATION 1.1 and 7.5: the approver approves every owner-only PR merge except the owner-retained list (#520 comment 7379631488)",
+            forbidden=_STALE_7379),
+    DocRule("decisions-7379-roles", "agents/roles.yaml", _DECISIONS_7379_ROLES,
+            "roles.yaml: the approver's scope is every owner-only PR merge except the owner-retained list (#520 comment 7379631488)",
+            forbidden=_STALE_7379),
     DocRule("decisions-7254-orch", ORCH, _DECISIONS_7254_ORCH,
             "ORCHESTRATION 1.1, 5, 7.1, 7.5 and 8.3 carry #431 comment 7254118509 items 1, 3 and 4 (check-in cadence, task-row check, "
             "approver model)",
@@ -2184,7 +2238,8 @@ DOC_RULES = (
             r"is refused by the approver and waits for the owner's own batch approval",
             r"the second reviewer runs at high effort \(`agents/roles\.yaml`; owner decision 7153510972, item 1\)",
             r"for an owner-only pr in the approver's scope \(§1\.1\), an approver agent's anchored",
-            r"or any owner-only path outside the approver's scope \(§1\.1\), is refused by the approver",
+            r"a pr whose changed paths include anything on the owner-retained list \(§1\.1: a pr touching `\.claude/`, a network allowlist or a "
+            r"licence or permission acceptance\) is refused by the approver",
         ),
         "ORCHESTRATION 1.1, 7.2.1, 7.2.2, 7.5: the four delegated decisions, the exact owner-retained list, the approver and the owner's veto "
         "(owner decision, #15 comment 7075812943)",
@@ -2463,9 +2518,11 @@ CARD_PINS = (
     _SESSION_ROW_CARD,
     r"if the body's `orchestrator:` line does not name you and a winning claim names another session",
     r"an ack for your own handover is not a loss: do §5\.1 steps 7 and 8",
-    r"except a pr that only writes down cited owner decisions \(7239676323 item 4\)",
-    r"in its §1\.1 scope \(tooling, build, ci, gates, security-rules, privacy docs, `docs/tasks\.toml` rows, process-file prs that only write down "
-    r"cited owner decisions, signed-off goldens\)",
+    # owner decision 7379631488 on #520: every owner-only merge goes to the approver except the owner-retained list
+    r"merges of prs that stay with the owner \(a pr touching `\.claude/`, a network allowlist or a licence or permission acceptance\)",
+    r"the approver for every owner-only pr merge except the owner-retained list \(7379631488: process files, also who may approve or merge "
+    r"what, sync-merge prs after the second-reviewer pass, design and product prs, besides tooling, build, ci, gates, security-rules, privacy "
+    r"docs, `docs/tasks\.toml` rows and goldens\)",
     r"retry once with a changed brief; ask the owner after a third failure",
     r"a 5-hour warning means start no new worker and no review round",
     r"set one extra check-in about 10 minutes out if none is pending",
@@ -2506,6 +2563,8 @@ CARD_STALE = (  # the narrower forms the card had
     r"- pr bodies only through the github mcp tools, multi-line",
     r"up to 10 sessions at once; throttle",
     r"the approver for owner-only tooling, build, ci and gate prs",
+    r"except a pr that only writes down cited owner decisions", r"signed-off goldens",  # narrower than 7379631488
+    r"guard thresholds \(600/1500\), the process files that define these authorities", r"network allowlists, design sign-off",
     r"delete the check-in, one `paused` comment",
     r"an ack for your own handover is not a loss: do §5\.1 step 7\.",
     r"you never merge, edit code",
