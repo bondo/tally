@@ -274,7 +274,10 @@ _DECISIONS_7379_ROLES = tuple(re.escape(t) for t in (
     "(a PR touching .claude/, a network allowlist or a licence or permission acceptance) in the owner's place",
 ))
 # Round 2 of #533: the R6 meta-review's docs PR and the agent-tuning header.
-_R6_7379 = "proposes the changes as a small docs PR, merged through the approver like any owner-only merge (owner decision 7379631488 on #520)"
+_R6_7379 = (
+    "proposes the changes as a small docs PR, merged through the approver like any owner-only merge (owner decision 7379631488 on #520), "
+    "or by the owner when it touches `.claude/`"
+)
 _TUNING_7379 = (
     "Changes to `agents/roles.yaml`, thresholds and protected files are owner-only merges that go to the approver (owner decision 7379631488 "
     "on #520), except a change to `.claude/`, which the owner merges."
