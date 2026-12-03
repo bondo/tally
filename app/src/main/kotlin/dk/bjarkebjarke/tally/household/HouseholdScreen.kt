@@ -79,7 +79,6 @@ fun HouseholdScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
             if (state.loaded && state.householdId == null) CreateForm(state, actions)
-            state.message?.let { Message(it) }
         }
     }
 }
@@ -129,6 +128,7 @@ private fun CreateForm(
             Modifier.fillMaxWidth().testTag(CREATE_HOUSEHOLD_BUTTON_TAG),
             enabled = !state.busy,
         ) { Text(stringResource(R.string.household_create)) }
+        state.message?.let { Message(it) }
         HorizontalDivider(Modifier.padding(vertical = Spacing.s))
         Text(
             stringResource(R.string.household_join_title),
@@ -147,9 +147,10 @@ private fun CreateForm(
 private fun Message(message: HouseholdMessage) {
     Text(
         stringResource(message.text()),
-        Modifier.padding(start = Spacing.l).semantics { liveRegion = LiveRegionMode.Polite },
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodySmall,
+        textAlign = TextAlign.Center,
     )
 }
 
