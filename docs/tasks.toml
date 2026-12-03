@@ -2739,3 +2739,13 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-156", "M1-169"]
 notes = "Split from M1-157 (the 500-line rule). Pure judgement, no network: accident_check.py check() returns the hits and problems of (a) to (e) (a hit per case with a clean twin, an input that cannot be judged is a problem, never clean), states() the draft or ready state, head SHA, check-run conclusions and mergeable state per open PR, usable() drops wrong-shaped inputs. Wired into verify.sh and ci.yml. The fetch and the digest are M1-157"
+
+[[task]]
+id = "M1-181"
+title = "Tooling: test_verify_steps.py treats a pid reaped between the /proc exists check and the stat read as not alive (CI flake)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-174"]
+notes = "CI tasks job failed on PRs 517 and 522 with FileNotFoundError on /proc/<pid>/stat in RealVerify.test_a_signal_ends_the_running_slow_steps_too. The pid_alive helper reads the stat file once and treats a missing one as not alive (and parses the state after the last closing parenthesis); unit tests cover a live pid, a zombie, a missing entry, a reaped pid and a command name with spaces. The RealVerify test is unchanged apart from calling the helper"
