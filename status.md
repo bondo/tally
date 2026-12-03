@@ -515,6 +515,8 @@ flowchart LR
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **PR to merge** [#524](https://github.com/bondo/tally/issues/524): M1-182&#58; merge_ready.py&#58; the CodeQL case refuses new alerts and a summary with no verdict
+- **PR to merge** [#526](https://github.com/bondo/tally/issues/526): M1-184&#58; parallel PRs stop conflicting on docs/tasks.toml (rows in per-digit slots, tasks.py next…
+- **PR to merge** [#528](https://github.com/bondo/tally/issues/528): Docs&#58; ORCHESTRATION 6.1 names agent_metrics.py session-row (M1-176)
 - **task** M1-155: waits on M3-O3
 - **task** M1-180: waits on M1-179
 - **task** M1-31: waits on M1-102
