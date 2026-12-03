@@ -5,7 +5,7 @@ The template text lives in ONE place: the fenced block under `### 8.2` of docs/O
 `{placeholders}`; it copies no template text. A placeholder it does not know, a section without a fenced block and a PR field that is
 missing are errors (`PROBLEM: ...` on stderr, exit 1, nothing on stdout), so a template change that outruns the script fails loudly
 instead of sending a half-filled message. The reviewer and approver messages, the gh fetch and the pointers in ORCHESTRATION section 8
-and the orchestrator card are M1-179 (the finished version of all of it is commit cb2df15 on branch m1/spawn-msg-161 of this PR).
+and the orchestrator card are M1-179 (the finished version of all of it is commit cb2df15 of PR #522: git fetch origin pull/522/head).
 
 Usage:
   python3 -I scripts/spawn_msg.py implementer --orchestrator SESSION --offline DIR --task ID [--task ID ...] --inputs TEXT [options]
