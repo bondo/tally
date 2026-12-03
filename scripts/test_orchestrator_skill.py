@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REAL_DOC = (ROOT / "docs" / "ORCHESTRATION.md").read_text(encoding="utf-8")
 REAL_SKILL = (ROOT / ".claude" / "skills" / "orchestrator" / "SKILL.md").read_text(encoding="utf-8")
 BOOT = "You are the orchestrator. Read state issue #{state_issue}. Predecessor: {session_id}."
-DOC = (f"### 5.1 Outgoing\n\n5. Spawn the successor (the owner types /orchestrator).\n\n### 8.1 Orchestrator bootstrap\n\n"
+DOC = (f"### 5.1 Outgoing\n\n4. Post a handover comment; it does not carry the §8.1 prompt (it says: start with /orchestrator).\n5. Spawn the successor (the owner types /orchestrator).\n\n### 8.1 Orchestrator bootstrap\n\n"
        f"The owner types /orchestrator.\n\n```\n{BOOT}\n```\n\n### 8.2 Implementer\n")
 SKILL = ("---\nname: orchestrator\ndescription: Start the orchestrator.\ndisable-model-invocation: true\n---\n"
          "STATE_ISSUE is read from scripts/merge_ready.py; the predecessor from the Orchestrator: line.\n\n## Bootstrap\n\n"
@@ -77,6 +77,7 @@ class SkillTest(unittest.TestCase):
     def test_the_doc_points_at_the_skill_in_8_1_and_5_1(self):
         self.assertProblem(problems(doc=DOC.replace("The owner types /orchestrator.", "")), "8.1")
         self.assertProblem(problems(doc=DOC.replace("(the owner types /orchestrator)", "")), "5.1")
+        self.assertProblem(problems(doc=DOC.replace("does not carry the §8.1 prompt", "may carry the prompt")), "5.1 step 4")
 
     def test_a_missing_file_is_a_problem_not_a_crash(self):
         self.assertTrue(orchestrator_skill.check(ROOT / "nope.md", ROOT / "nope2.md"))
