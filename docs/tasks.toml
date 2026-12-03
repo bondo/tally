@@ -1472,13 +1472,23 @@ notes = "From M1-160 (PR 518). The subcommand prints the 6.1 block from a saved 
 
 [[task]]
 id = "M1-161"
-title = "Tooling: scripts/spawn_msg.py writes the reviewer, approver and implementer spawn messages from PR data"
+title = "Tooling: scripts/spawn_msg.py part 1: the implementer spawn message from PR data"
 milestone = "M1"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-152"]
-notes = "Owner decision 7269669470 group 3 on #431. Tooling env (ORCHESTRATION 8.1 and the card then point to it), owner merge. Given a role and a PR (saved gh api JSON in tests), prints that role's 8.1 message with the branch, head SHA, round, tasks and diff range filled in; the template text lives in one place (the PR picks the script or 8.1 and the other points to it). Collaborator text stays in a fenced block as data (7.6). Test-first: one case per role, a missing field (error), a PR body that holds a code fence (still quoted safely). After M1-152 (the card, and M1-151 before it, change 8.1)"
+notes = "Owner decision 7269669470 group 3 on #431. Tooling env, owner merge (scripts/). Part 1 of the split (the 500-line rule, about 730 counted lines in one PR): the shared plumbing and the implementer message. It reads the fenced template under ORCHESTRATION 8.2 (the one home of the text, nothing is copied into the script), fills it from saved gh api JSON (--offline DIR, pr.json) and the task rows, and quotes collaborator text (a non-owner PR body, --collab) in a fence longer than any backtick run inside. Tests: the implementer message, a missing field, a PR body with a code fence, an unknown placeholder, a section without a template. Part 2 is M1-179."
+
+[[task]]
+id = "M1-179"
+title = "Tooling: scripts/spawn_msg.py part 2: the reviewer and approver messages, the gh fetch, and the pointers in ORCHESTRATION 8 and the card"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-161"]
+notes = "Owner decision 7269669470 group 3 on #431, the rest of M1-161. Tooling env (ORCHESTRATION 8 and the card), owner merge (scripts/). Adds to spawn_msg.py: the reviewer message (8.3: round, merge base from the compare API, reviewed_through and the open findings from the REVIEW.md json blocks of the OWNER's finished round comments only, the tasks the PR marks done and the Task rows line when its docs/tasks.toml diff changes more than status lines), the approver message (a new 8.7 template: round history, deferral records, the state issue), and the gh api fetch (REST only, paged, an empty answer is an error) when --offline is not given. Then ORCHESTRATION 8 and the card (step 10) point to the script, without growing the card past its line limit. The finished version of all of it is commit cb2df15 on branch m1/spawn-msg-161 (git fetch origin cb2df15, or the PR's pull/N/head ref): reuse it with its tests (reviewer, approver, fetch cases, a round JSON from a non-owner ignored). After M1-161 merges"
 
 [[task]]
 id = "M1-162"
