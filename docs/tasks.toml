@@ -2823,6 +2823,15 @@ notes = "Closes the follow-up for finding R1-01 of PR 514 (issue 515); owner dec
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
+[[task]]
+id = "M1-190"
+title = "Process: /orchestrator skill that prints the ORCHESTRATION 8.1 orchestrator bootstrap, so the owner can start an orchestrator by typing /orchestrator"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner request in orchestrator #93's session (2026-12-03): save the bootstrap prompt as a skill named orchestrator. .claude/skills/orchestrator/SKILL.md carries 8.1 with the state issue (STATE_ISSUE in scripts/merge_ready.py) and the predecessor (the Orchestrator: line of that issue) resolved by the session; scripts/orchestrator_skill.py checks it equals 8.1 (tests first, in verify.sh and CI); 8.1 and 5.1 step 5 point at /orchestrator. Tooling env, owner merge (.claude/)"
 # slot 1
 # slot 2
 # slot 3
