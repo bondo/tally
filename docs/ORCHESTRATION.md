@@ -719,7 +719,7 @@ The orchestrator collects results in this order, from cheapest to most expensive
 
 * **PR convention:** a **draft** PR is not ready. A **non-draft** PR is mergeable and carries a comment with checks run,
   skips and decisions. READY PRs are `is:open is:pr draft:false`; owner-only PRs wait for the owner's batch approval (below), every other one goes to the merge agent.
-* **Before the merge request** (to the merge agent, or as a batch-approval request to the owner for an owner-only PR) the orchestrator checks (retro R2, R6): (1) the PR body is refreshed (scope, review
+* **Before the merge request** (to the merge agent, or as a batch-approval request for an owner-only PR (the approver, or the owner for the retained list, 7379631488)) the orchestrator checks (retro R2, R6): (1) the PR body is refreshed (scope, review
   table, test evidence; no "still to do" or "not yet reviewed"); (2) the request says **squash**.
   (3) **Closing keywords:** never write close, closes, closed, fix, fixes, fixed, resolve, resolves or resolved directly
   before an issue number in a commit or PR body unless closing that issue is intended; write "gated on #N", "see #N" or
