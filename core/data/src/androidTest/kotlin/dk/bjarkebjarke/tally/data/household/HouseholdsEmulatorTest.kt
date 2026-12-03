@@ -393,8 +393,7 @@ class HouseholdsEmulatorTest {
 
             signIn("Bob")
             names.save(HouseholdNameCopy(home, "Home"))
-            assertFalse(start.deleteOwnMember(ann, home)) // the uid guard: another uid writes nothing
-            assertTrue(read("households/$home/members/$ann").exists())
+            assertFalse(start.deleteOwnMember(ann, home)) // the uid guard: another uid writes nothing (checked below)
             val crashed = SelfHealNotices(EndsBeforeTheClear(start), names)
             assertEquals(HouseholdNotice.HouseholdDeleted("Home"), crashed.pending().first())
             crashed.acknowledge()
@@ -409,6 +408,9 @@ class HouseholdsEmulatorTest {
             assertEquals(listOf(null), fields("users/$bob", "householdId"))
             assertNull(names.copy())
             assertEquals(HouseholdFacts.NoHousehold, start.read(bob))
+
+            signIn("Ann") // the own path: under the tombstone Bob may not get members/{ann} (the members get rule)
+            assertTrue(read("households/$home/members/$ann").exists())
         }
 
     @Test
