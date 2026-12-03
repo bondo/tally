@@ -3619,7 +3619,8 @@ class Decisions7254118509Tests(unittest.TestCase):
         (ORCH, "with a new check-in of your own at the §1.1 cadence"),
         (ORCH, "task rows: {if this pr's docs/tasks.toml diff changes more than status lines: \"" + TASK_ROWS + "\" (owner decision, #431 "
                "comment 7254118509 item 3); otherwise omit this line}"),
-        (ORCH, "| **approver** | opus / high (sonnet / medium when the pr's only owner-only path is `docs/tasks.toml`, role `approver-sonnet`) |"),
+        (ORCH, "| **approver** | opus / high (sonnet / medium when the pr's only owner-only path is `docs/tasks.toml`, in a batch only when that "
+               "holds for every pr in it, role `approver-sonnet`) |"),
         (ORCH, "approver model (owner decision, #431 comment 7254118509 item 4, 2026-11-29): an approver for " + ONLY_TASKS +
                " runs sonnet / medium (role `approver-sonnet` in `agents/roles.yaml`); every other approver stays opus / high"),
         (ORCH, "this amends 7075812943 for that case only; the approver's scope and checks are unchanged"),
@@ -3717,6 +3718,15 @@ class Decisions7368963250Tests(unittest.TestCase):
                "refuses is left out of the list and gets its own `approval refused` comment on the pr (when it refuses every pr it posts no "
                "record), and it posts a worker-result on each pr"),
         (ORCH, "the merge agent merges each listed pr as `owner-batch` with `--approval <comment-id>`, in list order"),
+        (ORCH, "| one anchored `batch approval:` record on #15 listing the prs it approves, an `approval refused` comment on each refused pr, "
+               "and a worker-result on each pr |"),
+        ("orchestrator", "(owner decision 7254118509 item 4); in a batch (7368963250 item 2) sonnet / medium only when that holds for every pr in it"),
+        ("approver", "the batch runs as sonnet / medium only when every pr in it has `docs/tasks.toml` as its only owner-only path, otherwise as "
+                     "opus / high (owner decision 7254118509 item 4)"),
+        (ROLES_YAML, "use_when: - every pr in the approver's scope except one whose only owner-only path is docs/tasks.toml (owner decision "
+                     "7254118509 item 4); every batch with a pr whose owner-only paths go beyond docs/tasks.toml (owner decision 7368963250 item 2)"),
+        (ROLES_YAML, "use_when: - a pr whose only owner-only path is docs/tasks.toml (owner decision 7254118509 item 4); in a batch only when "
+                     "every pr in it is such a pr (owner decision 7368963250 item 2)"),
         ("orchestrator", "approver (§7.5, owner decision 7368963250 item 2 on #520): spawn one per wake for all ready owner-only prs in the "
                          "approver's scope, each ready with a clean final round (a security-rules, sync-merge or release-area pr only after its "
                          "clean second-reviewer pass, §7.2.2, and with its own approver), with the pr number, the head sha, the round history and "
