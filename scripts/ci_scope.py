@@ -151,7 +151,7 @@ PROMPT_RULES_PREFIXES = ("agents/", "docs/reviews/", "scripts/")
 PROMPT_RULES_FILES = {
     "CLAUDE.md", "REVIEW.md", "README.md", "handoff/TEMPLATE.md", "config/licensee/google-sdk-terms.txt", "docs/BRANCH-PROTECTION.md",
     "docs/COLLABORATING.md", "docs/FOLLOW-UPS.md", "docs/ORCHESTRATION.md", "docs/PLAN.md", "docs/orchestrator-state.md", "docs/tasks.toml",
-    "docs/milestones/M1.md", "docs/product/naming.md",
+    "docs/milestones/M1.md", "docs/product/naming.md", "docs/agent-tuning.md",
 }
 
 

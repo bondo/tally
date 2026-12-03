@@ -1,7 +1,7 @@
 # Agent tuning log
 
 The R6 retro log (PLAN 9.4, `docs/reviews/README.md` R6). Each retro adds a section, and the next retro checks the expected
-effect of the changes before it. Changes to `agents/roles.yaml`, thresholds and protected files are owner merges.
+effect of the changes before it. Changes to `agents/roles.yaml`, thresholds and protected files are owner-only merges that go to the approver (owner decision 7379631488 on #520), except a change to `.claude/`, which the owner merges.
 
 Comment ids below are on issue #15 (`https://github.com/bondo/tally/issues/15#issuecomment-<id>`) unless a PR is named.
 

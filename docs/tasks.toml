@@ -2852,4 +2852,23 @@ notes = "Owner decisions 7377322851, 7377376183 and 7378458193 item 2 on #520 (a
 # slot 6
 # slot 7
 # slot 8
+[[task]]
+id = "M1-188"
+title = "Process: the approver takes every owner-only PR merge (owner decision 7379631488 on #520)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7379631488 items 2 to 4 on #520: the approver approves every owner-only PR merge (process files, including changes to who may approve or merge what; sync-merge PRs after the second-reviewer pass; PRs that implement design or product changes). The owner is asked only for settings outside git, network allowlists, licence and permission acceptances and .claude permissions and settings (a PR touching .claude/ stays with the owner); the veto stays. Written into ORCHESTRATION 1.1 and 7.5, the orchestrator, approver and card prompts, roles.yaml and the prompt_rules.py pins. Tooling env, owner merge"
+
 # slot 9
+[[task]]
+id = "M1-189"
+title = "Process: move the D5 collaborator-side merge texts (ORCHESTRATION §1.1 collaborator paragraph and §8.5, design-reviewer.md, COLLABORATING.md, collaborator-workflow.md, Tier 1 'the owner merges') to the approver (7379631488)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-188"]
+notes = "Owner decision 7379631488 item 2 on #520 covers every owner-only PR merge, collaborator-side design PRs included (orchestrator #91's ruling of 2026-12-03, sent to the M1-188 implementer session). Also move: agents/prompts/orchestrator.md (collaborator section: 'Design sign-off is owner only', 'sign-off is owner only (D5)', 'the owner decides (D5)' with the pending sign-off), the D5 pin in scripts/prompt_rules.py ('design sign-off is owner only (D5)') with its tests, and the revert line of docs/reviews/collaborator-workflow.md ('a revert is a PR the owner merges'). M1-188 left these texts out to keep #533 within its size. Tooling env, process files"

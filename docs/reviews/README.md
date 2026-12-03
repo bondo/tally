@@ -144,6 +144,6 @@ added by M0.5-24). Columns:
   model) or **dropped**.
 * A review whose **disputed share is over half across 3 runs** is re-scoped for precision.
 * **R1 and R7 are never dropped**; they can only be re-scoped to become more precise.
-* **Who:** the R6 retro runs the meta-review from the ledger and proposes the changes as a small docs PR; the owner merges, and
-  the expected effect is checked at the next retro. R3 shows the running counts each week and decides nothing.
+* **Who:** the R6 retro runs the meta-review from the ledger and proposes the changes as a small docs PR, merged through the approver like any owner-only merge (owner decision 7379631488 on #520),
+  or by the owner when it touches `.claude/`, and the expected effect is checked at the next retro. R3 shows the running counts each week and decides nothing.
 * A run still inside its window counts as neither a hit nor a miss. Runs skipped because their input did not change are not runs.
