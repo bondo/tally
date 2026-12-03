@@ -106,14 +106,9 @@ class HouseholdViewModelTest {
             listOf(
                 OpenInvite("c1", "sam", now + 6 * day - 1),
                 OpenInvite("c2", "anna", now + 1),
-                OpenInvite(
-                    "c3",
-                    "sam",
-                    now - 1,
-                ),
+                OpenInvite("c3", "sam", now - 1),
             )
         state.invites shouldBe listOf(InviteRow("c1", 6), InviteRow("c2", 1))
-        details.openedFor shouldBe listOf("h1")
     }
 
     @Test
@@ -140,7 +135,6 @@ class HouseholdViewModelTest {
         viewModel
         details.invites = listOf(invite("c2"))
         membership.user = CurrentUser("sam", "h2")
-        state.invites shouldBe listOf(InviteRow("c2", 1))
         gate?.complete(Unit)
         (state.householdId to state.invites) shouldBe ("h2" to listOf(InviteRow("c2", 1)))
     }

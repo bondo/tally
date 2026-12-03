@@ -27,9 +27,8 @@ import kotlinx.coroutines.launch
 private const val DAY_MS = 24 * 60 * 60 * 1000L
 
 /**
- * The household screen's state (HH-01, HH-02, HH-04; wireframes 14 and 15): the user doc says which household the user
- * is in, and a create or a join moves it. Server calls run through [Connectivity.whenOnline] (OQ-22). M1-19.3 adds
- * `@HiltViewModel`.
+ * The household screen's state (HH-01, HH-02, HH-04): the user doc says which household the user is in, and server
+ * calls run through [Connectivity.whenOnline] (OQ-22). M1-19.3 adds `@HiltViewModel`.
  */
 class HouseholdViewModel(
     private val me: CurrentMembership,
@@ -69,17 +68,14 @@ class HouseholdViewModel(
         val open = connectivity.whenOnline { details.openInvites(householdId) }
         val invites = (open as? ConnectionResult.Done)?.value
         state.update {
-            if (invites ==
-                null
-            ) {
-                it.copy(invitesFailed = true)
-            } else {
-                it.copy(invites = rows(invites, clock()), invitesFailed = false)
+            when {
+                it.householdId != householdId -> it
+                invites == null -> it.copy(invitesFailed = true)
+                else -> it.copy(invites = rows(invites, clock()), invitesFailed = false)
             }
         }
     }
 
-    /** The invite read failed or was offline ([HouseholdUiState.invitesFailed]): reads them again. */
     fun retryInvites() {
         val householdId = state.value.householdId ?: return
         viewModelScope.launch { refreshInvites(householdId) }
@@ -98,16 +94,10 @@ class HouseholdViewModel(
         state.update { it.copy(busy = true, message = null) }
         viewModelScope.launch {
             val result = connectivity.whenOnline { households.create(Validation.normalizedName(current.newName)) }
-            val message =
-                when (result) {
-                    ConnectionResult.NeedsConnection -> HouseholdMessage.NeedsConnection
-                    is ConnectionResult.Done -> createMessage(result.value)
-                }
-            state.update { it.copy(busy = false, message = message) }
+            state.update { it.copy(busy = false, message = createMessage(result)) }
         }
     }
 
-    /** "Invite someone": makes the code; the screen shares it and calls [shared]. */
     fun invite() {
         val householdId = state.value.householdId ?: return
         if (state.value.busy) return
@@ -156,10 +146,11 @@ private fun rows(
 
 private fun daysLeft(remainingMs: Long): Int = ((remainingMs + DAY_MS - 1) / DAY_MS).toInt().coerceAtLeast(1)
 
-private fun createMessage(result: Membership): HouseholdMessage? =
-    when (result) {
-        is Membership.Member -> null
-        Membership.AlreadyInHousehold -> HouseholdMessage.AlreadyInHousehold
+private fun createMessage(result: ConnectionResult<Membership>): HouseholdMessage? =
+    when {
+        result !is ConnectionResult.Done -> HouseholdMessage.NeedsConnection
+        result.value is Membership.Member -> null
+        result.value == Membership.AlreadyInHousehold -> HouseholdMessage.AlreadyInHousehold
         else -> HouseholdMessage.CreateFailed
     }
 
@@ -170,10 +161,8 @@ data class InviteRow(
 )
 
 data class HouseholdUiState(
-    /** The user doc has been read. */
     val loaded: Boolean = false,
     val myUid: String = "",
-    /** Null: not in a household, so the create form shows (HH-01). */
     val householdId: String? = null,
     val newName: String = "",
     val nameError: NameError? = null,
