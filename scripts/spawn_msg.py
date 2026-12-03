@@ -12,9 +12,9 @@ Usage:
   python3 -I scripts/spawn_msg.py implementer --orchestrator SESSION --offline DIR --task ID [--task ID ...] --inputs TEXT [options]
   --offline DIR   saved `gh api repos/O/R/pulls/N` JSON in DIR/pr.json (no network)
   --orchestrator  the orchestrator's session id (the message tells the worker where to report)
-  --task ID       a task id of the PR (repeatable, required); its title comes from --tasks-toml (default docs/tasks.toml; the orchestrator
+  --task ID       implementer: a task id of the PR (repeatable, required); its title comes from --tasks-toml (default docs/tasks.toml; the orchestrator
                   passes the copy from the tasks ref, 4.3)
-  --inputs TEXT   the `Inputs:` text (required, at most 500 characters, never cut);  --batch NAME: default the task ids joined with `+`
+  --inputs TEXT   implementer: the `Inputs:` text (required, at most 500 characters, never cut);  --batch NAME: default the task ids joined with `+`
   --collab FILE   more collaborator text (data, always quoted in a fence, 7.6)
   --doc FILE      the file that holds section 8 (default docs/ORCHESTRATION.md; tests)
 
@@ -35,6 +35,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SECTION = {"implementer": "8.2", "reviewer": "8.3"}
 SHA_RE = re.compile(r"[0-9a-f]{40}")
+RANGE_HEAD_RE = re.compile(r"\s*([0-9a-f]{7,40})\b")  # a round's reviewed_range end: short SHAs and trailing text occur
 SAFE_RE = re.compile(r"[A-Za-z0-9._/-]{1,200}")
 SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,100}")
 TASK_ID_RE = re.compile(r"[A-Za-z0-9.-]{1,30}")
@@ -144,8 +145,8 @@ def rounds(comments):
                 continue
             found = [f for f in data.get("findings", []) if isinstance(f, dict) and isinstance(f.get("id"), str)] \
                 if isinstance(data.get("findings"), list) else []
-            head = str(data.get("reviewed_range", "")).partition("..")[2]
-            out.append((data["round"], head if SHA_RE.fullmatch(head) else None, found))
+            head = RANGE_HEAD_RE.match(str(data.get("reviewed_range", "")).partition("..")[2])
+            out.append((data["round"], head.group(1) if head else None, found))
             break
     return sorted(out, key=lambda r: r[0])
 
@@ -193,9 +194,10 @@ def build(role, dest, a):
         base = field(read_json(dest, "compare.json"), "merge_base_commit.sha", "compare.json", SHA_RE)
         done, more = tasks_from_patch(read_json(dest, "files.json", need_list=True))
         latest = {f["id"]: f for _, _, found in history for f in found}
-        heads = [h for _, h, _ in history if h]
+        if history and history[-1][1] is None:
+            raise Problem(f"comments.json: round {history[-1][0]} has no readable reviewed_range head (never fall back to an older round)")
         values = {"pr": str(number), "head_sha": head, "orchestrator_session": a.orchestrator, "base_sha": base,
-                  "round": str((history[-1][0] if history else 0) + 1), "reviewed_through": heads[-1] if heads else base,
+                  "round": str((history[-1][0] if history else 0) + 1), "reviewed_through": history[-1][1] if history else base,
                   "ids with one line each": "; ".join(f"{i} {one_line(f.get('title', ''))}" for i, f in latest.items()
                                                       if f.get("status") == "open") or "none",
                   "task ids": ", ".join(done) or "none"}
