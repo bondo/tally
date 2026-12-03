@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 163/191 (85%) | 28 |
+| M1 | Accounts and households | 164/191 (85%) | 27 |
 | M2 | Inventory lists | 0/3 (0%) | 3 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 163/191 done (85%), 28 open.
+**Progress:** 164/191 done (85%), 27 open.
 
 ### Tasks
 
@@ -189,9 +189,9 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-162 | Tooling&#58; a Stop hook keeps an implementer from ending its turn while scripts/verify.sh runs | done | none | implementer |  |
 | M1-163 | Tooling&#58; tasks.py --state warns, instead of failing, on a state id that exists only on a PR branch | done | none | implementer |  |
 | M1-102 | Household data 1d&#58; start-up self-heal (removed, tombstone), HH-06 and removal notices with the … | done | M1-101, M1-132 | implementer |  |
-| M1-186 | Household notices wiring&#58; the household-name copy's deletion in the sign-out (step 3), the self-h… | blocked | M1-102, M1-187 | implementer |  |
-| M1-187 | Household data 1e&#58; the self-heal's Firestore reads and clear, FirestoreHouseholdStart (emulator) | in progress | M1-102 | implementer | [#541](https://github.com/bondo/tally/issues/541) |
-| M1-31 | Household data 2&#58; leave, remove (marker, resumable), transfer, delete with cleanup resume (em… | blocked | M1-11, M1-102, M1-187 | implementer |  |
+| M1-186 | Household notices wiring&#58; the household-name copy's deletion in the sign-out (step 3), the self-h… | ready | M1-102, M1-187 | implementer |  |
+| M1-187 | Household data 1e&#58; the self-heal's Firestore reads and clear, FirestoreHouseholdStart (emulator) | done | M1-102 | implementer |  |
+| M1-31 | Household data 2&#58; leave, remove (marker, resumable), transfer, delete with cleanup resume (em… | ready | M1-11, M1-102, M1-187 | implementer |  |
 | M1-19 | Household UI&#58; create, members, invite share sheet, revoke (HH-01, HH-02, HH-04) | blocked | M1-101, M1-132, M1-19.3 | implementer |  |
 | M1-19.1 | Household UI part 1&#58; CurrentMembership interface, household fakes, HouseholdViewModel (HH-01, H… | done | M1-101, M1-132 | implementer | [#534](https://github.com/bondo/tally/issues/534) |
 | M1-19.2 | Household UI screen part 1&#58; HouseholdScreen frame, HH-01 create form, messages, HouseholdRoute (… | ready | M1-19.1 | implementer |  |
@@ -317,94 +317,90 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
-    n1["M1-186 Household notices wiring: the househol… (blocked)"]:::blocked
-    n2["M1-187 Household data 1e: the self-heal's Fire… (in progress)"]:::progress
-    n3["M1-31 Household data 2: leave, remove (mark… (blocked)"]:::blocked
-    n4["M1-19 Household UI: create, members, invite… (blocked)"]:::blocked
-    n5["M1-19.2 Household UI screen part 1: HouseholdSc… (ready)"]:::ready
-    n6["M1-19.3 Household UI wiring: Firestore Current… (blocked)"]:::blocked
-    n7["M1-19.4 Household UI screen part 2: HH-04 mem… (blocked)"]:::blocked
-    n8["M1-20 Invite link and join screen (HH-03), in… (blocked)"]:::blocked
-    n9["M1-21 Leave, remove, transfer and delete hou… (blocked)"]:::blocked
-    n10["M1-22 Account: change password with recent … (blocked)"]:::blocked
-    n11["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n12["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n13["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
-    n14["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
-    n15["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
-    n16["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n17["M1-O3 Check the Identity Platform upgrade ne… (owner to-do)"]:::owner
-    n18["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
-    n19["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
-    n20["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
-    n21["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
-    n22["M1-98 Isolated projects in the build: try org… (ready)"]:::ready
-    n23["M1-122 Crashlytics opt-in (split from M1-25)… (in progress)"]:::progress
-    n24["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
-    n25["M1-138 Java API level check: also look up clas… (ready)"]:::ready
-    n26["M1-178 Orchestration: ORCHESTRATION 7.6 item … (ready)"]:::ready
-    n27["M1-189 Process: move the D5 collaborator-side… (ready)"]:::ready
-    n28["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n28 --> n0
-    n2 --> n1
-    n2 --> n3
-    n6 --> n4
-    n5 --> n6
-    n7 --> n6
-    n5 --> n7
-    n4 --> n8
-    n4 --> n9
-    n3 --> n9
-    n1 --> n9
-    n24 --> n10
+    n1["M1-186 Household notices wiring: the househol… (ready)"]:::ready
+    n2["M1-31 Household data 2: leave, remove (mark… (ready)"]:::ready
+    n3["M1-19 Household UI: create, members, invite… (blocked)"]:::blocked
+    n4["M1-19.2 Household UI screen part 1: HouseholdSc… (ready)"]:::ready
+    n5["M1-19.3 Household UI wiring: Firestore Current… (blocked)"]:::blocked
+    n6["M1-19.4 Household UI screen part 2: HH-04 mem… (blocked)"]:::blocked
+    n7["M1-20 Invite link and join screen (HH-03), in… (blocked)"]:::blocked
+    n8["M1-21 Leave, remove, transfer and delete hou… (blocked)"]:::blocked
+    n9["M1-22 Account: change password with recent … (blocked)"]:::blocked
+    n10["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
+    n11["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n12["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
+    n13["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
+    n14["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
+    n15["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n16["M1-O3 Check the Identity Platform upgrade ne… (owner to-do)"]:::owner
+    n17["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
+    n18["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
+    n19["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
+    n20["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
+    n21["M1-98 Isolated projects in the build: try org… (ready)"]:::ready
+    n22["M1-122 Crashlytics opt-in (split from M1-25)… (in progress)"]:::progress
+    n23["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
+    n24["M1-138 Java API level check: also look up clas… (ready)"]:::ready
+    n25["M1-178 Orchestration: ORCHESTRATION 7.6 item … (ready)"]:::ready
+    n26["M1-189 Process: move the D5 collaborator-side… (ready)"]:::ready
+    n27["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n27 --> n0
+    n5 --> n3
+    n4 --> n5
+    n6 --> n5
+    n4 --> n6
+    n3 --> n7
+    n3 --> n8
+    n2 --> n8
+    n1 --> n8
+    n23 --> n9
+    n9 --> n10
+    n8 --> n10
     n10 --> n11
-    n9 --> n11
-    n11 --> n12
-    n17 --> n12
-    n24 --> n13
-    n4 --> n14
+    n16 --> n11
+    n23 --> n12
+    n3 --> n13
+    n7 --> n13
+    n8 --> n13
+    n9 --> n13
+    n11 --> n13
+    n22 --> n13
+    n23 --> n13
+    n10 --> n13
+    n12 --> n13
+    n3 --> n14
+    n7 --> n14
     n8 --> n14
     n9 --> n14
+    n11 --> n14
+    n22 --> n14
+    n23 --> n14
+    n2 --> n14
     n10 --> n14
     n12 --> n14
-    n23 --> n14
-    n24 --> n14
-    n11 --> n14
     n13 --> n14
+    n0 --> n15
+    n1 --> n15
+    n2 --> n15
+    n3 --> n15
     n4 --> n15
+    n5 --> n15
+    n6 --> n15
+    n7 --> n15
     n8 --> n15
     n9 --> n15
     n10 --> n15
-    n12 --> n15
-    n23 --> n15
-    n24 --> n15
-    n3 --> n15
     n11 --> n15
+    n12 --> n15
     n13 --> n15
     n14 --> n15
-    n0 --> n16
-    n1 --> n16
-    n2 --> n16
-    n3 --> n16
-    n4 --> n16
-    n5 --> n16
-    n6 --> n16
-    n7 --> n16
-    n8 --> n16
-    n9 --> n16
-    n10 --> n16
-    n11 --> n16
-    n12 --> n16
-    n13 --> n16
-    n14 --> n16
-    n15 --> n16
-    n22 --> n16
-    n23 --> n16
-    n24 --> n16
-    n25 --> n16
-    n26 --> n16
-    n27 --> n16
-    n0 --> n19
+    n21 --> n15
+    n22 --> n15
+    n23 --> n15
+    n24 --> n15
+    n25 --> n15
+    n26 --> n15
+    n0 --> n18
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -532,10 +528,7 @@ flowchart LR
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **PR to merge** [#538](https://github.com/bondo/tally/issues/538): M1-122&#58; Crashlytics opt-in (Send crash reports, privacy Q3, Q13)
-- **PR to merge** [#541](https://github.com/bondo/tally/issues/541): M1-187&#58; the self-heal's Firestore reads and clear, FirestoreHouseholdStart (emulator)
 - **task** M1-155: waits on M3-O3
-- **task** M1-186: waits on M1-187
-- **task** M1-31: waits on M1-187
 - **task** M1-19: waits on M1-19.3
 - **task** M1-19.3: waits on M1-19.2, M1-19.4
 - **task** M1-19.4: waits on M1-19.2
@@ -547,5 +540,5 @@ flowchart LR
 - **task** M1-39: waits on M1-123
 - **task** M1-47: waits on M1-19, M1-20, M1-21 +6
 - **task** M1-48: waits on M1-19, M1-20, M1-21 +8
-- **task** M1-FU: waits on M1-155, M1-186, M1-187 +19
+- **task** M1-FU: waits on M1-155, M1-186, M1-31 +18
 - **task** M1-O5: waits on M1-155
