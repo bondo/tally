@@ -76,6 +76,7 @@ class HouseholdViewModel(
         }
     }
 
+    /** Reads the open invites again after a failed read (the "retry" of [HouseholdUiState.invitesFailed]). */
     fun retryInvites() {
         val householdId = state.value.householdId ?: return
         viewModelScope.launch { refreshInvites(householdId) }
@@ -98,6 +99,7 @@ class HouseholdViewModel(
         }
     }
 
+    /** "Invite someone": makes the code; the screen shares it and calls [shared]. */
     fun invite() {
         val householdId = state.value.householdId ?: return
         if (state.value.busy) return
@@ -161,8 +163,10 @@ data class InviteRow(
 )
 
 data class HouseholdUiState(
+    /** The user doc has been read. */
     val loaded: Boolean = false,
     val myUid: String = "",
+    /** Null: not in a household, so the create form shows (HH-01). */
     val householdId: String? = null,
     val newName: String = "",
     val nameError: NameError? = null,

@@ -13,6 +13,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
+/** A [CurrentMembership] the test moves by setting [user]. */
 class FakeCurrentMembership : CurrentMembership {
     private val flow = MutableStateFlow<CurrentUser?>(CurrentUser("sam", null))
     var user: CurrentUser? by flow::value
@@ -20,6 +21,7 @@ class FakeCurrentMembership : CurrentMembership {
     override fun current(): Flow<CurrentUser?> = flow
 }
 
+/** [Households] that answer what the test set and record each call; a successful create moves [membership]. */
 class FakeHouseholds(
     private val membership: FakeCurrentMembership? = null,
 ) : Households {
@@ -50,6 +52,7 @@ class FakeHouseholds(
     override suspend fun join(code: String): Membership = Membership.Failed
 }
 
+/** [HouseholdDetails] over state the test sets; [revoked] records the codes, [revokeResult] is the answer. */
 class FakeHouseholdDetails : HouseholdDetails {
     val household = MutableStateFlow<HouseholdState>(HouseholdState.Live("Vestergade 12", "sam"))
     val members = MutableStateFlow<List<HouseholdMember>?>(emptyList())

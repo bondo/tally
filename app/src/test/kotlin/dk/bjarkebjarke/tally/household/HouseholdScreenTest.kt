@@ -1,5 +1,8 @@
 package dk.bjarkebjarke.tally.household
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -104,8 +107,10 @@ class HouseholdScreenTest {
                 HouseholdMessage.RevokeFailed to "The invite could not be revoked. Try again.",
             )
         expected.keys shouldBe HouseholdMessage.entries.toSet()
+        var state by mutableStateOf(HouseholdUiState(loaded = true))
+        compose.setContent { TallyTheme(false) { HouseholdScreen(state, HouseholdActions({}, {}, {})) } }
         expected.forEach { (message, text) ->
-            show(HouseholdUiState(loaded = true, message = message))
+            state = state.copy(message = message)
             compose.onNodeWithText(text).assertExists()
         }
     }
