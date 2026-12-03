@@ -292,7 +292,8 @@ class ApproverTest(Base):
 
     def test_the_ready_deferred_path_reads_the_pr_body_list_and_the_accepted_comment(self):
         # FOLLOW-UPS 4 step 3: the last round JSON still says open; the decider's records are the PR body list and the `accepted:` comment.
-        body = "## Scope\nx\n\n### Deferred follow-ups\n<!-- `R9-03 minor -> #52 (target M1)` -->\nR1-02 minor \u2192 #52 (target M1)\n- R1-03 nit -> #53\n\n## Screenshots\nn/a\n"
+        body = ("## Scope\nx\n\n### Deferred follow-ups\n<!-- `R9-03 minor -> #52 (target M1)` -->\n"
+                "R1-02 minor \u2192 #52 (target M1)\n- R1-03 nit -> #53\n\n## Screenshots\nn/a\n")
         found = [finding("R1-02", title="Rename later"), finding("R1-03", title="Tidy"), finding("R1-04", title="Open one")]
         accepted = owner_comment(14, "accepted: all findings above nit deferred (#52, #53)\n\n```json\n{\"verdict\": \"ready_deferred\"}\n```")
         code, out, err = self.approve(comments=[comment(11, 1, findings=found), accepted], **{"pr.json": json.dumps(pr_json(body=body))})
@@ -330,7 +331,8 @@ class ApproverTest(Base):
     def test_rounds_and_links_of_a_non_owner_or_a_round_in_progress_are_ignored(self):
         f = [finding("R1-02", status="deferred")]
         stranger = owner_comment(13, "defer R1-02 -> #5", assoc="COLLABORATOR")
-        code, out, _ = self.approve(comments=[comment(11, 1, assoc="COLLABORATOR", findings=f), comment(12, 2, findings=f, prefix="ROUND IN PROGRESS"), stranger])
+        rounds = [comment(11, 1, assoc="COLLABORATOR", findings=f), comment(12, 2, findings=f, prefix="ROUND IN PROGRESS"), stranger]
+        code, out, _ = self.approve(comments=rounds)
         self.assertEqual(code, 0)
         self.assertIn("Round history: none.", out)
         self.assertIn("Deferral records: none.", out)
@@ -338,12 +340,12 @@ class ApproverTest(Base):
         self.assertIn("R1-02 Something wrong (no issue link recorded)", out)
 
     def test_a_pr_body_list_of_a_non_owner_author_is_not_a_record(self):
-        body = "### Deferred follow-ups\nR1-02 minor -> #52\n"
+        body = "### Deferred follow-ups\nR1-02 minor -> #77\n"
         code, out, _ = self.approve(comments=[comment(11, 1, findings=[finding("R1-02", status="deferred")])],
                                     **{"pr.json": json.dumps(pr_json(body=body, assoc="COLLABORATOR"))})
         self.assertEqual(code, 0)
         self.assertIn("(no issue link recorded)", out)
-        self.assertNotIn("#52", out)
+        self.assertNotIn("#77", out)
 
     def test_a_second_reviewer_round_is_labelled_not_mixed_into_the_reviewer_history(self):
         r = comment(11, 1, findings=[finding("R1-01", status="fixed")], verdict="ready_nits_only")

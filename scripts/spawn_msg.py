@@ -29,6 +29,7 @@ Exit status: 0 printed the message, 1 a problem, 2 bad usage.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import re
 import sys
@@ -54,6 +55,10 @@ MAX_INPUTS = 500  # characters; a longer --inputs is an error, never cut (the me
 PLACEHOLDER_RE = re.compile(r"( ?)\{([^{}]+)\}")
 JSON_BLOCK_RE = re.compile(r"^```json[ \t]*\n(.*?)^```[ \t]*$", re.S | re.M)
 MAX_PAGES = 30
+# A deferral line as the decider writes it (FOLLOW-UPS 6): `R9-03 minor -> #52 (target M1)` in the PR body list,
+# `[decision:] defer R9-03 -> #52` in a decision comment.
+DEFER_RE = re.compile(r"^[ \t]*(?:[-*][ \t]+)?(?:decision:[ \t]*)?(?:defer[ \t]+)?`?([A-Z]\d+-\d+)`?(?:[ \t]+[a-z]+)?[ \t]*(?:\u2192|->)[ \t]*#(\d+)", re.M)
+DEFERRED_SECTION_RE = re.compile(r"^#{2,4}[ \t]+Deferred follow-ups[ \t]*$(.*?)(?=^#{1,4}[ \t]|\Z)", re.S | re.M)
 TASK_ROWS_RE = re.compile(
     r"^if this PR's docs/tasks\.toml diff changes more than status lines: \"(.*)\" (\(owner decision[^)]*\)); otherwise omit this line$", re.S)
 
@@ -141,7 +146,7 @@ def fill(tpl, values):
 
 
 def rounds(comments):
-    """[(round, head_sha_or_None, verdict, findings)] sorted, from the OWNER's finished round comments only."""
+    """[(round, head_sha_or_None, verdict, comment_id, findings)] sorted, from the OWNER's finished round comments only."""
     out = []
     for c in comments:
         if not isinstance(c, dict) or c.get("author_association") != "OWNER" or not isinstance(c.get("body"), str):
@@ -158,7 +163,7 @@ def rounds(comments):
             found = [f for f in data.get("findings", []) if isinstance(f, dict) and isinstance(f.get("id"), str)] \
                 if isinstance(data.get("findings"), list) else []
             head = RANGE_HEAD_RE.match(str(data.get("reviewed_range", "")).partition("..")[2])
-            out.append((data["round"], head.group(1) if head else None, one_line(data.get("verdict", "unknown")), found))
+            out.append((data["round"], head.group(1) if head else None, one_line(data.get("verdict", "unknown")), c.get("id", "?"), found))
             break
     return sorted(out, key=lambda r: r[0])
 
@@ -172,10 +177,38 @@ def latest_findings(history):
     return latest
 
 
-def deferral(f):
-    issue = f.get("issue")
-    link = f" -> #{issue}" if isinstance(issue, int) and not isinstance(issue, bool) else " (no issue link recorded)"
-    return f"{f['id']} {one_line(f.get('title', ''))}{link}"
+def owner_texts(comments):
+    return [c["body"] for c in comments if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str)]
+
+
+def round_label(entry):
+    """Which review a round JSON came from, told by its finding ids (R reviewer, S second reviewer, FOLLOW-UPS 5 and second-reviewer.md) and its comment."""
+    _, _, _, cid, found = entry
+    kinds = {f["id"][:1] for f in found}
+    kind = "no findings" if not found else {"R": "reviewer", "S": "second reviewer"}.get(next(iter(kinds)), "mixed") if len(kinds) == 1 else "mixed"
+    return f"{kind}, comment {cid}"
+
+
+def deferral_records(pr, comments, history):
+    """The deferrals as the decider records them, not as a reviewer's JSON does (it has no issue field): the issue links come from the PR body's
+    `### Deferred follow-ups` list (an owner-written PR only) and the owner's decision comments; a finding counts when its latest round JSON says
+    `deferred`, or says anything but fixed or withdrawn while a link names it (ready_deferred, FOLLOW-UPS 4 step 3: the round JSON stays `open`)."""
+    texts = owner_texts(comments)
+    body = pr.get("body")
+    section = DEFERRED_SECTION_RE.search(body) if pr.get("author_association") == "OWNER" and isinstance(body, str) else None
+    texts += [section.group(1)] if section else []
+    links = {m.group(1): m.group(2) for t in texts for m in DEFER_RE.finditer(t)}
+    latest = latest_findings(history)
+    ids = [i for i, f in latest.items() if f.get("status") == "deferred" or (i in links and f.get("status") not in ("fixed", "withdrawn", "disputed"))]
+    ids += [i for i in links if i not in latest]
+    records = [" ".join(filter(None, (i, one_line(latest.get(i, {}).get("title", "")), f"-> #{links[i]}" if i in links else "(no issue link recorded)")))
+               for i in ids]
+    accepted = [one_line(t.strip().split("\n", 1)[0]) for t in owner_texts(comments) if t.strip().lower().startswith("accepted:")]
+    if accepted:
+        records.append(f"the PR was accepted without another round: {accepted[-1]}")
+    if not records and pr.get("author_association") != "OWNER":
+        return "none found in the owner's comments (the PR body is not the owner's: read its review table)"
+    return "; ".join(records) or "none"
 
 
 def tasks_from_patch(files):
@@ -217,10 +250,11 @@ def build(role, dest, a):
     branch = field(pr, "head.ref", "pr.json", SAFE_RE)
     head = field(pr, "head.sha", "pr.json", SHA_RE)
     if role == "approver":
-        history = rounds(read_json(dest, "comments.json", need_list=True))
+        comments = read_json(dest, "comments.json", need_list=True)
+        history = rounds(comments)
         return {"pr": str(number), "head_sha": head, "orchestrator_session": a.orchestrator, "state_issue": str(a.state_issue),
-                "round history": "; ".join(f"round {r}: {v}" for r, _, v, _ in history) or "none",
-                "deferral records": "; ".join(deferral(f) for f in latest_findings(history).values() if f.get("status") == "deferred") or "none"}
+                "round history": "; ".join(f"round {e[0]} ({round_label(e)}): {e[2]}" for e in history) or "none",
+                "deferral records": deferral_records(pr, comments, history)}
     if role == "reviewer":
         history = rounds(read_json(dest, "comments.json", need_list=True))
         base = field(read_json(dest, "compare.json"), "merge_base_commit.sha", "compare.json", SHA_RE)
@@ -305,19 +339,20 @@ def main(argv=None):
                 raise Problem(f"--collab: cannot read ({e.strerror or e})") from None
             if not a.collab.strip():
                 raise Problem("--collab: empty file")
-        if a.offline is not None:
-            dest = Path(a.offline)
-            if not dest.is_dir():
-                ap.error(f"--offline {a.offline}: not a directory")
-        else:
-            if a.pr is None:
-                ap.error("--pr is required without --offline")
-            dest = Path(tempfile.mkdtemp(prefix="spawn-msg-"))
-            try:
-                fetch(dest, orch_wake.make_runner(), repo_slug.resolve(), a.pr)
-            except (repo_slug.RepoSlugError, FetchError) as e:
-                raise Problem(f"FETCH FAILED: {e}") from None
-        text = fill(template(a.doc, a.role), build(a.role, dest, a))
+        with contextlib.ExitStack() as stack:
+            if a.offline is not None:
+                dest = Path(a.offline)
+                if not dest.is_dir():
+                    ap.error(f"--offline {a.offline}: not a directory")
+            else:
+                if a.pr is None:
+                    ap.error("--pr is required without --offline")
+                dest = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="spawn-msg-")))
+                try:
+                    fetch(dest, orch_wake.make_runner(), repo_slug.resolve(), a.pr)
+                except (repo_slug.RepoSlugError, FetchError) as e:
+                    raise Problem(f"FETCH FAILED: {e}") from None
+            text = fill(template(a.doc, a.role), build(a.role, dest, a))
     except Problem as e:
         print(f"PROBLEM: {e}", file=sys.stderr)
         return 1
