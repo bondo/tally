@@ -86,6 +86,28 @@ class ImplementerTest(Base):
             self.assertEqual((code, out), (1, ""), extra)
             self.assertIn("PROBLEM", err)
 
+    def test_inputs_over_the_limit_is_an_error_never_cut(self):
+        code, out, err = self.spawn("--task", "M1-9", "--inputs", "word " * 150 + "END")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("--inputs", err)
+        code, out, err = self.spawn("--task", "M1-9", "--inputs", "x" * 500)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("x" * 500, out)
+
+    def test_a_long_task_title_is_printed_in_full(self):
+        title = "Tooling: " + "long " * 80 + "END"
+        (self.dir / "tasks.toml").write_text(TASKS_TOML.replace("Tooling: the nine", title), encoding="utf-8")
+        code, out, _ = self.spawn(*ARGS)
+        self.assertEqual(code, 0)
+        self.assertIn(f'M1-9 "{title}"', out)
+
+    def test_a_tasks_file_of_the_wrong_shape_is_a_problem_line(self):
+        for text in ("task = 1\n", "task = [1]\n", 'task = ["a"]\n', "[[task]]\nid = 5\ntitle = 6\n"):
+            (self.dir / "tasks.toml").write_text(text, encoding="utf-8")
+            code, out, err = self.spawn(*ARGS)
+            self.assertEqual((code, out), (1, ""), text)
+            self.assertTrue(err.startswith("PROBLEM:"), (text, err))
+
     def test_an_unreadable_tasks_file_is_an_error(self):
         (self.dir / "tasks.toml").write_text("not [ toml", encoding="utf-8")
         code, out, err = self.spawn(*ARGS)
