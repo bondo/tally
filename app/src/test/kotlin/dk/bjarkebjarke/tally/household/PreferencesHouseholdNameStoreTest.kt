@@ -49,9 +49,9 @@ class PreferencesHouseholdNameStoreTest {
     @Test
     fun aDeletedCopyIsGoneAlsoForANewStore() =
         runTest {
-            store().delete() // with no copy, too
+            store().delete() shouldBe true // with no copy, too
             store().save(HouseholdNameCopy("home", "Home"))
-            store().delete()
+            store().delete() shouldBe true
             store().copy() shouldBe null
             context.getSharedPreferences("household_name", Context.MODE_PRIVATE).all shouldBe emptyMap()
         }

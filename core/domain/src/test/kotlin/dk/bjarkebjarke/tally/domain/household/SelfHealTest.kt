@@ -72,8 +72,9 @@ private class FakeNames(
         saved = copy
     }
 
-    override suspend fun delete() {
+    override suspend fun delete(): Boolean {
         saved = null
+        return true
     }
 }
 

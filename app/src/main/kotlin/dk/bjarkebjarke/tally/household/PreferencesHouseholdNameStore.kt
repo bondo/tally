@@ -37,5 +37,9 @@ class PreferencesHouseholdNameStore(
             }
         }
 
-    override suspend fun delete() = withContext(io) { prefs.edit { clear() } }
+    override suspend fun delete(): Boolean =
+        withContext(io) {
+            prefs.edit { clear() }
+            false
+        }
 }

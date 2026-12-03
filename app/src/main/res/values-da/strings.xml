@@ -17,6 +17,7 @@
     <string name="gate_name_title">Hvad skal vi kalde dig?</string>
     <string name="gate_notice_removed">Du er fjernet fra husstanden</string>
     <string name="gate_notice_deleted">Denne husstand er slettet</string>
+    <string name="gate_notice_ok">OK</string>
     <!-- AUTH-01, wireframe 01: the sign-in screen. -->
     <string name="signin_google">Fortsæt med Google</string>
     <string name="signin_email">Brug e-mail og adgangskode</string>

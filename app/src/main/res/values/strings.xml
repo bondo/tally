@@ -17,6 +17,7 @@
     <string name="gate_name_title">What should we call you?</string>
     <string name="gate_notice_removed">You were removed from the household</string>
     <string name="gate_notice_deleted">This household was deleted</string>
+    <string name="gate_notice_ok">OK</string>
     <!-- AUTH-01, wireframe 01: the sign-in screen. -->
     <string name="signin_google">Continue with Google</string>
     <string name="signin_email">Use email and password</string>

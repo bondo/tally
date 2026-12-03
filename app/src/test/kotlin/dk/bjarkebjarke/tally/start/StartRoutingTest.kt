@@ -5,8 +5,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyApp
@@ -167,6 +169,20 @@ class StartRoutingTest {
         compose.onNodeWithText(text(R.string.gate_notice_removed)).assertExists()
         compose.onNodeWithText(home).assertDoesNotExist()
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home")))
+    }
+
+    /** M1-186: until M1-21's dialog, the notice step's button acknowledges the notice, and the start goes on. */
+    @Test
+    fun theNoticeStepsButtonAcknowledgesTheNotice() {
+        session.signedIn = true
+        notices.notice = HouseholdNotice.HouseholdDeleted("Home")
+        val viewModel = start()
+        compose.onNodeWithText(home).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.gate_notice_ok)).assertHasClickAction().performClick()
+        compose.waitForIdle()
+        notices.notice shouldBe null
+        compose.onNodeWithText(home).assertExists()
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
     }
 
     @Test
