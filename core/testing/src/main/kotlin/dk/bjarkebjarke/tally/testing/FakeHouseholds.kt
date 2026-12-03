@@ -14,15 +14,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** A [CurrentMembership] the test moves by setting [user]. */
-class FakeCurrentMembership(
-    user: CurrentUser? = CurrentUser("sam", null),
-) : CurrentMembership {
-    private val flow = MutableStateFlow(user)
-    var user: CurrentUser?
-        get() = flow.value
-        set(value) {
-            flow.value = value
-        }
+class FakeCurrentMembership : CurrentMembership {
+    private val flow = MutableStateFlow<CurrentUser?>(CurrentUser("sam", null))
+    var user: CurrentUser? by flow::value
 
     override fun current(): Flow<CurrentUser?> = flow
 }
@@ -36,7 +30,7 @@ class FakeHouseholds(
     var createResult: Membership = Membership.Member("h1")
     var inviteResult: String? = "h1_secret"
 
-    /** While set, create and createInvite record the call and then wait for it (a double tap arrives meanwhile). */
+    /** While set, create and createInvite wait for it after recording the call (a double tap). */
     var gate: CompletableDeferred<Unit>? = null
 
     override suspend fun create(name: String): Membership {

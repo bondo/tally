@@ -27,9 +27,9 @@ import kotlinx.coroutines.launch
 private const val DAY_MS = 24 * 60 * 60 * 1000L
 
 /**
- * The household screen's state (HH-01 create, HH-02 invite and revoke, HH-04 members; wireframes 14 and 15). The user
- * doc says which household the user is in; a create or a join moves it, and the screen follows. Every call that writes
- * or reads from the server runs through [Connectivity.whenOnline] (OQ-22). M1-19.3 adds `@HiltViewModel`.
+ * The household screen's state (HH-01, HH-02, HH-04; wireframes 14 and 15): the user doc says which household the user
+ * is in, and a create or a join moves it. Server calls run through [Connectivity.whenOnline] (OQ-22). M1-19.3 adds
+ * `@HiltViewModel`.
  */
 class HouseholdViewModel(
     private val me: CurrentMembership,
@@ -67,8 +67,22 @@ class HouseholdViewModel(
 
     private suspend fun refreshInvites(householdId: String) {
         val open = connectivity.whenOnline { details.openInvites(householdId) }
-        val invites = (open as? ConnectionResult.Done)?.value ?: return
-        state.update { it.copy(invites = rows(invites, clock())) }
+        val invites = (open as? ConnectionResult.Done)?.value
+        state.update {
+            if (invites ==
+                null
+            ) {
+                it.copy(invitesFailed = true)
+            } else {
+                it.copy(invites = rows(invites, clock()), invitesFailed = false)
+            }
+        }
+    }
+
+    /** The invite read failed or was offline ([HouseholdUiState.invitesFailed]): reads them again. */
+    fun retryInvites() {
+        val householdId = state.value.householdId ?: return
+        viewModelScope.launch { refreshInvites(householdId) }
     }
 
     fun nameChanged(name: String) = state.update { it.copy(newName = name, nameError = null) }
@@ -120,21 +134,15 @@ class HouseholdViewModel(
     fun shared() = state.update { it.copy(shareCode = null) }
 
     fun revoke(code: String) {
+        state.update { it.copy(message = null) }
         viewModelScope.launch {
             val result = connectivity.whenOnline { details.revokeInvite(code) }
+            val revoked = result is ConnectionResult.Done && result.value
             state.update {
                 when {
-                    result == ConnectionResult.NeedsConnection -> {
-                        it.copy(message = HouseholdMessage.NeedsConnection)
-                    }
-
-                    (result as ConnectionResult.Done).value -> {
-                        it.copy(invites = it.invites.filterNot { row -> row.code == code })
-                    }
-
-                    else -> {
-                        it.copy(message = HouseholdMessage.RevokeFailed)
-                    }
+                    revoked -> it.copy(invites = it.invites.filterNot { row -> row.code == code })
+                    result is ConnectionResult.Done -> it.copy(message = HouseholdMessage.RevokeFailed)
+                    else -> it.copy(message = HouseholdMessage.NeedsConnection)
                 }
             }
         }
@@ -173,6 +181,8 @@ data class HouseholdUiState(
     val household: HouseholdState? = null,
     val members: List<HouseholdMember> = emptyList(),
     val invites: List<InviteRow> = emptyList(),
+    /** The invites could not be read, so "none" is not known: [HouseholdViewModel.retryInvites]. */
+    val invitesFailed: Boolean = false,
     val busy: Boolean = false,
     val message: HouseholdMessage? = null,
     /** A new invite's code for the screen to share, then [HouseholdViewModel.shared]. */

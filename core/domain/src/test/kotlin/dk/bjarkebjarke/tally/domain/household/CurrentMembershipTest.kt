@@ -7,7 +7,7 @@ import io.kotest.matchers.shouldNotBe
 /** M1-19.1: the user doc as the household screen reads it. */
 class CurrentMembershipTest :
     FunSpec({
-        test("a create or a join moves the user into the household, and only that user") {
+        test("a user is equal to another only by uid and household") {
             val joined = CurrentUser("sam", null).copy(householdId = "h1")
             joined shouldBe CurrentUser("sam", "h1")
             joined shouldNotBe CurrentUser("sam", "h2")
