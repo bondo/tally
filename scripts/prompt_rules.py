@@ -233,8 +233,9 @@ _DECISIONS_7379_ORCH = tuple(re.escape(t) for t in (
     "(after the existing independent second-reviewer pass, §7.2.2) and PRs that implement design or product changes.",
     "The owner is asked only for what no agent can do through a merge: the list below.",
     "The approver keeps all its checks: REVIEW.md, the clean final round, the deferral records, CI, closing keywords, the owner-retained list "
-    "and the veto (§7.5), the review-round checks of new or changed tasks and goldens (7239676323 item 1, 7243276183) and the clean "
-    "second-reviewer pass of a security-rules, sync-merge or release PR.",
+    "and the veto (§7.5), the review-round checks of new or changed tasks, of goldens and of a process-file PR's changed lines against the "
+    "owner decisions it cites (7239676323 items 1 and 4, 7243276183) and the clean second-reviewer pass of a security-rules, sync-merge or "
+    "release PR.",
     "The owner keeps the veto: a `veto #N` comment on the state issue before the merge stops it.",
     "This replaces the scope limits of 7075812943 item (1), 7123360368, 7239676323 item 4 and 7243276183; the record, the merge as "
     "`owner-batch` and the batch per wake (7368963250 item 2) are unchanged.",
@@ -250,16 +251,20 @@ _DECISIONS_7379_ORCHESTRATOR = tuple(re.escape(t) for t in (
     "to who may approve or merge what or to the guard thresholds (600/1500)), sync-merge PRs after the clean second-reviewer pass and PRs "
     "that implement design or product changes.",
     "Only a PR with anything on the owner-retained list (" + _OWNER_PR_7379 + ") is not approver work: ask the owner for the batch approval.",
+    "licence and permission acceptances (never accept them for the owner); every other owner-only merge, design and product PRs included, "
+    "goes to the approver (owner decision 7379631488 on #520).",
 ))
 _DECISIONS_7379_APPROVER = tuple(re.escape(t) for t in (
     "started by the orchestrator once an owner-only PR in your scope (§1.1: every owner-only PR merge except the owner-retained list, owner "
     "decision 7379631488 on #520) is READY",
-    "2. Scope (owner decision 7379631488 items 2 to 4 on #520): every owner-only PR merge is yours:",
+    "2. Scope (owner decision 7379631488 items 2 to 4 on #520): every owner-only PR merge is yours, including",
     "process files (ORCHESTRATION.md, agents/prompts/, agents/roles.yaml, REVIEW.md, CLAUDE.md, including changes to who may approve or merge "
     "what and to the guard thresholds (600/1500)), sync-merge PRs (after the clean independent second-reviewer pass, item 4) and PRs that implement design "
-    "or product changes;",
+    "or product changes, and every other owner-only path (§7.5);",
     "and none is on the owner-retained list below: " + _OWNER_PR_7379 + " is not yours.",
     "The checks of the earlier scope stay (§1.1):",
+    "a process-file PR that writes down owner decisions passes only when a review round checked every changed line against a cited "
+    "decision (#399 comment 7239676323 item 4)",
 ))
 _DECISIONS_7379_ROLES = tuple(re.escape(t) for t in (
     "Owner decisions, #15 comment 7075812943 and #520 comment 7379631488: approves every owner-only PR merge except the owner-retained list "
@@ -1517,7 +1522,7 @@ RULES = (
             r"inputs \(from the spawn message\): the pr number, the head sha, the round history and the deferral records",
             r"check every item and refuse if one fails; a pass on one item never offsets a failure of another",
             r"1\. head: the pr head is the head sha you were given\. a later commit needs a new approval",
-            r"every owner-only pr merge is yours: tooling, build, ci or gate \(`scripts/`, build files, `ci\.yml` and other workflows, "
+            r"every owner-only pr merge is yours, including tooling, build, ci or gate \(`scripts/`, build files, `ci\.yml` and other workflows, "
             r"`verification-metadata`, architecture and gate tests, `merge_ready\.py` and similar\), security-rules content \(`firebase/` rules and "
             r"their tests\), a privacy doc \(`docs/privacy/\*\*`\), process files",
             r"a path that may merge as `general` "
@@ -2529,6 +2534,8 @@ CARD_PINS = (
     r"an ack for your own handover is not a loss: do §5\.1 steps 7 and 8",
     # owner decision 7379631488 on #520: every owner-only merge goes to the approver except the owner-retained list
     r"merges of prs that stay with the owner \(a pr touching `\.claude/`, a network allowlist or a licence or permission acceptance\)",
+    r"except the standing acceptance of the google android sdk terms \(7239863908\); every other owner-only merge goes to the approver "
+    r"\(7379631488\)",
     r"the approver for every owner-only pr merge except the owner-retained list \(7379631488: process files, also who may approve or merge "
     r"what and the guard thresholds \(600/1500\), sync-merge prs after the second-reviewer pass, design and product prs, besides tooling, "
     r"build, ci, gates, security-rules, privacy docs, `docs/tasks\.toml` rows and goldens\)",

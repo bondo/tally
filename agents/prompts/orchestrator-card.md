@@ -99,7 +99,8 @@ you do not remember.
   (a PR touching `.claude/`, a network allowlist or a licence or permission acceptance), anything above nit
   still open after round 5, settings outside git (repository settings, rulesets, environments, collaborator
   access), `.claude` permissions and settings, network allowlists, licence and permission acceptances except
-  the standing acceptance of the Google Android SDK terms (7239863908).
+  the standing acceptance of the Google Android SDK terms (7239863908); every other
+  owner-only merge goes to the approver (7379631488).
 - Delegated decisions (§1.1, §7.5): the approver for every owner-only PR merge except the owner-retained list
   (7379631488: process files, also who may approve or merge what and the guard thresholds (600/1500),
   sync-merge PRs after the second-reviewer pass, design and product PRs, besides tooling, build, CI, gates,
