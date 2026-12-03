@@ -5,8 +5,9 @@
 # assignee:   owner | implementer | planner | process | retro
 # risk:       normal | high           (high = PLAN 9.1 risk:high: higher effort, max-effort review)
 # depends_on: task ids, or "milestone:<M>" = every task of milestone <M> is done or dropped
-# ids:        <milestone>-NN for agent tasks, <milestone>-O<n> for owner tasks
-# A dropped dependency counts as satisfied. Order within a milestone = priority.
+# ids:        <milestone>-NN for agent tasks, <milestone>-O<n> for owner tasks, <id>.<n> for a row derived from task <id>
+# A dropped dependency counts as satisfied. Order within a milestone = priority (rows in the slots at the end: by id).
+# New rows go in the slots at the end of this file or below their parent row (M1-184; read the note there first).
 # Mx-FU = the milestone's follow-up burn-down (docs/FOLLOW-UPS.md): every milestone with agent work
 #         has one, and tasks.py treats it as depending on every other non-owner task of its milestone: do NOT list
 #         them in its depends_on (validate rejects that; owner decision 7242447401 item 2 on #399).
@@ -2791,3 +2792,33 @@ risk = "normal"
 depends_on = []
 pr = 524
 notes = "Closes the follow-up for finding R1-01 of PR 514 (issue 515); owner decision 7369209055 on issue 520: no code-scanning alerts API (the Claude GitHub App gets 403), the check runs on the head instead. Tooling env, owner merge (scripts/merge_ready.py, with the MERGE_READY_SHA256 pin updated in the same PR). In the unstable CodeQL case codeql_case_problem now reads the CodeQL summary check and the analyze (...) runs from commits/{sha}/check-runs and merges only after a positive verdict: the summary must be completed, success or neutral, with a title that starts with `No new alerts` and no annotations. A queued or in-progress summary, an alert count, annotations, output that cannot be read, and any other title (the real `1 configuration not found` text: no verdict) refuse, and so do annotations on an analyze run. Before this task only a queued summary was the case; a completed one never merged through it. A summary still queued has no verdict, so the case refuses it. When GitHub completes the summary (neutral, `1 configuration not found` while java-kotlin is skipped) the head turns clean and merges through the normal clean path as before; whether that path should also need a CodeQL verdict is a separate owner question, not this task. REST only, fail-closed. Tests: the real summary text, queued summary, alerts in a per-language run, unreadable output, and the positive cases"
+
+# ================================================================ slots for new rows (ORCHESTRATION 4.4, M1-184)
+# Owner decision 7368963250 item 3 on #520: parallel PRs must not conflict here, nor pick the same id.
+# * A new top-level row, agent or owner (its id handed out by the orchestrator only: `tasks.py --state <body> next-id M1`,
+#   or `M1-O`), goes directly below the slot line of its number's last digit (M1-184 below "# slot 4", M1-O23 below
+#   "# slot 3"); validate rejects a row in another slot. The id stays in the state block until the PR merges (4.4).
+# * An extra row a branch adds takes an id derived from its own task (`tasks.py next-id M1-184` -> M1-184.1) and goes
+#   directly below that task's row or the rows derived from it, wherever that row is; validate checks it.
+# * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
+# Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
+# slot 0
+# slot 1
+# slot 2
+# slot 3
+# slot 4
+[[task]]
+id = "M1-184"
+title = "Tooling: parallel PRs stop conflicting on docs/tasks.toml and picking the same id (per-digit slots, derived ids, tasks.py next-id)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7368963250 item 3 on #520. On 2026-12-03 PRs 519, 522 and 523 all conflicted here after 517 merged (rows appended at the end), and parallel PRs picked the same next free id more than once (M1-176, M1-177). A new top-level row goes below the slot line of its number's last digit, with an id from tasks.py next-id <milestone> (or <milestone>-O for an owner row) --state (skips ids and slots in flight; planned milestones only); an extra row a branch adds takes an id derived from its own task (M1-184.1) and sits directly below it. Tests run git's own three-way merge on this file. Tooling env, owner merge"
+
+# slot 5
+# slot 6
+# slot 7
+# slot 8
+# slot 9

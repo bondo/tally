@@ -235,7 +235,7 @@ title = "Product design and guardrails"   # <= 40 characters
 purpose = "User stories, app flow, design tokens, guardrails."   # <= 110
 
 [[task]]
-id = "M1-03"              # <milestone>-NN or -NNN (agent: two or three digits) or <milestone>-O<n> (owner); stable, never reused
+id = "M1-03"              # <milestone>-NN or -NNN (agent: two or three digits), <id>.<n> (derived, §4.4) or <milestone>-O<n> (owner); stable, never reused
 title = "Invite links: create, redeem, revoke + rules tests"
 milestone = "M1"
 status = "todo"           # todo | done | dropped   (no "in progress": that is a claim, §2)
@@ -260,6 +260,9 @@ notes = "…"               # optional free text (decisions, follow-ups for a na
 * a milestone without its `[[milestone]]` table, a table for an unknown or repeated milestone, a missing, empty or
   too long `title` or `purpose`
 * an agent task that is `done` while a task it depends on is still `todo`
+* slot lines (§4.4) that are not `# slot 0` to `# slot 9` once each in order, a row in a slot other than its number's last
+  digit, a burn-down row or a non-`[[task]]` table below them, and a `[[task]]` line inside a string (rows cannot be placed)
+* a derived row (`M1-184.1`) whose parent has no row, or that is not directly below its parent or a row derived from it
 
 A `milestone:` dependency is satisfied only when the milestone has at least one task and all of
 them are done or dropped. A milestone with no tasks yet (not planned) blocks its dependents.
@@ -327,7 +330,7 @@ python3 -I "$T/tasks.py" --ref "origin/$REF" --issues "$T/issues.json" --prs "$T
 
 | Change | Who | How |
 |---|---|---|
-| Add tasks | Planner (per milestone), process PRs | In the same PR as `docs/milestones/Mx.md`. New work found mid-flight (a deferred finding, say) is added by the PR that finds it, or noted in the block's `next` (or the owner queue) for the next PR |
+| Add tasks | Planner (per milestone), process PRs | In the same PR as `docs/milestones/Mx.md`. New work found mid-flight (a deferred finding, say) is added by the PR that finds it, or noted in the block's `next` (or the owner queue) for the next PR. **Where and which id (M1-184, owner decision 7368963250 item 3 on #520), so parallel PRs neither conflict nor pick the same id:** (1) a new top-level row, agent or owner, gets its id only from the orchestrator, from `tasks.py --ref "origin/$REF" --state <state body> next-id <milestone>` (the tasks ref, as in §4.3) (`<milestone>-O` for an owner row): above every id of its kind on the tasks ref and in the state block, in a slot no new row in flight uses (none free: wait for a merge). The orchestrator records each id it hands out in that worker's `sessions[].tasks`, so the next call sees it in flight, and keeps it in flight until the PR merges or closes: when the branch commits the row, the id moves with the branch's task to `branches[].in_review` (an owner id too, though it is not the worker's task), and a fresh implementer that takes the branch over keeps it there; a branch that finds owner work mid-flight asks the orchestrator for the id. The PR puts it directly below the slot line of its number's last digit at the end of the file (`# slot 0` to `# slot 9`). (2) An extra row a branch adds mid-flight takes `tasks.py next-id <its task id>` (`M1-184.1`, then `.2`) and goes directly below its task's row or the rows derived from it; only that branch derives from its task, so it needs no allocator. (3) A planning PR adds its milestone's rows, numbered above the milestone's existing ids, in that milestone's section above the slots; `next-id` hands out ids in a milestone only once its `docs/milestones/<M>.md` is on the tasks ref. Rows in the slots sort after the rows above, by id |
 | Claim (start) | Orchestrator | Add the task id to the worker's row (`sessions[].tasks`) in the block, then spawn. Release the claim when the worker ends |
 | Delivered, awaiting review or merge | Orchestrator | When a worker's result reports commits for a task, move its id from the session's `tasks` to the branch row's `in_review` in the block. It then shows in `review`, not in `ready`, so a cold successor can't re-spawn finished work |
 | `todo` → `done` (agent task) | The implementer, in the PR that delivers it, **on the tasks ref** | Usually in the final commit, alongside deleting the handoff file. The reviewer checks that the PR marks exactly its own tasks as done. Because merges are squash-only, `done` shows up on `main` exactly when the work merges. **Exception: tasks whose PR branch is the tasks ref (M0-09, M0-10, M0-12 and M0-FU on PR #16)** are set `done` only by the status-sync session below, after the review; an implementer on them leaves `status = "todo"` (else the task would leave `review` and unblock dependents before review). When the PR's branch is not the tasks ref (PR #1 before M0-O8), a **status-sync commit** on the tasks ref sets `done` for its finished tasks once the batch's latest round has verdict `ready_nits_only` and `reviewed_through` equals the branch head (or the owner accepted it). The orchestrator spawns a **one-off status-sync process session** (§8.4) for that, on the tasks-ref branch, holding its branch lock (§7.1); it changes only `docs/tasks.toml`. A reviewer doesn't flag such a commit for marking other PRs' tasks done. Status-sync is not picked from `ready`. Batches are sliced so a task's dependencies are synced before it starts: batch M0-2 covers M0-04, M0-05, M0-06; M0-07 and M0-08 are batch M0-3 |
