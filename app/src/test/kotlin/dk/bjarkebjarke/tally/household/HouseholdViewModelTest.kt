@@ -126,6 +126,23 @@ class HouseholdViewModelTest {
         connectivity.online = true
         viewModel.retryInvites()
         (state.invitesFailed to state.invites) shouldBe (false to listOf(InviteRow("c1", 1)))
+        details.invites = null
+        viewModel.retryInvites()
+        (state.invitesFailed to state.message) shouldBe (true to null)
+    }
+
+    @Test
+    fun aSlowInviteReadOfAHouseholdLeftMeanwhileIsDropped() {
+        inHousehold()
+        details.invites = listOf(invite("c1"))
+        details.openGate = CompletableDeferred()
+        val gate = details.openGate
+        viewModel
+        details.invites = listOf(invite("c2"))
+        membership.user = CurrentUser("sam", "h2")
+        state.invites shouldBe listOf(InviteRow("c2", 1))
+        gate?.complete(Unit)
+        (state.householdId to state.invites) shouldBe ("h2" to listOf(InviteRow("c2", 1)))
     }
 
     @Test

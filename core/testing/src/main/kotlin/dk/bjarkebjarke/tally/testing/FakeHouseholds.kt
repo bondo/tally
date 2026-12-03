@@ -65,9 +65,14 @@ class FakeHouseholdDetails : HouseholdDetails {
 
     override fun members(householdId: String): Flow<List<HouseholdMember>?> = members
 
+    /** The next openInvites call reads [invites] at once and then waits for it (a slow read). */
+    var openGate: CompletableDeferred<Unit>? = null
+
     override suspend fun openInvites(householdId: String): List<OpenInvite>? {
         openedFor += householdId
-        return invites
+        val read = invites
+        openGate?.also { openGate = null }?.await()
+        return read
     }
 
     override suspend fun revokeInvite(code: String): Boolean {
