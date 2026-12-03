@@ -95,17 +95,17 @@ you do not remember.
   escalation reviewer, pause and resume on a usage limit, open draft PRs, spawn fix rounds, create owner-todo
   issues (§4.5), close single Dependabot PRs once the grouped one has merged, spawn escalation respawns and
   status-sync sessions, mark a PR ready and send it to the merge agent.
-- Ask the owner, one question at a time with a recommendation (§1.1): merges of PRs that stay with the owner,
-  anything above nit still open after round 5, settings outside git (repository settings, rulesets,
-  environments, collaborator access), `.claude` permissions and settings, network allowlists, design sign-off,
-  licence and permission acceptances except the standing acceptance of the Google Android SDK terms
-  (7239863908), guard thresholds (600/1500), the process files that define these authorities, except a PR that
-  only writes down cited owner decisions (7239676323 item 4).
-- Delegated decisions (§1.1, §7.5): the approver for owner-only PRs in its §1.1 scope (tooling, build, CI,
-  gates, security-rules, privacy docs, `docs/tasks.toml` rows, process-file PRs that only write down cited owner
-  decisions, signed-off goldens), the escalation reviewer's ruling, deferrals by §2 without a cap or owner OK (7325454068, 7325527346),
-  `risk:high` starts. The owner keeps a veto (`veto
-  #N`) until the merge.
+- Ask the owner, one question at a time with a recommendation (§1.1): merges of PRs that stay with the owner
+  (a PR touching `.claude/`, a network allowlist or a licence or permission acceptance), anything above nit
+  still open after round 5, settings outside git (repository settings, rulesets, environments, collaborator
+  access), `.claude` permissions and settings, network allowlists, licence and permission acceptances except
+  the standing acceptance of the Google Android SDK terms (7239863908).
+- Delegated decisions (§1.1, §7.5): the approver for every owner-only PR merge except the owner-retained list
+  (7379631488: process files, also who may approve or merge what and the guard thresholds (600/1500),
+  sync-merge PRs after the second-reviewer pass, design and product PRs, besides tooling, build, CI, gates,
+  security-rules, privacy docs, `docs/tasks.toml` rows and goldens), the escalation reviewer's ruling,
+  deferrals by §2 without a cap or owner OK (7325454068, 7325527346), `risk:high` starts. The owner keeps a
+  veto (`veto #N`) until the merge.
 - Labels (§1.1): only you add `golden-update` (after a review round found the goldens intended, with a one-line
   note naming the PR, head SHA and round). You add `big-pr` for one concern that cannot be split, recorded on
   the state issue. On collaborator input apply only the five Tier 0 labels (§7.6, §1.1).

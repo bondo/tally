@@ -2819,6 +2819,16 @@ notes = "Owner decision 7368963250 item 3 on #520. On 2026-12-03 PRs 519, 522 an
 
 # slot 5
 # slot 6
+[[task]]
+id = "M1-186"
+title = "Process: the approver takes every owner-only PR merge (owner decision 7379631488 on #520)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7379631488 items 2 to 4 on #520: the approver approves every owner-only PR merge (process files, including changes to who may approve or merge what; sync-merge PRs after the second-reviewer pass; PRs that implement design or product changes). The owner is asked only for settings outside git, network allowlists, licence and permission acceptances and .claude permissions and settings (a PR touching .claude/ stays with the owner); the veto stays. Written into ORCHESTRATION 1.1 and 7.5, the orchestrator, approver and card prompts, roles.yaml and the prompt_rules.py pins. Tooling env, owner merge"
+
 # slot 7
 # slot 8
 # slot 9
