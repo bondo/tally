@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyApp
@@ -30,10 +31,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.job
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,6 +57,11 @@ class StartRoutingTest {
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val signIn = context.getString(R.string.app_tag)
     private val home = context.getString(R.string.lists_empty_title)
+
+    @After
+    fun endTheApplicationScope() {
+        applicationScope.cancel()
+    }
 
     private fun start(
         source: SessionState = session,
@@ -210,6 +218,7 @@ class StartRoutingTest {
         val running =
             applicationScope.coroutineContext.job.children
                 .single()
+        viewModel.viewModelScope.cancel() // the start screen is gone, as when its ViewModel is cleared
         running.isActive shouldBe true
         acknowledging.complete(Unit)
         running.isCompleted shouldBe true

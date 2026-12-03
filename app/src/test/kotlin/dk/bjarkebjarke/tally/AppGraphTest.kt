@@ -234,6 +234,7 @@ class AppGraphTest {
             CredentialManagerGoogleCredentials.webClientId(RuntimeEnvironment.getApplication())
     }
 
+    /** A constructor argument kept as [name], to check the wiring; renaming the field means renaming it here. */
     private inline fun <reified T> field(
         owner: Any,
         name: String,
