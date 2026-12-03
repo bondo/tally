@@ -5,6 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.TransactionOptions
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
@@ -17,10 +18,11 @@ import kotlinx.coroutines.tasks.await
 /**
  * [HouseholdStart] over Firestore (M1-187), on [session]'s instance, for the user Firebase Auth has signed in:
  * `users/{uid}`, then the caller's own member path, then the household doc, each from the server as the rules allow
- * (PLAN 3.1 Reads: the own member path in any household; the household doc as a member of the live household, or as
- * the tombstone read while `householdId` points at it), and the users-doc clear, which the rules allow only once the
- * own member doc is gone (M1-08). A read of the live household doc saves its name in [names] (PLAN 3.1 HH-06 household
- * name). Signed out, for another uid, or on the instance a sign-out terminated, it reads nothing and clears nothing.
+ * (PLAN 3.1 Reads: the own member path in any household; the household doc as a member of the live household, or as the
+ * tombstone read while `householdId` points at it), the delete of the caller's own member doc (P6 under a tombstone,
+ * M1-31.1) and the users-doc clear, which the rules allow only once the own member doc is gone (M1-08). A read of the
+ * live household doc saves its name in [names] (PLAN 3.1 HH-06 household name). Signed out, for another uid, or on the
+ * instance a sign-out terminated, it reads nothing and writes nothing.
  */
 class FirestoreHouseholdStart(
     private val session: FirestoreSession,
@@ -67,19 +69,29 @@ class FirestoreHouseholdStart(
             if (expected.code == PERMISSION_DENIED) HouseholdDoc.Refused else null
         }
 
+    override suspend fun clear(uid: String): Boolean =
+        write(uid) { db, transaction -> transaction.update(db.document("users/$uid"), HOUSEHOLD_ID, null) }
+
+    override suspend fun deleteOwnMember(
+        uid: String,
+        householdId: String,
+    ): Boolean =
+        write(uid) { db, transaction -> transaction.delete(db.document("$HOUSEHOLDS/$householdId/members/$uid")) }
+
     /**
-     * A write-only transaction with one attempt, not a plain update: Firestore queues an update offline and sends it
-     * later, after the caller timed out and kept the household-name copy, which then outlives the clear. A transaction
-     * fails offline instead, and no retry outlives the call.
+     * [change] as a write-only transaction with one attempt, for the signed-in [uid] only, not as a plain write:
+     * Firestore queues a write offline and sends it later, after the caller timed out and kept the household-name copy,
+     * which then outlives the clear (or a delete lands after the self-heal gave up). A transaction fails offline
+     * instead, and no retry outlives the call.
      */
-    override suspend fun clear(uid: String): Boolean {
+    private suspend fun write(
+        uid: String,
+        change: (FirebaseFirestore, Transaction) -> Unit,
+    ): Boolean {
         if (signedInUid() != uid) return false
         return try {
             val db = session.firestore()
-            started {
-                val user = db.document("users/$uid")
-                db.runTransaction(ONE_ATTEMPT) { it.update(user, HOUSEHOLD_ID, null) }
-            }.await()
+            started { db.runTransaction(ONE_ATTEMPT) { change(db, it) } }.await()
             true
         } catch (expected: FirebaseFirestoreException) {
             false
