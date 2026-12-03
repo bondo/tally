@@ -1434,7 +1434,8 @@ RULES = (
         (
             r"you are the approver for tally\. opus, high effort, or sonnet, medium effort when the pr's only owner-only path is `docs/tasks\.toml` "
             r"\(`agents/roles\.yaml`, owner decision 7254118509 item 4; you do not change your own effort or model\)\. "
-            r"fresh session, one per wake \(owner decision 7368963250 item 2 on #520\), started by the orchestrator once an owner-only pr in your scope \(§1\.1: tooling, build, ci or gate, "
+            r"fresh session, one per wake \(owner decision 7368963250 item 2 on #520\), started by the orchestrator once an owner-only pr "
+            r"in your scope \(§1\.1: tooling, build, ci or gate, "
             r"security rules, privacy docs\) is ready",
             r"you decide in the owner's place whether the pr may be merged as `owner-batch`\. you never merge it",
             r"inputs \(from the spawn message\): the pr number, the head sha, the round history and the deferral records",

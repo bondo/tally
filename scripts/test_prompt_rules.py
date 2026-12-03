@@ -2667,7 +2667,8 @@ class DelegatedDecisionsTests(unittest.TestCase):
     # The shared block of ORCHESTRATION 1.1 and the orchestrator prompt: (rule's clause, a weakened form).
     BLOCK = (
         ("Delegated decisions (owner decision, #15 comment 7075812943, 2026-11-22): four decision types go to agents.", "Decisions stay with the owner."),
-        ("the orchestrator spawns one fresh approver session per wake for all READY owner-only PRs in its scope (`agents/prompts/approver.md`", "the orchestrator asks the owner per PR"),
+        ("the orchestrator spawns one fresh approver session per wake for all READY owner-only PRs in its scope (`agents/prompts/approver.md`",
+         "the orchestrator asks the owner per PR"),
         ("and posts the anchored `batch approval: #A@sha, #B@sha` decision record on #15 with its session id", "and comments on the PR"),
         ("the merge agent merges each listed PR as `owner-batch`", "the merge agent waits for the owner"),
         ("the owner keeps a veto: a `veto #N` comment on #15 before the merge stops it", "the owner has no say"),
@@ -2910,7 +2911,8 @@ class DelegatedDecisionsTests(unittest.TestCase):
         for old, new in (
             ("approver: model: opus effort: high", "approver: model: sonnet effort: medium"),
             ("approver: model: opus effort: high", "approver: model: opus effort: max"),
-            ("session: fresh, one per wake for all READY owner-only PRs in scope, one PR for a security-rules, sync-merge or release PR (inputs: PR number, head SHA, round history, deferral records, for each PR; owner decision 7368963250 item 2)", "session: long-lived"),
+            ("session: fresh, one per wake for all READY owner-only PRs in scope, one PR for a security-rules, sync-merge or release PR "
+             "(inputs: PR number, head SHA, round history, deferral records, for each PR; owner decision 7368963250 item 2)", "session: long-lived"),
             ("prompt: agents/prompts/approver.md", "prompt: agents/prompts/reviewer.md"),
         ):
             with self.subTest(old=old):
