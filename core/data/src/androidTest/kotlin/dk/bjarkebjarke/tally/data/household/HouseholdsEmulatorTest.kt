@@ -334,6 +334,10 @@ class HouseholdsEmulatorTest {
         override suspend fun save(copy: HouseholdNameCopy) {
             saved = copy
         }
+
+        override suspend fun delete() {
+            saved = null
+        }
     }
 
     private companion object {

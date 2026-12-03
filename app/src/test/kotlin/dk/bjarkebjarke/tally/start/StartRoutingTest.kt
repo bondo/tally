@@ -24,6 +24,7 @@ import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import org.junit.Rule
 import org.junit.Test
@@ -161,17 +162,17 @@ class StartRoutingTest {
     @Test
     fun aRemovalNoticeShowsBeforeTheHome() {
         session.signedIn = true
-        notices.notice = HouseholdNotice.Removed
+        notices.notice = HouseholdNotice.Removed("Home")
         val viewModel = start()
         compose.onNodeWithText(text(R.string.gate_notice_removed)).assertExists()
         compose.onNodeWithText(home).assertDoesNotExist()
-        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed))
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home")))
     }
 
     @Test
     fun aDeletedHouseholdNoticeShowsItsOwnText() {
         session.signedIn = true
-        notices.notice = HouseholdNotice.HouseholdDeleted
+        notices.notice = HouseholdNotice.HouseholdDeleted(null)
         start()
         compose.onNodeWithText(text(R.string.gate_notice_deleted)).assertExists()
         compose.onNodeWithText(text(R.string.gate_notice_removed)).assertDoesNotExist()
@@ -182,7 +183,7 @@ class StartRoutingTest {
         session.signedIn = false
         email.isVerified = false
         name.isSaved = false
-        notices.notice = HouseholdNotice.Removed
+        notices.notice = HouseholdNotice.Removed("Home")
         start().uiState.value shouldBe StartUiState.Ready(StartStep.SignIn)
     }
 
@@ -191,7 +192,7 @@ class StartRoutingTest {
         session.signedIn = true
         email.isVerified = false
         name.isSaved = false
-        notices.notice = HouseholdNotice.Removed
+        notices.notice = HouseholdNotice.Removed("Home")
         val viewModel = start()
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.VerifyEmail)
         email.isVerified = true
@@ -199,7 +200,7 @@ class StartRoutingTest {
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.EnterName)
         name.isSaved = true
         compose.waitForIdle()
-        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed))
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home")))
         notices.notice = null
         compose.waitForIdle()
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
@@ -224,7 +225,7 @@ class StartRoutingTest {
     @Test
     fun aFailingNoticeGateDoesNotBlockTheHome() {
         session.signedIn = true
-        val viewModel = start(notices = { flow { throw IllegalStateException("gate failed") } })
+        val viewModel = start(notices = noticesOf(flow { throw IllegalStateException("gate failed") }))
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
     }
 
@@ -265,7 +266,7 @@ class StartRoutingTest {
             start(
                 email = { flow { collected = true } },
                 name = { flow { collected = true } },
-                notices = { flow { collected = true } },
+                notices = noticesOf(flow { collected = true }),
             )
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.SignIn)
         collected shouldBe false
@@ -279,4 +280,11 @@ class StartRoutingTest {
     }
 
     private val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+
+    private fun noticesOf(pending: Flow<HouseholdNotice?>) =
+        object : HouseholdNotices {
+            override fun pending() = pending
+
+            override suspend fun acknowledge() = Unit
+        }
 }

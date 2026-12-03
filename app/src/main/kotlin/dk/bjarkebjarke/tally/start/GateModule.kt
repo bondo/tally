@@ -62,5 +62,10 @@ object GateModule {
         }
 
     @Provides
-    fun householdNotices(): HouseholdNotices = HouseholdNotices { flowOf(null) }
+    fun householdNotices(): HouseholdNotices =
+        object : HouseholdNotices {
+            override fun pending() = flowOf(null)
+
+            override suspend fun acknowledge() = Unit
+        }
 }

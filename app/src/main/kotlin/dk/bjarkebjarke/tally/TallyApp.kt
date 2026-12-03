@@ -85,8 +85,8 @@ fun TallyApp(
 @StringRes
 private fun noticeTitle(notice: HouseholdNotice): Int =
     when (notice) {
-        HouseholdNotice.Removed -> R.string.gate_notice_removed
-        HouseholdNotice.HouseholdDeleted -> R.string.gate_notice_deleted
+        is HouseholdNotice.Removed -> R.string.gate_notice_removed
+        is HouseholdNotice.HouseholdDeleted -> R.string.gate_notice_deleted
     }
 
 /** A gate step until its screen exists (M1-39 name, M1-21 notices): its title only. */

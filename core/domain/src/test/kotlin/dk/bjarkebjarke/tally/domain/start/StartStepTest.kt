@@ -5,7 +5,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.bind
 import io.kotest.property.arbitrary.boolean
-import io.kotest.property.arbitrary.enum
+import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.orNull
 import io.kotest.property.checkAll
 
@@ -15,7 +15,7 @@ private val anyFacts: Arb<StartFacts> =
         Arb.boolean(),
         Arb.boolean(),
         Arb.boolean(),
-        Arb.enum<HouseholdNotice>().orNull(),
+        Arb.element(HouseholdNotice.Removed(null), HouseholdNotice.HouseholdDeleted("Home")).orNull(),
         ::StartFacts,
     )
 
@@ -33,9 +33,10 @@ class StartStepTest :
             startStep(allGood.copy(signedIn = false)) shouldBe StartStep.SignIn
             startStep(allGood.copy(emailVerified = false)) shouldBe StartStep.VerifyEmail
             startStep(allGood.copy(nameSaved = false)) shouldBe StartStep.EnterName
-            startStep(allGood.copy(notice = HouseholdNotice.Removed)) shouldBe StartStep.Notice(HouseholdNotice.Removed)
-            startStep(allGood.copy(notice = HouseholdNotice.HouseholdDeleted)) shouldBe
-                StartStep.Notice(HouseholdNotice.HouseholdDeleted)
+            val removed = HouseholdNotice.Removed("Home")
+            startStep(allGood.copy(notice = removed)) shouldBe StartStep.Notice(removed)
+            val deleted = HouseholdNotice.HouseholdDeleted(null)
+            startStep(allGood.copy(notice = deleted)) shouldBe StartStep.Notice(deleted)
         }
 
         test("the step is the first failing gate in the order update, signed in, verified, name, notice (P10)") {
