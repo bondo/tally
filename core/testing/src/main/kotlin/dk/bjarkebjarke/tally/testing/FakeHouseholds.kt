@@ -57,7 +57,7 @@ class FakeHouseholdDetails : HouseholdDetails {
     val household = MutableStateFlow<HouseholdState>(HouseholdState.Live("Vestergade 12", "sam"))
     val members = MutableStateFlow<List<HouseholdMember>?>(emptyList())
     var invites: List<OpenInvite>? = emptyList()
-    var openedFor = mutableListOf<String>()
+    val openedFor = mutableListOf<String>()
     val revoked = mutableListOf<String>()
     var revokeResult = true
 
@@ -72,6 +72,7 @@ class FakeHouseholdDetails : HouseholdDetails {
 
     override suspend fun revokeInvite(code: String): Boolean {
         revoked += code
-        return revokeResult.also { if (it) invites = invites?.filterNot { invite -> invite.code == code } }
+        if (revokeResult) invites = invites?.filterNot { it.code == code }
+        return revokeResult
     }
 }

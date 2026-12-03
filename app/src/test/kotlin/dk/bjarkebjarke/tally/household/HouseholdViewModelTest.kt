@@ -43,40 +43,22 @@ class HouseholdViewModelTest {
     }
 
     @Test
-    fun showsNothingUntilTheUserDocIsRead() {
+    fun showsNothingUntilTheUserDocIsReadThenOffersToCreateWhenInNoHousehold() {
         membership.user = null
         viewModel().uiState.value.loaded shouldBe false
+        membership.user = CurrentUser("sam", null)
+        viewModel().uiState.value.let { it.loaded to it.householdId } shouldBe (true to null)
     }
 
     @Test
-    fun withoutAHouseholdItOffersToCreateOne() {
-        val state = viewModel().uiState.value
-        state.loaded shouldBe true
-        state.householdId shouldBe null
-    }
-
-    @Test
-    fun anEmptyOrBlankNameCreatesNothingAndShowsTheFieldError() {
+    fun anEmptyBlankOrOverlongNameCreatesNothingAndShowsTheFieldErrorUntilTyping() {
         val viewModel = viewModel()
-        viewModel.nameChanged("   ")
-        viewModel.create()
-        viewModel.uiState.value.nameError shouldBe NameError.Empty
+        for ((name, error) in listOf("   " to NameError.Empty, "x".repeat(51) to NameError.TooLong)) {
+            viewModel.nameChanged(name)
+            viewModel.create()
+            viewModel.uiState.value.nameError shouldBe error
+        }
         households.created shouldBe emptyList()
-    }
-
-    @Test
-    fun anOverlongNameCreatesNothing() {
-        val viewModel = viewModel()
-        viewModel.nameChanged("x".repeat(51))
-        viewModel.create()
-        viewModel.uiState.value.nameError shouldBe NameError.TooLong
-        households.created shouldBe emptyList()
-    }
-
-    @Test
-    fun typingClearsTheFieldError() {
-        val viewModel = viewModel()
-        viewModel.create()
         viewModel.nameChanged("V")
         viewModel.uiState.value.nameError shouldBe null
     }
@@ -102,22 +84,21 @@ class HouseholdViewModelTest {
     }
 
     @Test
-    fun aFailedCreateSaysSoAndKeepsTheName() {
-        households.createResult = Membership.Failed
+    fun aFailedOrRefusedCreateSaysSoAndKeepsTheName() {
         val viewModel = viewModel()
         viewModel.nameChanged("Vestergade 12")
-        viewModel.create()
-        viewModel.uiState.value.message shouldBe HouseholdMessage.CreateFailed
-        viewModel.uiState.value.newName shouldBe "Vestergade 12"
-    }
-
-    @Test
-    fun aCreateRefusedBecauseTheUserIsInAHouseholdAlreadySaysSo() {
-        households.createResult = Membership.AlreadyInHousehold
-        val viewModel = viewModel()
-        viewModel.nameChanged("Vestergade 12")
-        viewModel.create()
-        viewModel.uiState.value.message shouldBe HouseholdMessage.AlreadyInHousehold
+        for (
+        (result, message) in
+        listOf(
+            Membership.Failed to HouseholdMessage.CreateFailed,
+            Membership.AlreadyInHousehold to HouseholdMessage.AlreadyInHousehold,
+        )
+        ) {
+            households.createResult = result
+            viewModel.create()
+            viewModel.uiState.value.message shouldBe message
+            viewModel.uiState.value.newName shouldBe "Vestergade 12"
+        }
     }
 
     @Test
@@ -178,7 +159,6 @@ class HouseholdViewModelTest {
         viewModel.uiState.value.message shouldBe HouseholdMessage.NeedsConnection
         connectivity.online = true
         households.inviteResult = null
-        viewModel.messageShown()
         viewModel.invite()
         viewModel.uiState.value.message shouldBe HouseholdMessage.InviteFailed
         viewModel.uiState.value.shareCode shouldBe null
@@ -195,18 +175,7 @@ class HouseholdViewModelTest {
     }
 
     @Test
-    fun aRefusedRevokeKeepsTheInviteAndSaysSo() {
-        inHousehold()
-        details.invites = listOf(OpenInvite("c1", "sam", now + 1000))
-        details.revokeResult = false
-        val viewModel = viewModel()
-        viewModel.revoke("c1")
-        viewModel.uiState.value.invites shouldBe listOf(InviteRow("c1", 1))
-        viewModel.uiState.value.message shouldBe HouseholdMessage.RevokeFailed
-    }
-
-    @Test
-    fun revokeOfflineRevokesNothing() {
+    fun aRefusedOrOfflineRevokeKeepsTheInviteAndSaysSo() {
         inHousehold()
         details.invites = listOf(OpenInvite("c1", "sam", now + 1000))
         val viewModel = viewModel()
@@ -214,6 +183,11 @@ class HouseholdViewModelTest {
         viewModel.revoke("c1")
         details.revoked shouldBe emptyList()
         viewModel.uiState.value.message shouldBe HouseholdMessage.NeedsConnection
+        connectivity.online = true
+        details.revokeResult = false
+        viewModel.revoke("c1")
+        viewModel.uiState.value.invites shouldBe listOf(InviteRow("c1", 1))
+        viewModel.uiState.value.message shouldBe HouseholdMessage.RevokeFailed
     }
 
     @Test

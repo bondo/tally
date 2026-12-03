@@ -27,10 +27,9 @@ import kotlinx.coroutines.launch
 private const val DAY_MS = 24 * 60 * 60 * 1000L
 
 /**
- * (M1-195 adds `@HiltViewModel` and `@Inject`, with the bindings of its three interfaces.)
  * The household screen's state (HH-01 create, HH-02 invite and revoke, HH-04 members; wireframes 14 and 15). The user
  * doc says which household the user is in; a create or a join moves it, and the screen follows. Every call that writes
- * or reads from the server runs through [Connectivity.whenOnline] (OQ-22).
+ * or reads from the server runs through [Connectivity.whenOnline] (OQ-22). M1-19.3 adds `@HiltViewModel`.
  */
 class HouseholdViewModel(
     private val me: CurrentMembership,
@@ -140,8 +139,6 @@ class HouseholdViewModel(
             }
         }
     }
-
-    fun messageShown() = state.update { it.copy(message = null) }
 }
 
 private fun rows(
