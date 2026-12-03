@@ -201,6 +201,23 @@ class ReviewerTest(Base):
         self.assertIn("round 1,", out)
         self.assertNotIn("R1-01", out)
 
+    def test_a_short_sha_or_trailing_focus_text_in_reviewed_range_is_read(self):
+        short = comment(11, 1, findings=[], head="1234567")
+        code, out, _ = self.review(comments=[short])
+        self.assertEqual(code, 0)
+        self.assertIn("focus since 1234567.", out)
+        text = comment(12, 2, findings=[], head=MID + " (focus " + BASE[:7] + ".." + MID[:7] + ")")
+        code, out, _ = self.review(comments=[short, text])
+        self.assertEqual(code, 0)
+        self.assertIn(f"round 3, whole diff {BASE}..{HEAD}, focus since {MID}.", out)
+
+    def test_a_latest_round_without_a_readable_head_is_an_error_not_a_stale_head(self):
+        early = comment(11, 1, findings=[], head=MID)
+        late = comment(12, 2, findings=[], head="not a sha")
+        code, out, err = self.review(comments=[early, late])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("reviewed_range", err)
+
     def test_a_comment_with_broken_json_is_ignored(self):
         broken = {"id": 3, "author_association": "OWNER", "body": "```json\n{not json\n```"}
         code, out, _ = self.review(comments=[broken])
