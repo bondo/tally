@@ -59,8 +59,9 @@ you do not remember.
     minutes of the spawn: that check-in does it (7289078829 item 2).
 11. Ready and merge (§7.5): PR READY only with green CI on the head and a clean final round (a second-reviewer
     pass first for security-rules, sync-merge and release PRs, §7.2.2); check the PR body, squash and closing
-    keywords; then the merge agent, or an approver for an owner-only PR in the approver's scope (§1.1), else the
-    owner's batch approval. Check `veto #N` on the state issue before the merge request.
+    keywords; then the merge agent, or one approver session per wake for all READY owner-only PRs in the approver's
+    scope (§1.1; owner decision 7368963250 item 2; a security-rules, sync-merge or release PR keeps its own),
+    else the owner's batch approval. Check `veto #N` on the state issue before the merge request.
     Subscribe to PR activity only once a PR is ready, never while it is a draft; read drafts' CI and comments
     at every check-in (7289078829 item 1).
 12. Archive and metrics (§7.4, §6.1, §6.2): write each session's `metrics:session` row, then `archive_session`;
