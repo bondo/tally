@@ -5,7 +5,7 @@ The template text lives in ONE place: the fenced block under `### 8.2` of docs/O
 `{placeholders}`; it copies no template text. A placeholder it does not know, a section without a fenced block and a PR field that is
 missing are errors (`PROBLEM: ...` on stderr, exit 1, nothing on stdout), so a template change that outruns the script fails loudly
 instead of sending a half-filled message. The reviewer and approver messages, the gh fetch and the pointers in ORCHESTRATION section 8
-and the orchestrator card are M1-179 (the finished version of all of it is commit cb2df15 of PR #522: git fetch origin pull/522/head).
+and the orchestrator card are M1-179 and M1-180 (the finished version of all of it is commit cb2df15 of PR #522: git fetch origin pull/522/head).
 
 Usage:
   python3 -I scripts/spawn_msg.py implementer --orchestrator SESSION --offline DIR --task ID [--task ID ...] --inputs TEXT [options]
@@ -13,7 +13,7 @@ Usage:
   --orchestrator  the orchestrator's session id (the message tells the worker where to report)
   --task ID       a task id of the PR (repeatable, required); its title comes from --tasks-toml (default docs/tasks.toml; the orchestrator
                   passes the copy from the tasks ref, 4.3)
-  --inputs TEXT   the `Inputs:` text (required);  --batch NAME: default the task ids joined with `+`
+  --inputs TEXT   the `Inputs:` text (required, at most 500 characters, never cut);  --batch NAME: default the task ids joined with `+`
   --collab FILE   more collaborator text (data, always quoted in a fence, 7.6)
   --doc FILE      the file that holds section 8 (default docs/ORCHESTRATION.md; tests)
 
@@ -37,6 +37,7 @@ SHA_RE = re.compile(r"[0-9a-f]{40}")
 SAFE_RE = re.compile(r"[A-Za-z0-9._/-]{1,200}")
 SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,100}")
 TASK_ID_RE = re.compile(r"[A-Za-z0-9.-]{1,30}")
+MAX_INPUTS = 500  # characters; a longer --inputs is an error, never cut (the message would be half-filled)
 PLACEHOLDER_RE = re.compile(r"( ?)\{([^{}]+)\}")
 
 
@@ -44,8 +45,8 @@ class Problem(Exception):
     pass
 
 
-def one_line(text, limit=200):
-    return re.sub(r"\s+", " ", str(text)).strip()[:limit].rstrip(" .")
+def one_line(text):
+    return re.sub(r"\s+", " ", str(text)).strip()
 
 
 def fence_quote(text):
@@ -123,17 +124,20 @@ def build(dest, a):
     field(pr, "head.sha", "pr.json", SHA_RE)
     if not a.task or not a.inputs:
         raise Problem("implementer needs --task and --inputs")
+    inputs = one_line(a.inputs)
+    if len(inputs) > MAX_INPUTS:
+        raise Problem(f"--inputs is {len(inputs)} characters, over the {MAX_INPUTS} limit: name the section or steps, not their text")
     try:
         titles = {t["id"]: t["title"] for t in tomllib.loads(Path(a.tasks_toml).read_text(encoding="utf-8")).get("task", [])}
-    except (OSError, tomllib.TOMLDecodeError, KeyError) as e:
+    except (OSError, tomllib.TOMLDecodeError, KeyError, TypeError, AttributeError) as e:
         raise Problem(f"--tasks-toml {a.tasks_toml}: unreadable ({type(e).__name__})") from None
     for tid in a.task:
         if not TASK_ID_RE.fullmatch(tid) or tid not in titles:
             raise Problem(f"--task {tid}: not a row of {a.tasks_toml}")
     return {"pr": str(number), "branch": branch, "branch_slug": branch.replace("/", "-"), "orchestrator_session": a.orchestrator,
             "batch": a.batch or "+".join(a.task),
-            "task ids with titles": "; ".join(f'{t} "{one_line(titles[t], 300)}"' for t in a.task),
-            "Mx.md section / steps": one_line(a.inputs, 500),
+            "task ids with titles": "; ".join(f'{t} "{one_line(titles[t])}"' for t in a.task),
+            "Mx.md section / steps": inputs,
             "fenced_collaborator_text or none": collaborator_text(pr, a.collab)}
 
 
