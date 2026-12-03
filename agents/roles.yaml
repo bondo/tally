@@ -55,7 +55,7 @@ roles:
     session: fresh, one per wake for all READY owner-only PRs in scope, one PR for a security-rules, sync-merge or release PR (inputs: PR number, head SHA, round history, deferral records, for each PR; owner decision 7368963250 item 2)
     prompt: agents/prompts/approver.md
     use_when:
-      - every PR in the approver's scope except one whose only owner-only path is docs/tasks.toml (owner decision 7254118509 item 4)
+      - every PR in the approver's scope except one whose only owner-only path is docs/tasks.toml (owner decision 7254118509 item 4); every batch with a PR whose owner-only paths go beyond docs/tasks.toml (owner decision 7368963250 item 2)
   # Owner decision, #431 comment 7254118509 item 4: an approver for a PR whose only owner-only path is docs/tasks.toml runs Sonnet/medium; every other approver stays Opus/high (amends 7075812943 for that case).
   approver-sonnet:
     model: sonnet
@@ -63,7 +63,7 @@ roles:
     session: fresh, one per wake, only for a batch in which every PR's only owner-only path is docs/tasks.toml (inputs as for approver; owner decision 7368963250 item 2)
     prompt: agents/prompts/approver.md
     use_when:
-      - a PR whose only owner-only path is docs/tasks.toml (owner decision 7254118509 item 4)
+      - a PR whose only owner-only path is docs/tasks.toml (owner decision 7254118509 item 4); in a batch only when every PR in it is such a PR (owner decision 7368963250 item 2)
   # Reviewer effort is strictly per `max_effort_when`: never max for consistency (owner decision, #15 comment 7070278995; ORCHESTRATION 7.2.3).
   reviewer:
     model: opus

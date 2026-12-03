@@ -248,7 +248,8 @@ _DECISIONS_7254_ORCH = tuple(re.escape(t) for t in (
     "with a new check-in of your own at the §1.1 cadence",
     "Task rows: {if this PR's docs/tasks.toml diff changes more than status lines: \"" + _TASK_ROWS + "\" (owner decision, #431 comment "
     "7254118509 item 3); otherwise omit this line}",
-    "| **Approver** | Opus / high (Sonnet / medium when the PR's only owner-only path is `docs/tasks.toml`, role `approver-sonnet`) |",
+    "| **Approver** | Opus / high (Sonnet / medium when the PR's only owner-only path is `docs/tasks.toml`, in a batch only when that holds "
+    "for every PR in it, role `approver-sonnet`) |",
     "Approver model (owner decision, #431 comment 7254118509 item 4, 2026-11-29): an approver for " + _ONLY_TASKS + " runs Sonnet / medium "
     "(role `approver-sonnet` in `agents/roles.yaml`); every other approver stays Opus / high",
     "This amends 7075812943 for that case only; the approver's scope and checks are unchanged",
@@ -298,12 +299,15 @@ _DECISIONS_7368_ORCH = tuple(re.escape(t) for t in (
     "refuses is left out of the list and gets its own `approval refused` comment on the PR (when it refuses every PR it posts no "
     "record), and it posts a WORKER-RESULT on each PR",
     "The merge agent merges each listed PR as `owner-batch` with `--approval <comment-id>`, in list order",
+    "| One anchored `batch approval:` record on #15 listing the PRs it approves, an `approval refused` comment on each refused PR, "
+    "and a WORKER-RESULT on each PR |",
 ))
 _DECISIONS_7368_ORCHESTRATOR = tuple(re.escape(t) for t in (
     "Approver (§7.5, owner decision 7368963250 item 2 on #520): spawn one per wake for all READY owner-only PRs in the "
     "approver's scope, each READY with a clean final round (a security-rules, sync-merge or release-area PR only after its "
     "clean second-reviewer pass, §7.2.2, and with its own approver), with the PR number, the head SHA, the round history and "
     "the deferral records of each;",
+    "(owner decision 7254118509 item 4); in a batch (7368963250 item 2) Sonnet / medium only when that holds for every PR in it",
 ))
 _DECISIONS_7368_APPROVER = tuple(re.escape(t) for t in (
     "Fresh session, one per wake (owner decision 7368963250 item 2 on #520), started by the orchestrator once an owner-only PR "
@@ -317,8 +321,14 @@ _DECISIONS_7368_APPROVER = tuple(re.escape(t) for t in (
     "their evidence; when every PR fails, post nothing on #15",
     "as a PR comment on each PR in the batch",
     "a batch gets one approval record",
+    "the batch runs as Sonnet / medium only when every PR in it has `docs/tasks.toml` as its only owner-only path, otherwise as "
+    "Opus / high (owner decision 7254118509 item 4)",
 ))
 _DECISIONS_7368_ROLES = tuple(re.escape(t) for t in (
+    "use_when: - every PR in the approver's scope except one whose only owner-only path is docs/tasks.toml (owner decision "
+    "7254118509 item 4); every batch with a PR whose owner-only paths go beyond docs/tasks.toml (owner decision 7368963250 item 2)",
+    "use_when: - a PR whose only owner-only path is docs/tasks.toml (owner decision 7254118509 item 4); in a batch only when "
+    "every PR in it is such a PR (owner decision 7368963250 item 2)",
     "approver: model: opus effort: high session: fresh, one per wake for all READY owner-only PRs in scope, one PR for a security-rules, "
     "sync-merge or release PR (inputs: PR number, head SHA, round history, deferral records, for each PR; owner decision 7368963250 item 2) "
     "prompt: agents/prompts/approver.md",
@@ -2142,7 +2152,8 @@ DOC_RULES = (
         "orch-delegated-decisions", ORCH,
         _DELEGATED + _SCOPE + (
             RETAINED,
-            r"\| \*\*approver\*\* \| opus / high \(sonnet / medium when the pr's only owner-only path is `docs/tasks\.toml`, role `approver-sonnet`\) "
+            r"\| \*\*approver\*\* \| opus / high \(sonnet / medium when the pr's only owner-only path is `docs/tasks\.toml`, in a batch only when "
+            r"that holds for every pr in it, role `approver-sonnet`\) "
             r"\| one wake \(all ready owner-only prs in its scope; one pr for a security-rules, sync-merge or release pr, 7368963250 item 2\); "
             r"fresh session started by the orchestrator \(§7\.5\)",
             r"deferrals need no owner ok \(owner decisions 7325454068 and 7325527346\): the orchestrator decides a major, a protected-area "
