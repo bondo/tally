@@ -393,7 +393,7 @@ class HouseholdsEmulatorTest {
 
             signIn("Bob")
             names.save(HouseholdNameCopy(home, "Home"))
-            assertFalse(start.deleteOwnMember(ann, home)) // another uid than the signed-in one: nothing written
+            assertFalse(start.deleteOwnMember(ann, home)) // the uid guard: another uid writes nothing
             assertTrue(read("households/$home/members/$ann").exists())
             val crashed = SelfHealNotices(EndsBeforeTheClear(start), names)
             assertEquals(HouseholdNotice.HouseholdDeleted("Home"), crashed.pending().first())

@@ -123,8 +123,8 @@ class SelfHealTest :
                 val step = selfHealStep(uid, facts, copy)
                 val stale = facts as? HouseholdFacts.InHousehold
                 step.clear shouldBe (step.notice != null) // nothing is written without a notice
-                step.deleteOwnMemberIn shouldBe
-                    stale?.takeIf { step.notice is HouseholdNotice.HouseholdDeleted && it.ownMemberDoc }?.householdId
+                val othersTombstone = stale?.household.let { it is HouseholdDoc.Tombstone && it.ownerUid != uid }
+                step.deleteOwnMemberIn shouldBe stale?.takeIf { othersTombstone && it.ownMemberDoc }?.householdId
                 // so the clear never runs while the own member doc stays (M1-08)
                 if (step.clear) (stale?.ownMemberDoc == false || step.deleteOwnMemberIn != null) shouldBe true
             }

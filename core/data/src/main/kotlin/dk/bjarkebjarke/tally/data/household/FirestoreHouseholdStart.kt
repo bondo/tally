@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.household
 
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
@@ -70,28 +71,32 @@ class FirestoreHouseholdStart(
         }
 
     override suspend fun clear(uid: String): Boolean =
-        write(uid) { db, transaction -> transaction.update(db.document("users/$uid"), HOUSEHOLD_ID, null) }
+        write(uid, "users/$uid") { transaction, user -> transaction.update(user, HOUSEHOLD_ID, null) }
 
     override suspend fun deleteOwnMember(
         uid: String,
         householdId: String,
     ): Boolean =
-        write(uid) { db, transaction -> transaction.delete(db.document("$HOUSEHOLDS/$householdId/members/$uid")) }
+        write(uid, "$HOUSEHOLDS/$householdId/members/$uid") { transaction, member -> transaction.delete(member) }
 
     /**
-     * [change] as a write-only transaction with one attempt, for the signed-in [uid] only, not as a plain write:
-     * Firestore queues a write offline and sends it later, after the caller timed out and kept the household-name copy,
-     * which then outlives the clear (or a delete lands after the self-heal gave up). A transaction fails offline
-     * instead, and no retry outlives the call.
+     * [change] to the doc at [path] as a write-only transaction with one attempt, for the signed-in [uid] only, not as
+     * a plain write: Firestore queues a write offline and sends it later, after the caller timed out and kept the
+     * household-name copy, which then outlives the clear (or a delete lands after the self-heal gave up). A transaction
+     * fails offline instead, and no retry outlives the call.
      */
     private suspend fun write(
         uid: String,
-        change: (FirebaseFirestore, Transaction) -> Unit,
+        path: String,
+        change: (Transaction, DocumentReference) -> Unit,
     ): Boolean {
         if (signedInUid() != uid) return false
         return try {
             val db = session.firestore()
-            started { db.runTransaction(ONE_ATTEMPT) { change(db, it) } }.await()
+            started {
+                val doc = db.document(path) // on the caller's thread, inside started (a terminated instance throws)
+                db.runTransaction(ONE_ATTEMPT) { change(it, doc) }
+            }.await()
             true
         } catch (expected: FirebaseFirestoreException) {
             false

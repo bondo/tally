@@ -12,8 +12,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The start-up self-heal's reads and its clear (PLAN 3.1 users/{uid}), from the server, for the user Firebase Auth has
- * signed in. An implementation throws nothing but `CancellationException`.
+ * The start-up self-heal's reads and its writes, P6's delete and the clear (PLAN 3.1 users/{uid}), from the server, for
+ * the user Firebase Auth has signed in. An implementation throws nothing but `CancellationException`.
  */
 interface HouseholdStart {
     /** The signed-in user's uid, or null while signed out. Asks no server. */
@@ -78,7 +78,7 @@ data class SelfHealStep(
  * gone (PLAN 3.1 users/{uid}, self-heal order; M2 unshares the user's lists before both). A notice carries the copy's
  * name only when the copy is of that household (HH-06 household name). Nothing for no household, a member of a live
  * one, reads that disagree (a change between the two; the next start sees it), and the tombstone's own owner, whose
- * start resumes the cleanup (M1-31).
+ * start resumes the cleanup (M1-31.5).
  */
 fun selfHealStep(
     uid: String,
@@ -104,8 +104,8 @@ fun selfHealStep(
  * [acknowledge]: P6's delete of the own member doc, when the step has one, then the clear, then the copy's deletion
  * (PLAN 3.1 HH-06 household name). So a process that ends before the user saw the notice, or between the delete and the
  * clear, leaves `householdId` and the copy for the next start, which raises the same notice with the same name. A
- * delete or clear that fails, or both taking longer than [timeoutMs], keeps the copy too (a failed delete skips the
- * clear, which the rules would refuse); the next start tries again. The notice stays across collections until
+ * delete or clear that fails, or the two together taking longer than [timeoutMs], keeps the copy too (a failed delete
+ * skips the clear, which the rules would refuse); the next start tries again. The notice stays across collections until
  * [acknowledge] or [forget], for the user it was raised for. A read that failed or took longer than [timeoutMs] raises
  * nothing and runs again at the next collection; once a self-heal finished (no notice, or one acknowledged), it does
  * not run again in this process for that user, unless a self-heal for another user ran since.
