@@ -273,6 +273,12 @@ _DECISIONS_7379_ROLES = tuple(re.escape(t) for t in (
     "Owner decisions, #15 comment 7075812943 and #520 comment 7379631488: approves every owner-only PR merge except the owner-retained list "
     "(a PR touching .claude/, a network allowlist or a licence or permission acceptance) in the owner's place",
 ))
+# Round 2 of #533: the R6 meta-review's docs PR and the agent-tuning header.
+_R6_7379 = "proposes the changes as a small docs PR, merged through the approver like any owner-only merge (owner decision 7379631488 on #520)"
+_TUNING_7379 = (
+    "Changes to `agents/roles.yaml`, thresholds and protected files are owner-only merges that go to the approver (owner decision 7379631488 "
+    "on #520), except a change to `.claude/`, which the owner merges."
+)
 # The wording 7379631488 replaced: the wider owner-retained list, the exact-change limit, the signed-off-design limit on goldens.
 _STALE_7379 = (
     r"approval of the m0\.5 design", r"guard thresholds \(600/1500\), design and product sign-off", r"merges of prs with sync-merge content",
@@ -1644,10 +1650,10 @@ DOC_RULES = (
     DocRule("decisions-7379-orch", ORCH, _DECISIONS_7379_ORCH,
             "ORCHESTRATION 1.1 and 7.5: the approver approves every owner-only PR merge except the owner-retained list (#520 comment 7379631488)",
             forbidden=_STALE_7379),
-    DocRule("decisions-7379-reviews", "docs/reviews/README.md", (re.escape("proposes the changes as a small docs PR, merged through the approver like any owner-only merge (owner decision 7379631488 on #520)"),),
+    DocRule("decisions-7379-reviews", "docs/reviews/README.md", (re.escape(_R6_7379),),
             "reviews/README.md R6: the meta-review's docs PR merges through the approver (#520 comment 7379631488; round 2 of #533)",
             forbidden=(r"proposes the changes as a small docs pr; the owner merges",)),
-    DocRule("decisions-7379-tuning", "docs/agent-tuning.md", (re.escape("Changes to `agents/roles.yaml`, thresholds and protected files are owner-only merges that go to the approver (owner decision 7379631488 on #520), except a change to `.claude/`, which the owner merges."),),
+    DocRule("decisions-7379-tuning", "docs/agent-tuning.md", (re.escape(_TUNING_7379),),
             "agent-tuning.md: roles.yaml, threshold and protected-file changes go to the approver, `.claude/` to the owner (#520 comment 7379631488)",
             forbidden=(r"thresholds and protected files are owner merges",)),
     DocRule("decisions-7379-roles", "agents/roles.yaml", _DECISIONS_7379_ROLES,
