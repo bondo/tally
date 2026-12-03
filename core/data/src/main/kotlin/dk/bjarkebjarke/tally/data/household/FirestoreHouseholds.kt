@@ -46,7 +46,7 @@ class FirestoreHouseholds(
             val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
             membership(user.getString(HOUSEHOLD_ID), user.getString("name")) { displayName ->
                 val household = db.collection(HOUSEHOLDS).document()
-                val fields = mapOf("createdBy" to uid, "createdAt" to NOW, "ownerUid" to uid, "deleted" to false)
+                val fields = mapOf("createdBy" to uid, "createdAt" to NOW, OWNER_UID to uid, "deleted" to false)
                 val owner = mapOf("role" to "owner", "displayName" to displayName, "joinedAt" to NOW)
                 started {
                     db
@@ -149,6 +149,7 @@ class FirestoreHouseholds(
 
 internal const val HOUSEHOLDS = "households"
 internal const val HOUSEHOLD_ID = "householdId"
+internal const val OWNER_UID = "ownerUid"
 internal const val INVITES = "invites"
 
 /**
