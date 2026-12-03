@@ -251,7 +251,8 @@ _DECISIONS_7254_ORCH = tuple(re.escape(t) for t in (
     "| **Approver** | Opus / high (Sonnet / medium when the PR's only owner-only path is `docs/tasks.toml`, in a batch only when that holds "
     "for every PR in it, role `approver-sonnet`) |",
     "Approver model (owner decision, #431 comment 7254118509 item 4, 2026-11-29): an approver for " + _ONLY_TASKS + " runs Sonnet / medium "
-    "(role `approver-sonnet` in `agents/roles.yaml`); every other approver stays Opus / high",
+    "(role `approver-sonnet` in `agents/roles.yaml`), in a batch (owner decision 7368963250 item 2) only when that holds for every PR in it; "
+    "every other approver stays Opus / high",
     "This amends 7075812943 for that case only; the approver's scope and checks are unchanged",
     ", or Sonnet medium (role `approver-sonnet`; owner decision, #431 comment 7254118509 item 4) when the PR's only owner-only path is "
     "`docs/tasks.toml`,",
@@ -266,7 +267,8 @@ _DECISIONS_7254_ORCHESTRATOR = tuple(re.escape(t) for t in (
 ))
 _DECISIONS_7254_APPROVER = tuple(re.escape(t) for t in (
     "You are the APPROVER for Tally. Opus, high effort, or Sonnet, medium effort when the PR's only owner-only path is `docs/tasks.toml` "
-    "(`agents/roles.yaml`, owner decision 7254118509 item 4; you do not change your own effort or model).",
+    "(in a batch only when that holds for every PR in it; `agents/roles.yaml`, owner decision 7254118509 item 4; "
+    "you do not change your own effort or model).",
 ))
 _DECISIONS_7254_ROLES = tuple(re.escape(t) for t in (
     "approver: model: opus effort: high session: fresh, one per wake for all READY owner-only PRs in scope, one PR for a security-rules, "
@@ -1443,7 +1445,8 @@ RULES = (
         "approver-role", ("approver",),
         (
             r"you are the approver for tally\. opus, high effort, or sonnet, medium effort when the pr's only owner-only path is `docs/tasks\.toml` "
-            r"\(`agents/roles\.yaml`, owner decision 7254118509 item 4; you do not change your own effort or model\)\. "
+            r"\(in a batch only when that holds for every pr in it; `agents/roles\.yaml`, owner decision 7254118509 item 4; "
+            r"you do not change your own effort or model\)\. "
             r"fresh session, one per wake \(owner decision 7368963250 item 2 on #520\), started by the orchestrator once an owner-only pr "
             r"in your scope \(§1\.1: tooling, build, ci or gate, "
             r"security rules, privacy docs\) is ready",
