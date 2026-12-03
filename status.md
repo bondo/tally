@@ -183,7 +183,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-159 | Tooling&#58; agent_metrics.py pacing&#58; recompute the daily pacing cap from the state issue's commen… | done | none | implementer |  |
 | M1-160 | Tooling&#58; agent_metrics.py turns a get_session usage reply into a metrics&#58;session row | done | M1-159 | implementer |  |
 | M1-176 | Docs&#58; ORCHESTRATION 6.1 names agent_metrics.py session-row as the way to write the metrics&#58;se… | ready | M1-160 | implementer |  |
-| M1-161 | Tooling&#58; scripts/spawn_msg.py writes the reviewer, approver and implementer spawn messages … | ready | M1-152 | implementer |  |
+| M1-161 | Tooling&#58; scripts/spawn_msg.py writes the reviewer, approver and implementer spawn messages … | in progress | M1-152 | implementer | [#522](https://github.com/bondo/tally/issues/522) |
 | M1-162 | Tooling&#58; a Stop hook keeps an implementer from ending its turn while scripts/verify.sh runs | done | none | implementer |  |
 | M1-163 | Tooling&#58; tasks.py --state warns, instead of failing, on a state id that exists only on a PR branch | done | none | implementer |  |
 | M1-102 | Household data 1d&#58; start-up self-heal (removed, tombstone), HH-06 and removal notices with the … | ready | M1-101, M1-132 | implementer |  |
@@ -302,7 +302,7 @@ flowchart LR
     n0["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
     n1["M1-157 Tooling: orch_wake.py part 2: the 7.6 … (in progress)"]:::progress
     n2["M1-176 Docs: ORCHESTRATION 6.1 names agent_m… (ready)"]:::ready
-    n3["M1-161 Tooling: scripts/spawn_msg.py writes… (ready)"]:::ready
+    n3["M1-161 Tooling: scripts/spawn_msg.py writes… (in progress)"]:::progress
     n4["M1-102 Household data 1d: start-up self-heal (… (ready)"]:::ready
     n5["M1-31 Household data 2: leave, remove (mark… (blocked)"]:::blocked
     n6["M1-19 Household UI: create, members, invite… (ready)"]:::ready
