@@ -10,7 +10,7 @@ import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.domain.account.CrashReports
 import javax.inject.Singleton
 
-/** M1-122: the Crashlytics opt-in. A test replaces this module with a fake [CrashReports]. */
+/** M1-122: the Crashlytics opt-in. The view model takes the [CrashReports] interface, so its tests pass a fake. */
 @Module
 @InstallIn(SingletonComponent::class)
 object AccountModule {
@@ -19,8 +19,24 @@ object AccountModule {
     fun preferencesCrashReports(
         @ApplicationContext context: Context,
     ): PreferencesCrashReports =
-        PreferencesCrashReports(context) { FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(it) }
+        PreferencesCrashReports(
+            context,
+            { FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(it) },
+            ::deleteUnsentReports,
+        )
 
     @Provides
     fun crashReports(crashReports: PreferencesCrashReports): CrashReports = crashReports
+
+    /**
+     * Crashlytics has no controller until it has started (a process it does not run in, or a unit test): there is no
+     * report to delete then, and the start-up must not fail over it.
+     */
+    private fun deleteUnsentReports() {
+        try {
+            FirebaseCrashlytics.getInstance().deleteUnsentReports()
+        } catch (_: NullPointerException) {
+            // Not started: nothing is stored.
+        }
+    }
 }
