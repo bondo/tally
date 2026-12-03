@@ -149,6 +149,7 @@ class AppGraphTest {
         val start = field<HouseholdStart>(notices, "start")
         start.shouldBeInstanceOf<FirestoreHouseholdStart>()
         field<FirestoreSession>(start, "session") shouldBeSameInstanceAs firestoreSession
+        field<Any>(start, "auth") shouldBeSameInstanceAs field<Any>(session, "auth")
         field<HouseholdNameStore>(start, "names") shouldBeSameInstanceAs nameStore
         field<HouseholdNameStore>(notices, "names") shouldBeSameInstanceAs nameStore
         runBlocking { notices.pending().first() shouldBe null }

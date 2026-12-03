@@ -37,9 +37,6 @@ class PreferencesHouseholdNameStore(
             }
         }
 
-    override suspend fun delete(): Boolean =
-        withContext(io) {
-            prefs.edit { clear() }
-            false
-        }
+    /** A commit, not an apply: the sign-out fails when the file could not be written (M1-186). */
+    override suspend fun delete(): Boolean = withContext(io) { prefs.edit().clear().commit() }
 }

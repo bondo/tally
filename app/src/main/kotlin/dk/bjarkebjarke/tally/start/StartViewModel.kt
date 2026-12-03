@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -34,7 +35,7 @@ class StartViewModel
         session: SessionState,
         email: EmailVerification,
         name: NameState,
-        notices: HouseholdNotices,
+        private val notices: HouseholdNotices,
     ) : ViewModel() {
         val uiState: StateFlow<StartUiState> =
             combine(
@@ -43,6 +44,14 @@ class StartViewModel
             ) { required, later ->
                 StartUiState.Ready(startStep(later.copy(updateRequired = required)))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), StartUiState.Loading)
+
+        /**
+         * The user has seen the notice step's notice (M1-186's button until M1-21's dialog): it ends, and the
+         * self-heal's writes run in this scope, the start-up root's, which outlives the step.
+         */
+        fun acknowledgeNotice() {
+            viewModelScope.launch { notices.acknowledge() }
+        }
 
         private companion object {
             const val STOP_TIMEOUT_MS = 5_000L
