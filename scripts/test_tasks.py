@@ -1138,6 +1138,35 @@ class NextIdTest(unittest.TestCase):
         with self.assertRaises(tasks.TaskFileError):
             tasks.new_id(graph(task("M1-999", milestone="M1")), "M1", [])
 
+    def test_next_id_reads_the_plan_from_the_ref_and_refuses_stdin(self):
+        """R3-02: the documented path is --ref; a broken ref check must not report an unplanned milestone as planned."""
+        script = str(Path(__file__).resolve().parent / "tasks.py")
+        text = HEADER + task("M0-01") + task("M0-FU") + task("M1-01", milestone="M1") + task("M1-FU", milestone="M1")
+        state = '```json\n{"schema": 1, "sessions": [], "branches": []}\n```\n'
+        with tempfile.TemporaryDirectory() as d:
+            git = ["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+            Path(d, "docs", "milestones").mkdir(parents=True)
+            Path(d, "docs", "tasks.toml").write_text(text, encoding="utf-8")
+            Path(d, "docs", "milestones", "M0.md").write_text("M0 plan\n", encoding="utf-8")
+            Path(d, "state.md").write_text(state, encoding="utf-8")
+            for cmd in (["init", "-q"], ["add", "docs"], ["commit", "-q", "-m", "x"]):
+                subprocess.run(git + cmd, check=True, capture_output=True)
+            Path(d, "docs", "milestones", "M1.md").write_text("only in the work tree\n", encoding="utf-8")
+            Path(d, "milestones").mkdir()  # where a '-' file's sibling plan would be: stdin must be refused, not read as planned
+            Path(d, "milestones", "M0.md").write_text("M0 plan\n", encoding="utf-8")
+
+            def run(*args, stdin=None):
+                return subprocess.run([sys.executable, "-I", script, *args], cwd=d, input=stdin, capture_output=True, text=True)
+            for m, want in (("M0", "M0-02"), ("M0-O", "M0-O1")):
+                res = run("--ref", "HEAD", "--state", "state.md", "next-id", m)
+                self.assertEqual((res.returncode, res.stdout.strip()), (0, want), res.stderr)
+            res = run("--ref", "HEAD", "--state", "state.md", "next-id", "M1")  # M1.md is not at HEAD
+            self.assertEqual(res.returncode, 1)
+            self.assertIn("M1 is not planned yet", res.stderr)
+            res = run("--file", "-", "--state", "state.md", "next-id", "M0", stdin=text)  # no plan to look at: refuse
+            self.assertEqual(res.returncode, 1)
+            self.assertIn("M0 is not planned yet", res.stderr)
+
     def test_cli_next_id(self):
         run = CliTest.run_cli
         code, out, _ = run(self, task("M0-01") + task("M0-01.1"), "next-id", "M0-01")
