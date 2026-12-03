@@ -27,9 +27,11 @@ def clean_env(extra=None):
 
 def pid_alive(pid, proc="/proc"):
     """True while `pid` is a live, non-zombie process (read from `proc`, /proc by default)."""
-    if not os.path.exists(f"{proc}/{pid}"):
+    try:
+        stat = Path(f"{proc}/{pid}/stat").read_text()
+    except (FileNotFoundError, ProcessLookupError):  # never started, or reaped between listing and reading
         return False
-    return Path(f"{proc}/{pid}/stat").read_text().split()[2] != "Z"
+    return stat.rpartition(")")[2].split()[0] != "Z"  # the command name (field 2) may hold spaces and parentheses
 
 
 def runner_block():
