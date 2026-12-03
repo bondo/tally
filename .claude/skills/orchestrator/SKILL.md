@@ -9,7 +9,7 @@ The owner started this session as the Tally orchestrator. Resolve two values you
 It is ORCHESTRATION 8.1, which stays the canonical text (`scripts/orchestrator_skill.py` fails when the two differ); only the two values are resolved here.
 
 - `<STATE_ISSUE>`: the number on the `STATE_ISSUE = ` line of `scripts/merge_ready.py` on `main` (`git fetch origin main`, then `git show origin/main:scripts/merge_ready.py`).
-- `<PREDECESSOR>`: the session id in backticks on the `**Orchestrator:**` line of that issue's body (`gh api repos/bondo/tally/issues/<STATE_ISSUE> --jq .body`). If the line names no session, say so and follow section 5.3.
+- `<PREDECESSOR>`: the first backticked id on the `**Orchestrator:**` line of that issue's body (the current holder, the session handing over; not the one after "predecessor") (`gh api repos/bondo/tally/issues/<STATE_ISSUE> --jq .body`). If the line names no session, say so and follow section 5.3.
 
 Notes for this handover are in the handover comment the bootstrap tells you to read.
 

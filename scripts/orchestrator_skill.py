@@ -57,7 +57,7 @@ def check(doc=DOC, skill=SKILL):
             m = re.search(rf"^{key}:[ \t]*(\S.*)$", front.group(1), re.M)
             if not m or (want and m.group(1).strip() != want):
                 found.append(f"SKILL.md: frontmatter {key}" + (f" must be {want}" if want else " missing"))
-    for need in ("scripts/merge_ready.py", "Orchestrator:"):
+    for need in ("scripts/merge_ready.py", "Orchestrator:", "first backticked id", 'not the one after "predecessor"'):
         if need not in skill_text:
             found.append(f"SKILL.md: must say where the values come from ({need})")
     head = re.search(r"^## Bootstrap[ \t]*$(.*)", skill_text, re.S | re.M)
