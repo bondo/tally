@@ -194,7 +194,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-31 | Household data 2&#58; leave, remove (marker, resumable), transfer, delete with cleanup resume (em… | ready | M1-11, M1-102, M1-187 | implementer |  |
 | M1-19 | Household UI&#58; create, members, invite share sheet, revoke (HH-01, HH-02, HH-04) | blocked | M1-101, M1-132, M1-19.3 | implementer |  |
 | M1-19.1 | Household UI part 1&#58; CurrentMembership interface, household fakes, HouseholdViewModel (HH-01, H… | done | M1-101, M1-132 | implementer | [#534](https://github.com/bondo/tally/issues/534) |
-| M1-19.2 | Household UI screen part 1&#58; HouseholdScreen frame, HH-01 create form, messages, HouseholdRoute (… | ready | M1-19.1 | implementer |  |
+| M1-19.2 | Household UI screen part 1&#58; HouseholdScreen frame, HH-01 create form, messages, HouseholdRoute (… | in progress | M1-19.1 | implementer | [#550](https://github.com/bondo/tally/issues/550) |
 | M1-19.3 | Household UI wiring&#58; Firestore CurrentMembership, bindings for Households and HouseholdDetails, … | blocked | M1-19.1, M1-19.2, M1-19.4 | implementer |  |
 | M1-19.4 | Household UI screen part 2&#58; HH-04 members, HH-02 open invites and revoke, share sheet, retry for … | blocked | M1-19.2 | implementer |  |
 | M1-170 | Tooling&#58; static site builder for tally.bjarkebjarke.dk&#58; site/ placeholder index, en/da privacy page… | done | none | implementer |  |
@@ -320,7 +320,7 @@ flowchart LR
     n0["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
     n1["M1-31 Household data 2: leave, remove (mark… (ready)"]:::ready
     n2["M1-19 Household UI: create, members, invite… (blocked)"]:::blocked
-    n3["M1-19.2 Household UI screen part 1: HouseholdSc… (ready)"]:::ready
+    n3["M1-19.2 Household UI screen part 1: HouseholdSc… (in progress)"]:::progress
     n4["M1-19.3 Household UI wiring: Firestore Current… (blocked)"]:::blocked
     n5["M1-19.4 Household UI screen part 2: HH-04 mem… (blocked)"]:::blocked
     n6["M1-20 Invite link and join screen (HH-03), in… (blocked)"]:::blocked
