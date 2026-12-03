@@ -161,17 +161,17 @@ class StartRoutingTest {
     @Test
     fun aRemovalNoticeShowsBeforeTheHome() {
         session.signedIn = true
-        notices.notice = HouseholdNotice.Removed
+        notices.notice = HouseholdNotice.Removed("Home")
         val viewModel = start()
         compose.onNodeWithText(text(R.string.gate_notice_removed)).assertExists()
         compose.onNodeWithText(home).assertDoesNotExist()
-        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed))
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home")))
     }
 
     @Test
     fun aDeletedHouseholdNoticeShowsItsOwnText() {
         session.signedIn = true
-        notices.notice = HouseholdNotice.HouseholdDeleted
+        notices.notice = HouseholdNotice.HouseholdDeleted(null)
         start()
         compose.onNodeWithText(text(R.string.gate_notice_deleted)).assertExists()
         compose.onNodeWithText(text(R.string.gate_notice_removed)).assertDoesNotExist()
@@ -182,7 +182,7 @@ class StartRoutingTest {
         session.signedIn = false
         email.isVerified = false
         name.isSaved = false
-        notices.notice = HouseholdNotice.Removed
+        notices.notice = HouseholdNotice.Removed("Home")
         start().uiState.value shouldBe StartUiState.Ready(StartStep.SignIn)
     }
 
@@ -191,7 +191,7 @@ class StartRoutingTest {
         session.signedIn = true
         email.isVerified = false
         name.isSaved = false
-        notices.notice = HouseholdNotice.Removed
+        notices.notice = HouseholdNotice.Removed("Home")
         val viewModel = start()
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.VerifyEmail)
         email.isVerified = true
@@ -199,7 +199,7 @@ class StartRoutingTest {
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.EnterName)
         name.isSaved = true
         compose.waitForIdle()
-        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed))
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home")))
         notices.notice = null
         compose.waitForIdle()
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)

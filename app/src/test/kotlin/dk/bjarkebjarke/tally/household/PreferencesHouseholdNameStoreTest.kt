@@ -12,7 +12,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.coroutines.CoroutineContext
 
-/** M1-101: the household-name copy (PLAN 3.1 HH-06 household name) survives a restart, one household at a time. */
+/**
+ * M1-101 and M1-102: the household-name copy (PLAN 3.1 HH-06 household name) survives a restart, one household at a
+ * time, until it is deleted.
+ */
 @RunWith(RobolectricTestRunner::class)
 class PreferencesHouseholdNameStoreTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -41,6 +44,16 @@ class PreferencesHouseholdNameStoreTest {
             store.copy() shouldBe HouseholdNameCopy("away", "Away")
             store.save(HouseholdNameCopy("away", "Cabin"))
             store().copy() shouldBe HouseholdNameCopy("away", "Cabin")
+        }
+
+    @Test
+    fun aDeletedCopyIsGoneAlsoForANewStore() =
+        runTest {
+            store().delete() // with no copy, too
+            store().save(HouseholdNameCopy("home", "Home"))
+            store().delete()
+            store().copy() shouldBe null
+            context.getSharedPreferences("household_name", Context.MODE_PRIVATE).all shouldBe emptyMap()
         }
 
     @Test
@@ -76,5 +89,7 @@ class PreferencesHouseholdNameStoreTest {
             dispatched shouldBe 1
             store.copy() shouldBe HouseholdNameCopy("home", "Home")
             dispatched shouldBe 2
+            store.delete()
+            dispatched shouldBe 3
         }
 }
