@@ -954,7 +954,7 @@ def properties(text):
     """(key, value) pairs in file order, as java.util.Properties reads them: `#` and `!` comment lines, a line ending in an odd
     number of backslashes continues on the next one (whose leading whitespace is dropped), escapes in keys and values."""
     pairs, joined = [], None
-    for raw in text.splitlines():
+    for raw in re.split(r"\r\n|\r|\n", text):
         line = raw.lstrip(" \t\f") if joined is None else joined + raw.lstrip(" \t\f")
         if joined is None and (not line or line.startswith(("#", "!"))):
             continue
@@ -968,7 +968,7 @@ def properties(text):
     return pairs
 
 
-ISOLATED_ARGUMENT = re.compile(r"""(?:^|[\s"'\[(,=])(?:-[DP]|--(?:project|system)-prop(?:=|[\s"',]+))\s*\S*(?i:isolated[-_.]?projects)""")
+ISOLATED_ARGUMENT = re.compile(r"""(?:^|[\s"'\[(,=])(?:-[DP](?:[\s"',]+)?|--(?:project|system)-prop(?:=|[\s"',]+))\s*\S*(?i:isolated[-_.]?projects)""")
 OWN_FILES = ("scripts/check_build_guards.py", "scripts/test_check_build_guards.py")  # name the mode as data
 
 
