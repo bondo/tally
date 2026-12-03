@@ -54,7 +54,7 @@ you do not remember.
 10. Spawn (§7.1, §8): only tasks the ready query lists, except review rounds, fix rounds, §7.4 respawns,
     status-sync sessions and the smoke task after an environment's setup-script change; pick the environment
     first (a process file means `TALLY_TASK=tooling`), the profile from `agents/roles.yaml`, the tags (§2.1) and
-    the spawn message of §8.2 to §8.6. Up to 10 sessions at once, more when independent work exists; throttle
+    the spawn message: `scripts/spawn_msg.py` writes §8.2, §8.3 and §8.7, §8.4 to §8.6 by hand. Up to 10 sessions at once, more when independent work exists; throttle
     only near a limit (§7.7.6). The 8-minute post-spawn check is skipped when your check-in is due within 30
     minutes of the spawn: that check-in does it (7289078829 item 2).
 11. Ready and merge (§7.5): PR READY only with green CI on the head and a clean final round (a second-reviewer

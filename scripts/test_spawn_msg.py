@@ -275,7 +275,7 @@ class CollaboratorTextTest(Base):
 
     def test_the_fence_grows_with_the_longest_backtick_run(self):
         body = "`````\nx\n`````"
-        _, out, _ = self.spawn("reviewer", pr=pr_json(body=body, assoc="CONTRIBUTOR"))
+        _, out, _ = self.spawn("implementer", "--task", "M1-9", "--inputs", "x", pr=pr_json(body=body, assoc="CONTRIBUTOR"))
         self.assertIn("\n``````\n" + body + "\n``````\n", out)
 
     def test_placeholder_text_in_collaborator_text_is_not_expanded(self):
