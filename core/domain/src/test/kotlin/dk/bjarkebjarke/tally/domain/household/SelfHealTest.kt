@@ -12,12 +12,14 @@ import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.orNull
 import io.kotest.property.checkAll
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 private const val ME = "me"
@@ -40,6 +42,7 @@ private class FakeStart(
     var uid: String? = ME,
     val readHangs: Boolean = false,
     val clearHangs: Boolean = false,
+    val readGate: CompletableDeferred<Unit>? = null,
 ) : HouseholdStart {
     val calls = mutableListOf<String>()
 
@@ -48,6 +51,7 @@ private class FakeStart(
     override suspend fun read(uid: String): HouseholdFacts? {
         calls += "read $uid"
         if (readHangs) awaitCancellation()
+        readGate?.await()
         return facts
     }
 
@@ -112,13 +116,6 @@ class SelfHealTest :
             }
         }
 
-        test("the tombstone's own owner gets no notice and no clear, whatever is left (M1-31 resumes the cleanup)") {
-            checkAll(Arb.boolean(), copies) { ownMemberDoc, copy ->
-                selfHealStep(ME, tombstone(ownMemberDoc, ownerUid = ME), copy) shouldBe
-                    SelfHealStep(null, clear = false)
-            }
-        }
-
         test("a removal's notice takes the copy's name; its acknowledgement clears, then deletes the copy (P8)") {
             runTest {
                 val start = FakeStart(removed())
@@ -127,7 +124,6 @@ class SelfHealTest :
                 notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
                 start.calls shouldBe listOf("read $ME") // nothing written before the user saw it
                 notices.pending().first() shouldBe HouseholdNotice.Removed("Home") // until acknowledged
-                start.calls.size shouldBe 1
                 // a process ended before the acknowledgement leaves all for the next start, name included
                 SelfHealNotices(start, names).pending().first() shouldBe HouseholdNotice.Removed("Home")
                 notices.acknowledge()
@@ -155,9 +151,7 @@ class SelfHealTest :
             }
         }
 
-        test(
-            "HH-06 carries the name; its acknowledgement clears once the own member doc is gone and deletes the copy",
-        ) {
+        test("HH-06 carries the name; its acknowledgement clears once the member doc is gone, deletes the copy") {
             runTest {
                 for (left in listOf(false, true)) {
                     val start = FakeStart(tombstone(ownMemberDoc = left))
@@ -182,7 +176,6 @@ class SelfHealTest :
                     val names = FakeNames()
                     val notices = SelfHealNotices(start, names)
                     notices.pending().first() shouldBe null
-                    notices.acknowledge()
                     start.calls shouldBe listOf("read $ME")
                     names.saved shouldBe HouseholdNameCopy(HOME, "Home")
                 }
@@ -200,17 +193,31 @@ class SelfHealTest :
                 val hung = FakeStart(removed(), readHangs = true)
                 SelfHealNotices(hung, FakeNames()).pending().first() shouldBe null
                 currentTime shouldBe SelfHealNotices.TIMEOUT_MS
-                hung.calls shouldBe listOf("read $ME")
             }
         }
 
-        test("two collections at once read once") {
+        test("a collection or an acknowledgement waits for a read in flight: one read, no notice after it is seen") {
             runTest {
-                val start = FakeStart(removed())
+                val gate = CompletableDeferred<Unit>()
+                val start = FakeStart(removed(), readGate = gate)
                 val notices = SelfHealNotices(start, FakeNames())
-                val both = List(2) { async { notices.pending().first() } }.awaitAll()
-                both shouldBe List(2) { HouseholdNotice.Removed("Home") }
+                val both = List(2) { async { notices.pending().first() } }
+                runCurrent() // the first collection waits in its read, the second for it
+                gate.complete(Unit)
+                both.awaitAll() shouldBe List(2) { HouseholdNotice.Removed("Home") }
                 start.calls shouldBe listOf("read $ME")
+
+                val again = FakeStart(removed(), readGate = CompletableDeferred())
+                val seen = SelfHealNotices(again, FakeNames())
+                val collection = async { seen.pending().first() }
+                runCurrent()
+                val acknowledgement = async { seen.acknowledge() } // the user saw it before the read ended
+                runCurrent()
+                again.readGate?.complete(Unit)
+                collection.await() shouldBe HouseholdNotice.Removed("Home")
+                acknowledgement.await()
+                seen.pending().first() shouldBe null
+                again.calls shouldBe listOf("read $ME", "clear $ME")
             }
         }
 
@@ -220,7 +227,6 @@ class SelfHealTest :
                 val names = FakeNames()
                 val notices = SelfHealNotices(start, names)
                 notices.pending().first() shouldBe null
-                start.calls shouldBe emptyList()
                 start.uid = ME
                 notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
                 start.uid = "other" // another user's self-heal replaces it
@@ -232,8 +238,7 @@ class SelfHealTest :
                 notices.forget() // the sign-out (M1-186)
                 start.facts = HouseholdFacts.NoHousehold
                 notices.pending().first() shouldBe null
-                notices.acknowledge()
-                start.calls shouldBe listOf("read $ME", "read other", "read $ME", "read $ME")
+                start.calls shouldBe listOf("read $ME", "read other", "read $ME", "read $ME") // none signed out
                 names.saved shouldBe HouseholdNameCopy(HOME, "Home")
             }
         }

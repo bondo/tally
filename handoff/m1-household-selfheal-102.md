@@ -22,7 +22,9 @@ FirestoreHouseholdStart and the emulator tests are M1-187, the sign-out deletion
 - New tasks M1-186 and M1-187 (split, size: about 640 counted lines in full).
 
 ## Open findings
-- none
+- R1-02 minor, fixed: the concurrency test gates the fake's read; it fails without the lock in pending() (two reads) and
+  without the lock in acknowledge() (the notice comes back), checked by removing each lock locally.
+- R1-01 nit, R1-03 nit: accepted by the orchestrator, no change.
 
 ## Commands to resume
 ```
@@ -33,7 +35,7 @@ scripts/verify.sh
 
 ## Facts that save time
 - verify.sh takes more than 10 minutes here: run it in the background with a long timeout.
-- Counted lines: `git diff --numstat origin/main... -- . ':!docs' ':!handoff' ':!*.md'` (488 at the first push).
+- Counted lines: `git diff --numstat origin/main... -- . ':!docs' ':!handoff' ':!*.md'` (499 after round 1; keep it at 500 or below).
 
 ## Waiting on the owner
 - none
