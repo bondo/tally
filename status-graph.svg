@@ -36,13 +36,13 @@
 <path d="M400 292 H413" class="edge s0 crit" data-from="M1-32" data-to="M1-23" marker-end="url(#ac0)"/>
 <path d="M592 328 H605" class="edge s5 crit" data-from="M1-47" data-to="M1-48" marker-end="url(#ac5)"/>
 <path d="M686 329 H698 V358 H707" class="edge s3 crit" data-from="M1-48" data-to="M1-FU" marker-end="url(#ac3)"/>
-<text x="34" y="140" class="fg h">M1 Accounts and households: 157/182 done, 25 open</text>
+<text x="34" y="140" class="fg h">M1 Accounts and households: 158/183 done, 25 open</text>
 <text x="34" y="566" class="fg h">M2 Inventory lists: 0/3 done, 3 open</text>
 <text x="34" y="638" class="fg h">M3 Packing rules (domain): 2/3 done, 1 open</text>
 <text x="34" y="710" class="fg h">M6 Release: 0/4 done, 4 open</text>
 <g data-id="M1-155" data-state="blocked"><title>M1-155: Privacy text: replace the M3-O3 to-confirm marker in section 2 (en and da) with what the real … (blocked)</title><rect x="132" y="508" width="80" height="24" rx="4" class="nd-blocked"/><rect x="138" y="516" width="8" height="8" class="warn mk-blocked"/><text x="152" y="525" class="fg n">M1-155</text></g>
 <g data-id="M1-180" data-state="ready"><title>M1-180: Tooling: scripts/spawn_msg.py part 3: the approver message (ORCHESTRATION 8.7), the gh fetch, an… (ready)</title><rect x="34" y="280" width="80" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="292" r="4.5" class="ok mk-ready"/><text x="54" y="297" class="fg n">M1-180</text></g>
-<g data-id="M1-102" data-state="ready"><title>M1-102: Household data 1d: start-up self-heal (removed, tombstone), HH-06 and removal notices with the … (ready)</title><rect x="34" y="154" width="80" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="166" r="4.5" class="ok mk-ready"/><text x="54" y="171" class="fg n">M1-102</text></g>
+<g data-id="M1-102" data-state="review"><title>M1-102: Household data 1d: start-up self-heal (removed, tombstone), HH-06 and removal notices with the … (in progress)</title><rect x="34" y="154" width="80" height="24" rx="4" class="nd-review"/><polygon points="39,170 49,170 44,161" class="info mk-progress"/><text x="54" y="171" class="fg n">M1-102</text></g>
 <g data-id="M1-31" data-state="blocked"><title>M1-31: Household data 2: leave, remove (marker, resumable), transfer, delete with cleanup resume (em… (blocked)</title><rect x="132" y="154" width="80" height="24" rx="4" class="nd-blocked"/><rect x="138" y="162" width="8" height="8" class="warn mk-blocked"/><text x="152" y="171" class="fg n">M1-31</text></g>
 <g data-id="M1-19" data-state="ready"><title>M1-19: Household UI: create, members, invite share sheet, revoke (HH-01, HH-02, HH-04) (ready)</title><rect x="34" y="186" width="80" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="198" r="4.5" class="ok mk-ready"/><text x="54" y="203" class="fg n">M1-19</text></g>
 <g data-id="M1-20" data-state="blocked"><title>M1-20: Invite link and join screen (HH-03), incl. signed-out routing through sign-in (blocked)</title><rect x="132" y="186" width="80" height="24" rx="4" class="nd-blocked"/><rect x="138" y="194" width="8" height="8" class="warn mk-blocked"/><text x="152" y="203" class="fg n">M1-20</text></g>
@@ -93,5 +93,5 @@
 <text x="24" y="872" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="892" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="912" class="muted s">29 transitive arrows hidden.</text>
-<text x="24" y="932" class="muted s">Also not drawn: 243 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="932" class="muted s">Also not drawn: 244 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>
