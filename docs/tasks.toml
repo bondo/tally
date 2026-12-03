@@ -1549,7 +1549,17 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-101", "M1-132"]
-notes = "Adds the household icon to the M1 home top bar (Q1 A, see #194), leading to this screen; M1-60 left it out until the screen exists"
+notes = "Adds the household icon to the M1 home top bar (Q1 A, see #194), leading to this screen; M1-60 left it out until the screen exists. Split (size): this task holds the HouseholdViewModel, the stateless HouseholdScreen (create, members, invite share sheet, revoke), its strings and tests with fakes, and the CurrentMembership interface (domain). The rest is M1-195: the Firestore CurrentMembership, its Hilt bindings, the navigation entry and the home top bar icon. Status stays todo until M1-195 is done"
+
+[[task]]
+id = "M1-195"
+title = "Household UI wiring: Firestore CurrentMembership, bindings for Households and HouseholdDetails, navigation entry, household icon in the home top bar"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-19"]
+notes = "Split from M1-19 (size). Annotates HouseholdViewModel with @HiltViewModel and @Inject (M1-19 leaves them out: Hilt needs the bindings below). Implements CurrentMembership (core/domain) over a snapshot listener on users/{uid} (householdId), with emulator tests; binds FirestoreHouseholds and FirestoreHouseholdDetails with M1-132's store (PreferencesHouseholdNameStore); adds the Household entry to the Navigation 3 root and the household icon to the home top bar (Q1 A, see #194) leading to HouseholdRoute, with a Compose test; the invite link format in inviteLink() (HouseholdScreen.kt) is M1-20's to confirm. Then M1-19 and this task are done together"
 
 [[task]]
 id = "M1-170"

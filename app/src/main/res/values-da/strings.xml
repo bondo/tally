@@ -76,4 +76,35 @@
     <string name="sign_out_may_not_be_sent">Ændringer, du har lavet, er måske ikke sendt endnu. Hvis du logger ud nu, kan de gå tabt.</string>
     <string name="sign_out_cancel">Annuller</string>
     <string name="sign_out_anyway">Log ud alligevel</string>
+    <string name="household_title">Husstand</string>
+    <string name="household_none_title">Del lister med din husstand</string>
+    <string name="household_none_body">En husstand er dem, du bor med. Du skal kun bruge en for at dele en liste; dine lister virker uden.</string>
+    <string name="household_name_label">Husstandens navn</string>
+    <string name="household_name_empty">Skriv et navn</string>
+    <string name="household_name_long">Brug højst 50 tegn</string>
+    <string name="household_create">Opret husstand</string>
+    <string name="household_join_title">Har du et invitationslink?</string>
+    <string name="household_join_body">Åbn linket på denne telefon for at blive medlem af husstanden.</string>
+    <plurals name="household_member_count">
+        <item quantity="one">%d medlem</item>
+        <item quantity="other">%d medlemmer</item>
+    </plurals>
+    <string name="household_member_you">%1$s (dig)</string>
+    <string name="household_role_owner">Husstandens ejer</string>
+    <string name="household_role_member">Medlem</string>
+    <string name="household_invites_title">Åbne invitationer</string>
+    <string name="household_invite_link">Invitationslink</string>
+    <plurals name="household_invite_expires">
+        <item quantity="one">Udløber om %d dag</item>
+        <item quantity="other">Udløber om %d dage</item>
+    </plurals>
+    <string name="household_revoke">Tilbagekald</string>
+    <string name="household_invite">Inviter nogen</string>
+    <string name="household_share_text">Bliv medlem af min husstand i Tally: %1$s</string>
+    <string name="household_gone">Denne husstand findes ikke længere</string>
+    <string name="household_failed">Husstanden kunne ikke læses</string>
+    <string name="household_create_failed">Husstanden kunne ikke oprettes. Prøv igen.</string>
+    <string name="household_already">Du er allerede i en husstand</string>
+    <string name="household_invite_failed">Invitationen kunne ikke oprettes. Prøv igen.</string>
+    <string name="household_revoke_failed">Invitationen kunne ikke tilbagekaldes. Prøv igen.</string>
 </resources>
