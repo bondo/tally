@@ -21,7 +21,7 @@ fun interface NameState {
 interface HouseholdNotices {
     fun pending(): Flow<HouseholdNotice?>
 
-    /** The user has seen the pending notice (M1-21's dialog): it ends, and the household-name copy is deleted. */
+    /** The user has seen the pending notice (M1-21's dialog): it ends, and the self-heal's writes run (M1-102). */
     suspend fun acknowledge()
 }
 

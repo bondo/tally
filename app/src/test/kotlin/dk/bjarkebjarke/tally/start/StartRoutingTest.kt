@@ -24,6 +24,7 @@ import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import org.junit.Rule
 import org.junit.Test
@@ -224,7 +225,7 @@ class StartRoutingTest {
     @Test
     fun aFailingNoticeGateDoesNotBlockTheHome() {
         session.signedIn = true
-        val viewModel = start(notices = { flow { throw IllegalStateException("gate failed") } })
+        val viewModel = start(notices = noticesOf(flow { throw IllegalStateException("gate failed") }))
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
     }
 
@@ -265,7 +266,7 @@ class StartRoutingTest {
             start(
                 email = { flow { collected = true } },
                 name = { flow { collected = true } },
-                notices = { flow { collected = true } },
+                notices = noticesOf(flow { collected = true }),
             )
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.SignIn)
         collected shouldBe false
@@ -279,4 +280,11 @@ class StartRoutingTest {
     }
 
     private val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+
+    private fun noticesOf(pending: Flow<HouseholdNotice?>) =
+        object : HouseholdNotices {
+            override fun pending() = pending
+
+            override suspend fun acknowledge() = Unit
+        }
 }

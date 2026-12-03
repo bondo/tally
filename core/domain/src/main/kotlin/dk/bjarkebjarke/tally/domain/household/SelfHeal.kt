@@ -74,28 +74,25 @@ fun selfHealStep(
     if (facts !is HouseholdFacts.InHousehold) return SelfHealStep(null, clear = false)
     val name = copy?.takeIf { it.householdId == facts.householdId }?.name
     val household = facts.household
-    return when {
-        household == HouseholdDoc.Refused && !facts.ownMemberDoc -> {
-            SelfHealStep(HouseholdNotice.Removed(name), clear = true)
+    val notice =
+        when {
+            household == HouseholdDoc.Refused && !facts.ownMemberDoc -> HouseholdNotice.Removed(name)
+            household is HouseholdDoc.Tombstone && household.ownerUid != uid -> HouseholdNotice.HouseholdDeleted(name)
+            else -> null
         }
-
-        household is HouseholdDoc.Tombstone && household.ownerUid != uid -> {
-            SelfHealStep(HouseholdNotice.HouseholdDeleted(name), clear = !facts.ownMemberDoc)
-        }
-
-        else -> {
-            SelfHealStep(null, clear = false)
-        }
-    }
+    return SelfHealStep(notice, clear = notice != null && !facts.ownMemberDoc)
 }
 
 /**
  * [HouseholdNotices] from the start-up self-heal (M1-102): the first collection for a signed-in user reads [start]
- * and does [selfHealStep]. A removal clears `householdId` first; only then does its notice take the copy's name and the
- * copy go (P8), so a failed clear raises nothing and keeps the copy. HH-06 is raised whether or not its clear ran or
- * worked; its copy goes at [acknowledge]. A notice stays until [acknowledge], across collections, and only for the
- * user it was raised for. A self-heal that failed or took longer than [timeoutMs] runs again at the next collection;
- * one that finished does not run again for that user in this process (the next start).
+ * and does [selfHealStep], whose notice takes the copy's name as it is then (P8). The notice comes first and the writes
+ * at [acknowledge]: the clear, when the step has one, then the copy's deletion (PLAN 3.1 HH-06 household name). So a
+ * process that ends before the user saw the notice leaves `householdId` and the copy for the next start, which raises
+ * the same notice with the same name. A clear that fails or takes longer than [timeoutMs] keeps the copy too; the next
+ * start tries again. The notice stays across collections until [acknowledge] or [forget], for the user it was raised
+ * for. A read that failed or took longer than [timeoutMs] raises nothing and runs again at the next collection; once
+ * a self-heal finished (no notice, or one acknowledged), it does not run again in this process for that user, unless a
+ * self-heal for another user ran since.
  */
 class SelfHealNotices(
     private val start: HouseholdStart,
@@ -105,39 +102,52 @@ class SelfHealNotices(
     private class Held(
         val uid: String,
         val notice: HouseholdNotice,
+        val clear: Boolean,
     )
 
     private val lock = Mutex()
     private val held = MutableStateFlow<Held?>(null)
-    private var healed: String? = null // guarded by lock
+
+    @Volatile
+    private var healed: String? = null // the user whose self-heal finished; written under lock, but by forget
 
     override fun pending(): Flow<HouseholdNotice?> =
         flow {
             val uid = start.signedInUid()
-            if (uid != null) {
-                lock.withLock { if (healed != uid && withTimeoutOrNull(timeoutMs) { heal(uid) } == true) healed = uid }
-            }
+            if (uid != null) lock.withLock { heal(uid) }
             emitAll(held.map { it?.takeIf { held -> held.uid == uid }?.notice })
         }
 
     override suspend fun acknowledge() {
-        held.value = null
-        names.delete()
+        lock.withLock {
+            val seen = held.value
+            if (seen != null) {
+                held.value = null
+                healed = seen.uid
+                if (!seen.clear || withTimeoutOrNull(timeoutMs) { start.clear(seen.uid) } == true) names.delete()
+            }
+        }
     }
 
-    /** True once [uid]'s self-heal has finished, false when it should run again. */
-    private suspend fun heal(uid: String): Boolean {
-        val facts = start.read(uid) ?: return false
+    /**
+     * Drops the notice without any write, and lets the next collection read again: for the sign-out (M1-185). A
+     * self-heal still running for the user who signed out can raise its notice after this, for that user only.
+     */
+    fun forget() {
+        held.value = null
+        healed = null
+    }
+
+    private suspend fun heal(uid: String) {
+        if (healed == uid || held.value?.uid == uid) return
+        val facts = withTimeoutOrNull(timeoutMs) { start.read(uid) } ?: return
         val step = selfHealStep(uid, facts, names.copy())
-        val cleared = step.clear && start.clear(uid)
-        val removal = step.notice is HouseholdNotice.Removed
-        if (removal && cleared) names.delete()
-        if (!removal || cleared) held.value = step.notice?.let { Held(uid, it) }
-        return !step.clear || cleared
+        held.value = step.notice?.let { Held(uid, it, step.clear) }
+        healed = if (step.notice == null) uid else null
     }
 
     companion object {
-        /** How long a start waits for the self-heal before it goes on without a notice. */
+        /** How long a start waits for the self-heal's read, and an acknowledgement for its clear. */
         const val TIMEOUT_MS = 5_000L
     }
 }
