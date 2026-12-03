@@ -1482,6 +1482,11 @@ def wf_run(status="completed", conclusion="success", rid=5, head=SHA):
     return {"id": rid, "name": "CodeQL", "path": ".github/workflows/codeql.yml", "head_sha": head, "status": status, "conclusion": conclusion}
 
 
+# The real summary on every CodeQL-case head seen so far (#510, #514, #517, #519, #523, #524): completed neutral, no annotations, no verdict.
+NOT_FOUND = {"title": "1 configuration not found", "annotations_count": 0, "summary": "**Warning**: Code scanning cannot determine the alerts introduced "
+             "by this pull request, because 1 configuration present on refs/heads/main was not found (/language:java-kotlin)"}
+
+
 def alerts(n=2):
     return {"title": f"{n} new alerts including 1 high severity security vulnerability", "summary": "Code scanning results / CodeQL", "annotations_count": n}
 
@@ -1510,6 +1515,7 @@ class CodeqlUnstableTests(unittest.TestCase):
         queued = dict(status="queued", conclusion=None, rid=9)
         not_case, not_green, wf = r"no CodeQL check from", r"not green besides .*: ", r"codeql.yml run on aaaaaaa is "
         no_verdict, new_alerts, unreadable = r"CodeQL summary has no verdict yet", r"reports new alerts", r"cannot be read"
+        not_positive = r"does not report 'No new alerts'.*no verdict"
         cases = {
             "other check red": (dict(extra=[run("ui", conclusion="failure", rid=3)]), not_green + "ui"),
             "other check pending": (dict(extra=[run("ui", status="in_progress", conclusion=None, rid=3)]), not_green + "ui"),
@@ -1519,6 +1525,11 @@ class CodeqlUnstableTests(unittest.TestCase):
             "codeql action required": (dict(codeql=run("CodeQL", conclusion="action_required", output=NO_ALERTS, **GAS)), new_alerts),
             "codeql queued": (dict(codeql=run("CodeQL", output=NO_ALERTS, **queued, app=57789, slug="github-advanced-security")), no_verdict),
             "codeql in progress": (dict(codeql=run("CodeQL", status="in_progress", conclusion=None, output=NO_ALERTS, **GAS)), no_verdict),
+            "codeql configuration not found (real text)": (dict(codeql=summary(NOT_FOUND)), not_positive),
+            "codeql configuration not found, success": (dict(codeql=summary(NOT_FOUND, conclusion="success")), not_positive),
+            "codeql unknown title": (dict(codeql=summary({**NO_ALERTS, "title": "Code scanning results"})), not_positive),
+            "codeql cannot determine title": (dict(codeql=summary({**NO_ALERTS, "title": "Cannot determine the alerts"})), not_positive),
+            "codeql title merely mentions no new alerts": (dict(codeql=summary({**NO_ALERTS, "title": "Was there no new alerts?"})), not_positive),
             "codeql neutral with alerts": (dict(codeql=summary(alerts(1))), new_alerts),
             "codeql alerts in the title only": (dict(codeql=summary({**NO_ALERTS, "title": "3 new alerts"})), new_alerts),
             "codeql annotations only": (dict(codeql=summary({**NO_ALERTS, "annotations_count": 1})), new_alerts),
@@ -1530,7 +1541,7 @@ class CodeqlUnstableTests(unittest.TestCase):
             "newer codeql run failed": (dict(extra=[summary(conclusion="failure", rid=10)]), new_alerts),
             "other app": (dict(codeql=run("CodeQL", output=NO_ALERTS, app=15368, slug="github-actions")), not_case),
             "other name": (dict(codeql=run("CodeQL (java)", conclusion="neutral", output=NO_ALERTS, **GAS)), not_case),
-            "analyze run with alerts": (dict(extra=[run("analyze (python)", rid=20, output={"annotations_count": 2})]), r"analyze \(python\).*" + new_alerts),
+            "analyze run with alerts": (dict(extra=[run("analyze (python)", rid=20, output={"annotations_count": 2})]), r"analyze \(python\) run has 2 annotations"),
             "analyze run failed": (dict(extra=[run("analyze (actions)", conclusion="failure", rid=20)]), not_green + r"analyze \(actions\)"),
             "analyze run without output": (dict(extra=[{**run("analyze (actions)", rid=20), "output": None}]), r"analyze \(actions\).*" + unreadable),
             "analyze annotations not a number": (dict(extra=[run("analyze (actions)", rid=20, output={"annotations_count": None})]),
