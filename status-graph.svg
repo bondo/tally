@@ -15,8 +15,8 @@
 <path d="M212 583 H216 V566 H694 V370 H711" class="edge s1" data-from="M1-155" data-to="M1-FU" marker-end="url(#ah1)"/>
 <path d="M212 582 H225" class="edge s1" data-from="M1-155" data-to="M1-O5" marker-end="url(#ah1)"/>
 <path d="M114 263 H118 V278 H694 V358 H711" class="edge s1" data-from="M1-157" data-to="M1-FU" marker-end="url(#ah1)"/>
-<path d="M114 295 H118 V310 H698 V360 H711" class="edge s2" data-from="M1-160" data-to="M1-FU" marker-end="url(#ah2)"/>
 <path d="M114 327 H118 V346 H702 V364 H711" class="edge s0" data-from="M1-161" data-to="M1-FU" marker-end="url(#ah0)"/>
+<path d="M114 295 H118 V310 H698 V360 H711" class="edge s2" data-from="M1-176" data-to="M1-FU" marker-end="url(#ah2)"/>
 <path d="M114 198 H131" class="edge s0" data-from="M1-19" data-to="M1-20" marker-end="url(#ah0)"/>
 <path d="M114 199 H118 V182 H216 V168 H225" class="edge s0" data-from="M1-19" data-to="M1-21" marker-end="url(#ah0)"/>
 <path d="M212 199 H216 V214 H498 V356 H511" class="edge s3" data-from="M1-20" data-to="M1-47" marker-end="url(#ah3)"/>
@@ -37,13 +37,13 @@
 <path d="M400 326 H413" class="edge s3 crit" data-from="M1-32" data-to="M1-23" marker-end="url(#ac3)"/>
 <path d="M592 362 H605" class="edge s0 crit" data-from="M1-47" data-to="M1-48" marker-end="url(#ac0)"/>
 <path d="M686 362 H711" class="edge s3 crit" data-from="M1-48" data-to="M1-FU" marker-end="url(#ac3)"/>
-<text x="34" y="140" class="fg h">M1 Accounts and households: 147/173 done, 26 open</text>
+<text x="34" y="140" class="fg h">M1 Accounts and households: 148/174 done, 26 open</text>
 <text x="34" y="628" class="fg h">M2 Inventory lists: 0/3 done, 3 open</text>
 <text x="34" y="700" class="fg h">M3 Packing rules (domain): 2/3 done, 1 open</text>
 <text x="34" y="772" class="fg h">M6 Release: 0/4 done, 4 open</text>
 <g data-id="M1-155" data-state="blocked"><title>M1-155: Privacy text: replace the M3-O3 to-confirm marker in section 2 (en and da) with what the real … (blocked)</title><rect x="132" y="570" width="80" height="24" rx="4" class="nd-blocked"/><rect x="138" y="578" width="8" height="8" class="warn mk-blocked"/><text x="152" y="587" class="fg n">M1-155</text></g>
-<g data-id="M1-157" data-state="ready"><title>M1-157: Tooling: orch_wake.py part 2: the 7.6 item 2 accident check and the open PRs' draft, CI and merg… (ready)</title><rect x="34" y="250" width="80" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="262" r="4.5" class="ok mk-ready"/><text x="54" y="267" class="fg n">M1-157</text></g>
-<g data-id="M1-160" data-state="ready"><title>M1-160: Tooling: agent_metrics.py turns a get_session usage reply into a metrics:session row (ready)</title><rect x="34" y="282" width="80" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="294" r="4.5" class="ok mk-ready"/><text x="54" y="299" class="fg n">M1-160</text></g>
+<g data-id="M1-157" data-state="review"><title>M1-157: Tooling: orch_wake.py part 2: the 7.6 item 2 accident check and the open PRs' draft, CI and merg… (in progress)</title><rect x="34" y="250" width="80" height="24" rx="4" class="nd-review"/><polygon points="39,266 49,266 44,257" class="info mk-progress"/><text x="54" y="267" class="fg n">M1-157</text></g>
+<g data-id="M1-176" data-state="ready"><title>M1-176: Docs: ORCHESTRATION 6.1 names agent_metrics.py session-row as the way to write the metrics:se… (ready)</title><rect x="34" y="282" width="80" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="294" r="4.5" class="ok mk-ready"/><text x="54" y="299" class="fg n">M1-176</text></g>
 <g data-id="M1-161" data-state="ready"><title>M1-161: Tooling: scripts/spawn_msg.py writes the reviewer, approver and implementer spawn messages … (ready)</title><rect x="34" y="314" width="80" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="326" r="4.5" class="ok mk-ready"/><text x="54" y="331" class="fg n">M1-161</text></g>
 <g data-id="M1-102" data-state="ready"><title>M1-102: Household data 1d: start-up self-heal (removed, tombstone), HH-06 and removal notices with the … (ready)</title><rect x="34" y="154" width="80" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="166" r="4.5" class="ok mk-ready"/><text x="54" y="171" class="fg n">M1-102</text></g>
 <g data-id="M1-31" data-state="blocked"><title>M1-31: Household data 2: leave, remove (marker, resumable), transfer, delete with cleanup resume (em… (blocked)</title><rect x="132" y="154" width="80" height="24" rx="4" class="nd-blocked"/><rect x="138" y="162" width="8" height="8" class="warn mk-blocked"/><text x="152" y="171" class="fg n">M1-31</text></g>
@@ -95,5 +95,5 @@
 <text x="24" y="934" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="954" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="974" class="muted s">29 transitive arrows hidden.</text>
-<text x="24" y="994" class="muted s">Also not drawn: 235 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="994" class="muted s">Also not drawn: 236 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>
