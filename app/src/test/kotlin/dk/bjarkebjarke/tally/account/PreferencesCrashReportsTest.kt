@@ -12,8 +12,9 @@ import org.robolectric.RobolectricTestRunner
 class PreferencesCrashReportsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val collection = mutableListOf<Boolean>()
+    private var deletedUnsent = 0
 
-    private fun crashReports() = PreferencesCrashReports(context) { collection += it }
+    private fun crashReports() = PreferencesCrashReports(context, { collection += it }, { deletedUnsent++ })
 
     @Test
     fun offUntilTheUserTurnsItOn() {
@@ -55,5 +56,45 @@ class PreferencesCrashReportsTest {
     fun theChoiceIsNotKeptInTheHouseholdFilesThatSignOutClears() {
         crashReports().setSending(true)
         context.getSharedPreferences("household_name", Context.MODE_PRIVATE).all shouldBe emptyMap()
+    }
+
+    @Test
+    fun startingTheAppWithNoChoiceStoredDeletesReportsRecordedWhileItWasOff() {
+        crashReports().applyStored()
+        deletedUnsent shouldBe 1
+    }
+
+    @Test
+    fun startingTheAppWithTheChoiceOffDeletesUnsentReports() {
+        val crashReports = crashReports()
+        crashReports.setSending(true)
+        crashReports.setSending(false)
+        deletedUnsent = 0
+        crashReports().applyStored()
+        deletedUnsent shouldBe 1
+    }
+
+    @Test
+    fun startingTheAppWithTheChoiceOnKeepsUnsentReports() {
+        crashReports().setSending(true)
+        crashReports().applyStored()
+        deletedUnsent shouldBe 0
+    }
+
+    @Test
+    fun turningItOffDeletesUnsentReportsAndTurningItOnDoesNot() {
+        val crashReports = crashReports()
+        crashReports.setSending(true)
+        deletedUnsent shouldBe 0
+        crashReports.setSending(false)
+        deletedUnsent shouldBe 1
+    }
+
+    @Test
+    fun theUnsentReportsAreDeletedBeforeCollectionIsSwitchedOnOrOff() {
+        val order = mutableListOf<String>()
+        val crashReports = PreferencesCrashReports(context, { order += "collection:$it" }, { order += "delete" })
+        crashReports.setSending(false)
+        order shouldBe listOf("collection:false", "delete")
     }
 }
