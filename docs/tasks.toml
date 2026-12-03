@@ -1529,7 +1529,17 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-101", "M1-132"]
-notes = "Split from M1-18 (PR 395), with its former notes: adds deleting the app's household-name copy (M1-132's store) to the M1-14 sign-out (step 3), and on acknowledgement, and implements HouseholdNotices (the M1-62 stand-in) with the copy's name when its householdId matches (PLAN 3.1 HH-06 household name, P8). Under a tombstone the self-heal clears householdId only once the own member doc is gone (M1-08 rule): tests seed the state after the owner's cleanup; with the member doc still there it raises HH-06 and leaves householdId for the next start. The tombstone's own owner: no HH-06 state, householdId untouched (M1-31 resumes the cleanup). The P6 delete before the clear is M1-31's (docs/milestones/M1.md section 5). Estimated about 500 lines, so it may need its own split"
+notes = "Split from M1-18 (PR 395), with its former notes: adds deleting the app's household-name copy (M1-132's store) to the M1-14 sign-out (step 3), and on acknowledgement, and implements HouseholdNotices (the M1-62 stand-in) with the copy's name when its householdId matches (PLAN 3.1 HH-06 household name, P8). Under a tombstone the self-heal clears householdId only once the own member doc is gone (M1-08 rule): tests seed the state after the owner's cleanup; with the member doc still there it raises HH-06 and leaves householdId for the next start. The tombstone's own owner: no HH-06 state, householdId untouched (M1-31 resumes the cleanup). The P6 delete before the clear is M1-31's (docs/milestones/M1.md section 5). Estimated about 500 lines, so it may need its own split. Split 2026-12-03 (size, about 540 counted lines in full): this part is the self-heal in core/domain (selfHealStep with property tests, SelfHealNotices with the notices' household name and acknowledge) and core/data (FirestoreHouseholdStart, emulator tests: removal, tombstone with and without the own member doc, the tombstone's own owner, a copy of another household, the copy gone after acknowledgement and after the removal self-heal) and the store's delete; the sign-out deletion and the app wiring are M1-185"
+
+[[task]]
+id = "M1-185"
+title = "Household notices wiring: the household-name copy's deletion in the sign-out (step 3), the self-heal bound in place of the stand-in, the notice step's acknowledge"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-102"]
+notes = "Split from M1-102 (size). Adds deleting the household-name copy (HouseholdNameStore.delete, M1-102) to step 3 of the M1-14 sign-out next to clearPersistence, through the bound LocalUserData so SignedOutCleanup deletes it too (Firebase signing out by itself) and M1-32 repeats it after the Auth user is deleted; test: the copy is gone after sign-out and after a sign-out Firebase made by itself, and a failed copy delete fails the clear as a failed clearPersistence does (PLAN 3.1 HH-06 household name). Binds PreferencesHouseholdNameStore (M1-132) and SelfHealNotices over FirestoreHouseholdStart (M1-102) in place of the GateModule stand-in (AppGraphTest; one SelfHealNotices per process, so a notice survives the start screen's re-collection), and gives the notice step a button that calls acknowledge until M1-21's dialog replaces the placeholder (strings en and da). M1-19 reuses the store binding"
 
 [[task]]
 id = "M1-31"
@@ -1630,7 +1640,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-19", "M1-31"]
+depends_on = ["M1-19", "M1-31", "M1-185"]
 
 [[task]]
 id = "M1-22"

@@ -18,8 +18,25 @@ fun interface NameState {
 }
 
 /** HH-06: a self-heal notice not yet seen, `null` while there is none. M1-102 implements it. Asked while signed in. */
-fun interface HouseholdNotices {
+interface HouseholdNotices {
     fun pending(): Flow<HouseholdNotice?>
+
+    /** The user has seen the pending notice (M1-21's dialog): it ends, and the household-name copy is deleted. */
+    suspend fun acknowledge()
 }
 
-enum class HouseholdNotice { Removed, HouseholdDeleted }
+/**
+ * A self-heal notice (PLAN 3.1, P8) with the household name from the app's own copy, or null when the copy is of
+ * another household or there is none (the text without the name).
+ */
+sealed interface HouseholdNotice {
+    val householdName: String?
+
+    data class Removed(
+        override val householdName: String?,
+    ) : HouseholdNotice
+
+    data class HouseholdDeleted(
+        override val householdName: String?,
+    ) : HouseholdNotice
+}

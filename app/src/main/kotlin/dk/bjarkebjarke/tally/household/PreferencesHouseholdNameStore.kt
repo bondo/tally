@@ -36,4 +36,6 @@ class PreferencesHouseholdNameStore(
                 putString(NAME, copy.name)
             }
         }
+
+    override suspend fun delete() = withContext(io) { prefs.edit { clear() } }
 }
