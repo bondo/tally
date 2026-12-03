@@ -4,7 +4,7 @@
 Pure judgement of parsed REST answers; orch_wake.py fetches them and prints the result. It only reports: no revert, no label or
 branch change. `inputs` maps a file name (without .json) to what the fetch saved:
   open-prs        single-PR objects of every open PR (draft, mergeable_state, labels, head.sha/ref/repo)
-  merged-prs      single-PR objects of the PRs merged since the cursor (merged_by)
+  merged-prs      single-PR objects of the PRs merged since the cursor (merged_by, labels and head.sha for (c))
   closed-issues   single-issue objects of the `[owner]` issues closed since the cursor (closed_by)
   state-comments  the comments of the state issue (the records of 7.6 item 2(c))
   pr-checks       {pr number: check runs of the head}
@@ -98,8 +98,43 @@ SHAPES = {"open-prs": list, "merged-prs": list, "closed-issues": list, "state-co
 VALUE_TYPES = {"pr-checks": list, "pr-commits": list, "pr-branches": int}
 
 
+def _entry_problem(name, x):
+    """The first nested field of one saved entry that cannot be judged (as text), else None. Only fields the judgement reads."""
+    if not isinstance(x, dict):
+        return "is not an object"
+    if name == "pr-commits":
+        if not isinstance(x.get("sha"), str) or not isinstance(x.get("commit"), dict) or not isinstance(x["commit"].get("author"), dict):
+            return "has no sha or commit.author object"
+        return None
+    if name in ("open-prs", "merged-prs", "closed-issues") and (not isinstance(x.get("number"), int) or isinstance(x.get("number"), bool)):
+        return "has no number"
+    if name in ("open-prs", "merged-prs"):
+        labels, head = x.get("labels"), x.get("head")
+        if not isinstance(labels, list) or not all(isinstance(m, dict) and isinstance(m.get("name"), str) for m in labels):
+            return "has no labels list of {name}"
+        if not isinstance(head, dict):
+            return "has no head"
+        if name == "open-prs" and not isinstance(head.get("ref"), str):
+            return "has no head.ref"
+        if not isinstance(head.get("sha"), str):
+            return "has no head.sha"
+    return None
+
+
+def _well_formed(name, items, problems, where=""):
+    kept = []
+    for i, x in enumerate(items):
+        why = _entry_problem(name, x)
+        if why:
+            problems.append(f"{name}.json {where}entry {i}{f' (#{x['number']})' if isinstance(x, dict) and 'number' in x else ''} {why}; it is not judged")
+        else:
+            kept.append(x)
+    return kept
+
+
 def usable(raw):
-    """(inputs, problems): the well-shaped entries of `raw`; a wrong shape is dropped with a problem, an absent one is the reader's to report."""
+    """(inputs, problems): the well-shaped entries of `raw`. A wrong top-level shape drops the file, a bad entry only itself, each with a problem
+    naming the field; an absent file is the reader's to report."""
     inputs, problems = {}, []
     for name, shape in SHAPES.items():
         if name not in raw:
@@ -110,9 +145,22 @@ def usable(raw):
         if not isinstance(v, shape) or not all(isinstance(x, want) and not isinstance(x, bool) for x in items) or (
                 want is list and not all(isinstance(y, dict) for x in items for y in x)):
             problems.append(f"{name}.json has the wrong shape (a {shape.__name__} of {want.__name__}s expected); it is not judged")
+        elif name == "pr-commits":
+            inputs[name] = {k: _well_formed(name, commits, problems, f"PR #{k} ") for k, commits in v.items()}
+        elif shape is list:
+            inputs[name] = _well_formed(name, v, problems)
         else:
             inputs[name] = v
     return inputs, problems
+
+
+def _labelled(prs, comments, owner, hits):
+    """7.6 item 2(c): each CI-steering label on these PRs needs an owner note on the state issue."""
+    for p in prs:
+        n, sha = p.get("number"), str((p.get("head") or {}).get("sha", "")).lower()
+        for label in (x.get("name") for x in p.get("labels") or []):
+            if label in STEERING_LABELS and not _recorded(label, n, sha, comments, owner):
+                hits.append(f"(c) PR #{n} has the label {label}, which no owner note on the state issue records")
 
 
 def check(inputs, since, owner=merge_ready.OWNER):
@@ -122,12 +170,11 @@ def check(inputs, since, owner=merge_ready.OWNER):
         _merged(inputs["merged-prs"], since, owner, hits, problems)
     if "closed-issues" in inputs:
         _closed(inputs["closed-issues"], since, owner, hits, problems)
+    if "state-comments" in inputs:  # (c) on the open PRs and on those merged since the cursor (their label steered the CI that passed them)
+        _labelled([*inputs.get("open-prs", []), *(p for p in inputs.get("merged-prs", []) if _since(p.get("merged_at"), since))],
+                  inputs["state-comments"], owner, hits)
     for p in inputs.get("open-prs", []):
         n, head = p.get("number"), p.get("head") or {}
-        for label in (x.get("name") for x in p.get("labels") or []):
-            if "state-comments" in inputs and label in STEERING_LABELS and not _recorded(
-                    label, n, str(head.get("sha", "")).lower(), inputs["state-comments"], owner):
-                hits.append(f"(c) PR #{n} has the label {label}, which no owner note on the state issue records")
         if "pr-branches" in inputs:
             status = inputs["pr-branches"].get(str(n))
             if status == 404:
@@ -140,7 +187,7 @@ def check(inputs, since, owner=merge_ready.OWNER):
                 problems.append(f"(e) PR #{n}: no commit list (a PR has at least one commit); cannot judge it")
             for c in commits or []:
                 if foreign(c, owner):
-                    who = _login(c.get("author")) or (c.get("commit") or {}).get("author", {}).get("email") or "unknown"
+                    who = _login(c.get("author")) or ((c.get("commit") or {}).get("author") or {}).get("email") or "unknown"
                     hits.append(f"(e) PR #{n} has a foreign commit {str(c.get('sha', ''))[:8]} by {who}")
     return hits, problems
 

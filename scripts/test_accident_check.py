@@ -324,10 +324,16 @@ class NestedFieldTests(unittest.TestCase):
 
     def test_a_commit_without_its_nested_author_is_a_problem_not_a_crash(self):
         for label, bad in (("author null", {"sha": "a" * 40, "commit": {"author": None}}), ("commit not a dict", {"sha": "a" * 40, "commit": "x"}),
-                           ("no commit", {"sha": "a" * 40}), ("not a dict", "x")):
+                           ("no commit", {"sha": "a" * 40})):
             with self.subTest(label):
                 usable, _, _ = self.broken("pr-commits", {"12": [AGENT, bad]}, "commit")
                 self.assertEqual(usable["pr-commits"]["12"], [AGENT])
+
+    def test_a_commit_that_is_not_an_object_drops_the_commit_file_with_a_problem(self):
+        usable, problems = accident_check.usable(inputs(**{"pr-commits": {"12": [AGENT, "x"]}}))
+        self.assertNotIn("pr-commits", usable)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("pr-commits.json", problems[0])
 
     def test_a_merged_pr_or_closed_issue_without_a_number_is_a_problem_not_a_crash(self):
         no_number = merged(10, "carol")
