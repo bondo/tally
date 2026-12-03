@@ -287,7 +287,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O17 | Owner&#58; add TALLY_TASK=tooling to the Tally tooling environment (keep LISTICLES_TASK for now) | done | M1-91 | owner |  |
 | M1-O18 | Owner&#58; remove LISTICLES_TASK from the Tally tooling environment; drop the listicles2 path in th… | done | M1-94 | owner |  |
 | M1-96 | Tooling&#58; Nix dev shell with the pinned firebase-tools for the rules deploy (M1-O6) | done | none | implementer | [#394](https://github.com/bondo/tally/issues/394) |
-| M1-122 | Crashlytics opt-in (split from M1-25)&#58; Send crash reports switch, manifest flag off, no Analyti… | ready | M1-25, M1-125 | implementer |  |
+| M1-122 | Crashlytics opt-in (split from M1-25)&#58; Send crash reports switch, manifest flag off, no Analyti… | in progress | M1-25, M1-125 | implementer | [#538](https://github.com/bondo/tally/issues/538) |
 | M1-123 | Account navigation (part B of M1-25)&#58; home top-bar avatar opens Account over the home, wiring i… | ready | M1-25, M1-125 | implementer |  |
 | M1-125 | Account screen UI (part of M1-25)&#58; AccountScreen with the sign-out question (wireframes 18, 39,… | done | M1-25 | implementer |  |
 | M1-O19 | Owner&#58; set up the keyless rules deploy (service account, Workload Identity Federation, firebase-p… | done | M1-O1 | owner |  |
@@ -330,7 +330,7 @@ flowchart LR
     n17["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
     n18["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
     n19["M1-98 Isolated projects in the build: try org… (ready)"]:::ready
-    n20["M1-122 Crashlytics opt-in (split from M1-25)… (ready)"]:::ready
+    n20["M1-122 Crashlytics opt-in (split from M1-25)… (in progress)"]:::progress
     n21["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
     n22["M1-138 Java API level check: also look up clas… (ready)"]:::ready
     n23["M1-178 Orchestration: ORCHESTRATION 7.6 item … (ready)"]:::ready
