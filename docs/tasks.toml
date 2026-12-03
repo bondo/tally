@@ -5,9 +5,9 @@
 # assignee:   owner | implementer | planner | process | retro
 # risk:       normal | high           (high = PLAN 9.1 risk:high: higher effort, max-effort review)
 # depends_on: task ids, or "milestone:<M>" = every task of milestone <M> is done or dropped
-# ids:        <milestone>-NN for agent tasks, <milestone>-O<n> for owner tasks
+# ids:        <milestone>-NN for agent tasks, <milestone>-O<n> for owner tasks, <id>.<n> for a row derived from task <id>
 # A dropped dependency counts as satisfied. Order within a milestone = priority (rows in the slots at the end: by id).
-# New rows go in the slots at the end of this file, never above them (M1-184; read the note there first).
+# New rows go in the slots at the end of this file or below their parent row (M1-184; read the note there first).
 # Mx-FU = the milestone's follow-up burn-down (docs/FOLLOW-UPS.md): every milestone with agent work
 #         has one, and tasks.py treats it as depending on every other non-owner task of its milestone: do NOT list
 #         them in its depends_on (validate rejects that; owner decision 7242447401 item 2 on #399).
@@ -2773,11 +2773,13 @@ depends_on = ["M1-174"]
 notes = "CI tasks job failed on PRs 517 and 522 with FileNotFoundError on /proc/<pid>/stat in RealVerify.test_a_signal_ends_the_running_slow_steps_too. The pid_alive helper reads the stat file once and treats a missing one as not alive (and parses the state after the last closing parenthesis); unit tests cover a live pid, a zombie, a missing entry, a reaped pid and a command name with spaces. The RealVerify test is unchanged apart from calling the helper"
 
 # ================================================================ slots for new rows (ORCHESTRATION 4.4, M1-184)
-# Owner decision 7368963250 item 3 on #520: parallel PRs must not conflict here. A new row goes directly below the slot
-# line of its id's last digit (M1-184 below "# slot 4"); tasks.py validate rejects a row in another slot. A branch owns
-# the last digits of its task ids while it is open: an extra row it adds takes `scripts/tasks.py next-id <its id>`, and
-# the orchestrator hands out new ids only in slots no open branch or running session owns. Rows here sort after the rows
-# above, by id. A status or notes edit stays where the row is. Burn-down (Mx-FU) rows stay above.
+# Owner decision 7368963250 item 3 on #520: parallel PRs must not conflict here, nor pick the same id.
+# * A new top-level row (its id handed out by the orchestrator: `tasks.py --state <body> next-id M1`) goes directly
+#   below the slot line of its number's last digit (M1-184 below "# slot 4"); validate rejects a row in another slot.
+# * An extra row a branch adds takes an id derived from its own task (`tasks.py next-id M1-184` -> M1-184.1) and goes
+#   directly below that task's row or the rows derived from it, wherever that row is; validate checks it.
+# * A planning PR adds its milestone's rows (numbered from 01) in that milestone's section above, not here.
+# Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
 # slot 1
 # slot 2
@@ -2785,13 +2787,13 @@ notes = "CI tasks job failed on PRs 517 and 522 with FileNotFoundError on /proc/
 # slot 4
 [[task]]
 id = "M1-184"
-title = "Tooling: parallel PRs stop conflicting on docs/tasks.toml (rows in per-digit slots, ids per branch digit, tasks.py next-id)"
+title = "Tooling: parallel PRs stop conflicting on docs/tasks.toml and picking the same id (per-digit slots, derived ids, tasks.py next-id)"
 milestone = "M1"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7368963250 item 3 on #520. On 2026-12-03 PRs 519, 522 and 523 all conflicted here after 517 merged (rows appended at the end), and parallel PRs picked the same next free id more than once (M1-176, M1-177). New rows go below the slot line of their id's last digit; a branch owns its ids' digits, so its extra ids (tasks.py next-id) cannot clash. Tests run git's own three-way merge on this file. Tooling env, owner merge"
+notes = "Owner decision 7368963250 item 3 on #520. On 2026-12-03 PRs 519, 522 and 523 all conflicted here after 517 merged (rows appended at the end), and parallel PRs picked the same next free id more than once (M1-176, M1-177). A new top-level row goes below the slot line of its number's last digit, with an id from tasks.py next-id <milestone> --state (skips slots with a new row in flight); an extra row a branch adds takes an id derived from its own task (M1-184.1) and sits directly below it. Tests run git's own three-way merge on this file. Tooling env, owner merge"
 
 # slot 5
 # slot 6

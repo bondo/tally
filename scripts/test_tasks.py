@@ -960,8 +960,8 @@ class SlotTest(unittest.TestCase):
         self.assertEqual(ready_ids(g), ["M0-01", "M1-05", "M1-11", "M1-14", "M1-21", "M1-O3"])
 
     def test_a_row_in_another_slot_fails(self):
-        self.assertIn("M1-14: in slot 3, but its id ends in 4", errors_of(slots({3: [task("M1-14", milestone="M1")]})))
-        self.assertIn("M1-O2: in slot 0, but its id ends in 2",
+        self.assertIn("M1-14: in slot 3, but its number ends in 4", errors_of(slots({3: [task("M1-14", milestone="M1")]})))
+        self.assertIn("M1-O2: in slot 0, but its number ends in 2",
                       errors_of(slots({0: [task("M1-O2", milestone="M1", assignee="owner")]})))
 
     def test_a_burn_down_row_stays_above_the_slots(self):
@@ -1051,7 +1051,7 @@ class SlotMergeTest(unittest.TestCase):
         self.assertFalse(merge(self.base, a, b)[0])
         with self.assertRaises(tasks.TaskFileError) as cm:
             tasks.parse(a)
-        self.assertIn("M1-907: in slot 9, but its id ends in 7", "\n".join(cm.exception.errors))
+        self.assertIn("M1-907: in slot 9, but its number ends in 7", "\n".join(cm.exception.errors))
 
 
 class DerivedIdTest(unittest.TestCase):

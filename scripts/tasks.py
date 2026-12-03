@@ -15,10 +15,13 @@ Usage:
   drift     places where the file disagrees with GitHub (closed issue / merged PR vs. status);
             needs --issues and/or --prs (or --followups for the follow-up rules), otherwise exit 2
   followups open follow-up issues (docs/FOLLOW-UPS.md), counted by severity; needs --followups
-  next-id ID the next free id in ID's slot (same milestone, kind and last digit): the id for an extra row a branch adds
+  next-id X  X a task id: the next id derived from it (M1-184 -> M1-184.1), for an extra row the task's branch adds.
+            X a milestone (needs --state): a new top-level id for the orchestrator, above every id on the tasks ref and in
+            the state block, in a slot no new row in flight uses
 
-Slots (M1-184, ORCHESTRATION 4.4): rows below the lines '# slot 0' to '# slot 9' at the end of the file sit in the slot
-of their id's last digit, so parallel PRs that add rows touch different places. They sort after the rows above, by id.
+New rows (M1-184, ORCHESTRATION 4.4): a new top-level row goes below the line '# slot <last digit of its number>' of the
+slot lines at the end of the file ('# slot 0' to '# slot 9'); rows there sort after the rows above, by id. A derived row
+(M1-184.1) goes directly below its parent or a row derived from it. Parallel PRs so add rows in different places.
 
 --issues: JSON from GitHub issue list or search: an array of {"number", "title", "state", "state_reason"},
           {"items": [...]}, an array of such pages (gh api --paginate --slurp), or JSON lines.
@@ -59,6 +62,7 @@ MILESTONE_DEP = "milestone:"
 MILESTONE_FIELDS = ("id", "title", "purpose")
 MAX_MILESTONE_TITLE = 40
 MAX_MILESTONE_PURPOSE = 110
+AGENT_ID = r"\d{2,3}(?:\.[1-9]\d*)*"  # M1-184, or derived from it: M1-184.1, M1-184.1.2 (M1-184)
 SLOT_LINE = re.compile(r"# slot (\d)")
 TABLE_LINE = re.compile(r"\[\[?\s*[A-Za-z0-9_.\"' -]+\s*\]\]?")
 OWNER_TITLE = re.compile(r"^\[owner\]\s+([A-Za-z0-9.]+-[A-Za-z0-9]+)\b")
@@ -147,8 +151,8 @@ def parse(text: str, burn_down: bool = True) -> Graph:
             assignee=raw["assignee"], risk=raw["risk"], depends_on=raw["depends_on"], index=i,
             issue=raw.get("issue"), pr=raw.get("pr"), notes=raw.get("notes", ""),
         )
-        if not isinstance(t.id, str) or not re.fullmatch(r"[A-Za-z0-9.]+-(\d{2,3}|O\d+|FU)", t.id):
-            errors.append(f"{where}: id must look like M1-03 (agent), M1-O2 (owner) or M1-FU (burn-down)")
+        if not isinstance(t.id, str) or not re.fullmatch(rf"[A-Za-z0-9.]+-({AGENT_ID}|O\d+|FU)", t.id):
+            errors.append(f"{where}: id must look like M1-03 (agent), M1-03.1 (derived), M1-O2 (owner) or M1-FU (burn-down)")
         elif t.id in seen:
             errors.append(f"{where}: duplicate id")
         seen.add(str(t.id))
@@ -178,20 +182,28 @@ def parse(text: str, burn_down: bool = True) -> Graph:
             errors.append(f"{where}: notes must be a string")
         if len(set(t.depends_on)) != len(t.depends_on):
             errors.append(f"{where}: depends_on has duplicates")
-        slot = slot_of[i]
+        slot, num = slot_of[i], id_key(t.id)
         if slot is not None and isinstance(t.id, str):
-            if not t.id[-1:].isdigit():
+            if num is None:
                 errors.append(f"{t.id}: a burn-down row stays above the slot lines")
-            elif int(t.id[-1]) != slot:
-                errors.append(f"{t.id}: in slot {slot}, but its id ends in {t.id[-1]} (move it below '# slot {t.id[-1]}')")
+            elif num[0] % 10 != slot:
+                errors.append(f"{t.id}: in slot {slot}, but its number ends in {num[0] % 10} (move it below '# slot {num[0] % 10}')")
         tasks.append(t)
+    ids = {t.id for t in tasks}
+    for k, t in enumerate(tasks):
+        prev = tasks[k - 1] if k else None
+        if isinstance(t.id, str) and "." in t.id.rsplit("-", 1)[-1]:
+            parent = t.id.rsplit(".", 1)[0]
+            if parent not in ids:
+                errors.append(f"{t.id}: derived from {parent}, which has no row")
+            elif prev is None or not (prev.id == parent or str(prev.id).startswith(parent + ".")):
+                errors.append(f"{t.id}: a derived row goes directly below {parent} or a row derived from it")
     # Rows in the slots come after the rows above, in id order (agent ids, then owner ids), whatever their slot.
-    in_slots = sorted((t for t in tasks if slot_of[t.index] is not None and id_number(t.id) is not None),
-                      key=lambda t: (t.assignee == "owner", id_number(t.id) or 0))
+    in_slots = sorted((t for t in tasks if slot_of[t.index] is not None and id_key(t.id) is not None),
+                      key=lambda t: (t.assignee == "owner", id_key(t.id) or ()))
     for rank, t in enumerate(in_slots):
         t.index = len(raw_tasks) + rank
 
-    ids = {t.id for t in tasks}
     for t in tasks:
         for d in t.depends_on:
             if d.startswith(MILESTONE_DEP):
@@ -256,29 +268,41 @@ def slot_rows(text: str, count: int) -> tuple[list[int | None], list[str]]:
     return out, errors
 
 
-def id_number(tid: str) -> int | None:
-    """The number of an agent (M1-184) or owner (M1-O4) id; None for a burn-down or a malformed id."""
-    m = re.fullmatch(r"[A-Za-z0-9.]+-O?(\d+)", tid) if isinstance(tid, str) else None
-    return int(m.group(1)) if m else None
+def id_key(tid: object) -> tuple[int, ...] | None:
+    """(number, sub-numbers) of an agent (M1-184.1 -> (184, 1)) or owner (M1-O4 -> (4,)) id; None for a burn-down."""
+    m = re.fullmatch(r"[A-Za-z0-9.]+-O?(\d+(?:\.\d+)*)", tid) if isinstance(tid, str) else None
+    return tuple(int(n) for n in m.group(1).split(".")) if m else None
 
 
 def next_id(graph: Graph, tid: str) -> str:
-    """The next free id in tid's slot: same milestone, same kind (agent or owner), same last digit, above every taken one.
+    """The next id derived from agent task tid (M1-184 -> M1-184.1, then .2): for an extra row tid's branch adds.
 
-    A branch owns the last digits of its task ids while it is open (ORCHESTRATION 4.4), so an extra row it adds takes this
-    id and cannot clash with another open branch's rows.
+    Only the branch of tid derives from it, so two open branches never pick the same id (M1-184, R1-01 of #526).
     """
-    m = re.fullmatch(r"([A-Za-z0-9.]+)-(O\d+|\d{2,3})", tid)
-    if not m or m.group(1) not in graph.milestones:
-        raise TaskFileError([f"next-id: {tid!r} is not an agent or owner id of a known milestone (like M1-184 or M1-O4)"])
-    milestone, owner = m.group(1), m.group(2).startswith("O")
-    num = int(m.group(2).lstrip("O"))
-    taken = [n for t in graph.tasks if t.milestone == milestone and (t.assignee == "owner") == owner
-             and (n := id_number(t.id)) is not None and n % 10 == num % 10]
-    nxt = max([num, *taken]) + 10
-    if not owner and nxt > 999:
-        raise TaskFileError([f"next-id: {tid} has no free id left in its slot (agent ids have at most three digits)"])
-    return f"{milestone}-O{nxt}" if owner else f"{milestone}-{nxt:02d}"
+    t = graph.by_id.get(tid)
+    if t is None or t.assignee == "owner" or is_burn_down(t):
+        raise TaskFileError([f"next-id: {tid!r} is not an agent task in the file (like M1-184)"])
+    taken = [int(m.group(1)) for x in graph.by_id if (m := re.fullmatch(re.escape(tid) + r"\.(\d+)", x))]
+    return f"{tid}.{max(taken, default=0) + 1}"
+
+
+def new_id(graph: Graph, milestone: str, in_flight: list[str]) -> str:
+    """A new top-level agent id for the orchestrator to hand out (ORCHESTRATION 4.4).
+
+    in_flight: every task id of the state block (claimed or in review). The id is above every number of the milestone on
+    the tasks ref and in flight, and its last digit is not that of a top-level id in flight that the ref lacks (a new
+    row on its way into that slot), so new rows in parallel PRs go below different slot lines. Fails closed.
+    """
+    mine = [t for t in graph.tasks if t.milestone == milestone and t.assignee != "owner" and not is_burn_down(t)]
+    if milestone not in graph.milestones or not mine:
+        raise TaskFileError([f"next-id: milestone {milestone!r} has no rows yet (its planning PR numbers them) or is unknown"])
+    new = [m for x in in_flight if x not in graph.by_id and (m := re.fullmatch(r"([A-Za-z0-9.]+)-O?(\d+)", x))]
+    busy = {int(m.group(2)) % 10 for m in new}
+    top = max([(id_key(t.id) or (0,))[0] for t in mine] + [int(m.group(2)) for m in new if m.group(1) == milestone])
+    free = [n for n in range(top + 1, min(top + 11, 1000)) if n % 10 not in busy]
+    if not free:
+        raise TaskFileError([f"next-id: no free id in {milestone}: every slot has a new row in flight, or past {milestone}-999"])
+    return f"{milestone}-{free[0]:02d}"
 
 
 def parse_milestone_info(raw: object, milestones: list[str], errors: list[str]) -> dict[str, Milestone]:
@@ -704,7 +728,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--check", action="store_true",
                     help="drift only: exit 1 if an owner task is todo while its issue is closed or its PR merged")
     ap.add_argument("command", choices=("validate", "ready", "review", "status", "drift", "followups", "next-id"))
-    ap.add_argument("id", nargs="?", help="next-id only: a task id whose slot to use (e.g. M1-184)")
+    ap.add_argument("id", nargs="?", help="next-id only: a task id (M1-184) or, with --state, a milestone (M1)")
     a = ap.parse_args(argv)
     if (a.command == "next-id") != (a.id is not None):
         print("error: " + ("next-id needs one task id" if a.id is None else "only next-id takes a task id"), file=sys.stderr)
@@ -737,6 +761,7 @@ def main(argv: list[str] | None = None) -> int:
         except (InputError, OSError) as e:
             print(f"error: --state {a.state}: {e}", file=sys.stderr)
             return 1
+    in_flight = claimed + in_review
     if a.state is not None:
         # M1-163: the state issue may name an id that only an open PR adds to the tasks ref (the M1-141 case):
         # warn once per id and carry on without it. The explicit flags below still fail on an unknown id.
@@ -762,8 +787,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ok: {len(graph.tasks)} tasks in {len(graph.milestones)} milestones")
         return 0
     if a.command == "next-id":
+        if a.id in graph.milestones and a.state is None:
+            print("error: next-id: a new id needs --state (the state issue body: the ids in flight)", file=sys.stderr)
+            return 1
         try:
-            print(next_id(graph, a.id))
+            print(new_id(graph, a.id, in_flight) if a.id in graph.milestones else next_id(graph, a.id))
         except TaskFileError as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
