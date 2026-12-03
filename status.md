@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 164/191 (85%) | 27 |
+| M1 | Accounts and households | 165/191 (86%) | 26 |
 | M2 | Inventory lists | 0/3 (0%) | 3 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 164/191 done (85%), 27 open.
+**Progress:** 165/191 done (86%), 26 open.
 
 ### Tasks
 
@@ -291,7 +291,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O17 | Owner&#58; add TALLY_TASK=tooling to the Tally tooling environment (keep LISTICLES_TASK for now) | done | M1-91 | owner |  |
 | M1-O18 | Owner&#58; remove LISTICLES_TASK from the Tally tooling environment; drop the listicles2 path in th… | done | M1-94 | owner |  |
 | M1-96 | Tooling&#58; Nix dev shell with the pinned firebase-tools for the rules deploy (M1-O6) | done | none | implementer | [#394](https://github.com/bondo/tally/issues/394) |
-| M1-122 | Crashlytics opt-in (split from M1-25)&#58; Send crash reports switch, manifest flag off, no Analyti… | in progress | M1-25, M1-125 | implementer | [#538](https://github.com/bondo/tally/issues/538) |
+| M1-122 | Crashlytics opt-in (split from M1-25)&#58; Send crash reports switch, manifest flag off, no Analyti… | done | M1-25, M1-125 | implementer |  |
 | M1-123 | Account navigation (part B of M1-25)&#58; home top-bar avatar opens Account over the home, wiring i… | ready | M1-25, M1-125 | implementer |  |
 | M1-125 | Account screen UI (part of M1-25)&#58; AccountScreen with the sign-out question (wireframes 18, 39,… | done | M1-25 | implementer |  |
 | M1-O19 | Owner&#58; set up the keyless rules deploy (service account, Workload Identity Federation, firebase-p… | done | M1-O1 | owner |  |
@@ -338,13 +338,12 @@ flowchart LR
     n19["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
     n20["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
     n21["M1-98 Isolated projects in the build: try org… (ready)"]:::ready
-    n22["M1-122 Crashlytics opt-in (split from M1-25)… (in progress)"]:::progress
-    n23["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
-    n24["M1-138 Java API level check: also look up clas… (ready)"]:::ready
-    n25["M1-178 Orchestration: ORCHESTRATION 7.6 item … (ready)"]:::ready
-    n26["M1-189 Process: move the D5 collaborator-side… (ready)"]:::ready
-    n27["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n27 --> n0
+    n22["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
+    n23["M1-138 Java API level check: also look up clas… (ready)"]:::ready
+    n24["M1-178 Orchestration: ORCHESTRATION 7.6 item … (ready)"]:::ready
+    n25["M1-189 Process: move the D5 collaborator-side… (ready)"]:::ready
+    n26["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n26 --> n0
     n5 --> n3
     n4 --> n5
     n6 --> n5
@@ -353,19 +352,18 @@ flowchart LR
     n3 --> n8
     n2 --> n8
     n1 --> n8
-    n23 --> n9
+    n22 --> n9
     n9 --> n10
     n8 --> n10
     n10 --> n11
     n16 --> n11
-    n23 --> n12
+    n22 --> n12
     n3 --> n13
     n7 --> n13
     n8 --> n13
     n9 --> n13
     n11 --> n13
     n22 --> n13
-    n23 --> n13
     n10 --> n13
     n12 --> n13
     n3 --> n14
@@ -374,7 +372,6 @@ flowchart LR
     n9 --> n14
     n11 --> n14
     n22 --> n14
-    n23 --> n14
     n2 --> n14
     n10 --> n14
     n12 --> n14
@@ -399,7 +396,6 @@ flowchart LR
     n23 --> n15
     n24 --> n15
     n25 --> n15
-    n26 --> n15
     n0 --> n18
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
@@ -527,7 +523,6 @@ flowchart LR
 - **owner to-do** [#374](https://github.com/bondo/tally/issues/374): &#91;owner&#93; M1-O3&#58; Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and …
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
-- **PR to merge** [#538](https://github.com/bondo/tally/issues/538): M1-122&#58; Crashlytics opt-in (Send crash reports, privacy Q3, Q13)
 - **task** M1-155: waits on M3-O3
 - **task** M1-19: waits on M1-19.3
 - **task** M1-19.3: waits on M1-19.2, M1-19.4
@@ -538,7 +533,7 @@ flowchart LR
 - **task** M1-32: waits on M1-22, M1-21
 - **task** M1-23: waits on M1-32, M1-O3
 - **task** M1-39: waits on M1-123
-- **task** M1-47: waits on M1-19, M1-20, M1-21 +6
-- **task** M1-48: waits on M1-19, M1-20, M1-21 +8
-- **task** M1-FU: waits on M1-155, M1-186, M1-31 +18
+- **task** M1-47: waits on M1-19, M1-20, M1-21 +5
+- **task** M1-48: waits on M1-19, M1-20, M1-21 +7
+- **task** M1-FU: waits on M1-155, M1-186, M1-31 +17
 - **task** M1-O5: waits on M1-155
