@@ -4257,5 +4257,32 @@ class FollowUpSeeNTests(unittest.TestCase):
         self.assertIn("followups-see-n", ids(prompt_rules.check_doc_text(self.PATH, weak)))
 
 
+class SessionRowScriptDocTests(unittest.TestCase):
+    """M1-176: ORCHESTRATION 6.1 and the orchestrator card name `scripts/agent_metrics.py session-row` as the way to write the row."""
+
+    DOC = ROOT / "docs" / "ORCHESTRATION.md"
+    CARD = PROMPTS / "orchestrator-card.md"
+
+    def doc_ids(self, text):
+        return ids(prompt_rules.check_doc_text("docs/ORCHESTRATION.md", text))
+
+    def test_the_real_doc_and_card_pass(self):
+        self.assertNotIn("orch-session-row-script", self.doc_ids(self.DOC.read_text(encoding="utf-8")))
+        self.assertEqual(prompt_rules.check_card(PROMPTS, self.DOC), [])
+
+    def test_the_doc_without_the_command_or_the_usage_keys_fails(self):
+        norm = prompt_rules.normalize(self.DOC.read_text(encoding="utf-8"))
+        for old in ("session-row <reply.json>", "`cache_write_tokens`"):
+            with self.subTest(old=old):
+                self.assertIn(old, norm)
+                self.assertIn("orch-session-row-script", self.doc_ids(norm.replace(old, "x")))
+
+    def test_the_card_without_the_pointer_fails(self):
+        card = self.CARD.read_text(encoding="utf-8")
+        self.assertIn("session-row", card)
+        weak = card.replace("with `scripts/agent_metrics.py session-row`", "by hand")
+        self.assertTrue(any("card-pin" in p for p in prompt_rules.check_card_text(weak, self.DOC.read_text(encoding="utf-8"))))
+
+
 if __name__ == "__main__":
     unittest.main()
