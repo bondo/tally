@@ -15,10 +15,14 @@ ROOT = Path(__file__).resolve().parent.parent
 REAL_DOC = (ROOT / "docs" / "ORCHESTRATION.md").read_text(encoding="utf-8")
 REAL_SKILL = (ROOT / ".claude" / "skills" / "orchestrator" / "SKILL.md").read_text(encoding="utf-8")
 BOOT = "You are the orchestrator. Read state issue #{state_issue}. Predecessor: {session_id}."
-DOC = (f"### 5.1 Outgoing\n\n4. Post a handover comment; it does not carry the §8.1 prompt (it says: start with /orchestrator).\n5. Spawn the successor (the owner types /orchestrator).\n\n### 8.1 Orchestrator bootstrap\n\n"
-       f"The owner types /orchestrator.\n\n```\n{BOOT}\n```\n\n### 8.2 Implementer\n")
+DOC = ("### 5.1 Outgoing\n\n"
+       "4. Post a handover comment; it does not carry the §8.1 prompt (it says: start with /orchestrator).\n"
+       "5. Spawn the successor (the owner types /orchestrator).\n\n"
+       "### 8.1 Orchestrator bootstrap\n\nThe owner types /orchestrator.\n\n"
+       f"```\n{BOOT}\n```\n\n### 8.2 Implementer\n")
 SKILL = ("---\nname: orchestrator\ndescription: Start the orchestrator.\ndisable-model-invocation: true\n---\n"
-         "STATE_ISSUE is read from scripts/merge_ready.py; the predecessor from the Orchestrator: line.\n\n## Bootstrap\n\n"
+         "STATE_ISSUE is read from scripts/merge_ready.py; the predecessor from the Orchestrator: line: the first backticked id,\n"
+         "not the one after \"predecessor\".\n\n## Bootstrap\n\n"
          "```\nYou are the orchestrator. Read state issue #<STATE_ISSUE>. Predecessor: <PREDECESSOR>.\n```\n")
 
 
@@ -73,6 +77,10 @@ class SkillTest(unittest.TestCase):
     def test_the_skill_says_where_the_two_values_come_from(self):
         for gone in ("scripts/merge_ready.py", "Orchestrator:"):
             self.assertProblem(problems(skill=SKILL.replace(gone, "elsewhere")), gone)
+
+    def test_the_skill_names_which_id_on_the_orchestrator_line_is_the_predecessor(self):
+        self.assertProblem(problems(skill=SKILL.replace("the first backticked id", "a backticked id")), "first backticked id")
+        self.assertProblem(problems(skill=SKILL.replace('not the one after "predecessor"', "")), "predecessor")
 
     def test_the_doc_points_at_the_skill_in_8_1_and_5_1(self):
         self.assertProblem(problems(doc=DOC.replace("The owner types /orchestrator.", "")), "8.1")
