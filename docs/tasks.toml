@@ -1454,11 +1454,21 @@ notes = "Owner decision 7269669470 group 3 on #431. Owner merge (scripts/); tool
 id = "M1-160"
 title = "Tooling: agent_metrics.py turns a get_session usage reply into a metrics:session row"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-159"]
 notes = "Owner decision 7269669470 group 3 on #431. Same environment rule as M1-159 (same file, so after it). Reads the saved JSON of a get_session reply and prints the metrics:session row (ORCHESTRATION 6.1) in the exact form agent_metrics.py parses; the test round-trips it (the printed row parses back to the same numbers). Test-first with negative cases: a missing usage field (an error naming it), a session with no turns"
+
+[[task]]
+id = "M1-176"
+title = "Docs: ORCHESTRATION 6.1 names agent_metrics.py session-row as the way to write the metrics:session row"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-160"]
+notes = "From M1-160 (PR 518). The subcommand prints the 6.1 block from a saved get_session reply (the orchestrator then adds nothing but the arguments the reply does not hold: date, batch, pr, tasks, role, env, result and the optional counts). Point 6.1 and the orchestrator card step that writes the row at it, naming the usage keys it reads. The usage key names were confirmed against real idle replies in review round 1 of PR 518 (the canonical names in USAGE_FIELDS). Tooling env (the orchestrator card is a process file). About 20 changed lines"
 
 [[task]]
 id = "M1-161"
@@ -2704,7 +2714,7 @@ notes = "Owner decision 7255256073 item 2 on #431; from #436 (a flaky app unit t
 id = "M1-174"
 title = "Tooling: the CI workflow runs scripts/test_verify_steps.py (the verify.sh step runner tests, M1-167)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-167"]
