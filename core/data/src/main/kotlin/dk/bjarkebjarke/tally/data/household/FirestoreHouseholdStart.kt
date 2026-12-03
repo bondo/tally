@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.household
 
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
@@ -30,7 +31,9 @@ class FirestoreHouseholdStart(
     /**
      * The member path before the household doc, and a refused member read fails the whole read: the get needs
      * `signedIn()`, so an unverified user's refusal is never taken for a removal, and a removal between the two reads
-     * shows as a member doc with a refused household read, which heals nothing until the next start.
+     * shows as a member doc with a refused household read, which heals nothing until the next start. All three reads
+     * go to one instance, so a sign-out that finishes in between fails the rest instead of reading as nobody. A missing
+     * `users/{uid}` reads as no household.
      */
     override suspend fun read(uid: String): HouseholdFacts? =
         try {
@@ -44,13 +47,16 @@ class FirestoreHouseholdStart(
         val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
         val householdId = user.getString(HOUSEHOLD_ID) ?: return HouseholdFacts.NoHousehold
         val member = started { db.document("$HOUSEHOLDS/$householdId/members/$uid").get(Source.SERVER) }.await()
-        return household(householdId)?.let { HouseholdFacts.InHousehold(householdId, member.exists(), it) }
+        return household(db, householdId)?.let { HouseholdFacts.InHousehold(householdId, member.exists(), it) }
     }
 
     /** The household doc as the caller may read it; null when the read failed or the doc lacks its fields. */
-    private suspend fun household(householdId: String): HouseholdDoc? =
+    private suspend fun household(
+        db: FirebaseFirestore,
+        householdId: String,
+    ): HouseholdDoc? =
         try {
-            val doc = started { session.firestore().document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
+            val doc = started { db.document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
             when (names.remember(householdId, stateOf(doc))) {
                 is HouseholdState.Live -> HouseholdDoc.Live
                 HouseholdState.Gone -> doc.getString(OWNER_UID)?.let(HouseholdDoc::Tombstone)
@@ -68,9 +74,5 @@ class FirestoreHouseholdStart(
         } catch (expected: FirebaseFirestoreException) {
             false
         }
-    }
-
-    private companion object {
-        const val OWNER_UID = "ownerUid"
     }
 }

@@ -137,7 +137,7 @@ private fun openInvite(invite: DocumentSnapshot): OpenInvite? {
 private const val CREATED_BY = "createdBy"
 
 internal fun stateOf(household: DocumentSnapshot) =
-    householdState(household.getBoolean("deleted"), household.getString("name"), household.getString("ownerUid"))
+    householdState(household.getBoolean("deleted"), household.getString("name"), household.getString(OWNER_UID))
 
 /** [state], after saving the name copy when it is live, which replaces a copy of another household. */
 internal suspend fun HouseholdNameStore.remember(
