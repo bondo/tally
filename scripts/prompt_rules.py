@@ -310,7 +310,8 @@ _DECISIONS_7368_ORCH = tuple(re.escape(t) for t in (
 # test_prompt_rules.Decisions7377322851Tests lists the phrases.
 _DECISIONS_7377_ORCH = tuple(re.escape(t) for t in (
     "are never passed on to a worker as an approval, in a message or any other way",
-    "A second exception, checked rather than trusted: owner-relayed batch approvals (owner decision 7377322851 on #520, written into the process by 7377376183): when the owner approves merges "
+    "A second exception, checked rather than trusted: owner-relayed batch approvals (owner decision 7377322851 on #520, written into the "
+    "process by 7377376183): when the owner approves merges "
     "in the orchestrator's session, the orchestrator posts the `batch approval:` record on the current state issue itself, citing the owner's "
     "message as `(owner message <orchestrator session id>/<event uuid>)`, and the merge agent checks that message itself with `get_event` "
     "before it merges (§7.5); it does not trust the orchestrator.",
