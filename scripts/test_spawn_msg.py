@@ -1,4 +1,4 @@
-"""Tests for scripts/spawn_msg.py (M1-161 part 1: the implementer message; M1-179: the reviewer message; M1-180: the approver message and the gh fetch). Run: python3 -I scripts/test_spawn_msg.py"""
+"""Tests for scripts/spawn_msg.py (M1-161: implementer; M1-179: reviewer; M1-180: approver, gh fetch). Run: python3 -I scripts/test_spawn_msg.py"""
 
 import io
 import json
@@ -373,7 +373,7 @@ class FetchTest(unittest.TestCase):
             spawn_msg.fetch(Path(d), runner, "bondo/tally", 7)
             for name in ("pr.json", "compare.json", "comments.json", "files.json"):
                 self.assertTrue((Path(d) / name).read_text(encoding="utf-8").strip(), name)
-        self.assertTrue(all(c[:2] == ["gh", "api"] and "graphql" not in " ".join(c) and "pr" != c[1] for c in calls))
+        self.assertTrue(all(c[:2] == ["gh", "api"] and "graphql" not in " ".join(c) and c[1] == "api" for c in calls))
         self.assertIn(f"repos/bondo/tally/compare/{BASE}...{HEAD}", [c[2] for c in calls])
         self.assertTrue(all("-f" in c and "per_page=100" in c for c in calls if c[2].endswith(("/comments", "/files"))))
 

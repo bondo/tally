@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""The implementer, reviewer and approver spawn messages, filled from PR data (M1-161 part 1, M1-179 part 2, M1-180 part 3; owner decision 7269669470 group 3 on #431).
+"""The implementer, reviewer and approver spawn messages, filled from PR data (M1-161, M1-179, M1-180; owner decision 7269669470 group 3 on #431).
 
-The template text lives in ONE place: the fenced block under `### 8.2` (implementer), `### 8.3` (reviewer) and `### 8.7` (approver) of docs/ORCHESTRATION.md. This script only reads it and fills its
+The template text lives in ONE place: the fenced blocks under `### 8.2` (implementer), `### 8.3` (reviewer)
+and `### 8.7` (approver) of docs/ORCHESTRATION.md. This script only reads it and fills its
 `{placeholders}`; it copies no template text. A placeholder it does not know, a section without a fenced block and a PR field that is
 missing are errors (`PROBLEM: ...` on stderr, exit 1, nothing on stdout), so a template change that outruns the script fails loudly
 instead of sending a half-filled message.
