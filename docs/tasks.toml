@@ -2786,7 +2786,7 @@ notes = "Docs and prompt PR that only writes down a cited owner decision, so the
 # Owner decision 7368963250 item 3 on #520: parallel PRs must not conflict here, nor pick the same id.
 # * A new top-level row, agent or owner (its id handed out by the orchestrator only: `tasks.py --state <body> next-id M1`,
 #   or `M1-O`), goes directly below the slot line of its number's last digit (M1-184 below "# slot 4", M1-O23 below
-#   "# slot 3"); validate rejects a row in another slot.
+#   "# slot 3"); validate rejects a row in another slot. The id stays in the state block until the PR merges (4.4).
 # * An extra row a branch adds takes an id derived from its own task (`tasks.py next-id M1-184` -> M1-184.1) and goes
 #   directly below that task's row or the rows derived from it, wherever that row is; validate checks it.
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
