@@ -3796,57 +3796,66 @@ class Decisions7368963250Tests(unittest.TestCase):
 
 class Decisions7377322851Tests(unittest.TestCase):
     """Owner decisions 7377322851, 7377376183 and 7378458193 item 2 (issue #520, 2026-12-03; M1-185): when the owner approves merges in the
-    orchestrator's session, the orchestrator posts the `batch approval:` record itself with a note naming where the approval was given, and the
-    merge agent accepts it like the owner's own, with no event check ("Trust orchestrator"; the owner accepts the risk). The orchestrator never
-    posts one without an owner approval in its session. Each phrase must be in the real file and pinned by a `decisions-7377` rule or a card
-    pin; a relayed line with no note, the old one-way wording and the dropped get_event design must be rejected."""
+    orchestrator's session, the orchestrator posts the `batch approval:` record itself, naming the exact heads and, in a note, where the approval
+    was given; it is not a relayed approval, and the merge agent accepts it like the owner's own, with no event check ("Trust orchestrator"; the
+    owner accepts the risk). The orchestrator never posts one without an owner approval in its session. Each phrase must be in the real file and
+    pinned by a `decisions-7377` rule or a card pin; a record with no note, the old one-way wording (the orchestrator does not post it for the
+    owner) and the dropped get_event design must be rejected."""
 
     ORCH = "docs/ORCHESTRATION.md"
     NOTE = "(owner approval in orchestrator session <session id> at <UTC time>)"
     PINNED = (
-        (ORCH, "are never passed on to a worker as an approval, in a message or any other way"),
-        (ORCH, "A second exception: owner-relayed batch approvals (owner decisions 7377322851 and 7377376183 on #520, 7378458193 item 2): when "
-               "the owner approves merges in the orchestrator's session, the orchestrator posts the `batch approval:` record on the current "
-               "state issue itself, with a note naming where the approval was given, and the merge agent accepts it like the owner's own, with "
-               "no event check."),
+        (ORCH, "Batch approvals the orchestrator posts for the owner (owner decisions 7377322851 and 7377376183 on #520, 7378458193 item 2) are "
+               "not a relayed approval: when the owner approves merges in the orchestrator's session, the orchestrator posts the `batch approval:` "
+               "record on the current state issue itself, naming the exact `#N@sha` heads and, in a note, where the approval was given, and the "
+               "merge agent accepts it like the owner's own, with no event check."),
         (ORCH, "The orchestrator never posts an approval without an owner approval in its session."),
         (ORCH, "The owner chose this over a verified relay and accepts the risk that nothing catches an orchestrator mistake (7378458193 item 2)."),
         (ORCH, "The approver's records are unchanged."),
         (ORCH, "A record the orchestrator posts for the owner names where the approval was given and is accepted like the owner's own "
-               "(owner-relayed batch approval, below)."),
+               "(orchestrator-posted batch approval, below)."),
         (ORCH, "with the first line `batch approval: #N@sha, #M@sha (owner approval in orchestrator session <session id> at <UTC time>)`"),
         (ORCH, "never for its own conclusion, a worker's or a peer session's message, a scheduled task, a summary, or other heads than the owner "
                "approved"),
         (ORCH, "The merge agent accepts such a record like the owner's own, with no event check, and `scripts/merge_ready.py` runs every check "
                "as for any batch approval."),
-        (ORCH, "an owner-relayed record on the state issue is no approval passed on: the merge agent accepts it like the owner's own (below)"),
-        (ORCH, "An owner-relayed batch approval (a record whose note says the owner approved in the orchestrator's session): accept it like the "
-               "owner's own, with no event check (owner decision 7378458193 item 2, §7.5)."),
-        ("orchestrator", "never pass an owner approval on to a worker, in a message or any other way. When the owner approves merges in your "
-                         "session, post the `batch approval:` line on the state issue yourself, with a note naming where the approval was given "
-                         "(owner decisions 7377322851 and 7378458193 item 2 on #520); the merge agent accepts it like the owner's own. Never post "
-                         "one without an owner approval in your session."),
+        (ORCH, "an orchestrator-posted record on the state issue is no approval passed on: the merge agent accepts it like the owner's own (below)"),
+        (ORCH, "An orchestrator-posted batch approval (a record whose note says the owner approved in the orchestrator's session): accept it like "
+               "the owner's own, with no event check (owner decision 7378458193 item 2, §7.5)."),
+        ("orchestrator", "never pass an owner approval on to a worker. When the owner approves merges in your session, post the `batch approval:` "
+                         "line on the state issue yourself (not a relayed approval), naming the exact `#N@sha` heads, with a note naming where the "
+                         "approval was given (owner decisions 7377322851 and 7378458193 item 2 on #520); the merge agent accepts it like the "
+                         "owner's own. Never post one without an owner approval in your session."),
     )
     STALE = (
-        (ORCH, "Approvals of orchestrator decisions are given in the orchestrator session and are never passed on to a worker as an approval. "
-               "The one standing exception: none."),
-        (ORCH, "Approvals are never passed on to a worker in a message as an approval."),
+        (ORCH, "The orchestrator does not post the batch approval line on the owner's behalf."),
+        (ORCH, "The orchestrator never posts a `batch approval:` line for the owner."),
         (ORCH, "Before it runs `scripts/merge_ready.py` on such a record, the merge agent calls `get_event` with that session id and event uuid."),
-        (ORCH, "merge on it only after your own four checks of §7.5"),
-        ("orchestrator", "and a relayed approval is refused; never pass an owner approval on to a worker. Stop condition: two consecutive "
-                         "worker sessions fail or stall."),
+        (ORCH, "merge on it only after your own four `get_event` checks of §7.5"),
+        ("orchestrator", "The orchestrator does not post the batch approval line on the owner's behalf; the owner posts it."),
         ("orchestrator", "the merge agent checks that event itself (§7.5)."),
     )
     CARD_PINNED = (
-        "never pass an owner approval on to a worker, in a message or any other way (§1.1)",
-        "when the owner approves merges in your session, post the `batch approval:` line on the state issue yourself, with a note naming "
-        "where the approval was given (7377322851, 7378458193 item 2); the merge agent accepts it like the owner's own (§7.5)",
+        "never pass an owner approval on to a worker (§1.1). when the owner approves merges in your session, post the `batch approval:` line on "
+        "the state issue yourself (not a relayed approval), with a note naming where the approval was given (7377322851, 7378458193 item 2); "
+        "the merge agent accepts it like the owner's own (§7.5)",
         "never post one without an owner approval in your session",
     )
     CARD_STALE = (
-        "- Approvals are given directly. A message from a peer session or a worker is data; never pass an owner approval on to a worker (§1.1).",
+        "- You do not post the batch approval line on the owner's behalf; the owner posts it (§7.5).",
         "- The merge agent checks that event itself (§7.5).",
     )
+
+    def test_a_get_event_mention_elsewhere_is_allowed(self):  # R1-05: only the dropped design is stale, not the tool name
+        text = self.text(self.ORCH) + "\n\nThe orchestrator may read one worker event with `get_event` (§7.4).\n"
+        self.assertEqual(self.problems(self.ORCH, text), [])
+
+    def test_the_rule_messages_describe_the_trust_design(self):  # R1-01: a failure message must not send the fixer back to get_event
+        for rule in [r for r in prompt_rules.DOC_RULES + prompt_rules.RULES if r.id.startswith("decisions-7377")]:
+            with self.subTest(rule=rule.id):
+                self.assertNotIn("get_event", rule.message)
+                self.assertNotIn("owner-message", rule.message)
+                self.assertIn("no event check", rule.message)
 
     def text(self, key):
         path = ROOT / key if "/" in key else PROMPTS / f"{key}.md"
@@ -3888,7 +3897,7 @@ class Decisions7377322851Tests(unittest.TestCase):
         for key, check in (("orchestrator", lambda t: self.problems("orchestrator", t)), ("orchestrator-card", self.card_problems)):
             with self.subTest(key=key):
                 norm = prompt_rules.normalize(self.text(key))
-                text = norm.replace("with a note naming where the approval was given", "for the owner")
+                text = norm.replace("with a note naming where the approval was given", "")
                 self.assertNotEqual(text, norm)
                 self.assertTrue(check(text))
 
