@@ -1394,7 +1394,7 @@ class IsolatedProjects(unittest.TestCase):
     def test_comments_and_unrelated_files_pass(self):
         extra = {"scripts/verify.sh": f"# Gradle reads {IP} from gradle.properties (M1-98)\nstep build gradle build\n",
                  ".github/workflows/ci.yml": f"    # {IP} comes from gradle.properties\n    run: ./gradlew build\n",
-                 "docs/notes.md": f"{IP}=false\n", "scripts/notes.py": f"FLAG = '-D{IP}=false'\n",
+                 "docs/notes.md": f"{IP}=false\n", "scripts/notes.py": f"KEY = '{IP}'\n",
                  "build/tmp/x.sh": f"./gradlew -D{IP}=false\n"}
         self.assertEqual(self.problems(extra=extra), [])
 

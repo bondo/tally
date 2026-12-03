@@ -71,8 +71,9 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
 5. Isolated projects (M1-98). gradle.properties sets `org.gradle.unsafe.isolated-projects=true`, so Gradle itself rejects at configuration
    time the cross-project access check 4 can only read in the text. The file is read as java.util.Properties reads it (`#`/`!` comments,
    `=`, `:` or whitespace separators, backslash continuations and escapes; the last definition wins), and the value must be exactly
-   `true`. No other gradle.properties key names the mode (`systemProp.`..., another spelling), and no shell script, gradlew, workflow
-   or git hook names it outside a `#` comment line, so nothing turns it off on the command line. No settings.gradle.kts: skipped.
+   `true`. No other gradle.properties key names the mode (`systemProp.`..., another spelling), and no shell script, gradlew, git hook or
+   .github yaml file names it outside a `#` comment line, and no scripts/*.py or *.nix passes it as a Gradle argument (`-D`, `-P`,
+   `--project-prop`), so nothing turns it off on the command line. No settings.gradle.kts: skipped.
 
 Run: python3 -I scripts/check_build_guards.py [repo root]   (exit 1 and one `build-guards: ...` line per problem; one line when fine)
 """
@@ -967,10 +968,21 @@ def properties(text):
     return pairs
 
 
+ISOLATED_ARGUMENT = re.compile(r"""(?:^|[\s"'\[(,=])(?:-[DP]|--(?:project|system)-prop(?:=|[\s"',]+))\s*\S*(?i:isolated[-_.]?projects)""")
+OWN_FILES = ("scripts/check_build_guards.py", "scripts/test_check_build_guards.py")  # name the mode as data
+
+
 def gradle_launchers(root):
-    """Files that start Gradle and could set the mode again: shell scripts, gradlew, workflows and git hooks."""
+    """Files that start Gradle and could set the mode again, read for any mention of the mode's name: shell scripts, gradlew, git
+    hooks and every yaml file under .github."""
     return [p for p in walk(root) if p.endswith(".sh") or p in ("gradlew", "gradlew.bat") or p.startswith(".githooks/")
-            or (p.startswith(".github/workflows/") and p.endswith((".yml", ".yaml")))]
+            or (p.startswith(".github/") and p.endswith((".yml", ".yaml")))]
+
+
+def gradle_argument_files(root):
+    """Python scripts and Nix files, read only for a Gradle argument (`-D`, `-P`, `--project-prop`) that names the mode."""
+    return [p for p in walk(root) if (p.startswith("scripts/") and p.count("/") == 1 and p.endswith(".py") and p not in OWN_FILES)
+            or p.endswith(".nix")]
 
 
 def isolated_projects_problems(root):
@@ -992,6 +1004,10 @@ def isolated_projects_problems(root):
         for n, line in enumerate(read(root, rel).splitlines(), 1):
             if ISOLATED_NAME.search(line) and not line.lstrip().startswith("#"):
                 problems.append(f"{rel}:{n}: names isolated projects; gradle.properties alone keeps the mode on ({why})")
+    for rel in gradle_argument_files(root):
+        for n, line in enumerate(read(root, rel).splitlines(), 1):
+            if ISOLATED_ARGUMENT.search(line) and not line.lstrip().startswith(("#", "//")):
+                problems.append(f"{rel}:{n}: names isolated projects as a Gradle argument; gradle.properties alone keeps the mode on ({why})")
     return problems
 
 
