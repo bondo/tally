@@ -12,7 +12,7 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
   * the PR head is exactly <sha>;
   * mergeable_state is `clean` (so the branch is up to date and nothing blocks it), or `unstable` only in the CodeQL case: every other check run is
     success or skipped, no commit status is other than success, the latest codeql.yml run on <sha> succeeded, and the github-advanced-security
-    `CodeQL` summary check and the `analyze (...)` runs on <sha> report no new alerts (a queued or unreadable summary, a failure or annotations
+    `CodeQL` summary check and the `analyze (...)` runs on <sha> report no new alerts (a queued, unreadable or other-titled summary, a failure or annotations
     refuse; owner decisions #490 7355439423 item 1 and #520 7369209055; see codeql_case_problem);
   * every check the base ruleset requires has a latest run with conclusion `success` (none configured, missing or pending: refused);
   * no closing keyword (close/fix/resolve and their -s/-d forms) sits directly before an issue number or URL in the title, body or commits;
@@ -435,6 +435,7 @@ def check_problems(api, repo, base, sha):
 CODEQL_APP, CODEQL_CHECK, CODEQL_WORKFLOW, ANALYZE_PREFIX = "github-advanced-security", "CodeQL", "codeql.yml", "analyze ("
 GREEN = {"success", "skipped"}
 ALERT_COUNT_RE = re.compile(r"\b[1-9]\d*\s+(?:new\s+)?alerts?\b", re.I)
+NO_ALERTS_RE = re.compile(r"no new alerts\b", re.I)  # the title GitHub gives a verdict without alerts; "1 configuration not found" is no verdict
 
 
 def annotations_count(run):
@@ -445,7 +446,7 @@ def annotations_count(run):
 
 
 def codeql_verdict_problem(codeql, analyses):
-    """None if the CodeQL summary check run has a verdict without new alerts and no per-language analyze run has annotations, else why not."""
+    """None if the CodeQL summary check run positively reports `No new alerts` and no per-language analyze run has annotations, else why not."""
     if codeql.get("status") != "completed":
         return f"the {CODEQL_CHECK} summary has no verdict yet ({codeql.get('status')})"
     n, title = annotations_count(codeql), (codeql.get("output") or {}).get("title") if isinstance(codeql.get("output"), dict) else None
@@ -453,12 +454,14 @@ def codeql_verdict_problem(codeql, analyses):
         return f"the {CODEQL_CHECK} summary output cannot be read (no title or annotation count), so no verdict"
     if codeql.get("conclusion") not in ("success", "neutral") or n or ALERT_COUNT_RE.search(title):
         return f"the {CODEQL_CHECK} check reports new alerts ({codeql.get('conclusion')}: {title.strip()[:80]!r}, {n} annotations)"
+    if not NO_ALERTS_RE.match(title.strip()):
+        return f"the {CODEQL_CHECK} summary does not report 'No new alerts' (title {title.strip()[:80]!r}), so no verdict"
     for r in analyses:
         n = annotations_count(r)
         if n is None:
             return f"the {r['name']} run output cannot be read (no annotation count), so no verdict"
         if n:
-            return f"the {r['name']} run reports new alerts ({n} annotations)"
+            return f"the {r['name']} run has {n} annotations (warnings or alerts), so no clean verdict"
     return None
 
 
