@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
+import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
 import dk.bjarkebjarke.tally.domain.household.Invites
@@ -39,11 +40,12 @@ import java.security.SecureRandom
 import java.util.UUID
 
 /**
- * M1-18, M1-100, M1-101 and M1-187 against the Auth and Firestore emulators (`ui` job) with the project's rules: create
- * a household, invite to it, join it, read it, revoke, and the start-up self-heal over [FirestoreHouseholdStart] (HH-01
- * to HH-03, HH-06, P8, PLAN 3.1 Reads and users/{uid}) with up to four users, each a Google-style account (a verified
- * email) whose `users/{uid}` holds no household and, unless a test says otherwise, a name (AUTH-12). A user switch
- * starts a new Firestore instance, as the app's sign-out does (M1-14), so no write goes out under the previous user.
+ * M1-18, M1-100, M1-101, M1-187 and M1-31.1 against the Auth and Firestore emulators (`ui` job) with the project's
+ * rules: create a household, invite to it, join it, read it, revoke, and the start-up self-heal over
+ * [FirestoreHouseholdStart] (HH-01 to HH-03, HH-06, P6, P8, PLAN 3.1 Reads and users/{uid}) with up to four users, each
+ * a Google-style account (a verified email) whose `users/{uid}` holds no household and, unless a test says otherwise, a
+ * name (AUTH-12). A user switch starts a new Firestore instance, as the app's sign-out does (M1-14), so no write goes
+ * out under the previous user.
  */
 @RunWith(AndroidJUnit4::class)
 class HouseholdsEmulatorTest {
@@ -329,53 +331,84 @@ class HouseholdsEmulatorTest {
         }
 
     @Test
-    fun underATombstoneTheStartRaisesHh06AndClearsOnlyOnceTheOwnMemberDocIsGoneAndNeverForTheOwner() =
+    fun underATombstoneAMembersStartDeletesTheOwnMemberDocThenClearsAndTheOwnersRaisesNothing() =
+        emulatorTest {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            val (toBob, toCat) = List(2) { checkNotNull(households.createInvite(home)) }
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(toBob))
+            assertEquals(HouseholdState.Live("Home", ann), details.household(home).first()) // the device saw the name
+            val cat = signIn("Cat")
+            assertEquals(Membership.Member(home), households.join(toCat))
+
+            signIn("Ann")
+            softDelete(home)
+            assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Tombstone(ann)), start.read(ann))
+            val owners = SelfHealNotices(start, names)
+            assertNull(owners.pending().first()) // the tombstone's own owner: M1-31.5 resumes the cleanup
+            owners.acknowledge()
+            assertEquals(listOf(home), fields("users/$ann", "householdId"))
+            assertTrue(read("households/$home/members/$ann").exists())
+            assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
+            session
+                .firestore()
+                .document("households/$home/members/$cat")
+                .delete()
+                .await() // the cleanup reaches Cat
+
+            signIn("Bob") // the cleanup has not reached Bob's member doc
+            assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Tombstone(ann)), start.read(bob))
+            val left = SelfHealNotices(start, names)
+            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), left.pending().first())
+            assertTrue(read("households/$home/members/$bob").exists()) // no write before the user saw it
+            left.acknowledge()
+            assertFalse(read("households/$home/members/$bob").exists()) // P6, before the clear (M1-08)
+            assertEquals(listOf(null), fields("users/$bob", "householdId"))
+            assertNull(names.copy())
+            assertNull(left.pending().first())
+
+            signIn("Cat") // after the owner's cleanup reached Cat: the clear alone
+            names.save(HouseholdNameCopy("away", "Away")) // a copy of another household gives no name
+            assertEquals(HouseholdFacts.InHousehold(home, false, HouseholdDoc.Tombstone(ann)), start.read(cat))
+            val cleanedUp = SelfHealNotices(start, names)
+            assertEquals(HouseholdNotice.HouseholdDeleted(null), cleanedUp.pending().first())
+            assertEquals(listOf(home), fields("users/$cat", "householdId")) // no write before the user saw it
+            cleanedUp.acknowledge()
+            assertEquals(listOf(null), fields("users/$cat", "householdId"))
+            assertNull(names.copy())
+            assertNull(cleanedUp.pending().first())
+        }
+
+    @Test
+    fun aCrashBetweenTheOwnMemberDocsDeleteAndTheClearLeavesHh06AndTheNextStartFinishesTheClear() =
         emulatorTest {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
             val code = checkNotNull(households.createInvite(home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
-            assertEquals(HouseholdState.Live("Home", ann), details.household(home).first()) // the device saw the name
-
             signIn("Ann")
-            session
-                .firestore()
-                .document("households/$home")
-                .update("deleted", true, "name", "")
-                .await()
-            assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Tombstone(ann)), start.read(ann))
-            val owners = SelfHealNotices(start, names)
-            assertNull(owners.pending().first()) // the tombstone's own owner: M1-31 resumes the cleanup
-            owners.acknowledge()
-            assertEquals(listOf(home), fields("users/$ann", "householdId"))
-            assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
+            softDelete(home)
 
-            signIn("Bob") // the cleanup has not reached Bob's member doc
-            assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Tombstone(ann)), start.read(bob))
-            val left = SelfHealNotices(start, names)
-            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), left.pending().first())
-            left.acknowledge()
-            assertEquals(listOf(home), fields("users/$bob", "householdId")) // kept for the next start (M1-08)
-            assertNull(names.copy())
-            assertNull(left.pending().first())
-
-            signIn("Ann") // the owner's cleanup deletes Bob's member doc
-            session
-                .firestore()
-                .document("households/$home/members/$bob")
-                .delete()
-                .await()
             signIn("Bob")
-            names.save(HouseholdNameCopy("away", "Away")) // a copy of another household gives no name
+            names.save(HouseholdNameCopy(home, "Home"))
+            assertFalse(start.deleteOwnMember(ann, home)) // another uid than the signed-in one: nothing written
+            assertTrue(read("households/$home/members/$ann").exists())
+            val crashed = SelfHealNotices(EndsBeforeTheClear(start), names)
+            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), crashed.pending().first())
+            crashed.acknowledge()
+            assertFalse(read("households/$home/members/$bob").exists())
+            assertEquals(listOf(home), fields("users/$bob", "householdId"))
+            assertEquals(HouseholdNameCopy(home, "Home"), names.copy()) // kept with householdId (HH-06 name)
+
             assertEquals(HouseholdFacts.InHousehold(home, false, HouseholdDoc.Tombstone(ann)), start.read(bob))
-            val cleanedUp = SelfHealNotices(start, names)
-            assertEquals(HouseholdNotice.HouseholdDeleted(null), cleanedUp.pending().first())
-            assertEquals(listOf(home), fields("users/$bob", "householdId")) // no write before the user saw it
-            cleanedUp.acknowledge()
+            val next = SelfHealNotices(start, names) // the next start
+            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), next.pending().first())
+            next.acknowledge()
             assertEquals(listOf(null), fields("users/$bob", "householdId"))
             assertNull(names.copy())
-            assertNull(cleanedUp.pending().first())
+            assertEquals(HouseholdFacts.NoHousehold, start.read(bob))
         }
 
     @Test
@@ -452,6 +485,15 @@ class HouseholdsEmulatorTest {
             .await()
     }
 
+    /** Delete household's soft delete (PLAN 3.1), as the signed-in owner: the tombstone, its name cleared. */
+    private suspend fun softDelete(householdId: String) {
+        session
+            .firestore()
+            .document("households/$householdId")
+            .update("deleted", true, "name", "")
+            .await()
+    }
+
     /** Signs [name] in; the first time as a new account whose `users/{uid}` holds no household. */
     private suspend fun signIn(
         name: String,
@@ -506,6 +548,13 @@ class HouseholdsEmulatorTest {
     /** A hung emulator call fails its test instead of the whole `ui` job. */
     private fun emulatorTest(block: suspend CoroutineScope.() -> Unit) {
         runBlocking { withTimeout(TEST_TIMEOUT_MS, block) }
+    }
+
+    /** [start] in a process that ends once P6's delete is done: the clear never reaches the server. */
+    private class EndsBeforeTheClear(
+        private val start: HouseholdStart,
+    ) : HouseholdStart by start {
+        override suspend fun clear(uid: String) = false
     }
 
     /** The app-private store, in memory: one copy for the device, whoever signs in. */
