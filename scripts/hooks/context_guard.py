@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""PostToolUse hook: once context use reaches the threshold, remind the agent ONCE per crossing to finish the step,
+"""PostToolUse hook: once context use reaches the threshold, remind the agent ONCE per session to finish the step,
 write handoff/<branch>.md from handoff/TEMPLATE.md, commit and end (PLAN 9.3). Since the Agent Usage Redesign (rev 46) there are
-two thresholds: a step-boundary stage (60% of a 1M window, 40% of a 200k one: hand off at the next step boundary) and a hard
-stage (70% / 60%: finish the current step only, then hand off). The 1M hard stage sits below autocompaction, which runs at
-784,000 tokens (78.4%), so the reminder comes with about 84,000 tokens to spare (#554). The numbers are mirrored in
-agents/roles.yaml (a test ties the two). Each stage reminds once; when context falls clearly below the first stage again
-(below half of it, as after a compaction: same session id, smaller context), both stages re-arm so the next crossing reminds
-again (#555). A small dip near a stage (old tool results cleared) does not re-arm.
+two thresholds, each reminded ONCE per session: a step-boundary stage (60% of a 1M window, 40% of a 200k one: hand off at the next
+step boundary) and a hard stage (70% / 60%: finish the current step only, then hand off). "Once per session" holds until a
+compaction: when context falls clearly below the first stage again (below half of it; same session id, smaller context), both
+stages re-arm so the next crossing reminds again (#555). A small dip near a stage (old tool results cleared) does not re-arm.
+The 1M hard stage sits below autocompaction, which runs at 784,000 tokens (78.4%), so the reminder comes with about 84,000
+tokens to spare (#554). The numbers are mirrored in agents/roles.yaml (a test ties the two).
 
 Usage source (works headless/in the cloud, where the statusline never runs): the last main-thread assistant record in
 transcript_path, context = input + cache_creation + cache_read + output tokens of that call. If scripts/statusline.sh did
