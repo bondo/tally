@@ -120,8 +120,9 @@ context:
   orchestrator_handover_at_percent_200k: 25
   # Implementer handoff (owner decision 7153510972 item 2): earlier than the hook stages below, which stay the backstop.
   implementer_handoff_at_percent: 30
-  # Hook stages for every session (scripts/hooks/context_guard.py, scripts/statusline.sh):
-  handoff_at_percent_1m: 80
+  # Hook stages for every session (scripts/hooks/context_guard.py, scripts/statusline.sh). The 1M hard stage is below
+  # autocompaction (784000 tokens, 78.4%) with about 84000 tokens to spare (#554).
+  handoff_at_percent_1m: 70
   step_boundary_after_percent_1m: 60
   handoff_at_percent_200k: 60
   step_boundary_after_percent_200k: 40

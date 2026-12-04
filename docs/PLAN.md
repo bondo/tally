@@ -676,7 +676,7 @@ Role definitions are checked in, so they get reviewed and versioned like code:
 
 * **One implementer session per PR, kept across its review rounds; a fresh reviewer session per round.**
 * A status line shows the context % in every session.
-* At the **step boundary** (60% of a 1M window, 40% of a 200k one; hard stage 80% / 60%), the session finishes its current step, writes
+* At the **step boundary** (60% of a 1M window, 40% of a 200k one; hard stage 70% / 60%), the session finishes its current step, writes
   `handoff/<branch>.md` from a template, commits it, and ends.
   The template covers: goal, what's done, what's next, decisions made, open
   findings, and commands to resume. The orchestrator starts a fresh session with
@@ -686,7 +686,7 @@ Role definitions are checked in, so they get reviewed and versioned like code:
 * The orchestrator follows the same rule, but it never commits: its state lives in the state issue
   and it hands over with the checklist in `docs/ORCHESTRATION.md` §5.
 * The threshold warning comes from tooling, not memory: a status-line script plus a
-  hook that injects a reminder once at each threshold (`scripts/hooks/context_guard.py`).
+  hook that injects a reminder once at each threshold, again after a compaction (`scripts/hooks/context_guard.py`).
 
 ### 9.4 Performance reviews
 

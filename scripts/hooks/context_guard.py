@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""PostToolUse hook: once context use reaches the threshold, remind the agent ONCE per session to finish the step,
+"""PostToolUse hook: once context use reaches the threshold, remind the agent ONCE per crossing to finish the step,
 write handoff/<branch>.md from handoff/TEMPLATE.md, commit and end (PLAN 9.3). Since the Agent Usage Redesign (rev 46) there are
-two thresholds, each reminded ONCE per session: a step-boundary stage (60% of a 1M window, 40% of a 200k one: hand off at the next
-step boundary) and a hard stage (80% / 60%: finish the current step only, then hand off). The numbers are mirrored in
-agents/roles.yaml (a test ties the two).
+two thresholds: a step-boundary stage (60% of a 1M window, 40% of a 200k one: hand off at the next step boundary) and a hard
+stage (70% / 60%: finish the current step only, then hand off). The 1M hard stage sits below autocompaction, which runs at
+784,000 tokens (78.4%), so the reminder comes with about 84,000 tokens to spare (#554). The numbers are mirrored in
+agents/roles.yaml (a test ties the two). Each stage reminds once; when context falls below the first stage again (after a
+compaction: same session id, smaller context), both stages re-arm so the next crossing reminds again (#555).
 
 Usage source (works headless/in the cloud, where the statusline never runs): the last main-thread assistant record in
 transcript_path, context = input + cache_creation + cache_read + output tokens of that call. If scripts/statusline.sh did
@@ -24,7 +26,7 @@ import sys
 TAIL_BYTES = 512 * 1024
 DEFAULT_WINDOW = 1_000_000
 SMALL_WINDOW_MAX = 200_000
-THRESHOLDS_LARGE = (60, 80)  # (step boundary, hard) in percent of a window above SMALL_WINDOW_MAX
+THRESHOLDS_LARGE = (60, 70)  # (step boundary, hard) in percent of a window above SMALL_WINDOW_MAX
 THRESHOLDS_SMALL = (40, 60)  # the same for a window of up to SMALL_WINDOW_MAX
 FIELDS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
 
@@ -99,20 +101,23 @@ def main():
     soft, hard = stages(window_of(base, sid))
     flag = os.path.join(base, sid + ".warned")
     soft_flag = os.path.join(base, sid + ".soft")
+    if pct < (hard if soft is None else soft):  # below the first stage (after a compaction): re-arm both reminders (#555)
+        for mark in (flag, soft_flag):
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(mark)
+        return
     if pct >= hard:
         if os.path.exists(flag):
             return
         msg = (f"CONTEXT {pct}% (limit {hard}%). Finish the current step only, then: write handoff/<branch>.md from "
                "handoff/TEMPLATE.md, commit it, and end the session. Do not start new work.")
         marks = (flag, soft_flag)
-    elif soft is not None and pct >= soft:
+    else:  # soft <= pct < hard: the re-arm check above returned for anything lower
         if os.path.exists(soft_flag):
             return
         msg = (f"CONTEXT {pct}% (step-boundary limit {soft}%, hard limit {hard}%). At the next step boundary: write handoff/<branch>.md "
                "from handoff/TEMPLATE.md, commit it, and end the session. Do not start a new step after that.")
         marks = (soft_flag,)
-    else:
-        return
     os.makedirs(base, exist_ok=True)
     for mark in marks:
         open(mark, "w").close()

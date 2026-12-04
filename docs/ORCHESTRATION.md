@@ -398,7 +398,7 @@ Owner work is tasks with `assignee = "owner"`, and each one gets an issue once i
 
 ## 5. Orchestrator handover
 
-Trigger: about 50% of a 1M window (25% of a 200k window (owner decision 7158603054 item 2); `agents/roles.yaml` context, #15 comment 7001335975; 50% by owner decision 7269544123 on #431 (it replaces 30%, 7254118509 item 2), written here as the orchestrator's own practice). This is earlier than the hook stages every session gets (60% / 80%); until the hard stage, the orchestrator follows this section, not the soft reminder. (`get_session` with no id → `context_usage.used_tokens / max_tokens`,
+Trigger: about 50% of a 1M window (25% of a 200k window (owner decision 7158603054 item 2); `agents/roles.yaml` context, #15 comment 7001335975; 50% by owner decision 7269544123 on #431 (it replaces 30%, 7254118509 item 2), written here as the orchestrator's own practice). This is earlier than the hook stages every session gets (60% / 70%); until the hard stage, the orchestrator follows this section, not the soft reminder. (`get_session` with no id → `context_usage.used_tokens / max_tokens`,
 or the status line), at the first **batch boundary** (if none comes before the hard stage, at the next step boundary) rather than mid-batch.
 `used_tokens` can read 0 while a turn is running, so read it at the start of a wake and treat 0 as
 **unknown**, not as "plenty left". When it is unknown, hand over at the first batch boundary after about

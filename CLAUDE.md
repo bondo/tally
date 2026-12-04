@@ -35,8 +35,8 @@ lists app: Kotlin, Compose, Firebase (Firestore + Auth), no Cloud Functions, Eng
 
 ## Context and handoff
 - The status line shows context %. A hook reminds you once at the step boundary (60% of a 1M window, 40% of a 200k one:
-  hand off at the next step boundary) and once at the hard stage (80% / 60%: finish the current step only). To hand off, write
-  `handoff/<branch>.md` from `handoff/TEMPLATE.md`, commit, and end the session.
+  hand off at the next step boundary) and once at the hard stage (70% / 60%: finish the current step only), and again after a
+  compaction. To hand off, write `handoff/<branch>.md` from `handoff/TEMPLATE.md`, commit, and end the session.
 - One implementer session per PR, kept across its review rounds; a fresh reviewer session per round. An idle container can be
   reclaimed, so end every turn with all work committed and pushed and the handoff file current. On the next message check your
   branch head against `git ls-remote`, rerun `scripts/install-hooks.sh`, and treat anything not on the remote as lost.
