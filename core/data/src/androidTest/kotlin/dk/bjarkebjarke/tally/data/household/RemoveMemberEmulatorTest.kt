@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.data.household
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
+import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.INVITE_PAGE
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.REMOVE_BATCH_INVITES
@@ -12,6 +14,7 @@ import kotlinx.coroutines.tasks.await
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -19,8 +22,9 @@ import org.junit.runner.RunWith
 
 /**
  * M1-31.3 against the Auth and Firestore emulators (`ui` job) with the project's rules: Remove member (PLAN 3.1) over
- * [FirestoreHouseholds], with the users and helpers of [HouseholdsEmulatorTest] as the fixture. A refused removal stops
- * in the client before any write; the rules' own denials are tested in `firebase/test` (M1-11).
+ * [FirestoreHouseholds], and the owner's start deleting a marker a crash left (M1-31.3.1) over
+ * [FirestoreHouseholdStart], with the users and helpers of [HouseholdsEmulatorTest] as the fixture. A refused removal
+ * stops in the client before any write; the rules' own denials are tested in `firebase/test` (M1-11).
  */
 @RunWith(AndroidJUnit4::class)
 class RemoveMemberEmulatorTest {
@@ -64,15 +68,21 @@ class RemoveMemberEmulatorTest {
         }
 
     @Test
-    fun aRemovalAfterARejoinOverwritesAMarkerACrashLeft() =
+    fun aMarkerLeftByACrashGoesAtTheOwnersNextStartAndARemovalAfterARejoinOverwritesIt() =
         fixture {
-            signIn("Ann")
+            val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val (toBob, again) = List(2) { checkNotNull(households.createInvite(home)) }
+            val (toBob, again, toCat) = List(3) { checkNotNull(households.createInvite(home)) }
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
+            val cat = signIn("Cat")
+            assertEquals(Membership.Member(home), households.join(toCat))
             signIn("Ann")
             removeMember(home, bob) // the batch alone: the process ended before the marker's delete
+
+            signIn("Cat") // a plain member: their start leaves the marker, which they may not delete
+            assertNull(SelfHealNotices(start, names).pending().first())
+            assertFalse(start.deleteRemovedMarkers(cat, home))
             signIn("Bob")
             val notices = SelfHealNotices(start, names)
             assertEquals(HouseholdNotice.Removed("Home"), notices.pending().first())
@@ -84,6 +94,30 @@ class RemoveMemberEmulatorTest {
             assertEquals(Removal.Removed, households.removeMember(home, bob)) // overwrites it, then deletes it
             assertFalse(read("households/$home/removed/$bob").exists())
             assertFalse(read("households/$home/members/$bob").exists())
+            removeMember(home, cat) // another crash
+            assertTrue(read("households/$home/removed/$cat").exists())
+            assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Live(ann)), start.read(ann))
+            assertNull(SelfHealNotices(start, names).pending().first()) // the owner's next start
+            assertFalse(read("households/$home/removed/$cat").exists())
+            assertEquals(mapOf(ann to listOf("owner", "Ann")), members(home))
+        }
+
+    @Test
+    fun theOwnersStartDeletesMoreMarkersACrashLeftThanOnePage() =
+        fixture {
+            signIn("Ann")
+            val home = member(households.create("Home"))
+            val codes = List(LEFT_MARKERS) { checkNotNull(households.createInvite(home)) }
+            val gone =
+                codes.mapIndexed { i, code ->
+                    signIn("Member$i").also { assertEquals(Membership.Member(home), households.join(code)) }
+                }
+            signIn("Ann")
+            for (uid in gone) removeMember(home, uid) // each batch alone: every marker left
+            assertTrue(gone.all { read("households/$home/removed/$it").exists() })
+
+            assertNull(SelfHealNotices(start, names).pending().first()) // the owner's next start: two pages
+            assertTrue(gone.none { read("households/$home/removed/$it").exists() })
         }
 
     @Test
@@ -147,5 +181,8 @@ class RemoveMemberEmulatorTest {
 
         /** One more invite than the Remove member batch takes, so a removal would delete a page before its batch. */
         const val OVER_THE_REMOVE_BATCH = 7
+
+        /** Over [INVITE_PAGE]: the owner's start deletes the markers a crash left in two pages. */
+        const val LEFT_MARKERS = 11
     }
 }

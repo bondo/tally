@@ -27,7 +27,7 @@ private const val HOME = "home"
 private val uids = Arb.element(ME, "owner")
 private val ids = Arb.element(HOME, "away")
 private val docs: Arb<HouseholdDoc> =
-    Arb.choice(Arb.constant(HouseholdDoc.Live), Arb.constant(HouseholdDoc.Refused), uids.map(HouseholdDoc::Tombstone))
+    Arb.choice(uids.map(HouseholdDoc::Live), Arb.constant(HouseholdDoc.Refused), uids.map(HouseholdDoc::Tombstone))
 private val anyFacts: Arb<HouseholdFacts> =
     Arb.choice(
         Arb.constant(HouseholdFacts.NoHousehold),
@@ -41,10 +41,11 @@ private class FakeStart(
     var clears: Boolean = true,
     var uid: String? = ME,
     val deletes: Boolean = true,
-    val hangs: Set<String> = emptySet(), // the calls that never return: "read", "clear", "delete"
+    val hangs: Set<String> = emptySet(), // the calls that never return: "read", "clear", "delete", "markers"
     val readGate: CompletableDeferred<Unit>? = null,
 ) : HouseholdStart {
     val calls = mutableListOf<String>()
+    var deletesMarkers = true
 
     override fun signedInUid() = uid
 
@@ -70,6 +71,15 @@ private class FakeStart(
         if ("delete" in hangs) awaitCancellation()
         if (deletes) facts = (facts as? HouseholdFacts.InHousehold)?.copy(ownMemberDoc = false) ?: facts
         return deletes
+    }
+
+    override suspend fun deleteRemovedMarkers(
+        uid: String,
+        householdId: String,
+    ): Boolean {
+        calls += "markers $uid $householdId"
+        if ("markers" in hangs) awaitCancellation()
+        return deletesMarkers
     }
 }
 
@@ -128,6 +138,36 @@ class SelfHealTest :
                 step.deleteOwnMemberIn shouldBe stale?.takeIf { othersTombstone && it.ownMemberDoc }?.householdId
                 // so the clear never runs while the own member doc stays (M1-08)
                 if (step.clear) (stale?.ownMemberDoc == false || step.deleteOwnMemberIn != null) shouldBe true
+            }
+        }
+
+        test("the owner of a live household deletes its leftover markers, with no notice; nobody else does") {
+            checkAll(uids, anyFacts, copies) { uid, facts, copy ->
+                val step = selfHealStep(uid, facts, copy)
+                val stale = facts as? HouseholdFacts.InHousehold
+                val owns = stale?.household.let { it is HouseholdDoc.Live && it.ownerUid == uid }
+                step.deleteMarkersIn shouldBe stale?.householdId?.takeIf { owns }
+                if (owns) step shouldBe SelfHealStep(null, clear = false, deleteMarkersIn = stale?.householdId)
+            }
+        }
+
+        test("the owner's start deletes the markers at once; one failed or hung runs again next collection") {
+            runTest {
+                val owner = HouseholdFacts.InHousehold(HOME, true, HouseholdDoc.Live(ME))
+                val start = FakeStart(owner)
+                val notices = SelfHealNotices(start, FakeNames())
+                notices.pending().first() shouldBe null
+                notices.pending().first() shouldBe null // finished: not again in this process
+                start.calls shouldBe listOf("read $ME", "markers $ME $HOME")
+                for (hangs in listOf(false, true)) {
+                    val failing = FakeStart(owner, hangs = if (hangs) setOf("markers") else emptySet())
+                    failing.deletesMarkers = false
+                    val again = SelfHealNotices(failing, FakeNames())
+                    again.pending().first() shouldBe null
+                    failing.deletesMarkers = true
+                    again.pending().first() shouldBe null
+                    failing.calls shouldBe listOf("read $ME", "markers $ME $HOME", "read $ME", "markers $ME $HOME")
+                }
             }
         }
 
@@ -226,7 +266,7 @@ class SelfHealTest :
 
         test("no household, a live one, the owner's own tombstone or a failed read: no notice, nothing written") {
             runTest {
-                val live = HouseholdFacts.InHousehold(HOME, true, HouseholdDoc.Live)
+                val live = HouseholdFacts.InHousehold(HOME, true, HouseholdDoc.Live("owner"))
                 val owner = tombstone(ownMemberDoc = true, ownerUid = ME)
                 for (facts in listOf(HouseholdFacts.NoHousehold, live, owner, removed(ownMemberDoc = true), null)) {
                     val start = FakeStart(facts)
