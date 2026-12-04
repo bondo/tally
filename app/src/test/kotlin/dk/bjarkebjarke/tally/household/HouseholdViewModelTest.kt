@@ -1,0 +1,209 @@
+package dk.bjarkebjarke.tally.household
+
+import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.household.HouseholdMember
+import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.domain.household.Membership
+import dk.bjarkebjarke.tally.domain.household.OpenInvite
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
+import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
+import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
+import dk.bjarkebjarke.tally.testing.FakeHouseholds
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+
+/** M1-19.1 (HH-01, HH-02, HH-04): what the household screen's view model shows and does, with fakes. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class HouseholdViewModelTest {
+    private val now = 1_000_000_000L
+    private val membership = FakeCurrentMembership()
+    private val households = FakeHouseholds(membership)
+    private val details = FakeHouseholdDetails()
+    private val connectivity = FakeConnectivity()
+    private val viewModel by lazy { HouseholdViewModel(membership, households, details, connectivity) { now } }
+    private val state get() = viewModel.uiState.value
+
+    @Before
+    fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun resetDispatcher() = Dispatchers.resetMain()
+
+    private fun inHousehold() {
+        membership.user = CurrentUser("sam", "h1")
+    }
+
+    private fun invite(code: String) = OpenInvite(code, "sam", now + 1000)
+
+    @Test
+    fun showsNothingUntilTheUserDocIsReadThenOffersToCreateWhenInNoHousehold() {
+        membership.user = null
+        state.loaded shouldBe false
+        membership.user = CurrentUser("sam", null)
+        (state.loaded to state.householdId) shouldBe (true to null)
+    }
+
+    @Test
+    fun aBadNameCreatesNothingAndShowsTheFieldErrorUntilTypingAndAGoodOneCreatesTheHouseholdTrimmed() {
+        for ((name, error) in listOf("   " to NameError.Empty, "x".repeat(51) to NameError.TooLong)) {
+            viewModel.nameChanged(name)
+            viewModel.create()
+            state.nameError shouldBe error
+        }
+        households.created shouldBe emptyList()
+        viewModel.nameChanged("  Vestergade 12 ")
+        state.nameError shouldBe null
+        viewModel.create()
+        households.created shouldBe listOf("Vestergade 12")
+        (state.householdId to state.busy) shouldBe ("h1" to false)
+    }
+
+    @Test
+    fun anOfflineFailedOrRefusedCreateSaysSoAndKeepsTheName() {
+        viewModel.nameChanged("Vestergade 12")
+        connectivity.online = false
+        viewModel.create()
+        households.created shouldBe emptyList()
+        state.message shouldBe HouseholdMessage.NeedsConnection
+        connectivity.online = true
+        for (
+        (result, message) in
+        listOf(
+            Membership.Failed to HouseholdMessage.CreateFailed,
+            Membership.AlreadyInHousehold to HouseholdMessage.AlreadyInHousehold,
+        )
+        ) {
+            households.createResult = result
+            viewModel.create()
+            (state.message to state.newName) shouldBe (message to "Vestergade 12")
+        }
+    }
+
+    @Test
+    fun aMemberSeesTheHouseholdNameItsOwnerAndTheMembers() {
+        inHousehold()
+        val members = listOf(HouseholdMember("sam", "Sam Jensen"), HouseholdMember("anna", "Anna Jensen"))
+        details.members.value = members
+        state.household shouldBe HouseholdState.Live("Vestergade 12", "sam")
+        (state.myUid to state.members) shouldBe ("sam" to members)
+    }
+
+    @Test
+    fun openingTheScreenReadsTheInvitesAndShowsTheOpenOnesWithTheirDaysLeft() {
+        inHousehold()
+        val day = 24 * 60 * 60 * 1000L
+        details.invites =
+            listOf(
+                OpenInvite("c1", "sam", now + 6 * day - 1),
+                OpenInvite("c2", "anna", now + 1),
+                OpenInvite("c3", "sam", now - 1),
+            )
+        state.invites shouldBe listOf(InviteRow("c1", 6), InviteRow("c2", 1))
+    }
+
+    @Test
+    fun anInviteReadThatCouldNotBeMadeIsMarkedFailedWithoutAMessageAndRetriedOnRequest() {
+        inHousehold()
+        details.invites = listOf(invite("c1"))
+        connectivity.online = false
+        (state.invitesFailed to state.invites) shouldBe (true to emptyList())
+        state.message shouldBe null
+        connectivity.online = true
+        viewModel.retryInvites()
+        (state.invitesFailed to state.invites) shouldBe (false to listOf(InviteRow("c1", 1)))
+        details.invites = null
+        viewModel.retryInvites()
+        (state.invitesFailed to state.message) shouldBe (true to null)
+    }
+
+    @Test
+    fun aRetryStillReadingWhenTheHouseholdChangesIsDroppedAndEachReadAsksForItsHousehold() {
+        inHousehold()
+        connectivity.online = false
+        viewModel
+        connectivity.online = true
+        details.invites = listOf(invite("c1"))
+        val gate = CompletableDeferred<Unit>().also { details.openGate = it }
+        viewModel.retryInvites()
+        details.invites = listOf(invite("c2"))
+        membership.user = CurrentUser("sam", "h2")
+        gate.complete(Unit)
+        (state.householdId to state.invites) shouldBe ("h2" to listOf(InviteRow("c2", 1)))
+        details.openedFor shouldBe listOf("h1", "h2")
+    }
+
+    @Test
+    fun inviteMakesACodeForTheScreenToShareAndListsItAndSaysSoWhenOfflineOrFailed() {
+        inHousehold()
+        val code = "h1_secret"
+        details.invites = listOf(invite(code))
+        viewModel.invite()
+        households.invitesMade shouldBe listOf("h1")
+        (state.shareCode to state.invites) shouldBe (code to listOf(InviteRow(code, 1)))
+        viewModel.shared()
+        state.shareCode shouldBe null
+        connectivity.online = false
+        viewModel.invite()
+        state.message shouldBe HouseholdMessage.NeedsConnection
+        connectivity.online = true
+        households.inviteResult = null
+        viewModel.invite()
+        (state.message to state.shareCode) shouldBe (HouseholdMessage.InviteFailed to null)
+    }
+
+    @Test
+    fun revokeDeletesTheInviteAndKeepsItWithAMessageWhenOfflineOrRefused() {
+        inHousehold()
+        details.invites = listOf(invite("c1"), invite("c2"))
+        state.invites.size shouldBe 2
+        connectivity.online = false
+        viewModel.revoke("c1")
+        details.revoked shouldBe emptyList()
+        state.message shouldBe HouseholdMessage.NeedsConnection
+        connectivity.online = true
+        details.revokeResult = false
+        viewModel.revoke("c1")
+        (state.message to state.invites.size) shouldBe (HouseholdMessage.RevokeFailed to 2)
+        details.revokeResult = true
+        viewModel.revoke("c1")
+        details.revoked shouldBe listOf("c1", "c1")
+        (state.message to state.invites) shouldBe (null to listOf(InviteRow("c2", 1)))
+    }
+
+    @Test
+    fun aGoneHouseholdIsShownAsGoneAndALeftOneFollowsTheUserDoc() {
+        inHousehold()
+        details.household.value = HouseholdState.Gone
+        state.household shouldBe HouseholdState.Gone
+        membership.user = CurrentUser("sam", null)
+        (state.householdId to state.household) shouldBe (null to null)
+    }
+
+    @Test
+    fun aSecondCreateOrInviteWhileTheFirstIsPendingDoesNothing() {
+        inHousehold()
+        households.gate = CompletableDeferred()
+        viewModel.invite()
+        viewModel.invite()
+        households.invitesMade shouldBe listOf("h1")
+        state.busy shouldBe true
+        households.gate?.complete(Unit)
+        state.busy shouldBe false
+        membership.user = CurrentUser("sam", null)
+        viewModel.nameChanged("Vestergade 12")
+        households.gate = CompletableDeferred()
+        viewModel.create()
+        viewModel.create()
+        households.created shouldBe listOf("Vestergade 12")
+        households.gate?.complete(Unit)
+    }
+}

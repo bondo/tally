@@ -17,6 +17,7 @@
     <string name="gate_name_title">What should we call you?</string>
     <string name="gate_notice_removed">You were removed from the household</string>
     <string name="gate_notice_deleted">This household was deleted</string>
+    <string name="gate_notice_ok">OK</string>
     <!-- AUTH-01, wireframe 01: the sign-in screen. -->
     <string name="signin_google">Continue with Google</string>
     <string name="signin_email">Use email and password</string>
@@ -69,6 +70,8 @@
     <string name="account_sign_out">Sign out</string>
     <string name="account_sign_out_body">Removes your lists from this phone</string>
     <string name="account_sign_out_failed">Could not sign out. Try again.</string>
+    <string name="account_crash_title">Send crash reports</string>
+    <string name="account_crash_body">Off until you turn it on. Helps fix crashes.</string>
     <string name="account_privacy">Privacy policy</string>
     <!-- Where the privacy text of this language is published (privacy Q10). -->
     <string name="account_privacy_url">https://github.com/bondo/tally/blob/main/docs/privacy/privacy-en.md</string>
@@ -77,4 +80,17 @@
     <string name="sign_out_may_not_be_sent">Changes you made may not have been sent yet. If you sign out now, they may be lost.</string>
     <string name="sign_out_cancel">Cancel</string>
     <string name="sign_out_anyway">Sign out anyway</string>
+    <string name="household_title">Household</string>
+    <string name="household_none_title">Share lists with your household</string>
+    <string name="household_none_body">A household is the people you live with. You need one only to share a list; your lists work without it.</string>
+    <string name="household_name_label">Household name</string>
+    <string name="household_name_empty">Enter a name</string>
+    <string name="household_name_long">Use at most 50 characters</string>
+    <string name="household_create">Create household</string>
+    <string name="household_join_title">Have an invite link?</string>
+    <string name="household_join_body">Open the link on this phone to join that household.</string>
+    <string name="household_create_failed">The household could not be created. Try again.</string>
+    <string name="household_already">You are already in a household</string>
+    <string name="household_invite_failed">The invite could not be made. Try again.</string>
+    <string name="household_revoke_failed">The invite could not be revoked. Try again.</string>
 </resources>

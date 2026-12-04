@@ -1496,7 +1496,7 @@ notes = "Owner decision 7269669470 group 3 on #431, the next part of M1-161 (spl
 id = "M1-180"
 title = "Tooling: scripts/spawn_msg.py part 3: the approver message (ORCHESTRATION 8.7), the gh fetch, and the pointers in ORCHESTRATION 8 and the card"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-179"]
@@ -1526,11 +1526,31 @@ notes = "Owner decision 7269669470 group 4 on #431 (the M1-141 case: a claimed i
 id = "M1-102"
 title = "Household data 1d: start-up self-heal (removed, tombstone), HH-06 and removal notices with the household name (P8), the copy's deletion (emulator)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-101", "M1-132"]
-notes = "Split from M1-18 (PR 395), with its former notes: adds deleting the app's household-name copy (M1-132's store) to the M1-14 sign-out (step 3), and on acknowledgement, and implements HouseholdNotices (the M1-62 stand-in) with the copy's name when its householdId matches (PLAN 3.1 HH-06 household name, P8). Under a tombstone the self-heal clears householdId only once the own member doc is gone (M1-08 rule): tests seed the state after the owner's cleanup; with the member doc still there it raises HH-06 and leaves householdId for the next start. The tombstone's own owner: no HH-06 state, householdId untouched (M1-31 resumes the cleanup). The P6 delete before the clear is M1-31's (docs/milestones/M1.md section 5). Estimated about 500 lines, so it may need its own split"
+notes = "Split from M1-18 (PR 395), with its former notes: adds deleting the app's household-name copy (M1-132's store) to the M1-14 sign-out (step 3), and on acknowledgement, and implements HouseholdNotices (the M1-62 stand-in) with the copy's name when its householdId matches (PLAN 3.1 HH-06 household name, P8). Under a tombstone the self-heal clears householdId only once the own member doc is gone (M1-08 rule): tests seed the state after the owner's cleanup; with the member doc still there it raises HH-06 and leaves householdId for the next start. The tombstone's own owner: no HH-06 state, householdId untouched (M1-31 resumes the cleanup). The P6 delete before the clear is M1-31's (docs/milestones/M1.md section 5). Estimated about 500 lines, so it may need its own split. Split 2026-12-03 (size, about 640 counted lines in full): this part is the self-heal in core/domain (selfHealStep with property tests; SelfHealNotices with the notices' household name, tested with fakes; HouseholdStart, the data interface) and the store's delete. The self-heal raises the notice first and writes at its acknowledgement: the clear when the step has one, then the copy's deletion, which a failed clear skips; so a process ended before the user saw the notice leaves both for the next start, which raises it again with the name (self-review); FirestoreHouseholdStart with the emulator tests is M1-187, the sign-out deletion and the app wiring M1-186"
+
+[[task]]
+id = "M1-186"
+title = "Household notices wiring: the household-name copy's deletion in the sign-out (step 3), the self-heal bound in place of the stand-in, the notice step's acknowledge"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-102", "M1-187"]
+notes = "Split from M1-102 (size). Adds deleting the household-name copy (HouseholdNameStore.delete, M1-102) to step 3 of the M1-14 sign-out next to clearPersistence, through the bound LocalUserData so SignedOutCleanup deletes it too (Firebase signing out by itself) and M1-32 repeats it after the Auth user is deleted; test: the copy is gone after sign-out and after a sign-out Firebase made by itself, and a failed copy delete fails the clear as a failed clearPersistence does (PLAN 3.1 HH-06 household name). Binds PreferencesHouseholdNameStore (M1-132) and SelfHealNotices (M1-102) over FirestoreHouseholdStart (M1-187) in place of the GateModule stand-in (AppGraphTest; one SelfHealNotices per process, so a notice survives the start screen's re-collection), calls SelfHealNotices.forget at the sign-out (with the copy's deletion), so no notice and no name outlive it in the process, and gives the notice step a button that calls acknowledge until M1-21's dialog replaces the placeholder (strings en and da). M1-19 reuses the store binding"
+
+[[task]]
+id = "M1-187"
+title = "Household data 1e: the self-heal's Firestore reads and clear, FirestoreHouseholdStart (emulator)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-102"]
+notes = "Split from M1-102 (size). Implements M1-102's HouseholdStart over Firestore in core/data: users/{uid}, then the own member path, then the household doc, all from the server (PLAN 3.1 Reads: the own member path in any household, the household doc as a member or as the tombstone read), the refused household read as removed, a live read saving the household-name copy (HH-06 household name), and the users-doc clear (M1-08). Emulator tests with SelfHealNotices over it, from M1-18's list (PLAN 3.1 HH-06 household name, P8): a removed member's start (Remove member batch with the marker) raises the notice with the copy's name, and its acknowledgement clears householdId and deletes the copy; a copy of another household gives none; under a tombstone with the own member doc left, HH-06 with the name and householdId kept after the acknowledgement; after the owner's cleanup, the acknowledgement clears; the tombstone's own owner: no notice, householdId untouched; signed out, another uid and a terminated instance read nothing and clear nothing; a member's clear of a live household is refused; an unverified user's read fails (the member-path get needs signedIn(), so a refused read is never taken for a removal). A compiled, never-run draft of the class and of those tests (for M1-102's first design, which cleared at the start) is in M1-102's PR history, commit 2110bb7 (refs/pull/532/head)"
 
 [[task]]
 id = "M1-31"
@@ -1539,7 +1559,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-11", "M1-102"]
+depends_on = ["M1-11", "M1-102", "M1-187"]
 notes = "Deletes the app's household-name copy (M1-132's store) in Leave and in the owner's clear once the Delete household cleanup has finished, with a test each; a crash before that clear resumes the cleanup, test: the next start clears householdId and raises no HH-06 state (PLAN 3.1, Delete household and HH-06 household name). P6: a plain member's self-heal under a tombstone deletes their own member doc before the clear, test incl. a crash between the two (PLAN 3.1)"
 
 [[task]]
@@ -1549,8 +1569,47 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
+depends_on = ["M1-101", "M1-132", "M1-19.3"]
+notes = "Adds the household icon to the M1 home top bar (Q1 A, see #194), leading to this screen; M1-60 left it out until the screen exists. Split (size: about 1130 changed lines in full, guard 600) into four rows: M1-19.1 (CurrentMembership interface, fakes, HouseholdViewModel with tests; PR 534), M1-19.2 (screen frame, create form, route, messages), M1-19.4 (members, invites, revoke, share sheet, retry UI) and M1-19.3 (Firestore CurrentMembership, bindings, navigation entry, the home top bar icon). This row stays todo until M1-19.3 is done"
+[[task]]
+id = "M1-19.1"
+title = "Household UI part 1: CurrentMembership interface, household fakes, HouseholdViewModel (HH-01, HH-02, HH-04)"
+milestone = "M1"
+status = "done"
+pr = 534
+assignee = "implementer"
+risk = "normal"
 depends_on = ["M1-101", "M1-132"]
-notes = "Adds the household icon to the M1 home top bar (Q1 A, see #194), leading to this screen; M1-60 left it out until the screen exists"
+notes = "Split from M1-19 (size). CurrentMembership and CurrentUser (core/domain), FakeCurrentMembership, FakeHouseholds and FakeHouseholdDetails (core/testing), HouseholdViewModel (create with name validation, members, open invites with days left, invite, revoke, messages) with tests over fakes. Left unannotated for Hilt: the graph has no bindings for its interfaces until M1-19.3"
+
+[[task]]
+id = "M1-19.2"
+title = "Household UI screen part 1: HouseholdScreen frame, HH-01 create form, messages, HouseholdRoute (without the share sheet), strings en/da, Compose tests"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-19.1"]
+notes = "Split from M1-19 (size). Planned about 380 counted lines. Wireframe 14 (HH-01) over M1-19.1's HouseholdViewModel. Takes from the tested draft (commit 0a12497 on m1/household-ui-19, also refs/pull/534/head (git fetch origin pull/534/head; restore its files with git checkout 0a12497 -- <paths>)) the screen frame, CreateForm and Message with the name-error and message mappers, HouseholdRoute without shareInvite and inviteLink, the create and message strings en/da, ic_home, and the test setup with the create and message tests (HouseholdScreenTest). Also restores the KDoc that the PR 534 size budget dropped (accepted nit R3-03, recorded here, no follow-up issue): retryInvites, invite(), HouseholdUiState.loaded and householdId (dropped in b03d7a5, in HouseholdViewModel.kt), and the class KDoc of FakeCurrentMembership, FakeHouseholds and FakeHouseholdDetails (dropped in c35461a, in FakeHouseholds.kt). M1-19.4 adds the members, invites and share sheet to this screen"
+[[task]]
+id = "M1-19.3"
+title = "Household UI wiring: Firestore CurrentMembership, bindings for Households and HouseholdDetails, navigation entry, household icon in the home top bar"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-19.1", "M1-19.2", "M1-19.4"]
+notes = "Split from M1-19 (size). Annotates HouseholdViewModel with @HiltViewModel and @Inject (M1-19.1 leaves them out: Hilt needs the bindings below). Implements CurrentMembership (core/domain) over a snapshot listener on users/{uid} (householdId), with emulator tests; binds FirestoreHouseholds and FirestoreHouseholdDetails with M1-132's store (PreferencesHouseholdNameStore); adds the Household entry to the Navigation 3 root and the household icon to the home top bar (Q1 A, see #194) leading to HouseholdRoute, with a Compose test; the invite link format in inviteLink() (HouseholdRoute.kt, where the draft has it) is M1-20's to confirm. Then M1-19 and this task are done together"
+
+[[task]]
+id = "M1-19.4"
+title = "Household UI screen part 2: HH-04 members, HH-02 open invites and revoke, share sheet, retry for failed invite reads, strings en/da, Compose tests"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-19.2"]
+notes = "Split from M1-19 (size). Planned about 250 counted lines. Wireframe 15 (HH-02, HH-04) on the screen of M1-19.2, which it edits (the same screen, strings and test files, hence the dependency). Takes from the tested draft (commit 0a12497 on m1/household-ui-19, also refs/pull/534/head (git fetch origin pull/534/head; restore its files with git checkout 0a12497 -- <paths>)) Members, MemberList and Invites with revoke, the share sheet (shareInvite and inviteLink, in HouseholdRoute.kt), the member and invite strings en/da, ic_link and ic_share, and their Compose tests. New work: the retry for a failed invite read (HouseholdUiState.invitesFailed and retryInvites(), R1-03 of PR 534), which the draft lacks. The invite link format in inviteLink() is M1-20's to confirm. Members menu, Leave and Delete are M1-21"
 
 [[task]]
 id = "M1-170"
@@ -1631,7 +1690,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-19", "M1-31"]
+depends_on = ["M1-19", "M1-31", "M1-186"]
 
 [[task]]
 id = "M1-22"
@@ -2604,17 +2663,17 @@ notes = "Tooling env (CLAUDE.md, scripts/hooks/). Implementer profile Opus (guar
 id = "M1-98"
 title = "Isolated projects in the build: try org.gradle.unsafe.isolated-projects=true and enable it once the plugins allow it"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-84", "M1-124"]
-notes = "Found in PR 384 (M1-84) review rounds 1 to 3: check 4 of scripts/check_build_guards.py reads text, so a Kotlin API it does not list that returns a Project passes it; Gradle's isolated projects mode rejects any cross-project access at configuration time. Spike first: run the build with -Dorg.gradle.unsafe.isolated-projects=true and list what fails (AGP, Kover's root aggregation, licensee, detekt, roborazzi, google-services, our build-logic); enable it in gradle.properties only when the whole of verify.sh passes, else record the blockers and their upstream issues here. Tooling env, test-first (a check that gradle.properties keeps it on). Spike done 2026-11-28 (branch m1/isolated-projects-98, Gradle 9.9.1): with the mode on, verify.sh fails only in coverage and mutation, because gradle-pitest-plugin 1.19.0 (the latest release) reads rootProject.buildscript when it creates :core:domain:pitest (failWithMeaningfulErrorMessageOnUnsupportedConfigurationInRootProjectBuildScript, from its issue 205); no upstream issue for isolated projects exists in szpak/gradle-pitest-plugin, so the blocker is M1-124. Pass with the mode on: AGP 9.5.1, Kover 0.9.11 root aggregation (koverVerify and koverXmlReport with PIT removed), licensee 1.14.1 and its fixture gate, detekt 1.23.8 and its fixture gate, roborazzi 1.79.0, google-services 4.6.0 and its release gate, Hilt, KSP, our build-logic, lint, the build, and the CI-only calls (assembleRelease with the stand-in, a connectedDebugAndroidTest dry run, the CodeQL build). With the mode on, --no-configuration-cache is an error (the mode requires the configuration cache). Fixed in PR 418: the four gate self-tests (allprojects/afterEvaluate init scripts, now gradle.lifecycle) and Spotless 8.11.0, which reads every subproject layout for a **/ string target (the root now passes file trees, checked by scripts/test_spotless_gate.py). To finish after M1-124: git fetch origin pull/418/head, then cherry-pick b8a649c and 1bfdda7 (build-guards check 5 with its tests, the gradle.properties line, the ANDROID-BEST-PRACTICES row; squash merges keep them only in the PR history), then run the whole of verify.sh. PR 418 self-review items for that code: also scan the Gradle arguments in scripts/*.py, *.nix and every .github/**/*.yml for the mode's name, each with a negative test; keep the workflow fixture as two lines (env: then GRADLE_OPTS, assert :2:); b8a649c has two f-strings without placeholders (ruff F541), fix them when reapplying"
+notes = "Found in PR 384 (M1-84) review rounds 1 to 3: check 4 of scripts/check_build_guards.py reads text, so a Kotlin API it does not list that returns a Project passes it; Gradle's isolated projects mode rejects any cross-project access at configuration time. Spike first: run the build with -Dorg.gradle.unsafe.isolated-projects=true and list what fails (AGP, Kover's root aggregation, licensee, detekt, roborazzi, google-services, our build-logic); enable it in gradle.properties only when the whole of verify.sh passes, else record the blockers and their upstream issues here. Tooling env, test-first (a check that gradle.properties keeps it on). Spike done 2026-11-28 (branch m1/isolated-projects-98, Gradle 9.9.1): with the mode on, verify.sh fails only in coverage and mutation, because gradle-pitest-plugin 1.19.0 (the latest release) reads rootProject.buildscript when it creates :core:domain:pitest (failWithMeaningfulErrorMessageOnUnsupportedConfigurationInRootProjectBuildScript, from its issue 205); no upstream issue for isolated projects exists in szpak/gradle-pitest-plugin, so the blocker is M1-124. Pass with the mode on: AGP 9.5.1, Kover 0.9.11 root aggregation (koverVerify and koverXmlReport with PIT removed), licensee 1.14.1 and its fixture gate, detekt 1.23.8 and its fixture gate, roborazzi 1.79.0, google-services 4.6.0 and its release gate, Hilt, KSP, our build-logic, lint, the build, and the CI-only calls (assembleRelease with the stand-in, a connectedDebugAndroidTest dry run, the CodeQL build). With the mode on, --no-configuration-cache is an error (the mode requires the configuration cache). Fixed in PR 418: the four gate self-tests (allprojects/afterEvaluate init scripts, now gradle.lifecycle) and Spotless 8.11.0, which reads every subproject layout for a **/ string target (the root now passes file trees, checked by scripts/test_spotless_gate.py). Finished in PR 544 after M1-124 (the whole of verify.sh passes with the mode on; check 5 also scans scripts/*.py, *.nix and .github yaml). Was: git fetch origin pull/418/head, then cherry-pick b8a649c and 1bfdda7 (build-guards check 5 with its tests, the gradle.properties line, the ANDROID-BEST-PRACTICES row; squash merges keep them only in the PR history), then run the whole of verify.sh. PR 418 self-review items for that code: also scan the Gradle arguments in scripts/*.py, *.nix and every .github/**/*.yml for the mode's name, each with a negative test; keep the workflow fixture as two lines (env: then GRADLE_OPTS, assert :2:); b8a649c has two f-strings without placeholders (ruff F541), fix them when reapplying"
 
 [[task]]
 id = "M1-124"
 title = "Mutation testing without gradle-pitest-plugin: a build-logic PIT task that works with isolated projects"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-05"]
@@ -2657,7 +2716,7 @@ notes = "Owner decision 7136806608 on #373, extended by the owner via the orches
 id = "M1-122"
 title = "Crashlytics opt-in (split from M1-25): Send crash reports switch, manifest flag off, no Analytics, no user id or custom keys"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-25", "M1-125"]
@@ -2804,6 +2863,15 @@ notes = "Closes the follow-up for finding R1-01 of PR 514 (issue 515); owner dec
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
+[[task]]
+id = "M1-190"
+title = "Process: /orchestrator skill that starts an orchestrator with the ORCHESTRATION 8.1 bootstrap, so the owner can start one by typing /orchestrator"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner request in orchestrator #93's session (2026-12-03): save the bootstrap prompt as a skill named orchestrator. .claude/skills/orchestrator/SKILL.md carries 8.1 with the state issue (STATE_ISSUE in scripts/merge_ready.py) and the predecessor (the Orchestrator: line of that issue) resolved by the session; scripts/orchestrator_skill.py checks it equals 8.1 (tests first, in verify.sh and CI); 8.1 and 5.1 step 5 point at /orchestrator, and 5.1 step 4 says the handover comment does not carry the 8.1 prompt (owner decision 7388825967 item 4 on #539). Tooling env, owner merge (.claude/)"
 # slot 1
 # slot 2
 # slot 3
@@ -2833,4 +2901,23 @@ notes = "Owner decisions 7377322851, 7377376183 and 7378458193 item 2 on #520 (a
 # slot 6
 # slot 7
 # slot 8
+[[task]]
+id = "M1-188"
+title = "Process: the approver takes every owner-only PR merge (owner decision 7379631488 on #520)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7379631488 items 2 to 4 on #520: the approver approves every owner-only PR merge (process files, including changes to who may approve or merge what; sync-merge PRs after the second-reviewer pass; PRs that implement design or product changes). The owner is asked only for settings outside git, network allowlists, licence and permission acceptances and .claude permissions and settings (a PR touching .claude/ stays with the owner); the veto stays. Written into ORCHESTRATION 1.1 and 7.5, the orchestrator, approver and card prompts, roles.yaml and the prompt_rules.py pins. Tooling env, owner merge"
+
 # slot 9
+[[task]]
+id = "M1-189"
+title = "Process: move the D5 collaborator-side merge texts (ORCHESTRATION §1.1 collaborator paragraph and §8.5, design-reviewer.md, COLLABORATING.md, collaborator-workflow.md, Tier 1 'the owner merges') to the approver (7379631488)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-188"]
+notes = "Owner decision 7379631488 item 2 on #520 covers every owner-only PR merge, collaborator-side design PRs included (orchestrator #91's ruling of 2026-12-03, sent to the M1-188 implementer session). Also move: agents/prompts/orchestrator.md (collaborator section: 'Design sign-off is owner only', 'sign-off is owner only (D5)', 'the owner decides (D5)' with the pending sign-off), the D5 pin in scripts/prompt_rules.py ('design sign-off is owner only (D5)') with its tests, and the revert line of docs/reviews/collaborator-workflow.md ('a revert is a PR the owner merges'). M1-188 left these texts out to keep #533 within its size. Tooling env, process files"

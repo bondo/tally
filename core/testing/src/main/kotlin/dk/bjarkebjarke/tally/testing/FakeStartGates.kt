@@ -47,7 +47,7 @@ class FakeNameState : NameState {
     override fun saved(): Flow<Boolean> = state
 }
 
-/** A [HouseholdNotices] the test drives (HH-06); no notice until the test sets one. */
+/** A [HouseholdNotices] the test drives (HH-06); no notice until the test sets one, and none once acknowledged. */
 class FakeHouseholdNotices : HouseholdNotices {
     private val state = MutableStateFlow<HouseholdNotice?>(null)
 
@@ -58,4 +58,8 @@ class FakeHouseholdNotices : HouseholdNotices {
         }
 
     override fun pending(): Flow<HouseholdNotice?> = state
+
+    override suspend fun acknowledge() {
+        state.value = null
+    }
 }

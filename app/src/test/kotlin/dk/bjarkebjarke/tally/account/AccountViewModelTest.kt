@@ -5,6 +5,7 @@ import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
+import dk.bjarkebjarke.tally.testing.FakeCrashReports
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import io.kotest.matchers.shouldBe
@@ -37,10 +38,12 @@ class AccountViewModelTest {
     fun resetDispatcher() = Dispatchers.resetMain()
 
     private val profiles = FakeAccountProfiles(profile)
+    private val crashReports = FakeCrashReports()
 
     private fun viewModel() =
         AccountViewModel(
             profiles,
+            crashReports,
             SignOut(
                 connectivity,
                 userData,
@@ -132,5 +135,27 @@ class AccountViewModelTest {
         steps.count { it == "awaitPendingWrites" } shouldBe 1
         gate.complete(Unit)
         viewModel.uiState.value.signingOut shouldBe false
+    }
+
+    @Test
+    fun crashReportsAreOffAtFirstAndTheSwitchWritesThrough() {
+        val viewModel = viewModel()
+        viewModel.uiState.value.sendCrashReports shouldBe false
+        viewModel.setCrashReports(true)
+        viewModel.uiState.value.sendCrashReports shouldBe true
+        crashReports.isSending() shouldBe true
+        viewModel.setCrashReports(false)
+        viewModel.uiState.value.sendCrashReports shouldBe false
+        crashReports.isSending() shouldBe false
+    }
+
+    @Test
+    fun theSwitchShowsTheStoredChoiceAndOpeningReadsItAgain() {
+        crashReports.setSending(true)
+        val viewModel = viewModel()
+        viewModel.uiState.value.sendCrashReports shouldBe true
+        crashReports.setSending(false)
+        viewModel.opened()
+        viewModel.uiState.value.sendCrashReports shouldBe false
     }
 }

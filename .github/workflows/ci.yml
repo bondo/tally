@@ -85,6 +85,8 @@ jobs:
         run: |
           trap 'python3 -I scripts/failing_tests.py --summary "$GITHUB_STEP_SUMMARY" app/build/test-results core/*/build/test-results' ERR
           ./gradlew -q --console=plain testDebugUnitTest :core:domain:test koverVerify :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: PIT task fixture tests (tally.pitest; M1-124)
+        run: python3 -I scripts/test_pit_task.py
       - name: unit test reports of a failing run (JUnit XML with the failing class's stdout; M1-164, issue 448)
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -347,6 +349,10 @@ jobs:
         run: python3 -I scripts/test_accident_check.py
       - name: spawn_msg.py tests (M1-161)
         run: python3 -I scripts/test_spawn_msg.py
+      - name: orchestrator skill tests (M1-190)
+        run: python3 -I scripts/test_orchestrator_skill.py
+      - name: orchestrator skill equals ORCHESTRATION 8.1 (M1-190)
+        run: python3 -I scripts/orchestrator_skill.py
       - name: repo slug tests (M1-85, one place for the repository name)
         run: python3 -I scripts/test_repo_slug.py
       - name: merge_ready.py tests

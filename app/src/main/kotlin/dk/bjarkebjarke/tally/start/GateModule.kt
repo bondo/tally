@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.config.MinVersionGate
 import dk.bjarkebjarke.tally.domain.config.MinVersionRemote
 import dk.bjarkebjarke.tally.domain.config.MinVersionStore
+import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
@@ -22,9 +23,8 @@ import kotlinx.coroutines.flow.flowOf
 
 /**
  * Stand-in bindings for the start-up gates (P10) until their tasks implement them: no update is required, the name is
- * saved and there is no notice, so every gate passes. Each task replaces its own provider: update M1-27 and M1-82
- * (done), name M1-39 (with the ProfileRepository, M1-136), notices M1-102. The email-verified gate is Firebase's
- * (M1-129, SessionModule).
+ * saved, so every gate passes. Each task replaces its own provider: update M1-27 and M1-82 (done), name M1-39 (with
+ * the ProfileRepository, M1-136), notices M1-186 (done). The email-verified gate is Firebase's (M1-129, SessionModule).
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -61,6 +61,7 @@ object GateModule {
             override suspend fun saveName(name: String) = Unit
         }
 
+    /** M1-186: the start-up self-heal (HouseholdModule), in place of the stand-in that raised no notice. */
     @Provides
-    fun householdNotices(): HouseholdNotices = HouseholdNotices { flowOf(null) }
+    fun householdNotices(notices: SelfHealNotices): HouseholdNotices = notices
 }

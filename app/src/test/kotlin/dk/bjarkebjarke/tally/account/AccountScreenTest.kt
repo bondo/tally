@@ -3,7 +3,13 @@ package dk.bjarkebjarke.tally.account
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -47,6 +53,7 @@ class AccountScreenTest {
                             onSignOutAnyway = { calls += "anyway" },
                             onCancel = { calls += "cancel" },
                             onFailureShown = { calls += "shown" },
+                            onCrashReports = { calls += "crash:$it" },
                         ),
                     )
                 }
@@ -182,5 +189,48 @@ class AccountScreenTest {
         initialOf(AccountProfile("  \"Ørsted", null)) shouldBe "Ø"
         initialOf(AccountProfile("7 Eleven", null)) shouldBe "7"
         initialOf(AccountProfile(null, null)) shouldBe ""
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theCrashReportsSwitchIsOffAtFirstAndSaysSo() {
+        show()
+        compose.onNodeWithText("Send crash reports").assertExists()
+        compose.onNodeWithText("Off until you turn it on. Helps fix crashes.").assertExists()
+        compose.onNodeWithText("Send crash reports").assertIsOff()
+        compose.onNodeWithText("Send crash reports").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theCrashReportsSwitchShowsOnWhenTheChoiceIsOn() {
+        show(AccountUiState(profile, sendCrashReports = true))
+        compose.onNodeWithText("Send crash reports").assertIsOn()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun touchingTheCrashReportsRowReportsTheNewChoice() {
+        show()
+        compose.onNodeWithText("Send crash reports").performClick()
+        calls shouldBe listOf("crash:true")
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun touchingTheRowOfAnOnSwitchTurnsItOff() {
+        show(AccountUiState(profile, sendCrashReports = true))
+        compose.onNodeWithText("Off until you turn it on. Helps fix crashes.").performClick()
+        calls shouldBe listOf("crash:false")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theCrashReportsSwitchInDanish() {
+        show()
+        compose.onNodeWithText("Send nedbrudsrapporter").assertExists()
+        compose.onNodeWithText("Slået fra, indtil du slår det til. Hjælper med at rette nedbrud.").assertExists()
     }
 }

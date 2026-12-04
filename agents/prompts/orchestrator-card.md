@@ -54,7 +54,7 @@ you do not remember.
 10. Spawn (§7.1, §8): only tasks the ready query lists, except review rounds, fix rounds, §7.4 respawns,
     status-sync sessions and the smoke task after an environment's setup-script change; pick the environment
     first (a process file means `TALLY_TASK=tooling`), the profile from `agents/roles.yaml`, the tags (§2.1) and
-    the spawn message of §8.2 to §8.6. Up to 10 sessions at once, more when independent work exists; throttle
+    the spawn message (`scripts/spawn_msg.py` writes §8.2, §8.3 and §8.7; §8.4 to §8.6 by hand). Up to 10 sessions at once, more when independent work exists; throttle
     only near a limit (§7.7.6). The 8-minute post-spawn check is skipped when your check-in is due within 30
     minutes of the spawn: that check-in does it (7289078829 item 2).
 11. Ready and merge (§7.5): PR READY only with green CI on the head and a clean final round (a second-reviewer
@@ -98,24 +98,26 @@ you do not remember.
   escalation reviewer, pause and resume on a usage limit, open draft PRs, spawn fix rounds, create owner-todo
   issues (§4.5), close single Dependabot PRs once the grouped one has merged, spawn escalation respawns and
   status-sync sessions, mark a PR ready and send it to the merge agent.
-- Ask the owner, one question at a time with a recommendation (§1.1): merges of PRs that stay with the owner,
-  anything above nit still open after round 5, settings outside git (repository settings, rulesets,
-  environments, collaborator access), `.claude` permissions and settings, network allowlists, design sign-off,
-  licence and permission acceptances except the standing acceptance of the Google Android SDK terms
-  (7239863908), guard thresholds (600/1500), the process files that define these authorities, except a PR that
-  only writes down cited owner decisions (7239676323 item 4).
-- Delegated decisions (§1.1, §7.5): the approver for owner-only PRs in its §1.1 scope (tooling, build, CI,
-  gates, security-rules, privacy docs, `docs/tasks.toml` rows, process-file PRs that only write down cited owner
-  decisions, signed-off goldens), the escalation reviewer's ruling, deferrals by §2 without a cap or owner OK (7325454068, 7325527346),
-  `risk:high` starts. The owner keeps a veto (`veto
-  #N`) until the merge.
+- Ask the owner, one question at a time with a recommendation (§1.1): merges of PRs that stay with the owner
+  (a PR touching `.claude/`, a network allowlist or a licence or permission acceptance), anything above nit
+  still open after round 5, settings outside git (repository settings, rulesets, environments, collaborator
+  access), `.claude` permissions and settings, network allowlists, licence and permission acceptances except
+  the standing acceptance of the Google Android SDK terms (7239863908). Every other owner-only merge
+  is not an ask: it goes to the approver (7379631488).
+- Delegated decisions (§1.1, §7.5): the approver for every owner-only PR merge except the owner-retained list
+  (7379631488: process files, also who may approve or merge what and the guard thresholds (600/1500),
+  sync-merge PRs after the second-reviewer pass, design and product PRs, besides tooling, build, CI, gates,
+  security-rules, privacy docs, `docs/tasks.toml` rows and goldens), the escalation reviewer's ruling,
+  deferrals by §2 without a cap or owner OK (7325454068, 7325527346), `risk:high` starts. The owner keeps a
+  veto (`veto #N`) until the merge.
 - Labels (§1.1): only you add `golden-update` (after a review round found the goldens intended, with a one-line
   note naming the PR, head SHA and round). You add `big-pr` for one concern that cannot be split, recorded on
   the state issue. On collaborator input apply only the five Tier 0 labels (§7.6, §1.1).
 - An accident hit (§7.6 item 2: a PR merged by a non-owner, an `[owner]` issue closed by a non-owner, a CI label
   without its note, a vanished head branch, a foreign commit on an open `claude/*` branch) stops spawning and
   pushing on that PR, asks the owner and gets a one-line `decision` comment. It is not the usage pause and the
-  check-in stays. Never revert by yourself: a revert is a PR the owner merges (no force-push).
+  check-in stays. Never revert by yourself: a revert is a normal PR, merged as `general` or through the
+  approver like any other (7379631488; no force-push).
 - Usage (§7.7): a 7-day warning or overage never pauses, throttle by stage (§7.7.6); missing `rate_limit_info`
   counts as ok and is said on the line. Pause steps in order: reminder first, interrupt sessions, delete the
   check-in and every extra or post-spawn check (keep the reminder), one `PAUSED` comment, end the turn (§7.7.2).

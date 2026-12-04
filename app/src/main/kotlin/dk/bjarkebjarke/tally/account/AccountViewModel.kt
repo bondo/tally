@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
+import dk.bjarkebjarke.tally.domain.account.CrashReports
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,13 +24,24 @@ class AccountViewModel
     @Inject
     constructor(
         private val profiles: AccountProfiles,
+        private val crashReports: CrashReports,
         private val signOutSteps: SignOut,
     ) : ViewModel() {
-        private val state = MutableStateFlow(AccountUiState(profiles.current()))
+        private val state =
+            MutableStateFlow(AccountUiState(profiles.current(), sendCrashReports = crashReports.isSending()))
         val uiState: StateFlow<AccountUiState> = state.asStateFlow()
 
         /** The screen opened: the account that is signed in now (a view model outlives a sign-out in its activity). */
-        fun opened() = state.update { it.copy(profile = profiles.current()) }
+        fun opened() =
+            state.update {
+                it.copy(profile = profiles.current(), sendCrashReports = crashReports.isSending())
+            }
+
+        /** The "Send crash reports" switch (privacy Q3): the choice is stored and Crashlytics follows it. */
+        fun setCrashReports(on: Boolean) {
+            crashReports.setSending(on)
+            state.update { it.copy(sendCrashReports = on) }
+        }
 
         fun signOut(): Unit = begin { signOutSteps() }
 
@@ -80,6 +92,8 @@ data class AccountUiState(
     val question: SignOutQuestion? = null,
     /** The copy on the phone could not be deleted, so the user is still signed in. */
     val failed: Boolean = false,
+    /** "Send crash reports" (M1-122): off until the user turns it on. */
+    val sendCrashReports: Boolean = false,
 )
 
 /** Which text the "Sign out?" question uses: wireframe 39 when an unsent change is known, else wireframe 45. */

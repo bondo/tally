@@ -67,12 +67,15 @@ data class HouseholdNameCopy(
 
 /**
  * App-private storage for the one [HouseholdNameCopy]. M1-101 saves it at every read of the live household doc, which
- * replaces a copy of another household; M1-102 reads it for the HH-06 state and deletes it.
+ * replaces a copy of another household; M1-102 reads it for the notices and deletes it (PLAN 3.1 HH-06 household name).
  */
 interface HouseholdNameStore {
     suspend fun copy(): HouseholdNameCopy?
 
     suspend fun save(copy: HouseholdNameCopy)
+
+    /** Deletes the copy, if there is one; false when it could not (the copy may still be there). */
+    suspend fun delete(): Boolean
 }
 
 /**

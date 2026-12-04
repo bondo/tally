@@ -48,7 +48,7 @@ roles:
     effort: medium
     session: long-lived, started by the orchestrator, replaced by a fresh merge agent once a day, at the first merge request after 00:00 UTC (the old one is archived after its metrics row, ORCHESTRATION 7.5; owner decision 7153510972 item 5); merges under the standing authorization 7005366747 once #15 names it as active (tag role:merge-agent, parent session the orchestrator; 7085221356) and for owner-only PRs under a batch approval 7007421567; it verifies 7085221356 itself before its first merge
     definition: docs/ORCHESTRATION.md section 7.5
-  # Owner decision, #15 comment 7075812943: approves owner-only PRs in its scope (tooling, build, CI, gate, security rules, privacy docs; #15 comment 7123360368) in the owner's place (ORCHESTRATION 1.1, 7.5); never merges, edits or pushes.
+  # Owner decisions, #15 comment 7075812943 and #520 comment 7379631488: approves every owner-only PR merge except the owner-retained list (a PR touching .claude/, a network allowlist or a licence or permission acceptance) in the owner's place (ORCHESTRATION 1.1, 7.5); never merges, edits or pushes.
   approver:
     model: opus
     effort: high

@@ -17,6 +17,7 @@
     <string name="gate_name_title">Hvad skal vi kalde dig?</string>
     <string name="gate_notice_removed">Du er fjernet fra husstanden</string>
     <string name="gate_notice_deleted">Denne husstand er slettet</string>
+    <string name="gate_notice_ok">OK</string>
     <!-- AUTH-01, wireframe 01: the sign-in screen. -->
     <string name="signin_google">Fortsæt med Google</string>
     <string name="signin_email">Brug e-mail og adgangskode</string>
@@ -69,6 +70,8 @@
     <string name="account_sign_out">Log ud</string>
     <string name="account_sign_out_body">Fjerner dine lister fra denne telefon</string>
     <string name="account_sign_out_failed">Kunne ikke logge ud. Prøv igen.</string>
+    <string name="account_crash_title">Send nedbrudsrapporter</string>
+    <string name="account_crash_body">Slået fra, indtil du slår det til. Hjælper med at rette nedbrud.</string>
     <string name="account_privacy">Privatlivspolitik</string>
     <string name="account_privacy_url">https://github.com/bondo/tally/blob/main/docs/privacy/privacy-da.md</string>
     <string name="sign_out_question_title">Log ud?</string>
@@ -76,4 +79,17 @@
     <string name="sign_out_may_not_be_sent">Ændringer, du har lavet, er måske ikke sendt endnu. Hvis du logger ud nu, kan de gå tabt.</string>
     <string name="sign_out_cancel">Annuller</string>
     <string name="sign_out_anyway">Log ud alligevel</string>
+    <string name="household_title">Husstand</string>
+    <string name="household_none_title">Del lister med din husstand</string>
+    <string name="household_none_body">En husstand er dem, du bor med. Du skal kun bruge en for at dele en liste; dine lister virker uden.</string>
+    <string name="household_name_label">Husstandens navn</string>
+    <string name="household_name_empty">Skriv et navn</string>
+    <string name="household_name_long">Brug højst 50 tegn</string>
+    <string name="household_create">Opret husstand</string>
+    <string name="household_join_title">Har du et invitationslink?</string>
+    <string name="household_join_body">Åbn linket på denne telefon for at blive medlem af husstanden.</string>
+    <string name="household_create_failed">Husstanden kunne ikke oprettes. Prøv igen.</string>
+    <string name="household_already">Du er allerede i en husstand</string>
+    <string name="household_invite_failed">Invitationen kunne ikke oprettes. Prøv igen.</string>
+    <string name="household_revoke_failed">Invitationen kunne ikke tilbagekaldes. Prøv igen.</string>
 </resources>

@@ -27,8 +27,9 @@ spotless = "8.11.0"
 ktlint = "1.8.0"
 kover = "0.9.11"
 licensee = "1.14.1"
-pitestPlugin = "1.19.0"
 pitest = "1.30.2"
+# M1-124: the PIT JUnit 5 plugin runs Kotest 6 and JUnit 5 tests; its version is independent of PIT's.
+pitestJunit5 = "1.2.3"
 # Issue 254 / M1-02: the Firebase BoM pins Auth and Firestore. Dependabot bumps it; the Google Services plugin is M1-30.
 firebaseBom = "35.2.0"
 # M1-30: the Google Services plugin turns google-services.json (or the generated stand-in, app/build.gradle.kts) into resources.
@@ -84,6 +85,7 @@ firebase-auth = { module = "com.google.firebase:firebase-auth" }
 firebase-appcheck = { module = "com.google.firebase:firebase-appcheck" }
 firebase-appcheck-debug = { module = "com.google.firebase:firebase-appcheck-debug" }
 firebase-appcheck-playintegrity = { module = "com.google.firebase:firebase-appcheck-playintegrity" }
+firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
 firebase-firestore = { module = "com.google.firebase:firebase-firestore" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
 androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
@@ -94,6 +96,8 @@ hilt-android-testing = { module = "com.google.dagger:hilt-android-testing", vers
 # M1-46: build-logic compiles against the plugins the build applies (compileOnly; the versions above).
 android-gradle-api = { module = "com.android.tools.build:gradle-api", version.ref = "agp" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+pitest-command-line = { module = "org.pitest:pitest-command-line", version.ref = "pitest" }
+pitest-junit5-plugin = { module = "org.pitest:pitest-junit5-plugin", version.ref = "pitestJunit5" }
 detekt-gradle-plugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }
 
 [plugins]
@@ -106,7 +110,6 @@ spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
 licensee = { id = "app.cash.licensee", version.ref = "licensee" }
-pitest = { id = "info.solidsoft.pitest", version.ref = "pitestPlugin" }
 google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
@@ -116,3 +119,5 @@ tally-jvm-testsupport = { id = "tally.jvm.testsupport" }
 tally-android-library = { id = "tally.android.library" }
 tally-android-application = { id = "tally.android.application" }
 tally-dependency-floors = { id = "tally.dependency.floors" }
+# M1-124: PIT without gradle-pitest-plugin, which isolated projects rejects.
+tally-pitest = { id = "tally.pitest" }
