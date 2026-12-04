@@ -16,6 +16,7 @@ import io.kotest.property.checkAll
  * join screen shows for an invite the rules let the caller read. M1-31.2 (PLAN 3.1 Leave, ADR 0002 (e)): who may leave,
  * and how the leaver's invite deletes split into pages and the batch. M1-31.3 (PLAN 3.1 Remove member): who may remove
  * whom, and the removed member's split. M1-31.4 (PLAN 3.1 Transfer ownership): who may hand the household to whom.
+ * M1-31.5 (PLAN 3.1 Delete household): who may delete it.
  */
 class HouseholdsTest :
     FunSpec({
@@ -93,6 +94,16 @@ class HouseholdsTest :
             transferRefusal(HouseholdState.Live("Home", "ann"), "ann", "bob") shouldBe null
         }
 
+        test("only the owner of a live household deletes it; otherwise nothing is written") {
+            checkAll(Arb.string(), Arb.string(), Arb.string()) { uid, owner, name ->
+                deletionRefusal(HouseholdState.Live(name, uid), uid) shouldBe null
+                deletionRefusal(HouseholdState.Live(name, owner), uid) shouldBe
+                    (if (owner == uid) null else Deletion.NotOwner)
+                deletionRefusal(HouseholdState.Gone, uid) shouldBe Deletion.NotOwner // a tombstone too
+                deletionRefusal(HouseholdState.Failed, uid) shouldBe Deletion.Failed
+            }
+        }
+
         test("a denied try is tried again, up to 3 tries in all; the first that ends is the outcome") {
             WRITE_ATTEMPTS shouldBe 3 // pinned: the property below takes the count from the constant
             var calls = 0
@@ -101,7 +112,14 @@ class HouseholdsTest :
             val removal = Arb.element(Removal.Removed, Removal.NotOwner, Removal.NotRemovable, Removal.Failed)
             val transfer =
                 Arb.element(Transfer.Transferred, Transfer.NotOwner, Transfer.NotTransferable, Transfer.Failed)
-            val tried = listOf(leaving to Leaving.Failed, removal to Removal.Failed, transfer to Transfer.Failed)
+            val deletion = Arb.element(Deletion.Deleted, Deletion.NotOwner, Deletion.Failed)
+            val tried =
+                listOf(
+                    leaving to Leaving.Failed,
+                    removal to Removal.Failed,
+                    transfer to Transfer.Failed,
+                    deletion to Deletion.Failed,
+                )
             for ((outcomes, failed) in tried) {
                 checkAll(Arb.int(0..WRITE_ATTEMPTS + 2), outcomes) { denials, outcome ->
                     var tries = 0

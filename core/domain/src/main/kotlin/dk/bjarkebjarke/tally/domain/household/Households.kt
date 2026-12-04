@@ -46,6 +46,32 @@ interface Households {
         householdId: String,
         newOwner: String,
     ): Transfer
+
+    /**
+     * Delete household (PLAN 3.1) [householdId] as its owner, read from the server: the soft delete (`deleted` true,
+     * the name cleared), then the cleanup in pages (invites, removed markers, members), then the owner's clear of
+     * `householdId` and the app's household-name copy deleted, with no HH-06 state. A cleanup or clear that did not
+     * finish is resumed at the owner's next start (M1-31.5.1).
+     */
+    suspend fun deleteHousehold(householdId: String): Deletion
+}
+
+/** How a Delete household ended. */
+sealed interface Deletion {
+    /**
+     * The household is a tombstone with its name cleared; its cleanup, the caller's `householdId` and the copy are
+     * gone too, unless one of those writes failed (the owner's next start resumes them).
+     */
+    data object Deleted : Deletion
+
+    /**
+     * The caller does not own the live household (a plain member, removed, or it was deleted already: its owner's
+     * start resumes the cleanup). Nothing was written.
+     */
+    data object NotOwner : Deletion
+
+    /** Signed out, or the read or the soft delete failed; the household may still be live. */
+    data object Failed : Deletion
 }
 
 /** How a Transfer ownership ended. */
@@ -239,14 +265,28 @@ fun transferRefusal(
         }
     }
 
-/** A Leave's, a Remove member's or a Transfer ownership's tries; each denied one re-reads what changed meanwhile. */
+/**
+ * What the household doc read before a Delete household says (PLAN 3.1 Delete household, `O(uid)`): null when [uid]
+ * owns the live household; otherwise how the deletion ends with nothing written.
+ */
+fun deletionRefusal(
+    household: HouseholdState,
+    uid: String,
+): Deletion? =
+    when (household) {
+        is HouseholdState.Live -> if (household.ownerUid == uid) null else Deletion.NotOwner
+        HouseholdState.Gone -> Deletion.NotOwner
+        HouseholdState.Failed -> Deletion.Failed
+    }
+
+/** A Leave's, a Remove member's, a Transfer ownership's or a Delete household's tries; each denied one re-reads. */
 const val WRITE_ATTEMPTS = 3
 
 /**
- * [attempt], a Leave's, a Remove member's or a Transfer ownership's try, until it ends or [WRITE_ATTEMPTS] were made:
- * null is a denied write (one of the invites it deletes gone meanwhile: revoked, used by a join or cleaned up; or the
- * household or the target changed), so the next try re-reads the household and the invites (PLAN 3.1 Expired invites);
- * [failed] once every try was denied.
+ * [attempt], a Leave's, a Remove member's, a Transfer ownership's or a Delete household's try, until it ends or
+ * [WRITE_ATTEMPTS] were made: null is a denied write (one of the invites it deletes gone meanwhile: revoked, used by a
+ * join or cleaned up; or the household or the target changed), so the next try re-reads the household and the
+ * invites (PLAN 3.1 Expired invites); [failed] once every try was denied.
  */
 suspend fun <T : Any> writeTries(
     failed: T,

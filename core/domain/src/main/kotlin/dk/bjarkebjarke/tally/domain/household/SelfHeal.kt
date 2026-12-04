@@ -92,7 +92,7 @@ data class SelfHealStep(
  * gone (PLAN 3.1 users/{uid}, self-heal order; M2 unshares the user's lists before both). A notice carries the copy's
  * name only when the copy is of that household (HH-06 household name). No notice for no household, a member of a live
  * one, reads that disagree (a change between the two; the next start sees it), and the tombstone's own owner, whose
- * start resumes the cleanup (M1-31.5). The live household's owner deletes the removed markers a Remove member left
+ * start resumes the cleanup (M1-31.5.1). The live household's owner deletes the removed markers a Remove member left
  * (PLAN 3.1 Remove member; M2 unshares the removed member's lists before each delete).
  */
 fun selfHealStep(
