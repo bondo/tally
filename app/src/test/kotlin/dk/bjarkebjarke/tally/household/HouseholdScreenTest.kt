@@ -10,9 +10,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.domain.household.HouseholdMember
+import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -20,21 +23,41 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** M1-19.2 (HH-01, wireframe 14): the household screen's frame, create form and messages in English and Danish. */
+/** M1-19.2 and M1-19.4 (HH-01, HH-02, HH-04, wireframes 14 and 15): the household screen in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
 class HouseholdScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
     private var created = 0
+    private var invited = 0
+    private var retried = 0
+    private val revoked = mutableListOf<String>()
+    private val shared = mutableListOf<String>()
     private val names = mutableListOf<String>()
 
     private fun show(state: HouseholdUiState) =
         compose.setContent {
             TallyTheme(false) {
-                HouseholdScreen(state, HouseholdActions({}, { names += it }, { created++ }))
+                HouseholdScreen(
+                    state,
+                    HouseholdActions({}, { names += it }, { created++ }, { invited++ }, {
+                        revoked +=
+                            it
+                    }, { shared += it }, { retried++ }),
+                )
             }
         }
+
+    private val live =
+        HouseholdUiState(
+            loaded = true,
+            myUid = "sam",
+            householdId = "h1",
+            household = HouseholdState.Live("Vestergade 12", "sam"),
+            members = listOf(HouseholdMember("sam", "Sam Jensen"), HouseholdMember("anna", "Anna Jensen")),
+            invites = listOf(InviteRow("c1", 6)),
+        )
 
     @Test
     @Config(qualifiers = "en")
@@ -91,7 +114,7 @@ class HouseholdScreenTest {
 
     @Test
     fun inAHouseholdTheCreateFormIsGone() {
-        show(HouseholdUiState(loaded = true, householdId = "h1"))
+        show(live)
         compose.onNodeWithText("Share lists with your household").assertDoesNotExist()
         compose.onNodeWithTag(CREATE_HOUSEHOLD_BUTTON_TAG).assertDoesNotExist()
     }
@@ -109,7 +132,11 @@ class HouseholdScreenTest {
             )
         expected.keys shouldBe HouseholdMessage.entries.toSet()
         var state by mutableStateOf(HouseholdUiState(loaded = true))
-        compose.setContent { TallyTheme(false) { HouseholdScreen(state, HouseholdActions({}, {}, {})) } }
+        compose.setContent {
+            TallyTheme(
+                false,
+            ) { HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {})) }
+        }
         expected.forEach { (message, text) ->
             state = state.copy(message = message)
             compose.onNodeWithText(text).assertExists()
@@ -132,5 +159,90 @@ class HouseholdScreenTest {
     fun danishMessage() {
         show(HouseholdUiState(loaded = true, message = HouseholdMessage.CreateFailed))
         compose.onNodeWithText("Husstanden kunne ikke oprettes. Prøv igen.").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun englishMembersShowNamesOwnerYouAndNeverAnEmail() {
+        show(live)
+        compose.onNodeWithText("Vestergade 12").assertExists()
+        compose.onNodeWithText("2 members").assertExists()
+        compose.onNodeWithText("Sam Jensen (you)").assertExists()
+        compose.onNodeWithText("Household owner").assertExists()
+        compose.onNodeWithText("Anna Jensen").assertExists()
+        compose.onNodeWithText("Member").assertExists()
+        compose.onNodeWithText("Expires in 6 days").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun danishMembers() {
+        show(live)
+        compose.onNodeWithText("2 medlemmer").assertExists()
+        compose.onNodeWithText("Sam Jensen (dig)").assertExists()
+        compose.onNodeWithText("Husstandens ejer").assertExists()
+        compose.onNodeWithText("Medlem").assertExists()
+        compose.onNodeWithText("Udløber om 6 dage").assertExists()
+        compose.onNodeWithText("Tilbagekald").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun oneDayAndOneMemberUseTheSingular() {
+        show(live.copy(members = live.members.take(1), invites = listOf(InviteRow("c1", 1))))
+        compose.onNodeWithText("1 member").assertExists()
+        compose.onNodeWithText("Expires in 1 day").assertExists()
+    }
+
+    @Test
+    fun inviteAndRevokeCallTheirCallbacks() {
+        show(live)
+        compose.onNodeWithTag(INVITE_BUTTON_TAG).performScrollTo().performClick()
+        invited shouldBe 1
+        compose.onNodeWithText("Revoke").performScrollTo().performClick()
+        revoked shouldBe listOf("c1")
+    }
+
+    @Test
+    fun aNewInviteCodeIsHandedToTheShareSheetOnce() {
+        show(live.copy(shareCode = "c9"))
+        compose.waitForIdle()
+        shared shouldBe listOf("c9")
+    }
+
+    @Test
+    fun aGoneHouseholdShowsTheMessageAndNoMembers() {
+        show(live.copy(household = HouseholdState.Gone))
+        compose.onNodeWithText("This household is no longer available").assertExists()
+        compose.onNodeWithText("Sam Jensen (you)").assertDoesNotExist()
+    }
+
+    @Test
+    fun aMessageShowsUnderTheMembers() {
+        show(live.copy(message = HouseholdMessage.NeedsConnection))
+        compose.onNodeWithText("This needs a connection").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aFailedInviteReadShowsTheErrorAndRetryCallsBack() {
+        show(live.copy(invites = emptyList(), invitesFailed = true))
+        compose.onNodeWithText("The open invites could not be read").assertExists()
+        compose.onNodeWithTag(RETRY_INVITES_BUTTON_TAG).performScrollTo().performClick()
+        retried shouldBe 1
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun danishRetry() {
+        show(live.copy(invitesFailed = true))
+        compose.onNodeWithText("De åbne invitationer kunne ikke læses").assertExists()
+        compose.onNodeWithText("Prøv igen").assertExists()
+    }
+
+    @Test
+    fun noRetryWhenTheInvitesWereRead() {
+        show(live)
+        compose.onNodeWithTag(RETRY_INVITES_BUTTON_TAG).assertDoesNotExist()
     }
 }
