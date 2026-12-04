@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
+import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import kotlinx.coroutines.CompletableDeferred
@@ -50,6 +51,8 @@ class FakeHouseholds(
     override suspend fun invite(code: String): InviteLookup = InviteLookup.Failed
 
     override suspend fun join(code: String): Membership = Membership.Failed
+
+    override suspend fun leave(householdId: String): Leaving = Leaving.Failed
 }
 
 /** [HouseholdDetails] over state the test sets; [revoked] records the codes, [revokeResult] is the answer. */

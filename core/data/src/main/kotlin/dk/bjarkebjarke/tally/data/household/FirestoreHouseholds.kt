@@ -14,6 +14,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
 import dk.bjarkebjarke.tally.domain.household.Invites
+import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.inviteLookup
 import dk.bjarkebjarke.tally.domain.household.membership
@@ -140,6 +141,8 @@ class FirestoreHouseholds(
             if (expected.code == PERMISSION_DENIED) Membership.InviteUnusable else Membership.Failed
         }
     }
+
+    override suspend fun leave(householdId: String): Leaving = Leaving.Failed
 
     private companion object {
         /** The server's time of the write, which the rules compare with `request.time`. */
