@@ -240,18 +240,40 @@ class Headless(unittest.TestCase):
         self.assertEqual(self.hook(sid="c5", env=w), "")
         self.write([assistant(90000, mid="c")])
         self.assertEqual(self.hook(sid="c5", env=w), "")
-        self.write([assistant(78000, mid="d")])  # 39%: below the step boundary, re-armed
+        self.write([assistant(78000, mid="d")])  # 39%: just below the step boundary, not clearly below it
         self.assertEqual(self.hook(sid="c5", env=w), "")
         self.write([assistant(90000, mid="e")])
+        self.assertEqual(self.hook(sid="c5", env=w), "")
+        self.write([assistant(30000, mid="f")])  # 15%: below half the step boundary (20%), re-armed
+        self.assertEqual(self.hook(sid="c5", env=w), "")
+        self.write([assistant(90000, mid="g")])
         self.assertIn("next step boundary", self.hook(sid="c5", env=w))
 
-    def test_with_the_threshold_env_the_single_stage_re_arms_below_itself(self):
+    def test_a_dip_to_just_under_the_step_boundary_does_not_re_arm(self):
+        """Trimming a little context near the stage (old tool results cleared) must not repeat the reminder."""
+        self.write([assistant(650000)])
+        self.assertIn("next step boundary", self.hook(sid="c8"))
+        for i, tokens in enumerate((599999, 450000, 300000)):  # 59%, 45%, 30%: not below half the step boundary (30%)
+            self.write([assistant(tokens, mid=f"low{i}")])
+            self.assertEqual(self.hook(sid="c8"), "", tokens)
+            self.write([assistant(650000, mid=f"high{i}")])
+            self.assertEqual(self.hook(sid="c8"), "", tokens)
+        self.write([assistant(299999, mid="d")])  # 29%: re-armed
+        self.assertEqual(self.hook(sid="c8"), "")
+        self.write([assistant(650000, mid="e")])
+        self.assertIn("next step boundary", self.hook(sid="c8"))
+
+    def test_with_the_threshold_env_the_single_stage_re_arms_below_half_of_itself(self):
         e = {"TALLY_CONTEXT_THRESHOLD": "50"}
         self.write([assistant(550000)])
         self.assertIn("50%", self.hook(sid="c6", env=e))
-        self.write([assistant(450000, mid="b")])
+        self.write([assistant(250000, mid="b")])  # 25%: not below half the stage
         self.assertEqual(self.hook(sid="c6", env=e), "")
         self.write([assistant(550000, mid="c")])
+        self.assertEqual(self.hook(sid="c6", env=e), "")
+        self.write([assistant(240000, mid="d")])  # 24%: re-armed
+        self.assertEqual(self.hook(sid="c6", env=e), "")
+        self.write([assistant(550000, mid="e")])
         self.assertIn("Do not start new work", self.hook(sid="c6", env=e))
 
     def test_a_subagent_call_neither_re_arms_nor_reminds_after_a_compaction(self):
