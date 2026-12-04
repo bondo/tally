@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.testing
 
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
@@ -65,6 +66,8 @@ class FakeHouseholds(
         householdId: String,
         newOwner: String,
     ): Transfer = Transfer.Failed
+
+    override suspend fun deleteHousehold(householdId: String): Deletion = Deletion.Failed
 }
 
 /** [HouseholdDetails] over state the test sets; [revoked] records the codes, [revokeResult] is the answer. */

@@ -10,6 +10,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.Validation
+import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
@@ -101,18 +102,23 @@ class FirestoreHouseholds(
      */
     override suspend fun invite(code: String): InviteLookup =
         when {
-            !Invites.isWellFormed(code) -> InviteLookup.Unusable
-            auth.currentUser == null -> InviteLookup.Failed
-            else -> readInvite(code)
-        }
+            !Invites.isWellFormed(code) -> {
+                InviteLookup.Unusable
+            }
 
-    private suspend fun readInvite(code: String): InviteLookup =
-        try {
-            val invite = started { session.firestore().document("$INVITES/$code").get(Source.SERVER) }.await()
-            val expiresAt = invite.getTimestamp("expiresAt")?.toDate()?.time
-            inviteLookup(invite.getString("householdName"), expiresAt, clock())
-        } catch (expected: FirebaseFirestoreException) {
-            if (expected.code == PERMISSION_DENIED) InviteLookup.Unusable else InviteLookup.Failed
+            auth.currentUser == null -> {
+                InviteLookup.Failed
+            }
+
+            else -> {
+                try {
+                    val invite = started { session.firestore().document("$INVITES/$code").get(Source.SERVER) }.await()
+                    val expiresAt = invite.getTimestamp("expiresAt")?.toDate()?.time
+                    inviteLookup(invite.getString("householdName"), expiresAt, clock())
+                } catch (expected: FirebaseFirestoreException) {
+                    if (expected.code == PERMISSION_DENIED) InviteLookup.Unusable else InviteLookup.Failed
+                }
+            }
         }
 
     /**
@@ -205,6 +211,9 @@ class FirestoreHouseholds(
         householdId: String,
         newOwner: String,
     ): Transfer = auth.currentUser?.uid?.let { transfer.transfer(it, householdId, newOwner) } ?: Transfer.Failed
+
+    /** PLAN 3.1 Delete household. */
+    override suspend fun deleteHousehold(householdId: String): Deletion = Deletion.Failed // M1-31.5
 
     private companion object {
         /** The server's time of the write, which the rules compare with `request.time`. */

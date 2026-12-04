@@ -41,11 +41,12 @@ private class FakeStart(
     var clears: Boolean = true,
     var uid: String? = ME,
     val deletes: Boolean = true,
-    val hangs: Set<String> = emptySet(), // the calls that never return: "read", "clear", "delete", "markers"
+    var hangs: Set<String> = emptySet(), // the calls that never return: "read", "clear", "delete", "markers", "cleanup"
     val readGate: CompletableDeferred<Unit>? = null,
 ) : HouseholdStart {
     val calls = mutableListOf<String>()
     var deletesMarkers = true
+    var cleansUp = true
 
     override fun signedInUid() = uid
 
@@ -80,6 +81,16 @@ private class FakeStart(
         calls += "markers $uid $householdId"
         if ("markers" in hangs) awaitCancellation()
         return deletesMarkers
+    }
+
+    override suspend fun cleanUpDeleted(
+        uid: String,
+        householdId: String,
+    ): Boolean {
+        calls += "cleanup $uid $householdId"
+        if ("cleanup" in hangs) awaitCancellation()
+        if (cleansUp) facts = (facts as? HouseholdFacts.InHousehold)?.copy(ownMemberDoc = false) ?: facts
+        return cleansUp
     }
 }
 
@@ -129,15 +140,16 @@ class SelfHealTest :
             }
         }
 
-        test("every notice clears; P6 deletes the own member doc first, only under another owner's tombstone") {
+        test("a notice or the owner's cleanup clears; P6 deletes the own member doc first, under another's tombstone") {
             checkAll(uids, anyFacts, copies) { uid, facts, copy ->
                 val step = selfHealStep(uid, facts, copy)
                 val stale = facts as? HouseholdFacts.InHousehold
-                step.clear shouldBe (step.notice != null) // nothing is written without a notice
+                step.clear shouldBe (step.notice != null || step.cleanUpIn != null) // or written without a notice
                 val othersTombstone = stale?.household.let { it is HouseholdDoc.Tombstone && it.ownerUid != uid }
                 step.deleteOwnMemberIn shouldBe stale?.takeIf { othersTombstone && it.ownMemberDoc }?.householdId
                 // so the clear never runs while the own member doc stays (M1-08)
-                if (step.clear) (stale?.ownMemberDoc == false || step.deleteOwnMemberIn != null) shouldBe true
+                val deletesOwn = step.deleteOwnMemberIn != null || step.cleanUpIn != null
+                if (step.clear) (stale?.ownMemberDoc == false || deletesOwn) shouldBe true
             }
         }
 
@@ -148,6 +160,58 @@ class SelfHealTest :
                 val owns = stale?.household.let { it is HouseholdDoc.Live && it.ownerUid == uid }
                 step.deleteMarkersIn shouldBe stale?.householdId?.takeIf { owns }
                 if (owns) step shouldBe SelfHealStep(null, clear = false, deleteMarkersIn = stale?.householdId)
+            }
+        }
+
+        test("the tombstone's own owner resumes the cleanup and then clears, with no notice; nobody else does") {
+            checkAll(uids, anyFacts, copies) { uid, facts, copy ->
+                val step = selfHealStep(uid, facts, copy)
+                val stale = facts as? HouseholdFacts.InHousehold
+                val owns = stale?.household.let { it is HouseholdDoc.Tombstone && it.ownerUid == uid }
+                step.cleanUpIn shouldBe stale?.householdId?.takeIf { owns }
+                if (owns) step shouldBe SelfHealStep(null, clear = true, cleanUpIn = stale?.householdId)
+            }
+        }
+
+        test("the tombstone owner's start resumes the cleanup, clears and deletes the copy at once, no HH-06") {
+            runTest {
+                for (left in listOf(false, true)) { // the cleanup reached the owner's member doc already, or not
+                    val start = FakeStart(tombstone(ownMemberDoc = left, ownerUid = ME))
+                    val names = FakeNames()
+                    val notices = SelfHealNotices(start, names)
+                    notices.pending().first() shouldBe null
+                    start.calls shouldBe listOf("read $ME", "cleanup $ME $HOME", "clear $ME")
+                    start.facts shouldBe HouseholdFacts.NoHousehold
+                    names.saved shouldBe null
+                    notices.pending().first() shouldBe null // finished: not again in this process
+                    notices.acknowledge() // nothing pending: nothing written
+                    start.calls.size shouldBe 3
+                }
+            }
+        }
+
+        test("a cleanup or clear that fails or hangs keeps householdId and the copy; the next collection resumes") {
+            runTest {
+                for (failing in listOf("cleanup", "clear")) {
+                    for (hangs in listOf(false, true)) {
+                        val start = FakeStart(tombstone(ownMemberDoc = true, ownerUid = ME))
+                        if (hangs) start.hangs = setOf(failing)
+                        if (failing == "cleanup") start.cleansUp = false else start.clears = false
+                        val names = FakeNames()
+                        val notices = SelfHealNotices(start, names)
+                        notices.pending().first() shouldBe null
+                        val all = listOf("read $ME", "cleanup $ME $HOME", "clear $ME")
+                        val tried = if (failing == "cleanup") all.take(2) else all // a failed cleanup: no clear
+                        start.calls shouldBe tried
+                        names.saved shouldBe HouseholdNameCopy(HOME, "Home")
+                        start.hangs = emptySet()
+                        start.cleansUp = true
+                        start.clears = true
+                        notices.pending().first() shouldBe null
+                        start.calls.drop(tried.size) shouldBe all
+                        names.saved shouldBe null
+                    }
+                }
             }
         }
 
@@ -264,11 +328,10 @@ class SelfHealTest :
             }
         }
 
-        test("no household, a live one, the owner's own tombstone or a failed read: no notice, nothing written") {
+        test("no household, another's live one or a failed read: no notice, nothing written") {
             runTest {
                 val live = HouseholdFacts.InHousehold(HOME, true, HouseholdDoc.Live("owner"))
-                val owner = tombstone(ownMemberDoc = true, ownerUid = ME)
-                for (facts in listOf(HouseholdFacts.NoHousehold, live, owner, removed(ownMemberDoc = true), null)) {
+                for (facts in listOf(HouseholdFacts.NoHousehold, live, removed(ownMemberDoc = true), null)) {
                     val start = FakeStart(facts)
                     val names = FakeNames()
                     val notices = SelfHealNotices(start, names)

@@ -107,6 +107,11 @@ class FirestoreHouseholdStart(
         }
     }
 
+    override suspend fun cleanUpDeleted(
+        uid: String,
+        householdId: String,
+    ): Boolean = false // M1-31.5
+
     /**
      * [change] to the doc at [path] as a write-only transaction with one attempt, for the signed-in [uid] only, not as
      * a plain write: Firestore queues a write offline and sends it later, after the caller timed out and kept the

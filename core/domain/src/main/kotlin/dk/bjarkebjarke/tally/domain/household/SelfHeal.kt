@@ -43,6 +43,16 @@ interface HouseholdStart {
         uid: String,
         householdId: String,
     ): Boolean
+
+    /**
+     * The cleanup of the tombstone [householdId], which [uid] owns (PLAN 3.1 Delete household): its invites, then its
+     * removed markers, then its members, the own member doc included, deleted in pages; false when [uid] is not signed
+     * in, the rules refused it or it failed (the pages already deleted stay deleted).
+     */
+    suspend fun cleanUpDeleted(
+        uid: String,
+        householdId: String,
+    ): Boolean
 }
 
 /** The caller's `users/{uid}.householdId` and what the rules let them read under it (PLAN 3.1 Reads). */
@@ -83,6 +93,7 @@ data class SelfHealStep(
     val deleteOwnMemberIn: String? = null,
     val clear: Boolean,
     val deleteMarkersIn: String? = null,
+    val cleanUpIn: String? = null,
 )
 
 /**

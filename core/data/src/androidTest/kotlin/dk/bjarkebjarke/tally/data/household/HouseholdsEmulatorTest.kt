@@ -53,7 +53,8 @@ import java.util.UUID
  * up to four users, each a Google-style account (a verified email) whose `users/{uid}` holds no household and, unless a
  * test says otherwise, a name (AUTH-12). A user switch starts a new Firestore instance, as the app's sign-out does
  * (M1-14), so no write goes out under the previous user. Its `internal` members are the fixture of
- * [RemoveMemberEmulatorTest] and [TransferOwnershipEmulatorTest] (this class is at detekt's LargeClass limit).
+ * [RemoveMemberEmulatorTest], [TransferOwnershipEmulatorTest] and [DeleteHouseholdEmulatorTest] (this class is at
+ * detekt's LargeClass limit).
  */
 @RunWith(AndroidJUnit4::class)
 class HouseholdsEmulatorTest {
@@ -346,7 +347,7 @@ class HouseholdsEmulatorTest {
         }
 
     @Test
-    fun underATombstoneAMembersStartDeletesTheOwnMemberDocThenClearsAndTheOwnersRaisesNothing() =
+    fun underATombstoneAMembersStartDeletesTheOwnMemberDocThenClears() =
         emulatorTest {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
@@ -358,14 +359,7 @@ class HouseholdsEmulatorTest {
             assertEquals(Membership.Member(home), households.join(toCat))
 
             signIn("Ann")
-            softDelete(home)
-            assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Tombstone(ann)), start.read(ann))
-            val owners = SelfHealNotices(start, names)
-            assertNull(owners.pending().first()) // the tombstone's own owner: M1-31.5 resumes the cleanup
-            owners.acknowledge()
-            assertEquals(listOf(home), fields("users/$ann", "householdId"))
-            assertTrue(read("households/$home/members/$ann").exists())
-            assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
+            softDelete(home) // the owner's start would resume the cleanup (DeleteHouseholdEmulatorTest)
             session
                 .firestore()
                 .document("households/$home/members/$cat")
@@ -621,7 +615,7 @@ class HouseholdsEmulatorTest {
     }
 
     /** Delete household's soft delete (PLAN 3.1), as the signed-in owner: the tombstone, its name cleared. */
-    private suspend fun softDelete(householdId: String) {
+    internal suspend fun softDelete(householdId: String) {
         session
             .firestore()
             .document("households/$householdId")
