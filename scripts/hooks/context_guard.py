@@ -4,8 +4,9 @@ write handoff/<branch>.md from handoff/TEMPLATE.md, commit and end (PLAN 9.3). S
 two thresholds: a step-boundary stage (60% of a 1M window, 40% of a 200k one: hand off at the next step boundary) and a hard
 stage (70% / 60%: finish the current step only, then hand off). The 1M hard stage sits below autocompaction, which runs at
 784,000 tokens (78.4%), so the reminder comes with about 84,000 tokens to spare (#554). The numbers are mirrored in
-agents/roles.yaml (a test ties the two). Each stage reminds once; when context falls below the first stage again (after a
-compaction: same session id, smaller context), both stages re-arm so the next crossing reminds again (#555).
+agents/roles.yaml (a test ties the two). Each stage reminds once; when context falls clearly below the first stage again
+(below half of it, as after a compaction: same session id, smaller context), both stages re-arm so the next crossing reminds
+again (#555). A small dip near a stage (old tool results cleared) does not re-arm.
 
 Usage source (works headless/in the cloud, where the statusline never runs): the last main-thread assistant record in
 transcript_path, context = input + cache_creation + cache_read + output tokens of that call. If scripts/statusline.sh did
@@ -101,7 +102,7 @@ def main():
     soft, hard = stages(window_of(base, sid))
     flag = os.path.join(base, sid + ".warned")
     soft_flag = os.path.join(base, sid + ".soft")
-    if pct < (hard if soft is None else soft):  # below the first stage (after a compaction): re-arm both reminders (#555)
+    if pct < (hard if soft is None else soft) // 2:  # clearly below the first stage (a compaction): re-arm both reminders (#555)
         for mark in (flag, soft_flag):
             with contextlib.suppress(FileNotFoundError):
                 os.remove(mark)
@@ -112,12 +113,14 @@ def main():
         msg = (f"CONTEXT {pct}% (limit {hard}%). Finish the current step only, then: write handoff/<branch>.md from "
                "handoff/TEMPLATE.md, commit it, and end the session. Do not start new work.")
         marks = (flag, soft_flag)
-    else:  # soft <= pct < hard: the re-arm check above returned for anything lower
+    elif soft is not None and pct >= soft:
         if os.path.exists(soft_flag):
             return
         msg = (f"CONTEXT {pct}% (step-boundary limit {soft}%, hard limit {hard}%). At the next step boundary: write handoff/<branch>.md "
                "from handoff/TEMPLATE.md, commit it, and end the session. Do not start a new step after that.")
         marks = (soft_flag,)
+    else:
+        return
     os.makedirs(base, exist_ok=True)
     for mark in marks:
         open(mark, "w").close()

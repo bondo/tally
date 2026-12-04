@@ -686,7 +686,7 @@ Role definitions are checked in, so they get reviewed and versioned like code:
 * The orchestrator follows the same rule, but it never commits: its state lives in the state issue
   and it hands over with the checklist in `docs/ORCHESTRATION.md` §5.
 * The threshold warning comes from tooling, not memory: a status-line script plus a
-  hook that injects a reminder once at each threshold, again after a compaction (`scripts/hooks/context_guard.py`).
+  hook that injects a reminder once at each threshold, and again once a compaction re-arms it (`scripts/hooks/context_guard.py`).
 
 ### 9.4 Performance reviews
 
