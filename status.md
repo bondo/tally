@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 174/198 (87%) | 24 |
+| M1 | Accounts and households | 175/198 (88%) | 23 |
 | M2 | Inventory lists | 0/3 (0%) | 3 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 174/198 done (87%), 24 open.
+**Progress:** 175/198 done (88%), 23 open.
 
 ### Tasks
 
@@ -200,7 +200,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-19 | Household UI&#58; create, members, invite share sheet, revoke (HH-01, HH-02, HH-04) | blocked | M1-101, M1-132, M1-19.3 | implementer |  |
 | M1-19.1 | Household UI part 1&#58; CurrentMembership interface, household fakes, HouseholdViewModel (HH-01, H… | done | M1-101, M1-132 | implementer | [#534](https://github.com/bondo/tally/issues/534) |
 | M1-19.2 | Household UI screen part 1&#58; HouseholdScreen frame, HH-01 create form, messages, HouseholdRoute (… | done | M1-19.1 | implementer |  |
-| M1-19.3 | Household UI wiring&#58; Firestore CurrentMembership, bindings for Households and HouseholdDetails, … | ready | M1-19.1, M1-19.2, M1-19.4 | implementer |  |
+| M1-19.3 | Household UI wiring&#58; Firestore CurrentMembership, bindings for Households and HouseholdDetails, … | in progress | M1-19.1, M1-19.2, M1-19.4 | implementer | [#559](https://github.com/bondo/tally/issues/559) |
 | M1-19.4 | Household UI screen part 2&#58; HH-04 members, HH-02 open invites and revoke, share sheet, retry for … | done | M1-19.2 | implementer |  |
 | M1-170 | Tooling&#58; static site builder for tally.bjarkebjarke.dk&#58; site/ placeholder index, en/da privacy page… | done | none | implementer |  |
 | M1-171 | Tooling&#58; pages.yml main-only GitHub Pages deploy of site/, its frozen checker, the id-token excep… | done | M1-170, M1-O21 | implementer |  |
@@ -315,7 +315,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-184 | Tooling&#58; parallel PRs stop conflicting on docs/tasks.toml and picking the same id (per-digit slot… | done | none | implementer |  |
 | M1-185 | Process&#58; the orchestrator posts the owner's batch approvals given in its session, accepted by the … | done | none | implementer | [#531](https://github.com/bondo/tally/issues/531) |
 | M1-188 | Process&#58; the approver takes every owner-only PR merge (owner decision 7379631488 on #520) | done | none | implementer |  |
-| M1-189 | Process&#58; move the D5 collaborator-side merge texts (ORCHESTRATION §1.1 collaborator paragraph and… | in progress | M1-188 | implementer | [#557](https://github.com/bondo/tally/issues/557) |
+| M1-189 | Process&#58; move the D5 collaborator-side merge texts (ORCHESTRATION §1.1 collaborator paragraph and… | done | M1-188 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -329,7 +329,7 @@ flowchart LR
     n3["M1-31.4 Household data 2d: Transfer ownership,… (ready)"]:::ready
     n4["M1-31.5 Household data 2e: Delete household: th… (blocked)"]:::blocked
     n5["M1-19 Household UI: create, members, invite… (blocked)"]:::blocked
-    n6["M1-19.3 Household UI wiring: Firestore Current… (ready)"]:::ready
+    n6["M1-19.3 Household UI wiring: Firestore Current… (in progress)"]:::progress
     n7["M1-20 Invite link and join screen (HH-03), in… (blocked)"]:::blocked
     n8["M1-21 Leave, remove, transfer and delete hou… (blocked)"]:::blocked
     n9["M1-22 Account: change password with recent … (blocked)"]:::blocked
@@ -346,9 +346,8 @@ flowchart LR
     n20["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
     n21["M1-138 Java API level check: also look up clas… (ready)"]:::ready
     n22["M1-178 Orchestration: ORCHESTRATION 7.6 item … (ready)"]:::ready
-    n23["M1-189 Process: move the D5 collaborator-side… (in progress)"]:::progress
-    n24["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n24 --> n0
+    n23["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n23 --> n0
     n2 --> n1
     n3 --> n1
     n4 --> n1
@@ -399,7 +398,6 @@ flowchart LR
     n20 --> n15
     n21 --> n15
     n22 --> n15
-    n23 --> n15
     n0 --> n17
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
@@ -538,5 +536,5 @@ flowchart LR
 - **task** M1-39: waits on M1-123
 - **task** M1-47: waits on M1-19, M1-20, M1-21 +5
 - **task** M1-48: waits on M1-19, M1-20, M1-21 +7
-- **task** M1-FU: waits on M1-155, M1-31, M1-31.3 +16
+- **task** M1-FU: waits on M1-155, M1-31, M1-31.3 +15
 - **task** M1-O5: waits on M1-155
