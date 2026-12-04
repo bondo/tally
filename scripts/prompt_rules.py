@@ -750,7 +750,8 @@ _D5_STALE = (
     r"(?:max 2 revision rounds per pr; )the owner merges", r"design sign-off is owner only", r"sign-off is owner only",
     r"collaborator input is advisory and the owner decides \(d5\)", r"only if sign-off is still pending after 7 days",
     r"sign off design \(owner only\)",
-    r"only the owner merges and decides when something is ready", r"the owner signs off \(see below\)", r"\*\*owner only:\*\* merging,", r"\*\*owner only:\*\* repository settings, spending, risky changes",
+    r"only the owner merges and decides when something is ready", r"the owner signs off \(see below\)", r"\*\*owner only:\*\* merging,",
+    r"\*\*owner only:\*\* repository settings, spending, risky changes",
     r"\| no \(owner merges\) \|", r"a revert is a pr the owner merges", r"\*\*sign-off \(d5\): owner only", r"\*\*decided:\*\* owner only",
 )
 # orchestrator.md line 117 (7402060404 item 1 on #545); the same words elsewhere (ORCHESTRATION 7.5) are the merge agent's own rule
