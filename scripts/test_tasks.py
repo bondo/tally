@@ -1037,8 +1037,8 @@ class SlotMergeTest(unittest.TestCase):
 
         def below(text, tid, child):
             i = text.index(f'id = "{tid}"\n')
-            j = text.index("\nnotes = ", i)
-            k = text.index("\n", j + 1) + 1
+            end = text.find("\n\n[[task]]", i)  # the row's last line, notes or not (M1-21 has none)
+            k = (end if end >= 0 else len(text.rstrip("\n"))) + 1
             return text[:k] + "\n" + task(child, milestone=g.by_id[tid].milestone) + text[k:]  # the parent's milestone
         clean, merged = merge(self.base, below(self.base, a, tasks.next_id(g, a)), below(self.base, b, tasks.next_id(g, b)))
         self.assertTrue(clean, (a, b))
