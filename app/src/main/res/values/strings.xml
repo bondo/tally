@@ -114,14 +114,4 @@
     <string name="household_failed">The household could not be read</string>
     <string name="household_invites_failed">The open invites could not be read</string>
     <string name="household_retry">Try again</string>
-    <string name="join_title">Join a household</string>
-    <string name="join_body">You are invited to join %1$s.</string>
-    <string name="join_confirm">Join</string>
-    <string name="join_not_now">Not now</string>
-    <string name="join_unusable">This invite has expired, been used or been withdrawn. Ask for a new link.</string>
-    <string name="join_already">You are already in a household. Leave it first to join another.</string>
-    <string name="join_needs_connection">Joining needs a connection</string>
-    <string name="join_failed">Could not join. Try again.</string>
-    <string name="join_read_failed">The invite could not be read</string>
-    <string name="join_close">Close</string>
 </resources>

@@ -13,8 +13,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
-import dk.bjarkebjarke.tally.join.JoinRoute
-import dk.bjarkebjarke.tally.join.JoinViewModel
 import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.CreateAccountRoute
@@ -45,7 +43,6 @@ class MainActivity : ComponentActivity() {
     private val resetPasswordModel: ResetPasswordViewModel by viewModels()
     private val verifyEmailModel: VerifyEmailViewModel by viewModels()
     private val householdModel: HouseholdViewModel by viewModels()
-    private val joinModel: JoinViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -78,13 +75,9 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(startedActivity)
         enableEdgeToEdge()
         setContent {
-            val invite by pendingInvite.code.collectAsStateWithLifecycle()
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
-                pendingInvite = invite,
-                join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
-                onInviteClose = pendingInvite::clear,
                 verifyEmail = {
                     VerifyEmailGateRoute(createAccountModel) { onSignedOut ->
                         VerifyEmailRoute(verifyEmailModel, onSignedOut = onSignedOut)

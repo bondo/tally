@@ -1,21 +1,20 @@
-# Handoff: M1-20.1 invite link and join screen, app part (branch m1/invite-join-20)
+# Handoff: M1-20.1 invite link part 1 (branch m1/invite-join-20)
 
 Delete this file in the PR's final commit (squash merge keeps it off `main`).
 
 ## Goal
-HH-03 app side (docs/milestones/M1.md, M1-19/M1-20/M1-21 paragraph). The site pages are M1-20.2.
+HH-03 plumbing: link format, pending code, intent filter. The rest is M1-20.2 to M1-20.4 (docs/tasks.toml).
 
 ## Done
-- InviteLink (core/domain), PendingInvite, JoinViewModel, JoinScreen/JoinRoute, join entry in TallyApp, MainActivity wiring, autoVerify VIEW filter + ManifestSurfaceTest, en/da strings, tests. verify.sh all green.
-- tasks.toml: M1-20.1 (done), M1-20.2 (todo); M1-20 stays todo until M1-20.2.
+- InviteLink, PendingInvite, autoVerify filter + test, MainActivity hand-off. The full tested draft of the join screen is commit ac4f402 on this branch (verify was green there).
 
 ## Next (in order)
-1. Review rounds on the PR (fresh reviewer per round).
-2. M1-20.2 in its own PR (site/invite page, deletion page; check how /invite/<code> resolves on GitHub Pages).
+1. Review rounds on the PR.
+2. M1-20.2, M1-20.3, M1-20.4 as separate PRs.
 
 ## Decisions made
-- Pending code is held in memory only (process death loses it); noted in the M1-20.1 row as a known gap.
-- Test and fix are in one commit per step (the pre-commit hook rejects a non-compiling test); the red was an unresolved reference.
+- Split because the whole was about 900 changed lines (guard 600, split limit 500).
+- Test and code in one commit (the hook rejects a non-compiling test); the red was an unresolved reference.
 
 ## Open findings
 - none

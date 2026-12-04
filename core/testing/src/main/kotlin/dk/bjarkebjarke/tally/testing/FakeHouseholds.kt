@@ -34,12 +34,6 @@ class FakeHouseholds(
     var createResult: Membership = Membership.Member("h1")
     var inviteResult: String? = "h1_secret"
 
-    /** HH-03: what [invite] and [join] answer, and the codes they were asked about. */
-    var lookup: InviteLookup = InviteLookup.Open("Vestergade 12")
-    var joinResult: Membership = Membership.Member("h1")
-    val looked = mutableListOf<String>()
-    val joined = mutableListOf<String>()
-
     /** While set, create and createInvite wait for it after recording the call (a double tap). */
     var gate: CompletableDeferred<Unit>? = null
 
@@ -57,16 +51,9 @@ class FakeHouseholds(
         return inviteResult
     }
 
-    override suspend fun invite(code: String): InviteLookup {
-        looked += code
-        return lookup
-    }
+    override suspend fun invite(code: String): InviteLookup = InviteLookup.Failed
 
-    override suspend fun join(code: String): Membership {
-        joined += code
-        gate?.await()
-        return joinResult
-    }
+    override suspend fun join(code: String): Membership = Membership.Failed
 
     override suspend fun leave(householdId: String): Leaving = Leaving.Failed
 
