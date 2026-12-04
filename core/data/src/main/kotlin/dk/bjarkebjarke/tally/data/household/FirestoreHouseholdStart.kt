@@ -64,8 +64,8 @@ class FirestoreHouseholdStart(
     ): HouseholdDoc? =
         try {
             val doc = started { db.document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
-            when (names.remember(householdId, stateOf(doc))) {
-                is HouseholdState.Live -> HouseholdDoc.Live
+            when (val state = names.remember(householdId, stateOf(doc))) {
+                is HouseholdState.Live -> HouseholdDoc.Live(state.ownerUid)
                 HouseholdState.Gone -> doc.getString(OWNER_UID)?.let(HouseholdDoc::Tombstone)
                 HouseholdState.Failed -> null
             }
@@ -81,6 +81,11 @@ class FirestoreHouseholdStart(
         householdId: String,
     ): Boolean =
         write(uid, "$HOUSEHOLDS/$householdId/members/$uid") { transaction, member -> transaction.delete(member) }
+
+    override suspend fun deleteRemovedMarkers(
+        uid: String,
+        householdId: String,
+    ): Boolean = false
 
     /**
      * [change] to the doc at [path] as a write-only transaction with one attempt, for the signed-in [uid] only, not as

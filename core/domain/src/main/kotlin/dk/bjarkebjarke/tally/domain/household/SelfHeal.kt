@@ -12,8 +12,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The start-up self-heal's reads and its writes, P6's delete and the clear (PLAN 3.1 users/{uid}), from the server, for
- * the user Firebase Auth has signed in. An implementation throws nothing but `CancellationException`.
+ * The start-up self-heal's reads and its writes, P6's delete and the clear (PLAN 3.1 users/{uid}), and the owner's
+ * delete of leftover removed markers (PLAN 3.1 Remove member), from the server, for the user Firebase Auth has signed
+ * in. An implementation throws nothing but `CancellationException`.
  */
 interface HouseholdStart {
     /** The signed-in user's uid, or null while signed out. Asks no server. */
@@ -33,6 +34,15 @@ interface HouseholdStart {
         uid: String,
         householdId: String,
     ): Boolean
+
+    /**
+     * Deletes every `removed/{uid}` marker in [householdId], which [uid] owns (a Remove member that ended before its
+     * marker delete, PLAN 3.1); false when [uid] is not signed in, the rules refused it or it failed.
+     */
+    suspend fun deleteRemovedMarkers(
+        uid: String,
+        householdId: String,
+    ): Boolean
 }
 
 /** The caller's `users/{uid}.householdId` and what the rules let them read under it (PLAN 3.1 Reads). */
@@ -49,8 +59,10 @@ sealed interface HouseholdFacts {
 
 /** The household doc the caller's `householdId` points at. */
 sealed interface HouseholdDoc {
-    /** A live household the caller may read: a member's read. */
-    data object Live : HouseholdDoc
+    /** A live household the caller may read (a member's read), owned by [ownerUid]. */
+    data class Live(
+        val ownerUid: String,
+    ) : HouseholdDoc
 
     /** Deleted (the tombstone read, M1-08), by the household's owner [ownerUid]. */
     data class Tombstone(
@@ -63,12 +75,14 @@ sealed interface HouseholdDoc {
 
 /**
  * What one self-heal does: the [notice] it raises and, at its acknowledgement, the household whose own member doc it
- * deletes first ([deleteOwnMemberIn], P6), and whether it then clears the stale `householdId`.
+ * deletes first ([deleteOwnMemberIn], P6), and whether it then clears the stale `householdId`. Without a notice: the
+ * live household whose leftover removed markers its owner deletes at once ([deleteMarkersIn], PLAN 3.1 Remove member).
  */
 data class SelfHealStep(
     val notice: HouseholdNotice?,
     val deleteOwnMemberIn: String? = null,
     val clear: Boolean,
+    val deleteMarkersIn: String? = null,
 )
 
 /**
