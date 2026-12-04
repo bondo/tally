@@ -1559,8 +1559,59 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-11", "M1-102", "M1-187"]
-notes = "Deletes the app's household-name copy (M1-132's store) in Leave and in the owner's clear once the Delete household cleanup has finished, with a test each; a crash before that clear resumes the cleanup, test: the next start clears householdId and raises no HH-06 state (PLAN 3.1, Delete household and HH-06 household name). P6: a plain member's self-heal under a tombstone deletes their own member doc before the clear, test incl. a crash between the two (PLAN 3.1)"
+depends_on = ["M1-11", "M1-102", "M1-187", "M1-31.1", "M1-31.2", "M1-31.3", "M1-31.4", "M1-31.5"]
+notes = "Split 2026-12-03 (size: well over 400 changed lines in full) into M1-31.1 (P6 in the self-heal), M1-31.2 (Leave), M1-31.3 (Remove member and the marker), M1-31.4 (Transfer ownership) and M1-31.5 (Delete household with the cleanup resume); this row stays todo until all five are done, then it is done with M1-31.5. Its notes before the split: Deletes the app's household-name copy (M1-132's store) in Leave and in the owner's clear once the Delete household cleanup has finished, with a test each; a crash before that clear resumes the cleanup, test: the next start clears householdId and raises no HH-06 state (PLAN 3.1, Delete household and HH-06 household name). P6: a plain member's self-heal under a tombstone deletes their own member doc before the clear, test incl. a crash between the two (PLAN 3.1)"
+
+[[task]]
+id = "M1-31.1"
+title = "Household data 2a: P6, a plain member's self-heal under a tombstone deletes their own member doc before the clear (emulator)"
+milestone = "M1"
+status = "done"
+pr = 549
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-102", "M1-187"]
+notes = "Split from M1-31 (size). PLAN 3.1 Delete household (P6, #242) and users/{uid} (self-heal order): HouseholdStart gets the delete of the caller's own members/{uid}, FirestoreHouseholdStart does it as a one-attempt write-only transaction (as its clear); selfHealStep (property tests) has HH-06 under another owner's tombstone delete the own member doc at the acknowledgement when it is still there, then clear; a failed delete skips the clear and keeps the household-name copy, so the next start raises HH-06 again with the name. Emulator test: a plain member's start under a tombstone deletes their own member doc, then clears householdId and deletes the copy; after a crash between the two (the delete done, the clear not), the next start raises HH-06 with the copy's name and its acknowledgement finishes the clear. M2 inserts the unsharing of the member's own lists before the delete"
+
+[[task]]
+id = "M1-31.2"
+title = "Household data 2b: Leave (the leaver's invites, the users-doc clear, the household-name copy's deletion) (emulator)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-11", "M1-187"]
+notes = "Split from M1-31 (size). PLAN 3.1 Leave: a plain member (!O(uid)) of the live household; the leaver's invites to it beyond 8 deleted first in pages of up to 10, then one batch: the own member doc's delete, the rest of their invites (at most 8, ADR 0002) and the users-doc clear; then the household-name copy's deletion (PLAN 3.1 HH-06 household name; test: the copy is gone after Leave). Emulator tests: a member with more than 8 open invites leaves; the owner's Leave and a removed member's Leave are refused and write nothing. M2 inserts the unsharing of the leaver's lists before the batch"
+
+[[task]]
+id = "M1-31.3"
+title = "Household data 2c: Remove member (the marker in the batch, the owner's marker delete right after, a left marker resumed at the owner's next start) (emulator)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-11", "M1-187"]
+notes = "Split from M1-31 (size). PLAN 3.1 Remove member: as O(uid), the target's invites beyond 6 deleted first in pages of up to 10, then one batch: the marker removed/{target} with removedAt == request.time (a create or an overwrite), the target's member doc delete and the rest of their invites (at most 6, ADR 0002); the owner's client deletes the marker right after (M1 has no lists; M2 inserts the list unsharing before that delete). A marker left by a crash is deleted at the owner's next start (the owner lists removed in a live household). Emulator tests: remove, rejoin, remove again; a marker left by a crash is gone after the owner's next start; a non-owner's removal and the owner's own removal are refused"
+
+[[task]]
+id = "M1-31.4"
+title = "Household data 2d: Transfer ownership, one batch: ownerUid and both members' roles (emulator)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-11", "M1-187"]
+notes = "Split from M1-31 (size). PLAN 3.1 Transfer ownership: one batch updating household.ownerUid and the role of both member docs, as the current owner, to a member read from the server. Emulator tests: after the transfer the household reads with the new owner and both roles, the former owner may Leave and the new owner may not; a transfer by a plain member or to a non-member is refused and writes nothing"
+
+[[task]]
+id = "M1-31.5"
+title = "Household data 2e: Delete household: the soft delete, the cleanup in pages resumed at the owner's next start, the owner's clear and the household-name copy's deletion, no HH-06 (emulator)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-31.1", "M1-31.2", "M1-31.3", "M1-31.4"]
+notes = "Split from M1-31 (size). PLAN 3.1 Delete household: as O(uid), the soft delete (deleted true, name cleared), then the cleanup in pages of up to 10 (invites with that householdId, then removed markers, then members); when it has finished, the owner's client clears its own householdId and deletes the household-name copy (PLAN 3.1 HH-06 household name; test), with no HH-06 state. A crash between the soft delete and the end of the cleanup resumes at the next start of the tombstone's own owner (householdId still set; the start where selfHealStep raises nothing for the owner, next to M1-31.3's marker resume); test: after the crash the next start resumes the cleanup, clears householdId and raises no HH-06 state. M2 inserts the unsharing of the owner's own lists before the owner's clear. The last of the five parts: its PR also sets M1-31 done"
 
 [[task]]
 id = "M1-19"
@@ -1605,7 +1656,7 @@ notes = "Split from M1-19 (size). Annotates HouseholdViewModel with @HiltViewMod
 id = "M1-19.4"
 title = "Household UI screen part 2: HH-04 members, HH-02 open invites and revoke, share sheet, retry for failed invite reads, strings en/da, Compose tests"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-19.2"]
