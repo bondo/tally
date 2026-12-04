@@ -13,8 +13,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -76,10 +77,13 @@ fun TallyApp(
     TallyTheme(darkTheme) {
         Surface(modifier.fillMaxSize()) {
             if (state is StartUiState.Ready) {
-                val backStack = remember(state.route) { mutableStateListOf<Any>(state.route) }
+                // Saved across a recreated activity (R1-05), reset by a new step; closing it twice is harmless (R1-04).
+                var householdOpen by rememberSaveable(state.route) { mutableStateOf(false) }
+                val onHome = householdOpen && state.route is StartStep.Home
+                val backStack: List<Any> = if (onHome) listOf(state.route, HouseholdKey) else listOf(state.route)
                 NavDisplay(
                     backStack = backStack,
-                    onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
+                    onBack = { householdOpen = false },
                     entryProvider =
                         entryProvider {
                             entry<StartStep.Update> { UpdateScreen() }
@@ -91,8 +95,8 @@ fun TallyApp(
                                     Button(onAcknowledgeNotice) { Text(stringResource(R.string.gate_notice_ok)) }
                                 }
                             }
-                            entry<StartStep.Home> { HomeScreen(onHousehold = { backStack.add(HouseholdKey) }) }
-                            entry<HouseholdKey> { household { backStack.removeAt(backStack.lastIndex) } }
+                            entry<StartStep.Home> { HomeScreen(onHousehold = { householdOpen = true }) }
+                            entry<HouseholdKey> { household { householdOpen = false } }
                         },
                 )
             }
