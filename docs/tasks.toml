@@ -1769,7 +1769,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32", "M1-O3"]
-notes = "Dropped if the Identity Platform upgrade needs billing (OQ-25, M1-O3). Names the QR code library for the licence approval (#198 item 7)"
+notes = "Dropped if the Identity Platform upgrade needs billing (OQ-25, M1-O3). Names the QR code library for the licence approval (#198 item 7). M1-23 checks whether TOTP enrollment works while mfa.state is DISABLED and, if it is refused, reports to the orchestrator, which asks the owner before any change"
 
 [[task]]
 id = "M1-25"
@@ -2295,10 +2295,11 @@ notes = "Dropped 2026-11-23: moved off the v1 path to M3-O2 in M3 (owner decisio
 id = "M1-O3"
 title = "Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and enable TOTP via REST"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1"]
+issue = 374
 notes = "Runbook: docs/milestones/M1.md R2 (and R3, the MFA reset). If billing is needed, M1-23 is dropped"
 
 [[task]]
