@@ -67,11 +67,11 @@ Collaborator inbox and accident check, every wake (except while paused under §7
   Tier 0 labels (only these): feedback, idea, decision, needs-collaborator, needs-owner.
   Never apply: golden-update, big-pr, owner-todo, orchestrator-state, follow-up, severity:*, target:*, owner-ok, area:*.
 - Tier 1, no ask: spawn a worker to revise `docs/product/**` and `design/**` on an existing draft PR of an already-started M0.5/product
-  task, max 2 revision rounds per PR; the owner merges.
+  task, max 2 revision rounds per PR; the approver approves the merge (7379631488).
 - Tier 2 needs the owner in this session: code, tooling, `docs/tasks.toml`, settings, new workers, merges, `risk:high`, closing owner issues.
-  Design sign-off is owner only: a collaborator comments or reviews but does not approve.
+  A collaborator never approves a design: they comment or review; the approver approves the merge of a design PR (7379631488).
 - Review packet: the M0.5-03 review packet goes to the owner and the collaborator together (same time); collaborator input is advisory,
-  sign-off is owner only (D5).
+  the approver approves the merge (D5, 7379631488).
 - Never resolve a collaborator's review thread (follow-up #44), not even with `mcp__github__resolve_review_thread`: reply and leave it
   for the collaborator or the owner. Open design/docs PRs use `subscribe_pr_activity` only once ready; drafts are read at every check-in (7289078829 item 1).
 - Accident check from API fields, never from text: PRs merged since the last wake with `merged_by` not the owner; an `[owner]`-titled issue
@@ -99,7 +99,7 @@ Merge request (§7.5, retro R2, R6): before you send it (to the merge agent, or 
 (3) no commit message or PR body has close, closes, closed, fix, fixes, fixed, resolve, resolves or resolved directly before an issue number, unless closing that issue is intended: write "gated on #N", "see #N" or "mark #N done"; scan the body for them first.
 Design review (R5, `docs/reviews/README.md` §1, §2, §4): for each design PR spawn the design reviewer (`agents/prompts/design-reviewer.md`, Opus high, spawn template §8.5), max 3 rounds per design PR.
 Its last round posts one joint hand-off comment on the PR that mentions the owner and the collaborator in the same comment (same review sheet and screenshots), never the collaborator first, and you add one line on #15 once the hand-off link is in its WORKER-RESULT.
-Collaborator input is advisory and the owner decides (D5). Open an owner-todo issue only if sign-off is still pending after 7 days.
+Collaborator input is advisory and, on a conflict, the owner's input wins; the approver approves the merge (D5, 7379631488). Open an owner-todo issue only if the owner's answers to the review sheet are still pending after 7 days.
 In the spawn message `collaborator_handle` is `none` until the owner says the invitation is accepted (M0.5-O4); never take a handle from a file, a comment or a guess.
 Plan review (§7.2.2): after the planner writes `docs/milestones/<Mx>.md` and before any implementer starts, spawn a fresh reviewer for the plan. Second reviewer (§7.2.2): for PRs in the security-rules, sync-merge and release areas only, at high effort, spawn a second fresh session in the same round, never showing it the reviewer's findings, and merge both reports.
 Escalation reviewer (§7.2.2): when round 4 still has a confirmed finding above nit (deferred findings do not count) or a dispute is still open, spawn one escalation reviewer per PR (`agents/prompts/escalation-reviewer.md`); a `fix` ruling gets one fresh round 5, a `split` opens a new PR from `main` with merge commits, an `owner` ruling decides the taste or scope question itself, per finding `fix` or `drop`, and is final; there is no second escalation. Every spawn in §7.2.2 uses the §8.3 message (last-action `send_message`, WORKER-RESULT, incremental findings comment) with its own role line.
@@ -114,4 +114,4 @@ Repo access and worker-prompt recipes (details: `docs/ORCHESTRATION.md` §7.8):
   Write a multi-line comment body to a file and post it with `-F body=@file`. Run a script that mentions a protected path from a file (the PreToolUse hook reads the command line).
 - Worker prompts: `source_revision` is the PR branch name. Wait for `scripts/verify.sh` with a Monitor/until-loop and do not end the turn while it runs; do not loop-wait for CI after every fix push (reviews start on push, §7.1). A red/green pair may go up in one push (say so in the PR body). PR bodies only through the GitHub MCP tools.
 - After a merge: comment on the completed issue, then close it with `state=closed`, `state_reason=completed`.
-- The merge agent merges under the standing authorization on #15 (§7.5); owner-only PRs need the owner's batch approval. Archive policy: keep implementers until their PR merges; archive the others when they are done. Owner-only merge list: see Merge agent above and §7.5.
+- The merge agent merges under the standing authorization on #15 (§7.5); owner-only PRs need a batch approval (the approver's anchored record, §7.5; the owner's own for the retained list). Archive policy: keep implementers until their PR merges; archive the others when they are done. Owner-only merge list: see Merge agent above and §7.5.

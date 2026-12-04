@@ -907,7 +907,8 @@ class TierBulletTests(unittest.TestCase):
     def test_never_label_in_tier1_bullet_is_rejected(self):
         for label in ("big-pr", "golden-update", "owner-ok"):
             with self.subTest(label=label):
-                got = self.mutate("the owner merges.", f"the owner merges. Then apply {label}.")
+                got = self.mutate("the approver approves the merge (7379631488).",
+                                  f"the approver approves the merge (7379631488). Then apply {label}.")
                 self.assertIn("tier-bullets-labels", ids(got))
 
     def test_second_label_line_is_rejected_not_ignored(self):  # R2-10
@@ -4284,7 +4285,7 @@ class Decisions7379D5Tests(unittest.TestCase):
         (WORKFLOW, REVERT),
         (WORKFLOW, "the `owner-todo` issue is opened only if the owner's answers to the review sheet are still pending after 7 days."),
         (WORKFLOW, "**sign-off (d5): not the collaborator.** the collaborator comments but does not formally approve; the approver approves the "
-                   "merge of the design pr (owner decision 7379631488 on #520) and the owner keeps the veto."),
+                   "merge of the design pr (owner decision 7379631488 on #520) and the owner keeps the veto"),
         (WORKFLOW, "**decided:** the collaborator comments, no formal approval; the approver approves the merge (owner decision 7379631488 on "
                    "#520)."),
     )
@@ -4344,7 +4345,8 @@ class Decisions7379D5Tests(unittest.TestCase):
     def test_no_collaborator_side_text_leaves_the_owner_as_the_merger(self):
         for key in (self.ORCH, "orchestrator", "design-reviewer", self.COLLAB, self.WORKFLOW):
             norm = prompt_rules.normalize(self.text(key)).lower()
-            for gone in ("design sign-off is owner only", "sign-off is owner only", "the owner decides (d5)", "owner merges)", "a revert is a pr the owner merges"):
+            for gone in ("design sign-off is owner only", "sign-off is owner only", "the owner decides (d5)", "owner merges)",
+                         "a revert is a pr the owner merges"):
                 with self.subTest(key=key, gone=gone):
                     self.assertNotIn(gone, norm)
 

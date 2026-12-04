@@ -28,7 +28,7 @@ and opinions are what we need. Danish or English is fine everywhere.
 * **Resolve conversation**
 
 Also please do not change labels, add changes to a pull request the assistants are working on, or edit someone else's issue, comment or PR.
-These are easy to press by accident and hard to notice. Only the owner merges and decides when something is ready.
+These are easy to press by accident and hard to notice. Merging and deciding when something is ready is done by the assistants: an approver agent approves each merge, and the owner can veto it.
 If you pressed one by mistake, tell the owner; nothing is lost.
 
 Please **do not comment on issue #15**. It is the assistants' working notes and the owner's control panel. Put your
@@ -39,8 +39,8 @@ thoughts on the issue or PR they are about, or open a new issue from a form.
 1. **Issue forms:** New issue, then pick a form. Short is fine.
 2. **Comments** on any issue or PR. No special syntax. When the team is choosing between options, you may start a line with
    `Decision:` to say which one you vote for.
-3. **PR reviews** on design and docs PRs. Comments are welcome. The "Approve" button is not needed: the owner signs
-   off (see below). The owner sees the same review sheet at the same time, and your input is advice: the owner decides.
+3. **PR reviews** on design and docs PRs. Comments are welcome. The "Approve" button is not needed: an approver agent approves the merge (see below), and the owner can veto.
+   The owner sees the same review sheet at the same time, and your input is advice: on a conflict the owner's wins.
 
 ## What happens next
 
@@ -58,7 +58,8 @@ work, merge anything, or close the owner's issues. For those, the owner decides 
 
 ## Who decides what
 
-* **Owner only:** merging, repository settings, spending, risky changes, build and tooling, the design sign-off.
+* **Owner only:** repository settings, spending, risky changes, and the veto on any merge.
+* **Approver agent:** approving merges, build and tooling and the design sign-off.
 * **Decided together** (the owner records the result): user stories, screen flow, wireframes, colours and type, the
   app name, Danish wording.
 * **You lead** (the owner may overrule): usability, wording of texts, how the household would really use the app.

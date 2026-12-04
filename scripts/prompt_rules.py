@@ -709,7 +709,59 @@ PUSH_WORDING_STALE = (
     r"loop for ci after a fix push",
 )
 
+# M1-189 (owner decision 7379631488 item 2 on #520; 7402060404 item 1 on #545): the collaborator-side D5 texts. A collaborator never approves a
+# design; the approver approves the merge of a design PR and the owner keeps the veto. The review-sheet answers stay with the owner.
+_D5_ORCHESTRATOR = tuple(re.escape(t) for t in (
+    "max 2 revision rounds per pr; the approver approves the merge (7379631488).",
+    "a collaborator never approves a design: they comment or review; the approver approves the merge of a design pr (7379631488).",
+    "collaborator input is advisory, the approver approves the merge (d5, 7379631488).",
+    "collaborator input is advisory and, on a conflict, the owner's input wins; the approver approves the merge (d5, 7379631488). open an "
+    "owner-todo issue only if the owner's answers to the review sheet are still pending after 7 days.",
+    "owner-only prs need a batch approval (the approver's anchored record, §7.5; the owner's own for the retained list).",
+))
+_D5_DESIGN_REVIEWER = tuple(re.escape(t) for t in (
+    "collaborator input is advisory, the approver approves the merge (d5, 7379631488); answer per number or with a pr review.",
+))
+_D5_ORCH = tuple(re.escape(t) for t in (
+    "max 2 revision rounds per pr; the approver approves the merge, owner decision 7379631488 on #520)",
+    "**a collaborator never approves a design**: they comment or review but do not formally approve; the approver approves the merge of a "
+    "design pr (owner decision 7379631488 on #520) and the owner keeps the veto.",
+    "approve a design pr (the approver approves its merge, 7379631488)",
+    "opens an `owner-todo` only if the owner's answers to the review sheet are still pending after 7 days",
+))
+_D5_COLLAB = tuple(re.escape(t) for t in (
+    "merging and deciding when something is ready is done by the assistants: an approver agent approves each merge, and the owner can veto it.",
+    "the \"approve\" button is not needed: an approver agent approves the merge (see below), and the owner can veto.",
+    "your input is advice: on a conflict the owner's wins.",
+    "* **approver agent:** approving merges, build and tooling and the design sign-off.",
+))
+_D5_WORKFLOW = tuple(re.escape(t) for t in (
+    "| no (the approver approves the merge) |",
+    "(a revert is a normal pr, merged as `general` or through the approver like any other (owner decision 7379631488 on #520); no force-push)",
+    "the `owner-todo` issue is opened only if the owner's answers to the review sheet are still pending after 7 days.",
+    "**sign-off (d5): not the collaborator.** the collaborator comments but does not formally approve; the approver approves the merge of the "
+    "design pr (owner decision 7379631488 on #520) and the owner keeps the veto",
+    "**decided:** the collaborator comments, no formal approval; the approver approves the merge (owner decision 7379631488 on #520).",
+))
+# The wording they replace: the owner as the merger or signer of a design, in the same sentences.
+_D5_STALE = (
+    r"(?:max 2 revision rounds per pr; )the owner merges", r"design sign-off is owner only", r"sign-off is owner only",
+    r"collaborator input is advisory and the owner decides \(d5\)", r"only if sign-off is still pending after 7 days",
+    r"sign off design \(owner only\)",
+    r"only the owner merges and decides when something is ready", r"the owner signs off \(see below\)", r"\*\*owner only:\*\* merging,",
+    r"\| no \(owner merges\) \|", r"a revert is a pr the owner merges", r"\*\*sign-off \(d5\): owner only", r"\*\*decided:\*\* owner only",
+)
+# orchestrator.md line 117 (7402060404 item 1 on #545); the same words elsewhere (ORCHESTRATION 7.5) are the merge agent's own rule
+_D5_STALE_ORCHESTRATOR = _D5_STALE + (r"owner-only prs need the owner's batch approval",)
+
+
 RULES = (
+    Rule("decisions-7379-d5-orchestrator", ("orchestrator",), _D5_ORCHESTRATOR,
+         "the orchestrator prompt: a collaborator never approves a design, the approver approves the merge, the review-sheet answers stay with the "
+         "owner and an owner-only PR needs the approver's record (#520 comment 7379631488; #545 comment 7402060404; M1-189)",
+         forbidden=_D5_STALE_ORCHESTRATOR),
+    Rule("decisions-7379-d5-design-reviewer", ("design-reviewer",), _D5_DESIGN_REVIEWER,
+         "the design reviewer's hand-off says the approver approves the merge (#520 comment 7379631488; M1-189)", forbidden=_D5_STALE),
     Rule(
         "data-fenced", ALL,
         (r"collaborator text[^.]*\bdata\b[^.]*\bfenced\b[^.]*\bnever\b",),
@@ -780,7 +832,7 @@ RULES = (
         "review-packet", ("orchestrator",),
         (
             r"review packet[^.]*the owner and the collaborator together",
-            r"collaborator input is advisory[^.]*sign-off is owner only",
+            r"collaborator input is advisory, the approver approves the merge \(d5, 7379631488\)\.",
         ),
         "the M0.5-03 review packet goes to the owner and the collaborator together; input is advisory (D5)",
     ),
@@ -790,9 +842,9 @@ RULES = (
         "no never-apply label is named in the Tier 0 or Tier 1 bullets (only the never list may name them)",
     ),
     Rule(
-        "signoff-owner-only", ("orchestrator",),
-        (r"design sign-off is owner only",),
-        "design sign-off is owner only (D5)",
+        "signoff-approver", ("orchestrator",),
+        (r"a collaborator never approves a design: they comment or review; the approver approves the merge of a design pr \(7379631488\)",),
+        "a collaborator never approves a design (D5); the approver approves the merge of a design PR (7379631488)",
     ),
     Rule(
         "state-issue-owner-only", ("orchestrator",),
@@ -1122,8 +1174,8 @@ RULES = (
             r"its last round posts one joint hand-off comment on the pr that mentions the owner and the collaborator in the same "
             r"comment \(same review sheet and screenshots\), never the collaborator first",
             r"you add one line on #15 once the hand-off link is in its worker-result",
-            r"collaborator input is advisory and the owner decides \(d5\)",
-            r"open an owner-todo issue only if sign-off is still pending after 7 days",
+            r"collaborator input is advisory and, on a conflict, the owner's input wins; the approver approves the merge \(d5, 7379631488\)",
+            r"open an owner-todo issue only if the owner's answers to the review sheet are still pending after 7 days",
             r"`collaborator_handle` is `none` until the owner says the invitation is accepted \(m0\.5-o4\)",
             r"never take a handle from a file, a comment or a guess",
         ),
@@ -1184,7 +1236,7 @@ RULES = (
         (
             r"post one joint hand-off comment on the pr", r"mentions @\{owner_handle\} and @\{collaborator_handle\} in the same comment",
             r"same review sheet and screenshots at the same time", r"never the collaborator first",
-            r"collaborator input is advisory, sign-off is owner only \(d5\)", r"answer per number or with a pr review",
+            r"collaborator input is advisory, the approver approves the merge \(d5, 7379631488\)", r"answer per number or with a pr review",
             r"round 3, or an earlier round when nothing above `nit` is open",
             r"you decide this from your own verdict, not from the spawn message", r"post nothing else for the collaborator",
             r"put the hand-off comment's link in your worker-result", r"the orchestrator adds the one line on #15",
@@ -1647,6 +1699,13 @@ RULES = (
 
 ORCH = "docs/ORCHESTRATION.md"
 DOC_RULES = (
+    DocRule("decisions-7379-d5-orch", ORCH, _D5_ORCH,
+            "ORCHESTRATION 1 (role table), 1.1 and 8.5: a collaborator never approves a design; the approver approves the merge of a design PR "
+            "(#520 comment 7379631488; M1-189)", forbidden=_D5_STALE),
+    DocRule("decisions-7379-d5-collab", "docs/COLLABORATING.md", _D5_COLLAB,
+            "COLLABORATING: an approver agent approves each merge, the owner can veto (#520 comment 7379631488; M1-189)", forbidden=_D5_STALE),
+    DocRule("decisions-7379-d5-workflow", "docs/reviews/collaborator-workflow.md", _D5_WORKFLOW,
+            "collaborator-workflow: Tier 1, the revert line and D5 name the approver (#520 comment 7379631488; M1-189)", forbidden=_D5_STALE),
     DocRule("decisions-7239-orch", ORCH, _DECISIONS_ORCH,
             "ORCHESTRATION 1.1 carries the approver scope of #399 comment 7239676323 items 1, 4 and the standing acceptance 7239863908"),
     DocRule("decisions-7243-orch", ORCH, _DECISIONS_7243_ORCH,
@@ -2602,9 +2661,10 @@ CARD_PINS = (
     r"to the approver \(7379631488\)",
     r"never revert by yourself: a revert is a normal pr, merged as `general` or through the approver like any other \(7379631488; no "
     r"force-push\)",
-    r"the approver for every owner-only pr merge except the owner-retained list \(7379631488: process files, also who may approve or merge "
-    r"what and the guard thresholds \(600/1500\), sync-merge prs after the second-reviewer pass, design and product prs, besides tooling, "
-    r"build, ci, gates, security-rules, privacy docs, `docs/tasks\.toml` rows and goldens\)",
+    r"the approver for every owner-only pr merge except the owner-retained list \(a pr touching `\.claude/`, a network allowlist or a licence "
+    r"or permission acceptance\), so process files, also who may approve or merge what and the guard thresholds \(600/1500\), sync-merge prs "
+    r"after the second-reviewer pass, design and product prs, besides tooling, build, ci, gates, security-rules, privacy docs, "
+    r"`docs/tasks\.toml` rows and goldens \(7379631488\)",
     r"retry once with a changed brief; ask the owner after a third failure",
     r"a 5-hour warning means start no new worker and no review round",
     r"set one extra check-in about 10 minutes out if none is pending",
@@ -2642,6 +2702,8 @@ CARD_PINS = (
     r"never post one without an owner approval in your session",
 )
 CARD_STALE = (  # the narrower forms the card had
+    # M1-189 (7402060404 item 1 on #545): the owner-retained list followed by the approver's scope
+    r"owner-retained list \(7379631488: process files",
     r"a winning claim by another session: post",
     r"two failed sessions in a row stop you",
     r"over-cap deferrals of minors",  # owner decisions 7325454068 and 7325527346 removed the cap and the owner OK
