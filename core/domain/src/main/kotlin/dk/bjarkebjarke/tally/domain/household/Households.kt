@@ -33,10 +33,16 @@ sealed interface Leaving {
     /** The member doc, the invites and `householdId` are gone. */
     data object Left : Leaving
 
-    /** The caller owns the household (`O(uid)`): they transfer it first (PLAN 3.1). Nothing was written. */
+    /**
+     * The caller owns the household (`O(uid)`): they transfer it first (PLAN 3.1). Nothing was written, except the
+     * caller's own invites an earlier, denied try deleted in pages (a transfer to them during the Leave).
+     */
     data object Owner : Leaving
 
-    /** Not a member of the live household (removed, or it was deleted): the self-heal settles it. Nothing written. */
+    /**
+     * Not a member of the live household (removed, or it was deleted): the self-heal settles it. Nothing was written,
+     * except the caller's own invites an earlier, denied try deleted in pages (a removal during the Leave).
+     */
     data object NotMember : Leaving
 
     /** Signed out, or a read or a write failed; the member doc and `householdId` may still be there. */
