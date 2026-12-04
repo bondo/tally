@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // M1-20.1 (HH-03): an invite link that started the app. Not again after a recreation (rotation, theme):
         // the intent is the same one, and the join may already have ended.
+        // Process death loses the pending code (M1-20.3 saves and restores it).
         if (savedInstanceState == null) pendingInvite.offer(intent?.dataString)
         // M1-89: once the start-up root is ready, the copy on the phone goes whenever nobody is signed in. Not before:
         // the update gate reads config/app (M1-82) through the Firestore instance that a clear terminates. Only that

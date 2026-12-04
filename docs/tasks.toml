@@ -1757,8 +1757,8 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-19", "M1-17", "M1-171"]
-notes = "Invite page and assetlinks.json on tally.bjarkebjarke.dk (OQ-21, decided 2026-11-17); the hosting is decided (owner decision 7301712027 on #475): GitHub Pages from bondo/tally, deployed by M1-171 (owner setup M1-O21). This PR adds the invite page and the deletion page to site/, and assetlinks.json under site/.well-known/ once the release key exists (M6-O1), without changing pages.yml (the Pages artifact keeps hidden files). Unverified links open the browser on Android 12+, so the domain is a prerequisite for the first external tester, no paste-link field (OQ-40, decided). See docs/milestones/M1.md. Privacy Q2 and Q12: the web deletion page and the web host are named in the privacy text"
+depends_on = ["M1-19", "M1-17", "M1-171", "M1-20.1", "M1-20.2", "M1-20.3", "M1-20.4"]
+notes = "Split on 2026-12-04 into M1-20.1 to M1-20.4 (about 900 changed lines in full); this row stays todo until all four are done. Before the split: Invite page and assetlinks.json on tally.bjarkebjarke.dk (OQ-21, decided 2026-11-17); the hosting is decided (owner decision 7301712027 on #475): GitHub Pages from bondo/tally, deployed by M1-171 (owner setup M1-O21). This PR adds the invite page and the deletion page to site/, and assetlinks.json under site/.well-known/ once the release key exists (M6-O1), without changing pages.yml (the Pages artifact keeps hidden files). Unverified links open the browser on Android 12+, so the domain is a prerequisite for the first external tester, no paste-link field (OQ-40, decided). See docs/milestones/M1.md. Privacy Q2 and Q12: the web deletion page and the web host are named in the privacy text"
 
 [[task]]
 id = "M1-20.1"
@@ -1769,7 +1769,7 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-19", "M1-17"]
 pr = 578
-notes = "Split from M1-20 (about 900 changed lines in full, above 500). Confirms the link format https://tally.bjarkebjarke.dk/invite/<code> (InviteLink in core/domain, which inviteLink() now uses), PendingInvite (the code of an opened link held for the process through sign-in, verification and the name step), the autoVerify VIEW filter on MainActivity (ManifestSurfaceTest pins it) and MainActivity offering the intent's link to PendingInvite (not again after a recreation). The tested draft of the rest is commit ac4f402 on m1/invite-join-20, also refs/pull/578/head (restore files with git checkout ac4f402 -- <paths>). Known gap for a later task: the pending code is not kept across process death"
+notes = "Split from M1-20 (about 900 changed lines in full, above 500). Confirms the link format https://tally.bjarkebjarke.dk/invite/<code> (InviteLink in core/domain, which inviteLink() now uses), PendingInvite (the code of an opened link held for the process through sign-in, verification and the name step), the autoVerify VIEW filter on MainActivity (ManifestSurfaceTest pins it) and MainActivity offering the intent's link to PendingInvite (not again after a recreation). The tested draft of the rest is commit ac4f402 on m1/invite-join-20, also refs/pull/578/head (restore files with git checkout ac4f402 -- <paths>). Known gap, tracked in M1-20.3: the pending code is not kept across process death"
 
 [[task]]
 id = "M1-20.2"
@@ -1789,7 +1789,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-20.2"]
-notes = "Split from M1-20. Takes from commit ac4f402 on m1/invite-join-20: JoinActions.kt, JoinScreen.kt (JoinRoute), JoinScreenTest.kt, JoinRoutingTest.kt (signed-out path: link, sign-in, verify, name, then the join screen with the same code), the join_* strings in values/ and values-da/, the TallyApp pendingInvite/join/onInviteClose parameters and the MainActivity collection of PendingInvite.code. detekt wants onInviteClose, not a past-tense lambda name. About 450 changed lines"
+notes = "Split from M1-20. Takes from commit ac4f402 on m1/invite-join-20: JoinActions.kt, JoinScreen.kt (JoinRoute), JoinScreenTest.kt, JoinRoutingTest.kt (signed-out path: link, sign-in, verify, name, then the join screen with the same code), the join_* strings in values/ and values-da/, the TallyApp pendingInvite/join/onInviteClose parameters and the MainActivity collection of PendingInvite.code. detekt wants onInviteClose, not a past-tense lambda name. Also owns two things from round 1 of PR 578: (1) the process-death gap: save PendingInvite.code in onSaveInstanceState and offer it back when the activity is restored (a code cleared after a finished join stays cleared), with a test; (2) the test of the MainActivity hand-off (a Hilt activity test: a VIEW intent with an invite link sets PendingInvite.code, a recreation after clear() leaves it null, onNewIntent offers a new link). About 450 changed lines, plus those; split if above 500"
 
 [[task]]
 id = "M1-20.4"
