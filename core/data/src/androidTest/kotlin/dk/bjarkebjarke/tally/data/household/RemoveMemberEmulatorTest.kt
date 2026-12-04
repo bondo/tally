@@ -18,7 +18,8 @@ import org.junit.runner.RunWith
 
 /**
  * M1-31.3 against the Auth and Firestore emulators (`ui` job) with the project's rules: Remove member (PLAN 3.1) over
- * [FirestoreHouseholds], with the users and helpers of [HouseholdsEmulatorTest] as the fixture.
+ * [FirestoreHouseholds], with the users and helpers of [HouseholdsEmulatorTest] as the fixture. A refused removal stops
+ * in the client before any write; the rules' own denials are tested in `firebase/test` (M1-11).
  */
 @RunWith(AndroidJUnit4::class)
 class RemoveMemberEmulatorTest {

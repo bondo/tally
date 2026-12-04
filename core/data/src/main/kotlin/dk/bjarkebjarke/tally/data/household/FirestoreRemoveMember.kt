@@ -89,16 +89,13 @@ internal class FirestoreRemoveMember(
     private fun marker(
         householdId: String,
         uid: String,
-    ) = "$HOUSEHOLDS/$householdId/$REMOVED/$uid"
+    ) = "$HOUSEHOLDS/$householdId/removed/$uid"
 
     private fun member(
         householdId: String,
         uid: String,
     ) = "$HOUSEHOLDS/$householdId/members/$uid"
 }
-
-/** The removed markers' subcollection under a household (PLAN 3.1 Remove member). */
-internal const val REMOVED = "removed"
 
 /**
  * The household doc from the server before a Leave or a Remove member, its name saved in [names] while live (PLAN 3.1
