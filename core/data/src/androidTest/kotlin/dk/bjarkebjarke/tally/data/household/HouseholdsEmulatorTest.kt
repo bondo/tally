@@ -164,6 +164,7 @@ class HouseholdsEmulatorTest {
             assertEquals(ann, start.signedInUid())
             assertNull(start.read(ann))
             assertFalse(start.clear(ann))
+            assertEquals(Leaving.Failed, households.leave(home)) // not Owner: the household read fails
         }
 
     @Test
@@ -202,6 +203,7 @@ class HouseholdsEmulatorTest {
             assertNull(start.signedInUid())
             assertNull(start.read(dan))
             assertFalse(start.clear(dan))
+            assertEquals(Leaving.Failed, households.leave(away))
         }
 
     @Test
@@ -523,6 +525,31 @@ class HouseholdsEmulatorTest {
             assertEquals(anns - code + bobs, invitesOf(home)) // the join used Ann's code; Bob's are all still there
         }
 
+    @Test
+    fun aLeaveWhoseInviteQueryIsDeniedReadsAgainAndEndsAsNotMember() =
+        emulatorTest {
+            signIn("Ann")
+            val home = member(households.create("Home"))
+            val code = checkNotNull(households.createInvite(home))
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(code))
+            val bobs = List(OVER_THE_BATCH) { checkNotNull(households.createInvite(home)) }.toSet()
+            names.onSave = {
+                // between the Leave's household read and its invite query: a removal, in effect
+                session
+                    .firestore()
+                    .document("households/$home/members/$bob")
+                    .delete()
+                    .await()
+            }
+
+            assertEquals(Leaving.NotMember, households.leave(home)) // denied query, then the refused read
+            assertEquals(listOf(home), fields("users/$bob", "householdId")) // no batch: the self-heal clears it
+            assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
+            signIn("Ann")
+            assertEquals(bobs, invitesOf(home)) // no page went out
+        }
+
     /** The codes of [householdId]'s invites, as its signed-in owner lists them (PLAN 3.1 Query invites). */
     private suspend fun invitesOf(householdId: String) =
         session
@@ -626,10 +653,14 @@ class HouseholdsEmulatorTest {
     private class MemoryNameStore : HouseholdNameStore {
         private var saved: HouseholdNameCopy? = null
 
+        /** Runs once, after the next save. */
+        var onSave: (suspend () -> Unit)? = null
+
         override suspend fun copy() = saved
 
         override suspend fun save(copy: HouseholdNameCopy) {
             saved = copy
+            onSave?.also { onSave = null }?.invoke()
         }
 
         override suspend fun delete(): Boolean {

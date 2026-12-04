@@ -57,6 +57,9 @@ class HouseholdsTest :
         }
 
         test("a denied try is tried again, up to 3 tries in all; the first that ends is the outcome") {
+            LEAVE_ATTEMPTS shouldBe 3 // pinned: the property below takes the count from the constant
+            var calls = 0
+            leaveTries { if (++calls < 3) null else Leaving.Left } shouldBe Leaving.Left // two denied, then left
             val outcomes = Arb.element(Leaving.Left, Leaving.Owner, Leaving.NotMember, Leaving.Failed)
             checkAll(Arb.int(0..LEAVE_ATTEMPTS + 2), outcomes) { denials, outcome ->
                 var tries = 0
