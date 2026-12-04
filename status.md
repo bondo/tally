@@ -516,6 +516,7 @@ flowchart LR
 - **owner to-do** [#291](https://github.com/bondo/tally/issues/291): &#91;owner&#93; M1-O5&#58; Approve the privacy text (OQ-30) before anyone but the owner installs the app
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
+- **PR to merge** [#571](https://github.com/bondo/tally/issues/571): M1-31.3&#58; household Remove member (M1-31 split)
 - **task** M1-155: waits on M3-O3
 - **task** M1-31: waits on M1-31.3, M1-31.4, M1-31.5
 - **task** M1-31.5: waits on M1-31.3, M1-31.4
