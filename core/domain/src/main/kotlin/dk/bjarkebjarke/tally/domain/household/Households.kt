@@ -31,7 +31,7 @@ interface Households {
      * Remove member (PLAN 3.1) [target] from [householdId] as its owner: the target's invites to it beyond the batch's
      * [REMOVE_BATCH_INVITES] deleted first in pages ([inviteDeletes]), then one batch (the marker `removed/{target}`,
      * the target's member doc, the rest of the invites), then the marker deleted. A marker left behind is deleted at
-     * the owner's next start ([SelfHealStep.deleteMarkersIn]).
+     * the owner's next start (M1-31.3.1).
      */
     suspend fun removeMember(
         householdId: String,
@@ -41,7 +41,7 @@ interface Households {
 
 /** How a Remove member ended. */
 sealed interface Removal {
-    /** The target's member doc and invites are gone; so is the marker, unless its delete failed (the next start's). */
+    /** The target's member doc and invites are gone; so is the marker, unless its delete failed (M1-31.3.1). */
     data object Removed : Removal
 
     /**
@@ -204,10 +204,7 @@ const val LEAVE_BATCH_INVITES = 8
 /** The at most this many of the removed member's invite deletes that go in the Remove member batch (ADR 0002 (e)). */
 const val REMOVE_BATCH_INVITES = 6
 
-/**
- * The most deletes in one page (ADR 0002 (e)): the invites before a Leave or Remove member batch, and the owner's
- * leftover removed markers.
- */
+/** The most invite deletes in one page before a Leave or Remove member batch (ADR 0002 (e)). */
 const val INVITE_PAGE = 10
 
 /** The invite codes a batch deletes, split: the [pages] deleted first, then the ones [inBatch]. */

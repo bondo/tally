@@ -1559,7 +1559,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-11", "M1-102", "M1-187", "M1-31.1", "M1-31.2", "M1-31.3", "M1-31.4", "M1-31.5"]
+depends_on = ["M1-11", "M1-102", "M1-187", "M1-31.1", "M1-31.2", "M1-31.3", "M1-31.3.1", "M1-31.4", "M1-31.5"]
 notes = "Split 2026-12-03 (size: well over 400 changed lines in full) into M1-31.1 (P6 in the self-heal), M1-31.2 (Leave), M1-31.3 (Remove member and the marker), M1-31.4 (Transfer ownership) and M1-31.5 (Delete household with the cleanup resume); this row stays todo until all five are done, then it is done with M1-31.5. Its notes before the split: Deletes the app's household-name copy (M1-132's store) in Leave and in the owner's clear once the Delete household cleanup has finished, with a test each; a crash before that clear resumes the cleanup, test: the next start clears householdId and raises no HH-06 state (PLAN 3.1, Delete household and HH-06 household name). P6: a plain member's self-heal under a tombstone deletes their own member doc before the clear, test incl. a crash between the two (PLAN 3.1)"
 
 [[task]]
@@ -1588,12 +1588,22 @@ notes = "Split from M1-31 (size). PLAN 3.1 Leave: a plain member (!O(uid)) of th
 id = "M1-31.3"
 title = "Household data 2c: Remove member (the marker in the batch, the owner's marker delete right after, a left marker resumed at the owner's next start) (emulator)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-11", "M1-187"]
 notes = "Split from M1-31 (size). PLAN 3.1 Remove member: as O(uid), the target's invites beyond 6 deleted first in pages of up to 10, then one batch: the marker removed/{target} with removedAt == request.time (a create or an overwrite), the target's member doc delete and the rest of their invites (at most 6, ADR 0002); the owner's client deletes the marker right after (M1 has no lists; M2 inserts the list unsharing before that delete). A marker left by a crash is deleted at the owner's next start (the owner lists removed in a live household). Emulator tests: remove, rejoin, remove again; a marker left by a crash is gone after the owner's next start; a non-owner's removal and the owner's own removal are refused"
 
+
+[[task]]
+id = "M1-31.3.1"
+title = "Household data 2c-b: the owner's start deletes a left removed marker (emulator)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-31.3"]
+notes = "Split from M1-31.3 (size, orchestrator #96 on 2026-12-04). PLAN 3.1 Remove member: a marker a crash left (the batch done, the marker's delete not) is deleted at the owner's next start; the owner lists removed in a live household. Written and tested already in commit f7bdd42 on m1/household-remove-31-3 (parked there; recover with git show or git checkout f7bdd42 -- <path>): HouseholdDoc.Live(ownerUid), SelfHealStep.deleteMarkersIn (property test: only the owner of a live household, no notice), HouseholdStart.deleteRemovedMarkers and FirestoreHouseholdStart's list and page deletes (pages of up to 10), SelfHealNotices running it within the collection (a failed or hung delete runs again at the next), SelfHealTest cases and the emulator test aMarkerLeftByACrashGoesAtTheOwnersNextStartAndARemovalAfterARejoinOverwritesIt (a plain member's start leaves the marker and may not delete it). M1-31.5's tombstone cleanup resume sits next to it"
 [[task]]
 id = "M1-31.4"
 title = "Household data 2d: Transfer ownership, one batch: ownerUid and both members' roles (emulator)"

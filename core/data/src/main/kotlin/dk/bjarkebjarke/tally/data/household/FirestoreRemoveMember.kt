@@ -28,7 +28,7 @@ internal class FirestoreRemoveMember(
      * [target] removed from [householdId] by its owner [uid], in [writeTries]: a denied write re-reads the household,
      * the target and the invites, and tries again. Once removed, the owner deletes the marker; M2 first sets
      * `sharedWith = null` on the target's lists shared with the household. A marker whose delete failed (or a process
-     * that ended first) is deleted at the owner's next start (SelfHealStep.deleteMarkersIn), so it still ends Removed.
+     * that ended first) is left for the owner's next start to delete (M1-31.3.1 adds that), so it still ends Removed.
      */
     suspend fun remove(
         uid: String,
@@ -40,7 +40,7 @@ internal class FirestoreRemoveMember(
             try {
                 started { session.firestore().document(marker(householdId, target)).delete() }.await()
             } catch (expected: FirebaseFirestoreException) {
-                // left for the owner's next start
+                // left for the owner's next start (M1-31.3.1)
             }
         }
         return outcome
