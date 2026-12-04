@@ -263,6 +263,71 @@ class Headless(unittest.TestCase):
         self.write([assistant(650000, mid="e")])
         self.assertIn("next step boundary", self.hook(sid="c8"))
 
+    # R1-01 of #560: a 200k session's base context (system prompt, tools, CLAUDE.md: about 52,000 tokens) stays above half of
+    # its 40% stage, so the percent rule alone never re-arms it. The SessionStart hook with matcher "compact" does.
+    def session_start(self, sid, source="compact", env=None, **extra):
+        data = dict({"session_id": sid, "hook_event_name": "SessionStart", "source": source, "transcript_path": self.tp}, **extra)
+        r = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps(data), env=ctx_env(TMPDIR=self.tmp, **(env or {})),
+                           capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        return r.stdout
+
+    def test_a_compacted_200k_session_is_reminded_again(self):
+        w = {"TALLY_CONTEXT_WINDOW": "200000"}
+        self.write([assistant(90000)])  # 45%
+        self.assertIn("next step boundary", self.hook(sid="z1", env=w))
+        self.write([assistant(130000, mid="b")])  # 65%
+        self.assertIn("Do not start new work", self.hook(sid="z1", env=w))
+        self.write([assistant(60000, mid="c")])  # compacted to a realistic 30%: above the percent cut-off (20%)
+        self.assertEqual(self.hook(sid="z1", env=w), "")
+        self.assertEqual(self.session_start("z1", env=w), "")  # the compaction itself re-arms, and says nothing
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "tally-ctx", "z1.soft")))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "tally-ctx", "z1.warned")))
+        self.write([assistant(90000, mid="d")])
+        self.assertIn("next step boundary", self.hook(sid="z1", env=w))
+        self.write([assistant(130000, mid="e")])
+        self.assertIn("Do not start new work", self.hook(sid="z1", env=w))
+        self.assertEqual(self.hook(sid="z1", env=w), "")
+
+    def test_without_the_compaction_event_a_realistic_200k_drop_does_not_re_arm(self):
+        w = {"TALLY_CONTEXT_WINDOW": "200000"}
+        self.write([assistant(90000)])
+        self.assertIn("next step boundary", self.hook(sid="z2", env=w))
+        self.write([assistant(60000, mid="b")])
+        self.assertEqual(self.hook(sid="z2", env=w), "")
+        self.write([assistant(90000, mid="c")])
+        self.assertEqual(self.hook(sid="z2", env=w), "")
+
+    def test_the_compaction_event_drops_a_recorded_status_line_percentage(self):
+        """The status line's last % is from before the compaction; the next reading must not judge by it."""
+        base = os.path.join(self.tmp, "tally-ctx")
+        os.makedirs(base, exist_ok=True)
+        Path(base, "z3").write_text("65")
+        Path(base, "z3.window").write_text("200000")
+        self.write([assistant(60000)])
+        self.assertIn("Do not start new work", self.hook(sid="z3"))
+        self.assertEqual(self.session_start("z3"), "")
+        self.assertFalse(os.path.exists(os.path.join(base, "z3")))
+        self.assertTrue(os.path.exists(os.path.join(base, "z3.window")))  # the window is still right
+        self.assertEqual(self.hook(sid="z3"), "")  # 30% of the recorded 200k window: quiet
+
+    def test_other_session_starts_and_other_sessions_do_not_re_arm(self):
+        self.write([assistant(650000)])
+        self.assertIn("next step boundary", self.hook(sid="z4"))
+        for source in ("startup", "resume", "clear", "", None):
+            self.assertEqual(self.session_start("z4", source=source), "", source)
+        self.assertEqual(self.session_start("z5"), "")  # another session's compaction
+        self.assertEqual(self.session_start("z4", agent_id="sub-1"), "")  # inside a subagent: ignored like PostToolUse
+        self.assertEqual(self.session_start("../z4"), "")  # not a session id: nothing touched
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, "tally-ctx", "z4.soft")))
+        self.assertEqual(self.hook(sid="z4"), "")
+
+    def test_settings_run_the_hook_on_compaction(self):
+        settings = json.loads(Path(HERE, "..", "..", ".claude", "settings.json").read_text())
+        compact = [e for e in settings["hooks"]["SessionStart"] if e.get("matcher") == "compact"]
+        self.assertEqual(len(compact), 1)
+        self.assertEqual(compact[0]["hooks"], [{"type": "command", "command": 'python3 -I "$CLAUDE_PROJECT_DIR/scripts/hooks/context_guard.py"'}])
+
     def test_with_the_threshold_env_the_single_stage_re_arms_below_half_of_itself(self):
         e = {"TALLY_CONTEXT_THRESHOLD": "50"}
         self.write([assistant(550000)])
