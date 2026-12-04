@@ -14,6 +14,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.domain.household.INVITE_PAGE
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -92,7 +93,19 @@ class FirestoreHouseholdStart(
     override suspend fun deleteRemovedMarkers(
         uid: String,
         householdId: String,
-    ): Boolean = false // stub: the next commit lists and deletes them
+    ): Boolean {
+        if (signedInUid() != uid) return false
+        return try {
+            val db = session.firestore()
+            val markers = started { db.collection("$HOUSEHOLDS/$householdId/$REMOVED").get(Source.SERVER) }.await()
+            for (page in markers.documents.chunked(INVITE_PAGE)) {
+                started { db.batch().apply { page.forEach { delete(it.reference) } }.commit() }.await()
+            }
+            true
+        } catch (expected: FirebaseFirestoreException) {
+            false
+        }
+    }
 
     /**
      * [change] to the doc at [path] as a write-only transaction with one attempt, for the signed-in [uid] only, not as

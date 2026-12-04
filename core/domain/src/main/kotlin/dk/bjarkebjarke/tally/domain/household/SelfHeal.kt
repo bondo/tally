@@ -110,11 +110,12 @@ fun selfHealStep(
             else -> null
         }
     val p6 = notice is HouseholdNotice.HouseholdDeleted && facts.ownMemberDoc
+    val owner = household is HouseholdDoc.Live && household.ownerUid == uid
     return SelfHealStep(
         notice,
         deleteOwnMemberIn = facts.householdId.takeIf { p6 },
         clear = notice != null,
-        deleteMarkersIn = null, // stub: the next commit sets it for the live household's owner
+        deleteMarkersIn = facts.householdId.takeIf { owner },
     )
 }
 
@@ -192,7 +193,16 @@ class SelfHealNotices(
         val facts = withTimeoutOrNull(timeoutMs) { start.read(uid) } ?: return
         val step = selfHealStep(uid, facts, names.copy())
         held.value = step.notice?.let { Held(uid, it, step) }
-        healed = if (step.notice == null) uid else null
+        healed = if (step.notice == null && markersDeleted(uid, step)) uid else null
+    }
+
+    /** The owner's delete of the leftover removed markers, at once (no notice); false when it failed or hung. */
+    private suspend fun markersDeleted(
+        uid: String,
+        step: SelfHealStep,
+    ): Boolean {
+        val household = step.deleteMarkersIn ?: return true
+        return withTimeoutOrNull(timeoutMs) { start.deleteRemovedMarkers(uid, household) } == true
     }
 
     companion object {
