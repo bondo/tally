@@ -59,7 +59,7 @@ sealed interface Transfer {
     /** The new owner is the caller or not a member (never was, or left or was removed meanwhile). Nothing written. */
     data object NotTransferable : Transfer
 
-    /** Signed out, or a read or the batch failed; the caller still owns the household. */
+    /** Signed out, or a read or the batch failed; the household may still be owned by the caller. */
     data object Failed : Transfer
 }
 

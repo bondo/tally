@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 /**
  * M1-31.4 against the Auth and Firestore emulators (`ui` job) with the project's rules: Transfer ownership (PLAN 3.1)
  * over [FirestoreHouseholds], with the users and helpers of [HouseholdsEmulatorTest] as the fixture. A refused transfer
- * stops in the client before any write; the rules' own denials are tested in `firebase/test` (M1-11, transfer.test.ts).
+ * stops in the client before any write; the rules' own denials are tested in `firebase/test` (M1-53, transfer.test.ts).
  */
 @RunWith(AndroidJUnit4::class)
 class TransferOwnershipEmulatorTest {

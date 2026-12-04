@@ -42,7 +42,7 @@ internal class FirestoreTransferOwnership(
     ): Transfer? =
         transferRefusal(householdForWrite(session, names, householdId), uid, newOwner) ?: try {
             val db = session.firestore()
-            val member = started { db.document(member(householdId, newOwner)).get(Source.SERVER) }.await()
+            val member = started { db.document(memberPath(householdId, newOwner)).get(Source.SERVER) }.await()
             if (member.exists()) transferBatch(db, uid, householdId, newOwner) else Transfer.NotTransferable
         } catch (expected: FirebaseFirestoreException) {
             if (expected.code == PERMISSION_DENIED) null else Transfer.Failed
@@ -62,19 +62,10 @@ internal class FirestoreTransferOwnership(
             db
                 .batch()
                 .update(db.document("$HOUSEHOLDS/$householdId"), OWNER_UID, newOwner)
-                .update(db.document(member(householdId, uid)), ROLE, "member")
-                .update(db.document(member(householdId, newOwner)), ROLE, "owner")
+                .update(db.document(memberPath(householdId, uid)), "role", "member")
+                .update(db.document(memberPath(householdId, newOwner)), "role", "owner")
                 .commit()
         }.await()
         return Transfer.Transferred
-    }
-
-    private fun member(
-        householdId: String,
-        uid: String,
-    ) = "$HOUSEHOLDS/$householdId/members/$uid"
-
-    private companion object {
-        const val ROLE = "role"
     }
 }

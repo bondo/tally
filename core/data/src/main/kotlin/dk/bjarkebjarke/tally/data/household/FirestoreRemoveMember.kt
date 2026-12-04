@@ -57,7 +57,7 @@ internal class FirestoreRemoveMember(
     ): Removal? =
         removalRefusal(householdForWrite(session, names, householdId), uid, target) ?: try {
             val db = session.firestore()
-            val member = started { db.document(member(householdId, target)).get(Source.SERVER) }.await()
+            val member = started { db.document(memberPath(householdId, target)).get(Source.SERVER) }.await()
             if (member.exists()) removalBatch(db, householdId, target) else Removal.NotRemovable
         } catch (expected: FirebaseFirestoreException) {
             if (expected.code == PERMISSION_DENIED) null else Removal.Failed
@@ -79,7 +79,7 @@ internal class FirestoreRemoveMember(
             db
                 .batch()
                 .set(db.document(marker(householdId, target)), mapOf("removedAt" to FieldValue.serverTimestamp()))
-                .delete(db.document(member(householdId, target)))
+                .delete(db.document(memberPath(householdId, target)))
                 .apply { inBatch.forEach { delete(db.document("$INVITES/$it")) } }
                 .commit()
         }.await()
@@ -90,12 +90,13 @@ internal class FirestoreRemoveMember(
         householdId: String,
         uid: String,
     ) = "$HOUSEHOLDS/$householdId/$REMOVED/$uid"
-
-    private fun member(
-        householdId: String,
-        uid: String,
-    ) = "$HOUSEHOLDS/$householdId/members/$uid"
 }
+
+/** The path of [uid]'s member doc in [householdId]. */
+internal fun memberPath(
+    householdId: String,
+    uid: String,
+) = "$HOUSEHOLDS/$householdId/members/$uid"
 
 /** The removed markers' subcollection under a household (PLAN 3.1 Remove member). */
 internal const val REMOVED = "removed"
