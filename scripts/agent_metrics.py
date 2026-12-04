@@ -299,7 +299,7 @@ it as --live-usd (added to S, 7140524328).
 Comments with no metrics block are ignored; a malformed block, a row with no
 usable cost_usd or a session_id seen twice is an error (exit 1, nothing printed), never a silent zero.
 
-  S = spent so far (comments + --live-usd); B = the calibrated weekly budget; t = 0.95 within 24 h of the reset, else 0.90; R = t*B - S;
+  S = spent so far (comments + --live-usd); B = the calibrated weekly budget; t = 1.00 within 24 h of the reset, else 0.90; R = t*B - S;
   H = hours to the reset; O = orchestrator $/h and r = worker $/worker-hour (last 24 h, both given by you);
   cap = floor((R/H - O) / r), clamped 1..10 while S is below 90 % of B, else 0..10.
 
@@ -400,7 +400,7 @@ def pacing_figures(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
                         counted += 1
     if errors:
         return [], errors
-    target = Fraction(95, 100) if hours <= 24 else Fraction(90, 100)
+    target = Fraction(100, 100) if hours <= 24 else Fraction(90, 100)
     remaining = target * budget - spent
     per_hour = remaining / hours
     raw = math.floor((per_hour - orch_rate) / worker_rate)

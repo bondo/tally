@@ -16,8 +16,11 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.domain.household.INVITE_PAGE
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
 import dk.bjarkebjarke.tally.domain.household.Invites
+import dk.bjarkebjarke.tally.domain.household.LEAVE_BATCH_INVITES
+import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
@@ -41,12 +44,12 @@ import java.security.SecureRandom
 import java.util.UUID
 
 /**
- * M1-18, M1-100, M1-101, M1-187 and M1-31.1 against the Auth and Firestore emulators (`ui` job) with the project's
- * rules: create a household, invite to it, join it, read it, revoke, and the start-up self-heal over
- * [FirestoreHouseholdStart] (HH-01 to HH-03, HH-06, P6, P8, PLAN 3.1 Reads and users/{uid}) with up to four users, each
- * a Google-style account (a verified email) whose `users/{uid}` holds no household and, unless a test says otherwise, a
- * name (AUTH-12). A user switch starts a new Firestore instance, as the app's sign-out does (M1-14), so no write goes
- * out under the previous user.
+ * M1-18, M1-100, M1-101, M1-187, M1-31.1 and M1-31.2 against the Auth and Firestore emulators (`ui` job) with the
+ * project's rules: create a household, invite to it, join it, read it, revoke, leave it, and the start-up self-heal
+ * over [FirestoreHouseholdStart] (HH-01 to HH-03, HH-05, HH-06, P6, P8, PLAN 3.1 Reads, Leave and users/{uid}) with
+ * up to four users, each a Google-style account (a verified email) whose `users/{uid}` holds no household and, unless a
+ * test says otherwise, a name (AUTH-12). A user switch starts a new Firestore instance, as the app's sign-out does
+ * (M1-14), so no write goes out under the previous user.
  */
 @RunWith(AndroidJUnit4::class)
 class HouseholdsEmulatorTest {
@@ -162,6 +165,7 @@ class HouseholdsEmulatorTest {
             assertEquals(ann, start.signedInUid())
             assertNull(start.read(ann))
             assertFalse(start.clear(ann))
+            assertEquals(Leaving.Failed, households.leave(home)) // not Owner: the household read fails
         }
 
     @Test
@@ -200,6 +204,7 @@ class HouseholdsEmulatorTest {
             assertNull(start.signedInUid())
             assertNull(start.read(dan))
             assertFalse(start.clear(dan))
+            assertEquals(Leaving.Failed, households.leave(away))
         }
 
     @Test
@@ -490,6 +495,91 @@ class HouseholdsEmulatorTest {
             assertEquals(CurrentUser(bob, null), current.first())
         }
 
+    @Test
+    fun aMemberWithMoreThanEightOpenInvitesLeavesWithThemAndTheNameCopyGoes() =
+        emulatorTest {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            val kept = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.createInvite(home))
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(code))
+            repeat(LEAVER_INVITES) { checkNotNull(households.createInvite(home)) } // two pages and a full batch
+            assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
+
+            assertEquals(Leaving.Left, households.leave(home))
+            assertFalse(read("households/$home/members/$bob").exists()) // the own path, readable anywhere
+            assertEquals(listOf(null), fields("users/$bob", "householdId"))
+            assertNull(names.copy()) // HH-06 household name: gone with householdId
+
+            signIn("Ann")
+            assertEquals(setOf(kept), invitesOf(home)) // the owner lists all of the household's
+            assertEquals(mapOf(ann to listOf("owner", "Ann")), members(home))
+        }
+
+    @Test
+    fun theOwnersLeaveAndARemovedMembersLeaveAreRefusedAndWriteNothing() =
+        emulatorTest {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            val code = checkNotNull(households.createInvite(home))
+            val anns = setOf(code) + List(OVER_THE_BATCH) { checkNotNull(households.createInvite(home)) }
+            assertEquals(Leaving.Owner, households.leave(home)) // !O(uid): no page of invite deletes went first
+            assertEquals(anns, invitesOf(home))
+            assertTrue(read("households/$home/members/$ann").exists())
+            assertEquals(listOf(home), fields("users/$ann", "householdId"))
+            assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
+
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(code))
+            val bobs = List(OVER_THE_BATCH) { checkNotNull(households.createInvite(home)) }.toSet()
+            signIn("Ann")
+            removeMember(home, bob)
+            signIn("Bob")
+            assertEquals(Leaving.NotMember, households.leave(home)) // M(uid) fails: the self-heal settles it
+            assertEquals(listOf(home), fields("users/$bob", "householdId"))
+            assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
+
+            signIn("Ann")
+            assertEquals(anns - code + bobs, invitesOf(home)) // the join used Ann's code; Bob's are all still there
+        }
+
+    @Test
+    fun aLeaveWhoseInviteQueryIsDeniedReadsAgainAndEndsAsNotMember() =
+        emulatorTest {
+            signIn("Ann")
+            val home = member(households.create("Home"))
+            val code = checkNotNull(households.createInvite(home))
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(code))
+            val bobs = List(OVER_THE_BATCH) { checkNotNull(households.createInvite(home)) }.toSet()
+            names.onSave = {
+                // between the Leave's household read and its invite query: a removal, in effect
+                session
+                    .firestore()
+                    .document("households/$home/members/$bob")
+                    .delete()
+                    .await()
+            }
+
+            assertEquals(Leaving.NotMember, households.leave(home)) // denied query, then the refused read
+            assertEquals(listOf(home), fields("users/$bob", "householdId")) // no batch: the self-heal clears it
+            assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
+            signIn("Ann")
+            assertEquals(bobs, invitesOf(home)) // no page went out
+        }
+
+    /** The codes of [householdId]'s invites, as its signed-in owner lists them (PLAN 3.1 Query invites). */
+    private suspend fun invitesOf(householdId: String) =
+        session
+            .firestore()
+            .collection("invites")
+            .whereEqualTo("householdId", householdId)
+            .get(Source.SERVER)
+            .await()
+            .map { it.id }
+            .toSet()
+
     /** Remove member (PLAN 3.1), as the signed-in owner: the marker and the member doc's delete in one batch. */
     private suspend fun removeMember(
         householdId: String,
@@ -582,10 +672,14 @@ class HouseholdsEmulatorTest {
     private class MemoryNameStore : HouseholdNameStore {
         private var saved: HouseholdNameCopy? = null
 
+        /** Runs once, after the next save. */
+        var onSave: (suspend () -> Unit)? = null
+
         override suspend fun copy() = saved
 
         override suspend fun save(copy: HouseholdNameCopy) {
             saved = copy
+            onSave?.also { onSave = null }?.invoke()
         }
 
         override suspend fun delete(): Boolean {
@@ -598,5 +692,11 @@ class HouseholdsEmulatorTest {
         const val TEST_TIMEOUT_MS = 60_000L
         const val DAY_MS = 86_400_000L
         const val OFFLINE_TIMEOUT_MS = 3_000L
+
+        /** More than [LEAVE_BATCH_INVITES] and [INVITE_PAGE]: a Leave deletes 11 in two pages, then 8 in its batch. */
+        const val LEAVER_INVITES = 19
+
+        /** One more invite than the Leave batch takes, so a Leave would delete a page before its batch. */
+        const val OVER_THE_BATCH = 9
     }
 }

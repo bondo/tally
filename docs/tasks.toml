@@ -1577,7 +1577,8 @@ notes = "Split from M1-31 (size). PLAN 3.1 Delete household (P6, #242) and users
 id = "M1-31.2"
 title = "Household data 2b: Leave (the leaver's invites, the users-doc clear, the household-name copy's deletion) (emulator)"
 milestone = "M1"
-status = "todo"
+status = "done"
+pr = 556
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-11", "M1-187"]
@@ -2925,6 +2926,15 @@ risk = "normal"
 depends_on = []
 notes = "Owner request in orchestrator #93's session (2026-12-03): save the bootstrap prompt as a skill named orchestrator. .claude/skills/orchestrator/SKILL.md carries 8.1 with the state issue (STATE_ISSUE in scripts/merge_ready.py) and the predecessor (the Orchestrator: line of that issue) resolved by the session; scripts/orchestrator_skill.py checks it equals 8.1 (tests first, in verify.sh and CI); 8.1 and 5.1 step 5 point at /orchestrator, and 5.1 step 4 says the handover comment does not carry the 8.1 prompt (owner decision 7388825967 item 4 on #539). Tooling env, owner merge (.claude/)"
 # slot 1
+[[task]]
+id = "M1-191"
+title = "Tooling: the daily pacing target is 1.00 within 24 h of the weekly reset (was 0.95; 0.90 before that stays)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7403948285 on state issue 545. scripts/agent_metrics.py pacing_figures and PACING_HELP; test first (target_pct 100, remaining_usd 1791.00; the 24 h boundary and the 90 % case kept)"
 # slot 2
 # slot 3
 # slot 4

@@ -11,21 +11,28 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
+import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
 import dk.bjarkebjarke.tally.domain.household.Invites
+import dk.bjarkebjarke.tally.domain.household.LEAVE_BATCH_INVITES
+import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
+import dk.bjarkebjarke.tally.domain.household.inviteDeletes
 import dk.bjarkebjarke.tally.domain.household.inviteLookup
+import dk.bjarkebjarke.tally.domain.household.leaveRefusal
+import dk.bjarkebjarke.tally.domain.household.leaveTries
 import dk.bjarkebjarke.tally.domain.household.membership
 import kotlinx.coroutines.tasks.await
 import java.security.SecureRandom
 import java.util.Date
 
 /**
- * [Households] over Firestore (M1-18, M1-100): the writes of PLAN 3.1 as the rules accept them (M1-10 create household,
- * M1-12 create invite and its read, M1-54 join), for the user Firebase Auth has signed in, on [session]'s instance
- * (M1-67). The reads a write depends on come from the server, so a call made offline fails before anything is queued.
- * The create invite's read of the live household doc saves its name in [names] (M1-101, PLAN 3.1 HH-06 household name).
+ * [Households] over Firestore (M1-18, M1-100, M1-31.2): the writes of PLAN 3.1 as the rules accept them (M1-10 create
+ * household, M1-12 create invite and its read, M1-54 join, M1-11 Leave), for the user Firebase Auth has signed in, on
+ * [session]'s instance (M1-67). The reads a write depends on come from the server, so a call made offline fails before
+ * anything is queued. The create invite's and the Leave's read of the live household doc saves its name in [names]
+ * (M1-101, PLAN 3.1 HH-06 household name); a Leave deletes it.
  */
 class FirestoreHouseholds(
     private val session: FirestoreSession,
@@ -142,6 +149,69 @@ class FirestoreHouseholds(
         } catch (expected: FirebaseFirestoreException) {
             if (expected.code == PERMISSION_DENIED) Membership.InviteUnusable else Membership.Failed
         }
+    }
+
+    /**
+     * PLAN 3.1 Leave, in [leaveTries]: a denied write re-reads the household and the invites and tries again. Once
+     * left, the household-name copy is deleted; one that could not be stays a copy of a household the user is no longer
+     * in, which no HH-06 state shows (their `householdId` is null).
+     */
+    override suspend fun leave(householdId: String): Leaving {
+        val uid = auth.currentUser?.uid ?: return Leaving.Failed
+        val outcome = leaveTries { leaveOnce(uid, householdId) }
+        if (outcome == Leaving.Left) names.delete()
+        return outcome
+    }
+
+    /** One try, as [leaveRefusal] allows it; null when a write was denied, to be tried again. */
+    private suspend fun leaveOnce(
+        uid: String,
+        householdId: String,
+    ): Leaving? =
+        leaveRefusal(householdForLeave(householdId), uid) ?: try {
+            leaveBatch(uid, householdId)
+        } catch (expected: FirebaseFirestoreException) {
+            if (expected.code == PERMISSION_DENIED) null else Leaving.Failed
+        }
+
+    /** The household doc from the server; a refused read (removed, or no member) is gone. */
+    private suspend fun householdForLeave(householdId: String): HouseholdState =
+        try {
+            val doc = started { session.firestore().document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
+            names.remember(householdId, stateOf(doc))
+        } catch (expected: FirebaseFirestoreException) {
+            if (expected.code == PERMISSION_DENIED) HouseholdState.Gone else HouseholdState.Failed
+        }
+
+    /**
+     * The caller's invites to [householdId] (the plain member's query, PLAN 3.1 Query invites), those beyond
+     * [LEAVE_BATCH_INVITES] deleted first in pages, then one batch (ADR 0002 (e)): the own member doc, the rest of the
+     * invites and the users-doc clear, which the rules allow once the member doc is gone after the batch (M1-08). M2
+     * unshares the leaver's lists before the batch, so an interrupted Leave never leaves shared lists behind.
+     */
+    private suspend fun leaveBatch(
+        uid: String,
+        householdId: String,
+    ): Leaving {
+        val db = session.firestore()
+        val query =
+            started {
+                val household = db.collection(INVITES).whereEqualTo(HOUSEHOLD_ID, householdId)
+                household.whereEqualTo(CREATED_BY, uid).get(Source.SERVER)
+            }
+        val deletes = inviteDeletes(query.await().documents.map { it.id }, LEAVE_BATCH_INVITES)
+        for (page in deletes.pages) {
+            started { db.batch().apply { page.forEach { delete(db.document("$INVITES/$it")) } }.commit() }.await()
+        }
+        started {
+            db
+                .batch()
+                .delete(db.document("$HOUSEHOLDS/$householdId/members/$uid"))
+                .apply { deletes.inBatch.forEach { delete(db.document("$INVITES/$it")) } }
+                .update(db.document("users/$uid"), HOUSEHOLD_ID, null)
+                .commit()
+        }.await()
+        return Leaving.Left
     }
 
     private companion object {

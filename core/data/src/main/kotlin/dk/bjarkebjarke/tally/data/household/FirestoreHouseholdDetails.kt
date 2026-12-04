@@ -137,7 +137,7 @@ private fun openInvite(invite: DocumentSnapshot): OpenInvite? {
     return if (createdBy == null || expiresAt == null) null else OpenInvite(invite.id, createdBy, expiresAt)
 }
 
-private const val CREATED_BY = "createdBy"
+internal const val CREATED_BY = "createdBy"
 
 internal fun stateOf(household: DocumentSnapshot) =
     householdState(household.getBoolean("deleted"), household.getString("name"), household.getString(OWNER_UID))
