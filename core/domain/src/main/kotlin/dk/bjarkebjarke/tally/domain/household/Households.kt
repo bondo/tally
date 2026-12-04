@@ -2,8 +2,7 @@ package dk.bjarkebjarke.tally.domain.household
 
 /**
  * Create a household, invite to it, join it and leave it (HH-01, HH-02, HH-03, HH-05): the writes of PLAN 3.1 and the
- * invite's read,
- * which the Firestore rules check. Each needs a connection (SYNC-03, OQ-22), so a screen runs it through
+ * invite's read, which the Firestore rules check. Each needs a connection (SYNC-03, OQ-22), so a screen runs it through
  * `Connectivity.whenOnline`: a read fails offline, and a write that loses the connection on the way stays queued, the
  * call waiting until it is sent (a cancelled call's write still goes out). A screen opens only for a verified user, so
  * a denied invite read or join is always HH-03's message.
@@ -118,6 +117,16 @@ fun leaveRefusal(
         HouseholdState.Gone -> Leaving.NotMember
         HouseholdState.Failed -> Leaving.Failed
     }
+
+/** A Leave's tries; each denied one re-reads what changed meanwhile. */
+const val LEAVE_ATTEMPTS = 3
+
+/**
+ * [attempt], a Leave's try, until it ends or [LEAVE_ATTEMPTS] were made: null is a denied write (one of the leaver's
+ * invites gone meanwhile: revoked by the owner, used by a join or cleaned up), so the next try re-reads the household
+ * and the invites (PLAN 3.1 Expired invites); [Leaving.Failed] once every try was denied.
+ */
+suspend fun leaveTries(attempt: suspend () -> Leaving?): Leaving = attempt() ?: Leaving.Failed // stub: test first
 
 /** The at most this many of the leaver's invite deletes that go in the Leave batch (ADR 0002 (e)). */
 const val LEAVE_BATCH_INVITES = 8

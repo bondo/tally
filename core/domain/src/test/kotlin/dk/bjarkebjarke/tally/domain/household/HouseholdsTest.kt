@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.domain.household
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
+import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.long
@@ -52,6 +53,20 @@ class HouseholdsTest :
                 leaveRefusal(HouseholdState.Live(name, owner), uid) shouldBe (if (owner == uid) Leaving.Owner else null)
                 leaveRefusal(HouseholdState.Gone, uid) shouldBe Leaving.NotMember
                 leaveRefusal(HouseholdState.Failed, uid) shouldBe Leaving.Failed
+            }
+        }
+
+        test("a denied try is tried again, up to 3 tries in all; the first that ends is the outcome") {
+            val outcomes = Arb.element(Leaving.Left, Leaving.Owner, Leaving.NotMember, Leaving.Failed)
+            checkAll(Arb.int(0..LEAVE_ATTEMPTS + 2), outcomes) { denials, outcome ->
+                var tries = 0
+                val result =
+                    leaveTries {
+                        tries++
+                        if (tries <= denials) null else outcome
+                    }
+                result shouldBe (if (denials < LEAVE_ATTEMPTS) outcome else Leaving.Failed)
+                tries shouldBe minOf(denials + 1, LEAVE_ATTEMPTS)
             }
         }
 
