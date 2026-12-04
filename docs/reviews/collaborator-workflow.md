@@ -81,14 +81,14 @@ issues (public and permanent). Turn on 2FA.
 | Tier | Allowed on collaborator input | Owner needed |
 |---|---|---|
 | 0 | Reply; apply only `feedback`, `idea`, `decision`, `needs-collaborator`, `needs-owner` (**never** `golden-update`, `big-pr`, `owner-todo`, `orchestrator-state`, `follow-up`, `severity:`, `target:`, `owner-ok`, `area:`); open or link an issue; add a "proposed task" line to #15; @mention the owner | No |
-| 1 | Revise `docs/product/**` and `design/**` on an **existing** draft PR of an already-started M0.5/product task, max 2 revision rounds per PR | No (owner merges) |
+| 1 | Revise `docs/product/**` and `design/**` on an **existing** draft PR of an already-started M0.5/product task, max 2 revision rounds per PR | No (the approver approves the merge) |
 | 2 | Everything else: code, tooling, `docs/tasks.toml`, settings, new workers, merges, `risk:high`, closing owner issues | Yes, in the owner's session |
 
 * **Light accident check (each wake, by hand, in the orchestrator prompt):** (a) PRs merged since the last wake with
   `merged_by` not the owner; (b) an `[owner]`-titled issue closed by a non-owner; (c) a CI-steering label not recorded in #15; (d) an open PR whose
   head branch is gone; (e) **non-owner commits on open `claude/*` PR branches** (the worker also checks this **before
   it pushes**, R3-02). A hit means **pause, tell the owner, never self-revert**
-  (a revert is a PR the owner merges; no force-push). Who acted comes from API fields, never from text. No script.
+  (a revert is a normal PR, merged as `general` or through the approver like any other (owner decision 7379631488 on #520); no force-push). Who acted comes from API fields, never from text. No script.
 * **Optional hardening (R2-04):** `tasks.py` counts open `[owner]`-titled issues without checking the author, so an
   issue a collaborator opens with that title would count. Counting only owner-authored issues closes it; a small
   test-first tooling PR, not needed for accidents.
@@ -126,10 +126,10 @@ guard; the owner decides whether to add a Restrict-updates ruleset later (sectio
   sheet** image. The PR body starts with a plain-language **review sheet**: numbered screens, 2-3 questions each.
 * **Hand-off: one comment on the PR that mentions the owner and the collaborator, so both get the same review sheet and
   screenshots at the same time** (plus one line in #15). Whatever goes to the collaborator goes to the owner in that
-  same comment, never collaborator first. The `owner-todo` issue is opened only if sign-off is still pending after 7 days.
+  same comment, never collaborator first. The `owner-todo` issue is opened only if the owner's answers to the review sheet are still pending after 7 days.
 * They answer per number or with a PR review (comments welcome). The collaborator's input is **advisory**; if it
-  conflicts with the owner's, the owner's wins. **Sign-off (D5): owner only.** The collaborator
-  comments but does not formally approve; M0.5-O1 is done when the owner approves.
+  conflicts with the owner's, the owner's wins. **Sign-off (D5): not the collaborator.** The collaborator
+  comments but does not formally approve; the approver approves the merge of the design PR (owner decision 7379631488 on #520) and the owner keeps the veto; M0.5-O1 is done when the owner approves.
 
 ## 8. If the threat model changes (later)
 
@@ -155,7 +155,7 @@ Dropped now (round-2 review reasoning); revisit if their merge power surprises y
 | D2 | How trust is established | **Decided:** repo role only (Write = trusted); no allowlist file or id list. |
 | D3 | Channels | **Decided:** issue forms, comments, PR reviews; no Discussions, no `@claude` Action. |
 | D4 | What their input may trigger | **Decided:** Tiers 0-1; Tier 0 labels exclude CI-steering and process labels. |
-| D5 | Design sign-off | **Decided:** owner only; the collaborator comments, no formal approval. |
+| D5 | Design sign-off | **Decided:** the collaborator comments, no formal approval; the approver approves the merge (owner decision 7379631488 on #520). |
 | D6 | Machine account | **Decided:** defer; triggers in section 8. |
 | D7 | Org + Triage | **Decided:** not now. |
 

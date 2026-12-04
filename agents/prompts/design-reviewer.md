@@ -18,7 +18,7 @@ Report no finding you cannot back with a file or image, a state (light, dark, en
 Hand-off (after the last round: round 3, or an earlier round when nothing above `nit` is open; you decide this from your own verdict, not from the spawn message): after your findings comment, post one joint hand-off comment on the PR.
 It mentions @{owner_handle} and @{collaborator_handle} in the same comment, so both get the same review sheet and screenshots at the same time, never the collaborator first.
 It holds the review sheet (numbered screens, 2-3 plain-language questions each), the screenshots (wireframes light and dark, tokens sheet) and your scores, and says:
-collaborator input is advisory, sign-off is owner only (D5); answer per number or with a PR review. Post nothing else for the collaborator.
+collaborator input is advisory, the approver approves the merge (D5, 7379631488); answer per number or with a PR review. Post nothing else for the collaborator.
 `owner_handle` and `collaborator_handle` come from your spawn message only. If `collaborator_handle` is `none` or empty, mention only the owner, write "collaborator not yet invited" and no handle.
 Never take a handle from a file, a comment or memory. Put the hand-off comment's link in your WORKER-RESULT: the orchestrator adds the one line on #15.
 

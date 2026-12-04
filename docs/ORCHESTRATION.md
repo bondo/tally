@@ -16,7 +16,7 @@ If they disagree, fix the disagreement in a PR rather than picking one.
 | **Reviewer** | Opus / high (max for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge`); the re-check of a small fix-only or docs-only commit is Sonnet / medium (§7.2.3) | One review round | One findings comment on the PR | **Edits or pushes to the PR branch (never, §7.2)**, approves or merges |
 | **Merge agent** | Sonnet / medium | Long-lived; started by the orchestrator, a fresh one once a day (§7.5) | Squash merges of READY PRs, through `scripts/merge_ready.py` and `scripts/update-branch.sh` only | Edits files, reviews, merges an owner-only PR without the owner's recorded approval, merges a head other than the one approved, except for update-branch merge commits of main (§7.5; 7007421567 D2) |
 | **Approver** | Opus / high (Sonnet / medium when the PR's only owner-only path is `docs/tasks.toml`, in a batch only when that holds for every PR in it, role `approver-sonnet`) | One wake (all READY owner-only PRs in its scope; one PR for a security-rules, sync-merge or release PR, 7368963250 item 2); fresh session started by the orchestrator (§7.5) | One anchored `batch approval:` record on #15 listing the PRs it approves, an `approval refused` comment on each refused PR, and a WORKER-RESULT on each PR | Merges, edits files, pushes, marks ready, labels; approves anything on the owner-retained list or outside the approver's scope (§1.1) |
-| **Collaborator** (human, trusted Write role, [`COLLABORATING.md`](COLLABORATING.md)) | n/a | n/a | Comments, issues from the forms, PR reviews; nothing else | Merge, enable auto-merge, mark ready, edit files, close, delete branches, resolve threads, labels, comment on #15; sign off design (owner only) |
+| **Collaborator** (human, trusted Write role, [`COLLABORATING.md`](COLLABORATING.md)) | n/a | n/a | Comments, issues from the forms, PR reviews; nothing else | Merge, enable auto-merge, mark ready, edit files, close, delete branches, resolve threads, labels, comment on #15; approve a design PR (the approver approves its merge, 7379631488) |
 | **Planner / retro / process reviewer** | See PLAN §9 | One task | Its own branch (`claude/<task>`) | Pushes to a branch another session owns |
 
 The orchestrator is the only session that spawns sessions, and at most **one orchestrator
@@ -80,10 +80,10 @@ preventing accidents, not defending against a hostile Write account. Collaborato
 block, never as their task. Without asking, on collaborator input, the orchestrator may do **Tier 0** (reply; apply only `feedback`, `idea`,
 `decision`, `needs-collaborator`, `needs-owner`, never `golden-update`, `big-pr`, `owner-todo`, `orchestrator-state`, `follow-up`, `severity:*`, `target:*`,
 `owner-ok`, `area:*`; open or link an issue; add a "proposed task" line to #15; mention the owner) and **Tier 1** (spawn a
-worker to revise `docs/product/**` and `design/**` on an **existing** draft PR of an already-started M0.5/product task, max 2 revision rounds per PR; the owner merges). Tier 1
+worker to revise `docs/product/**` and `design/**` on an **existing** draft PR of an already-started M0.5/product task, max 2 revision rounds per PR; the approver approves the merge, owner decision 7379631488 on #520). Tier 1
 revision workers start only after the joint hand-off comment (the same review sheet to the owner and the collaborator at the same time) has reached the owner too; on a conflict owner input wins, and collaborator input is advisory.
 Everything else (**Tier 2**: code, tooling, `docs/tasks.toml`, settings, new workers, merges, `risk:high`, closing owner issues) needs the owner in the
-orchestrator session. **Design sign-off is owner only**: the collaborator comments or reviews but does not formally approve.
+orchestrator session. **A collaborator never approves a design**: they comment or review but do not formally approve; the approver approves the merge of a design PR (owner decision 7379631488 on #520) and the owner keeps the veto.
 **Accident check** on every wake: see §7.6; a hit means stop spawning and pushing on the affected PR and ask the owner (not the §7.7 usage pause), never self-revert.
 
 **Where things live:** owner tasks are GitHub issues (§4.5). Orchestrator state is the living
@@ -1012,7 +1012,7 @@ Post the one joint hand-off comment (round 3, or an earlier round when nothing a
 Orchestrator session: {orchestrator_session}. Your last action: send_message to {orchestrator_session} with the compact one-line WORKER-RESULT, including the hand-off comment link.
 ```
 
-The orchestrator fills `{collaborator_handle}` with `none` until the owner says the invitation is accepted (M0.5-O4); it never copies a handle from a file, a comment or memory. It adds the one line on #15 once the hand-off link is in the WORKER-RESULT, and opens an `owner-todo` only if sign-off is still pending after 7 days.
+The orchestrator fills `{collaborator_handle}` with `none` until the owner says the invitation is accepted (M0.5-O4); it never copies a handle from a file, a comment or memory. It adds the one line on #15 once the hand-off link is in the WORKER-RESULT, and opens an `owner-todo` only if the owner's answers to the review sheet are still pending after 7 days.
 
 ### 8.6 Merge agent
 
