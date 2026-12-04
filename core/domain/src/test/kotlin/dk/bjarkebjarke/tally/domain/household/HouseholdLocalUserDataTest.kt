@@ -27,7 +27,7 @@ private const val ME = "me"
 private val HOME = HouseholdNameCopy("home", "Home")
 
 /**
- * One user removed from "home"; the self-heal reads [facts] and every clear succeeds. With a [readGate], a read waits
+ * One user removed from "home"; the self-heal reads [facts] and every write succeeds. With a [readGate], a read waits
  * for it and then saves [HOME] in [savesTo], as FirestoreHouseholdStart's read of a live household does.
  */
 private class RemovedStart : HouseholdStart {
@@ -46,6 +46,11 @@ private class RemovedStart : HouseholdStart {
     }
 
     override suspend fun clear(uid: String) = true
+
+    override suspend fun deleteOwnMember(
+        uid: String,
+        householdId: String,
+    ) = true
 }
 
 /** One phone: Firestore's copy, the household-name copy and the self-heal, cleared as one [userData]. */
