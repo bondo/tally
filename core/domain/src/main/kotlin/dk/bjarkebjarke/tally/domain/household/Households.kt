@@ -1,8 +1,8 @@
 package dk.bjarkebjarke.tally.domain.household
 
 /**
- * Create a household, invite to it and join it (HH-01, HH-02, HH-03): the writes of PLAN 3.1 and the invite's read,
- * which the Firestore rules check. Each needs a connection (SYNC-03, OQ-22), so a screen runs it through
+ * Create a household, invite to it, join it and leave it (HH-01, HH-02, HH-03, HH-05): the writes of PLAN 3.1 and the
+ * invite's read, which the Firestore rules check. Each needs a connection (SYNC-03, OQ-22), so a screen runs it through
  * `Connectivity.whenOnline`: a read fails offline, and a write that loses the connection on the way stays queued, the
  * call waiting until it is sent (a cancelled call's write still goes out). A screen opens only for a verified user, so
  * a denied invite read or join is always HH-03's message.
@@ -19,6 +19,34 @@ interface Households {
 
     /** HH-03: joins the household of the invite [code] in one batch that uses the invite up (PLAN 3.1 Join). */
     suspend fun join(code: String): Membership
+
+    /**
+     * HH-05 Leave (PLAN 3.1) of [householdId] as a plain member: the caller's invites to it beyond the batch's
+     * [LEAVE_BATCH_INVITES] deleted first in pages ([inviteDeletes]), then one batch (the own member doc, the rest of
+     * the invites, the users-doc clear), then the app's household-name copy deleted (HH-06 household name).
+     */
+    suspend fun leave(householdId: String): Leaving
+}
+
+/** How a Leave ended. */
+sealed interface Leaving {
+    /** The member doc, the invites and `householdId` are gone. */
+    data object Left : Leaving
+
+    /**
+     * The caller owns the household (`O(uid)`): they transfer it first (PLAN 3.1). Nothing was written, except the
+     * caller's own invites an earlier, denied try deleted in pages (a transfer to them during the Leave).
+     */
+    data object Owner : Leaving
+
+    /**
+     * Not a member of the live household (removed, or it was deleted): the self-heal settles it. Nothing was written,
+     * except the caller's own invites an earlier, denied try deleted in pages (a removal during the Leave).
+     */
+    data object NotMember : Leaving
+
+    /** Signed out, or a read or a write failed; the member doc and `householdId` may still be there. */
+    data object Failed : Leaving
 }
 
 /** How a create or a join ended. */
@@ -81,3 +109,49 @@ fun inviteLookup(
     } else {
         InviteLookup.Open(householdName)
     }
+
+/**
+ * What the household doc read before a Leave says (PLAN 3.1 Leave, `!O(uid)`): null when [uid] may leave, a live
+ * household it does not own; otherwise how the Leave ends with nothing written.
+ */
+fun leaveRefusal(
+    household: HouseholdState,
+    uid: String,
+): Leaving? =
+    when (household) {
+        is HouseholdState.Live -> if (household.ownerUid == uid) Leaving.Owner else null
+        HouseholdState.Gone -> Leaving.NotMember
+        HouseholdState.Failed -> Leaving.Failed
+    }
+
+/** A Leave's tries; each denied one re-reads what changed meanwhile. */
+const val LEAVE_ATTEMPTS = 3
+
+/**
+ * [attempt], a Leave's try, until it ends or [LEAVE_ATTEMPTS] were made: null is a denied write (one of the leaver's
+ * invites gone meanwhile: revoked by the owner, used by a join or cleaned up), so the next try re-reads the household
+ * and the invites (PLAN 3.1 Expired invites); [Leaving.Failed] once every try was denied.
+ */
+suspend fun leaveTries(attempt: suspend () -> Leaving?): Leaving =
+    (1..LEAVE_ATTEMPTS).firstNotNullOfOrNull { attempt() } ?: Leaving.Failed
+
+/** The at most this many of the leaver's invite deletes that go in the Leave batch (ADR 0002 (e)). */
+const val LEAVE_BATCH_INVITES = 8
+
+/** The most invite deletes in one page before a Leave or Remove member batch (ADR 0002 (e)). */
+const val INVITE_PAGE = 10
+
+/** The invite codes a batch deletes, split: the [pages] deleted first, then the ones [inBatch]. */
+data class InviteDeletes(
+    val pages: List<List<String>>,
+    val inBatch: List<String>,
+)
+
+/** [codes], at most [batchLimit] of them in the batch and the rest in pages of up to [INVITE_PAGE] (ADR 0002 (e)). */
+fun inviteDeletes(
+    codes: List<String>,
+    batchLimit: Int,
+): InviteDeletes {
+    val paged = codes.size - batchLimit.coerceIn(0, codes.size)
+    return InviteDeletes(codes.take(paged).chunked(INVITE_PAGE), codes.drop(paged))
+}
