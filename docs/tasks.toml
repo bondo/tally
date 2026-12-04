@@ -1768,7 +1768,8 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-19", "M1-17"]
-notes = "Split from M1-20 (about 900 changed lines in full, above 500). Confirms the link format https://tally.bjarkebjarke.dk/invite/<code> (InviteLink in core/domain, which inviteLink() now uses), PendingInvite (the code of an opened link held for the process through sign-in, verification and the name step), the autoVerify VIEW filter on MainActivity (ManifestSurfaceTest pins it) and MainActivity offering the intent's link to PendingInvite (not again after a recreation). The tested draft of the rest is commit ac4f402 on m1/invite-join-20, also refs/pull/<pr>/head (restore files with git checkout ac4f402 -- <paths>). Known gap for a later task: the pending code is not kept across process death"
+pr = 578
+notes = "Split from M1-20 (about 900 changed lines in full, above 500). Confirms the link format https://tally.bjarkebjarke.dk/invite/<code> (InviteLink in core/domain, which inviteLink() now uses), PendingInvite (the code of an opened link held for the process through sign-in, verification and the name step), the autoVerify VIEW filter on MainActivity (ManifestSurfaceTest pins it) and MainActivity offering the intent's link to PendingInvite (not again after a recreation). The tested draft of the rest is commit ac4f402 on m1/invite-join-20, also refs/pull/578/head (restore files with git checkout ac4f402 -- <paths>). Known gap for a later task: the pending code is not kept across process death"
 
 [[task]]
 id = "M1-20.2"
