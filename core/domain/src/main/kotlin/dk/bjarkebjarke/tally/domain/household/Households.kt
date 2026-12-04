@@ -37,6 +37,30 @@ interface Households {
         householdId: String,
         target: String,
     ): Removal
+
+    /**
+     * Transfer ownership (PLAN 3.1) of [householdId] to [newOwner] as its owner, to a member read from the server: one
+     * batch sets `ownerUid` to them, the caller's role to member and theirs to owner. The caller may then Leave.
+     */
+    suspend fun transferOwnership(
+        householdId: String,
+        newOwner: String,
+    ): Transfer
+}
+
+/** How a Transfer ownership ended. */
+sealed interface Transfer {
+    /** The new owner owns the household, with role owner; the caller is a plain member, with role member. */
+    data object Transferred : Transfer
+
+    /** The caller does not own the live household (a plain member, removed, or it was deleted). Nothing was written. */
+    data object NotOwner : Transfer
+
+    /** The new owner is the caller or not a member (never was, or left or was removed meanwhile). Nothing written. */
+    data object NotTransferable : Transfer
+
+    /** Signed out, or a read or the batch failed; the caller still owns the household. */
+    data object Failed : Transfer
 }
 
 /** How a Remove member ended. */
@@ -187,14 +211,25 @@ fun removalRefusal(
         }
     }
 
-/** A Leave's or a Remove member's tries; each denied one re-reads what changed meanwhile. */
+/**
+ * What the household doc read before a Transfer ownership says (PLAN 3.1 Transfer ownership, `O(uid)`): null when [uid]
+ * may hand it to [newOwner] (who must be a member, which the client reads and the batch's rules check); otherwise how
+ * the transfer ends with nothing written.
+ */
+fun transferRefusal(
+    household: HouseholdState,
+    uid: String,
+    newOwner: String,
+): Transfer? = if (household is HouseholdState.Failed || uid == newOwner) Transfer.Failed else null // the stub
+
+/** A Leave's, a Remove member's or a Transfer ownership's tries; each denied one re-reads what changed meanwhile. */
 const val WRITE_ATTEMPTS = 3
 
 /**
- * [attempt], a Leave's or a Remove member's try, until it ends or [WRITE_ATTEMPTS] were made: null is a denied write
- * (one of the invites it deletes gone meanwhile: revoked, used by a join or cleaned up; or the household or the target
- * changed), so the next try re-reads the household and the invites (PLAN 3.1 Expired invites); [failed] once every try
- * was denied.
+ * [attempt], a Leave's, a Remove member's or a Transfer ownership's try, until it ends or [WRITE_ATTEMPTS] were made:
+ * null is a denied write (one of the invites it deletes gone meanwhile: revoked, used by a join or cleaned up; or the
+ * household or the target changed), so the next try re-reads the household and the invites (PLAN 3.1 Expired invites);
+ * [failed] once every try was denied.
  */
 suspend fun <T : Any> writeTries(
     failed: T,

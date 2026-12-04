@@ -15,7 +15,7 @@ import io.kotest.property.checkAll
  * M1-18, M1-100 (PLAN 3, P2, P9): what the caller's `users/{uid}` decides before a create or join batch, and what the
  * join screen shows for an invite the rules let the caller read. M1-31.2 (PLAN 3.1 Leave, ADR 0002 (e)): who may leave,
  * and how the leaver's invite deletes split into pages and the batch. M1-31.3 (PLAN 3.1 Remove member): who may remove
- * whom, and the removed member's split.
+ * whom, and the removed member's split. M1-31.4 (PLAN 3.1 Transfer ownership): who may hand the household to whom.
  */
 class HouseholdsTest :
     FunSpec({
@@ -72,13 +72,37 @@ class HouseholdsTest :
             }
         }
 
+        test("only the owner of a live household transfers it, and not to themselves; otherwise nothing is written") {
+            checkAll(Arb.string(), Arb.string(), Arb.string(), Arb.string()) { uid, owner, newOwner, name ->
+                transferRefusal(HouseholdState.Live(name, uid), uid, uid) shouldBe Transfer.NotTransferable
+                transferRefusal(HouseholdState.Live(name, uid), uid, newOwner) shouldBe
+                    (if (newOwner == uid) Transfer.NotTransferable else null)
+                transferRefusal(HouseholdState.Live(name, owner), uid, newOwner) shouldBe
+                    when {
+                        owner != uid -> Transfer.NotOwner
+                        newOwner == uid -> Transfer.NotTransferable
+                        else -> null
+                    }
+                transferRefusal(HouseholdState.Gone, uid, newOwner) shouldBe Transfer.NotOwner
+                transferRefusal(HouseholdState.Failed, uid, newOwner) shouldBe Transfer.Failed
+            }
+        }
+
+        test("a plain member's transfer to themselves is the owner's to refuse first: NotOwner") {
+            transferRefusal(HouseholdState.Live("Home", "ann"), "bob", "bob") shouldBe Transfer.NotOwner
+            transferRefusal(HouseholdState.Live("Home", "ann"), "ann", "bob") shouldBe null
+        }
+
         test("a denied try is tried again, up to 3 tries in all; the first that ends is the outcome") {
             WRITE_ATTEMPTS shouldBe 3 // pinned: the property below takes the count from the constant
             var calls = 0
             writeTries(Leaving.Failed) { if (++calls < 3) null else Leaving.Left } shouldBe Leaving.Left
             val leaving = Arb.element(Leaving.Left, Leaving.Owner, Leaving.NotMember, Leaving.Failed)
             val removal = Arb.element(Removal.Removed, Removal.NotOwner, Removal.NotRemovable, Removal.Failed)
-            for ((outcomes, failed) in listOf(leaving to Leaving.Failed, removal to Removal.Failed)) {
+            val transfer =
+                Arb.element(Transfer.Transferred, Transfer.NotOwner, Transfer.NotTransferable, Transfer.Failed)
+            val tried = listOf(leaving to Leaving.Failed, removal to Removal.Failed, transfer to Transfer.Failed)
+            for ((outcomes, failed) in tried) {
                 checkAll(Arb.int(0..WRITE_ATTEMPTS + 2), outcomes) { denials, outcome ->
                     var tries = 0
                     val result =

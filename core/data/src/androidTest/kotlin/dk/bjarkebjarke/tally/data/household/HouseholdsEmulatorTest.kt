@@ -52,12 +52,12 @@ import java.util.UUID
  * over [FirestoreHouseholdStart] (HH-01 to HH-03, HH-05, HH-06, P6, P8, PLAN 3.1 Reads, Leave and users/{uid}) with
  * up to four users, each a Google-style account (a verified email) whose `users/{uid}` holds no household and, unless a
  * test says otherwise, a name (AUTH-12). A user switch starts a new Firestore instance, as the app's sign-out does
- * (M1-14), so no write goes out under the previous user. Its `internal` members are [RemoveMemberEmulatorTest]'s
- * fixture (this class is at detekt's LargeClass limit).
+ * (M1-14), so no write goes out under the previous user. Its `internal` members are the fixture of
+ * [RemoveMemberEmulatorTest] and [TransferOwnershipEmulatorTest] (this class is at detekt's LargeClass limit).
  */
 @RunWith(AndroidJUnit4::class)
 class HouseholdsEmulatorTest {
-    private lateinit var auth: FirebaseAuth
+    internal lateinit var auth: FirebaseAuth
     internal lateinit var session: FirestoreSession
     private val tokens = mutableMapOf<String, String>()
     private var now = System.currentTimeMillis()
