@@ -2,7 +2,6 @@ package dk.bjarkebjarke.tally
 
 import android.os.SystemClock
 import com.google.firebase.FirebaseApp
-import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
@@ -41,6 +40,7 @@ import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
 import dk.bjarkebjarke.tally.session.StartedActivity
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -187,7 +187,8 @@ class AppGraphTest {
         field<FirestoreSession>(currentMembership, "session") shouldBeSameInstanceAs firestoreSession
         field<HouseholdNameStore>(households, "names") shouldBeSameInstanceAs nameStore
         field<HouseholdNameStore>(householdDetails, "names") shouldBeSameInstanceAs nameStore
-        HouseholdViewModel::class.java.isAnnotationPresent(HiltViewModel::class.java).shouldBeTrue()
+        // @HiltViewModel has class retention: its generated multibinding module is the proof Hilt knows the view model
+        Class.forName(HouseholdViewModel::class.java.name + "_HiltModules").shouldNotBeNull()
     }
 
     /**

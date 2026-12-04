@@ -16,6 +16,7 @@ import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.MainActivity
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.connectivity.ConnectivityModule
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
@@ -121,6 +122,15 @@ class SignedOutStartTest {
     @BindValue
     @JvmField
     val notices: HouseholdNotices = FakeHouseholdNotices()
+
+    /**
+     * The household sources (M1-19.3, HouseholdModule) hang on the app's one Firestore holder, which SessionModule
+     * gave. Signed out, nothing reaches it (its Firestore is made on first use): the household view model is never
+     * built.
+     */
+    @BindValue
+    @JvmField
+    val firestoreSession: FirestoreSession = FirestoreSession()
 
     /** What the signed-out cleanup (M1-89) deletes; it runs on a thread of the application scope. */
     private val steps: MutableList<String> = Collections.synchronizedList(mutableListOf())

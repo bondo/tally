@@ -6,17 +6,24 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
+import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdDetails
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdStart
+import dk.bjarkebjarke.tally.data.household.FirestoreHouseholds
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.household.CurrentMembership
+import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
+import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import kotlinx.coroutines.Dispatchers
 import javax.inject.Singleton
 
 /**
- * The household-name copy (M1-132; M1-19 reuses it) and the start-up self-heal over Firestore (M1-102, M1-187), bound
- * by M1-186. GateModule gives the self-heal to the start as its notices; SessionModule's local user data deletes the
- * copy and forgets the notice at every sign-out.
+ * The household-name copy (M1-132; M1-19 reuses it), the start-up self-heal over Firestore (M1-102, M1-187), bound
+ * by M1-186, and the household screen's sources over the same Firestore session and name copy (M1-19.3). GateModule
+ * gives the self-heal to the start as its notices; SessionModule's local user data deletes the copy and forgets the
+ * notice at every sign-out.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -37,4 +44,19 @@ object HouseholdModule {
         session: FirestoreSession,
         names: HouseholdNameStore,
     ): SelfHealNotices = SelfHealNotices(FirestoreHouseholdStart(session, names), names)
+
+    @Provides
+    fun households(
+        session: FirestoreSession,
+        names: HouseholdNameStore,
+    ): Households = FirestoreHouseholds(session, names)
+
+    @Provides
+    fun householdDetails(
+        session: FirestoreSession,
+        names: HouseholdNameStore,
+    ): HouseholdDetails = FirestoreHouseholdDetails(session, names)
+
+    @Provides
+    fun currentMembership(session: FirestoreSession): CurrentMembership = FirestoreCurrentMembership(session)
 }
