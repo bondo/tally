@@ -22,7 +22,8 @@
   },
   "hooks": {
     "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/install-hooks.sh\" >/dev/null 2>&1 || true" }] }
+      { "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/install-hooks.sh\" >/dev/null 2>&1 || true" }] },
+      { "matcher": "compact", "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/context_guard.py\"" }] }
     ],
     "PreToolUse": [
       {

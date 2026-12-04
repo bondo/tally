@@ -1340,7 +1340,7 @@ RULES = (
             r"model and effort come from `agents/roles\.yaml` \(opus, high effort for spikes, design or architecture, risk:high, security rules, "
             r"sync/merge, guard/hook/command-parsing tooling and a new implementer for a pr with 3\+ review rounds; never max, also for risk:high prs; "
             r"sonnet, medium effort otherwise, high for tooling; a running session keeps its model\)",
-            r"60% of a 1m window, 40% of a 200k one", r"80% / 60%",
+            r"60% of a 1m window, 40% of a 200k one", r"70% / 60%",
         ),
         "the implementer prompt names the roles.yaml model and the hook's handoff thresholds (rev 46 rows 1, 12)",
         forbidden=(r"at about 50% context", r"implementer for (?:listicles|tally)\. opus, high effort"),
@@ -1784,7 +1784,7 @@ DOC_RULES = (
     DocRule(
         "claude-handoff-and-implementer", "CLAUDE.md",
         (
-            r"60% of a 1m window, 40% of a 200k one", r"80% / 60%", r"one implementer session per pr, kept across its review rounds",
+            r"60% of a 1m window, 40% of a 200k one", r"70% / 60%", r"one implementer session per pr, kept across its review rounds",
             r"fresh reviewer session per round", r"committed and pushed", r"git ls-remote",
         ),
         "CLAUDE.md: hook thresholds, one implementer per PR kept across rounds, push every turn (rev 46 rows 1, 2)",
@@ -1944,7 +1944,7 @@ DOC_RULES = (
     ),
     DocRule(
         "template-handoff", "handoff/TEMPLATE.md",
-        (r"60% of a 1m window, 40% of a 200k one", r"hard stage 80% / 60%"),
+        (r"60% of a 1m window, 40% of a 200k one", r"hard stage 70% / 60%"),
         "the handoff template names the hook's thresholds (#129 R1-02)",
         forbidden=(r"at about 50% context",),
     ),

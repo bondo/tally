@@ -1684,7 +1684,7 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
         self.assertEqual(big, 50)  # owner decision 7269544123 (on #431; it replaces 30, 7254118509 item 2)
         self.assertLess(small, big)  # a 200k window hands over earlier, as the hook stages do
         # the context-guard hook stages are for every session and are not part of this decision
-        self.assertEqual((self.context_value("step_boundary_after_percent_1m"), self.context_value("handoff_at_percent_1m")), (60, 80))
+        self.assertEqual((self.context_value("step_boundary_after_percent_1m"), self.context_value("handoff_at_percent_1m")), (60, 70))  # #554
         self.assertEqual((self.context_value("step_boundary_after_percent_200k"), self.context_value("handoff_at_percent_200k")), (40, 60))
 
     def test_roles_yaml_orchestrator_session_line_names_the_same_threshold_and_medium_effort(self):
@@ -1813,7 +1813,7 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
 
     def test_section_5_says_the_orchestrator_follows_it_not_the_soft_hook_reminder(self):  # R1-03 of #179
         text = self.norm(self.ORCH_DOC).split("## 5. orchestrator handover", 1)[1].split("### 5.1", 1)[0]
-        self.assertRegex(text, r"earlier than the hook stages every session gets \(60% / 80%\)")
+        self.assertRegex(text, r"earlier than the hook stages every session gets \(60% / 70%\)")
         self.assertRegex(text, r"until the hard stage, the orchestrator follows this section, not the soft reminder")
         self.assertNotIn("for other sessions", text)
 

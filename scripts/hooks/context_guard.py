@@ -2,8 +2,14 @@
 """PostToolUse hook: once context use reaches the threshold, remind the agent ONCE per session to finish the step,
 write handoff/<branch>.md from handoff/TEMPLATE.md, commit and end (PLAN 9.3). Since the Agent Usage Redesign (rev 46) there are
 two thresholds, each reminded ONCE per session: a step-boundary stage (60% of a 1M window, 40% of a 200k one: hand off at the next
-step boundary) and a hard stage (80% / 60%: finish the current step only, then hand off). The numbers are mirrored in
-agents/roles.yaml (a test ties the two).
+step boundary) and a hard stage (70% / 60%: finish the current step only, then hand off). "Once per session" holds until a
+compaction: when context falls clearly below the first stage again (below half of it; same session id, smaller context), both
+stages re-arm so the next crossing reminds again (#555). A small dip near a stage (old tool results cleared) does not re-arm.
+The compaction itself re-arms too: .claude/settings.json also runs this hook on SessionStart with matcher "compact", which clears
+the flags and the status line's pre-compaction %. That is the path a 200k session needs: its base context (about 52,000 tokens)
+stays above half of its 40% stage (R1-01 of #560).
+The 1M hard stage sits below autocompaction, which runs at 784,000 tokens (78.4%), so the reminder comes with about 84,000
+tokens to spare (#554). The numbers are mirrored in agents/roles.yaml (a test ties the two).
 
 Usage source (works headless/in the cloud, where the statusline never runs): the last main-thread assistant record in
 transcript_path, context = input + cache_creation + cache_read + output tokens of that call. If scripts/statusline.sh did
@@ -24,7 +30,7 @@ import sys
 TAIL_BYTES = 512 * 1024
 DEFAULT_WINDOW = 1_000_000
 SMALL_WINDOW_MAX = 200_000
-THRESHOLDS_LARGE = (60, 80)  # (step boundary, hard) in percent of a window above SMALL_WINDOW_MAX
+THRESHOLDS_LARGE = (60, 70)  # (step boundary, hard) in percent of a window above SMALL_WINDOW_MAX
 THRESHOLDS_SMALL = (40, 60)  # the same for a window of up to SMALL_WINDOW_MAX
 FIELDS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
 
@@ -78,6 +84,12 @@ def stages(window):
     return (None, override) if override else (soft, hard)
 
 
+def remove(base, *names):
+    for name in names:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(os.path.join(base, name))
+
+
 def main():
     data = json.load(sys.stdin)
     if data.get("agent_id"):  # PostToolUse also fires inside subagents: neither warn them nor use up the main reminder
@@ -86,6 +98,10 @@ def main():
     if not re.fullmatch(r"[A-Za-z0-9_-]+", sid):
         return
     base = os.path.join(os.environ.get("TMPDIR", "/tmp"), "tally-ctx")
+    if data.get("hook_event_name") == "SessionStart":  # the context was just compacted: re-arm, judge by fresh readings only
+        if data.get("source") == "compact":
+            remove(base, sid, sid + ".soft", sid + ".warned")
+        return
     pcts = []
     with contextlib.suppress(OSError, ValueError), open(os.path.join(base, sid)) as f:
         pcts.append(int(f.read().strip()))
@@ -99,6 +115,9 @@ def main():
     soft, hard = stages(window_of(base, sid))
     flag = os.path.join(base, sid + ".warned")
     soft_flag = os.path.join(base, sid + ".soft")
+    if pct < (hard if soft is None else soft) // 2:  # clearly below the first stage (a compaction): re-arm both reminders (#555)
+        remove(base, sid + ".warned", sid + ".soft")
+        return
     if pct >= hard:
         if os.path.exists(flag):
             return

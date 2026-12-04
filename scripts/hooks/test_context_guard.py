@@ -44,9 +44,29 @@ class Context(unittest.TestCase):
         out = json.loads(hook())
         self.assertIn("62%", out["hookSpecificOutput"]["additionalContext"])
         self.assertEqual(hook(), "")  # only once per stage
-        self.assertIn("HANDOFF NOW", status(82.9))
-        self.assertIn("82%", json.loads(hook())["hookSpecificOutput"]["additionalContext"])
+        self.assertIn("HANDOFF NOW", status(72.9))
+        self.assertIn("72%", json.loads(hook())["hookSpecificOutput"]["additionalContext"])
         self.assertEqual(hook(), "")
+
+    def test_statusline_to_hook_roundtrip_reminds_again_after_a_compaction(self):
+        """#555: the status line records the drop after a compaction, and the next crossing reminds again."""
+        tmp = tempfile.mkdtemp()
+        env = ctx_env(TMPDIR=tmp)
+
+        def status(pct):
+            subprocess.run(["bash", STATUS], input=json.dumps({"session_id": "s8", "context_window": {"used_percentage": pct}}),
+                           env=env, capture_output=True, text=True)
+
+        def hook():
+            return subprocess.run([sys.executable, "-I", GUARD], input=json.dumps({"session_id": "s8"}), env=env, capture_output=True,
+                                  text=True).stdout
+
+        status(65)
+        self.assertIn("next step boundary", hook())
+        status(12)  # compacted
+        self.assertEqual(hook(), "")
+        status(64)
+        self.assertIn("64%", hook())
 
 
 def assistant(total_tokens, model="claude-sonnet-5-5", mid="m", sidechain=False):
@@ -126,7 +146,7 @@ class Headless(unittest.TestCase):
             self.write([assistant(120000, model=model)])
             self.assertEqual(self.hook(sid="d" + model[-4:]), "", model)
 
-    def test_1m_window_has_a_step_boundary_reminder_at_60_and_a_hard_one_at_80(self):
+    def test_1m_window_has_a_step_boundary_reminder_at_60_and_a_hard_one_at_70(self):
         self.write([assistant(599999)])
         self.assertEqual(self.hook(sid="d1"), "")
         self.write([assistant(600000, mid="b")])
@@ -135,11 +155,11 @@ class Headless(unittest.TestCase):
         self.assertIn("next step boundary", soft)
         self.assertNotIn("Do not start new work", soft)
         self.assertEqual(self.hook(sid="d1"), "")
-        self.write([assistant(799999, mid="c")])
+        self.write([assistant(699999, mid="c")])
         self.assertEqual(self.hook(sid="d1"), "")  # still the soft stage, already given
-        self.write([assistant(800000, mid="d")])
+        self.write([assistant(700000, mid="d")])
         hard = json.loads(self.hook(sid="d1"))["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("80%", hard)
+        self.assertIn("70%", hard)
         self.assertIn("Do not start new work", hard)
         self.assertEqual(self.hook(sid="d1"), "")
 
@@ -159,13 +179,183 @@ class Headless(unittest.TestCase):
         small = self.hook(sid="m1", env={"TALLY_CONTEXT_WINDOW": "200000"})
         large = self.hook(sid="m2", env={"TALLY_CONTEXT_WINDOW": "200001"})
         self.assertIn("Do not start new work", small)  # 65% >= 60%
-        self.assertIn("next step boundary", large)  # 65% is between 60% and 80%
+        self.assertIn("next step boundary", large)  # 65% is between 60% and 70%
         self.assertNotIn("Do not start new work", large)
 
     def test_a_jump_past_the_hard_threshold_gives_only_the_hard_reminder_and_no_later_soft_one(self):
         self.write([assistant(900000)])
         self.assertIn("Do not start new work", self.hook(sid="j1"))
         self.assertEqual(self.hook(sid="j1"), "")
+
+    # #554: autocompaction runs at 784,000 tokens of a 1M window (78.4%), so the hard reminder must come well before it.
+    def test_1m_hard_reminder_fires_well_before_autocompaction(self):
+        self.write([assistant(734000)])  # 50,000 tokens before autocompaction
+        self.assertIn("Do not start new work", self.hook(sid="k1"))
+        self.write([assistant(783999)])  # the last token count before autocompaction
+        self.assertIn("Do not start new work", self.hook(sid="k2"))
+        self.write([assistant(699999)])  # negative: just below the hard stage is still the soft one
+        self.assertNotIn("Do not start new work", self.hook(sid="k3"))
+
+    # #555: the flags were written once per session and never cleared, so a compacted session was never reminded again.
+    def test_the_step_boundary_reminder_fires_again_after_a_compaction(self):
+        self.write([assistant(650000)])
+        self.assertIn("next step boundary", self.hook(sid="c1"))
+        self.assertEqual(self.hook(sid="c1"), "")  # negative: no repeat without a drop
+        self.write([assistant(120000, mid="b")])  # compacted: 12%
+        self.assertEqual(self.hook(sid="c1"), "")
+        self.write([assistant(650000, mid="c")])
+        self.assertIn("next step boundary", self.hook(sid="c1"))
+        self.assertEqual(self.hook(sid="c1"), "")
+
+    def test_the_hard_reminder_fires_again_after_a_compaction_and_so_does_the_soft_one_first(self):
+        self.write([assistant(720000)])
+        self.assertIn("Do not start new work", self.hook(sid="c2"))
+        self.write([assistant(100000, mid="b")])  # compacted
+        self.assertEqual(self.hook(sid="c2"), "")
+        self.write([assistant(620000, mid="c")])
+        self.assertIn("next step boundary", self.hook(sid="c2"))
+        self.write([assistant(720000, mid="d")])
+        self.assertIn("Do not start new work", self.hook(sid="c2"))
+        self.assertEqual(self.hook(sid="c2"), "")
+
+    def test_a_drop_that_stays_above_the_step_boundary_does_not_re_arm(self):
+        self.write([assistant(720000)])
+        self.assertIn("Do not start new work", self.hook(sid="c3"))
+        self.write([assistant(600000, mid="b")])  # lower, but still at the step boundary
+        self.assertEqual(self.hook(sid="c3"), "")
+        self.write([assistant(720000, mid="c")])
+        self.assertEqual(self.hook(sid="c3"), "")
+        self.write([assistant(650000, mid="d")])
+        self.assertIn("next step boundary", self.hook(sid="c4"))
+        self.write([assistant(600000, mid="e")])
+        self.assertEqual(self.hook(sid="c4"), "")
+        self.write([assistant(650000, mid="f")])
+        self.assertEqual(self.hook(sid="c4"), "")
+
+    def test_the_200k_window_re_arms_below_its_own_step_boundary(self):
+        w = {"TALLY_CONTEXT_WINDOW": "200000"}
+        self.write([assistant(90000)])  # 45%
+        self.assertIn("next step boundary", self.hook(sid="c5", env=w))
+        self.write([assistant(82000, mid="b")])  # 41%: still above 40%, no re-arm
+        self.assertEqual(self.hook(sid="c5", env=w), "")
+        self.write([assistant(90000, mid="c")])
+        self.assertEqual(self.hook(sid="c5", env=w), "")
+        self.write([assistant(78000, mid="d")])  # 39%: just below the step boundary, not clearly below it
+        self.assertEqual(self.hook(sid="c5", env=w), "")
+        self.write([assistant(90000, mid="e")])
+        self.assertEqual(self.hook(sid="c5", env=w), "")
+        self.write([assistant(30000, mid="f")])  # 15%: below half the step boundary (20%), re-armed
+        self.assertEqual(self.hook(sid="c5", env=w), "")
+        self.write([assistant(90000, mid="g")])
+        self.assertIn("next step boundary", self.hook(sid="c5", env=w))
+
+    def test_a_dip_to_just_under_the_step_boundary_does_not_re_arm(self):
+        """Trimming a little context near the stage (old tool results cleared) must not repeat the reminder."""
+        self.write([assistant(650000)])
+        self.assertIn("next step boundary", self.hook(sid="c8"))
+        for i, tokens in enumerate((599999, 450000, 300000)):  # 59%, 45%, 30%: not below half the step boundary (30%)
+            self.write([assistant(tokens, mid=f"low{i}")])
+            self.assertEqual(self.hook(sid="c8"), "", tokens)
+            self.write([assistant(650000, mid=f"high{i}")])
+            self.assertEqual(self.hook(sid="c8"), "", tokens)
+        self.write([assistant(299999, mid="d")])  # 29%: re-armed
+        self.assertEqual(self.hook(sid="c8"), "")
+        self.write([assistant(650000, mid="e")])
+        self.assertIn("next step boundary", self.hook(sid="c8"))
+
+    # R1-01 of #560: a 200k session's base context (system prompt, tools, CLAUDE.md: about 52,000 tokens) stays above half of
+    # its 40% stage, so the percent rule alone never re-arms it. The SessionStart hook with matcher "compact" does.
+    def session_start(self, sid, source="compact", env=None, **extra):
+        data = dict({"session_id": sid, "hook_event_name": "SessionStart", "source": source, "transcript_path": self.tp}, **extra)
+        r = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps(data), env=ctx_env(TMPDIR=self.tmp, **(env or {})),
+                           capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        return r.stdout
+
+    def test_a_compacted_200k_session_is_reminded_again(self):
+        w = {"TALLY_CONTEXT_WINDOW": "200000"}
+        self.write([assistant(90000)])  # 45%
+        self.assertIn("next step boundary", self.hook(sid="z1", env=w))
+        self.write([assistant(130000, mid="b")])  # 65%
+        self.assertIn("Do not start new work", self.hook(sid="z1", env=w))
+        self.write([assistant(60000, mid="c")])  # compacted to a realistic 30%: above the percent cut-off (20%)
+        self.assertEqual(self.hook(sid="z1", env=w), "")
+        self.assertEqual(self.session_start("z1", env=w), "")  # the compaction itself re-arms, and says nothing
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "tally-ctx", "z1.soft")))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "tally-ctx", "z1.warned")))
+        self.write([assistant(90000, mid="d")])
+        self.assertIn("next step boundary", self.hook(sid="z1", env=w))
+        self.write([assistant(130000, mid="e")])
+        self.assertIn("Do not start new work", self.hook(sid="z1", env=w))
+        self.assertEqual(self.hook(sid="z1", env=w), "")
+
+    def test_without_the_compaction_event_a_realistic_200k_drop_does_not_re_arm(self):
+        w = {"TALLY_CONTEXT_WINDOW": "200000"}
+        self.write([assistant(90000)])
+        self.assertIn("next step boundary", self.hook(sid="z2", env=w))
+        self.write([assistant(60000, mid="b")])
+        self.assertEqual(self.hook(sid="z2", env=w), "")
+        self.write([assistant(90000, mid="c")])
+        self.assertEqual(self.hook(sid="z2", env=w), "")
+
+    def test_the_compaction_event_drops_a_recorded_status_line_percentage(self):
+        """The status line's last % is from before the compaction; the next reading must not judge by it."""
+        base = os.path.join(self.tmp, "tally-ctx")
+        os.makedirs(base, exist_ok=True)
+        Path(base, "z3").write_text("65")
+        Path(base, "z3.window").write_text("200000")
+        self.write([assistant(60000)])
+        self.assertIn("Do not start new work", self.hook(sid="z3"))
+        self.assertEqual(self.session_start("z3"), "")
+        self.assertFalse(os.path.exists(os.path.join(base, "z3")))
+        self.assertTrue(os.path.exists(os.path.join(base, "z3.window")))  # the window is still right
+        self.assertEqual(self.hook(sid="z3"), "")  # 30% of the recorded 200k window: quiet
+
+    def test_other_session_starts_and_other_sessions_do_not_re_arm(self):
+        self.write([assistant(650000)])
+        self.assertIn("next step boundary", self.hook(sid="z4"))
+        for source in ("startup", "resume", "clear", "", None):
+            self.assertEqual(self.session_start("z4", source=source), "", source)
+        self.assertEqual(self.session_start("z5"), "")  # another session's compaction
+        self.assertEqual(self.session_start("z4", agent_id="sub-1"), "")  # inside a subagent: ignored like PostToolUse
+        self.assertEqual(self.session_start("../z4"), "")  # not a session id: nothing touched
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, "tally-ctx", "z4.soft")))
+        self.assertEqual(self.hook(sid="z4"), "")
+
+    def test_settings_run_the_hook_on_compaction(self):
+        with open(os.path.join(HERE, "..", "..", ".claude", "settings.json"), encoding="utf-8") as f:
+            settings = json.load(f)
+        compact = [e for e in settings["hooks"]["SessionStart"] if e.get("matcher") == "compact"]
+        self.assertEqual(len(compact), 1)
+        self.assertEqual(compact[0]["hooks"], [{"type": "command", "command": 'python3 -I "$CLAUDE_PROJECT_DIR/scripts/hooks/context_guard.py"'}])
+
+    def test_with_the_threshold_env_the_single_stage_re_arms_below_half_of_itself(self):
+        e = {"TALLY_CONTEXT_THRESHOLD": "50"}
+        self.write([assistant(550000)])
+        self.assertIn("50%", self.hook(sid="c6", env=e))
+        self.write([assistant(250000, mid="b")])  # 25%: not below half the stage
+        self.assertEqual(self.hook(sid="c6", env=e), "")
+        self.write([assistant(550000, mid="c")])
+        self.assertEqual(self.hook(sid="c6", env=e), "")
+        self.write([assistant(240000, mid="d")])  # 24%: re-armed
+        self.assertEqual(self.hook(sid="c6", env=e), "")
+        self.write([assistant(550000, mid="e")])
+        self.assertIn("Do not start new work", self.hook(sid="c6", env=e))
+
+    def test_a_subagent_call_neither_re_arms_nor_reminds_after_a_compaction(self):
+        """A subagent's tool call returns before the flags are read: a low context seen there clears nothing."""
+        self.write([assistant(650000)])
+        self.assertIn("next step boundary", self.hook(sid="c7"))
+        self.write([assistant(100000, mid="b")])
+        e = ctx_env(TMPDIR=self.tmp)
+        sub = {"session_id": "c7", "transcript_path": self.tp, "agent_id": "sub-1", "agent_type": "explorer"}
+        out = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps(sub), env=e, capture_output=True, text=True).stdout
+        self.assertEqual(out, "")
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, "tally-ctx", "c7.soft")))
+        self.write([assistant(650000, mid="c")])
+        out = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps(sub), env=e, capture_output=True, text=True).stdout
+        self.assertEqual(out, "")  # no reminder from a subagent call
+        self.assertEqual(self.hook(sid="c7"), "")  # and the main thread was not re-armed by the subagent's low reading
 
     def test_threshold_env_overrides_the_hard_stage_and_drops_the_soft_one(self):
         self.write([assistant(600000)])
@@ -241,8 +431,8 @@ class Headless(unittest.TestCase):
     def test_statusline_default_1m_stages(self):
         self.assertNotIn("HANDOFF", self.status(59))
         self.assertIn("HANDOFF SOON", self.status(60))
-        self.assertIn("HANDOFF SOON", self.status(79))
-        self.assertIn("HANDOFF NOW", self.status(80))
+        self.assertIn("HANDOFF SOON", self.status(69))
+        self.assertIn("HANDOFF NOW", self.status(70))
 
     def test_statusline_200k_stages_come_from_the_window_size_in_its_input(self):
         self.assertNotIn("HANDOFF", self.status(39, window=200000))
@@ -329,6 +519,7 @@ class Headless(unittest.TestCase):
     def test_statusline_threshold_env_is_a_single_stage(self):
         self.assertNotIn("HANDOFF", self.status(79, thr="80"))
         self.assertIn("HANDOFF NOW", self.status(80, thr="80"))
+        self.assertNotIn("HANDOFF NOW", self.status(75, thr="80"))  # the override replaces the 1M default of 70%
         for bad in ("abc", "0", "-1", ""):
             self.assertIn("HANDOFF SOON", self.status(60, thr=bad), bad)  # garbage falls back to the window defaults
             self.assertNotIn("HANDOFF", self.status(40, thr=bad), bad)
