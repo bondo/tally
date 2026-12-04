@@ -22,7 +22,7 @@ import kotlinx.coroutines.tasks.await
  * `users/{uid}`, then the caller's own member path, then the household doc, each from the server as the rules allow
  * (PLAN 3.1 Reads: the own member path in any household; the household doc as a member of the live household, or as the
  * tombstone read while `householdId` points at it), the delete of the caller's own member doc (P6 under a tombstone,
- * M1-31.1), the owner's delete of leftover removed markers (M1-31.3) and the users-doc clear, which the rules allow
+ * M1-31.1), the owner's delete of leftover removed markers (M1-31.3.1) and the users-doc clear, which the rules allow
  * only once the own member doc is gone (M1-08). A read of the live household doc saves its name in [names] (PLAN 3.1
  * HH-06 household name). Signed out, for another uid, or on the instance a sign-out terminated, it reads nothing and
  * writes nothing.

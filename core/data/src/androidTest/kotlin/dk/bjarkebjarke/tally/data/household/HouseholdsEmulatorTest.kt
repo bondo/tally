@@ -189,6 +189,7 @@ class HouseholdsEmulatorTest {
             assertEquals(listOf(away), fields("users/$bob", "householdId"))
             assertNull(start.read(bob.reversed())) // only the signed-in user's
             assertFalse(start.clear(bob.reversed()))
+            assertFalse(start.deleteRemovedMarkers(bob.reversed(), away))
             assertFalse(start.clear(bob)) // the owner of the live household: the rules refuse it (M1-08)
             assertEquals(listOf(away), fields("users/$bob", "householdId"))
 

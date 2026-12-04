@@ -41,7 +41,10 @@ interface Households {
 
 /** How a Remove member ended. */
 sealed interface Removal {
-    /** The target's member doc and invites are gone; so is the marker, unless its delete failed (the next start's). */
+    /**
+     * The target's member doc and invites are gone; so is the marker, unless its delete failed (the owner's next start
+     * deletes it).
+     */
     data object Removed : Removal
 
     /**

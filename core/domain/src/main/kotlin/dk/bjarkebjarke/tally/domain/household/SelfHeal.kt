@@ -130,8 +130,8 @@ fun selfHealStep(
  * [acknowledge] or [forget], for the user it was raised for. A read that failed or took longer than [timeoutMs] raises
  * nothing and runs again at the next collection; once a self-heal finished (no notice, or one acknowledged), it does
  * not run again in this process for that user, unless a self-heal for another user ran since. The owner's delete of
- * leftover removed markers runs within the collection; one that failed or took longer than [timeoutMs] runs again at
- * the next.
+ * leftover removed markers runs within the collection, before its first value: one more server list on each owner's
+ * start, and up to [timeoutMs] more; one that failed or took longer runs again at the next collection.
  */
 class SelfHealNotices(
     private val start: HouseholdStart,
@@ -179,7 +179,8 @@ class SelfHealNotices(
     /**
      * For the sign-out (M1-186): drops the notice without the clear, deletes the household-name copy, and lets the next
      * collection read again; false when the copy could not be deleted. It waits for a self-heal or an acknowledgement
-     * still running (each bounded by [timeoutMs] on the server), so a copy their reads save goes too (R1-01).
+     * still running (a self-heal's read and its marker delete each bounded by [timeoutMs] on the server, as are an
+     * acknowledgement's writes), so a copy their reads save goes too (R1-01).
      */
     suspend fun forget(): Boolean =
         lock.withLock {
@@ -206,7 +207,10 @@ class SelfHealNotices(
     }
 
     companion object {
-        /** How long a start waits for the self-heal's read, and an acknowledgement for its writes. */
+        /**
+         * How long a start waits for the self-heal's read and again for the owner's marker delete, and an
+         * acknowledgement for its writes.
+         */
         const val TIMEOUT_MS = 5_000L
     }
 }

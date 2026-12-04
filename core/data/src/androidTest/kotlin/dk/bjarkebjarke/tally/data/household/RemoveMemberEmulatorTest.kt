@@ -103,6 +103,24 @@ class RemoveMemberEmulatorTest {
         }
 
     @Test
+    fun theOwnersStartDeletesMoreMarkersACrashLeftThanOnePage() =
+        fixture {
+            signIn("Ann")
+            val home = member(households.create("Home"))
+            val codes = List(LEFT_MARKERS) { checkNotNull(households.createInvite(home)) }
+            val gone =
+                codes.mapIndexed { i, code ->
+                    signIn("Member$i").also { assertEquals(Membership.Member(home), households.join(code)) }
+                }
+            signIn("Ann")
+            for (uid in gone) removeMember(home, uid) // each batch alone: every marker left
+            assertTrue(gone.all { read("households/$home/removed/$it").exists() })
+
+            assertNull(SelfHealNotices(start, names).pending().first()) // the owner's next start: two pages
+            assertTrue(gone.none { read("households/$home/removed/$it").exists() })
+        }
+
+    @Test
     fun aNonOwnersRemovalAndTheOwnersOwnRemovalAreRefusedAndWriteNothing() =
         fixture {
             val ann = signIn("Ann")
@@ -163,5 +181,8 @@ class RemoveMemberEmulatorTest {
 
         /** One more invite than the Remove member batch takes, so a removal would delete a page before its batch. */
         const val OVER_THE_REMOVE_BATCH = 7
+
+        /** Over [INVITE_PAGE]: the owner's start deletes the markers a crash left in two pages. */
+        const val LEFT_MARKERS = 11
     }
 }
