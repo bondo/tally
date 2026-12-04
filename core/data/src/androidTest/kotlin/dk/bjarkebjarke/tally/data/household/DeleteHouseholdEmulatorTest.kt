@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
+import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.INVITE_PAGE
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -20,7 +22,8 @@ import org.junit.runner.RunWith
 
 /**
  * M1-31.5 against the Auth and Firestore emulators (`ui` job) with the project's rules: Delete household (PLAN 3.1)
- * over [FirestoreHouseholds], with the users and helpers of [HouseholdsEmulatorTest] as the fixture. A refused deletion
+ * over [FirestoreHouseholds], and its cleanup resumed at the tombstone owner's next start over
+ * [FirestoreHouseholdStart], with the users and helpers of [HouseholdsEmulatorTest] as the fixture. A refused deletion
  * stops in the client before any write; the rules' own denials are tested in `firebase/test` (M1-95).
  */
 @RunWith(AndroidJUnit4::class)
@@ -64,6 +67,38 @@ class DeleteHouseholdEmulatorTest {
         }
 
     @Test
+    fun aCrashBeforeTheCleanupEndedResumesAtTheOwnersNextStartWhichClearsWithNoHh06() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            val (toBob, toCat) = List(2) { checkNotNull(households.createInvite(home)) }
+            signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(toBob))
+            val cat = signIn("Cat")
+            assertEquals(Membership.Member(home), households.join(toCat))
+            signIn("Ann")
+            checkNotNull(households.createInvite(home))
+            removeMember(home, cat)
+            softDelete(home) // the process ends right after the soft delete
+            assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Tombstone(ann)), start.read(ann))
+
+            val endsBeforeTheClear =
+                object : HouseholdStart by start {
+                    override suspend fun clear(uid: String) = false
+                }
+            assertNull(SelfHealNotices(endsBeforeTheClear, names).pending().first()) // resumed, no HH-06 state
+            assertCleanedUp(home)
+            assertEquals(home, read("users/$ann")["householdId"]) // kept, and the copy with it
+            assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
+            assertEquals(HouseholdFacts.InHousehold(home, false, HouseholdDoc.Tombstone(ann)), start.read(ann))
+
+            assertNull(SelfHealNotices(start, names).pending().first()) // the next start: the cleanup again, the clear
+            assertNull(read("users/$ann")["householdId"])
+            assertNull(names.copy())
+            assertEquals(HouseholdFacts.NoHousehold, start.read(ann))
+        }
+
+    @Test
     fun aDeletionByAPlainMemberANonMemberOfATombstoneOrSignedOutIsRefusedAndWritesNothing() =
         fixture {
             val ann = signIn("Ann")
@@ -73,20 +108,28 @@ class DeleteHouseholdEmulatorTest {
             assertEquals(Membership.Member(home), households.join(code))
             val kept = checkNotNull(households.createInvite(home))
             assertEquals(Deletion.NotOwner, households.deleteHousehold(home)) // a plain member
+            assertFalse(start.cleanUpDeleted(bob, home)) // nor may they clean up
             signIn("Dan")
             assertEquals(Deletion.NotOwner, households.deleteHousehold(home)) // not a member: the read is refused
 
-            signIn("Ann") // the owner, but signed out or on the instance a sign-out terminates
+            signIn("Ann")
+            val roles = mapOf(ann to listOf("owner", "Ann"), bob to listOf("member", "Bob"))
+            assertEquals(listOf(false, "Home"), read("households/$home").let { listOf(it["deleted"], it["name"]) })
+            assertFalse(start.cleanUpDeleted(ann.reversed(), home)) // only the signed-in user's
+            softDelete(home)
+            assertEquals(Deletion.NotOwner, households.deleteHousehold(home)) // a tombstone: the start resumes it
+            signIn("Bob")
+            assertFalse(start.cleanUpDeleted(bob, home)) // under the tombstone only its owner cleans up
+            signIn("Ann")
             session.firestore().terminate().await() // the first step of a sign-out's clear(), not finished yet
             assertEquals(Deletion.Failed, households.deleteHousehold(home))
+            assertFalse(start.cleanUpDeleted(ann, home))
             auth.signOut()
             assertEquals(Deletion.Failed, households.deleteHousehold(home))
+            assertFalse(start.cleanUpDeleted(ann, home))
 
             signIn("Ann")
-            assertEquals(listOf(false, "Home"), read("households/$home").let { listOf(it["deleted"], it["name"]) })
-            softDelete(home)
-            assertEquals(Deletion.NotOwner, households.deleteHousehold(home)) // a tombstone: M1-31.5.1 resumes it
-            assertEquals(mapOf(ann to listOf("owner", "Ann"), bob to listOf("member", "Bob")), members(home))
+            assertEquals(roles, members(home))
             assertEquals(setOf(kept), invitesOf(home))
             assertEquals(home, read("users/$ann")["householdId"])
         }

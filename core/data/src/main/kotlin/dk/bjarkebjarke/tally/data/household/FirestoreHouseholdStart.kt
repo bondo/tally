@@ -84,6 +84,12 @@ class FirestoreHouseholdStart(
     ): Boolean =
         write(uid, "$HOUSEHOLDS/$householdId/members/$uid") { transaction, member -> transaction.delete(member) }
 
+    /** Stub for the failing tests (M1-31.5.1): refuses. */
+    override suspend fun cleanUpDeleted(
+        uid: String,
+        householdId: String,
+    ): Boolean = false
+
     /**
      * The markers listed from the server, which only the owner may (PLAN 3.1 Remove member), deleted in pages of up to
      * [INVITE_PAGE] (ADR 0002 (e)). Plain batches, not transactions: a delete queued when the connection drops lands
