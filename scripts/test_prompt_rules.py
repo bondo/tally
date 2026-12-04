@@ -4281,6 +4281,8 @@ class Decisions7379D5Tests(unittest.TestCase):
         (COLLAB, "the \"approve\" button is not needed: an approver agent approves the merge (see below), and the owner can veto."),
         (COLLAB, "your input is advice: on a conflict the owner's wins."),
         (COLLAB, "* **approver agent:** approving merges, build and tooling and the design sign-off."),
+        (COLLAB, "* **owner only:** settings outside git (repository settings, rulesets, environments, collaborator access), network allowlists, "
+                 "licence and permission acceptances, `.claude` permissions and settings, and the veto on any merge."),
         (WORKFLOW, "| no (the approver approves the merge) |"),
         (WORKFLOW, REVERT),
         (WORKFLOW, "the `owner-todo` issue is opened only if the owner's answers to the review sheet are still pending after 7 days."),
@@ -4304,6 +4306,7 @@ class Decisions7379D5Tests(unittest.TestCase):
         (COLLAB, "Only the owner merges and decides when something is ready."),
         (COLLAB, "The \"Approve\" button is not needed: the owner signs off (see below)."),
         (COLLAB, "* **Owner only:** merging, repository settings, spending, risky changes, build and tooling, the design sign-off."),
+        (COLLAB, "* **Owner only:** repository settings, spending, risky changes, and the veto on any merge."),  # round 1 (R1-02)
         (WORKFLOW, "| No (owner merges) |"),
         (WORKFLOW, "(a revert is a PR the owner merges; no force-push)"),
         (WORKFLOW, "The `owner-todo` issue is opened only if sign-off is still pending after 7 days."),
@@ -4512,10 +4515,10 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "the approver (7379631488)",
         "never revert by yourself: a revert is a normal pr, merged as `general` or through the approver like any other (7379631488; no "
         "force-push)",
-        "the approver for every owner-only pr merge except the owner-retained list (a pr touching `.claude/`, a network allowlist or a licence "
-        "or permission acceptance), so process files, also who may approve or merge what and the guard thresholds (600/1500), sync-merge prs "
-        "after the second-reviewer pass, design and product prs, besides tooling, build, ci, gates, security-rules, privacy docs, "
-        "`docs/tasks.toml` rows and goldens (7379631488)",
+        "the approver for every owner-only pr merge except the owner-retained list (settings outside git, a pr touching `.claude/`, a network "
+        "allowlist, a licence or permission acceptance), so process files, also who may approve or merge "
+        "what and the guard thresholds (600/1500), sync-merge prs after the second-reviewer pass, design and product prs, besides tooling, "
+        "build, ci, gates, security-rules, privacy docs, `docs/tasks.toml` rows and goldens (7379631488)",
         "retry once with a changed brief; ask the owner after a third failure",  # R1-03, §1.1 stop condition
         "a 5-hour warning means start no new worker and no review round",  # §7.7.1
         "set one extra check-in about 10 minutes out if none is pending",
@@ -4567,6 +4570,11 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "owner decisions, signed-off goldens).",
         "network allowlists, design sign-off, licence and permission acceptances",
         "Never revert by yourself: a revert is a PR the owner merges (no force-push).",  # round 1 of #533
+        # M1-189 round 1 (R1-03): the list without settings outside git
+        "- Delegated decisions (§1.1, §7.5): the approver for every owner-only PR merge except the owner-retained list (a PR touching `.claude/`, "
+        "a network allowlist or a licence or permission acceptance), so process files, also who may approve or merge what and the guard "
+        "thresholds (600/1500), sync-merge PRs after the second-reviewer pass, design and product PRs, besides tooling, build, CI, gates, "
+        "security-rules, privacy docs, `docs/tasks.toml` rows and goldens (7379631488), the escalation",
         # M1-189 (owner decision 7402060404 item 1 on #545): the owner-retained list named the approver's scope
         "- Delegated decisions (§1.1, §7.5): the approver for every owner-only PR merge except the owner-retained list (7379631488: process "
         "files, also who may approve or merge what and the guard thresholds (600/1500), sync-merge PRs after the second-reviewer pass, design "
