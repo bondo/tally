@@ -8,15 +8,21 @@ import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.internal.GeneratedComponentManager
 import dagger.hilt.internal.GeneratedComponentManagerHolder
 import dk.bjarkebjarke.tally.connectivity.AndroidConnectivity
+import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
+import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdDetails
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdStart
+import dk.bjarkebjarke.tally.data.household.FirestoreHouseholds
 import dk.bjarkebjarke.tally.data.session.CredentialManagerGoogleCredentials
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
+import dk.bjarkebjarke.tally.domain.household.CurrentMembership
+import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
+import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
@@ -30,9 +36,11 @@ import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
+import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
 import dk.bjarkebjarke.tally.session.StartedActivity
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -87,6 +95,15 @@ class AppGraphTest {
 
     @Inject
     lateinit var nameStores: Provider<HouseholdNameStore>
+
+    @Inject
+    lateinit var households: Households
+
+    @Inject
+    lateinit var householdDetails: HouseholdDetails
+
+    @Inject
+    lateinit var currentMembership: CurrentMembership
 
     @Inject
     lateinit var authentication: Authentication
@@ -153,6 +170,25 @@ class AppGraphTest {
         field<HouseholdNameStore>(start, "names") shouldBeSameInstanceAs nameStore
         field<HouseholdNameStore>(notices, "names") shouldBeSameInstanceAs nameStore
         runBlocking { notices.pending().first() shouldBe null }
+    }
+
+    /**
+     * M1-19.3: the household screen's sources are Firestore's on the app's one [FirestoreSession], the reads and the
+     * writes saving the one household-name copy, and its view model is a Hilt view model.
+     */
+    @Test
+    fun theHouseholdScreenReadsAndWritesThroughFirestoreAndTheNameCopy() {
+        hilt.inject()
+        households.shouldBeInstanceOf<FirestoreHouseholds>()
+        householdDetails.shouldBeInstanceOf<FirestoreHouseholdDetails>()
+        currentMembership.shouldBeInstanceOf<FirestoreCurrentMembership>()
+        field<FirestoreSession>(households, "session") shouldBeSameInstanceAs firestoreSession
+        field<FirestoreSession>(householdDetails, "session") shouldBeSameInstanceAs firestoreSession
+        field<FirestoreSession>(currentMembership, "session") shouldBeSameInstanceAs firestoreSession
+        field<HouseholdNameStore>(households, "names") shouldBeSameInstanceAs nameStore
+        field<HouseholdNameStore>(householdDetails, "names") shouldBeSameInstanceAs nameStore
+        // @HiltViewModel has class retention: its generated multibinding module is the proof Hilt knows the view model
+        Class.forName(HouseholdViewModel::class.java.name + "_HiltModules").shouldNotBeNull()
     }
 
     /**

@@ -5,6 +5,7 @@
     <string name="app_tag">Collections and lists, shared with your household</string>
     <!-- Wireframe 02: the Lists screen, the M1 home (Q1 A). -->
     <string name="lists_title">Lists</string>
+    <string name="home_household">Household</string>
     <string name="lists_empty_title">No lists yet</string>
     <string name="lists_empty_body">Make a list of what you collect or need, and tick off what you have. A new list is private until you share it.</string>
     <!-- SYNC-03: shown when an action needs the server and the phone is offline. -->

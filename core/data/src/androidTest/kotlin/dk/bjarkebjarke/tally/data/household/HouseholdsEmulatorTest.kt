@@ -8,6 +8,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
@@ -25,8 +26,10 @@ import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -475,6 +478,36 @@ class HouseholdsEmulatorTest {
             assertEquals(listOf(home), fields("users/$eve", "householdId"))
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
         }
+
+    @Test
+    fun theCurrentMembershipIsOneLiveCollectionThroughACreateASignOutAndAnotherUser() =
+        emulatorTest {
+            val signedOut = FirestoreCurrentMembership(session, auth).current()
+            check(session.clear())
+            auth.signOut()
+            assertNull(signedOut.first())
+
+            // One collection from before the changes: a one-shot read of the doc, or of the user, never emits them.
+            val ann = signIn("Ann")
+            val seen = Channel<CurrentUser?>(Channel.UNLIMITED)
+            val collecting = launch { FirestoreCurrentMembership(session, auth).current().collect { seen.send(it) } }
+            try {
+                seen.until(CurrentUser(ann, null))
+                val home = member(households.create("Home"))
+                seen.until(CurrentUser(ann, home)) // the create's write reaches the open listener
+                auth.signOut()
+                seen.until(null) // signed out: the flow goes on, as null
+                val bob = signIn("Bob")
+                seen.until(CurrentUser(bob, null)) // another user: the doc followed is Bob's
+            } finally {
+                collecting.cancel()
+            }
+        }
+
+    /** Takes emissions (each a latest-state snapshot, so repeats and earlier states pass) until [expected] arrives. */
+    private suspend fun Channel<CurrentUser?>.until(expected: CurrentUser?) {
+        while (receive() != expected) continue
+    }
 
     @Test
     fun aMemberWithMoreThanEightOpenInvitesLeavesWithThemAndTheNameCopyGoes() =

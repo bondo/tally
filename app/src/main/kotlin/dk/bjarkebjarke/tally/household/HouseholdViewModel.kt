@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.household
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectionResult
@@ -23,20 +24,30 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 private const val DAY_MS = 24 * 60 * 60 * 1000L
 
 /**
  * The household screen's state (HH-01, HH-02, HH-04): the user doc says which household the user is in, and server
- * calls run through [Connectivity.whenOnline] (OQ-22). M1-19.3 adds `@HiltViewModel`.
+ * calls run through [Connectivity.whenOnline] (OQ-22). Hilt builds it with the phone's clock; tests pass their own.
  */
+@HiltViewModel
 class HouseholdViewModel(
     private val me: CurrentMembership,
     private val households: Households,
     private val details: HouseholdDetails,
     private val connectivity: Connectivity,
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long,
 ) : ViewModel() {
+    @Inject
+    constructor(
+        me: CurrentMembership,
+        households: Households,
+        details: HouseholdDetails,
+        connectivity: Connectivity,
+    ) : this(me, households, details, connectivity, System::currentTimeMillis)
+
     private val state = MutableStateFlow(HouseholdUiState())
     val uiState: StateFlow<HouseholdUiState> = state.asStateFlow()
     private var watching: Job? = null

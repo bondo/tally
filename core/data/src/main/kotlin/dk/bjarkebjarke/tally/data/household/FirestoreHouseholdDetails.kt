@@ -39,6 +39,9 @@ class FirestoreHouseholdDetails(
     private val names: HouseholdNameStore,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : HouseholdDetails {
+    /** The app's household reads (M1-19.3): on the default Firebase app's Auth, the session's. */
+    constructor(session: FirestoreSession, names: HouseholdNameStore) : this(session, FirebaseAuth.getInstance(), names)
+
     override fun household(householdId: String): Flow<HouseholdState> =
         listen<DocumentSnapshot> { document("$HOUSEHOLDS/$householdId").addSnapshotListener(it) }
             .filterNot { !it.exists() && it.metadata.isFromCache } // nothing cached yet: wait for the server

@@ -13,7 +13,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -44,6 +46,7 @@ fun TallyApp(
     modifier: Modifier = Modifier,
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
+    household: @Composable (onBack: () -> Unit) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TallyApp(
@@ -51,6 +54,7 @@ fun TallyApp(
         modifier,
         signIn = signIn,
         verifyEmail = verifyEmail,
+        household = household,
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
     )
 }
@@ -58,6 +62,7 @@ fun TallyApp(
 /**
  * The stateless root: one Navigation 3 [NavDisplay] whose back stack is the step the start-up gates chose (P10). A
  * changed step replaces the stack, so Back never returns to a passed gate; with one entry, system Back leaves the app.
+ * The home pushes the household screen ([household], M1-19.3), and its Back pops to the home.
  */
 @Composable
 fun TallyApp(
@@ -66,15 +71,19 @@ fun TallyApp(
     darkTheme: Boolean = isSystemInDarkTheme(),
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
+    household: @Composable (onBack: () -> Unit) -> Unit = {},
     onAcknowledgeNotice: () -> Unit = {},
 ) {
     TallyTheme(darkTheme) {
         Surface(modifier.fillMaxSize()) {
             if (state is StartUiState.Ready) {
-                val backStack = remember(state.route) { listOf(state.route) }
+                // Saved across a recreated activity (R1-05), reset by a new step; closing it twice is harmless (R1-04).
+                var householdOpen by rememberSaveable(state.route) { mutableStateOf(false) }
+                val onHome = householdOpen && state.route is StartStep.Home
+                val backStack: List<Any> = if (onHome) listOf(state.route, HouseholdKey) else listOf(state.route)
                 NavDisplay(
                     backStack = backStack,
-                    onBack = {},
+                    onBack = { householdOpen = false },
                     entryProvider =
                         entryProvider {
                             entry<StartStep.Update> { UpdateScreen() }
@@ -86,13 +95,17 @@ fun TallyApp(
                                     Button(onAcknowledgeNotice) { Text(stringResource(R.string.gate_notice_ok)) }
                                 }
                             }
-                            entry<StartStep.Home> { HomeScreen() }
+                            entry<StartStep.Home> { HomeScreen(onHousehold = { householdOpen = true }) }
+                            entry<HouseholdKey> { household { householdOpen = false } }
                         },
                 )
             }
         }
     }
 }
+
+/** The household screen's place on the back stack above the home (M1-19.3). */
+private data object HouseholdKey
 
 @StringRes
 private fun noticeTitle(notice: HouseholdNotice): Int =

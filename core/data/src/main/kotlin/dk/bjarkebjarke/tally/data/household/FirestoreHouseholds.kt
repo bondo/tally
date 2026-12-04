@@ -41,6 +41,9 @@ class FirestoreHouseholds(
     private val random: SecureRandom = SecureRandom(),
     private val clock: () -> Long = System::currentTimeMillis,
 ) : Households {
+    /** The app's household writes (M1-19.3): on the default Firebase app's Auth, the session's. */
+    constructor(session: FirestoreSession, names: HouseholdNameStore) : this(session, FirebaseAuth.getInstance(), names)
+
     /**
      * One batch: the household under a Firestore auto-id (P3), the caller's owner member doc (P1) with the
      * `displayName` copied from `users/{uid}.name` (P9), and `users/{uid}` set to it (the one-household check), as
