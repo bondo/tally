@@ -29,12 +29,14 @@ import java.security.SecureRandom
 import java.util.Date
 
 /**
- * [Households] over Firestore (M1-18, M1-100, M1-31.2, M1-31.3, M1-31.4): the writes of PLAN 3.1 as the rules accept
- * them (M1-10 create household, M1-12 create invite and its read, M1-54 join, M1-11 Leave, Remove member in
- * [FirestoreRemoveMember] and Transfer ownership in [FirestoreTransferOwnership]), for the user Firebase Auth has
+ * [Households] over Firestore (M1-18, M1-100, M1-31.2 to M1-31.5): the writes of PLAN 3.1 as the rules accept them
+ * (M1-10 create household, M1-12 create invite and its read, M1-54 join, M1-11 Leave, Remove member in
+ * [FirestoreRemoveMember], Transfer ownership in [FirestoreTransferOwnership] and M1-95 Delete household in
+ * [FirestoreDeleteHousehold]), for the user Firebase Auth has
  * signed in, on [session]'s instance (M1-67). The reads a write depends on come from the server, so a call made offline
- * fails before anything is queued. The create invite's, the Leave's, the removal's and the transfer's read of the live
- * household doc saves its name in [names] (M1-101, PLAN 3.1 HH-06 household name); a Leave deletes it.
+ * fails before anything is queued. The create invite's, the Leave's, the removal's, the transfer's and the deletion's
+ * read of the live household doc saves its name in [names] (M1-101, PLAN 3.1 HH-06 household name); a Leave and a
+ * finished deletion delete it.
  */
 class FirestoreHouseholds(
     private val session: FirestoreSession,
@@ -45,6 +47,7 @@ class FirestoreHouseholds(
 ) : Households {
     private val removal = FirestoreRemoveMember(session, names)
     private val transfer = FirestoreTransferOwnership(session, names)
+    private val deletion = FirestoreDeleteHousehold(session, names)
 
     /** The app's household writes (M1-19.3): on the default Firebase app's Auth, the session's. */
     constructor(session: FirestoreSession, names: HouseholdNameStore) : this(session, FirebaseAuth.getInstance(), names)
@@ -212,8 +215,9 @@ class FirestoreHouseholds(
         newOwner: String,
     ): Transfer = auth.currentUser?.uid?.let { transfer.transfer(it, householdId, newOwner) } ?: Transfer.Failed
 
-    /** PLAN 3.1 Delete household. */
-    override suspend fun deleteHousehold(householdId: String): Deletion = Deletion.Failed // M1-31.5
+    /** PLAN 3.1 Delete household as [FirestoreDeleteHousehold] sends it. */
+    override suspend fun deleteHousehold(householdId: String): Deletion =
+        auth.currentUser?.uid?.let { deletion.delete(it, householdId) } ?: Deletion.Failed
 
     private companion object {
         /** The server's time of the write, which the rules compare with `request.time`. */

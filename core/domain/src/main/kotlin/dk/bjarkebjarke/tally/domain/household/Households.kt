@@ -272,7 +272,12 @@ fun transferRefusal(
 fun deletionRefusal(
     household: HouseholdState,
     uid: String,
-): Deletion? = TODO("M1-31.5: $household $uid")
+): Deletion? =
+    when (household) {
+        is HouseholdState.Live -> if (household.ownerUid == uid) null else Deletion.NotOwner
+        HouseholdState.Gone -> Deletion.NotOwner
+        HouseholdState.Failed -> Deletion.Failed
+    }
 
 /** A Leave's, a Remove member's, a Transfer ownership's or a Delete household's tries; each denied one re-reads. */
 const val WRITE_ATTEMPTS = 3
