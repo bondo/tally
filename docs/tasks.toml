@@ -1632,6 +1632,7 @@ id = "M1-31.5.1"
 title = "Household data 2e-b: the tombstone owner's next start resumes the Delete household cleanup, then clears with no HH-06 (emulator)"
 milestone = "M1"
 status = "done"
+pr = 577
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-31.5"]
