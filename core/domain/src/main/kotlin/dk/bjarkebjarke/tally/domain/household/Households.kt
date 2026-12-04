@@ -220,7 +220,24 @@ fun transferRefusal(
     household: HouseholdState,
     uid: String,
     newOwner: String,
-): Transfer? = if (household is HouseholdState.Failed || uid == newOwner) Transfer.Failed else null // the stub
+): Transfer? =
+    when (household) {
+        is HouseholdState.Live -> {
+            when {
+                household.ownerUid != uid -> Transfer.NotOwner
+                newOwner == uid -> Transfer.NotTransferable
+                else -> null
+            }
+        }
+
+        HouseholdState.Gone -> {
+            Transfer.NotOwner
+        }
+
+        HouseholdState.Failed -> {
+            Transfer.Failed
+        }
+    }
 
 /** A Leave's, a Remove member's or a Transfer ownership's tries; each denied one re-reads what changed meanwhile. */
 const val WRITE_ATTEMPTS = 3
