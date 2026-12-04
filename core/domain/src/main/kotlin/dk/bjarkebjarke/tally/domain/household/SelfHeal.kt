@@ -90,9 +90,10 @@ data class SelfHealStep(
  * member doc, the read refused): the removal notice (P8), and the clear. Another owner's tombstone: HH-06, the delete
  * of the own member doc while it is there (P6), and then the clear, which the M1-08 rule allows only once that doc is
  * gone (PLAN 3.1 users/{uid}, self-heal order; M2 unshares the user's lists before both). A notice carries the copy's
- * name only when the copy is of that household (HH-06 household name). Nothing for no household, a member of a live
+ * name only when the copy is of that household (HH-06 household name). No notice for no household, a member of a live
  * one, reads that disagree (a change between the two; the next start sees it), and the tombstone's own owner, whose
- * start resumes the cleanup (M1-31.5).
+ * start resumes the cleanup (M1-31.5). The live household's owner deletes the removed markers a Remove member left
+ * (PLAN 3.1 Remove member; M2 unshares the removed member's lists before each delete).
  */
 fun selfHealStep(
     uid: String,
@@ -109,7 +110,13 @@ fun selfHealStep(
             else -> null
         }
     val p6 = notice is HouseholdNotice.HouseholdDeleted && facts.ownMemberDoc
-    return SelfHealStep(notice, deleteOwnMemberIn = facts.householdId.takeIf { p6 }, clear = notice != null)
+    val owner = household is HouseholdDoc.Live && household.ownerUid == uid
+    return SelfHealStep(
+        notice,
+        deleteOwnMemberIn = facts.householdId.takeIf { p6 },
+        clear = notice != null,
+        deleteMarkersIn = facts.householdId.takeIf { owner },
+    )
 }
 
 /**
@@ -122,7 +129,9 @@ fun selfHealStep(
  * skips the clear, which the rules would refuse); the next start tries again. The notice stays across collections until
  * [acknowledge] or [forget], for the user it was raised for. A read that failed or took longer than [timeoutMs] raises
  * nothing and runs again at the next collection; once a self-heal finished (no notice, or one acknowledged), it does
- * not run again in this process for that user, unless a self-heal for another user ran since.
+ * not run again in this process for that user, unless a self-heal for another user ran since. The owner's delete of
+ * leftover removed markers runs within the collection; one that failed or took longer than [timeoutMs] runs again at
+ * the next.
  */
 class SelfHealNotices(
     private val start: HouseholdStart,
@@ -184,7 +193,16 @@ class SelfHealNotices(
         val facts = withTimeoutOrNull(timeoutMs) { start.read(uid) } ?: return
         val step = selfHealStep(uid, facts, names.copy())
         held.value = step.notice?.let { Held(uid, it, step) }
-        healed = if (step.notice == null) uid else null
+        healed = if (step.notice == null && markersDeleted(uid, step)) uid else null
+    }
+
+    /** The owner's delete of the leftover removed markers, at once (no notice); false when it failed or hung. */
+    private suspend fun markersDeleted(
+        uid: String,
+        step: SelfHealStep,
+    ): Boolean {
+        val household = step.deleteMarkersIn ?: return true
+        return withTimeoutOrNull(timeoutMs) { start.deleteRemovedMarkers(uid, household) } == true
     }
 
     companion object {

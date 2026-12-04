@@ -165,7 +165,24 @@ fun removalRefusal(
     household: HouseholdState,
     uid: String,
     target: String,
-): Removal? = TODO("M1-31.3: $household $uid $target")
+): Removal? =
+    when (household) {
+        is HouseholdState.Live -> {
+            when {
+                household.ownerUid != uid -> Removal.NotOwner
+                target == uid -> Removal.NotRemovable
+                else -> null
+            }
+        }
+
+        HouseholdState.Gone -> {
+            Removal.NotOwner
+        }
+
+        HouseholdState.Failed -> {
+            Removal.Failed
+        }
+    }
 
 /** A Leave's or a Remove member's tries; each denied one re-reads what changed meanwhile. */
 const val WRITE_ATTEMPTS = 3
@@ -185,7 +202,7 @@ suspend fun <T : Any> writeTries(
 const val LEAVE_BATCH_INVITES = 8
 
 /** The at most this many of the removed member's invite deletes that go in the Remove member batch (ADR 0002 (e)). */
-const val REMOVE_BATCH_INVITES = 0
+const val REMOVE_BATCH_INVITES = 6
 
 /**
  * The most deletes in one page (ADR 0002 (e)): the invites before a Leave or Remove member batch, and the owner's
