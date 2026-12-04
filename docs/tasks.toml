@@ -2939,11 +2939,12 @@ notes = "Owner decision 7403948285 on state issue 545. scripts/agent_metrics.py 
 id = "M1-192"
 title = "Tooling: context_guard re-arms its reminders after a compaction, and the 1M hard stage fires before autocompaction"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7403086226 item 3 on #545: one tooling task for follow-ups #555 and #554, no orchestrator rule change. scripts/hooks/context_guard.py clears its .soft and .warned flags when context falls clearly below the first stage (below half of it), so a compacted session is reminded again; the 1M hard stage moves from 80 % to 70 % (autocompaction runs at 784000 of 1000000 tokens), mirrored in scripts/statusline.sh, agents/roles.yaml, CLAUDE.md, PLAN 9.3, the handoff template and the prompt rules. Tests first in scripts/hooks/test_context_guard.py with negative cases (no repeat without a drop, subagent calls). Tooling env, owner merge (scripts/hooks/)"
+pr = 560
+notes = "Owner decision 7403086226 item 3 on #545: one tooling task for follow-ups #555 and #554, no orchestrator rule change. scripts/hooks/context_guard.py clears its .soft and .warned flags, and the pre-compaction status-line %, on SessionStart with matcher compact (.claude/settings.json; R1-01 of #560: a 200k session never falls below the percent cut-off), and also when context falls clearly below the first stage (below half of it), so a compacted session is reminded again; the 1M hard stage moves from 80 % to 70 % (autocompaction runs at 784000 of 1000000 tokens), mirrored in scripts/statusline.sh, agents/roles.yaml, CLAUDE.md, PLAN 9.3, the handoff template and the prompt rules. Tests first in scripts/hooks/test_context_guard.py with negative cases (no repeat without a drop, subagent calls). Tooling env, owner merge (scripts/hooks/)"
 # slot 3
 # slot 4
 [[task]]
