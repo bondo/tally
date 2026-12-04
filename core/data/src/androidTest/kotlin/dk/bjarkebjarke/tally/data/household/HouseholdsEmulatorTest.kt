@@ -8,6 +8,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
@@ -469,6 +470,24 @@ class HouseholdsEmulatorTest {
             assertFalse(start.clear(eve)) // the own member doc is there
             assertEquals(listOf(home), fields("users/$eve", "householdId"))
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
+        }
+
+    @Test
+    fun theCurrentMembershipFollowsTheUserDocThroughACreateAndIsNullSignedOutOrOnAnotherUser() =
+        emulatorTest {
+            val signedOut = FirestoreCurrentMembership(session, auth).current()
+            check(session.clear())
+            auth.signOut()
+            assertNull(signedOut.first())
+
+            val ann = signIn("Ann")
+            val current = FirestoreCurrentMembership(session, auth).current()
+            assertEquals(CurrentUser(ann, null), current.first())
+            val home = member(households.create("Home"))
+            assertEquals(CurrentUser(ann, home), current.first { it?.householdId != null })
+
+            val bob = signIn("Bob") // another user: the doc followed is Bob's, with no household
+            assertEquals(CurrentUser(bob, null), current.first())
         }
 
     /** Remove member (PLAN 3.1), as the signed-in owner: the marker and the member doc's delete in one batch. */
