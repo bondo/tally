@@ -11,28 +11,28 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
-import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
 import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.LEAVE_BATCH_INVITES
 import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
-import dk.bjarkebjarke.tally.domain.household.inviteDeletes
+import dk.bjarkebjarke.tally.domain.household.Removal
 import dk.bjarkebjarke.tally.domain.household.inviteLookup
 import dk.bjarkebjarke.tally.domain.household.leaveRefusal
-import dk.bjarkebjarke.tally.domain.household.leaveTries
 import dk.bjarkebjarke.tally.domain.household.membership
+import dk.bjarkebjarke.tally.domain.household.writeTries
 import kotlinx.coroutines.tasks.await
 import java.security.SecureRandom
 import java.util.Date
 
 /**
- * [Households] over Firestore (M1-18, M1-100, M1-31.2): the writes of PLAN 3.1 as the rules accept them (M1-10 create
- * household, M1-12 create invite and its read, M1-54 join, M1-11 Leave), for the user Firebase Auth has signed in, on
- * [session]'s instance (M1-67). The reads a write depends on come from the server, so a call made offline fails before
- * anything is queued. The create invite's and the Leave's read of the live household doc saves its name in [names]
- * (M1-101, PLAN 3.1 HH-06 household name); a Leave deletes it.
+ * [Households] over Firestore (M1-18, M1-100, M1-31.2, M1-31.3): the writes of PLAN 3.1 as the rules accept them
+ * (M1-10 create household, M1-12 create invite and its read, M1-54 join, M1-11 Leave and Remove member, the latter in
+ * [FirestoreRemoveMember]), for the user Firebase Auth has signed in, on [session]'s instance (M1-67). The reads a
+ * write depends on come from the server, so a call made offline fails before anything is queued. The create invite's,
+ * the Leave's and the removal's read of the live household doc saves its name in [names] (M1-101, PLAN 3.1 HH-06
+ * household name); a Leave deletes it.
  */
 class FirestoreHouseholds(
     private val session: FirestoreSession,
@@ -41,6 +41,8 @@ class FirestoreHouseholds(
     private val random: SecureRandom = SecureRandom(),
     private val clock: () -> Long = System::currentTimeMillis,
 ) : Households {
+    private val removal = FirestoreRemoveMember(session, names)
+
     /** The app's household writes (M1-19.3): on the default Firebase app's Auth, the session's. */
     constructor(session: FirestoreSession, names: HouseholdNameStore) : this(session, FirebaseAuth.getInstance(), names)
 
@@ -152,13 +154,13 @@ class FirestoreHouseholds(
     }
 
     /**
-     * PLAN 3.1 Leave, in [leaveTries]: a denied write re-reads the household and the invites and tries again. Once
+     * PLAN 3.1 Leave, in [writeTries]: a denied write re-reads the household and the invites and tries again. Once
      * left, the household-name copy is deleted; one that could not be stays a copy of a household the user is no longer
      * in, which no HH-06 state shows (their `householdId` is null).
      */
     override suspend fun leave(householdId: String): Leaving {
         val uid = auth.currentUser?.uid ?: return Leaving.Failed
-        val outcome = leaveTries { leaveOnce(uid, householdId) }
+        val outcome = writeTries(Leaving.Failed) { leaveOnce(uid, householdId) }
         if (outcome == Leaving.Left) names.delete()
         return outcome
     }
@@ -168,19 +170,10 @@ class FirestoreHouseholds(
         uid: String,
         householdId: String,
     ): Leaving? =
-        leaveRefusal(householdForLeave(householdId), uid) ?: try {
+        leaveRefusal(householdForWrite(session, names, householdId), uid) ?: try {
             leaveBatch(uid, householdId)
         } catch (expected: FirebaseFirestoreException) {
             if (expected.code == PERMISSION_DENIED) null else Leaving.Failed
-        }
-
-    /** The household doc from the server; a refused read (removed, or no member) is gone. */
-    private suspend fun householdForLeave(householdId: String): HouseholdState =
-        try {
-            val doc = started { session.firestore().document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
-            names.remember(householdId, stateOf(doc))
-        } catch (expected: FirebaseFirestoreException) {
-            if (expected.code == PERMISSION_DENIED) HouseholdState.Gone else HouseholdState.Failed
         }
 
     /**
@@ -194,25 +187,23 @@ class FirestoreHouseholds(
         householdId: String,
     ): Leaving {
         val db = session.firestore()
-        val query =
-            started {
-                val household = db.collection(INVITES).whereEqualTo(HOUSEHOLD_ID, householdId)
-                household.whereEqualTo(CREATED_BY, uid).get(Source.SERVER)
-            }
-        val deletes = inviteDeletes(query.await().documents.map { it.id }, LEAVE_BATCH_INVITES)
-        for (page in deletes.pages) {
-            started { db.batch().apply { page.forEach { delete(db.document("$INVITES/$it")) } }.commit() }.await()
-        }
+        val inBatch = deleteInvitesBeyond(db, householdId, uid, LEAVE_BATCH_INVITES)
         started {
             db
                 .batch()
                 .delete(db.document("$HOUSEHOLDS/$householdId/members/$uid"))
-                .apply { deletes.inBatch.forEach { delete(db.document("$INVITES/$it")) } }
+                .apply { inBatch.forEach { delete(db.document("$INVITES/$it")) } }
                 .update(db.document("users/$uid"), HOUSEHOLD_ID, null)
                 .commit()
         }.await()
         return Leaving.Left
     }
+
+    /** PLAN 3.1 Remove member as [FirestoreRemoveMember] sends it. */
+    override suspend fun removeMember(
+        householdId: String,
+        target: String,
+    ): Removal = auth.currentUser?.uid?.let { removal.remove(it, householdId, target) } ?: Removal.Failed
 
     private companion object {
         /** The server's time of the write, which the rules compare with `request.time`. */

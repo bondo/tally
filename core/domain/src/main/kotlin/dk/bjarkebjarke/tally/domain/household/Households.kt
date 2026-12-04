@@ -26,6 +26,38 @@ interface Households {
      * the invites, the users-doc clear), then the app's household-name copy deleted (HH-06 household name).
      */
     suspend fun leave(householdId: String): Leaving
+
+    /**
+     * Remove member (PLAN 3.1) [target] from [householdId] as its owner: the target's invites to it beyond the batch's
+     * [REMOVE_BATCH_INVITES] deleted first in pages ([inviteDeletes]), then one batch (the marker `removed/{target}`,
+     * the target's member doc, the rest of the invites), then the marker deleted. A marker left behind is deleted at
+     * the owner's next start (M1-31.3.1).
+     */
+    suspend fun removeMember(
+        householdId: String,
+        target: String,
+    ): Removal
+}
+
+/** How a Remove member ended. */
+sealed interface Removal {
+    /** The target's member doc and invites are gone; so is the marker, unless its delete failed (M1-31.3.1). */
+    data object Removed : Removal
+
+    /**
+     * The caller does not own the live household (a plain member, removed, or it was deleted). Nothing was written,
+     * except the target's invites an earlier, denied try deleted in pages (a transfer during the removal).
+     */
+    data object NotOwner : Removal
+
+    /**
+     * The target is the owner or not a member (they left meanwhile). Nothing was written, except the target's invites
+     * an earlier, denied try deleted in pages.
+     */
+    data object NotRemovable : Removal
+
+    /** Signed out, or a read or a write failed; the target may still be a member. */
+    data object Failed : Removal
 }
 
 /** How a Leave ended. */
@@ -124,19 +156,53 @@ fun leaveRefusal(
         HouseholdState.Failed -> Leaving.Failed
     }
 
-/** A Leave's tries; each denied one re-reads what changed meanwhile. */
-const val LEAVE_ATTEMPTS = 3
+/**
+ * What the household doc read before a Remove member says (PLAN 3.1 Remove member, `O(uid)`, the target not the owner):
+ * null when [uid] may remove [target] (who must still be a member, which the batch's rules check); otherwise how the
+ * removal ends with nothing written.
+ */
+fun removalRefusal(
+    household: HouseholdState,
+    uid: String,
+    target: String,
+): Removal? =
+    when (household) {
+        is HouseholdState.Live -> {
+            when {
+                household.ownerUid != uid -> Removal.NotOwner
+                target == uid -> Removal.NotRemovable
+                else -> null
+            }
+        }
+
+        HouseholdState.Gone -> {
+            Removal.NotOwner
+        }
+
+        HouseholdState.Failed -> {
+            Removal.Failed
+        }
+    }
+
+/** A Leave's or a Remove member's tries; each denied one re-reads what changed meanwhile. */
+const val WRITE_ATTEMPTS = 3
 
 /**
- * [attempt], a Leave's try, until it ends or [LEAVE_ATTEMPTS] were made: null is a denied write (one of the leaver's
- * invites gone meanwhile: revoked by the owner, used by a join or cleaned up), so the next try re-reads the household
- * and the invites (PLAN 3.1 Expired invites); [Leaving.Failed] once every try was denied.
+ * [attempt], a Leave's or a Remove member's try, until it ends or [WRITE_ATTEMPTS] were made: null is a denied write
+ * (one of the invites it deletes gone meanwhile: revoked, used by a join or cleaned up; or the household or the target
+ * changed), so the next try re-reads the household and the invites (PLAN 3.1 Expired invites); [failed] once every try
+ * was denied.
  */
-suspend fun leaveTries(attempt: suspend () -> Leaving?): Leaving =
-    (1..LEAVE_ATTEMPTS).firstNotNullOfOrNull { attempt() } ?: Leaving.Failed
+suspend fun <T : Any> writeTries(
+    failed: T,
+    attempt: suspend () -> T?,
+): T = (1..WRITE_ATTEMPTS).firstNotNullOfOrNull { attempt() } ?: failed
 
 /** The at most this many of the leaver's invite deletes that go in the Leave batch (ADR 0002 (e)). */
 const val LEAVE_BATCH_INVITES = 8
+
+/** The at most this many of the removed member's invite deletes that go in the Remove member batch (ADR 0002 (e)). */
+const val REMOVE_BATCH_INVITES = 6
 
 /** The most invite deletes in one page before a Leave or Remove member batch (ADR 0002 (e)). */
 const val INVITE_PAGE = 10

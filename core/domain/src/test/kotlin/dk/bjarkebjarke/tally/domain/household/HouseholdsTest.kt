@@ -14,7 +14,8 @@ import io.kotest.property.checkAll
 /**
  * M1-18, M1-100 (PLAN 3, P2, P9): what the caller's `users/{uid}` decides before a create or join batch, and what the
  * join screen shows for an invite the rules let the caller read. M1-31.2 (PLAN 3.1 Leave, ADR 0002 (e)): who may leave,
- * and how the leaver's invite deletes split into pages and the batch.
+ * and how the leaver's invite deletes split into pages and the batch. M1-31.3 (PLAN 3.1 Remove member): who may remove
+ * whom, and the removed member's split.
  */
 class HouseholdsTest :
     FunSpec({
@@ -56,20 +57,38 @@ class HouseholdsTest :
             }
         }
 
-        test("a denied try is tried again, up to 3 tries in all; the first that ends is the outcome") {
-            LEAVE_ATTEMPTS shouldBe 3 // pinned: the property below takes the count from the constant
-            var calls = 0
-            leaveTries { if (++calls < 3) null else Leaving.Left } shouldBe Leaving.Left // two denied, then left
-            val outcomes = Arb.element(Leaving.Left, Leaving.Owner, Leaving.NotMember, Leaving.Failed)
-            checkAll(Arb.int(0..LEAVE_ATTEMPTS + 2), outcomes) { denials, outcome ->
-                var tries = 0
-                val result =
-                    leaveTries {
-                        tries++
-                        if (tries <= denials) null else outcome
+        test("only the owner of a live household removes, and not themselves; otherwise nothing is written") {
+            checkAll(Arb.string(), Arb.string(), Arb.string(), Arb.string()) { uid, owner, target, name ->
+                removalRefusal(HouseholdState.Live(name, uid), uid, target) shouldBe
+                    (if (target == uid) Removal.NotRemovable else null)
+                removalRefusal(HouseholdState.Live(name, owner), uid, target) shouldBe
+                    when {
+                        owner != uid -> Removal.NotOwner
+                        target == uid -> Removal.NotRemovable
+                        else -> null
                     }
-                result shouldBe (if (denials < LEAVE_ATTEMPTS) outcome else Leaving.Failed)
-                tries shouldBe minOf(denials + 1, LEAVE_ATTEMPTS)
+                removalRefusal(HouseholdState.Gone, uid, target) shouldBe Removal.NotOwner
+                removalRefusal(HouseholdState.Failed, uid, target) shouldBe Removal.Failed
+            }
+        }
+
+        test("a denied try is tried again, up to 3 tries in all; the first that ends is the outcome") {
+            WRITE_ATTEMPTS shouldBe 3 // pinned: the property below takes the count from the constant
+            var calls = 0
+            writeTries(Leaving.Failed) { if (++calls < 3) null else Leaving.Left } shouldBe Leaving.Left
+            val leaving = Arb.element(Leaving.Left, Leaving.Owner, Leaving.NotMember, Leaving.Failed)
+            val removal = Arb.element(Removal.Removed, Removal.NotOwner, Removal.NotRemovable, Removal.Failed)
+            for ((outcomes, failed) in listOf(leaving to Leaving.Failed, removal to Removal.Failed)) {
+                checkAll(Arb.int(0..WRITE_ATTEMPTS + 2), outcomes) { denials, outcome ->
+                    var tries = 0
+                    val result =
+                        writeTries(failed) {
+                            tries++
+                            if (tries <= denials) null else outcome
+                        }
+                    result shouldBe (if (denials < WRITE_ATTEMPTS) outcome else failed)
+                    tries shouldBe minOf(denials + 1, WRITE_ATTEMPTS)
+                }
             }
         }
 
@@ -89,6 +108,13 @@ class HouseholdsTest :
                 InviteDeletes(listOf(codes.take(10), codes.subList(10, 17)), codes.drop(17))
             inviteDeletes(codes.take(8), LEAVE_BATCH_INVITES) shouldBe InviteDeletes(emptyList(), codes.take(8))
             inviteDeletes(emptyList(), LEAVE_BATCH_INVITES) shouldBe InviteDeletes(emptyList(), emptyList())
+        }
+
+        test("Remove member keeps 6 of the removed member's invites in its batch (ADR 0002 (e))") {
+            val codes = List(17) { "c$it" }
+            inviteDeletes(codes, REMOVE_BATCH_INVITES) shouldBe
+                InviteDeletes(listOf(codes.take(10), codes.subList(10, 11)), codes.drop(11))
+            inviteDeletes(codes.take(6), REMOVE_BATCH_INVITES) shouldBe InviteDeletes(emptyList(), codes.take(6))
         }
     })
 

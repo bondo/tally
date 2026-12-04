@@ -1,0 +1,151 @@
+package dk.bjarkebjarke.tally.data.household
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dk.bjarkebjarke.tally.domain.household.INVITE_PAGE
+import dk.bjarkebjarke.tally.domain.household.Membership
+import dk.bjarkebjarke.tally.domain.household.REMOVE_BATCH_INVITES
+import dk.bjarkebjarke.tally.domain.household.Removal
+import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.tasks.await
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * M1-31.3 against the Auth and Firestore emulators (`ui` job) with the project's rules: Remove member (PLAN 3.1) over
+ * [FirestoreHouseholds], with the users and helpers of [HouseholdsEmulatorTest] as the fixture. A refused removal stops
+ * in the client before any write; the rules' own denials are tested in `firebase/test` (M1-11).
+ */
+@RunWith(AndroidJUnit4::class)
+class RemoveMemberEmulatorTest {
+    private val on = HouseholdsEmulatorTest()
+
+    @Before
+    fun setUp() = on.setUp()
+
+    @After
+    fun tearDown() = on.tearDown()
+
+    private fun fixture(block: suspend HouseholdsEmulatorTest.() -> Unit) = on.emulatorTest { on.block() }
+
+    @Test
+    fun theOwnerRemovesAMemberWithTheirInvitesAndTheMarkerGoesAndAgainAfterARejoin() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            val (toBob, again, kept) = List(3) { checkNotNull(households.createInvite(home)) }
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(toBob))
+            repeat(REMOVED_INVITES) { checkNotNull(households.createInvite(home)) } // two pages and a full batch
+
+            signIn("Ann")
+            assertEquals(Removal.Removed, households.removeMember(home, bob))
+            assertEquals(mapOf(ann to listOf("owner", "Ann")), members(home))
+            assertEquals(setOf(again, kept), invitesOf(home)) // Bob's are all gone
+            assertFalse(read("households/$home/removed/$bob").exists()) // deleted right after the batch
+
+            signIn("Bob") // the removal self-heal, then a rejoin
+            val notices = SelfHealNotices(start, names)
+            assertEquals(HouseholdNotice.Removed("Home"), notices.pending().first())
+            notices.acknowledge()
+            assertEquals(Membership.Member(home), households.join(again))
+
+            signIn("Ann") // remove again: the marker is created again
+            assertEquals(Removal.Removed, households.removeMember(home, bob))
+            assertEquals(mapOf(ann to listOf("owner", "Ann")), members(home))
+            assertFalse(read("households/$home/removed/$bob").exists())
+            assertEquals(setOf(kept), invitesOf(home))
+        }
+
+    @Test
+    fun aRemovalAfterARejoinOverwritesAMarkerACrashLeft() =
+        fixture {
+            signIn("Ann")
+            val home = member(households.create("Home"))
+            val (toBob, again) = List(2) { checkNotNull(households.createInvite(home)) }
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(toBob))
+            signIn("Ann")
+            removeMember(home, bob) // the batch alone: the process ended before the marker's delete
+            signIn("Bob")
+            val notices = SelfHealNotices(start, names)
+            assertEquals(HouseholdNotice.Removed("Home"), notices.pending().first())
+            notices.acknowledge()
+            assertEquals(Membership.Member(home), households.join(again))
+
+            signIn("Ann")
+            assertTrue(read("households/$home/removed/$bob").exists()) // left by the crash
+            assertEquals(Removal.Removed, households.removeMember(home, bob)) // overwrites it, then deletes it
+            assertFalse(read("households/$home/removed/$bob").exists())
+            assertFalse(read("households/$home/members/$bob").exists())
+        }
+
+    @Test
+    fun aNonOwnersRemovalAndTheOwnersOwnRemovalAreRefusedAndWriteNothing() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            val (toBob, toCat) = List(2) { checkNotNull(households.createInvite(home)) }
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(toBob))
+            val cat = signIn("Cat")
+            assertEquals(Membership.Member(home), households.join(toCat))
+            val cats = List(OVER_THE_REMOVE_BATCH) { checkNotNull(households.createInvite(home)) }.toSet()
+
+            signIn("Bob") // a plain member: no page of Cat's invites goes first
+            assertEquals(Removal.NotOwner, households.removeMember(home, cat))
+            assertEquals(Removal.NotOwner, households.removeMember(home, ann))
+            val dan = signIn("Dan") // not a member: the household read is refused
+            assertEquals(Removal.NotOwner, households.removeMember(home, cat))
+
+            signIn("Ann")
+            assertEquals(Removal.NotRemovable, households.removeMember(home, ann)) // the owner's own removal
+            assertEquals(Removal.NotRemovable, households.removeMember(home, dan)) // not a member
+            assertEquals(cats, invitesOf(home))
+            assertEquals(setOf(ann, bob, cat), members(home).keys)
+            for (uid in listOf(ann, bob, cat, dan)) assertFalse(read("households/$home/removed/$uid").exists())
+        }
+
+    @Test
+    fun aRemovalWhoseInviteQueryIsDeniedReadsAgainAndEndsAsNotOwner() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            val code = checkNotNull(households.createInvite(home))
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(code))
+            val bobs = List(OVER_THE_REMOVE_BATCH) { checkNotNull(households.createInvite(home)) }.toSet()
+            signIn("Ann")
+            names.onSave = {
+                // between the removal's household read and its invite query: Ann hands the household to Bob (M1-53)
+                val db = session.firestore()
+                db
+                    .batch()
+                    .update(db.document("households/$home"), "ownerUid", bob)
+                    .update(db.document("households/$home/members/$ann"), "role", "member")
+                    .update(db.document("households/$home/members/$bob"), "role", "owner")
+                    .commit()
+                    .await()
+            }
+
+            assertEquals(Removal.NotOwner, households.removeMember(home, bob)) // denied query, then the read again
+            assertEquals(setOf(ann, bob), members(home).keys)
+            signIn("Bob") // the owner now: only the owner reads markers (PLAN 3.1)
+            assertFalse(read("households/$home/removed/$bob").exists())
+            assertEquals(bobs, invitesOf(home)) // no page went out
+        }
+
+    private companion object {
+        /** Over [REMOVE_BATCH_INVITES] and [INVITE_PAGE]: a removal deletes 11 in two pages, then 6 in its batch. */
+        const val REMOVED_INVITES = 17
+
+        /** One more invite than the Remove member batch takes, so a removal would delete a page before its batch. */
+        const val OVER_THE_REMOVE_BATCH = 7
+    }
+}
