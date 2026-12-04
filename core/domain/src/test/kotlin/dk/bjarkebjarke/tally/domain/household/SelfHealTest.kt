@@ -199,10 +199,14 @@ class SelfHealTest :
                         if (failing == "cleanup") start.cleansUp = false else start.clears = false
                         val names = FakeNames()
                         val notices = SelfHealNotices(start, names)
+                        val before = currentTime
                         notices.pending().first() shouldBe null
+                        // the cleanup and the clear share one bound: a hang in either waits timeoutMs in all
+                        currentTime - before shouldBe if (hangs) SelfHealNotices.TIMEOUT_MS else 0L
                         val all = listOf("read $ME", "cleanup $ME $HOME", "clear $ME")
                         val tried = if (failing == "cleanup") all.take(2) else all // a failed cleanup: no clear
                         start.calls shouldBe tried
+                        (start.facts as HouseholdFacts.InHousehold).householdId shouldBe HOME // householdId kept
                         names.saved shouldBe HouseholdNameCopy(HOME, "Home")
                         start.hangs = emptySet()
                         start.cleansUp = true

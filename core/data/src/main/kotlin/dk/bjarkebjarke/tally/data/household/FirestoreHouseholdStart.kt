@@ -92,7 +92,7 @@ class FirestoreHouseholdStart(
     override suspend fun deleteRemovedMarkers(
         uid: String,
         householdId: String,
-    ): Boolean = paged(uid) { db -> deletePaged(db) { db.collection("$HOUSEHOLDS/$householdId/$REMOVED") } }
+    ): Boolean = deletesAs(uid) { db -> deletePaged(db) { db.collection("$HOUSEHOLDS/$householdId/$REMOVED") } }
 
     /**
      * The tombstone's cleanup as Delete household sends it ([cleanUpTombstone]), which only its owner may (PLAN 3.1
@@ -101,10 +101,10 @@ class FirestoreHouseholdStart(
     override suspend fun cleanUpDeleted(
         uid: String,
         householdId: String,
-    ): Boolean = paged(uid) { db -> cleanUpTombstone(db, householdId) }
+    ): Boolean = deletesAs(uid) { db -> cleanUpTombstone(db, householdId) }
 
     /** [deletes] for the signed-in [uid] only; false when one failed. */
-    private suspend fun paged(
+    private suspend fun deletesAs(
         uid: String,
         deletes: suspend (FirebaseFirestore) -> Unit,
     ): Boolean {

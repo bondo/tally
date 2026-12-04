@@ -6,7 +6,6 @@ import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
-import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.INVITE_PAGE
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
@@ -82,10 +81,7 @@ class DeleteHouseholdEmulatorTest {
             softDelete(home) // the process ends right after the soft delete
             assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Tombstone(ann)), start.read(ann))
 
-            val endsBeforeTheClear =
-                object : HouseholdStart by start {
-                    override suspend fun clear(uid: String) = false
-                }
+            val endsBeforeTheClear = HouseholdsEmulatorTest.EndsBeforeTheClear(start)
             assertNull(SelfHealNotices(endsBeforeTheClear, names).pending().first()) // resumed, no HH-06 state
             assertCleanedUp(home)
             assertEquals(home, read("users/$ann")["householdId"]) // kept, and the copy with it
@@ -99,7 +95,7 @@ class DeleteHouseholdEmulatorTest {
         }
 
     @Test
-    fun aDeletionByAPlainMemberANonMemberOfATombstoneOrSignedOutIsRefusedAndWritesNothing() =
+    fun aDeletionOrCleanUpByAPlainMemberANonMemberAnotherUidOrSignedOutIsRefusedAndWritesNothing() =
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))

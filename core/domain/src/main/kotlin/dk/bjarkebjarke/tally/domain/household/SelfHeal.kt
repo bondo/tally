@@ -47,7 +47,9 @@ interface HouseholdStart {
     /**
      * The cleanup of the tombstone [householdId], which [uid] owns (PLAN 3.1 Delete household): its invites, then its
      * removed markers, then its members, the own member doc included, deleted in pages; false when [uid] is not signed
-     * in, the rules refused it or it failed (the pages already deleted stay deleted).
+     * in, the rules refused it or it failed (the pages already deleted stay deleted). Nothing here checks that it is a
+     * tombstone (the rules would let a live household's owner delete its invites and markers), so a caller passes only
+     * a household this start read as [uid]'s tombstone.
      */
     suspend fun cleanUpDeleted(
         uid: String,
@@ -223,10 +225,23 @@ class SelfHealNotices(
         step: SelfHealStep,
     ): Boolean {
         val markers = step.deleteMarkersIn // the two never together: a live household or a tombstone
-        val tombstone = step.cleanUpIn ?: return markers == null || bounded { start.deleteRemovedMarkers(uid, markers) }
-        val cleared = bounded { start.cleanUpDeleted(uid, tombstone) && start.clear(uid) }
-        if (cleared) names.delete() // a failed copy delete leaves the copy for the sign-out's (M1-186)
-        return cleared
+        val tombstone = step.cleanUpIn
+        return when {
+            tombstone != null -> cleanedUp(uid, tombstone, step.clear)
+            markers != null -> bounded { start.deleteRemovedMarkers(uid, markers) }
+            else -> true
+        }
+    }
+
+    /** The tombstone's cleanup, then the clear when [clear], both within one [timeoutMs]; then the copy's deletion. */
+    private suspend fun cleanedUp(
+        uid: String,
+        tombstone: String,
+        clear: Boolean,
+    ): Boolean {
+        val done = bounded { start.cleanUpDeleted(uid, tombstone) && (!clear || start.clear(uid)) }
+        if (done && clear) names.delete() // a failed copy delete leaves the copy for the sign-out's (M1-186)
+        return done
     }
 
     /** [write] within [timeoutMs]; false when it failed or took longer. */

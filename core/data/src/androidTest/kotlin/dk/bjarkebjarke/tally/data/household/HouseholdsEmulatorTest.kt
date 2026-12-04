@@ -679,8 +679,8 @@ class HouseholdsEmulatorTest {
         runBlocking { withTimeout(TEST_TIMEOUT_MS, block) }
     }
 
-    /** [start] in a process that ends once P6's delete is done: the clear never reaches the server. */
-    private class EndsBeforeTheClear(
+    /** [start] in a process that ends before the clear (after P6's delete or the cleanup). */
+    internal class EndsBeforeTheClear(
         private val start: HouseholdStart,
     ) : HouseholdStart by start {
         override suspend fun clear(uid: String) = false
