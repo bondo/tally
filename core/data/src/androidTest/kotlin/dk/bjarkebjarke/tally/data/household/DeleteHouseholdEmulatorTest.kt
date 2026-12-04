@@ -36,7 +36,7 @@ class DeleteHouseholdEmulatorTest {
     private fun fixture(block: suspend HouseholdsEmulatorTest.() -> Unit) = on.emulatorTest { on.block() }
 
     @Test
-    fun theOwnerDeletesTheHouseholdItsCleanupGoesInPagesThenTheOwnersClearAndTheCopyWithNoHh06() =
+    fun theOwnerDeletesTheHouseholdItsCleanupThenTheOwnersClearAndTheCopyGoWithNoHh06() =
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
@@ -47,7 +47,7 @@ class DeleteHouseholdEmulatorTest {
             val cat = signIn("Cat")
             assertEquals(Membership.Member(home), households.join(toCat))
             signIn("Ann")
-            repeat(INVITE_PAGE) { checkNotNull(households.createInvite(home)) } // 11 in all: two pages
+            repeat(INVITE_PAGE) { checkNotNull(households.createInvite(home)) } // 11 in all, more than one page
             removeMember(home, cat) // a marker a crash left
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
 

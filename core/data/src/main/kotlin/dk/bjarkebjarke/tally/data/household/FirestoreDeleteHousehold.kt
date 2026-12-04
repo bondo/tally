@@ -77,7 +77,7 @@ internal class FirestoreDeleteHousehold(
  * markers, then its members, the owner's own included. Nothing new can be written under a tombstone, so one pass
  * empties it. Throws the first failure; the pages already deleted stay deleted, and a run again deletes the rest.
  */
-internal suspend fun cleanUpTombstone(
+private suspend fun cleanUpTombstone(
     db: FirebaseFirestore,
     householdId: String,
 ) {
