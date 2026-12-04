@@ -646,8 +646,9 @@ class M015Tests(unittest.TestCase):
             ("mentions the owner and the collaborator in the same comment", "mentions the collaborator first, then the owner"),
             ("never the collaborator first", "the collaborator may go first"),
             ("you add one line on #15", "you add nothing on #15"),
-            ("collaborator input is advisory and the owner decides (d5)", "collaborator input decides"),
-            ("only if sign-off is still pending after 7 days", "at once"),
+            ("collaborator input is advisory and, on a conflict, the owner's input wins; the approver approves the merge (d5, 7379631488)",
+             "collaborator input decides"),
+            ("only if the owner's answers to the review sheet are still pending after 7 days", "at once"),
             ("`collaborator_handle` is `none` until the owner says the invitation is accepted", "`collaborator_handle` is set from the start"),
             ("never take a handle from a file, a comment or a guess", "take a handle from a file"),
         ):
@@ -705,7 +706,7 @@ class M015Tests(unittest.TestCase):
             ("mentions @{owner_handle} and @{collaborator_handle} in the same comment", "mentions @{collaborator_handle} in a second comment"),
             ("same review sheet and screenshots at the same time", "the screenshots first"),
             ("never the collaborator first", "the collaborator first"),
-            ("collaborator input is advisory, sign-off is owner only (d5)", "collaborator input is binding"),
+            ("collaborator input is advisory, the approver approves the merge (d5, 7379631488)", "collaborator input is binding"),
             ("answer per number or with a pr review", "answer by email"),
             ("round 3, or an earlier round when nothing above `nit` is open", "round 1 always"),
             ("the orchestrator adds the one line on #15", "you add the one line on #15"),
@@ -4251,6 +4252,103 @@ class Decisions7379631488Tests(unittest.TestCase):
             with self.subTest(gone=gone):
                 self.assertNotIn(gone, retained.group(0))
 
+class Decisions7379D5Tests(unittest.TestCase):
+    """M1-189 (owner decision 7379631488 item 2 on #520; 7402060404 item 1 on #545): the collaborator-side D5 merge texts name the approver. A
+    collaborator never approves a design; the approver approves the merge of a design PR, the owner keeps the veto. Each phrase is pinned by a
+    `decisions-7379-d5` check (deleting it fails) and the replaced wording is rejected."""
+
+    ORCH, COLLAB, WORKFLOW = "docs/ORCHESTRATION.md", "docs/COLLABORATING.md", "docs/reviews/collaborator-workflow.md"
+    REVERT = ("(a revert is a normal pr, merged as `general` or through the approver like any other (owner decision 7379631488 on #520); no "
+              "force-push)")
+    PINNED = (
+        (ORCH, "max 2 revision rounds per pr; the approver approves the merge, owner decision 7379631488 on #520)"),
+        (ORCH, "**a collaborator never approves a design**: they comment or review but do not formally approve; the approver approves the merge "
+               "of a design pr (owner decision 7379631488 on #520) and the owner keeps the veto."),
+        (ORCH, "approve a design pr (the approver approves its merge, 7379631488)"),
+        (ORCH, "opens an `owner-todo` only if the owner's answers to the review sheet are still pending after 7 days"),
+        ("orchestrator", "max 2 revision rounds per pr; the approver approves the merge (7379631488)."),
+        ("orchestrator", "a collaborator never approves a design: they comment or review; the approver approves the merge of a design pr "
+                         "(7379631488)."),
+        ("orchestrator", "collaborator input is advisory, the approver approves the merge (d5, 7379631488)."),
+        ("orchestrator", "collaborator input is advisory and, on a conflict, the owner's input wins; the approver approves the merge (d5, "
+                         "7379631488). open an owner-todo issue only if the owner's answers to the review sheet are still pending after 7 days."),
+        ("orchestrator", "owner-only prs need a batch approval (the approver's anchored record, §7.5; the owner's own for the retained list)."),
+        ("design-reviewer", "collaborator input is advisory, the approver approves the merge (d5, 7379631488); answer per number or with a pr "
+                            "review."),
+        (COLLAB, "merging and deciding when something is ready is done by the assistants: an approver agent approves each merge, and the owner "
+                 "can veto it."),
+        (COLLAB, "the \"approve\" button is not needed: an approver agent approves the merge (see below), and the owner can veto."),
+        (COLLAB, "your input is advice: on a conflict the owner's wins."),
+        (COLLAB, "* **approver agent:** approving merges, build and tooling and the design sign-off."),
+        (WORKFLOW, "| no (the approver approves the merge) |"),
+        (WORKFLOW, REVERT),
+        (WORKFLOW, "the `owner-todo` issue is opened only if the owner's answers to the review sheet are still pending after 7 days."),
+        (WORKFLOW, "**sign-off (d5): not the collaborator.** the collaborator comments but does not formally approve; the approver approves the "
+                   "merge of the design pr (owner decision 7379631488 on #520) and the owner keeps the veto."),
+        (WORKFLOW, "**decided:** the collaborator comments, no formal approval; the approver approves the merge (owner decision 7379631488 on "
+                   "#520)."),
+    )
+    STALE = (  # the wording this task replaced
+        (ORCH, "max 2 revision rounds per PR; the owner merges)."),
+        (ORCH, "**Design sign-off is owner only**: the collaborator comments or reviews but does not formally approve."),
+        (ORCH, "labels, comment on #15; sign off design (owner only) |"),
+        (ORCH, "opens an `owner-todo` only if sign-off is still pending after 7 days."),
+        ("orchestrator", "task, max 2 revision rounds per PR; the owner merges."),
+        ("orchestrator", "Design sign-off is owner only: a collaborator comments or reviews but does not approve."),
+        ("orchestrator", "collaborator input is advisory, sign-off is owner only (D5)."),
+        ("orchestrator", "Collaborator input is advisory and the owner decides (D5). Open an owner-todo issue only if sign-off is still "
+                         "pending after 7 days."),
+        ("orchestrator", "The merge agent merges under the standing authorization on #15 (§7.5); owner-only PRs need the owner's batch approval."),
+        ("design-reviewer", "collaborator input is advisory, sign-off is owner only (D5); answer per number or with a PR review."),
+        (COLLAB, "Only the owner merges and decides when something is ready."),
+        (COLLAB, "The \"Approve\" button is not needed: the owner signs off (see below)."),
+        (COLLAB, "* **Owner only:** merging, repository settings, spending, risky changes, build and tooling, the design sign-off."),
+        (WORKFLOW, "| No (owner merges) |"),
+        (WORKFLOW, "(a revert is a PR the owner merges; no force-push)"),
+        (WORKFLOW, "The `owner-todo` issue is opened only if sign-off is still pending after 7 days."),
+        (WORKFLOW, "**Sign-off (D5): owner only.** The collaborator comments but does not formally approve."),
+        (WORKFLOW, "| D5 | Design sign-off | **Decided:** owner only; the collaborator comments, no formal approval. |"),
+    )
+
+    def text(self, key):
+        path = ROOT / key if "/" in key else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def problems(self, key, text):
+        found = prompt_rules.check_doc_text(key, text) if "/" in key else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("decisions-7379-d5")]
+
+    def test_the_real_files_carry_every_phrase(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase, prompt_rules.normalize(self.text(key)).lower())
+
+    def test_the_real_files_pass_the_rules(self):
+        for key in sorted({k for k, _ in self.PINNED}):
+            with self.subTest(key=key):
+                self.assertEqual(self.problems(key, self.text(key)), [])
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key))
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(key, cut))
+
+    def test_the_replaced_wording_is_rejected(self):
+        for key, old in self.STALE:
+            with self.subTest(key=key, old=old[:60]):
+                self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
+
+    def test_no_collaborator_side_text_leaves_the_owner_as_the_merger(self):
+        for key in (self.ORCH, "orchestrator", "design-reviewer", self.COLLAB, self.WORKFLOW):
+            norm = prompt_rules.normalize(self.text(key)).lower()
+            for gone in ("design sign-off is owner only", "sign-off is owner only", "the owner decides (d5)", "owner merges)", "a revert is a pr the owner merges"):
+                with self.subTest(key=key, gone=gone):
+                    self.assertNotIn(gone, norm)
+
+
 class OrchestratorCardTests(unittest.TestCase):
     """M1-152, owner decision 7269669470 group 1 on #431: the orchestrator reads a short card first (`agents/prompts/orchestrator-card.md`: the wake
     routine, the hard rules and, for each step, the ORCHESTRATION.md section to read) and reads ORCHESTRATION.md only by section. The checker
@@ -4412,9 +4510,10 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "the approver (7379631488)",
         "never revert by yourself: a revert is a normal pr, merged as `general` or through the approver like any other (7379631488; no "
         "force-push)",
-        "the approver for every owner-only pr merge except the owner-retained list (7379631488: process files, also who may approve or merge "
-        "what and the guard thresholds (600/1500), sync-merge prs after the second-reviewer pass, design and product prs, besides tooling, "
-        "build, ci, gates, security-rules, privacy docs, `docs/tasks.toml` rows and goldens)",
+        "the approver for every owner-only pr merge except the owner-retained list (a pr touching `.claude/`, a network allowlist or a licence "
+        "or permission acceptance), so process files, also who may approve or merge what and the guard thresholds (600/1500), sync-merge prs "
+        "after the second-reviewer pass, design and product prs, besides tooling, build, ci, gates, security-rules, privacy docs, "
+        "`docs/tasks.toml` rows and goldens (7379631488)",
         "retry once with a changed brief; ask the owner after a third failure",  # R1-03, §1.1 stop condition
         "a 5-hour warning means start no new worker and no review round",  # §7.7.1
         "set one extra check-in about 10 minutes out if none is pending",
@@ -4466,6 +4565,10 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "owner decisions, signed-off goldens).",
         "network allowlists, design sign-off, licence and permission acceptances",
         "Never revert by yourself: a revert is a PR the owner merges (no force-push).",  # round 1 of #533
+        # M1-189 (owner decision 7402060404 item 1 on #545): the owner-retained list named the approver's scope
+        "- Delegated decisions (§1.1, §7.5): the approver for every owner-only PR merge except the owner-retained list (7379631488: process "
+        "files, also who may approve or merge what and the guard thresholds (600/1500), sync-merge PRs after the second-reviewer pass, design "
+        "and product PRs, besides tooling, build, CI, gates, security-rules, privacy docs, `docs/tasks.toml` rows and goldens), the escalation",
         "the standing acceptance of the Google Android SDK terms (7239863908); every other owner-only merge goes to the approver.",
     )
 
