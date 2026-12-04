@@ -171,6 +171,7 @@ class HouseholdsEmulatorTest {
             assertFalse(start.clear(ann))
             assertEquals(Leaving.Failed, households.leave(home)) // not Owner: the household read fails
             assertEquals(Removal.Failed, households.removeMember(home, ann.reversed()))
+            assertFalse(start.deleteRemovedMarkers(ann, home))
         }
 
     @Test
@@ -211,6 +212,7 @@ class HouseholdsEmulatorTest {
             assertFalse(start.clear(dan))
             assertEquals(Leaving.Failed, households.leave(away))
             assertEquals(Removal.Failed, households.removeMember(away, bob))
+            assertFalse(start.deleteRemovedMarkers(dan, away))
         }
 
     @Test
@@ -302,13 +304,13 @@ class HouseholdsEmulatorTest {
     @Test
     fun aRemovedMembersStartRaisesTheRemovalNoticeWithTheCopysNameAndItsAcknowledgementClears() =
         emulatorTest {
-            signIn("Ann")
+            val ann = signIn("Ann")
             val home = member(households.create("Home"))
             val (toBob, toCat) = List(2) { checkNotNull(households.createInvite(home)) }
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
             names.save(HouseholdNameCopy("away", "Away"))
-            assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Live), start.read(bob))
+            assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Live(ann)), start.read(bob))
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy()) // the live read saved the copy
             assertNull(SelfHealNotices(start, names).pending().first()) // a member: nothing to heal
             assertFalse(start.clear(bob)) // a member of the live household: the rules refuse it (M1-08)

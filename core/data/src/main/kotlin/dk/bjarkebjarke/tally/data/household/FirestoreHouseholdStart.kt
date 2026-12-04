@@ -21,9 +21,10 @@ import kotlinx.coroutines.tasks.await
  * `users/{uid}`, then the caller's own member path, then the household doc, each from the server as the rules allow
  * (PLAN 3.1 Reads: the own member path in any household; the household doc as a member of the live household, or as the
  * tombstone read while `householdId` points at it), the delete of the caller's own member doc (P6 under a tombstone,
- * M1-31.1) and the users-doc clear, which the rules allow only once the own member doc is gone (M1-08). A read of the
- * live household doc saves its name in [names] (PLAN 3.1 HH-06 household name). Signed out, for another uid, or on the
- * instance a sign-out terminated, it reads nothing and writes nothing.
+ * M1-31.1), the owner's delete of leftover removed markers (M1-31.3) and the users-doc clear, which the rules allow
+ * only once the own member doc is gone (M1-08). A read of the live household doc saves its name in [names] (PLAN 3.1
+ * HH-06 household name). Signed out, for another uid, or on the instance a sign-out terminated, it reads nothing and
+ * writes nothing.
  */
 class FirestoreHouseholdStart(
     private val session: FirestoreSession,
@@ -64,8 +65,8 @@ class FirestoreHouseholdStart(
     ): HouseholdDoc? =
         try {
             val doc = started { db.document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
-            when (names.remember(householdId, stateOf(doc))) {
-                is HouseholdState.Live -> HouseholdDoc.Live
+            when (val state = names.remember(householdId, stateOf(doc))) {
+                is HouseholdState.Live -> HouseholdDoc.Live(state.ownerUid)
                 HouseholdState.Gone -> doc.getString(OWNER_UID)?.let(HouseholdDoc::Tombstone)
                 HouseholdState.Failed -> null
             }
@@ -81,6 +82,17 @@ class FirestoreHouseholdStart(
         householdId: String,
     ): Boolean =
         write(uid, "$HOUSEHOLDS/$householdId/members/$uid") { transaction, member -> transaction.delete(member) }
+
+    /**
+     * The markers listed from the server, which only the owner may (PLAN 3.1 Remove member), deleted in pages of up to
+     * [INVITE_PAGE] (ADR 0002 (e)). Plain batches, not transactions: a delete queued when the connection drops lands
+     * later and deletes what is already gone or, after a new removal of the same person, comes before that removal's
+     * marker write (one instance sends in order).
+     */
+    override suspend fun deleteRemovedMarkers(
+        uid: String,
+        householdId: String,
+    ): Boolean = false // stub: the next commit lists and deletes them
 
     /**
      * [change] to the doc at [path] as a write-only transaction with one attempt, for the signed-in [uid] only, not as
