@@ -14,7 +14,6 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
-import dk.bjarkebjarke.tally.domain.household.INVITE_PAGE
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -22,10 +21,10 @@ import kotlinx.coroutines.tasks.await
  * `users/{uid}`, then the caller's own member path, then the household doc, each from the server as the rules allow
  * (PLAN 3.1 Reads: the own member path in any household; the household doc as a member of the live household, or as the
  * tombstone read while `householdId` points at it), the delete of the caller's own member doc (P6 under a tombstone,
- * M1-31.1), the owner's delete of leftover removed markers (M1-31.3.1) and the users-doc clear, which the rules allow
- * only once the own member doc is gone (M1-08). A read of the live household doc saves its name in [names] (PLAN 3.1
- * HH-06 household name). Signed out, for another uid, or on the instance a sign-out terminated, it reads nothing and
- * writes nothing.
+ * M1-31.1), the owner's delete of leftover removed markers (M1-31.3.1), the tombstone owner's cleanup (M1-31.5) and
+ * the users-doc clear, which the rules allow only once the own member doc is gone (M1-08). A read of the live
+ * household doc saves its name in [names] (PLAN 3.1 HH-06 household name). Signed out, for another uid, or on the
+ * instance a sign-out terminated, it reads nothing and writes nothing.
  */
 class FirestoreHouseholdStart(
     private val session: FirestoreSession,
@@ -84,29 +83,34 @@ class FirestoreHouseholdStart(
     ): Boolean =
         write(uid, "$HOUSEHOLDS/$householdId/members/$uid") { transaction, member -> transaction.delete(member) }
 
-    /** Stub for the failing tests (M1-31.5.1): refuses. */
-    override suspend fun cleanUpDeleted(
-        uid: String,
-        householdId: String,
-    ): Boolean = false
-
     /**
-     * The markers listed from the server, which only the owner may (PLAN 3.1 Remove member), deleted in pages of up to
-     * [INVITE_PAGE] (ADR 0002 (e)). Plain batches, not transactions: a delete queued when the connection drops lands
-     * later and deletes what is already gone or, after a new removal of the same person, comes before that removal's
-     * marker write (one instance sends in order).
+     * The markers listed from the server, which only the owner may (PLAN 3.1 Remove member), deleted in pages
+     * ([deletePaged]). Plain batches, not transactions: a delete queued when the connection drops lands later and
+     * deletes what is already gone or, after a new removal of the same person, comes before that removal's marker
+     * write (one instance sends in order).
      */
     override suspend fun deleteRemovedMarkers(
         uid: String,
         householdId: String,
+    ): Boolean = paged(uid) { db -> deletePaged(db) { db.collection("$HOUSEHOLDS/$householdId/$REMOVED") } }
+
+    /**
+     * The tombstone's cleanup as Delete household sends it ([cleanUpTombstone]), which only its owner may (PLAN 3.1
+     * Delete household); the clear after it is [clear].
+     */
+    override suspend fun cleanUpDeleted(
+        uid: String,
+        householdId: String,
+    ): Boolean = paged(uid) { db -> cleanUpTombstone(db, householdId) }
+
+    /** [deletes] for the signed-in [uid] only; false when one failed. */
+    private suspend fun paged(
+        uid: String,
+        deletes: suspend (FirebaseFirestore) -> Unit,
     ): Boolean {
         if (signedInUid() != uid) return false
         return try {
-            val db = session.firestore()
-            val markers = started { db.collection("$HOUSEHOLDS/$householdId/$REMOVED").get(Source.SERVER) }.await()
-            for (page in markers.documents.chunked(INVITE_PAGE)) {
-                started { db.batch().apply { page.forEach { delete(it.reference) } }.commit() }.await()
-            }
+            deletes(session.firestore())
             true
         } catch (expected: FirebaseFirestoreException) {
             false
