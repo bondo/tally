@@ -1610,6 +1610,7 @@ id = "M1-31.4"
 title = "Household data 2d: Transfer ownership, one batch: ownerUid and both members' roles (emulator)"
 milestone = "M1"
 status = "done"
+pr = 575
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-11", "M1-187"]
