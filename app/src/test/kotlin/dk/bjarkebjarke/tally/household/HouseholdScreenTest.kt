@@ -163,7 +163,7 @@ class HouseholdScreenTest {
 
     @Test
     @Config(qualifiers = "en")
-    fun englishMembersShowNamesOwnerYouAndNeverAnEmail() {
+    fun englishMembersShowNamesOwnerAndYou() {
         show(live)
         compose.onNodeWithText("Vestergade 12").assertExists()
         compose.onNodeWithText("2 members").assertExists()
