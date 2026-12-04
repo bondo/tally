@@ -323,7 +323,8 @@ class Headless(unittest.TestCase):
         self.assertEqual(self.hook(sid="z4"), "")
 
     def test_settings_run_the_hook_on_compaction(self):
-        settings = json.loads(Path(HERE, "..", "..", ".claude", "settings.json").read_text())
+        with open(os.path.join(HERE, "..", "..", ".claude", "settings.json"), encoding="utf-8") as f:
+            settings = json.load(f)
         compact = [e for e in settings["hooks"]["SessionStart"] if e.get("matcher") == "compact"]
         self.assertEqual(len(compact), 1)
         self.assertEqual(compact[0]["hooks"], [{"type": "command", "command": 'python3 -I "$CLAUDE_PROJECT_DIR/scripts/hooks/context_guard.py"'}])
