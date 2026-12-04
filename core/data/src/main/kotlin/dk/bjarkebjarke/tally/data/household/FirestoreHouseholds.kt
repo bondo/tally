@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.household.LEAVE_BATCH_INVITES
 import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.Removal
+import dk.bjarkebjarke.tally.domain.household.Transfer
 import dk.bjarkebjarke.tally.domain.household.inviteLookup
 import dk.bjarkebjarke.tally.domain.household.leaveRefusal
 import dk.bjarkebjarke.tally.domain.household.membership
@@ -27,12 +28,12 @@ import java.security.SecureRandom
 import java.util.Date
 
 /**
- * [Households] over Firestore (M1-18, M1-100, M1-31.2, M1-31.3): the writes of PLAN 3.1 as the rules accept them
- * (M1-10 create household, M1-12 create invite and its read, M1-54 join, M1-11 Leave and Remove member, the latter in
- * [FirestoreRemoveMember]), for the user Firebase Auth has signed in, on [session]'s instance (M1-67). The reads a
- * write depends on come from the server, so a call made offline fails before anything is queued. The create invite's,
- * the Leave's and the removal's read of the live household doc saves its name in [names] (M1-101, PLAN 3.1 HH-06
- * household name); a Leave deletes it.
+ * [Households] over Firestore (M1-18, M1-100, M1-31.2, M1-31.3, M1-31.4): the writes of PLAN 3.1 as the rules accept
+ * them (M1-10 create household, M1-12 create invite and its read, M1-54 join, M1-11 Leave, Remove member in
+ * [FirestoreRemoveMember] and Transfer ownership in [FirestoreTransferOwnership]), for the user Firebase Auth has
+ * signed in, on [session]'s instance (M1-67). The reads a write depends on come from the server, so a call made offline
+ * fails before anything is queued. The create invite's, the Leave's, the removal's and the transfer's read of the live
+ * household doc saves its name in [names] (M1-101, PLAN 3.1 HH-06 household name); a Leave deletes it.
  */
 class FirestoreHouseholds(
     private val session: FirestoreSession,
@@ -42,6 +43,7 @@ class FirestoreHouseholds(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : Households {
     private val removal = FirestoreRemoveMember(session, names)
+    private val transfer = FirestoreTransferOwnership(session, names)
 
     /** The app's household writes (M1-19.3): on the default Firebase app's Auth, the session's. */
     constructor(session: FirestoreSession, names: HouseholdNameStore) : this(session, FirebaseAuth.getInstance(), names)
@@ -165,45 +167,44 @@ class FirestoreHouseholds(
         return outcome
     }
 
-    /** One try, as [leaveRefusal] allows it; null when a write was denied, to be tried again. */
+    /**
+     * One try, as [leaveRefusal] allows it; null when a write was denied, to be tried again. The caller's invites
+     * to [householdId] (the plain member's query, PLAN 3.1 Query invites), those beyond [LEAVE_BATCH_INVITES]
+     * deleted first in pages, then one batch (ADR 0002 (e)): the own member doc, the rest of the invites and the
+     * users-doc clear, which the rules allow once the member doc is gone after the batch (M1-08). M2 unshares the
+     * leaver's lists before the batch, so an interrupted Leave never leaves shared lists behind.
+     */
     private suspend fun leaveOnce(
         uid: String,
         householdId: String,
     ): Leaving? =
         leaveRefusal(householdForWrite(session, names, householdId), uid) ?: try {
-            leaveBatch(uid, householdId)
+            val db = session.firestore()
+            val inBatch = deleteInvitesBeyond(db, householdId, uid, LEAVE_BATCH_INVITES)
+            started {
+                db
+                    .batch()
+                    .delete(db.document("$HOUSEHOLDS/$householdId/members/$uid"))
+                    .apply { inBatch.forEach { delete(db.document("$INVITES/$it")) } }
+                    .update(db.document("users/$uid"), HOUSEHOLD_ID, null)
+                    .commit()
+            }.await()
+            Leaving.Left
         } catch (expected: FirebaseFirestoreException) {
             if (expected.code == PERMISSION_DENIED) null else Leaving.Failed
         }
-
-    /**
-     * The caller's invites to [householdId] (the plain member's query, PLAN 3.1 Query invites), those beyond
-     * [LEAVE_BATCH_INVITES] deleted first in pages, then one batch (ADR 0002 (e)): the own member doc, the rest of the
-     * invites and the users-doc clear, which the rules allow once the member doc is gone after the batch (M1-08). M2
-     * unshares the leaver's lists before the batch, so an interrupted Leave never leaves shared lists behind.
-     */
-    private suspend fun leaveBatch(
-        uid: String,
-        householdId: String,
-    ): Leaving {
-        val db = session.firestore()
-        val inBatch = deleteInvitesBeyond(db, householdId, uid, LEAVE_BATCH_INVITES)
-        started {
-            db
-                .batch()
-                .delete(db.document("$HOUSEHOLDS/$householdId/members/$uid"))
-                .apply { inBatch.forEach { delete(db.document("$INVITES/$it")) } }
-                .update(db.document("users/$uid"), HOUSEHOLD_ID, null)
-                .commit()
-        }.await()
-        return Leaving.Left
-    }
 
     /** PLAN 3.1 Remove member as [FirestoreRemoveMember] sends it. */
     override suspend fun removeMember(
         householdId: String,
         target: String,
     ): Removal = auth.currentUser?.uid?.let { removal.remove(it, householdId, target) } ?: Removal.Failed
+
+    /** PLAN 3.1 Transfer ownership as [FirestoreTransferOwnership] sends it. */
+    override suspend fun transferOwnership(
+        householdId: String,
+        newOwner: String,
+    ): Transfer = auth.currentUser?.uid?.let { transfer.transfer(it, householdId, newOwner) } ?: Transfer.Failed
 
     private companion object {
         /** The server's time of the write, which the rules compare with `request.time`. */
