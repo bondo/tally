@@ -26,8 +26,10 @@ import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -478,22 +480,34 @@ class HouseholdsEmulatorTest {
         }
 
     @Test
-    fun theCurrentMembershipFollowsTheUserDocThroughACreateAndIsNullSignedOutOrOnAnotherUser() =
+    fun theCurrentMembershipIsOneLiveCollectionThroughACreateASignOutAndAnotherUser() =
         emulatorTest {
             val signedOut = FirestoreCurrentMembership(session, auth).current()
             check(session.clear())
             auth.signOut()
             assertNull(signedOut.first())
 
+            // One collection from before the changes: a one-shot read of the doc, or of the user, never emits them.
             val ann = signIn("Ann")
-            val current = FirestoreCurrentMembership(session, auth).current()
-            assertEquals(CurrentUser(ann, null), current.first())
-            val home = member(households.create("Home"))
-            assertEquals(CurrentUser(ann, home), current.first { it?.householdId != null })
-
-            val bob = signIn("Bob") // another user: the doc followed is Bob's, with no household
-            assertEquals(CurrentUser(bob, null), current.first())
+            val seen = Channel<CurrentUser?>(Channel.UNLIMITED)
+            val collecting = launch { FirestoreCurrentMembership(session, auth).current().collect { seen.send(it) } }
+            try {
+                seen.until(CurrentUser(ann, null))
+                val home = member(households.create("Home"))
+                seen.until(CurrentUser(ann, home)) // the create's write reaches the open listener
+                auth.signOut()
+                seen.until(null) // signed out: the flow goes on, as null
+                val bob = signIn("Bob")
+                seen.until(CurrentUser(bob, null)) // another user: the doc followed is Bob's
+            } finally {
+                collecting.cancel()
+            }
         }
+
+    /** Takes emissions (each a latest-state snapshot, so repeats and earlier states pass) until [expected] arrives. */
+    private suspend fun Channel<CurrentUser?>.until(expected: CurrentUser?) {
+        while (receive() != expected) continue
+    }
 
     @Test
     fun aMemberWithMoreThanEightOpenInvitesLeavesWithThemAndTheNameCopyGoes() =
