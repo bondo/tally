@@ -195,7 +195,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-31.1 | Household data 2a&#58; P6, a plain member's self-heal under a tombstone deletes their own member … | done | M1-102, M1-187 | implementer | [#549](https://github.com/bondo/tally/issues/549) |
 | M1-31.2 | Household data 2b&#58; Leave (the leaver's invites, the users-doc clear, the household-name copy's del… | done | M1-11, M1-187 | implementer | [#556](https://github.com/bondo/tally/issues/556) |
 | M1-31.3 | Household data 2c&#58; Remove member (the marker in the batch, the owner's marker delete right af… | done | M1-11, M1-187 | implementer | [#571](https://github.com/bondo/tally/issues/571) |
-| M1-31.3.1 | Household data 2c-b&#58; the owner's start deletes a left removed marker (emulator) | ready | M1-31.3 | implementer |  |
+| M1-31.3.1 | Household data 2c-b&#58; the owner's start deletes a left removed marker (emulator) | in progress | M1-31.3 | implementer | [#573](https://github.com/bondo/tally/issues/573) |
 | M1-31.4 | Household data 2d&#58; Transfer ownership, one batch&#58; ownerUid and both members' roles (emulator) | ready | M1-11, M1-187 | implementer |  |
 | M1-31.5 | Household data 2e&#58; Delete household&#58; the soft delete, the cleanup in pages resumed at the owner's… | blocked | M1-31.1, M1-31.2, M1-31.3, M1-31.4 | implementer |  |
 | M1-19 | Household UI&#58; create, members, invite share sheet, revoke (HH-01, HH-02, HH-04) | done | M1-101, M1-132, M1-19.3 | implementer |  |
@@ -327,7 +327,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
     n1["M1-31 Household data 2: leave, remove (mark… (blocked)"]:::blocked
-    n2["M1-31.3.1 Household data 2c-b: the owner's start… (ready)"]:::ready
+    n2["M1-31.3.1 Household data 2c-b: the owner's start… (in progress)"]:::progress
     n3["M1-31.4 Household data 2d: Transfer ownership,… (ready)"]:::ready
     n4["M1-31.5 Household data 2e: Delete household: th… (blocked)"]:::blocked
     n5["M1-20 Invite link and join screen (HH-03), in… (ready)"]:::ready
