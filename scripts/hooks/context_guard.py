@@ -5,6 +5,9 @@ two thresholds, each reminded ONCE per session: a step-boundary stage (60% of a 
 step boundary) and a hard stage (70% / 60%: finish the current step only, then hand off). "Once per session" holds until a
 compaction: when context falls clearly below the first stage again (below half of it; same session id, smaller context), both
 stages re-arm so the next crossing reminds again (#555). A small dip near a stage (old tool results cleared) does not re-arm.
+The compaction itself re-arms too: .claude/settings.json also runs this hook on SessionStart with matcher "compact", which clears
+the flags and the status line's pre-compaction %. That is the path a 200k session needs: its base context (about 52,000 tokens)
+stays above half of its 40% stage (R1-01 of #560).
 The 1M hard stage sits below autocompaction, which runs at 784,000 tokens (78.4%), so the reminder comes with about 84,000
 tokens to spare (#554). The numbers are mirrored in agents/roles.yaml (a test ties the two).
 
@@ -81,6 +84,12 @@ def stages(window):
     return (None, override) if override else (soft, hard)
 
 
+def remove(base, *names):
+    for name in names:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(os.path.join(base, name))
+
+
 def main():
     data = json.load(sys.stdin)
     if data.get("agent_id"):  # PostToolUse also fires inside subagents: neither warn them nor use up the main reminder
@@ -89,6 +98,10 @@ def main():
     if not re.fullmatch(r"[A-Za-z0-9_-]+", sid):
         return
     base = os.path.join(os.environ.get("TMPDIR", "/tmp"), "tally-ctx")
+    if data.get("hook_event_name") == "SessionStart":  # the context was just compacted: re-arm, judge by fresh readings only
+        if data.get("source") == "compact":
+            remove(base, sid, sid + ".soft", sid + ".warned")
+        return
     pcts = []
     with contextlib.suppress(OSError, ValueError), open(os.path.join(base, sid)) as f:
         pcts.append(int(f.read().strip()))
@@ -103,9 +116,7 @@ def main():
     flag = os.path.join(base, sid + ".warned")
     soft_flag = os.path.join(base, sid + ".soft")
     if pct < (hard if soft is None else soft) // 2:  # clearly below the first stage (a compaction): re-arm both reminders (#555)
-        for mark in (flag, soft_flag):
-            with contextlib.suppress(FileNotFoundError):
-                os.remove(mark)
+        remove(base, sid + ".warned", sid + ".soft")
         return
     if pct >= hard:
         if os.path.exists(flag):
