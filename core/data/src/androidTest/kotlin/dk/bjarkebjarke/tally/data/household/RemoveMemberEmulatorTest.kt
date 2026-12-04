@@ -136,8 +136,8 @@ class RemoveMemberEmulatorTest {
 
             assertEquals(Removal.NotOwner, households.removeMember(home, bob)) // denied query, then the read again
             assertEquals(setOf(ann, bob), members(home).keys)
+            signIn("Bob") // the owner now: only the owner reads markers (PLAN 3.1)
             assertFalse(read("households/$home/removed/$bob").exists())
-            signIn("Bob") // the owner now
             assertEquals(bobs, invitesOf(home)) // no page went out
         }
 
