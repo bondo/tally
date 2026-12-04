@@ -21,6 +21,7 @@ import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.inviteDeletes
 import dk.bjarkebjarke.tally.domain.household.inviteLookup
 import dk.bjarkebjarke.tally.domain.household.leaveRefusal
+import dk.bjarkebjarke.tally.domain.household.leaveTries
 import dk.bjarkebjarke.tally.domain.household.membership
 import kotlinx.coroutines.tasks.await
 import java.security.SecureRandom
@@ -148,14 +149,13 @@ class FirestoreHouseholds(
     }
 
     /**
-     * PLAN 3.1 Leave, up to [LEAVE_ATTEMPTS] tries: a denied write (one of the leaver's invites gone meanwhile:
-     * revoked by the owner, used by a join or cleaned up) re-reads the household and the invites and tries again. Once
-     * left, the household-name copy is deleted; one that could not be stays a copy of a household the user is no
-     * longer in, which no HH-06 state shows.
+     * PLAN 3.1 Leave, in [leaveTries]: a denied write re-reads the household and the invites and tries again. Once
+     * left, the household-name copy is deleted; one that could not be stays a copy of a household the user is no longer
+     * in, which no HH-06 state shows (their `householdId` is null).
      */
     override suspend fun leave(householdId: String): Leaving {
         val uid = auth.currentUser?.uid ?: return Leaving.Failed
-        val outcome = (1..LEAVE_ATTEMPTS).firstNotNullOfOrNull { leaveOnce(uid, householdId) } ?: Leaving.Failed
+        val outcome = leaveTries { leaveOnce(uid, householdId) }
         if (outcome == Leaving.Left) names.delete()
         return outcome
     }
@@ -214,9 +214,6 @@ class FirestoreHouseholds(
     private companion object {
         /** The server's time of the write, which the rules compare with `request.time`. */
         val NOW: FieldValue = FieldValue.serverTimestamp()
-
-        /** A Leave's tries; each denied one re-reads what changed meanwhile. */
-        const val LEAVE_ATTEMPTS = 3
     }
 }
 

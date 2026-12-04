@@ -126,7 +126,8 @@ const val LEAVE_ATTEMPTS = 3
  * invites gone meanwhile: revoked by the owner, used by a join or cleaned up), so the next try re-reads the household
  * and the invites (PLAN 3.1 Expired invites); [Leaving.Failed] once every try was denied.
  */
-suspend fun leaveTries(attempt: suspend () -> Leaving?): Leaving = attempt() ?: Leaving.Failed // stub: test first
+suspend fun leaveTries(attempt: suspend () -> Leaving?): Leaving =
+    (1..LEAVE_ATTEMPTS).firstNotNullOfOrNull { attempt() } ?: Leaving.Failed
 
 /** The at most this many of the leaver's invite deletes that go in the Leave batch (ADR 0002 (e)). */
 const val LEAVE_BATCH_INVITES = 8
