@@ -58,7 +58,8 @@ work, merge anything, or close the owner's issues. For those, the owner decides 
 
 ## Who decides what
 
-* **Owner only:** repository settings, spending, risky changes, and the veto on any merge.
+* **Owner only:** settings outside git (repository settings, rulesets, environments, collaborator access), network allowlists,
+  licence and permission acceptances, `.claude` permissions and settings, and the veto on any merge.
 * **Approver agent:** approving merges, build and tooling and the design sign-off.
 * **Decided together** (the owner records the result): user stories, screen flow, wireframes, colours and type, the
   app name, Danish wording.

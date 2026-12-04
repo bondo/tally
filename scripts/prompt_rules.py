@@ -734,6 +734,8 @@ _D5_COLLAB = tuple(re.escape(t) for t in (
     "the \"approve\" button is not needed: an approver agent approves the merge (see below), and the owner can veto.",
     "your input is advice: on a conflict the owner's wins.",
     "* **approver agent:** approving merges, build and tooling and the design sign-off.",
+    "* **owner only:** settings outside git (repository settings, rulesets, environments, collaborator access), network allowlists, "
+    "licence and permission acceptances, `.claude` permissions and settings, and the veto on any merge.",
 ))
 _D5_WORKFLOW = tuple(re.escape(t) for t in (
     "| no (the approver approves the merge) |",
@@ -748,7 +750,7 @@ _D5_STALE = (
     r"(?:max 2 revision rounds per pr; )the owner merges", r"design sign-off is owner only", r"sign-off is owner only",
     r"collaborator input is advisory and the owner decides \(d5\)", r"only if sign-off is still pending after 7 days",
     r"sign off design \(owner only\)",
-    r"only the owner merges and decides when something is ready", r"the owner signs off \(see below\)", r"\*\*owner only:\*\* merging,",
+    r"only the owner merges and decides when something is ready", r"the owner signs off \(see below\)", r"\*\*owner only:\*\* merging,", r"\*\*owner only:\*\* repository settings, spending, risky changes",
     r"\| no \(owner merges\) \|", r"a revert is a pr the owner merges", r"\*\*sign-off \(d5\): owner only", r"\*\*decided:\*\* owner only",
 )
 # orchestrator.md line 117 (7402060404 item 1 on #545); the same words elsewhere (ORCHESTRATION 7.5) are the merge agent's own rule
@@ -2661,10 +2663,10 @@ CARD_PINS = (
     r"to the approver \(7379631488\)",
     r"never revert by yourself: a revert is a normal pr, merged as `general` or through the approver like any other \(7379631488; no "
     r"force-push\)",
-    r"the approver for every owner-only pr merge except the owner-retained list \(a pr touching `\.claude/`, a network allowlist or a licence "
-    r"or permission acceptance\), so process files, also who may approve or merge what and the guard thresholds \(600/1500\), sync-merge prs "
-    r"after the second-reviewer pass, design and product prs, besides tooling, build, ci, gates, security-rules, privacy docs, "
-    r"`docs/tasks\.toml` rows and goldens \(7379631488\)",
+    r"the approver for every owner-only pr merge except the owner-retained list \(settings outside git, a pr touching `\.claude/`, a network "
+    r"allowlist, a licence or permission acceptance\), so process files, also who may approve or merge "
+    r"what and the guard thresholds \(600/1500\), sync-merge prs after the second-reviewer pass, design and product prs, besides tooling, "
+    r"build, ci, gates, security-rules, privacy docs, `docs/tasks\.toml` rows and goldens \(7379631488\)",
     r"retry once with a changed brief; ask the owner after a third failure",
     r"a 5-hour warning means start no new worker and no review round",
     r"set one extra check-in about 10 minutes out if none is pending",
@@ -2703,6 +2705,7 @@ CARD_PINS = (
 )
 CARD_STALE = (  # the narrower forms the card had
     # M1-189 (7402060404 item 1 on #545): the owner-retained list followed by the approver's scope
+    r"owner-retained list \(a pr touching `\.claude/`, a network allowlist or a licence or permission acceptance\), so process files",  # R1-03
     r"owner-retained list \(7379631488: process files",
     r"a winning claim by another session: post",
     r"two failed sessions in a row stop you",

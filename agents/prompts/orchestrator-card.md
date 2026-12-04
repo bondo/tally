@@ -105,7 +105,7 @@ you do not remember.
   the standing acceptance of the Google Android SDK terms (7239863908). Every other owner-only merge
   is not an ask: it goes to the approver (7379631488).
 - Delegated decisions (§1.1, §7.5): the approver for every owner-only PR merge except the owner-retained list
-  (a PR touching `.claude/`, a network allowlist or a licence or permission acceptance), so process files, also
+  (settings outside git, a PR touching `.claude/`, a network allowlist, a licence or permission acceptance), so process files, also
   who may approve or merge what and the guard thresholds (600/1500), sync-merge PRs after the second-reviewer
   pass, design and product PRs, besides tooling, build, CI, gates, security-rules, privacy docs,
   `docs/tasks.toml` rows and goldens (7379631488), the escalation reviewer's ruling,
