@@ -113,4 +113,14 @@
     <string name="household_failed">Husstanden kunne ikke læses</string>
     <string name="household_invites_failed">De åbne invitationer kunne ikke læses</string>
     <string name="household_retry">Prøv igen</string>
+    <string name="join_title">Deltag i en husstand</string>
+    <string name="join_body">Du er inviteret til at deltage i %1$s.</string>
+    <string name="join_confirm">Deltag</string>
+    <string name="join_not_now">Ikke nu</string>
+    <string name="join_unusable">Invitationen er udløbet, brugt eller trukket tilbage. Bed om et nyt link.</string>
+    <string name="join_already">Du er allerede med i en husstand. Forlad den først for at deltage i en anden.</string>
+    <string name="join_needs_connection">Du skal have forbindelse for at deltage</string>
+    <string name="join_failed">Du kunne ikke tilmeldes. Prøv igen.</string>
+    <string name="join_read_failed">Invitationen kunne ikke læses</string>
+    <string name="join_close">Luk</string>
 </resources>

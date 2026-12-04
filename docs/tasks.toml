@@ -1761,6 +1761,26 @@ depends_on = ["M1-19", "M1-17", "M1-171"]
 notes = "Invite page and assetlinks.json on tally.bjarkebjarke.dk (OQ-21, decided 2026-11-17); the hosting is decided (owner decision 7301712027 on #475): GitHub Pages from bondo/tally, deployed by M1-171 (owner setup M1-O21). This PR adds the invite page and the deletion page to site/, and assetlinks.json under site/.well-known/ once the release key exists (M6-O1), without changing pages.yml (the Pages artifact keeps hidden files). Unverified links open the browser on Android 12+, so the domain is a prerequisite for the first external tester, no paste-link field (OQ-40, decided). See docs/milestones/M1.md. Privacy Q2 and Q12: the web deletion page and the web host are named in the privacy text"
 
 [[task]]
+id = "M1-20.1"
+title = "Invite link and join screen, app part: InviteLink, intent filter, pending code through sign-in, join screen en/da, tests"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-19", "M1-17"]
+notes = "Split from M1-20 (the site pages are M1-20.2). Confirms the invite link format (https://tally.bjarkebjarke.dk/invite/<code>, InviteLink in core/domain), the autoVerify VIEW filter on MainActivity (ManifestSurfaceTest pins it), PendingInvite (the code of an opened link held for the process through sign-in, verification and the name step), JoinViewModel and JoinScreen (HH-03: the invite's own household name, expired/used/revoked, already in a household, needs a connection, retry), and the join screen over the home in the Navigation 3 root. Known gap, not in this task: the pending code is not kept across process death, so a user who leaves to verify the email and whose process is killed taps the link again"
+
+[[task]]
+id = "M1-20.2"
+title = "Invite page and deletion page under site/ (en/da), assetlinks.json once M6-O1 exists"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-20.1", "M1-171"]
+notes = "Split from M1-20. The web page for 'install Tally, then tap the link again' (HH-03, OQ-21) at /invite/ (the intent filter's pathPrefix; any code serves the same static page, so site/invite/index.html plus a 404 fallback is not enough on GitHub Pages: check how /invite/<code> resolves) and the web account-deletion page (privacy Q2, Q12), both bilingual and script-free like the site index; assetlinks.json under site/.well-known/ only once the release key exists (M6-O1), no pages.yml change. Then M1-20 is done together with M1-20.1"
+
+[[task]]
 id = "M1-21"
 title = "Leave, remove, transfer and delete household UI, household-deleted dialog (HH-05, HH-06)"
 milestone = "M1"

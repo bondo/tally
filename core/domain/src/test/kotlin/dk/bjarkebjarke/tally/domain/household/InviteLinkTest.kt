@@ -11,7 +11,7 @@ import io.kotest.property.checkAll
 import java.security.SecureRandom
 
 private const val ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
-private const val CODE = "Kq3ZtW9xLm2RbV7nPc4D_Zx8Qw1Er5Ty3Ui7Op"
+private const val CODE = "Kq3ZtW9xLm2RbV7nPc4D_Zx8Qw1Er5Ty3Ui7Op9As2D"
 private const val LINK = "https://tally.bjarkebjarke.dk/invite/$CODE"
 
 private val householdIds = Arb.string(20..20, Arb.element(ALNUM.toList()).map { Codepoint(it.code) })

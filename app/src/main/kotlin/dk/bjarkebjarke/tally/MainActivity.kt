@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -12,6 +13,9 @@ import dagger.hilt.android.AndroidEntryPoint
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
+import dk.bjarkebjarke.tally.join.JoinRoute
+import dk.bjarkebjarke.tally.join.JoinViewModel
+import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.CreateAccountRoute
 import dk.bjarkebjarke.tally.signin.CreateAccountViewModel
@@ -41,6 +45,7 @@ class MainActivity : ComponentActivity() {
     private val resetPasswordModel: ResetPasswordViewModel by viewModels()
     private val verifyEmailModel: VerifyEmailViewModel by viewModels()
     private val householdModel: HouseholdViewModel by viewModels()
+    private val joinModel: JoinViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -48,8 +53,19 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var signedOutCleanup: SignedOutCleanup
 
+    @Inject
+    lateinit var pendingInvite: PendingInvite
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        pendingInvite.offer(intent.dataString)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // M1-20.1 (HH-03): an invite link that started the app. Not again after a recreation (rotation, theme):
+        // the intent is the same one, and the join may already have ended.
+        if (savedInstanceState == null) pendingInvite.offer(intent?.dataString)
         // M1-89: once the start-up root is ready, the copy on the phone goes whenever nobody is signed in. Not before:
         // the update gate reads config/app (M1-82) through the Firestore instance that a clear terminates. Only that
         // first read is ordered: a later one (back in the app after 5 s or more) can meet the clear of Firebase's own
@@ -62,9 +78,13 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(startedActivity)
         enableEdgeToEdge()
         setContent {
+            val invite by pendingInvite.code.collectAsStateWithLifecycle()
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
+                pendingInvite = invite,
+                join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
+                onInviteClose = pendingInvite::clear,
                 verifyEmail = {
                     VerifyEmailGateRoute(createAccountModel) { onSignedOut ->
                         VerifyEmailRoute(verifyEmailModel, onSignedOut = onSignedOut)
