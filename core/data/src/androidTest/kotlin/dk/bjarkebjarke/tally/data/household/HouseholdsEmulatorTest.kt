@@ -347,7 +347,7 @@ class HouseholdsEmulatorTest {
         }
 
     @Test
-    fun underATombstoneAMembersStartDeletesTheOwnMemberDocThenClears() =
+    fun underATombstoneAMembersStartDeletesTheOwnMemberDocThenClearsAndTheOwnersRaisesNothing() =
         emulatorTest {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
@@ -359,7 +359,14 @@ class HouseholdsEmulatorTest {
             assertEquals(Membership.Member(home), households.join(toCat))
 
             signIn("Ann")
-            softDelete(home) // the owner's start would resume the cleanup (DeleteHouseholdEmulatorTest)
+            softDelete(home)
+            assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Tombstone(ann)), start.read(ann))
+            val owners = SelfHealNotices(start, names)
+            assertNull(owners.pending().first()) // the tombstone's own owner: M1-31.5.1 resumes the cleanup
+            owners.acknowledge()
+            assertEquals(listOf(home), fields("users/$ann", "householdId"))
+            assertTrue(read("households/$home/members/$ann").exists())
+            assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
             session
                 .firestore()
                 .document("households/$home/members/$cat")

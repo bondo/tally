@@ -26,8 +26,7 @@ internal class FirestoreDeleteHousehold(
      * [householdId] deleted by its owner [uid], in [writeTries]: a denied soft delete (a transfer meanwhile) re-reads
      * the household and tries again. Once it is a tombstone, the cleanup and the clear; then the copy goes. M2
      * unshares the owner's own lists shared with the household before the clear. A cleanup or clear that failed (or a
-     * process that ended first) is resumed at the owner's next start (SelfHealStep.cleanUpIn), so it still ends
-     * Deleted.
+     * process that ended first) is resumed at the owner's next start (M1-31.5.1), so it still ends Deleted.
      */
     suspend fun delete(
         uid: String,
@@ -91,7 +90,7 @@ internal suspend fun cleanUpTombstone(
  * The docs of [query] listed from the server and deleted in plain batches of up to [INVITE_PAGE] (ADR 0002 (e)): a
  * delete queued when the connection drops lands later and deletes what is already gone.
  */
-internal suspend fun deletePaged(
+private suspend fun deletePaged(
     db: FirebaseFirestore,
     query: () -> Query,
 ) {
