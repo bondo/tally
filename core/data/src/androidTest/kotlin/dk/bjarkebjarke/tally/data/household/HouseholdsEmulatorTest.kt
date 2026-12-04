@@ -58,7 +58,7 @@ import java.util.UUID
 @RunWith(AndroidJUnit4::class)
 class HouseholdsEmulatorTest {
     private lateinit var auth: FirebaseAuth
-    private lateinit var session: FirestoreSession
+    internal lateinit var session: FirestoreSession
     private val tokens = mutableMapOf<String, String>()
     private var now = System.currentTimeMillis()
     internal val names = MemoryNameStore()

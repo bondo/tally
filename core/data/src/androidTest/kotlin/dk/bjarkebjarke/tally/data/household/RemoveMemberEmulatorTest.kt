@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.household.Removal
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.tasks.await
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -109,6 +110,35 @@ class RemoveMemberEmulatorTest {
             assertEquals(cats, invitesOf(home))
             assertEquals(setOf(ann, bob, cat), members(home).keys)
             for (uid in listOf(ann, bob, cat, dan)) assertFalse(read("households/$home/removed/$uid").exists())
+        }
+
+    @Test
+    fun aRemovalWhoseInviteQueryIsDeniedReadsAgainAndEndsAsNotOwner() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            val code = checkNotNull(households.createInvite(home))
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(code))
+            val bobs = List(OVER_THE_REMOVE_BATCH) { checkNotNull(households.createInvite(home)) }.toSet()
+            signIn("Ann")
+            names.onSave = {
+                // between the removal's household read and its invite query: Ann hands the household to Bob (M1-53)
+                val db = session.firestore()
+                db
+                    .batch()
+                    .update(db.document("households/$home"), "ownerUid", bob)
+                    .update(db.document("households/$home/members/$ann"), "role", "member")
+                    .update(db.document("households/$home/members/$bob"), "role", "owner")
+                    .commit()
+                    .await()
+            }
+
+            assertEquals(Removal.NotOwner, households.removeMember(home, bob)) // denied query, then the read again
+            assertEquals(setOf(ann, bob), members(home).keys)
+            assertFalse(read("households/$home/removed/$bob").exists())
+            signIn("Bob") // the owner now
+            assertEquals(bobs, invitesOf(home)) // no page went out
         }
 
     private companion object {
