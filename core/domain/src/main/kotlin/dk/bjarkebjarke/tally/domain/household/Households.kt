@@ -112,7 +112,12 @@ fun inviteLookup(
 fun leaveRefusal(
     household: HouseholdState,
     uid: String,
-): Leaving? = if (household == HouseholdState.Failed && uid.isEmpty()) Leaving.Failed else null // stub: test first
+): Leaving? =
+    when (household) {
+        is HouseholdState.Live -> if (household.ownerUid == uid) Leaving.Owner else null
+        HouseholdState.Gone -> Leaving.NotMember
+        HouseholdState.Failed -> Leaving.Failed
+    }
 
 /** The at most this many of the leaver's invite deletes that go in the Leave batch (ADR 0002 (e)). */
 const val LEAVE_BATCH_INVITES = 8
@@ -130,4 +135,7 @@ data class InviteDeletes(
 fun inviteDeletes(
     codes: List<String>,
     batchLimit: Int,
-): InviteDeletes = InviteDeletes(emptyList(), codes.take(batchLimit)) // stub: test first
+): InviteDeletes {
+    val paged = codes.size - batchLimit.coerceIn(0, codes.size)
+    return InviteDeletes(codes.take(paged).chunked(INVITE_PAGE), codes.drop(paged))
+}
