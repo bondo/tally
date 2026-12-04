@@ -629,10 +629,10 @@ class PacingTests(unittest.TestCase):
         self.assertEqual(f["cap_unclamped"], "6")  # floor((1600/96 - 4) / 2) = floor(6.33)
         self.assertEqual(f["cap"], "6")
 
-    def test_within_24_hours_of_the_reset_the_target_is_95_percent(self):
+    def test_within_24_hours_of_the_reset_the_target_is_100_percent(self):
         comments = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "119.00"))]
         code, f, _ = self.run_pacing(comments, now="2026-12-04T00:00:00Z")  # exactly 24 h
-        self.assertEqual((code, f["target_pct"], f["remaining_usd"]), (0, "95", "1695.50"))
+        self.assertEqual((code, f["target_pct"], f["remaining_usd"]), (0, "100", "1791.00"))
         code, f, _ = self.run_pacing(comments, now="2026-12-03T23:59:59Z")  # one second over 24 h
         self.assertEqual((code, f["target_pct"], f["remaining_usd"]), (0, "90", "1600.00"))
 
