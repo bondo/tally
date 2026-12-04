@@ -93,4 +93,24 @@
     <string name="household_already">You are already in a household</string>
     <string name="household_invite_failed">The invite could not be made. Try again.</string>
     <string name="household_revoke_failed">The invite could not be revoked. Try again.</string>
+    <plurals name="household_member_count">
+        <item quantity="one">%d member</item>
+        <item quantity="other">%d members</item>
+    </plurals>
+    <string name="household_member_you">%1$s (you)</string>
+    <string name="household_role_owner">Household owner</string>
+    <string name="household_role_member">Member</string>
+    <string name="household_invites_title">Open invites</string>
+    <string name="household_invite_link">Invite link</string>
+    <plurals name="household_invite_expires">
+        <item quantity="one">Expires in %d day</item>
+        <item quantity="other">Expires in %d days</item>
+    </plurals>
+    <string name="household_revoke">Revoke</string>
+    <string name="household_invite">Invite someone</string>
+    <string name="household_share_text">Join my household on Tally: %1$s</string>
+    <string name="household_gone">This household is no longer available</string>
+    <string name="household_failed">The household could not be read</string>
+    <string name="household_invites_failed">The open invites could not be read</string>
+    <string name="household_retry">Try again</string>
 </resources>

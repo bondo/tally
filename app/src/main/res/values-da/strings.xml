@@ -92,4 +92,24 @@
     <string name="household_already">Du er allerede i en husstand</string>
     <string name="household_invite_failed">Invitationen kunne ikke oprettes. Prøv igen.</string>
     <string name="household_revoke_failed">Invitationen kunne ikke tilbagekaldes. Prøv igen.</string>
+    <plurals name="household_member_count">
+        <item quantity="one">%d medlem</item>
+        <item quantity="other">%d medlemmer</item>
+    </plurals>
+    <string name="household_member_you">%1$s (dig)</string>
+    <string name="household_role_owner">Husstandens ejer</string>
+    <string name="household_role_member">Medlem</string>
+    <string name="household_invites_title">Åbne invitationer</string>
+    <string name="household_invite_link">Invitationslink</string>
+    <plurals name="household_invite_expires">
+        <item quantity="one">Udløber om %d dag</item>
+        <item quantity="other">Udløber om %d dage</item>
+    </plurals>
+    <string name="household_revoke">Tilbagekald</string>
+    <string name="household_invite">Inviter nogen</string>
+    <string name="household_share_text">Bliv medlem af min husstand i Tally: %1$s</string>
+    <string name="household_gone">Denne husstand findes ikke længere</string>
+    <string name="household_failed">Husstanden kunne ikke læses</string>
+    <string name="household_invites_failed">De åbne invitationer kunne ikke læses</string>
+    <string name="household_retry">Prøv igen</string>
 </resources>
