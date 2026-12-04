@@ -24,7 +24,9 @@ layer with emulator tests. PR #556 (draft).
 - The refusal check reads the household doc before any write, so the owner's Leave deletes no page of invites.
 
 ## Open findings
-- none yet
+- R1-01 minor fixed (aeaaa08: LEAVE_ATTEMPTS pinned; emulator test of a denied query retried to NotMember)
+- R1-02 minor fixed (aeaaa08: leave in the terminated-instance and signed-out tests)
+- R1-03 nit fixed (8f2fbad: Owner/NotMember KDoc names invites an earlier denied try deleted)
 
 ## Commands to resume
 ```
