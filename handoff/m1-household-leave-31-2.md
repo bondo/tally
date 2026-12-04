@@ -11,10 +11,12 @@ layer with emulator tests. PR #556 (draft).
 - 404e6e1 the code: `leaveRefusal`, `inviteDeletes`, `FirestoreHouseholds.leave` (pages, batch, retry on a denied
   write up to 3 times, name copy deleted once left).
 
+- verify.sh passed in full (before 69a1baa). Verifier self-review: retry untested (minor) -> 69a1baa test, b5255e5
+  `leaveTries` in the domain; KDoc reflow (nit) done; tasks.toml row set done with pr = 556.
+
 ## Next (in order)
-1. Full `scripts/verify.sh` summary into the PR body; verifier self-review findings fixed.
-2. Final commit: M1-31.2 `status = "done"`, `pr = 556` in docs/tasks.toml, this file deleted.
-3. Review rounds (fresh reviewer per round); WORKER-RESULT comment on the PR, then send_message to the orchestrator.
+1. Final commit before READY: delete this file.
+2. Review rounds (fresh reviewer per round); WORKER-RESULT comment on the PR, then send_message to the orchestrator.
 
 ## Decisions made
 - `leave` goes on the `Households` interface (FakeHouseholds stubs it), not a new interface: M1-21's view model takes
