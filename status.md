@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 173/198 (87%) | 25 |
+| M1 | Accounts and households | 174/198 (87%) | 24 |
 | M2 | Inventory lists | 0/3 (0%) | 3 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 173/198 done (87%), 25 open.
+**Progress:** 174/198 done (87%), 24 open.
 
 ### Tasks
 
@@ -193,7 +193,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-187 | Household data 1e&#58; the self-heal's Firestore reads and clear, FirestoreHouseholdStart (emulator) | done | M1-102 | implementer |  |
 | M1-31 | Household data 2&#58; leave, remove (marker, resumable), transfer, delete with cleanup resume (em… | blocked | M1-11, M1-102, M1-187, M1-31.1, M1-31.2, M1-31.3, M1-31.4, M1-31.5 | implementer |  |
 | M1-31.1 | Household data 2a&#58; P6, a plain member's self-heal under a tombstone deletes their own member … | done | M1-102, M1-187 | implementer | [#549](https://github.com/bondo/tally/issues/549) |
-| M1-31.2 | Household data 2b&#58; Leave (the leaver's invites, the users-doc clear, the household-name copy's del… | in progress | M1-11, M1-187 | implementer | [#556](https://github.com/bondo/tally/issues/556) |
+| M1-31.2 | Household data 2b&#58; Leave (the leaver's invites, the users-doc clear, the household-name copy's del… | done | M1-11, M1-187 | implementer | [#556](https://github.com/bondo/tally/issues/556) |
 | M1-31.3 | Household data 2c&#58; Remove member (the marker in the batch, the owner's marker delete right af… | ready | M1-11, M1-187 | implementer |  |
 | M1-31.4 | Household data 2d&#58; Transfer ownership, one batch&#58; ownerUid and both members' roles (emulator) | ready | M1-11, M1-187 | implementer |  |
 | M1-31.5 | Household data 2e&#58; Delete household&#58; the soft delete, the cleanup in pages resumed at the owner's… | blocked | M1-31.1, M1-31.2, M1-31.3, M1-31.4 | implementer |  |
@@ -325,86 +325,82 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
     n1["M1-31 Household data 2: leave, remove (mark… (blocked)"]:::blocked
-    n2["M1-31.2 Household data 2b: Leave (the leaver's … (in progress)"]:::progress
-    n3["M1-31.3 Household data 2c: Remove member (th… (ready)"]:::ready
-    n4["M1-31.4 Household data 2d: Transfer ownership,… (ready)"]:::ready
-    n5["M1-31.5 Household data 2e: Delete household: th… (blocked)"]:::blocked
-    n6["M1-19 Household UI: create, members, invite… (blocked)"]:::blocked
-    n7["M1-19.3 Household UI wiring: Firestore Current… (ready)"]:::ready
-    n8["M1-20 Invite link and join screen (HH-03), in… (blocked)"]:::blocked
-    n9["M1-21 Leave, remove, transfer and delete hou… (blocked)"]:::blocked
-    n10["M1-22 Account: change password with recent … (blocked)"]:::blocked
-    n11["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n12["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n13["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
-    n14["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
-    n15["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
-    n16["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n17["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
-    n18["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
-    n19["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
-    n20["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
-    n21["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
-    n22["M1-138 Java API level check: also look up clas… (ready)"]:::ready
-    n23["M1-178 Orchestration: ORCHESTRATION 7.6 item … (ready)"]:::ready
-    n24["M1-189 Process: move the D5 collaborator-side… (in progress)"]:::progress
-    n25["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n25 --> n0
+    n2["M1-31.3 Household data 2c: Remove member (th… (ready)"]:::ready
+    n3["M1-31.4 Household data 2d: Transfer ownership,… (ready)"]:::ready
+    n4["M1-31.5 Household data 2e: Delete household: th… (blocked)"]:::blocked
+    n5["M1-19 Household UI: create, members, invite… (blocked)"]:::blocked
+    n6["M1-19.3 Household UI wiring: Firestore Current… (ready)"]:::ready
+    n7["M1-20 Invite link and join screen (HH-03), in… (blocked)"]:::blocked
+    n8["M1-21 Leave, remove, transfer and delete hou… (blocked)"]:::blocked
+    n9["M1-22 Account: change password with recent … (blocked)"]:::blocked
+    n10["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
+    n11["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n12["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
+    n13["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
+    n14["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
+    n15["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n16["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
+    n17["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
+    n18["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
+    n19["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
+    n20["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
+    n21["M1-138 Java API level check: also look up clas… (ready)"]:::ready
+    n22["M1-178 Orchestration: ORCHESTRATION 7.6 item … (ready)"]:::ready
+    n23["M1-189 Process: move the D5 collaborator-side… (in progress)"]:::progress
+    n24["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n24 --> n0
     n2 --> n1
     n3 --> n1
     n4 --> n1
-    n5 --> n1
-    n2 --> n5
-    n3 --> n5
-    n4 --> n5
-    n7 --> n6
-    n6 --> n8
-    n6 --> n9
-    n1 --> n9
-    n21 --> n10
+    n2 --> n4
+    n3 --> n4
+    n6 --> n5
+    n5 --> n7
+    n5 --> n8
+    n1 --> n8
+    n20 --> n9
+    n9 --> n10
+    n8 --> n10
     n10 --> n11
-    n9 --> n11
-    n11 --> n12
-    n21 --> n13
-    n6 --> n14
+    n20 --> n12
+    n5 --> n13
+    n7 --> n13
+    n8 --> n13
+    n9 --> n13
+    n11 --> n13
+    n20 --> n13
+    n10 --> n13
+    n12 --> n13
+    n5 --> n14
+    n7 --> n14
     n8 --> n14
     n9 --> n14
+    n11 --> n14
+    n20 --> n14
+    n1 --> n14
     n10 --> n14
     n12 --> n14
-    n21 --> n14
-    n11 --> n14
     n13 --> n14
+    n0 --> n15
+    n1 --> n15
+    n2 --> n15
+    n3 --> n15
+    n4 --> n15
+    n5 --> n15
     n6 --> n15
+    n7 --> n15
     n8 --> n15
     n9 --> n15
     n10 --> n15
-    n12 --> n15
-    n21 --> n15
-    n1 --> n15
     n11 --> n15
+    n12 --> n15
     n13 --> n15
     n14 --> n15
-    n0 --> n16
-    n1 --> n16
-    n2 --> n16
-    n3 --> n16
-    n4 --> n16
-    n5 --> n16
-    n6 --> n16
-    n7 --> n16
-    n8 --> n16
-    n9 --> n16
-    n10 --> n16
-    n11 --> n16
-    n12 --> n16
-    n13 --> n16
-    n14 --> n16
-    n15 --> n16
-    n21 --> n16
-    n22 --> n16
-    n23 --> n16
-    n24 --> n16
-    n0 --> n18
+    n20 --> n15
+    n21 --> n15
+    n22 --> n15
+    n23 --> n15
+    n0 --> n17
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -530,10 +526,9 @@ flowchart LR
 - **owner to-do** [#291](https://github.com/bondo/tally/issues/291): &#91;owner&#93; M1-O5&#58; Approve the privacy text (OQ-30) before anyone but the owner installs the app
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
-- **PR to merge** [#556](https://github.com/bondo/tally/issues/556): M1-31.2&#58; household Leave (M1-31 split)
 - **task** M1-155: waits on M3-O3
-- **task** M1-31: waits on M1-31.2, M1-31.3, M1-31.4 +1
-- **task** M1-31.5: waits on M1-31.2, M1-31.3, M1-31.4
+- **task** M1-31: waits on M1-31.3, M1-31.4, M1-31.5
+- **task** M1-31.5: waits on M1-31.3, M1-31.4
 - **task** M1-19: waits on M1-19.3
 - **task** M1-20: waits on M1-19
 - **task** M1-21: waits on M1-19, M1-31
@@ -543,5 +538,5 @@ flowchart LR
 - **task** M1-39: waits on M1-123
 - **task** M1-47: waits on M1-19, M1-20, M1-21 +5
 - **task** M1-48: waits on M1-19, M1-20, M1-21 +7
-- **task** M1-FU: waits on M1-155, M1-31, M1-31.2 +17
+- **task** M1-FU: waits on M1-155, M1-31, M1-31.3 +16
 - **task** M1-O5: waits on M1-155
