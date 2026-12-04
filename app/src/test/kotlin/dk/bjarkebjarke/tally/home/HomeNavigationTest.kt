@@ -57,6 +57,18 @@ class HomeNavigationTest {
         compose.onNodeWithText(HOUSEHOLD).assertDoesNotExist()
     }
 
+    /** R2-01: system Back (gesture or button), not the screen's own arrow, returns from the household screen. */
+    @Test
+    fun systemBackFromTheHouseholdScreenReturnsToTheHome() {
+        show()
+        compose.onNodeWithContentDescription(icon).performClick()
+        compose.waitForIdle() // the household screen is on the stack, so its back handler is enabled
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithText(home).assertExists()
+        compose.onNodeWithText(HOUSEHOLD).assertDoesNotExist()
+    }
+
     /** R1-04: the outgoing screen stays clickable while it leaves; a second Back must not pop the home too. */
     @Test
     fun aDoubleTapOnBackLeavesTheHomeOnTheStack() {
