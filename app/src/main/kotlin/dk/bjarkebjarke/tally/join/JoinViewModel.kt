@@ -70,6 +70,9 @@ class JoinViewModel
             retry()
         }
 
+        /** The screen closed: the next [open], even of the same code, reads again. */
+        fun close() = Unit
+
         /** Reads the invite again (a connection came back, or the read failed). */
         fun retry() {
             val code = code ?: return

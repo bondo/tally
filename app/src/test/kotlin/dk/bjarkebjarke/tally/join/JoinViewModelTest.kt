@@ -144,4 +144,28 @@ class JoinViewModelTest {
         viewModel.confirm()
         state shouldBe JoinUiState.AlreadyInHousehold
     }
+
+    @Test
+    fun openingTheSameCodeAfterTheScreenClosedReadsTheInviteAgain() {
+        membership.user = CurrentUser("sam", "h9")
+        viewModel.open(CODE)
+        state shouldBe JoinUiState.AlreadyInHousehold
+        viewModel.close()
+        membership.user = CurrentUser("sam", null)
+        viewModel.open(CODE)
+        state shouldBe open
+    }
+
+    @Test
+    fun aLateJoinResultDoesNotOverwriteANewerOpen() {
+        val gate = CompletableDeferred<Unit>()
+        households.gate = gate
+        households.joinResult = Membership.Failed
+        viewModel.open(CODE)
+        viewModel.confirm()
+        households.lookup = InviteLookup.Open("Other")
+        viewModel.open("other")
+        gate.complete(Unit)
+        state shouldBe JoinUiState.Open("Other")
+    }
 }
