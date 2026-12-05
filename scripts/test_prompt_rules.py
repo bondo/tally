@@ -1421,10 +1421,10 @@ class M026Tests(unittest.TestCase):
 class Pr4RuleTests(unittest.TestCase):
     """Agent Usage Redesign PR 4 (rev 46, step 5): the orchestrator prompt and ORCHESTRATION.md follow the owner decisions on #15."""
 
-    ORCH_PROMPT_RULES = ("orch-model", "orch-transcripts", "orch-throttle", "orch-spawn-checks", "orch-merge-agent", "orch-archive")
+    ORCH_PROMPT_RULES = ("orch-model", "orch-transcripts", "orch-throttle", "orch-spawn-checks", "orch-merges", "orch-archive")
     ORCH_DOC_RULES = (
         "orch-autonomy", "orch-handover", "orch-parallel", "orch-review-rounds", "orch-cap-and-minors",
-        "orch-spawn-checks", "orch-results-and-failures", "orch-archive", "orch-merge-agent", "orch-throttle",
+        "orch-spawn-checks", "orch-results-and-failures", "orch-archive", "orch-merges", "orch-throttle",
         "orch-spawn-templates", "orch-design-rounds",
     )
     # (file, rule id, the old wording that must now be rejected)
@@ -1555,7 +1555,7 @@ class Pr4RuleTests(unittest.TestCase):
                 with self.subTest(where=where, phrase=phrase):
                     cut = text.replace(m.group(0), m.group(0).replace(phrase, "", 1), 1)
                     found = (prompt_rules.check_text("orchestrator", cut) if "prompts" in where else prompt_rules.check_doc_text(where, cut))
-                    self.assertIn("orch-merge-agent", ids(found))
+                    self.assertIn("orch-merges", ids(found))
 
 
 class Issue69UsageEdgeTests(unittest.TestCase):
@@ -1819,30 +1819,20 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
 
     # Owner decision on #15, comment 7005366747: a standing authorization replaces the per-window one of 7002904192 (R2-01 of #179).
     # R3-01 of #179: the record is a condition on merging, not a per-agent action.
-    # Owner decision on #15, comment 7085221356: a merge agent the orchestrator spawns and #15 names as active merges under it without
-    # an authorization in its own session, after checking the decision comment itself.
-    STANDING = (r"merges under the owner's standing authorization \(#15 comment 7005366747, replacing the per-window rule of comment 7002904192\) "
+    # Owner decision on #15, comment 7085221356 (a merge agent session merges under it without an authorization in its own session) is retired
+    # with that session (M1-193.1): the orchestrator merges under the standing authorization of 7005366747.
+    STANDING = (r"under the owner's standing authorization \(#15 comment 7005366747, replacing the per-window rule of comment 7002904192\) "
                 r"until the owner revokes it on #15")
-    ACTIVE = (r"when it carries the tag `role:merge-agent`, its `parent_session_id` is that orchestrator and the body of #15 names it as active, "
-              r"the merge agent " + STANDING)
-    VERIFY = (r"before its first merge it reads comment 7085221356 itself on #15 and checks that it is the owner's account, unedited, and that "
-              r"its first line starts with `decision \(owner` \(the same check as for a batch approval; the check proves the account, not the person\)")
     OLD_RULE = r"owner authorizes it there|has no owner authorization in its own session|authorizing each new merge agent"
 
-    def test_standing_authorization_is_stated_in_7_5_and_agrees_with_the_prompt(self):  # R1-02 of #179, updated for 7085221356
+    def test_standing_authorization_is_stated_in_7_5_and_agrees_with_the_prompt(self):  # R1-02 of #179, reworded for M1-193.1
         doc = self.norm(self.ORCH_DOC).split("### 7.5 pull requests and the merge request", 1)[1].split("### 7.6", 1)[0]
-        self.assertRegex(doc, r"a merge agent the orchestrator spawns needs no owner authorization in its own session "
-                              r"\(owner decision, #15 comment 7085221356\): " + self.ACTIVE)
-        self.assertRegex(doc, self.VERIFY + r"; the orchestrator never passes an approval on to it; owner-only prs still need a batch approval, "
-                              r"`veto #n` still stops a merge and `scripts/merge_ready\.py` still runs every check")
-        # orchestrator.md line 98 holds "guard thresholds", so the process guard rejects an edit of that line; the #15 record is the next line
+        self.assertRegex(doc, r"the orchestrator merges " + self.STANDING + r", with no authorization in its own session; owner-only prs still "
+                              r"need a batch approval, `veto #n` still stops a merge and `scripts/merge_ready\.py` still runs every check")
         prompt = self.norm(self.ORCH_MD)
-        self.assertRegex(prompt, r"a merge agent you spawn needs no owner authorization in its own session \(#15 comment 7085221356\): "
-                                 r"it carries the tag `role:merge-agent`, its `parent_session_id` is you and the body of #15 names it as active; "
-                                 + self.VERIFY + r"; you never pass an approval on to it\.")
-        self.assertRegex(prompt, r"the merge agent " + self.STANDING)
-        for text in (doc, prompt):  # the per-window form and the per-session one are gone
-            self.assertNotRegex(text, r"one authorization covers exactly the time window|records a new authorization|" + self.OLD_RULE)
+        self.assertRegex(prompt, r"you merge " + self.STANDING)
+        for text in (doc, prompt):  # the per-window form, the per-session one and the merge agent's own check are gone
+            self.assertNotRegex(text, r"one authorization covers exactly the time window|records a new authorization|7085221356|" + self.OLD_RULE)
         self.assertNotRegex(self.norm(self.ORCH_DOC), self.OLD_RULE)
 
     def test_the_old_per_session_rule_is_gone_from_every_process_file(self):  # 7085221356
@@ -1853,20 +1843,16 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
             with self.subTest(path=path.name):
                 self.assertNotRegex(self.norm(path), self.OLD_RULE)
 
-    def test_the_other_places_state_the_new_rule(self):  # 7085221356: 1.1, 2.1 tags, roles.yaml
+    def test_the_other_places_state_the_new_rule(self):  # M1-193.1: 1.1, 2.1 tags, 3.1 sessions, roles.yaml
         doc = self.norm(self.ORCH_DOC)
         s11 = doc.split("### 1.1 autonomy and limits", 1)[1].split("**stop condition:**", 1)[0]
-        self.assertRegex(s11, r"the merge agent is described in §7\.5; once the body of #15 names it as active it merges under the owner's "
-                              r"standing authorization, with no authorization in its own session \(owner decision, #15 comment 7085221356\)")
-        self.assertRegex(s11, r"the one standing exception: a merge agent merges under the standing authorization 7005366747 by the owner's "
-                              r"decision 7085221356, which it reads and verifies itself on #15 \(§7\.5\); nothing is relayed")
-        self.assertRegex(doc, r"role:<role>\s+orchestrator \| implementer \| merge-agent \|")
-        self.assertRegex(doc, r"\*\*sessions\*\*: one row per live worker: id, role, tags, branch,.*a `merge-agent` row whose status is not "
-                              r"`archived` or `failed` is what names it as active \(§7\.5\)")
-        roles = self.ROLES_YAML.read_text(encoding="utf-8").split("  merge-agent:", 1)[1].split("\n  # ", 1)[0]
-        self.assertIn("merges under the standing authorization 7005366747 once #15 names it as active (tag role:merge-agent, parent "
-                      "session the orchestrator; 7085221356) and for owner-only PRs under a batch approval 7007421567; "
-                      "it verifies 7085221356 itself before its first merge", roles)
+        self.assertRegex(s11, r"mark a pr ready and merge it itself \(a pr in the security-rules, sync-merge or release area only after the "
+                              r"independent second-reviewer pass; §7\.5\), under the owner's standing authorization \(#15 comment 7005366747; "
+                              r"owner decision 7412178313 item 1 on #545\)")
+        self.assertRegex(s11, r"the one standing authorization is 7005366747 \(§7\.5\), under which the orchestrator merges; nothing is relayed")
+        self.assertRegex(doc, r"role:<role>\s+orchestrator \| implementer \| reviewer \|")
+        self.assertNotIn("merge-agent", doc)
+        self.assertNotIn("merge-agent", self.ROLES_YAML.read_text(encoding="utf-8"))
 
     def test_the_merge_agent_rule_flags_each_old_sentence_in_both_files(self):  # R1-01 of #322: the gate itself, not a copy of its regex
         prompt, doc = self.ORCH_MD.read_text(encoding="utf-8"), self.ORCH_DOC.read_text(encoding="utf-8")
@@ -1874,13 +1860,13 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
         def ids(problems):
             return {p.split(":", 1)[0] for p in problems}
 
-        self.assertNotIn("orch-merge-agent", ids(prompt_rules.check_text("orchestrator", prompt)))
-        self.assertNotIn("orch-merge-agent", ids(prompt_rules.check_doc_text("docs/ORCHESTRATION.md", doc)))
+        self.assertNotIn("orch-merges", ids(prompt_rules.check_text("orchestrator", prompt)))
+        self.assertNotIn("orch-merges", ids(prompt_rules.check_doc_text("docs/ORCHESTRATION.md", doc)))
         self.assertTrue(prompt_rules.OLD_MERGE_AGENT_AUTH)
         for old in prompt_rules.OLD_MERGE_AGENT_AUTH:  # every entry is plain text, so it is also the sample that must be flagged
             with self.subTest(old=old):
-                self.assertIn("orch-merge-agent", ids(prompt_rules.check_text("orchestrator", prompt + "\n" + old)))
-                self.assertIn("orch-merge-agent", ids(prompt_rules.check_doc_text("docs/ORCHESTRATION.md", doc + "\n" + old)))
+                self.assertIn("orch-merges", ids(prompt_rules.check_text("orchestrator", prompt + "\n" + old)))
+                self.assertIn("orch-merges", ids(prompt_rules.check_doc_text("docs/ORCHESTRATION.md", doc + "\n" + old)))
 
     @classmethod
     def norm_text(cls, text):
