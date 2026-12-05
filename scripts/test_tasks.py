@@ -4,6 +4,7 @@ import io
 import itertools
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -493,6 +494,20 @@ class FollowUpTest(unittest.TestCase):
         fus = tasks.load_followups([fu_issue(1, "minor", "M0"), fu_issue(2, "nit", "M1")])
         notes = tasks.followup_notes(g, fus)
         self.assertEqual(notes, {"M0-FU": "open follow-ups: 1 (blocker 0, major 0, minor 1, nit 0)"})
+
+
+class SchemaDocTest(unittest.TestCase):
+    """ORCHESTRATION 4.2 lists the statuses the validator accepts, and says what parked means (M1-194)."""
+
+    TEXT = (Path(__file__).resolve().parent.parent / "docs" / "ORCHESTRATION.md").read_text(encoding="utf-8")
+
+    def test_the_schema_comment_lists_every_status_in_order(self):
+        m = re.search(r'(?m)^status = "todo"\s+# ((?:[a-z]+ \| )*[a-z]+)\b', self.TEXT)
+        self.assertIsNotNone(m)
+        self.assertEqual(tuple(m.group(1).split(" | ")), tasks.STATUSES)
+
+    def test_one_line_says_a_parked_task_is_deferred_by_an_owner_decision_and_not_ready(self):
+        self.assertRegex(self.TEXT, r"(?i)parked[^\n]*deferred by an owner decision[^\n]*not ready until the owner unparks")
 
 
 class CliTest(unittest.TestCase):

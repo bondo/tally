@@ -136,7 +136,7 @@ def build_model(tasks_text, data, now):
 
     def visual(t):
         state = derived[t.id]["state"]
-        if state in ("done", "dropped"):
+        if state in ("done", "dropped", "parked"):  # parked: deferred by an owner decision, whatever a label says (M1-194)
             return state
         if t.assignee == "owner":
             return "owner"
@@ -230,6 +230,8 @@ def render_svg(model):
             out.append(f'<rect x="{x - 4}" y="{cy - 4}" width="8" height="8" class="warn mk-blocked"/>')
         elif state == "owner":
             out.append(f'<polygon points="{x - 5},{cy} {x},{cy - 5} {x + 5},{cy} {x},{cy + 5}" class="bad mk-owner"/>')
+        elif state == "parked":
+            out.append(f'<rect x="{x - 5}" y="{cy - 1}" width="10" height="3" class="muted mk-parked"/>')
         else:
             out.append(f'<polyline points="{x - 4},{cy} {x - 1},{cy + 3} {x + 4},{cy - 4}" class="tick mk-done"/>')
 
@@ -269,10 +271,10 @@ def render_svg(model):
         for t in open_tasks[:MAX_OPEN_PER_MILESTONE]:
             y += 20
             marker(44, y, t["state"])
-            word = {"ready": "ready", "review": "in progress", "blocked": "blocked", "owner": "owner to-do"}[t["state"]]
+            word = {"ready": "ready", "review": "in progress", "blocked": "blocked", "owner": "owner to-do", "parked": "parked"}[t["state"]]
             if t["state"] == "review" and t["pr"]:
                 word += f" #{int(t['pr'])}"
-            text(60, y, label(word, 18), {"ready": "ok", "review": "info", "blocked": "warn", "owner": "bad"}[t["state"]])
+            text(60, y, label(word, 18), {"ready": "ok", "review": "info", "blocked": "warn", "owner": "bad", "parked": "muted"}[t["state"]])
             text(180, y, label(t["id"], 10), "fg h")
             text(262, y, label(t["title"], MAX_TASK_TITLE), "fg")
             note, strong = waits(t)

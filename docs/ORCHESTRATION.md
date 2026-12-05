@@ -225,7 +225,7 @@ outgoing orchestrator does not open the new issue, its successor does, after the
 | C. Both, kept in sync both ways | Only if sync never fails | Needs a sync job (Actions or the orchestrator) | Partly | Yes | Rejected: two sources of truth |
 
 Chosen: **B, plus read-only facts from GitHub.** The graph (ids, dependencies, risk, who) and
-`todo`/`done`/`dropped` live in `docs/tasks.toml`. GitHub facts that the file can't know yet
+`todo`/`done`/`dropped`/`parked` live in `docs/tasks.toml`. GitHub facts that the file can't know yet
 (a closed owner issue, a merged PR) are fed into the script as inputs, never written back by hand.
 Issues stay the place for owner to-dos, because the owner needs a clickable item. They're linked to tasks by id.
 
@@ -243,7 +243,8 @@ purpose = "User stories, app flow, design tokens, guardrails."   # <= 110
 id = "M1-03"              # <milestone>-NN or -NNN (agent: two or three digits), <id>.<n> (derived, §4.4) or <milestone>-O<n> (owner); stable, never reused
 title = "Invite links: create, redeem, revoke + rules tests"
 milestone = "M1"
-status = "todo"           # todo | done | dropped   (no "in progress": that is a claim, §2)
+status = "todo"           # todo | done | dropped | parked   (no "in progress": that is a claim, §2)
+                          # parked: deferred by an owner decision, not ready until the owner unparks it (sets it back to todo)
 assignee = "implementer"  # owner | implementer | planner | process | retro
 risk = "high"             # normal | high (PLAN 9.1 risk:high → high effort, max-effort review)
 depends_on = ["M1-02", "M0.5-O1"]   # task ids, or "milestone:M0" = all of M0 done or dropped
@@ -310,11 +311,12 @@ python3 -I "$T/tasks.py" --ref "origin/$REF" --issues "$T/issues.json" --prs "$T
 
 * The output is one line per task, sorted by milestone order and then by position in the file.
   `--json` gives the same list as JSON. `--assignee agent` or `--assignee owner` splits it.
-  `status` shows every task with its derived state (`done | dropped | claimed | in-review | ready | blocked`)
+  `status` shows every task with its derived state (`done | dropped | parked | claimed | in-review | ready | blocked`)
   and what it waits on.
 * The last line is the open follow-up count by severity, and a ready `Mx-FU` line shows its own milestone's count.
   Copy the count to the block's `follow_ups` field. `--json` output of `ready` is unchanged;
   `tasks.py --followups … followups` lists the issues by severity.
+* A `parked` task is never ready, and a task that depends on it waits (the dependency is unmet, as for `todo`), a burn-down included.
 * A task is **ready** when it is `todo`, every dependency is satisfied (`done`, `dropped`, or an
   owner task finished on GitHub), no running session claims it, and it is not awaiting review.
 * **Two pick lists, nothing else:** `ready` is where implementer work comes from. `review` (same flags) lists

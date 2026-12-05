@@ -28,8 +28,9 @@ NODE_H, HEADER, BAND_GAP = 24, 26, 10
 CHAR, NODE_PAD = 8, 24  # node width = id width * CHAR + NODE_PAD (marker and padding)
 SWEEPS = 4
 TRACK, LEAD, TAIL, CHANNEL_MIN = 4, 4, 10, 6  # px between parallel arrows; a gap holds LEAD, its tracks, then TAIL (room for the arrowhead)
-WORDS = {"ready": "ready", "review": "in progress", "blocked": "blocked", "owner": "owner to-do"}
-MARKS = (("ready", "ok", "mk-ready"), ("review", "info", "mk-progress"), ("blocked", "warn", "mk-blocked"), ("owner", "bad", "mk-owner"))
+WORDS = {"ready": "ready", "review": "in progress", "blocked": "blocked", "owner": "owner to-do", "parked": "parked"}
+MARKS = (("ready", "ok", "mk-ready"), ("review", "info", "mk-progress"), ("blocked", "warn", "mk-blocked"), ("owner", "bad", "mk-owner"),
+         ("parked", "muted", "mk-parked"))
 MARK = {state: (cls, shape) for state, cls, shape in MARKS}
 TITLE = "Open tasks and their dependencies"
 CRITICAL_END = "M1-FU"  # the critical path is the longest chain of open tasks to this task (task M1-76)
@@ -44,13 +45,13 @@ CSS = (
     ".warn{fill:#9a6700}.bad{fill:#cf222e}.edge{fill:none;stroke-width:1.8}.crit{stroke-width:3.6}.key{stroke:#8c959f}"
     + "".join(f".s{k}{{stroke:{c}}}.f{k}{{fill:{c}}}" for k, (_, c) in enumerate(PALETTE)) +
     ".nd-ready{fill:#dafbe1;stroke:#1a7f37}.nd-review{fill:#ddf4ff;stroke:#0969da}"
-    ".nd-blocked{fill:#fff8c5;stroke:#9a6700}.nd-owner{fill:#ffebe9;stroke:#cf222e}"
+    ".nd-blocked{fill:#fff8c5;stroke:#9a6700}.nd-owner{fill:#ffebe9;stroke:#cf222e}.nd-parked{fill:#f6f8fa;stroke:#59636e}"
     "text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px}"
     ".t{font-size:22px;font-weight:600}.h{font-size:14px;font-weight:600;paint-order:stroke;stroke:#f6f8fa;stroke-width:4px}.s{font-size:14px}.n{font-size:14px;font-weight:600}"
     "@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}.fg{fill:#e6edf3}.muted{fill:#9198a1}"
     ".ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.key{stroke:#6e7681}.h{stroke:#161b22}"
     ".nd-ready{fill:#12261e;stroke:#3fb950}.nd-review{fill:#10294d;stroke:#4493f8}"
-    ".nd-blocked{fill:#2f2408;stroke:#d29922}.nd-owner{fill:#3b1219;stroke:#f85149}}"
+    ".nd-blocked{fill:#2f2408;stroke:#d29922}.nd-owner{fill:#3b1219;stroke:#f85149}.nd-parked{fill:#161b22;stroke:#9198a1}}"
 )
 
 
@@ -443,4 +444,6 @@ def _marker(state, x, cy, cls, shape):
         return f'<polygon points="{x - 5},{cy + 4} {x + 5},{cy + 4} {x},{cy - 5}" class="{cls} {shape}"/>'
     if state == "blocked":
         return f'<rect x="{x - 4}" y="{cy - 4}" width="8" height="8" class="{cls} {shape}"/>'
+    if state == "parked":
+        return f'<rect x="{x - 5}" y="{cy - 1}" width="10" height="3" class="{cls} {shape}"/>'
     return f'<polygon points="{x - 5},{cy} {x},{cy - 5} {x + 5},{cy} {x},{cy + 5}" class="{cls} {shape}"/>'
