@@ -366,7 +366,8 @@ class Build(unittest.TestCase):
         # M1-04 R1-02: ThemeTokensTest reads design/tokens.json. As an @InputFile argument provider the content is the cache key and
         # the checkout path is not; a plain systemProperty puts the absolute path into the key and tracks nothing by itself.
         self.assertEqual(c.build_problems(ROOT), [])
-        got = self.mutated("app/build.gradle.kts", "@get:InputFile", "@get:Internal")
+        tokens = "@get:InputFile @get:PathSensitive(PathSensitivity.NONE) val tokensFile"  # TokensArgs', not the file's first one
+        got = self.mutated("app/build.gradle.kts", tokens, tokens.replace("@get:InputFile", "@get:Internal"))
         self.assertEqual(got, [c.TOKENS_PROBLEM])
 
     def test_a_plain_system_property_for_the_tokens_file_is_reported(self):
