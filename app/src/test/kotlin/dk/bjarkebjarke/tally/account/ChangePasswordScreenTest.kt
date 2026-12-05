@@ -1,7 +1,12 @@
 package dk.bjarkebjarke.tally.account
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.assertCountEquals
@@ -17,6 +22,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
@@ -167,6 +174,62 @@ class ChangePasswordScreenTest {
         show(ChangePasswordUiState(currentWrong = true, newTooShort = true))
         compose.onNodeWithText("Forkert adgangskode.").assertExists()
         compose.onNodeWithText("Brug mindst 12 tegn").assertExists()
+        compose.onAllNodes(hasSetTextAction())[0].errorText() shouldBe "Forkert adgangskode."
+        compose.onAllNodes(hasSetTextAction())[1].errorText() shouldBe "Brug mindst 12 tegn"
+    }
+
+    /**
+     * TalkBack and a field error: Material merges the line under a field into the field's own node, and Compose reads a
+     * live region only from a node's own semantics, so a live region on that line would never be heard. The field's
+     * error semantics carries the message instead (TalkBack hears it, not Material's "Invalid input").
+     */
+    @Test
+    @Config(qualifiers = "en")
+    fun aFieldErrorIsTheFieldsOwnErrorAndNoLiveRegion() {
+        show(ChangePasswordUiState(currentWrong = true, newTooShort = true))
+        compose.onAllNodes(hasSetTextAction())[0].errorText() shouldBe "Wrong password."
+        compose.onAllNodes(hasSetTextAction())[1].errorText() shouldBe "Use at least 12 characters"
+        compose.onAllNodes(hasLiveRegion).assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aFieldWithoutAnErrorHasNoErrorSemantics() {
+        show(ChangePasswordUiState(currentWrong = true))
+        compose.onAllNodes(hasSetTextAction())[1].errorText() shouldBe null
+    }
+
+    private fun SemanticsNodeInteraction.errorText(): String? =
+        fetchSemanticsNode().config.getOrNull(SemanticsProperties.Error)
+
+    /** PR 608 self-review: the note under the title is styled as in wireframe 32 (bodyMedium, onSurfaceVariant). */
+    @Test
+    @Config(qualifiers = "en")
+    fun theNoteIsBodyMediumOnSurfaceVariant() {
+        var expected = TextStyle()
+        var variant = Color.Unspecified
+        compose.setContent {
+            TallyTheme(false) {
+                expected = MaterialTheme.typography.bodyMedium
+                variant = MaterialTheme.colorScheme.onSurfaceVariant
+                ChangePasswordScreen(ChangePasswordUiState(), {}, ChangePasswordEdits({}, {}, {}, {}, {}))
+            }
+        }
+        val style = textStyle(NOTE_EN)
+        style.fontSize shouldBe expected.fontSize
+        style.lineHeight shouldBe expected.lineHeight
+        style.color shouldBe variant
+    }
+
+    private fun textStyle(text: String): TextStyle {
+        val results = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithText(text, useUnmergedTree = true)
+            .fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult]
+            .action
+            ?.invoke(results)
+        return results.single().layoutInput.style
     }
 
     private fun assertError(
