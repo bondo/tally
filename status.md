@@ -574,6 +574,8 @@ flowchart LR
 - **owner to-do** [#291](https://github.com/bondo/tally/issues/291): &#91;owner&#93; M1-O5&#58; Approve the privacy text (OQ-30) before anyone but the owner installs the app
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
+- **owner to-do** [#601](https://github.com/bondo/tally/issues/601): &#91;owner&#93; M6-O5&#58; Register a standard Google Play developer account
+- **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; M6-O6&#58; Create the Play upload key and add it to the play-internal environment secrets
 - **task** M1-155: waits on M3-O3
 - **task** M1-20.4.1: waits on M6-O9
 - **task** M1-22: waits on M1-22.2, M1-22.3
