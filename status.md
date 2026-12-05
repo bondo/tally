@@ -568,6 +568,9 @@ flowchart LR
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#601](https://github.com/bondo/tally/issues/601): &#91;owner&#93; M6-O5&#58; Register a standard Google Play developer account
 - **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; M6-O6&#58; Create the Play upload key and add it to the play-internal environment secrets
+- **PR to merge** [#606](https://github.com/bondo/tally/issues/606): M6-02&#58; scripts/play_upload.py uploads an AAB to the Play internal track (Play Developer API, stdli…
+- **PR to merge** [#608](https://github.com/bondo/tally/issues/608): M1-22&#58; change password, part 2 (M1-22.2)&#58; the view model (AUTH-11); screen split to M1-22.4
+- **PR to merge** [#615](https://github.com/bondo/tally/issues/615): M1-39.4 part A&#58; the saved name and Edit your name's view model (AUTH-12, wireframe 43; no UI)
 - **task** M1-155: waits on M3-O3
 - **task** M1-20.4.1: waits on M6-O9
 - **task** M1-22.3: waits on M1-22.2

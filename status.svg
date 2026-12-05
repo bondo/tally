@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2372" viewBox="0 0 880 2372" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">8 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 201/219; M2 Inventory lists 0/3; M3 Packing rules (domain) 2/3; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 0/16), 10 PRs waiting, 16 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2372" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2372" viewBox="0 0 880 2372" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">8 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 201/219; M2 Inventory lists 0/3; M3 Packing rules (domain) 2/3; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 0/16), 14 PRs waiting, 19 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2372" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-05 15:16 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-05 19:22 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 76. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -214,9 +214,9 @@
 <text x="24" y="1948" class="fg h">#485</text>
 <text x="80" y="1948" class="fg">Bump cross-spawn from 7.0.6 to 7.1.2 in /firebase</text>
 <text x="856" y="1948" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="1970" class="muted">+2 more</text>
+<text x="24" y="1970" class="muted">+6 more</text>
 <text x="24" y="2004" class="fg h">BLOCKERS</text>
-<text x="856" y="2004" class="muted s" text-anchor="end">16 open</text>
+<text x="856" y="2004" class="muted s" text-anchor="end">19 open</text>
 <line x1="24" y1="2012" x2="856" y2="2012" class="rule"/>
 <text x="24" y="2036" class="bad">owner to-do</text>
 <text x="120" y="2036" class="fg h">#120</text>
@@ -242,29 +242,29 @@
 <text x="120" y="2146" class="fg h">#602</text>
 <text x="190" y="2146" class="fg">[owner] M6-O6: Create the Play upload key and add it to t…</text>
 <text x="856" y="2146" class="muted" text-anchor="end">0d</text>
-<text x="24" y="2168" class="warn">task</text>
-<text x="120" y="2168" class="fg h">M1-155</text>
-<text x="190" y="2168" class="fg">waits on M3-O3</text>
-<text x="24" y="2190" class="warn">task</text>
-<text x="120" y="2190" class="fg h">M1-20.4.1</text>
-<text x="190" y="2190" class="fg">waits on M6-O9</text>
-<text x="24" y="2212" class="warn">task</text>
-<text x="120" y="2212" class="fg h">M1-22.3</text>
-<text x="190" y="2212" class="fg">waits on M1-22.2</text>
+<text x="24" y="2168" class="info">PR to merge</text>
+<text x="120" y="2168" class="fg h">#606</text>
+<text x="190" y="2168" class="fg">M6-02: scripts/play_upload.py uploads an AAB to the Play i…</text>
+<text x="24" y="2190" class="info">PR to merge</text>
+<text x="120" y="2190" class="fg h">#608</text>
+<text x="190" y="2190" class="fg">M1-22: change password, part 2 (M1-22.2): the view mod…</text>
+<text x="24" y="2212" class="info">PR to merge</text>
+<text x="120" y="2212" class="fg h">#615</text>
+<text x="190" y="2212" class="fg">M1-39.4 part A: the saved name and Edit your name&apos;s vie…</text>
 <text x="24" y="2234" class="warn">task</text>
-<text x="120" y="2234" class="fg h">M1-32</text>
-<text x="190" y="2234" class="fg">waits on M1-22</text>
+<text x="120" y="2234" class="fg h">M1-155</text>
+<text x="190" y="2234" class="fg">waits on M3-O3</text>
 <text x="24" y="2256" class="warn">task</text>
-<text x="120" y="2256" class="fg h">M1-23</text>
-<text x="190" y="2256" class="fg">waits on M1-32</text>
+<text x="120" y="2256" class="fg h">M1-20.4.1</text>
+<text x="190" y="2256" class="fg">waits on M6-O9</text>
 <text x="24" y="2278" class="warn">task</text>
-<text x="120" y="2278" class="fg h">M1-39</text>
-<text x="190" y="2278" class="fg">waits on M1-39.2, M1-39.4</text>
+<text x="120" y="2278" class="fg h">M1-22.3</text>
+<text x="190" y="2278" class="fg">waits on M1-22.2</text>
 <text x="24" y="2300" class="warn">task</text>
-<text x="120" y="2300" class="fg h">M1-47</text>
-<text x="190" y="2300" class="fg">waits on M1-22, M1-23, M1-32 +1</text>
+<text x="120" y="2300" class="fg h">M1-32</text>
+<text x="190" y="2300" class="fg">waits on M1-22</text>
 <text x="24" y="2322" class="warn">task</text>
-<text x="120" y="2322" class="fg h">M1-48</text>
-<text x="190" y="2322" class="fg">waits on M1-22, M1-23, M1-32 +2</text>
-<text x="24" y="2344" class="muted">+2 more</text>
+<text x="120" y="2322" class="fg h">M1-23</text>
+<text x="190" y="2322" class="fg">waits on M1-32</text>
+<text x="24" y="2344" class="muted">+5 more</text>
 </svg>
