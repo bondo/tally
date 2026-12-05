@@ -1,5 +1,6 @@
 """Pins .claude/settings.json permissions: exactly thirteen rules (owner approval of three checksum-pinned linters, issue #15, the
-scripts/mark-ready.sh and scripts/update-branch.sh wrappers, the merge agent's `python3 -I scripts/merge_ready.py` and the orchestrator's
+scripts/mark-ready.sh and scripts/update-branch.sh wrappers, the merge call `python3 -I scripts/merge_ready.py` (which the orchestrator runs itself
+since owner decision 7412178313 item 1 on #545; the rule names no role, so it needs no change) and the orchestrator's
 mcp__claude-code-remote__add_repo; owner request, 2026-11-24; plus the six scheduled-task tools,
 owner request on issue #399, 2026-11-25), and a documented-semantics model of rule matching (`*` spans
 spaces and slashes; compound commands need every part allowed). The wrappers (test_mark_ready.py,
@@ -252,7 +253,8 @@ class WrapperResidualRisksAreDocumented(unittest.TestCase):
     def test_merge_agent_bullet_names_the_merge_ready_rule_and_its_limits(self):
         bullet = self.bullet(r"Merge agent \(issue 136\):")
         for needle in (MERGE_RULE, "whole command", "project root", "SHA-256", "`scripts/repo_slug.py`", "standard library", "`PATH`",
-                       "`-I`", "classifier", "not a guarantee", "pin"):
+                       "`-I`", "classifier", "not a guarantee", "pin", "`refs/remotes/origin/main`", "`git status --porcelain`",
+                       "7412178313 item 1"):
             self.assertIn(needle, bullet, needle)
 
     def test_add_repo_bullet_names_the_rule_and_its_limits(self):

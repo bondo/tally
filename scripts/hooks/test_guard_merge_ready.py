@@ -2,7 +2,8 @@
 with that text, so the guard narrows it as it does the wrappers (test_guard_update_branch.py): a command that runs a merge_ready.py is allowed only
 as the whole command, exactly `python3 -I scripts/merge_ready.py [--wait] [--approval <comment id>] <PR number> <40-hex sha> <kind>` (--approval
 with kind owner-batch and only with it), from the project root, while scripts/merge_ready.py and scripts/repo_slug.py (which it imports) are
-regular files with their pinned SHA-256 and no name in scripts/ shadows a standard library module (merge_ready.py puts scripts/ first on sys.path).
+regular files with their pinned SHA-256 and no name in scripts/ shadows a standard library module (merge_ready.py puts scripts/ first on sys.path),
+and only from a clean checkout of origin/main (owner decision 7412178313 item 1 on #545: the orchestrator runs it itself).
 Run: python3 -I -m unittest discover -s scripts/hooks"""
 
 import ast
@@ -17,7 +18,7 @@ import unittest
 
 import gitenv  # noqa: F401  # justified: imported for its side effect, drops GIT_DIR and friends (see gitenv.py)
 import pretooluse_guard
-from test_pretooluse_guard import TOOLING, repo, run
+from test_pretooluse_guard import TOOLING, guard, repo, run, sh
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 FILES = ("merge_ready.py", "repo_slug.py")
@@ -42,7 +43,25 @@ def fresh(**content):
         if data is not None:
             with open(os.path.join(d, "scripts", name), "wb") as f:
                 f.write(data)
+    write(os.path.join(d, ".gitignore"), b"__pycache__/\nfake_src/\n")
+    land(d)
     return d
+
+
+def land(d):
+    """Commit everything in d and point refs/remotes/origin/main at it: a clean checkout of origin/main, as the merge call needs."""
+    sh(d, "git", "add", "-A")
+    sh(d, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "c")
+    sh(d, "git", "update-ref", "refs/remotes/origin/main", "HEAD")
+
+
+def commit(d, rel, data, move_main=True):
+    write(os.path.join(d, rel), data)
+    if move_main:
+        land(d)
+    else:
+        sh(d, "git", "add", "-A")
+        sh(d, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "c")
 
 
 class MergeReadyGuard(unittest.TestCase):
@@ -152,6 +171,7 @@ class MergeReadyGuard(unittest.TestCase):
             with open(os.path.join(d, "scripts", harmless), "w", encoding="utf-8") as f:
                 f.write("x = 1\n")
         os.makedirs(os.path.join(d, "scripts", "hooks"))
+        land(d)
         self.assertEqual(run("Bash", {"command": CALL}, d), 0, "names that are not standard library modules")
 
     def test_the_real_scripts_directory_shadows_nothing(self):
@@ -171,6 +191,55 @@ class MergeReadyGuard(unittest.TestCase):
         for c in forms:
             self.assertEqual(self.bash(c), 2, c)
             self.assertEqual(self.bash(c, env=TOOLING), 2, c + " (tooling)")
+
+
+class CleanCheckoutOfOriginMain(unittest.TestCase):
+    """Owner decision 7412178313 item 1 on #545: the orchestrator runs merge_ready.py itself, from a clean checkout of origin/main (as the merge
+    agent did, §7.5). The guard enforces it: HEAD is the commit of refs/remotes/origin/main and `git status --porcelain` is empty (untracked
+    files count; ignored ones such as scripts/__pycache__ do not). The branch name does not matter, a detached HEAD is fine."""
+
+    def check(self, d, code, why, needle=None):
+        for env in (None, TOOLING):
+            r = guard("Bash", {"command": CALL}, d, env)
+            self.assertEqual(r.returncode, code, f"{why} ({'tooling' if env else 'normal'}): {r.stderr}")
+            if needle:
+                self.assertIn(needle, r.stderr, why)
+
+    def test_a_clean_checkout_of_origin_main_is_allowed(self):
+        d = fresh()
+        self.check(d, 0, "on a branch at origin/main")
+        sh(d, "git", "checkout", "-q", "--detach", "refs/remotes/origin/main")
+        self.check(d, 0, "detached at origin/main")
+        write(os.path.join(d, "scripts", "__pycache__", "tasks.cpython-313.pyc"), b"x")
+        self.check(d, 0, "an ignored file")
+
+    def test_head_must_be_origin_main(self):
+        d = fresh()
+        sh(d, "git", "update-ref", "-d", "refs/remotes/origin/main")
+        self.check(d, 2, "no origin/main", "origin/main")
+        sh(d, "git", "branch", "origin/main")  # a local branch of that name is not the remote-tracking ref
+        self.check(d, 2, "a local branch named origin/main", "origin/main")
+        d = fresh()
+        commit(d, "docs/x.md", b"x\n", move_main=False)
+        self.check(d, 2, "HEAD ahead of origin/main", "origin/main")
+        d = fresh()
+        commit(d, "docs/x.md", b"x\n")
+        sh(d, "git", "checkout", "-q", "--detach", "HEAD~1")
+        self.check(d, 2, "HEAD behind origin/main (not fetched or not checked out)", "origin/main")
+
+    def test_the_checkout_must_be_clean(self):
+        for what, change in (("untracked", lambda d: write(os.path.join(d, "body.md"), b"comment\n")),
+                             ("modified", lambda d: write(os.path.join(d, ".gitignore"), b"x\n")),
+                             ("staged", lambda d: (write(os.path.join(d, "docs", "y.md"), b"y\n"), sh(d, "git", "add", "docs/y.md"))),
+                             ("deleted", lambda d: os.remove(os.path.join(d, ".gitignore")))):
+            d = fresh()
+            change(d)
+            self.check(d, 2, what, "git status --porcelain")
+
+    def test_not_a_git_checkout_is_denied(self):
+        d = fresh()
+        shutil.rmtree(os.path.join(d, ".git"))
+        self.check(d, 2, "no repository")
 
 
 TAG = sys.implementation.cache_tag
