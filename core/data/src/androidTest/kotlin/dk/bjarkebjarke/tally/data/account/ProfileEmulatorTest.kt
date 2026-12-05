@@ -69,6 +69,14 @@ class ProfileEmulatorTest {
         }
 
     @Test
+    fun anUnknownDocWithoutAHouseholdGetsTheNameAsAnUpdate() =
+        fixture {
+            val ann = signIn("Ann", nameSaved = false)
+            check(session.clear()) // nothing cached: the whole doc, householdId null, over the server's doc
+            assertEquals(mapOf("householdId" to null, "name" to "Ann"), saved(ann, "Ann"))
+        }
+
+    @Test
     fun anUnknownDocThatHoldsAHouseholdIsNotClearedTheRulesRefuseTheWholeDoc() =
         fixture {
             val ann = signIn("Ann")
@@ -117,9 +125,9 @@ class ProfileEmulatorTest {
             try {
                 seen.until(true)
                 signIn("Bob", nameSaved = false)
-                seen.until(false) // another user: Bob's doc, no name
+                seen.until(false) // Ann's listener ends at the sign-in's clear(), or Bob's doc has no name
                 profiles.saveName("Bob")
-                seen.until(true)
+                seen.until(true) // Bob's doc: the state follows the user signed in now
                 auth.signOut()
                 seen.until(false) // signed out: no name
                 signIn("Ann")
@@ -139,7 +147,10 @@ class ProfileEmulatorTest {
     fun saveNameNeverThrowsSignedOutOrOnATerminatedInstance() =
         fixture {
             val ann = signIn("Ann", nameSaved = false)
-            session.firestore().terminate().await() // a sign-out's clear() under way
+            // A sign-out's clear() under way: whichever of saveName's guards the SDK meets first (document(), the cache
+            // read through `started`, the set through `started`) ends it quietly. A cache read that hangs on an
+            // instance terminated while it runs (the 2 s limit) cannot be timed from here.
+            session.firestore().terminate().await()
             profiles.saveName("Ann")
             check(session.clear())
             auth.signOut()

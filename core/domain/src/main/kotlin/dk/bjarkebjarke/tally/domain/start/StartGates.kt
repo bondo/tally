@@ -12,7 +12,7 @@ fun interface EmailVerification {
     fun verified(): Flow<Boolean>
 }
 
-/** AUTH-12: whether the user has a saved name (`users/{uid}.name`, P9). M1-39 implements it. Asked while signed in. */
+/** AUTH-12: whether the user has a saved name (`users/{uid}.name`, P9), over Firestore (M1-39.1). Asked signed in. */
 fun interface NameState {
     fun saved(): Flow<Boolean>
 }
