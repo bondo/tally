@@ -49,8 +49,8 @@ fun NameStepRoute(
     modifier: Modifier = Modifier,
 ) {
     // Before the first frame (not in an effect after it): another account never sees the last one's name.
-    remember(viewModel) { viewModel.opened() }
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val uiState = remember(viewModel) { viewModel.apply { opened() }.uiState }
+    val state by uiState.collectAsStateWithLifecycle()
     NameStepScreen(state, NameStepActions(viewModel::nameChanged, viewModel::save), modifier)
 }
 
