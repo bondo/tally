@@ -27,7 +27,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.junit.After
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,8 +57,12 @@ class NameStepRoutingTest {
     private val title = context.getString(R.string.gate_name_title)
     private val home = context.getString(R.string.lists_empty_title)
 
-    @Before
-    fun start() {
+    private val step = NameStepViewModel(accounts, names, SavedStateHandle())
+
+    /** The names the step's route showed while composing, its first frame first. */
+    private val composedNames = mutableListOf<String>()
+
+    private fun show() {
         val start =
             StartViewModel(
                 FakeUpdateGate(),
@@ -69,8 +72,15 @@ class NameStepRoutingTest {
                 FakeHouseholdNotices(),
                 applicationScope,
             )
-        val step = NameStepViewModel(accounts, names, SavedStateHandle())
-        compose.setContent { TallyApp(start, enterName = { NameStepRoute(step) }) }
+        compose.setContent {
+            TallyApp(
+                start,
+                enterName = {
+                    NameStepRoute(step)
+                    composedNames += step.uiState.value.name
+                },
+            )
+        }
     }
 
     @After
@@ -80,8 +90,10 @@ class NameStepRoutingTest {
 
     @Test
     fun theStepIsPrefilledWithTheGoogleNameAndContinueSavesItAndOpensTheHome() {
+        show()
         compose.onNodeWithText(title).assertExists()
         compose.onNodeWithText("Sam Jensen").assertExists()
+        compose.onNodeWithText("sam@example.com", substring = true).assertDoesNotExist() // members never see emails
         compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).performClick()
         compose.waitForIdle()
         saved shouldBe listOf("Sam Jensen")
@@ -91,6 +103,7 @@ class NameStepRoutingTest {
 
     @Test
     fun aChangedNameIsSavedTrimmed() {
+        show()
         compose.onNode(hasSetTextAction()).performTextClearance()
         compose.onNode(hasSetTextAction()).performTextInput(" Sam ")
         compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).performClick()
@@ -100,6 +113,7 @@ class NameStepRoutingTest {
 
     @Test
     fun anEmptyNameStaysOnTheStepWithItsErrorAndSavesNothing() {
+        show()
         compose.onNode(hasSetTextAction()).performTextClearance()
         compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).performClick()
         compose.onNodeWithText(context.getString(R.string.create_account_name_empty)).assertExists()
@@ -110,13 +124,27 @@ class NameStepRoutingTest {
     /** No back arrow, and system Back is not taken: it leaves the app, and nothing is saved. */
     @Test
     fun systemBackLeavesTheAppAndSavesNothing() {
+        show()
         compose.onNodeWithText(title).assertExists()
         compose.activity.onBackPressedDispatcher
             .hasEnabledCallbacks()
             .shouldBe(false)
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
-        compose.activity.isFinishing shouldBe true
+        compose.activity.isFinishing shouldBe true // Robolectric finishes it; API 31+ moves a root task back instead
         saved shouldBe emptyList()
+    }
+
+    /**
+     * The view model outlives a sign-out in its activity: when another account reaches the step, its first frame
+     * already shows that account's name, never what the last one typed.
+     */
+    @Test
+    fun anotherAccountsFirstFrameShowsItsOwnName() {
+        step.nameChanged("Sammy")
+        accounts.profile = AccountProfile(name = "Kim Larsen", email = "kim@example.com")
+        show()
+        composedNames.first() shouldBe "Kim Larsen"
+        compose.onNodeWithText("Sammy").assertDoesNotExist()
     }
 }
