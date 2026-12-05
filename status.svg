@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2336" viewBox="0 0 880 2336" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">8 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 198/216; M2 Inventory lists 0/3; M3 Packing rules (domain) 2/3; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 0/16), 12 PRs waiting, 14 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2336" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2358" viewBox="0 0 880 2358" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">8 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 199/219; M2 Inventory lists 0/3; M3 Packing rules (domain) 2/3; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 0/16), 11 PRs waiting, 16 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2358" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-05 12:20 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-05 12:24 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 71. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -22,13 +22,13 @@
 <text x="60" y="308" class="ok">35 done</text>
 <rect x="24" y="332" width="832" height="470" rx="6" class="card"/>
 <text x="40" y="356" class="fg h">M1 Accounts and households</text>
-<text x="840" y="356" class="fg" text-anchor="end">91%  198/216</text>
+<text x="840" y="356" class="fg" text-anchor="end">90%  199/219</text>
 <text x="840" y="374" class="info s" text-anchor="end">current</text>
 <text x="40" y="374" class="muted s">Google and email sign-in, households, invite links, members and ownership, with rules tests.</text>
 <rect x="40" y="386" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="386" width="586" height="8" rx="3" class="bar"/>
+<rect x="40" y="386" width="581" height="8" rx="3" class="bar"/>
 <polyline points="40,414 43,417 48,410" class="tick mk-done"/>
-<text x="60" y="418" class="ok">198 done</text>
+<text x="60" y="418" class="ok">199 done</text>
 <rect x="40" y="430" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="438" class="warn">blocked</text>
 <text x="180" y="438" class="fg h">M1-155</text>
@@ -43,49 +43,49 @@
 <text x="180" y="492" class="fg h">M1-20.4.1</text>
 <text x="262" y="492" class="fg">assetlinks.json under site/.well-known/ with the Play app signing key&apos;s SHA-…</text>
 <text x="262" y="506" class="bad s">waits on M6-O9 (owner)</text>
-<polygon points="39,526 49,526 44,517" class="info mk-progress"/>
-<text x="60" y="526" class="info">in progress #595</text>
+<rect x="40" y="518" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="526" class="warn">blocked</text>
 <text x="180" y="526" class="fg h">M1-22</text>
 <text x="262" y="526" class="fg">Account: change password with recent sign-in (AUTH-11)</text>
-<rect x="40" y="538" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="546" class="warn">blocked</text>
-<text x="180" y="546" class="fg h">M1-32</text>
-<text x="262" y="546" class="fg">Account: delete account (AUTH-04) with recent sign-in, resumable</text>
-<text x="262" y="560" class="muted s">waits on M1-22</text>
+<text x="262" y="540" class="muted s">waits on M1-22.2, M1-22.3</text>
+<circle cx="44" cy="556" r="4.5" class="ok mk-ready"/>
+<text x="60" y="560" class="ok">ready</text>
+<text x="180" y="560" class="fg h">M1-22.2</text>
+<text x="262" y="560" class="fg">Change password screen and view model (wireframe 32)</text>
 <rect x="40" y="572" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="580" class="warn">blocked</text>
-<text x="180" y="580" class="fg h">M1-23</text>
-<text x="262" y="580" class="fg">Optional TOTP two-step verification (AUTH-09)</text>
-<text x="262" y="594" class="muted s">waits on M1-32</text>
+<text x="180" y="580" class="fg h">M1-22.3</text>
+<text x="262" y="580" class="fg">Account: Change password row and its navigation</text>
+<text x="262" y="594" class="muted s">waits on M1-22.2</text>
 <rect x="40" y="606" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="614" class="warn">blocked</text>
-<text x="180" y="614" class="fg h">M1-39</text>
-<text x="262" y="614" class="fg">Your name (AUTH-12): users/{uid}.name, name step at first Google sign-in and…</text>
-<text x="262" y="628" class="muted s">waits on M1-39.2, M1-39.3, M1-39.4</text>
-<circle cx="44" cy="644" r="4.5" class="ok mk-ready"/>
-<text x="60" y="648" class="ok">ready</text>
-<text x="180" y="648" class="fg h">M1-39.2</text>
-<text x="262" y="648" class="fg">Your name 2: the name step (wireframe 42) at start and at the first Google …</text>
-<circle cx="44" cy="664" r="4.5" class="ok mk-ready"/>
-<text x="60" y="668" class="ok">ready</text>
-<text x="180" y="668" class="fg h">M1-39.3</text>
-<text x="262" y="668" class="fg">Your name 3: the rename batch, users/{uid}.name with the own member doc&apos;…</text>
-<rect x="40" y="680" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="688" class="warn">blocked</text>
-<text x="180" y="688" class="fg h">M1-39.4</text>
-<text x="262" y="688" class="fg">Your name 4: Edit your name in Account (wireframe 43)</text>
-<text x="262" y="702" class="muted s">waits on M1-39.3</text>
-<rect x="40" y="714" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="722" class="warn">blocked</text>
-<text x="180" y="722" class="fg h">M1-47</text>
-<text x="262" y="722" class="fg">R12 screens vs wireframes for M1 (issue 65 review catalogue)</text>
-<text x="262" y="736" class="muted s">waits on M1-20, M1-22, M1-23 +2</text>
+<text x="180" y="614" class="fg h">M1-32</text>
+<text x="262" y="614" class="fg">Account: delete account (AUTH-04) with recent sign-in, resumable</text>
+<text x="262" y="628" class="muted s">waits on M1-22</text>
+<rect x="40" y="640" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="648" class="warn">blocked</text>
+<text x="180" y="648" class="fg h">M1-23</text>
+<text x="262" y="648" class="fg">Optional TOTP two-step verification (AUTH-09)</text>
+<text x="262" y="662" class="muted s">waits on M1-32</text>
+<rect x="40" y="674" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="682" class="warn">blocked</text>
+<text x="180" y="682" class="fg h">M1-39</text>
+<text x="262" y="682" class="fg">Your name (AUTH-12): users/{uid}.name, name step at first Google sign-in and…</text>
+<text x="262" y="696" class="muted s">waits on M1-39.2, M1-39.3, M1-39.4</text>
+<circle cx="44" cy="712" r="4.5" class="ok mk-ready"/>
+<text x="60" y="716" class="ok">ready</text>
+<text x="180" y="716" class="fg h">M1-39.2</text>
+<text x="262" y="716" class="fg">Your name 2: the name step (wireframe 42) at start and at the first Google …</text>
+<circle cx="44" cy="732" r="4.5" class="ok mk-ready"/>
+<text x="60" y="736" class="ok">ready</text>
+<text x="180" y="736" class="fg h">M1-39.3</text>
+<text x="262" y="736" class="fg">Your name 3: the rename batch, users/{uid}.name with the own member doc&apos;…</text>
 <rect x="40" y="748" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="756" class="warn">blocked</text>
-<text x="180" y="756" class="fg h">M1-48</text>
-<text x="262" y="756" class="fg">R8 milestone quality review for M1 (issue 65 review catalogue)</text>
-<text x="262" y="770" class="muted s">waits on M1-20, M1-22, M1-23 +3</text>
-<text x="60" y="790" class="muted">+6 more open tasks</text>
+<text x="180" y="756" class="fg h">M1-39.4</text>
+<text x="262" y="756" class="fg">Your name 4: Edit your name in Account (wireframe 43)</text>
+<text x="262" y="770" class="muted s">waits on M1-39.3</text>
+<text x="60" y="790" class="muted">+8 more open tasks</text>
 <rect x="24" y="814" width="832" height="180" rx="6" class="card"/>
 <text x="40" y="838" class="fg h">M2 Inventory lists</text>
 <text x="840" y="838" class="fg" text-anchor="end">0%  0/3</text>
@@ -213,9 +213,9 @@
 <text x="24" y="1934" class="fg h">#485</text>
 <text x="80" y="1934" class="fg">Bump cross-spawn from 7.0.6 to 7.1.2 in /firebase</text>
 <text x="856" y="1934" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="1956" class="muted">+4 more</text>
+<text x="24" y="1956" class="muted">+3 more</text>
 <text x="24" y="1990" class="fg h">BLOCKERS</text>
-<text x="856" y="1990" class="muted s" text-anchor="end">14 open</text>
+<text x="856" y="1990" class="muted s" text-anchor="end">16 open</text>
 <line x1="24" y1="1998" x2="856" y2="1998" class="rule"/>
 <text x="24" y="2022" class="bad">owner to-do</text>
 <text x="120" y="2022" class="fg h">#120</text>
@@ -240,27 +240,28 @@
 <text x="120" y="2132" class="fg h">M1-20.4.1</text>
 <text x="190" y="2132" class="fg">waits on M6-O9</text>
 <text x="24" y="2154" class="warn">task</text>
-<text x="120" y="2154" class="fg h">M1-32</text>
-<text x="190" y="2154" class="fg">waits on M1-22</text>
+<text x="120" y="2154" class="fg h">M1-22</text>
+<text x="190" y="2154" class="fg">waits on M1-22.2, M1-22.3</text>
 <text x="24" y="2176" class="warn">task</text>
-<text x="120" y="2176" class="fg h">M1-23</text>
-<text x="190" y="2176" class="fg">waits on M1-32</text>
+<text x="120" y="2176" class="fg h">M1-22.3</text>
+<text x="190" y="2176" class="fg">waits on M1-22.2</text>
 <text x="24" y="2198" class="warn">task</text>
-<text x="120" y="2198" class="fg h">M1-39</text>
-<text x="190" y="2198" class="fg">waits on M1-39.2, M1-39.3, M1-39.4</text>
+<text x="120" y="2198" class="fg h">M1-32</text>
+<text x="190" y="2198" class="fg">waits on M1-22</text>
 <text x="24" y="2220" class="warn">task</text>
-<text x="120" y="2220" class="fg h">M1-39.4</text>
-<text x="190" y="2220" class="fg">waits on M1-39.3</text>
+<text x="120" y="2220" class="fg h">M1-23</text>
+<text x="190" y="2220" class="fg">waits on M1-32</text>
 <text x="24" y="2242" class="warn">task</text>
-<text x="120" y="2242" class="fg h">M1-47</text>
-<text x="190" y="2242" class="fg">waits on M1-20, M1-22, M1-23 +2</text>
+<text x="120" y="2242" class="fg h">M1-39</text>
+<text x="190" y="2242" class="fg">waits on M1-39.2, M1-39.3, M1-39.4</text>
 <text x="24" y="2264" class="warn">task</text>
-<text x="120" y="2264" class="fg h">M1-48</text>
-<text x="190" y="2264" class="fg">waits on M1-20, M1-22, M1-23 +3</text>
+<text x="120" y="2264" class="fg h">M1-39.4</text>
+<text x="190" y="2264" class="fg">waits on M1-39.3</text>
 <text x="24" y="2286" class="warn">task</text>
-<text x="120" y="2286" class="fg h">M1-FU</text>
-<text x="190" y="2286" class="fg">waits on M1-155, M1-20, M1-20.4.1 +9</text>
+<text x="120" y="2286" class="fg h">M1-47</text>
+<text x="190" y="2286" class="fg">waits on M1-20, M1-22, M1-23 +2</text>
 <text x="24" y="2308" class="warn">task</text>
-<text x="120" y="2308" class="fg h">M1-O5</text>
-<text x="190" y="2308" class="fg">waits on M1-155</text>
+<text x="120" y="2308" class="fg h">M1-48</text>
+<text x="190" y="2308" class="fg">waits on M1-20, M1-22, M1-23 +3</text>
+<text x="24" y="2330" class="muted">+2 more</text>
 </svg>
