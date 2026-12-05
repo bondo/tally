@@ -5,4 +5,4 @@
 # types-PyYAML supplies the stubs for scripts/issue_forms.py, so mypy needs no ignore_missing_imports.
 ruff==0.17.5
 mypy==2.4.1
-types-PyYAML==6.0.12.20261113
+types-PyYAML==6.0.12.20261122
