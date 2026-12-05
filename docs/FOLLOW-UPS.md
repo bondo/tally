@@ -166,7 +166,7 @@ one), and the orchestrator closes the follow-up as completed after the merge (ow
 
 **Burn-down task `Mx-FU`** (in `docs/tasks.toml`, enforced by `tasks.py validate`): an implementer task that
 runs after all of the milestone's work: `tasks.py` treats it as depending on **every other non-owner task of its
-milestone** without a `depends_on` entry for each (owner decision 7242447401 item 2 on #399; the explicit list made every
+milestone** (parked ones excepted, owner decision 7436163716 on #582) without a `depends_on` entry for each (owner decision 7242447401 item 2 on #399; the explicit list made every
 PR that adds a task edit the same `Mx-FU` line, so parallel PRs conflicted there). Its own `depends_on` keeps only what is not
 implied (owner tasks, tasks of other milestones, `milestone:` entries); `validate` rejects an entry naming a non-owner task of its own
 milestone as redundant. Owner tasks are never implied. Done means every issue labelled `target:Mx` is closed or has been

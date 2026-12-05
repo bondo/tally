@@ -1,15 +1,16 @@
 # Tally task graph: the single source of truth for tasks and their dependencies.
 # Process and field meanings: docs/ORCHESTRATION.md section 4. Check: scripts/tasks.py validate
 #
-# status:     todo | done | dropped   ("in progress" is not stored: it is a claim in the state issue)
+# status:     todo | done | dropped | parked   ("in progress" is not stored: it is a claim in the state issue)
+#             parked = deferred by an owner decision, not ready until the owner unparks it
 # assignee:   owner | implementer | planner | process | retro
 # risk:       normal | high           (high = PLAN 9.1 risk:high: higher effort, max-effort review)
-# depends_on: task ids, or "milestone:<M>" = every task of milestone <M> is done or dropped
+# depends_on: task ids, or "milestone:<M>" = every task of milestone <M> is done, dropped or parked
 # ids:        <milestone>-NN for agent tasks, <milestone>-O<n> for owner tasks, <id>.<n> for a row derived from task <id>
-# A dropped dependency counts as satisfied. Order within a milestone = priority (rows in the slots at the end: by id).
+# A dropped dependency counts as satisfied; a parked one does not, except through "milestone:<M>" and the burn-down (owner decision 7436163716). Order within a milestone = priority (rows in the slots at the end: by id).
 # New rows go in the slots at the end of this file or below their parent row (M1-184; read the note there first).
 # Mx-FU = the milestone's follow-up burn-down (docs/FOLLOW-UPS.md): every milestone with agent work
-#         has one, and tasks.py treats it as depending on every other non-owner task of its milestone: do NOT list
+#         has one, and tasks.py treats it as depending on every other non-owner task of its milestone, parked ones excepted: do NOT list
 #         them in its depends_on (validate rejects that; owner decision 7242447401 item 2 on #399).
 
 milestones = ["M0", "M0.5", "M1", "M2", "M3", "M4", "M5", "M6"]
@@ -1785,7 +1786,7 @@ notes = "Split from M1-20. Takes from commit ac4f402 on m1/invite-join-20: app/s
 id = "M1-20.3"
 title = "Invite link and join, part 3: JoinScreen en/da, the join entry over the home in TallyApp, MainActivity wiring, routing tests"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-20.2"]
@@ -1815,7 +1816,7 @@ notes = "Derived from M1-20.4 (R1-01). Test-first: replace test_no_assetlinks_un
 id = "M1-21"
 title = "Leave, remove, transfer and delete household UI, household-deleted dialog (HH-05, HH-06)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-19", "M1-31", "M1-186", "M1-21.1", "M1-21.2", "M1-21.3"]
@@ -1846,7 +1847,7 @@ notes = "Split from M1-21 (size; R1-02 of PR 581: the parked work is 512 counted
 id = "M1-21.3"
 title = "Household leave and delete household, with confirmations (HH-05, HH-06)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-21.2"]
@@ -2977,11 +2978,11 @@ notes = "Split from M1-127 (about 615 counted lines in full, above 500; orchestr
 id = "M1-138"
 title = "Java API level check: also look up classes named only in annotations on record components (follow-up of M1-61)"
 milestone = "M1"
-status = "todo"
+status = "parked"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-61"]
-notes = "Tooling env. Found in M1-61: scripts/check_java_api_level.py does not read the Record attribute; its component descriptors and signatures repeat the record's fields, but an annotation (or type annotation) that targets only record components lives there alone. Low value: only Java records or Kotlin @JvmRecord classes carry it, and it is only read by reflection. Schedule only if M1 domain code needs it. Failing fixtures first, parse with the bounds-checked Reader and fail closed. Parked (owner decision 7403202708 item 3 on #545): deferred, not ready, until M1 domain code uses Java records or @JvmRecord; the schema has no parked status, so `tasks.py ready` still lists it and this note is the only marker"
+notes = "Tooling env. Found in M1-61: scripts/check_java_api_level.py does not read the Record attribute; its component descriptors and signatures repeat the record's fields, but an annotation (or type annotation) that targets only record components lives there alone. Low value: only Java records or Kotlin @JvmRecord classes carry it, and it is only read by reflection. Schedule only if M1 domain code needs it. Failing fixtures first, parse with the bounds-checked Reader and fail closed. Parked (owner decision 7403202708 item 3 on #545): deferred, not ready, until M1 domain code uses Java records or @JvmRecord"
 
 [[task]]
 id = "M1-137"
@@ -3125,6 +3126,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7368963250 item 3 on #520. On 2026-12-03 PRs 519, 522 and 523 all conflicted here after 517 merged (rows appended at the end), and parallel PRs picked the same next free id more than once (M1-176, M1-177). A new top-level row goes below the slot line of its number's last digit, with an id from tasks.py next-id <milestone> (or <milestone>-O for an owner row) --state (skips ids and slots in flight; planned milestones only); an extra row a branch adds takes an id derived from its own task (M1-184.1) and sits directly below it. Tests run git's own three-way merge on this file. Tooling env, owner merge"
+
+[[task]]
+id = "M1-194"
+title = "Task schema: a `parked` status (deferred, not ready) in docs/tasks.toml; M1-138 moves to it"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7435408408 on #582. tasks.py validate accepts parked (a done task may not depend on one, as for todo), derive gives it the state parked: never ready, a task whose own depends_on names it waits, while milestone-wide dependencies (milestone:Mx, the burn-down) skip parked tasks (owner decision 7436163716 on #582); the status page, picture and graph show the word parked. ORCHESTRATION 4.2 to 4.3 updated. Tooling env, owner merge"
 
 # slot 5
 [[task]]

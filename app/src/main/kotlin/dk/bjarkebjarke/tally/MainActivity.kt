@@ -18,7 +18,10 @@ import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
+import dk.bjarkebjarke.tally.join.JoinRoute
+import dk.bjarkebjarke.tally.join.JoinViewModel
 import dk.bjarkebjarke.tally.join.PendingInvite
+import dk.bjarkebjarke.tally.join.closeInvite
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.CreateAccountRoute
 import dk.bjarkebjarke.tally.signin.CreateAccountViewModel
@@ -48,6 +51,7 @@ class MainActivity : ComponentActivity() {
     private val resetPasswordModel: ResetPasswordViewModel by viewModels()
     private val verifyEmailModel: VerifyEmailViewModel by viewModels()
     private val householdModel: HouseholdViewModel by viewModels()
+    private val joinModel: JoinViewModel by viewModels()
     private val accountModel: AccountViewModel by viewModels()
 
     @Inject
@@ -95,9 +99,13 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(startedActivity)
         enableEdgeToEdge()
         setContent {
+            val invite by pendingInvite.code.collectAsStateWithLifecycle()
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
+                pendingInvite = invite,
+                join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
+                onInviteClose = { closeInvite(joinModel, pendingInvite) },
                 account = { onBack -> AccountRoute(accountModel, onBack) },
                 avatarInitial = { initialOf(profiles.current()) },
                 verifyEmail = {

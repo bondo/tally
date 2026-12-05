@@ -61,6 +61,8 @@ const val CREATE_HOUSEHOLD_BUTTON_TAG = "create_household_button"
 const val INVITE_BUTTON_TAG = "invite_button"
 const val RETRY_INVITES_BUTTON_TAG = "retry_invites_button"
 const val CONFIRM_MANAGE_BUTTON_TAG = "confirm_manage_button"
+const val LEAVE_HOUSEHOLD_BUTTON_TAG = "leave_household_button"
+const val DELETE_HOUSEHOLD_BUTTON_TAG = "delete_household_button"
 const val MEMBER_MENU_TAG_PREFIX = "member_menu_"
 
 /** What the remove and make owner controls do (HH-04, HH-06): ask, then confirm or cancel. */
@@ -121,7 +123,13 @@ fun HouseholdScreen(
                 else -> {
                     Members(state, actions)
                     state.message?.let { Message(it) }
-                    state.confirm?.let { ConfirmDialog(it, actions.manage) }
+                    state.confirm?.let {
+                        ConfirmDialog(
+                            it,
+                            (state.household as? HouseholdState.Live)?.name.orEmpty(),
+                            actions.manage,
+                        )
+                    }
                 }
             }
         }
@@ -208,6 +216,7 @@ private fun Members(
             is HouseholdState.Live -> {
                 MemberList(household, state, actions.manage)
                 Invites(state, actions)
+                LeaveOrDelete(household.ownerUid == state.myUid, !state.busy, actions.manage)
             }
         }
     }
@@ -291,48 +300,6 @@ private fun MemberMenu(
     }
 }
 
-/** Wireframe 35 (remove) and wireframe 36 (make owner): Cancel, or the action in the danger colour for a remove. */
-@Composable
-private fun ConfirmDialog(
-    confirm: ManageConfirm,
-    manage: ManageActions,
-) {
-    val title: String
-    val body: String
-    val action: Int
-    when (confirm) {
-        is ManageConfirm.Remove -> {
-            title = stringResource(R.string.household_remove_title, confirm.name)
-            body = stringResource(R.string.household_remove_body, confirm.name)
-            action = R.string.household_remove
-        }
-
-        is ManageConfirm.MakeOwner -> {
-            title = stringResource(R.string.household_owner_title, confirm.name)
-            body = stringResource(R.string.household_owner_body, confirm.name)
-            action = R.string.household_make_owner
-        }
-    }
-    AlertDialog(
-        onDismissRequest = manage.onCancel,
-        title = { Text(title) },
-        text = { Text(body) },
-        dismissButton = { TextButton(manage.onCancel) { Text(stringResource(R.string.household_cancel)) } },
-        confirmButton = {
-            val danger = confirm is ManageConfirm.Remove
-            TextButton(
-                manage.onConfirm,
-                Modifier.testTag(CONFIRM_MANAGE_BUTTON_TAG),
-                colors =
-                    ButtonDefaults.textButtonColors(
-                        contentColor =
-                            if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                    ),
-            ) { Text(stringResource(action)) }
-        },
-    )
-}
-
 @Composable
 private fun Invites(
     state: HouseholdUiState,
@@ -400,6 +367,7 @@ private fun HouseholdMessage.text(): Int =
         HouseholdMessage.AlreadyInHousehold -> R.string.household_already
         HouseholdMessage.InviteFailed -> R.string.household_invite_failed
         HouseholdMessage.RevokeFailed -> R.string.household_revoke_failed
+        HouseholdMessage.TransferFirst -> R.string.household_transfer_first
         HouseholdMessage.ManageFailed -> R.string.household_manage_failed
     }
 
