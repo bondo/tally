@@ -1,0 +1,310 @@
+"""Tests for scripts/play_upload.py (M6-02, owner decision 7436548042): upload an AAB to the Play internal track through the Play
+Developer API. Runs against a fake of the API on 127.0.0.1 (a local http.server, reached without a proxy); nothing leaves the machine.
+Run: python3 -I scripts/test_play_upload.py"""
+
+import contextlib
+import io
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+import unittest.mock
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import play_upload as p  # noqa: E402  # justified: must follow the sys.path insert above
+
+TOKEN = "ya29.fake-T0KEN_value"
+PKG = "dk.bjarkebjarke.tally"
+EDIT = "1234567890"
+AAB = b"PK\x03\x04" + bytes(range(256)) * 8
+BASE = f"/androidpublisher/v3/applications/{PKG}/edits"
+DRAFT = "Only releases with status draft may be created on draft app."
+
+
+def error_body(code, message):
+    return json.dumps({"error": {"code": code, "message": message, "status": "FAILED_PRECONDITION"}}).encode()
+
+
+class FakePlay:
+    """The five Play Developer API calls the script makes. `replies` maps a call name to (status, body bytes[, headers])."""
+
+    CALLS = (("POST", re.compile(rf"{re.escape(BASE)}"), "insert"),
+             ("POST", re.compile(rf"/upload{re.escape(BASE)}/{EDIT}/bundles"), "upload"),
+             ("PUT", re.compile(rf"{re.escape(BASE)}/{EDIT}/tracks/internal"), "track"),
+             ("POST", re.compile(rf"{re.escape(BASE)}/{EDIT}:commit"), "commit"),
+             ("DELETE", re.compile(rf"{re.escape(BASE)}/{EDIT}"), "delete"))
+
+    def __init__(self, version_code=42, **replies):
+        self.seen = []
+        self.replies = {"insert": (200, json.dumps({"id": EDIT, "expiryTimeSeconds": "1765000000"}).encode()),
+                        "upload": (200, json.dumps({"versionCode": version_code, "sha1": "a", "sha256": "b"}).encode()),
+                        "track": (200, json.dumps({"track": "internal"}).encode()),
+                        "commit": (200, json.dumps({"id": EDIT}).encode()),
+                        "delete": (204, b"")}
+        self.replies.update(replies)
+        fake = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def handle_any(self):
+                url = urllib.parse.urlsplit(self.path)
+                body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                name = next((n for m, rx, n in FakePlay.CALLS if m == self.command and rx.fullmatch(url.path)), "unknown")
+                fake.seen.append({"call": name, "query": urllib.parse.parse_qs(url.query), "auth": self.headers.get("Authorization"),
+                                  "type": self.headers.get("Content-Type"), "body": body})
+                status, payload, *headers = fake.replies.get(name, (404, error_body(404, "no such call")))
+                self.send_response(status)
+                for k, v in (headers[0] if headers else {}).items():
+                    self.send_header(k, v)
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            do_GET = do_POST = do_PUT = do_DELETE = handle_any
+
+            def log_message(self, *args):
+                pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def calls(self):
+        return [s["call"] for s in self.seen]
+
+
+NO_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+
+
+class Upload(unittest.TestCase):
+    def fake(self, **kw):
+        fake = FakePlay(**kw)
+        self.addCleanup(fake.close)
+        return fake
+
+    def aab(self, data=AAB, name="app-release.aab"):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / name
+        if data is not None:
+            path.write_bytes(data)
+        return str(path)
+
+    def run_main(self, fake, argv=None, env=None, opener=None):
+        out, err = io.StringIO(), io.StringIO()
+        env = {"PLAY_ACCESS_TOKEN": TOKEN} if env is None else env
+        url = fake.url if fake else "http://127.0.0.1:9"
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = p.main(["--aab", self.aab()] if argv is None else argv, env, opener or NO_PROXY, api=url + "/androidpublisher/v3/",
+                          upload=url + "/upload/androidpublisher/v3/")
+        text = out.getvalue() + err.getvalue()
+        self.assertNotIn(TOKEN, text)
+        self.assertNotIn("Traceback", text)
+        return code, text
+
+    def test_success_opens_an_edit_uploads_sets_the_internal_track_and_commits(self):
+        fake = self.fake(version_code=17)
+        code, out = self.run_main(fake)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(fake.calls(), ["insert", "upload", "track", "commit"])
+        self.assertTrue(all(s["auth"] == f"Bearer {TOKEN}" for s in fake.seen), fake.seen)
+        upload = fake.seen[1]
+        self.assertEqual((upload["body"], upload["type"], upload["query"]), (AAB, "application/octet-stream", {"uploadType": ["media"]}))
+        self.assertEqual(json.loads(fake.seen[2]["body"]),
+                         {"track": "internal", "releases": [{"versionCodes": ["17"], "status": "completed"}]})
+        self.assertEqual(fake.seen[2]["type"], "application/json")
+        self.assertIn("17", out)
+        self.assertIn("internal", out)
+
+    def test_a_failure_after_the_edit_opened_deletes_it_and_reports_status_and_message(self):
+        for step in ("upload", "track", "commit"):
+            with self.subTest(step):
+                fake = self.fake(**{step: (403, error_body(403, f"The caller has no permission for {step}."))})
+                code, out = self.run_main(fake)
+                self.assertNotEqual(code, 0)
+                self.assertEqual(fake.calls(), ["insert", "upload", "track", "commit"][: ["upload", "track", "commit"].index(step) + 2]
+                                 + ["delete"])
+                self.assertIn("HTTP 403", out)
+                self.assertIn(f"The caller has no permission for {step}.", out)
+                self.assertIn("deleted", out)
+
+    def test_a_failed_insert_has_no_edit_to_delete(self):
+        fake = self.fake(insert=(404, error_body(404, "Package not found: dk.bjarkebjarke.tally.")))
+        code, out = self.run_main(fake)
+        self.assertEqual((code, fake.calls()), (1, ["insert"]))
+        self.assertIn("HTTP 404", out)
+        self.assertIn("Package not found", out)
+
+    def test_a_failed_delete_is_reported_too(self):
+        fake = self.fake(commit=(500, error_body(500, "Backend error.")), delete=(500, error_body(500, "Delete failed.")))
+        code, out = self.run_main(fake)
+        self.assertEqual(code, 1)
+        self.assertEqual(fake.calls(), ["insert", "upload", "track", "commit", "delete"])
+        self.assertIn("Backend error.", out)
+        self.assertIn("Delete failed.", out)
+
+    def test_the_draft_app_refusal_names_the_owner_order(self):
+        fake = self.fake(track=(400, error_body(400, DRAFT)))
+        code, out = self.run_main(fake)
+        self.assertEqual(code, 1)
+        self.assertIn(DRAFT, out)
+        self.assertIn("M6-O7", out)
+        self.assertIn("M6-O8", out)
+        clean = self.fake(track=(400, error_body(400, "Version code 3 has already been used.")))
+        self.assertNotIn("M6-O8", self.run_main(clean)[1])
+
+    def test_the_token_is_redacted_from_google_messages(self):
+        fake = self.fake(upload=(401, error_body(401, f"Invalid Credentials for Bearer {TOKEN}.")))
+        code, out = self.run_main(fake)  # run_main asserts the token is absent
+        self.assertEqual(code, 1)
+        self.assertIn("Invalid Credentials", out)
+
+    def test_an_unusual_error_body_still_gives_one_line_per_problem(self):
+        for body in (b"<html><body>Bad Gateway</body></html>", b"", b"{}", b'{"error": "x"}', b'{"error": {"message": 7}}', b"\xff\xfe",
+                     error_body(400, "line one\nline two " + "x" * 2000)):
+            with self.subTest(body[:30]):
+                code, out = self.run_main(self.fake(upload=(502, body)))
+                self.assertEqual(code, 1)
+                self.assertIn("HTTP 502", out)
+                self.assertTrue(all(len(line) < 800 for line in out.splitlines()), out)
+                self.assertNotIn("line one\nline two", out)
+
+    def test_bad_api_answers_fail_and_delete_the_edit(self):
+        for vc in (None, 0, -1, "17", 2100000001, True, 1.5):
+            with self.subTest(version_code=vc):
+                body = json.dumps({} if vc is None else {"versionCode": vc}).encode()
+                fake = self.fake(upload=(200, body))
+                code, out = self.run_main(fake)
+                self.assertEqual((code, fake.calls()), (1, ["insert", "upload", "delete"]), out)
+        for body in (b"not json", b"[]", b"{}", json.dumps({"id": "../x"}).encode(), json.dumps({"id": 5}).encode(),
+                     json.dumps({"id": ""}).encode()):
+            with self.subTest(insert=body):
+                fake = self.fake(insert=(200, body))
+                code, out = self.run_main(fake)
+                self.assertEqual((code, fake.calls()), (1, ["insert"]), out)
+
+    def test_the_largest_version_code_is_accepted(self):
+        fake = self.fake(version_code=2100000000)
+        self.assertEqual(self.run_main(fake)[0], 0)
+        self.assertEqual(json.loads(fake.seen[2]["body"])["releases"][0]["versionCodes"], ["2100000000"])
+
+    def test_a_redirect_is_not_followed_and_the_token_goes_nowhere_else(self):
+        elsewhere = self.fake()
+        fake = self.fake(upload=(302, b"", {"Location": elsewhere.url + "/collect"}))
+        code, out = self.run_main(fake, opener=p.opener(urllib.request.ProxyHandler({})))
+        self.assertEqual(code, 1, out)
+        self.assertEqual(elsewhere.seen, [])
+        self.assertEqual(fake.calls(), ["insert", "upload", "delete"])
+        self.assertIn("HTTP 302", out)
+
+    def test_network_errors_become_one_line(self):
+        code, out = self.run_main(None)  # nothing listens on port 9
+        self.assertEqual(code, 1)
+        self.assertIn("URLError", out)
+
+    def test_every_request_has_a_timeout(self):
+        seen = []
+
+        def opener(req, timeout):
+            seen.append(timeout)
+            return NO_PROXY(req, timeout=timeout)
+        self.assertEqual(self.run_main(self.fake(), opener=opener)[0], 0)
+        self.assertEqual(len(seen), 4)
+        self.assertTrue(all(isinstance(t, (int, float)) and 0 < t <= 900 for t in seen), seen)
+
+    def test_a_missing_or_bad_token_sends_nothing(self):
+        for env in ({}, {"PLAY_ACCESS_TOKEN": ""}, {"PLAY_ACCESS_TOKEN": "a b"}, {"PLAY_ACCESS_TOKEN": "a\nb"},
+                    {"PLAY_ACCESS_TOKEN": "tøken"}, {"OTHER_TOKEN": TOKEN}):
+            with self.subTest(env):
+                fake = self.fake()
+                code, out = self.run_main(fake, env=env)
+                self.assertEqual((code, fake.calls()), (1, []))
+                self.assertIn("PLAY_ACCESS_TOKEN", out)
+                self.assertNotIn("tøken", out)
+
+    def test_the_token_is_never_an_argument(self):
+        fake = self.fake()
+        for extra in (["--token", TOKEN], ["--access-token", TOKEN], [TOKEN]):
+            with self.subTest(extra[0]):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as ctx:
+                    p.main(["--aab", self.aab()] + extra, {}, NO_PROXY, api=fake.url + "/", upload=fake.url + "/")
+                self.assertEqual(ctx.exception.code, 2)
+                self.assertNotIn(TOKEN, err.getvalue())
+        self.assertEqual(fake.calls(), [])
+
+    def test_a_bad_bundle_sends_nothing(self):
+        for data, name in ((None, "missing.aab"), (b"", "empty.aab"), (b"not a zip", "text.aab"), (AAB, "app.apk")):
+            with self.subTest(name):
+                fake = self.fake()
+                code, out = self.run_main(fake, argv=["--aab", self.aab(data, name)])
+                self.assertEqual((code, fake.calls()), (1, []), out)
+                self.assertIn(name, out)
+        fake = self.fake()
+        code, out = self.run_main(fake, argv=["--aab", tempfile.gettempdir()])
+        self.assertEqual((code, fake.calls()), (1, []), out)
+
+
+class Constants(unittest.TestCase):
+    def test_the_package_is_the_apps_application_id(self):
+        gradle = (ROOT / "app" / "build.gradle.kts").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'applicationId = "([^"]+)"', gradle), [p.PACKAGE])
+        self.assertEqual(p.PACKAGE, PKG)
+
+    def test_the_real_endpoints_are_googles_over_https(self):
+        self.assertEqual(p.API, "https://androidpublisher.googleapis.com/androidpublisher/v3/")
+        self.assertEqual(p.UPLOAD, "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/")
+        self.assertEqual((p.TRACK, p.TOKEN_ENV, p.MAX_VERSION_CODE), ("internal", "PLAY_ACCESS_TOKEN", 2100000000))
+
+    def test_main_defaults_to_the_real_endpoints(self):
+        sent = []
+
+        def opener(req, timeout):
+            sent.append(req.full_url)
+            raise urllib.error.URLError("offline")
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(p.main(["--aab", str(Path(__file__))], {"PLAY_ACCESS_TOKEN": "t"}, opener), 1)  # not an .aab: no request
+        aab = tempfile.NamedTemporaryFile(suffix=".aab", delete=False)
+        self.addCleanup(Path(aab.name).unlink)
+        aab.write(AAB)
+        aab.close()
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(p.main(["--aab", aab.name], {"PLAY_ACCESS_TOKEN": "t"}, opener), 1)
+        self.assertEqual(sent, [f"{p.API}applications/{PKG}/edits"])
+
+    def test_help_runs_without_network(self):
+        res = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "play_upload.py"), "--help"], capture_output=True, text=True,
+                             timeout=60, env={"PATH": "/usr/bin:/bin"})
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("--aab", res.stdout)
+        self.assertIn("PLAY_ACCESS_TOKEN", res.stdout)
+
+
+class Wiring(unittest.TestCase):
+    CMD = "python3 -I scripts/test_play_upload.py"
+
+    def test_verify_sh_runs_these_tests(self):
+        lines = (ROOT / "scripts" / "verify.sh").read_text(encoding="utf-8").splitlines()
+        self.assertIn(f"step play-upload-tests {self.CMD}", lines)
+
+    def test_the_ci_tasks_job_runs_these_tests(self):
+        ci = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+        self.assertIn(self.CMD, [s.get("run") for s in ci["jobs"]["tasks"]["steps"]])
+
+
+if __name__ == "__main__":
+    unittest.main()

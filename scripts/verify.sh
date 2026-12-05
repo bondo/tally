@@ -169,6 +169,7 @@ step status-publish-tests python3 -I scripts/test_status_publish.py
 step status-graph-tests python3 -I scripts/test_status_graph.py
 step status-workflow-tests python3 -I scripts/test_status_workflow.py
 step rules-readback-tests python3 -I scripts/test_rules_readback.py
+step play-upload-tests python3 -I scripts/test_play_upload.py
 step rules-deploy-tests python3 -I scripts/test_rules_deploy.py
 step rules-deploy python3 -I scripts/check_rules_deploy.py
 step build-site-tests python3 -I scripts/test_build_site.py
