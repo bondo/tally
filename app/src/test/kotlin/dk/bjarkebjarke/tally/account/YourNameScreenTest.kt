@@ -54,7 +54,8 @@ class YourNameScreenTest {
 
     private fun editing(edit: NameEdit) = show(YourNameUiState("Sam Jensen", edit))
 
-    private fun field() = compose.onNode(hasSetTextAction())
+    /** The name field, also while it is read-only (no SetText action then). */
+    private fun field() = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText))
 
     @Test
     @Config(qualifiers = "en")
@@ -173,7 +174,6 @@ class YourNameScreenTest {
         editing(NameEdit("Sammy", saving = true))
         compose.onNodeWithText("Save").assertIsNotEnabled()
         field().assert(SemanticsMatcher.expectValue(SemanticsProperties.IsEditable, false)) // typing would be ignored
-        field().performImeAction()
-        calls shouldBe emptyList()
+        compose.onNode(hasSetTextAction()).assertDoesNotExist()
     }
 }

@@ -28,7 +28,10 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.domain.NameError
 
-/** Account's "Your name" row (wireframe 18): the saved name under the title; touching it opens wireframe 43. */
+/**
+ * Account's "Your name" row (wireframe 18): the saved name under the title; touching it opens wireframe 43. Until the
+ * name is read there is nothing to edit, so the row waits.
+ */
 @Composable
 internal fun YourNameRow(
     saved: String?,
@@ -38,7 +41,7 @@ internal fun YourNameRow(
     Column(
         Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onEdit)
+            .clickable(enabled = saved != null, role = Role.Button, onClick = onEdit)
             .heightIn(min = Sizes.listRowMin)
             .padding(horizontal = Sizes.screenGutter, vertical = Spacing.s),
         verticalArrangement = Arrangement.Center,
@@ -54,7 +57,7 @@ internal fun YourNameRow(
 
 /**
  * Wireframe 43 (AUTH-12): the name field with create account's errors (wireframe 26), and why the last "Save" did not
- * close the dialog. "Save" and the keyboard's Done wait while a rename runs.
+ * close the dialog. While a rename runs the field is read-only and "Save" and the keyboard's Done wait.
  */
 @Composable
 internal fun YourNameDialog(
@@ -74,6 +77,7 @@ internal fun YourNameDialog(
                     label = { Text(stringResource(R.string.create_account_name)) },
                     isError = edit.error != null,
                     supportingText = edit.error?.let { { Text(stringResource(it.text())) } },
+                    readOnly = edit.saving,
                     singleLine = true,
                     keyboardOptions =
                         KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
