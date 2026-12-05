@@ -36,6 +36,8 @@ import dk.bjarkebjarke.tally.signin.SignInViewModel
 import dk.bjarkebjarke.tally.signin.VerifyEmailGateRoute
 import dk.bjarkebjarke.tally.signin.VerifyEmailRoute
 import dk.bjarkebjarke.tally.signin.VerifyEmailViewModel
+import dk.bjarkebjarke.tally.start.NameStepRoute
+import dk.bjarkebjarke.tally.start.NameStepViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import kotlinx.coroutines.flow.first
@@ -50,6 +52,7 @@ class MainActivity : ComponentActivity() {
     private val createAccountModel: CreateAccountViewModel by viewModels()
     private val resetPasswordModel: ResetPasswordViewModel by viewModels()
     private val verifyEmailModel: VerifyEmailViewModel by viewModels()
+    private val nameStepModel: NameStepViewModel by viewModels()
     private val householdModel: HouseholdViewModel by viewModels()
     private val joinModel: JoinViewModel by viewModels()
     private val accountModel: AccountViewModel by viewModels()
@@ -113,6 +116,7 @@ class MainActivity : ComponentActivity() {
                         VerifyEmailRoute(verifyEmailModel, onSignedOut = onSignedOut)
                     }
                 },
+                enterName = { NameStepRoute(nameStepModel) },
                 signIn = {
                     val created by createAccountModel.uiState.collectAsStateWithLifecycle()
                     SignInFlow(

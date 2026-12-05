@@ -1,27 +1,14 @@
 package dk.bjarkebjarke.tally
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +22,9 @@ import dk.bjarkebjarke.tally.signin.SignInScreen
 import dk.bjarkebjarke.tally.signin.SignInUiState
 import dk.bjarkebjarke.tally.signin.VerifyEmailScreen
 import dk.bjarkebjarke.tally.signin.VerifyEmailUiState
+import dk.bjarkebjarke.tally.start.NameStepActions
+import dk.bjarkebjarke.tally.start.NameStepScreen
+import dk.bjarkebjarke.tally.start.NameStepUiState
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import dk.bjarkebjarke.tally.update.UpdateScreen
@@ -46,6 +36,7 @@ fun TallyApp(
     modifier: Modifier = Modifier,
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
+    enterName: @Composable () -> Unit = { NameStepScreen(NameStepUiState(), NameStepActions({}, {})) },
     household: @Composable (onBack: () -> Unit) -> Unit = {},
     pendingInvite: String? = null,
     join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
@@ -59,6 +50,7 @@ fun TallyApp(
         modifier,
         signIn = signIn,
         verifyEmail = verifyEmail,
+        enterName = enterName,
         household = household,
         pendingInvite = pendingInvite,
         join = join,
@@ -77,6 +69,7 @@ fun TallyApp(
  * household notice the home shows the avatar too, inert like its household icon, so the top bar does not change on OK.
  * A [pendingInvite] (the code of an opened invite link, M1-20) puts the join screen ([join]) over the home, and only
  * over the home: the sign-in, verification and name gates come first and the code waits; closing it is [onInviteClose].
+ * The name step ([enterName], M1-39.2) has no back arrow: system Back on it leaves the app.
  */
 @Composable
 fun TallyApp(
@@ -85,6 +78,7 @@ fun TallyApp(
     darkTheme: Boolean = isSystemInDarkTheme(),
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
+    enterName: @Composable () -> Unit = { NameStepScreen(NameStepUiState(), NameStepActions({}, {})) },
     household: @Composable (onBack: () -> Unit) -> Unit = {},
     pendingInvite: String? = null,
     join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
@@ -125,7 +119,7 @@ fun TallyApp(
                             entry<StartStep.Update> { UpdateScreen() }
                             entry<StartStep.SignIn> { signIn() }
                             entry<StartStep.VerifyEmail> { verifyEmail() }
-                            entry<StartStep.EnterName> { StepPlaceholder(R.string.gate_name_title) }
+                            entry<StartStep.EnterName> { enterName() }
                             entry<StartStep.Notice> { key ->
                                 HomeScreen(
                                     onHousehold = {},
@@ -161,30 +155,6 @@ private data class JoinKey(
 
 /** The Account screen's place on the back stack above the home (M1-123). */
 private data object AccountKey
-
-/**
- * A gate step until its screen exists (M1-39 name): its title, and below it the step's [action].
- */
-@Composable
-private fun StepPlaceholder(
-    @StringRes title: Int,
-    modifier: Modifier = Modifier,
-    action: @Composable () -> Unit = {},
-) {
-    Column(
-        modifier.fillMaxSize().safeDrawingPadding().padding(Sizes.screenGutter),
-        verticalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            stringResource(title),
-            Modifier.semantics { heading() },
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        action()
-    }
-}
 
 @Preview(locale = "da")
 @PreviewLightDark
