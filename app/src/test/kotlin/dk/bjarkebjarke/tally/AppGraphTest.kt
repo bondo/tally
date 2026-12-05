@@ -8,6 +8,7 @@ import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.internal.GeneratedComponentManager
 import dagger.hilt.internal.GeneratedComponentManagerHolder
 import dk.bjarkebjarke.tally.connectivity.AndroidConnectivity
+import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdDetails
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdStart
@@ -16,6 +17,7 @@ import dk.bjarkebjarke.tally.data.session.CredentialManagerGoogleCredentials
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
@@ -88,6 +90,9 @@ class AppGraphTest {
     lateinit var notices: HouseholdNotices
 
     @Inject
+    lateinit var profiles: ProfileRepository
+
+    @Inject
     lateinit var noticesProvider: Provider<HouseholdNotices>
 
     @Inject
@@ -142,7 +147,7 @@ class AppGraphTest {
         FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
     }
 
-    /** M1-62: until the gate tasks bind real sources, every gate passes (M1-27, M1-39). */
+    /** M1-62: until the gate tasks bind real sources, every gate passes (the name gate: M1-39.2). */
     @Test
     fun gateStandInsAllPass() {
         hilt.inject()
@@ -150,6 +155,18 @@ class AppGraphTest {
             update.updateRequired().first() shouldBe false
             name.saved().first() shouldBe true
         }
+    }
+
+    /**
+     * M1-39.1: create account's saveName step writes `users/{uid}.name` over Firestore, on the app's one
+     * [FirestoreSession] and the same Auth session as the sign-in, in place of the stand-in that saved nothing.
+     */
+    @Test
+    fun theNameIsSavedOverFirestoreOnTheAppSession() {
+        hilt.inject()
+        profiles.shouldBeInstanceOf<FirestoreProfileRepository>()
+        field<FirestoreSession>(profiles, "session") shouldBeSameInstanceAs firestoreSession
+        field<Any>(profiles, "auth") shouldBeSameInstanceAs field<Any>(session, "auth")
     }
 
     /**
