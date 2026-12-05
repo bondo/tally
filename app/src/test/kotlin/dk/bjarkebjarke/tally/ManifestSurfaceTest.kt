@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally
 
+import dk.bjarkebjarke.tally.domain.household.InviteLink
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.shouldBe
@@ -87,6 +88,24 @@ class ManifestSurfaceTest {
                 "com.google.firebase.auth.internal.GenericIdpActivity",
                 "com.google.firebase.auth.internal.RecaptchaActivity",
             )
+    }
+
+    @Test
+    fun onlyAnHttpsInviteLinkOfTheTallyHostOpensTheApp() {
+        // M1-20.1 (HH-03): the one VIEW filter; InviteLink also checks what arrives, so the filter stays narrow.
+        val filters = elements("intent-filter").filter { f -> f.getElementsByTagName("data").length > 0 }
+        filters.size shouldBe 1
+        val filter = filters.single()
+        filter.android("autoVerify") shouldBe "true"
+        val actions = filter.getElementsByTagName("action")
+        List(actions.length) { (actions.item(it) as Element).android("name") } shouldBe
+            listOf("android.intent.action.VIEW")
+        val categories = filter.getElementsByTagName("category")
+        List(categories.length) { (categories.item(it) as Element).android("name") } shouldContainExactlyInAnyOrder
+            listOf("android.intent.category.DEFAULT", "android.intent.category.BROWSABLE")
+        val data = filter.getElementsByTagName("data").item(0) as Element
+        listOf(data.android("scheme"), data.android("host"), data.android("pathPrefix")) shouldBe
+            listOf("https", InviteLink.HOST, InviteLink.PATH_PREFIX)
     }
 
     @Test

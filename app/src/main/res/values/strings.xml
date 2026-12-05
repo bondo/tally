@@ -17,8 +17,12 @@
     <string name="gate_update_note">Opens the releases page on GitHub.</string>
     <string name="gate_name_title">What should we call you?</string>
     <string name="gate_notice_removed">You were removed from the household</string>
-    <string name="gate_notice_deleted">This household was deleted</string>
+    <string name="gate_notice_deleted">Household deleted</string>
     <string name="gate_notice_ok">OK</string>
+    <string name="notice_removed_body_named">You were removed from %1$s. The lists you created will stay with you and stay private. You will no longer see lists others shared.</string>
+    <string name="notice_removed_body">The lists you created will stay with you and stay private. You will no longer see lists others shared.</string>
+    <string name="notice_deleted_body_named">%1$s was deleted. The lists you had shared are private to you again, with all their items. You can share them again when you are in a household.</string>
+    <string name="notice_deleted_body">Your household was deleted. The lists you had shared are private to you again, with all their items. You can share them again when you are in a household.</string>
     <!-- AUTH-01, wireframe 01: the sign-in screen. -->
     <string name="signin_google">Continue with Google</string>
     <string name="signin_email">Use email and password</string>

@@ -182,17 +182,16 @@ class StartRoutingTest {
         notices.notice = HouseholdNotice.Removed("Home")
         val viewModel = start()
         compose.onNodeWithText(text(R.string.gate_notice_removed)).assertExists()
-        compose.onNodeWithText(home).assertDoesNotExist()
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home")))
     }
 
-    /** M1-186: until M1-21's dialog, the notice step's button acknowledges the notice, and the start goes on. */
+    /** M1-186: the notice dialog's button acknowledges the notice, and the start goes on. */
     @Test
     fun theNoticeStepsButtonAcknowledgesTheNotice() {
         session.signedIn = true
         notices.notice = HouseholdNotice.HouseholdDeleted("Home")
         val viewModel = start()
-        compose.onNodeWithText(home).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.gate_notice_deleted)).assertExists()
         compose.onNodeWithText(text(R.string.gate_notice_ok)).assertHasClickAction().performClick()
         compose.waitForIdle()
         notices.notice shouldBe null

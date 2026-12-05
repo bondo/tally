@@ -8,12 +8,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.domain.household.InviteLink
 
-/**
- * The invite's text for the share sheet. The link's format is M1-20's (the web page and the intent filter); this is the
- * one place that builds it.
- */
-internal fun inviteLink(code: String): String = "https://tally.bjarkebjarke.dk/invite/$code"
+/** The invite's text for the share sheet: M1-20.1 confirmed the format, which [InviteLink] owns. */
+internal fun inviteLink(code: String): String = InviteLink.of(code)
 
 /** [viewModel]'s state on the stateless [HouseholdScreen]; a new invite opens the Android share sheet (HH-02). */
 @Composable
