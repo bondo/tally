@@ -18,7 +18,7 @@ SHA = "0123456789abcdef0123456789abcdef01234567"
 
 def pr(number, ref="claude/work", sha=SHA, draft=True, labels=(), state="clean", repo="bondo/tally"):
     return {"number": number, "draft": draft, "mergeable_state": state, "labels": [{"name": n} for n in labels],
-            "head": {"ref": ref, "sha": sha, "repo": {"full_name": repo} if repo else None}}
+            "head": {"ref": ref, "sha": sha, "repo": {"full_name": repo} if repo else None}, "base": {"repo": {"full_name": "bondo/tally"}}}
 
 
 def merged(number, by, at=AFTER, labels=(), sha=SHA):
@@ -224,6 +224,9 @@ class ForeignCommitTests(unittest.TestCase):  # (e)
         self.assertIn("#12", problems[0])
 
 
+TASK_REF = "m1/orch-wake-157"
+
+
 class AgentBranchTests(unittest.TestCase):  # (e): an agent branch is one the state body lists, not one with a name prefix (M1-178)
     TASK = "m1/orch-wake-157"  # a task branch the orchestrator names
     LISTED = (TASK, "tooling/accident-agent-branches-178")
@@ -284,6 +287,22 @@ class AgentBranchTests(unittest.TestCase):  # (e): an agent branch is one the st
                                     "pr-commits": {"12": [AGENT], "13": [FOREIGN]}, "pr-branches": {"12": 200, "13": 200},
                                     "pr-checks": {"12": [], "13": []}, "agent-branches": [self.TASK]})
         self.assertEqual((hits, problems), ([], []))
+
+    def test_a_fork_pr_whose_branch_name_is_listed_is_not_an_agent_branch(self):
+        fork = pr(12, ref=self.TASK, repo="carol/tally")
+        self.assertEqual(hits_of(**{"open-prs": [fork], "pr-commits": {}, "agent-branches": [self.TASK]}), ([], []))
+        self.assertEqual(hits_of(**{"open-prs": [fork], "pr-commits": {"12": [FOREIGN]}, "agent-branches": [self.TASK]}), ([], []))
+
+    def test_clean_twin_the_same_listed_name_from_this_repository_is_judged(self):
+        hits, _ = hits_of(**{"open-prs": [pr(12, ref=self.TASK)], "pr-commits": {"12": [FOREIGN]}, "agent-branches": [self.TASK]})
+        self.assertEqual(len(hits), 1)
+
+    def test_a_pr_without_a_readable_head_or_base_repository_is_still_judged(self):
+        for edit in ({"head": {"ref": TASK_REF, "sha": SHA, "repo": None}}, {"base": {}}, {"base": None}):
+            with self.subTest(edit=edit):
+                p = dict(pr(12, ref=self.TASK), **edit)
+                hits, _ = hits_of(**{"open-prs": [p], "pr-commits": {"12": [FOREIGN]}, "pr-branches": {"12": 200}, "agent-branches": [self.TASK]})
+                self.assertEqual(len(hits), 1)
 
     def test_listed_branches_reads_the_names_of_the_state_rows(self):
         data = {"branches": [{"name": self.TASK, "disposition": "implementing"}, {"name": "claude/a", "pr": 3, "disposition": "R1"}]}

@@ -547,6 +547,12 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertEqual(sorted(json.loads((self.dir / "pr-commits.json").read_text())), ["331"])
         self.assertFalse([c for c in self.lines(gh) if "pulls/319/commits" in c])
 
+    def test_a_fork_pr_with_a_listed_branch_name_is_not_fetched(self):
+        fork = acc.pr(319, "claude/a", acc.SHA, repo="carol/tally")
+        gh = self.fetch(FakeGh({f"repos/{SLUG}/pulls/319": json.dumps(fork), "repos/carol/tally/branches/claude/a": json.dumps({"name": "claude/a"})}))
+        self.assertEqual(json.loads((self.dir / "pr-commits.json").read_text()), {})
+        self.assertFalse([c for c in self.lines(gh) if "pulls/319/commits" in c])
+
     def test_a_state_body_without_branch_rows_fetches_no_commit_list(self):
         state = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(listing()), "comments": 12})}
         gh = self.fetch(FakeGh(state))
