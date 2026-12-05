@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.join
 
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -70,11 +71,22 @@ class JoinScreenTest {
 
     @Test
     @Config(qualifiers = "da")
-    fun danishUnusableAndAlreadyInAHousehold() {
+    fun danishUnusableSaysSoAndAlreadyInAHouseholdSaysLeaveFirst() {
         show(JoinUiState.Unusable)
         compose
             .onNodeWithText(
                 "Invitationen er udløbet, brugt eller trukket tilbage. Bed om et nyt link.",
+            ).assertExists()
+        compose.onNodeWithText("Deltag").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun danishAlreadyInAHouseholdSaysLeaveItFirst() {
+        show(JoinUiState.AlreadyInHousehold)
+        compose
+            .onNodeWithText(
+                "Du er allerede med i en husstand. Forlad den først for at deltage i en anden.",
             ).assertExists()
     }
 
@@ -88,10 +100,30 @@ class JoinScreenTest {
 
     @Test
     @Config(qualifiers = "en")
-    fun offlineAndFailedReadsOfferTryAgain() {
+    fun offlineReadOffersTryAgainAndClose() {
         show(JoinUiState.NeedsConnection)
         compose.onNodeWithText("Joining needs a connection").assertExists()
         compose.onNodeWithText("Try again").performClick()
-        retried shouldBe 1
+        compose.onNodeWithText("Close").performClick()
+        (retried to closed) shouldBe (1 to 1)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aFailedReadSaysSoAndOffersTryAgainAndClose() {
+        show(JoinUiState.Failed)
+        compose.onNodeWithText("The invite could not be read").assertExists()
+        compose.onNodeWithText("Try again").performClick()
+        compose.onNodeWithText("Close").performClick()
+        (retried to closed) shouldBe (1 to 1)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aFailedJoinKeepsTheNameAndJoinEnabledWithTheFailureMessage() {
+        show(JoinUiState.Open("Vestergade 12", message = JoinMessage.Failed))
+        compose.onNodeWithText("You are invited to join Vestergade 12.").assertExists()
+        compose.onNodeWithText("Could not join. Try again.").assertExists()
+        compose.onNodeWithText("Join").assertIsEnabled()
     }
 }
