@@ -12,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import dk.bjarkebjarke.tally.account.AccountRoute
 import dk.bjarkebjarke.tally.account.AccountViewModel
+import dk.bjarkebjarke.tally.account.YourNameViewModel
 import dk.bjarkebjarke.tally.account.initialOf
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.household.InviteLink
@@ -53,6 +54,7 @@ class MainActivity : ComponentActivity() {
     private val householdModel: HouseholdViewModel by viewModels()
     private val joinModel: JoinViewModel by viewModels()
     private val accountModel: AccountViewModel by viewModels()
+    private val yourNameModel: YourNameViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -106,7 +108,7 @@ class MainActivity : ComponentActivity() {
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
-                account = { onBack -> AccountRoute(accountModel, onBack) },
+                account = { onBack -> AccountRoute(accountModel, yourNameModel, onBack) },
                 avatarInitial = { initialOf(profiles.current()) },
                 verifyEmail = {
                     VerifyEmailGateRoute(createAccountModel) { onSignedOut ->

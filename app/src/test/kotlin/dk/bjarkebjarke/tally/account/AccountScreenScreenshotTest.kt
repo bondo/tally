@@ -68,7 +68,12 @@ class AccountScreenScreenshotTest {
                     StartUiState.Ready(StartStep.Home),
                     darkTheme = dark,
                     account = { onBack ->
-                        AccountScreen(AccountUiState(PROFILE), AccountActions(onBack, {}, {}, {}, {}, {}))
+                        AccountScreen(
+                            AccountUiState(PROFILE),
+                            AccountActions(onBack, {}, {}, {}, {}, {}),
+                            YourNameUiState(PROFILE.name),
+                            YourNameActions({}, {}, {}, {}),
+                        )
                     },
                     avatarInitial = { initialOf(PROFILE) },
                 )

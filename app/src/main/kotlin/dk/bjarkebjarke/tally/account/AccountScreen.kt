@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -54,10 +56,12 @@ import kotlinx.coroutines.launch
 @Composable
 fun AccountRoute(
     viewModel: AccountViewModel,
+    yourName: YourNameViewModel,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val name by yourName.uiState.collectAsStateWithLifecycle()
     // The view model outlives a sign-out in this activity: read the account again at every opening.
     LaunchedEffect(viewModel) { viewModel.opened() }
     val actions =
@@ -69,12 +73,13 @@ fun AccountRoute(
             viewModel::failureShown,
             viewModel::setCrashReports,
         )
-    AccountScreen(state, actions, modifier)
+    val nameActions = YourNameActions(yourName::edit, yourName::nameChanged, yourName::save, yourName::cancel)
+    AccountScreen(state, actions, name, nameActions, modifier)
 }
 
 /**
- * Wireframe 18: who is signed in, "Sign out" and the privacy
- * link (privacy Q10). M1-19, M1-22, M1-23, M1-32 and M1-39 add their rows. The sign-out question is wireframe 39 or 45;
+ * Wireframe 18: who is signed in, "Your name" with its dialog (wireframe 43, M1-39.4), "Sign out" and the privacy
+ * link (privacy Q10). M1-19, M1-22, M1-23 and M1-32 add their rows. The sign-out question is wireframe 39 or 45;
  * a failed sign-out is a snackbar, reported shown at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -82,6 +87,8 @@ fun AccountRoute(
 fun AccountScreen(
     state: AccountUiState,
     actions: AccountActions,
+    name: YourNameUiState,
+    nameActions: YourNameActions,
     modifier: Modifier = Modifier,
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -110,9 +117,12 @@ fun AccountScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        Column(Modifier.padding(padding)) {
-            ProfileHeader(state.profile)
+        // At a large font size the rows do not fit on a small phone, so they scroll.
+        Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
+            // The saved name (AUTH-12) once it is read, else the sign-in's, so a rename shows here too.
+            ProfileHeader(state.profile.copy(name = name.saved ?: state.profile.name))
             HorizontalDivider()
+            YourNameRow(name.saved, nameActions.onEdit)
             RowText(
                 R.string.account_sign_out,
                 R.string.account_sign_out_body,
@@ -135,6 +145,7 @@ fun AccountScreen(
         }
     }
     state.question?.let { SignOutQuestionDialog(it, actions) }
+    name.editing?.let { YourNameDialog(it, nameActions) }
 }
 
 /** No browser (or a restricted profile) makes the handler throw; the screen stays as it is. */
@@ -251,6 +262,8 @@ private fun AccountScreenPreview() {
         AccountScreen(
             AccountUiState(AccountProfile("Sam Jensen", "sam@example.com")),
             AccountActions({}, {}, {}, {}, {}, {}),
+            YourNameUiState("Sam Jensen"),
+            YourNameActions({}, {}, {}, {}),
         )
     }
 }
