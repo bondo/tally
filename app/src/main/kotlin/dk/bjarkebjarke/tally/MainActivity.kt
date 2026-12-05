@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -9,9 +10,11 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
+import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.CreateAccountRoute
 import dk.bjarkebjarke.tally.signin.CreateAccountViewModel
@@ -48,8 +51,30 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var signedOutCleanup: SignedOutCleanup
 
+    @Inject
+    lateinit var pendingInvite: PendingInvite
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        pendingInvite.offer(intent.dataString)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        pendingInvite.code.value?.let { outState.putString(PENDING_INVITE_LINK, InviteLink.of(it)) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // M1-20.1 (HH-03): an invite link that started the app. Not again after a recreation (rotation, theme):
+        // the intent is the same one, and the join may already have ended. What the activity saved comes back, so a
+        // pending code survives the process being killed. A code this process offered or cleared is not replaced by an
+        // older activity's bundle (a clear stays cleared).
+        if (savedInstanceState == null) {
+            pendingInvite.offer(intent?.dataString)
+        } else {
+            pendingInvite.restore(savedInstanceState.getString(PENDING_INVITE_LINK))
+        }
         // M1-89: once the start-up root is ready, the copy on the phone goes whenever nobody is signed in. Not before:
         // the update gate reads config/app (M1-82) through the Firestore instance that a clear terminates. Only that
         // first read is ordered: a later one (back in the app after 5 s or more) can meet the clear of Firebase's own
@@ -96,3 +121,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+internal const val PENDING_INVITE_LINK = "pendingInviteLink"

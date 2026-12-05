@@ -1757,8 +1757,49 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-19", "M1-17", "M1-171"]
-notes = "Invite page and assetlinks.json on tally.bjarkebjarke.dk (OQ-21, decided 2026-11-17); the hosting is decided (owner decision 7301712027 on #475): GitHub Pages from bondo/tally, deployed by M1-171 (owner setup M1-O21). This PR adds the invite page and the deletion page to site/, and assetlinks.json under site/.well-known/ once the release key exists (M6-O1), without changing pages.yml (the Pages artifact keeps hidden files). Unverified links open the browser on Android 12+, so the domain is a prerequisite for the first external tester, no paste-link field (OQ-40, decided). See docs/milestones/M1.md. Privacy Q2 and Q12: the web deletion page and the web host are named in the privacy text"
+depends_on = ["M1-19", "M1-17", "M1-171", "M1-20.1", "M1-20.2", "M1-20.3", "M1-20.4"]
+notes = "Split on 2026-12-04 into M1-20.1 to M1-20.4 (about 900 changed lines in full); this row stays todo until all four are done. Before the split: Invite page and assetlinks.json on tally.bjarkebjarke.dk (OQ-21, decided 2026-11-17); the hosting is decided (owner decision 7301712027 on #475): GitHub Pages from bondo/tally, deployed by M1-171 (owner setup M1-O21). This PR adds the invite page and the deletion page to site/, and assetlinks.json under site/.well-known/ once the release key exists (M6-O1), without changing pages.yml (the Pages artifact keeps hidden files). Unverified links open the browser on Android 12+, so the domain is a prerequisite for the first external tester, no paste-link field (OQ-40, decided). See docs/milestones/M1.md. Privacy Q2 and Q12: the web deletion page and the web host are named in the privacy text"
+
+[[task]]
+id = "M1-20.1"
+title = "Invite link and join, part 1: InviteLink format and reader, PendingInvite, the https intent filter and MainActivity hand-off"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-19", "M1-17"]
+pr = 578
+notes = "Split from M1-20 (about 900 changed lines in full, above 500). Confirms the link format https://tally.bjarkebjarke.dk/invite/<code> (InviteLink in core/domain, which inviteLink() now uses), PendingInvite (the code of an opened link held for the process through sign-in, verification and the name step), the autoVerify VIEW filter on MainActivity (ManifestSurfaceTest pins it) and MainActivity offering the intent's link to PendingInvite (not again after a recreation). The tested draft of the rest is commit ac4f402 on m1/invite-join-20, also refs/pull/578/head (restore files with git checkout ac4f402 -- <paths>). The pending code is saved with the activity state and survives the process being killed"
+
+[[task]]
+id = "M1-20.2"
+title = "Invite link and join, part 2: JoinViewModel (HH-03 read, join, already in a household, offline, retry) with fake and tests"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-20.1"]
+notes = "Split from M1-20. Takes from commit ac4f402 on m1/invite-join-20: app/src/main/kotlin/dk/bjarkebjarke/tally/join/JoinViewModel.kt, its JoinViewModelTest.kt, and the FakeHouseholds changes (lookup, joinResult, looked, joined) in core/testing. About 290 changed lines"
+
+[[task]]
+id = "M1-20.3"
+title = "Invite link and join, part 3: JoinScreen en/da, the join entry over the home in TallyApp, MainActivity wiring, routing tests"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-20.2"]
+notes = "Split from M1-20. Takes from commit ac4f402 on m1/invite-join-20: JoinActions.kt, JoinScreen.kt (JoinRoute), JoinScreenTest.kt, JoinRoutingTest.kt (signed-out path: link, sign-in, verify, name, then the join screen with the same code), the join_* strings in values/ and values-da/, the TallyApp pendingInvite/join/onInviteClose parameters and the MainActivity collection of PendingInvite.code. detekt wants onInviteClose, not a past-tense lambda name. About 450 changed lines"
+
+[[task]]
+id = "M1-20.4"
+title = "Invite page and deletion page under site/ (en/da), assetlinks.json once M6-O1 exists"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-20.1", "M1-171"]
+notes = "Split from M1-20. The web page for 'install Tally, then tap the link again' (HH-03, OQ-21) at /invite/ (the filter's pathPrefix; any code must serve it, and GitHub Pages serves no wildcard path, so check how /invite/<code> resolves, for example a 404.html fallback) and the web account-deletion page (privacy Q2, Q12), both bilingual and script-free like the site index; assetlinks.json under site/.well-known/ only once the release key exists (M6-O1); no pages.yml change. M1-20 is done when M1-20.1 to M1-20.4 are"
 
 [[task]]
 id = "M1-21"
