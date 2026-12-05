@@ -2,10 +2,14 @@ package dk.bjarkebjarke.tally.household
 
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
+import dk.bjarkebjarke.tally.domain.household.Removal
+import dk.bjarkebjarke.tally.domain.household.Transfer
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
@@ -205,5 +209,80 @@ class HouseholdViewModelTest {
         viewModel.create()
         households.created shouldBe listOf("Vestergade 12")
         households.gate?.complete(Unit)
+    }
+
+    private fun confirmed(what: ManageConfirm) {
+        viewModel.ask(what)
+        viewModel.confirm()
+    }
+
+    @Test
+    fun askingOnlyOpensTheConfirmationAndCancelClosesItWithNoCall() {
+        inHousehold()
+        viewModel.ask(ManageConfirm.Leave)
+        state.confirm shouldBe ManageConfirm.Leave
+        viewModel.cancelConfirm()
+        state.confirm shouldBe null
+        households.calls shouldBe emptyList()
+        viewModel.confirm()
+        households.calls shouldBe emptyList()
+    }
+
+    @Test
+    fun leaveCallsLeaveAndTheUserDocMovesTheScreenToTheCreateForm() {
+        inHousehold()
+        households.leaveResult = Leaving.Left
+        confirmed(ManageConfirm.Leave)
+        households.calls shouldBe listOf("leave h1")
+        (state.householdId to state.confirm) shouldBe (null to null)
+    }
+
+    @Test
+    fun anOwnerWhoTriesToLeaveIsToldToTransferFirstAndOtherEndingsSaySoWithTheHouseholdKept() {
+        inHousehold()
+        households.leaveResult = Leaving.Owner
+        confirmed(ManageConfirm.Leave)
+        (state.message to state.householdId) shouldBe (HouseholdMessage.TransferFirst to "h1")
+        households.leaveResult = Leaving.Failed
+        confirmed(ManageConfirm.Leave)
+        state.message shouldBe HouseholdMessage.ManageFailed
+    }
+
+    @Test
+    fun removeTransferAndDeleteCallTheirWriteWithTheTargetAndEachFailureShowsTheMessage() {
+        inHousehold()
+        households.removeResult = Removal.Removed
+        households.transferResult = Transfer.Transferred
+        households.deleteResult = Deletion.Deleted
+        confirmed(ManageConfirm.Remove("anna", "Anna"))
+        confirmed(ManageConfirm.MakeOwner("anna", "Anna"))
+        households.calls shouldBe listOf("remove h1 anna", "transfer h1 anna")
+        state.message shouldBe null
+        households.removeResult = Removal.NotRemovable
+        confirmed(ManageConfirm.Remove("anna", "Anna"))
+        state.message shouldBe HouseholdMessage.ManageFailed
+        households.transferResult = Transfer.NotTransferable
+        confirmed(ManageConfirm.MakeOwner("anna", "Anna"))
+        state.message shouldBe HouseholdMessage.ManageFailed
+        confirmed(ManageConfirm.Delete)
+        households.calls.last() shouldBe "delete h1"
+        state.householdId shouldBe null
+    }
+
+    @Test
+    fun aManageCallNeedsAConnectionAndASecondConfirmWhileItRunsDoesNothing() {
+        inHousehold()
+        connectivity.online = false
+        confirmed(ManageConfirm.Delete)
+        households.calls shouldBe emptyList()
+        state.message shouldBe HouseholdMessage.NeedsConnection
+        connectivity.online = true
+        households.gate = CompletableDeferred()
+        confirmed(ManageConfirm.Delete)
+        confirmed(ManageConfirm.Delete)
+        households.calls shouldBe listOf("delete h1")
+        state.busy shouldBe true
+        households.gate?.complete(Unit)
+        state.busy shouldBe false
     }
 }
