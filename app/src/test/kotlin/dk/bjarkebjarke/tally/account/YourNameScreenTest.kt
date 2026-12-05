@@ -60,7 +60,7 @@ class YourNameScreenTest {
     fun theRowShowsTheSavedNameAndOpensTheDialog() {
         show(YourNameUiState("Sam Jensen"))
         compose.onNodeWithText("Your name").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-        compose.onNodeWithText("Sam Jensen", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Your name").assertTextEquals("Your name", "Sam Jensen")
         compose.onNodeWithText("Your name").performClick()
         calls shouldBe listOf("edit")
     }

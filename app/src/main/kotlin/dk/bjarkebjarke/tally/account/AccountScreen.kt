@@ -76,8 +76,8 @@ fun AccountRoute(
 }
 
 /**
- * Wireframe 18: who is signed in, "Sign out" and the privacy
- * link (privacy Q10). M1-19, M1-22, M1-23, M1-32 and M1-39 add their rows. The sign-out question is wireframe 39 or 45;
+ * Wireframe 18: who is signed in, "Your name" with its dialog (wireframe 43, M1-39.4), "Sign out" and the privacy
+ * link (privacy Q10). M1-19, M1-22, M1-23 and M1-32 add their rows. The sign-out question is wireframe 39 or 45;
  * a failed sign-out is a snackbar, reported shown at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -116,7 +116,8 @@ fun AccountScreen(
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(Modifier.padding(padding)) {
-            ProfileHeader(state.profile)
+            // The saved name (AUTH-12) once it is read, else the sign-in's, so a rename shows here too.
+            ProfileHeader(state.profile.copy(name = name.saved ?: state.profile.name))
             HorizontalDivider()
             YourNameRow(name.saved, nameActions.onEdit)
             RowText(
@@ -141,6 +142,7 @@ fun AccountScreen(
         }
     }
     state.question?.let { SignOutQuestionDialog(it, actions) }
+    name.editing?.let { YourNameDialog(it, nameActions) }
 }
 
 /** No browser (or a restricted profile) makes the handler throw; the screen stays as it is. */
