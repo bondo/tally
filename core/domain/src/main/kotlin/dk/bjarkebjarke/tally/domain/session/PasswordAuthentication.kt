@@ -32,6 +32,16 @@ interface PasswordAuthentication {
      * [PasswordAnswer.NotVerified] while it is not; [PasswordAnswer.NotSignedIn] when nobody is signed in.
      */
     suspend fun reloadEmailVerified(): PasswordAnswer
+
+    /**
+     * Signs the signed-in user in again with their email and [password], the recent sign-in Firebase wants before a
+     * sensitive change (AUTH-11, AUTH-04); [PasswordAnswer.Refused] for a wrong password, [PasswordAnswer.NotSignedIn]
+     * when nobody is signed in or the account has no email.
+     */
+    suspend fun reauthenticate(password: String): PasswordAnswer
+
+    /** Gives the signed-in user [newPassword] (AUTH-11); Firebase refuses it without a recent sign-in. */
+    suspend fun updatePassword(newPassword: String): PasswordAnswer
 }
 
 /**

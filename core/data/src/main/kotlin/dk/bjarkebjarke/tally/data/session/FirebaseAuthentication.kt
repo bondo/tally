@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.session
 
 import com.google.firebase.FirebaseException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.GoogleAuthProvider
@@ -49,8 +50,15 @@ class FirebaseAuthentication(
 
     override fun signOut() = auth.signOut()
 
+    /** [AccountProfile.hasPassword]: the account has Firebase's password provider (M1-22.1). */
     override fun current(): AccountProfile =
-        auth.currentUser.let { AccountProfile(name = it?.displayName?.ifBlank { null }, email = it?.email) }
+        auth.currentUser.let { user ->
+            AccountProfile(
+                name = user?.displayName?.ifBlank { null },
+                email = user?.email,
+                hasPassword = user?.providerData.orEmpty().any { it.providerId == EmailAuthProvider.PROVIDER_ID },
+            )
+        }
 }
 
 /**
