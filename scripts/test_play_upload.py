@@ -117,19 +117,17 @@ class Upload(unittest.TestCase):
         return code, text
 
     def test_success_opens_an_edit_uploads_sets_the_internal_track_and_commits(self):
-        fake = self.fake(version_code=17)
+        fake = self.fake(version_code=2100000000)  # the largest Play accepts
         code, out = self.run_main(fake)
-        self.assertEqual(code, 0, out)
-        self.assertEqual(fake.calls(), ["insert", "upload", "track", "commit"])
+        self.assertEqual((code, fake.calls()), (0, ["insert", "upload", "track", "commit"]), out)
         self.assertTrue(all(s["auth"] == f"Bearer {TOKEN}" for s in fake.seen), fake.seen)
         upload = fake.seen[1]
         self.assertEqual((upload["body"], upload["type"], upload["query"]), (AAB, "application/octet-stream", {"uploadType": ["media"]}))
         self.assertEqual(json.loads(fake.seen[2]["body"]),
-                         {"track": "internal", "releases": [{"versionCodes": ["17"], "status": "completed"}]})
+                         {"track": "internal", "releases": [{"versionCodes": ["2100000000"], "status": "completed"}]})
         self.assertEqual([(s["body"], s["type"]) for s in (fake.seen[0], fake.seen[3])], [(b"{}", "application/json"), (b"", None)])
         self.assertEqual(fake.seen[2]["type"], "application/json")
-        self.assertIn("17", out)
-        self.assertIn("internal", out)
+        self.assertIn("version code 2100000000 of dk.bjarkebjarke.tally is on the internal track", out)
 
     def test_a_failure_after_the_edit_opened_deletes_it_and_reports_status_and_message(self):
         for step in ("upload", "track", "commit"):
@@ -147,14 +145,12 @@ class Upload(unittest.TestCase):
         fake = self.fake(insert=(404, error_body(404, "Package not found: dk.bjarkebjarke.tally.")))
         code, out = self.run_main(fake)
         self.assertEqual((code, fake.calls()), (1, ["insert"]))
-        self.assertIn("HTTP 404", out)
-        self.assertIn("Package not found", out)
+        self.assertIn("HTTP 404 on open edit: Package not found", out)
 
     def test_a_failed_delete_is_reported_too(self):
         fake = self.fake(commit=(500, error_body(500, "Backend error.")), delete=(500, error_body(500, "Delete failed.")))
         code, out = self.run_main(fake)
-        self.assertEqual(code, 1)
-        self.assertEqual(fake.calls(), ["insert", "upload", "track", "commit", "delete"])
+        self.assertEqual((code, fake.calls()), (1, ["insert", "upload", "track", "commit", "delete"]))
         self.assertIn("Backend error.", out)
         self.assertIn("Delete failed.", out)
 
@@ -163,9 +159,8 @@ class Upload(unittest.TestCase):
             with self.subTest(step):
                 code, out = self.run_main(self.fake(**{step: (400, error_body(400, DRAFT))}))
                 self.assertEqual(code, 1)
-                self.assertIn(DRAFT, out)
-                self.assertIn("M6-O7", out)
-                self.assertIn("M6-O8", out)
+                for word in (DRAFT, "M6-O7", "M6-O8"):
+                    self.assertIn(word, out)
         clean = self.fake(track=(400, error_body(400, "Version code 3 has already been used.")))
         self.assertNotIn("M6-O8", self.run_main(clean)[1])
 
@@ -190,27 +185,18 @@ class Upload(unittest.TestCase):
             with self.subTest(version_code=vc):
                 body = json.dumps({} if vc is None else {"versionCode": vc}).encode()
                 fake = self.fake(upload=(200, body))
-                code, out = self.run_main(fake)
-                self.assertEqual((code, fake.calls()), (1, ["insert", "upload", "delete"]), out)
+                self.assertEqual((self.run_main(fake)[0], fake.calls()), (1, ["insert", "upload", "delete"]))
         for body in (b"not json", b"[]", b"{}", json.dumps({"id": "../x"}).encode(), json.dumps({"id": 5}).encode(),
                      json.dumps({"id": ""}).encode()):
             with self.subTest(insert=body):
                 fake = self.fake(insert=(200, body))
-                code, out = self.run_main(fake)
-                self.assertEqual((code, fake.calls()), (1, ["insert"]), out)
-
-    def test_the_largest_version_code_is_accepted(self):
-        fake = self.fake(version_code=2100000000)
-        self.assertEqual(self.run_main(fake)[0], 0)
-        self.assertEqual(json.loads(fake.seen[2]["body"])["releases"][0]["versionCodes"], ["2100000000"])
+                self.assertEqual((self.run_main(fake)[0], fake.calls()), (1, ["insert"]))
 
     def test_a_redirect_is_not_followed_and_the_token_goes_nowhere_else(self):
         elsewhere = self.fake()
         fake = self.fake(upload=(302, b"", {"Location": elsewhere.url + "/collect"}))
         code, out = self.run_main(fake, opener=p.opener(urllib.request.ProxyHandler({})))
-        self.assertEqual(code, 1, out)
-        self.assertEqual(elsewhere.seen, [])
-        self.assertEqual(fake.calls(), ["insert", "upload", "delete"])
+        self.assertEqual((code, fake.calls(), elsewhere.seen), (1, ["insert", "upload", "delete"], []), out)
         self.assertIn("HTTP 302", out)
 
     def test_a_broken_answer_deletes_the_edit_without_a_traceback(self):
@@ -230,8 +216,7 @@ class Upload(unittest.TestCase):
 
     def test_network_errors_become_one_line(self):
         code, out = self.run_main(None)  # nothing listens on port 9
-        self.assertEqual(code, 1)
-        self.assertIn("URLError", out)
+        self.assertTrue(code == 1 and "URLError" in out, out)
 
     def test_every_request_has_a_timeout(self):
         seen = []
@@ -240,7 +225,6 @@ class Upload(unittest.TestCase):
             seen.append(timeout)
             return NO_PROXY(req, timeout=timeout)
         self.assertEqual(self.run_main(self.fake(), opener=opener)[0], 0)
-        self.assertEqual(len(seen), 4)
         self.assertEqual(seen, [p.TIMEOUT, p.UPLOAD_TIMEOUT, p.TIMEOUT, p.TIMEOUT])
         self.assertTrue(0 < p.TIMEOUT <= p.UPLOAD_TIMEOUT <= 900)
 
@@ -280,8 +264,7 @@ class Upload(unittest.TestCase):
 class Constants(unittest.TestCase):
     def test_the_package_is_the_apps_application_id(self):
         gradle = (ROOT / "app" / "build.gradle.kts").read_text(encoding="utf-8")
-        self.assertEqual(re.findall(r'applicationId = "([^"]+)"', gradle), [p.PACKAGE])
-        self.assertEqual(p.PACKAGE, PKG)
+        self.assertEqual((re.findall(r'applicationId = "([^"]+)"', gradle), p.PACKAGE), ([PKG], PKG))
 
     def test_the_real_endpoints_are_googles_over_https(self):
         self.assertEqual(p.API, "https://androidpublisher.googleapis.com/androidpublisher/v3/")
