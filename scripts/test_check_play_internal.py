@@ -1,6 +1,6 @@
-"""Tests for M6-03 part A (owner decision 7436548042 on #582; split, decision 7445973726 on #593): the Play internal workflow .github/workflows/play-internal.yml, frozen by
-scripts/check_play_internal.py. The checker runs on the real workflow, then on copies with one defect each, which must each be
-flagged. Run: python3 -I scripts/test_check_play_internal.py"""
+"""Tests for M6-03 part A (owner decision 7436548042 on #582; split, decision 7445973726 on #593): the Play internal workflow
+.github/workflows/play-internal.yml, frozen by scripts/check_play_internal.py. The checker runs on the real workflow, then on
+copies with one defect each, which must each be flagged. Run: python3 -I scripts/test_check_play_internal.py"""
 
 import copy
 import sys
