@@ -348,7 +348,7 @@ class InviteAndDeletionPages(unittest.TestCase):
         # R1-01: the absence test must be replaced by the row that adds the file; the row id keeps that from being lost.
         tasks = (ROOT / "docs" / "tasks.toml").read_text(encoding="utf-8")
         self.assertIn('id = "M1-20.4.1"', tasks)
-        self.assertRegex(tasks, r'id = "M1-20\.4\.1"(?:(?!\[\[task\]\]).)*depends_on = \[[^\]]*"M6-O1"')
+        self.assertRegex(tasks, r'(?s)id = "M1-20\.4\.1"(?:(?!\[\[task\]\]).)*depends_on = \[[^\]]*"M6-O1"')
 
     def test_the_index_links_to_the_deletion_page(self):
         index = self.page("index.html")
