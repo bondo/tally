@@ -73,6 +73,12 @@
     <string name="account_title">Konto</string>
     <string name="account_open">Konto</string>
     <string name="account_back">Tilbage</string>
+    <!-- AUTH-12, wireframe 43: "Your name" in Account (M1-39.4); its field errors are create account's. -->
+    <string name="account_your_name">Dit navn</string>
+    <string name="edit_name_title">Rediger dit navn</string>
+    <string name="edit_name_save">Gem</string>
+    <string name="edit_name_cancel">Annuller</string>
+    <string name="edit_name_failed">Kunne ikke gemme dit navn. Prøv igen.</string>
     <string name="account_sign_out">Log ud</string>
     <string name="account_sign_out_body">Fjerner dine lister fra denne telefon</string>
     <string name="account_sign_out_failed">Kunne ikke logge ud. Prøv igen.</string>

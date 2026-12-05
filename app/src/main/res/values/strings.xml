@@ -73,6 +73,12 @@
     <string name="account_title">Account</string>
     <string name="account_open">Account</string>
     <string name="account_back">Back</string>
+    <!-- AUTH-12, wireframe 43: "Your name" in Account (M1-39.4); its field errors are create account's. -->
+    <string name="account_your_name">Your name</string>
+    <string name="edit_name_title">Edit your name</string>
+    <string name="edit_name_save">Save</string>
+    <string name="edit_name_cancel">Cancel</string>
+    <string name="edit_name_failed">Could not save your name. Try again.</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_sign_out_body">Removes your lists from this phone</string>
     <string name="account_sign_out_failed">Could not sign out. Try again.</string>
