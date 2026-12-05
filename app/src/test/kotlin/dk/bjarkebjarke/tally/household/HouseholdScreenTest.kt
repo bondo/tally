@@ -129,6 +129,7 @@ class HouseholdScreenTest {
                 HouseholdMessage.AlreadyInHousehold to "You are already in a household",
                 HouseholdMessage.InviteFailed to "The invite could not be made. Try again.",
                 HouseholdMessage.RevokeFailed to "The invite could not be revoked. Try again.",
+                HouseholdMessage.ManageFailed to "That could not be done. Try again.",
             )
         expected.keys shouldBe HouseholdMessage.entries.toSet()
         var state by mutableStateOf(HouseholdUiState(loaded = true))
@@ -244,5 +245,73 @@ class HouseholdScreenTest {
     fun noRetryWhenTheInvitesWereRead() {
         show(live)
         compose.onNodeWithTag(RETRY_INVITES_BUTTON_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theOwnerSeesAMenuOnOtherMembersWithMakeOwnerAndRemove() {
+        val asked = mutableListOf<ManageConfirm>()
+        compose.setContent {
+            TallyTheme(false) {
+                HouseholdScreen(
+                    live,
+                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions(onAsk = { asked += it })),
+                )
+            }
+        }
+        compose.onNodeWithTag(MEMBER_MENU_TAG_PREFIX + "sam").assertDoesNotExist()
+        compose.onNodeWithTag(MEMBER_MENU_TAG_PREFIX + "anna").performClick()
+        compose.onNodeWithText("Make owner").performClick()
+        compose.onNodeWithTag(MEMBER_MENU_TAG_PREFIX + "anna").performClick()
+        compose.onNodeWithText("Remove").performClick()
+        asked shouldBe
+            listOf(ManageConfirm.MakeOwner("anna", "Anna Jensen"), ManageConfirm.Remove("anna", "Anna Jensen"))
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aPlainMemberSeesNoMenu() {
+        show(live.copy(myUid = "anna"))
+        compose.onNodeWithTag(MEMBER_MENU_TAG_PREFIX + "sam").assertDoesNotExist()
+        compose.onNodeWithTag(MEMBER_MENU_TAG_PREFIX + "anna").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun eachConfirmationHasItsWireframeTextAndCancelAndConfirmButtons() {
+        val texts =
+            mapOf(
+                ManageConfirm.Remove("anna", "Anna") to ("Remove Anna?" to "Anna will lose access"),
+                ManageConfirm.MakeOwner("anna", "Anna") to
+                    ("Make Anna household owner?" to "Anna will become the household owner"),
+            )
+        var confirmed = 0
+        var cancelled = 0
+        var state by mutableStateOf(live)
+        compose.setContent {
+            TallyTheme(false) {
+                HouseholdScreen(
+                    state,
+                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({}, { confirmed++ }, { cancelled++ })),
+                )
+            }
+        }
+        texts.forEach { (confirm, text) ->
+            state = live.copy(confirm = confirm)
+            compose.onNodeWithText(text.first).assertExists()
+            compose.onNodeWithText(text.second, substring = true).assertExists()
+        }
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag(CONFIRM_MANAGE_BUTTON_TAG).performClick()
+        (confirmed to cancelled) shouldBe (1 to 1)
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun danishConfirmationAndMessage() {
+        show(live.copy(confirm = ManageConfirm.Remove("anna", "Anna"), message = HouseholdMessage.ManageFailed))
+        compose.onNodeWithText("Fjern Anna?").assertExists()
+        compose.onNodeWithText("Annuller").assertExists()
+        compose.onNodeWithText("Det kunne ikke gøres. Prøv igen.").assertExists()
     }
 }

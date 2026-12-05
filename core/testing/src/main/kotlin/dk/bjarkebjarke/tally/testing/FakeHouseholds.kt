@@ -57,15 +57,28 @@ class FakeHouseholds(
 
     override suspend fun leave(householdId: String): Leaving = Leaving.Failed
 
+    /** Each manage call is recorded and answers the result the test set (Failed by default). */
+    val calls = mutableListOf<String>()
+    var removeResult: Removal = Removal.Failed
+    var transferResult: Transfer = Transfer.Failed
+
     override suspend fun removeMember(
         householdId: String,
         target: String,
-    ): Removal = Removal.Failed
+    ): Removal {
+        calls += "remove $householdId $target"
+        gate?.await()
+        return removeResult
+    }
 
     override suspend fun transferOwnership(
         householdId: String,
         newOwner: String,
-    ): Transfer = Transfer.Failed
+    ): Transfer {
+        calls += "transfer $householdId $newOwner"
+        gate?.await()
+        return transferResult
+    }
 
     override suspend fun deleteHousehold(householdId: String): Deletion = Deletion.Failed
 }
