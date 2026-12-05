@@ -25,7 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -86,8 +89,8 @@ fun ChangePasswordRoute(
 
 /**
  * AUTH-11, wireframe 32: the note that the user signs in again first, the current and the new password, each with a
- * show/hide button, the 12-character hint under the new one (OQ-26), and "Change password". The field errors and the
- * one error under the form ("This needs a connection", SYNC-03) are M1-22.5.
+ * show/hide button, the 12-character hint under the new one (OQ-26), a field error under the field that has one, one
+ * error under the form for the rest ("This needs a connection", SYNC-03), and "Change password".
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,7 +135,7 @@ fun ChangePasswordScreen(
     }
 }
 
-/** The note and the two password fields with the hint. */
+/** The note, the two password fields with their hint and errors, and the error under the form. */
 @Composable
 private fun Fields(
     state: ChangePasswordUiState,
@@ -155,6 +158,7 @@ private fun Fields(
                 R.string.change_password_show_current,
                 R.string.change_password_hide_current,
             ),
+            if (state.currentWrong) R.string.change_password_wrong else null,
             null,
             ImeAction.Next,
         )
@@ -168,9 +172,18 @@ private fun Fields(
                 R.string.change_password_show_new,
                 R.string.change_password_hide_new,
             ),
+            if (state.newTooShort) R.string.create_account_password_short else null,
             R.string.change_password_rule,
             ImeAction.Done,
         )
+        state.error?.let {
+            Text(
+                stringResource(it.text()),
+                Modifier.padding(start = Spacing.l).semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }
 
@@ -185,20 +198,27 @@ private data class Shown(
     @StringRes val hide: Int,
 )
 
-/** A password field with its label, show/hide button and the [hint] under it. */
+/**
+ * A password field with its label and show/hide button; the [error] line replaces the [hint] under it. The field's
+ * error semantics is that line, so TalkBack says it rather than Material's "Invalid input". No live region: Material
+ * merges the line into the field's node, where Compose never reads one.
+ */
 @Composable
 private fun PasswordField(
     value: String,
     onChange: (String) -> Unit,
     @StringRes label: Int,
     shown: Shown,
+    @StringRes error: Int?,
     @StringRes hint: Int?,
     imeAction: ImeAction,
 ) {
+    val supporting = error ?: hint
+    val errorText = error?.let { stringResource(it) }
     OutlinedTextField(
         value,
         onChange,
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().semantics { errorText?.let { error(it) } },
         label = { Text(stringResource(label)) },
         trailingIcon = {
             IconButton(shown.onToggle) {
@@ -208,12 +228,21 @@ private fun PasswordField(
                 )
             }
         },
-        supportingText = hint?.let { { Text(stringResource(it)) } },
+        supportingText = supporting?.let { { Text(stringResource(it)) } },
+        isError = error != null,
         singleLine = true,
         visualTransformation = if (shown.visible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
     )
 }
+
+@StringRes
+private fun ChangePasswordError.text(): Int =
+    when (this) {
+        ChangePasswordError.TooManyAttempts -> R.string.email_signin_too_many
+        ChangePasswordError.NeedsConnection -> R.string.needs_connection
+        ChangePasswordError.Failed -> R.string.change_password_failed
+    }
 
 @Preview(locale = "da")
 @PreviewLightDark
@@ -221,7 +250,7 @@ private fun PasswordField(
 private fun ChangePasswordScreenPreview() {
     TallyTheme {
         ChangePasswordScreen(
-            ChangePasswordUiState(currentPassword = "old password", newPassword = "new password"),
+            ChangePasswordUiState(currentPassword = "old password", newPassword = "too short", newTooShort = true),
             {},
             ChangePasswordEdits({}, {}, {}, {}, {}),
         )

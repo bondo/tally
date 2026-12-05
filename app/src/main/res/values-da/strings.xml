@@ -93,6 +93,8 @@
     <string name="change_password_show_new">Vis ny adgangskode</string>
     <string name="change_password_hide_new">Skjul ny adgangskode</string>
     <string name="change_password_button">Skift adgangskode</string>
+    <string name="change_password_wrong">Forkert adgangskode.</string>
+    <string name="change_password_failed">Kunne ikke ændre adgangskoden. Prøv igen.</string>
     <string name="sign_out_question_title">Log ud?</string>
     <string name="sign_out_not_sent">Nogle ændringer er ikke sendt endnu. Hvis du logger ud nu, går de tabt.</string>
     <string name="sign_out_may_not_be_sent">Ændringer, du har lavet, er måske ikke sendt endnu. Hvis du logger ud nu, kan de gå tabt.</string>
