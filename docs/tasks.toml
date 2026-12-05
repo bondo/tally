@@ -1867,10 +1867,11 @@ notes = "Split (size: about 700 counted lines in one PR): closes when M1-22.1, M
 id = "M1-22.1"
 title = "Change password: re-auth and update in domain and Firebase"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-17", "M1-25"]
+pr = 595
 notes = "Split from M1-22 (size). PasswordAuthentication.reauthenticate (reusable by M1-32) and updatePassword, PasswordAccount.changePassword (current password, new one of 12+ code points, connection, re-auth before the write so a failed re-auth changes nothing) with its result, the fake, AccountProfile.hasPassword (a Google-only account has no password rows, wireframe 18), and Auth emulator tests: the old password stops working, the new one signs in. The second factor at re-auth is M1-23. About 280 counted lines"
 
 [[task]]
