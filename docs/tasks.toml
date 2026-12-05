@@ -1881,7 +1881,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-22.1"]
-notes = "Split from M1-22 (size). The stateless screen of wireframe 32 (current and new password with show/hide, the 12-character hint, Change password button, field errors, This needs a connection), its view model over PasswordAccount.changePassword, strings en and da, Compose and view-model tests. About 400 counted lines"
+notes = "Split from M1-22 (size). The stateless screen of wireframe 32 (current and new password with show/hide, the 12-character hint, Change password button, field errors, This needs a connection), its view model over PasswordAccount.changePassword, strings en and da, Compose and view-model tests. About 400 counted lines, so the screen's goldens are M1-22.3's (R1-01 of PR 595)"
 
 [[task]]
 id = "M1-22.3"
@@ -1891,7 +1891,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-22.2", "M1-123"]
-notes = "Split from M1-22 (size). The Change password row on Account for password accounts only (AccountProfile.hasPassword), Account to Change password and Back, back on Account with a Password changed message after success, the Account goldens. About 200 counted lines"
+notes = "Split from M1-22 (size). The Change password row on Account for password accounts only (AccountProfile.hasPassword), Account to Change password and Back, back on Account with a Password changed message after success, the Account goldens, and the Change password screen's goldens moved here from M1-22.2 by size (R1-01 of PR 595): light and dark in en and da plus the Danish light at 200 % font scale (PLAN.md screenshot goldens), for the empty form and each error and needs-connection state the screen has. About 280 counted lines"
 
 [[task]]
 id = "M1-32"
