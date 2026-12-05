@@ -67,7 +67,8 @@ fun TallyApp(
  * The stateless root: one Navigation 3 [NavDisplay] whose back stack is the step the start-up gates chose (P10). A
  * changed step replaces the stack, so Back never returns to a passed gate; with one entry, system Back leaves the app.
  * The home pushes the household screen ([household], M1-19.3) or Account ([account], M1-123, opened by the avatar
- * that shows [avatarInitial]; without [account] there is no avatar), and their Back pops to the home.
+ * that shows [avatarInitial]; without [account] there is no avatar), and their Back pops to the home. Behind a
+ * household notice the home shows the avatar too, inert like its household icon, so the top bar does not change on OK.
  */
 @Composable
 fun TallyApp(
@@ -107,7 +108,11 @@ fun TallyApp(
                             entry<StartStep.VerifyEmail> { verifyEmail() }
                             entry<StartStep.EnterName> { StepPlaceholder(R.string.gate_name_title) }
                             entry<StartStep.Notice> { key ->
-                                HomeScreen(onHousehold = {})
+                                HomeScreen(
+                                    onHousehold = {},
+                                    avatarInitial = avatarInitial(),
+                                    onAccount = account?.let { {} },
+                                )
                                 HouseholdNoticeDialog(key.notice, onAcknowledgeNotice)
                             }
                             entry<StartStep.Home> {

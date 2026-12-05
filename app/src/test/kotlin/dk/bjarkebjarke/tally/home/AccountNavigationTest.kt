@@ -56,7 +56,7 @@ class AccountNavigationTest {
     @Test
     fun theAvatarOpensAccountOverTheHome() {
         show()
-        compose.onNodeWithText("S").assertExists()
+        compose.onNodeWithText("S", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription(avatar).performClick()
         compose.onNodeWithText(ACCOUNT).assertExists()
         compose.onNodeWithText(home).assertDoesNotExist()
@@ -117,7 +117,7 @@ class AccountNavigationTest {
     fun theNoticeHomeShowsTheAvatarAndItsClickDoesNothing() {
         state = StartUiState.Ready(StartStep.Notice(HouseholdNotice.HouseholdDeleted(null)))
         show()
-        compose.onNodeWithText("S").assertExists()
+        compose.onNodeWithText("S", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription(avatar).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(ACCOUNT).assertDoesNotExist()
