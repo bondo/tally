@@ -29,6 +29,10 @@ REFUSE = ":app:refuseGoogleServicesStandInRelease"
 CHECK_KEY = ":app:checkUploadKey"  # opens the key before any release work, where AGP's validateSigning only sees the file
 MANIFESTS = ROOT / "app/build/intermediates/merged_manifests/release"  # AGP's path; a move fails the len == 1 check loudly
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
+# PR 607 R1-01: one warm daemon for every build of this test; about 25 cold --no-daemon configurations took 8 minutes of CI's static
+# job, which has no time left. --daemon wins over CI's GRADLE_OPTS=-Dorg.gradle.daemon=false; each build still gets its own -P values
+# and environment (the configuration cache tracks both), and the daemon stops itself a minute after the last build.
+DAEMON = ("--daemon", "-Dorg.gradle.daemon.idletimeout=60000")
 
 
 def real_config():
@@ -38,7 +42,7 @@ def real_config():
 def gradle(*args, env=None):
     """Runs Gradle with neither upload variable from the caller's environment, plus `env`."""
     base = {k: v for k, v in os.environ.items() if k not in (KEYSTORE, PASSWORD)}
-    cmd = [str(ROOT / "gradlew"), "-q", "--console=plain", "--no-daemon", *args]
+    cmd = [str(ROOT / "gradlew"), "-q", "--console=plain", *DAEMON, *args]
     for attempt in range(5):
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, env={**base, **(env or {})})
         out = r.stdout + r.stderr
