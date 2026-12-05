@@ -70,7 +70,10 @@ class JoinViewModel
             retry()
         }
 
-        /** The screen closed: the next [open], even of the same code, reads again. */
+        /**
+         * The screen closed: the next [open], even of the same code, reads again. `onInviteClose` must call it,
+         * because the view model outlives the screen.
+         */
         fun close() {
             job?.cancel()
             code = null
