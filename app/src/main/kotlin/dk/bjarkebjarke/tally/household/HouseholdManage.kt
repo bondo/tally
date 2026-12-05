@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,23 +21,30 @@ import dk.bjarkebjarke.tally.domain.household.Transfer
 internal suspend fun Households.manage(
     what: ManageConfirm,
     householdId: String,
-): HouseholdMessage? {
-    if (what == ManageConfirm.Leave) {
-        return when (leave(householdId)) {
-            Leaving.Left -> null
-            Leaving.Owner -> HouseholdMessage.TransferFirst
-            else -> HouseholdMessage.ManageFailed
+): HouseholdMessage? =
+    when (what) {
+        ManageConfirm.Leave -> {
+            when (leave(householdId)) {
+                Leaving.Left -> null
+                Leaving.Owner -> HouseholdMessage.TransferFirst
+                else -> HouseholdMessage.ManageFailed
+            }
+        }
+
+        ManageConfirm.Delete -> {
+            ended(deleteHousehold(householdId) == Deletion.Deleted)
+        }
+
+        is ManageConfirm.Remove -> {
+            ended(removeMember(householdId, what.uid) == Removal.Removed)
+        }
+
+        is ManageConfirm.MakeOwner -> {
+            ended(transferOwnership(householdId, what.uid) == Transfer.Transferred)
         }
     }
-    val asked =
-        when (what) {
-            ManageConfirm.Leave -> false
-            ManageConfirm.Delete -> deleteHousehold(householdId) == Deletion.Deleted
-            is ManageConfirm.Remove -> removeMember(householdId, what.uid) == Removal.Removed
-            is ManageConfirm.MakeOwner -> transferOwnership(householdId, what.uid) == Transfer.Transferred
-        }
-    return if (asked) null else HouseholdMessage.ManageFailed
-}
+
+private fun ended(asked: Boolean): HouseholdMessage? = if (asked) null else HouseholdMessage.ManageFailed
 
 /** The owner's Delete household (wireframe 37) or a member's Leave household (wireframe 34), under the invites. */
 @Composable
@@ -48,17 +54,18 @@ internal fun LeaveOrDelete(
     manage: ManageActions,
 ) {
     if (isOwner) {
-        OutlinedButton(
+        TextButton(
             { manage.onAsk(ManageConfirm.Delete) },
             Modifier.fillMaxWidth().testTag(DELETE_HOUSEHOLD_BUTTON_TAG),
             enabled = enabled,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
         ) { Text(stringResource(R.string.household_delete)) }
     } else {
-        OutlinedButton(
+        TextButton(
             { manage.onAsk(ManageConfirm.Leave) },
             Modifier.fillMaxWidth().testTag(LEAVE_HOUSEHOLD_BUTTON_TAG),
             enabled = enabled,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
         ) { Text(stringResource(R.string.household_leave)) }
     }
 }

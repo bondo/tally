@@ -124,7 +124,7 @@
     <string name="household_owner_title">Gør %1$s til husstandens ejer?</string>
     <string name="household_owner_body">%1$s bliver husstandens ejer, og du bliver almindeligt medlem. Kun husstandens ejer kan fjerne medlemmer, overdrage ejerskab og slette husstanden.</string>
     <string name="household_leave">Forlad husstanden</string>
-    <string name="household_delete">Slet husstanden</string>
+    <string name="household_delete">Slet husstand</string>
     <string name="household_leave_title">Forlad husstanden?</string>
     <string name="household_leave_action">Forlad</string>
     <string name="household_leave_body">Du forlader %1$s. De lister, du har oprettet, følger med dig og er private. De andre medlemmer mister de lister, du har delt.</string>
