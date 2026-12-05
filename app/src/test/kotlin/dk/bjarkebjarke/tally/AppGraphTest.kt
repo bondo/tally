@@ -148,14 +148,11 @@ class AppGraphTest {
         FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
     }
 
-    /** M1-62: until the gate tasks bind real sources, every gate passes (the name gate: M1-39.2). */
+    /** M1-62: with no minimum read, the update gate passes (the name gate is Firestore's since M1-39.2, below). */
     @Test
-    fun gateStandInsAllPass() {
+    fun theUpdateGatePassesWithNoMinimumRead() {
         hilt.inject()
-        runBlocking {
-            update.updateRequired().first() shouldBe false
-            name.saved().first() shouldBe true
-        }
+        runBlocking { update.updateRequired().first() shouldBe false }
     }
 
     /**
