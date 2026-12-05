@@ -1829,6 +1829,7 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
         doc = self.norm(self.ORCH_DOC).split("### 7.5 pull requests and the merge request", 1)[1].split("### 7.6", 1)[0]
         self.assertRegex(doc, r"the orchestrator merges " + self.STANDING + r", with no authorization in its own session; owner-only prs still "
                               r"need a batch approval, `veto #n` still stops a merge and `scripts/merge_ready\.py` still runs every check")
+        # orchestrator.md line 98 holds "guard thresholds", so the process guard rejects an edit of that line; the #15 record is the next line
         prompt = self.norm(self.ORCH_MD)
         self.assertRegex(prompt, r"you merge " + self.STANDING)
         for text in (doc, prompt):  # the per-window form, the per-session one and the merge agent's own check are gone
