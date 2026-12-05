@@ -1,11 +1,7 @@
 package dk.bjarkebjarke.tally.household
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.unit.Density
 import dk.bjarkebjarke.tally.TallyApp
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
@@ -15,13 +11,14 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
  * M1-21.1 goldens of the notice dialog over the home (wireframes 20 and 40, R1-03): the removal notice with the
  * household name in light and dark in English and Danish and in Danish light at 200 % font scale (owner decision Q3 A),
- * and the household-deleted notice without a name in light in both languages.
+ * and the household-deleted notice without a name in the same five.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -58,32 +55,32 @@ class HouseholdNoticeDialogScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun deletedWithoutANameDanishLight() = capture("NoticeDeletedNoName_da_light.png", DELETED, dark = false)
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun deletedWithoutANameEnglishDark() = capture("NoticeDeletedNoName_en_dark.png", DELETED, dark = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun deletedWithoutANameDanishDark() = capture("NoticeDeletedNoName_da_dark.png", DELETED, dark = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun deletedWithoutANameDanishLightAt200PercentFontScale() =
+        capture("NoticeDeletedNoName_da_light_font200.png", DELETED, dark = false, fontScale = FONT_SCALE_200)
+
     private fun capture(
         fileName: String,
         notice: HouseholdNotice,
         dark: Boolean,
         fontScale: Float? = null,
     ) {
+        // The dialog is its own window, which ignores a LocalDensity override: the system font scale applies.
+        if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
-            WithFontScale(fontScale) { TallyApp(StartUiState.Ready(StartStep.Notice(notice)), darkTheme = dark) }
+            TallyApp(StartUiState.Ready(StartStep.Notice(notice)), darkTheme = dark)
         }
         // Two roots: the home, then the dialog's own window; the golden is the dialog.
         compose.onAllNodes(isRoot())[1].captureGolden(fileName)
-    }
-
-    @Composable
-    private fun WithFontScale(
-        fontScale: Float?,
-        content: @Composable () -> Unit,
-    ) {
-        if (fontScale == null) {
-            content()
-        } else {
-            CompositionLocalProvider(
-                LocalDensity provides Density(LocalDensity.current.density, fontScale = fontScale),
-                content = content,
-            )
-        }
     }
 
     private companion object {
