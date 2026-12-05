@@ -1,6 +1,9 @@
 package dk.bjarkebjarke.tally.start
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -20,6 +23,7 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
+import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
@@ -30,6 +34,7 @@ import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
+import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
@@ -148,6 +153,9 @@ class SignedOutStartTest {
     lateinit var googleSignIn: GoogleSignIn
 
     @Inject
+    lateinit var pendingInvite: PendingInvite
+
+    @Inject
     lateinit var startedActivity: StartedActivity
 
     @Inject
@@ -198,6 +206,42 @@ class SignedOutStartTest {
         hilt.inject()
         runBlocking { googleSignIn() }
         fakeAuthentication.googleIdTokens shouldBe listOf("fake-google-id-token")
+    }
+
+    private fun viewLink(link: String) =
+        Intent(Intent.ACTION_VIEW, Uri.parse(link)).setClass(compose.activity, MainActivity::class.java)
+
+    /** M1-20.1 (HH-03): a link that starts the app, or reaches the running one, is the pending invite. */
+    @Test
+    fun anInviteLinkThatStartsOrReachesTheActivityBecomesThePendingInvite() {
+        hilt.inject()
+        pendingInvite.code.value shouldBe null
+        val activity = Robolectric.buildActivity(MainActivity::class.java, viewLink(InviteLink.of(CODE))).setup()
+        pendingInvite.code.value shouldBe CODE
+        pendingInvite.clear()
+        activity.newIntent(viewLink(InviteLink.of(CODE)))
+        pendingInvite.code.value shouldBe CODE
+        activity.newIntent(viewLink("https://evil.example/invite/$CODE"))
+        pendingInvite.code.value shouldBe CODE
+    }
+
+    /**
+     * M1-20.1: a recreation offers the intent's link again only when nothing was saved; a code the join cleared stays
+     * cleared, and a pending one comes back after the process was killed (a new Bundle, an empty PendingInvite).
+     */
+    @Test
+    fun theSavedPendingInviteComesBackAfterProcessDeathAndAClearedOneStaysCleared() {
+        hilt.inject()
+        val first = Robolectric.buildActivity(MainActivity::class.java, viewLink(InviteLink.of(CODE))).setup()
+        val saved = Bundle().also { first.saveInstanceState(it) }
+        pendingInvite.clear()
+        Robolectric.buildActivity(MainActivity::class.java, viewLink(InviteLink.of(CODE))).setup(saved)
+        pendingInvite.code.value shouldBe CODE
+        pendingInvite.clear()
+        val cleared = Bundle()
+        Robolectric.buildActivity(MainActivity::class.java).setup().saveInstanceState(cleared)
+        Robolectric.buildActivity(MainActivity::class.java, viewLink(InviteLink.of(CODE))).setup(cleared)
+        pendingInvite.code.value shouldBe null
     }
 
     /**
@@ -271,3 +315,5 @@ class SignedOutStartTest {
         const val GATE_READ_MS = 500L
     }
 }
+
+private const val CODE = "Kq3ZtW9xLm2RbV7nPc4D_Zx8Qw1Er5Ty3Ui7Op9As2D"

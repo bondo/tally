@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
@@ -58,12 +59,21 @@ class MainActivity : ComponentActivity() {
         pendingInvite.offer(intent.dataString)
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        pendingInvite.code.value?.let { outState.putString(PENDING_INVITE_LINK, InviteLink.of(it)) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // M1-20.1 (HH-03): an invite link that started the app. Not again after a recreation (rotation, theme):
-        // the intent is the same one, and the join may already have ended.
-        // Process death loses the pending code (M1-20.3 saves and restores it).
-        if (savedInstanceState == null) pendingInvite.offer(intent?.dataString)
+        // the intent is the same one, and the join may already have ended. What the activity saved comes back, so a
+        // pending code survives the process being killed, and a cleared one stays cleared.
+        if (savedInstanceState == null) {
+            pendingInvite.offer(intent?.dataString)
+        } else {
+            pendingInvite.offer(savedInstanceState.getString(PENDING_INVITE_LINK))
+        }
         // M1-89: once the start-up root is ready, the copy on the phone goes whenever nobody is signed in. Not before:
         // the update gate reads config/app (M1-82) through the Firestore instance that a clear terminates. Only that
         // first read is ordered: a later one (back in the app after 5 s or more) can meet the clear of Firebase's own
@@ -110,3 +120,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+private const val PENDING_INVITE_LINK = "pendingInviteLink"

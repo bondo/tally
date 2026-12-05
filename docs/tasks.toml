@@ -1769,7 +1769,7 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-19", "M1-17"]
 pr = 578
-notes = "Split from M1-20 (about 900 changed lines in full, above 500). Confirms the link format https://tally.bjarkebjarke.dk/invite/<code> (InviteLink in core/domain, which inviteLink() now uses), PendingInvite (the code of an opened link held for the process through sign-in, verification and the name step), the autoVerify VIEW filter on MainActivity (ManifestSurfaceTest pins it) and MainActivity offering the intent's link to PendingInvite (not again after a recreation). The tested draft of the rest is commit ac4f402 on m1/invite-join-20, also refs/pull/578/head (restore files with git checkout ac4f402 -- <paths>). Known gap, tracked in M1-20.3: the pending code is not kept across process death"
+notes = "Split from M1-20 (about 900 changed lines in full, above 500). Confirms the link format https://tally.bjarkebjarke.dk/invite/<code> (InviteLink in core/domain, which inviteLink() now uses), PendingInvite (the code of an opened link held for the process through sign-in, verification and the name step), the autoVerify VIEW filter on MainActivity (ManifestSurfaceTest pins it) and MainActivity offering the intent's link to PendingInvite (not again after a recreation). The tested draft of the rest is commit ac4f402 on m1/invite-join-20, also refs/pull/578/head (restore files with git checkout ac4f402 -- <paths>). The pending code is saved with the activity state and survives the process being killed"
 
 [[task]]
 id = "M1-20.2"
@@ -1789,7 +1789,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-20.2"]
-notes = "Split from M1-20. Takes from commit ac4f402 on m1/invite-join-20: JoinActions.kt, JoinScreen.kt (JoinRoute), JoinScreenTest.kt, JoinRoutingTest.kt (signed-out path: link, sign-in, verify, name, then the join screen with the same code), the join_* strings in values/ and values-da/, the TallyApp pendingInvite/join/onInviteClose parameters and the MainActivity collection of PendingInvite.code. detekt wants onInviteClose, not a past-tense lambda name. Also owns two things from round 1 of PR 578: (1) the process-death gap: save PendingInvite.code in onSaveInstanceState and offer it back when the activity is restored (a code cleared after a finished join stays cleared), with a test; (2) the test of the MainActivity hand-off (a Hilt activity test: a VIEW intent with an invite link sets PendingInvite.code, a recreation after clear() leaves it null, onNewIntent offers a new link). About 450 changed lines, plus those; split if above 500"
+notes = "Split from M1-20. Takes from commit ac4f402 on m1/invite-join-20: JoinActions.kt, JoinScreen.kt (JoinRoute), JoinScreenTest.kt, JoinRoutingTest.kt (signed-out path: link, sign-in, verify, name, then the join screen with the same code), the join_* strings in values/ and values-da/, the TallyApp pendingInvite/join/onInviteClose parameters and the MainActivity collection of PendingInvite.code. detekt wants onInviteClose, not a past-tense lambda name. About 450 changed lines"
 
 [[task]]
 id = "M1-20.4"
