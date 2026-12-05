@@ -16,6 +16,8 @@
     <string name="gate_update_button">Hent opdateringen</string>
     <string name="gate_update_note">Åbner siden med udgivelser på GitHub.</string>
     <string name="gate_name_title">Hvad skal vi kalde dig?</string>
+    <string name="gate_name_body_google">Vi har udfyldt det fra din Google-konto. Din husstand ser dette navn, aldrig din e-mail.</string>
+    <string name="gate_name_continue">Fortsæt</string>
     <string name="gate_notice_removed">Du er fjernet fra husstanden</string>
     <string name="gate_notice_deleted">Husstanden er slettet</string>
     <string name="gate_notice_ok">OK</string>
