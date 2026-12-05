@@ -137,7 +137,7 @@ gate_exclude=()
 gate_scope=
 python3 -I scripts/ci_scope.py local-scope >"$LOG_DIR/ci-scope.out" 2>/dev/null && IFS= read -r -d '' gate_scope <"$LOG_DIR/ci-scope.out"
 if [ "${gate_scope%$'\n'}" = skip ]; then
-  echo "skip  warnings-gate-tests, jdk-release-gate-tests, java-api-level-gate-tests, google-services-release-gate-tests, test-settings-gate-tests, spotless-gate-tests, testLicenseeGate (no gate input changed since the merge base with origin/main; scripts/ci_scope.py)"
+  echo "skip  warnings-gate-tests, jdk-release-gate-tests, java-api-level-gate-tests, google-services-release-gate-tests, test-settings-gate-tests, spotless-gate-tests, release-build-gate-tests, testLicenseeGate (no gate input changed since the merge base with origin/main; scripts/ci_scope.py)"
   SKIPPED=1
   gate_exclude=(-x testLicenseeGate)
 else
@@ -147,6 +147,7 @@ else
   step google-services-release-gate-tests python3 -I scripts/test_google_services_release_gate.py
   step test-settings-gate-tests python3 -I scripts/test_test_settings_gate.py
   step spotless-gate-tests python3 -I scripts/test_spotless_gate.py
+  step release-build-gate-tests python3 -I scripts/test_release_build_gate.py
 fi
 step java-api-level-tests python3 -I scripts/test_check_java_api_level.py
 step pit-config-tests python3 -I scripts/test_check_pit_config.py
