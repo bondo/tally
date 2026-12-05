@@ -171,6 +171,7 @@ step status-workflow-tests python3 -I scripts/test_status_workflow.py
 step rules-readback-tests python3 -I scripts/test_rules_readback.py
 step rules-deploy-tests python3 -I scripts/test_rules_deploy.py
 step rules-deploy python3 -I scripts/check_rules_deploy.py
+step play-gate-tests python3 -I scripts/test_play_gate.py
 step build-site-tests python3 -I scripts/test_build_site.py
 step pages-deploy-tests python3 -I scripts/test_pages_deploy.py
 step pages-deploy python3 -I scripts/check_pages_deploy.py
