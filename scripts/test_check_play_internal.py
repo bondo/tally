@@ -118,6 +118,15 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: upload(w)["with"].update({"retention-days": 30}), "JOBS['build']")
         self.flagged(lambda w: upload(w)["with"].update({"if-no-files-found": "warn"}), "JOBS['build']")
 
+    def test_no_name_holds_an_expression(self):
+        # Self-review: names are left out of the freeze and shown in the run UI, where a value derived from a secret is not masked.
+        artifact = lambda w: step(w, "build", "upload-artifact")  # noqa: E731  # justified: a short accessor reused by the cases below
+        self.flagged(lambda w: artifact(w).update(name="${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}"), "unmasked")
+        self.flagged(lambda w: artifact(w).update(name="${{ startsWith(secrets.GOOGLE_SERVICES_JSON, '{') }}"), "unmasked")
+        self.flagged(lambda w: step(w, "build", "gate").update(name="gate ${{ github.actor }}"), "unmasked")
+        self.flagged(lambda w: w["jobs"]["build"].update(name="${{ github.actor }}"), "unmasked")
+        self.flagged(lambda w: w.update(name="${{ github.actor }}"), "unmasked")
+
     def test_a_pin_and_a_step_name_change_nothing(self):
         w = copy.deepcopy(self.wf)
         step(w, "build", "setup-java").update(uses="actions/setup-java@" + "a" * 40, name="renamed")
