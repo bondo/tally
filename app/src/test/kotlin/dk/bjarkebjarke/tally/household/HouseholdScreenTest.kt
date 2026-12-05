@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -380,5 +381,19 @@ class HouseholdScreenTest {
         compose.onNodeWithText("Overdrag ejerskab, før du forlader husstanden").assertExists()
         state = live.copy(confirm = ManageConfirm.Delete)
         compose.onNodeWithText("Slet husstanden?").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun danishDeleteAndLeaveButtonsReadAsInTheWireframes() {
+        var state by mutableStateOf(live)
+        compose.setContent {
+            TallyTheme(
+                false,
+            ) { HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {})) }
+        }
+        compose.onNodeWithTag(DELETE_HOUSEHOLD_BUTTON_TAG).performScrollTo().assertTextEquals("Slet husstand")
+        state = live.copy(myUid = "anna")
+        compose.onNodeWithTag(LEAVE_HOUSEHOLD_BUTTON_TAG).performScrollTo().assertTextEquals("Forlad husstanden")
     }
 }
