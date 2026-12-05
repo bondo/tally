@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 204/222 (91%) | 18 |
+| M1 | Accounts and households | 205/223 (91%) | 18 |
 | M2 | Inventory lists | 0/3 (0%) | 3 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 204/222 done (91%), 18 open.
+**Progress:** 205/223 done (91%), 18 open.
 
 ### Tasks
 
@@ -224,8 +224,8 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-22.1 | Change password&#58; re-auth and update in domain and Firebase | done | M1-17, M1-25 | implementer | [#595](https://github.com/bondo/tally/issues/595) |
 | M1-22.2 | Change password view model (wireframe 32) | done | M1-22.1 | implementer | [#608](https://github.com/bondo/tally/issues/608) |
 | M1-22.4 | Change password screen and route (wireframe 32) | done | M1-22.2 | implementer | [#618](https://github.com/bondo/tally/issues/618) |
-| M1-22.5 | Change password screen&#58; field errors and the error under the form (wireframe 32) | in progress | M1-22.4 | implementer | [#620](https://github.com/bondo/tally/issues/620) |
-| M1-22.3 | Account&#58; Change password row and its navigation | blocked | M1-22.2, M1-22.4, M1-22.5, M1-123 | implementer |  |
+| M1-22.5 | Change password screen&#58; field errors and the error under the form (wireframe 32) | done | M1-22.4 | implementer | [#620](https://github.com/bondo/tally/issues/620) |
+| M1-22.3 | Account&#58; Change password row and its navigation | ready | M1-22.2, M1-22.4, M1-22.5, M1-123 | implementer |  |
 | M1-32 | Account&#58; delete account (AUTH-04) with recent sign-in, resumable | blocked | M1-22, M1-21 | implementer |  |
 | M1-23 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3 | implementer |  |
 | M1-25 | Account view model and profile wiring (AUTH-03 over the M1-14 sign-out); the screen is M1-125,… | done | M1-60, M1-88 | implementer | [#419](https://github.com/bondo/tally/issues/419) |
@@ -333,6 +333,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-190 | Process&#58; /orchestrator skill that starts an orchestrator with the ORCHESTRATION 8.1 bootstrap, so … | done | none | implementer |  |
 | M1-191 | Tooling&#58; the daily pacing target is 1.00 within 24 h of the weekly reset (was 0.95; 0.90 before … | done | none | implementer |  |
 | M1-192 | Tooling&#58; context_guard re-arms its reminders after a compaction, and the 1M hard stage fires be… | done | none | implementer | [#560](https://github.com/bondo/tally/issues/560) |
+| M1-O23 | TalkBack on a device&#58; what is heard after Change password ends in a field error (M1-22.5) | owner to-do | M1-22.3, M1-22.5, M1-153 | owner |  |
 | M1-193 | Process&#58; the orchestrator merges with merge_ready.py itself and approves low-risk owner-only P… | done | none | implementer | [#579](https://github.com/bondo/tally/issues/579) |
 | M1-193.1 | Process&#58; remove the retired merge agent session's text and pins (rotation, row, tag, 7085221356 … | done | M1-193 | implementer | [#586](https://github.com/bondo/tally/issues/586) |
 | M1-184 | Tooling&#58; parallel PRs stop conflicting on docs/tasks.toml and picking the same id (per-digit slot… | done | none | implementer |  |
@@ -350,53 +351,51 @@ flowchart LR
     n0["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
     n1["M1-20.4.1 assetlinks.json under site/.well-know… (blocked)"]:::blocked
     n2["M1-22 Account: change password with recent … (blocked)"]:::blocked
-    n3["M1-22.5 Change password screen: field errors a… (in progress)"]:::progress
-    n4["M1-22.3 Account: Change password row and its … (blocked)"]:::blocked
-    n5["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n6["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n7["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
-    n8["M1-39.2 Your name 2: the name step (wirefra… (ready)"]:::ready
-    n9["M1-195 Home avatar letter from the saved na… (ready)"]:::ready
-    n10["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
-    n11["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
-    n12["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n13["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
-    n14["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
-    n15["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
-    n16["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
-    n17["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n3["M1-22.3 Account: Change password row and its … (ready)"]:::ready
+    n4["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
+    n5["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n6["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
+    n7["M1-39.2 Your name 2: the name step (wirefra… (ready)"]:::ready
+    n8["M1-195 Home avatar letter from the saved na… (ready)"]:::ready
+    n9["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
+    n10["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
+    n11["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n12["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
+    n13["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
+    n14["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
+    n15["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
+    n16["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n17["M1-O23 TalkBack on a device: what is heard af… (owner to-do)"]:::owner
     n18["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
     n19["M6-O9 Register the Play app signing key's SHA… (owner to-do)"]:::ext
     n18 --> n0
     n19 --> n1
     n3 --> n2
-    n4 --> n2
-    n3 --> n4
-    n2 --> n5
-    n5 --> n6
-    n8 --> n7
+    n2 --> n4
+    n4 --> n5
+    n7 --> n6
+    n2 --> n9
+    n5 --> n9
+    n4 --> n9
+    n6 --> n9
     n2 --> n10
-    n6 --> n10
     n5 --> n10
-    n7 --> n10
+    n4 --> n10
+    n6 --> n10
+    n9 --> n10
+    n0 --> n11
+    n1 --> n11
     n2 --> n11
-    n6 --> n11
+    n3 --> n11
+    n4 --> n11
     n5 --> n11
+    n6 --> n11
     n7 --> n11
+    n8 --> n11
+    n9 --> n11
     n10 --> n11
-    n0 --> n12
-    n1 --> n12
-    n2 --> n12
-    n3 --> n12
-    n4 --> n12
-    n5 --> n12
-    n6 --> n12
-    n7 --> n12
-    n8 --> n12
-    n9 --> n12
-    n10 --> n12
-    n11 --> n12
-    n0 --> n14
+    n0 --> n13
+    n3 --> n17
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -563,12 +562,12 @@ flowchart LR
 - **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; M6-O6&#58; Create the Play upload key and add it to the play-internal environment secrets
 - **task** M1-155: waits on M3-O3
 - **task** M1-20.4.1: waits on M6-O9
-- **task** M1-22: waits on M1-22.5, M1-22.3
-- **task** M1-22.3: waits on M1-22.5
+- **task** M1-22: waits on M1-22.3
 - **task** M1-32: waits on M1-22
 - **task** M1-23: waits on M1-32
 - **task** M1-39: waits on M1-39.2
 - **task** M1-47: waits on M1-22, M1-23, M1-32 +1
 - **task** M1-48: waits on M1-22, M1-23, M1-32 +2
-- **task** M1-FU: waits on M1-155, M1-20.4.1, M1-22 +9
+- **task** M1-FU: waits on M1-155, M1-20.4.1, M1-22 +8
 - **task** M1-O5: waits on M1-155
+- **task** M1-O23: waits on M1-22.3
