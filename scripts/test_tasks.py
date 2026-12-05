@@ -526,6 +526,14 @@ class SchemaDocTest(unittest.TestCase):
         self.assertIsNotNone(m)
         self.assertEqual(tuple(m.group(1).split(" | ")), tasks.STATUSES)
 
+    def test_the_task_file_header_lists_every_status_and_says_milestone_dependencies_skip_parked(self):
+        head = (Path(__file__).resolve().parent.parent / "docs" / "tasks.toml").read_text(encoding="utf-8").split("\nmilestones = ")[0]
+        m = re.search(r"(?m)^# status:\s+((?:[a-z]+ \| )*[a-z]+)\b", head)
+        self.assertIsNotNone(m)
+        self.assertEqual(tuple(m.group(1).split(" | ")), tasks.STATUSES)
+        self.assertRegex(head, r"done, dropped or parked")
+        self.assertRegex(head, r"7436163716")
+
     def test_one_line_says_a_parked_task_is_deferred_by_an_owner_decision_and_not_ready(self):
         self.assertRegex(self.TEXT, r"(?i)parked[^\n]*deferred by an owner decision[^\n]*not ready until the owner unparks")
 

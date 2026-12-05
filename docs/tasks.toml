@@ -1,15 +1,16 @@
 # Tally task graph: the single source of truth for tasks and their dependencies.
 # Process and field meanings: docs/ORCHESTRATION.md section 4. Check: scripts/tasks.py validate
 #
-# status:     todo | done | dropped   ("in progress" is not stored: it is a claim in the state issue)
+# status:     todo | done | dropped | parked   ("in progress" is not stored: it is a claim in the state issue)
+#             parked = deferred by an owner decision, not ready until the owner unparks it
 # assignee:   owner | implementer | planner | process | retro
 # risk:       normal | high           (high = PLAN 9.1 risk:high: higher effort, max-effort review)
-# depends_on: task ids, or "milestone:<M>" = every task of milestone <M> is done or dropped
+# depends_on: task ids, or "milestone:<M>" = every task of milestone <M> is done, dropped or parked
 # ids:        <milestone>-NN for agent tasks, <milestone>-O<n> for owner tasks, <id>.<n> for a row derived from task <id>
-# A dropped dependency counts as satisfied. Order within a milestone = priority (rows in the slots at the end: by id).
+# A dropped dependency counts as satisfied; a parked one does not, except through "milestone:<M>" and the burn-down (owner decision 7436163716). Order within a milestone = priority (rows in the slots at the end: by id).
 # New rows go in the slots at the end of this file or below their parent row (M1-184; read the note there first).
 # Mx-FU = the milestone's follow-up burn-down (docs/FOLLOW-UPS.md): every milestone with agent work
-#         has one, and tasks.py treats it as depending on every other non-owner task of its milestone: do NOT list
+#         has one, and tasks.py treats it as depending on every other non-owner task of its milestone, parked ones excepted: do NOT list
 #         them in its depends_on (validate rejects that; owner decision 7242447401 item 2 on #399).
 
 milestones = ["M0", "M0.5", "M1", "M2", "M3", "M4", "M5", "M6"]

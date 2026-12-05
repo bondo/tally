@@ -247,7 +247,7 @@ status = "todo"           # todo | done | dropped | parked   (no "in progress": 
                           # parked: deferred by an owner decision, not ready until the owner unparks it (sets it back to todo)
 assignee = "implementer"  # owner | implementer | planner | process | retro
 risk = "high"             # normal | high (PLAN 9.1 risk:high → high effort, max-effort review)
-depends_on = ["M1-02", "M0.5-O1"]   # task ids, or "milestone:M0" = all of M0 done or dropped
+depends_on = ["M1-02", "M0.5-O1"]   # task ids, or "milestone:M0" = all of M0 done, dropped or parked
 issue = 31                # optional; owner tasks: the to-do issue
 pr = 7                    # optional; the PR that delivers it
 notes = "…"               # optional free text (decisions, follow-ups for a named session)

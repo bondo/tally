@@ -152,7 +152,7 @@ def build_model(tasks_text, data, now):
         done = sum(t["state"] in FINISHED for t in mine)
         milestones.append({"id": m, "title": graph.info[m].title, "purpose": graph.info[m].purpose, "done": done,
                            "total": len(mine), "pct": done * 100 // len(mine) if mine else 0, "planned": not mine, "tasks": mine})
-        if current is None and done < len(mine):
+        if current is None and any(t["state"] not in (*FINISHED, "parked") for t in mine):  # parked: deferred out of the milestone
             current = m
     chain = [t for m in milestones if m["id"] == current for t in m["tasks"] if t["state"] not in FINISHED]
 

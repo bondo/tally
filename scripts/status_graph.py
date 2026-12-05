@@ -104,15 +104,19 @@ def open_graph(model):
     nodes = [{"id": t["id"], "title": t["title"], "state": t["state"], "milestone": m["id"]}
              for m in model["milestones"] for t in m["tasks"] if t["state"] not in status_visual.FINISHED]
     open_ids = {n["id"] for n in nodes}
+    by_state = {n["id"]: n["state"] for n in nodes}
     raw, outside_done, outside_milestone = [], 0, 0
     for m in model["milestones"]:
         for t in m["tasks"]:
             if t["id"] not in open_ids:
                 continue
+            unmet = {u["ref"] for u in t["unmet"]}
             for d in t["deps"]:
                 if d.startswith(status_visual.tasks.MILESTONE_DEP):
                     outside_milestone += 1
                 elif d in open_ids:
+                    if by_state[d] == "parked" and d not in unmet:
+                        continue  # a burn-down skips its milestone's parked tasks (owner decision 7436163716): no arrow
                     raw.append((d, t["id"]))
                 else:
                     outside_done += 1
