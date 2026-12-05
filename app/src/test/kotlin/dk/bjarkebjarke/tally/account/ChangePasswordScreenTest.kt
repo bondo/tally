@@ -103,7 +103,7 @@ class ChangePasswordScreenTest {
     fun bothPasswordsAreHiddenUntilShown() {
         show(ChangePasswordUiState(currentPassword = "old secret", newPassword = "new secret"))
         // The semantics keep the typed text of a masked field too; the password flag says it is masked.
-        compose.onAllNodes(hasSetTextAction()).assertAll(isPasswordField)
+        compose.onAllNodes(hasSetTextAction()).assertCountEquals(2).assertAll(isPasswordField)
     }
 
     @Test
