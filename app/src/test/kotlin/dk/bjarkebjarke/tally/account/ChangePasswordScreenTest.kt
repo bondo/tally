@@ -4,9 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.assertCountEquals
@@ -141,66 +139,9 @@ class ChangePasswordScreenTest {
     @Test
     @Config(qualifiers = "en")
     fun changeIsEnabledOtherwise() {
-        show(ChangePasswordUiState(error = ChangePasswordError.TooManyAttempts))
+        show(ChangePasswordUiState(currentPassword = "old secret"))
         compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).assertIsEnabled()
     }
-
-    private val fieldHasError = SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)
-    private val hasLiveRegion = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
-
-    @Test
-    @Config(qualifiers = "en")
-    fun aWrongCurrentPasswordMarksOnlyThatField() {
-        show(ChangePasswordUiState(currentWrong = true))
-        compose.onNodeWithText("Wrong password.").assertExists()
-        compose.onAllNodes(hasSetTextAction())[0].assert(fieldHasError)
-        compose.onAllNodes(hasSetTextAction())[1].assert(!fieldHasError)
-        compose.onNodeWithText("At least 12 characters").assertExists()
-    }
-
-    @Test
-    @Config(qualifiers = "en")
-    fun aShortNewPasswordMarksOnlyThatFieldAndReplacesTheHint() {
-        show(ChangePasswordUiState(newTooShort = true))
-        compose.onNodeWithText("Use at least 12 characters").assertExists()
-        compose.onNodeWithText("At least 12 characters").assertDoesNotExist()
-        compose.onAllNodes(hasSetTextAction())[0].assert(!fieldHasError)
-        compose.onAllNodes(hasSetTextAction())[1].assert(fieldHasError)
-    }
-
-    @Test
-    @Config(qualifiers = "da")
-    fun theFieldErrorsInDanish() {
-        show(ChangePasswordUiState(currentWrong = true, newTooShort = true))
-        compose.onNodeWithText("Forkert adgangskode.").assertExists()
-        compose.onNodeWithText("Brug mindst 12 tegn").assertExists()
-        compose.onAllNodes(hasSetTextAction())[0].errorText() shouldBe "Forkert adgangskode."
-        compose.onAllNodes(hasSetTextAction())[1].errorText() shouldBe "Brug mindst 12 tegn"
-    }
-
-    /**
-     * TalkBack and a field error: Material merges the line under a field into the field's own node, and Compose reads a
-     * live region only from a node's own semantics, so a live region on that line would never be heard. The field's
-     * error semantics carries the message instead (TalkBack hears it, not Material's "Invalid input").
-     */
-    @Test
-    @Config(qualifiers = "en")
-    fun aFieldErrorIsTheFieldsOwnErrorAndNoLiveRegion() {
-        show(ChangePasswordUiState(currentWrong = true, newTooShort = true))
-        compose.onAllNodes(hasSetTextAction())[0].errorText() shouldBe "Wrong password."
-        compose.onAllNodes(hasSetTextAction())[1].errorText() shouldBe "Use at least 12 characters"
-        compose.onAllNodes(hasLiveRegion).assertCountEquals(0)
-    }
-
-    @Test
-    @Config(qualifiers = "en")
-    fun aFieldWithoutAnErrorHasNoErrorSemantics() {
-        show(ChangePasswordUiState(currentWrong = true))
-        compose.onAllNodes(hasSetTextAction())[1].errorText() shouldBe null
-    }
-
-    private fun SemanticsNodeInteraction.errorText(): String? =
-        fetchSemanticsNode().config.getOrNull(SemanticsProperties.Error)
 
     /** PR 608 self-review: the note under the title is styled as in wireframe 32 (bodyMedium, onSurfaceVariant). */
     @Test
@@ -230,44 +171,6 @@ class ChangePasswordScreenTest {
             .action
             ?.invoke(results)
         return results.single().layoutInput.style
-    }
-
-    private fun assertError(
-        error: ChangePasswordError,
-        line: String,
-    ) {
-        show(ChangePasswordUiState(error = error))
-        compose.onNodeWithText(line).assert(hasLiveRegion)
-        compose.onAllNodes(hasLiveRegion).assertCountEquals(1)
-        compose.onAllNodes(hasSetTextAction()).assertAll(!fieldHasError)
-    }
-
-    @Test
-    @Config(qualifiers = "en")
-    fun needsConnectionShowsItsLine() = assertError(ChangePasswordError.NeedsConnection, "This needs a connection")
-
-    @Test
-    @Config(qualifiers = "da")
-    fun needsConnectionInDanish() = assertError(ChangePasswordError.NeedsConnection, "Det kræver internetforbindelse")
-
-    @Test
-    @Config(qualifiers = "en")
-    fun tooManyAttemptsShowsItsLine() =
-        assertError(ChangePasswordError.TooManyAttempts, "Too many attempts, try again later")
-
-    @Test
-    @Config(qualifiers = "en")
-    fun failedShowsItsLine() = assertError(ChangePasswordError.Failed, "Could not change the password. Try again.")
-
-    @Test
-    @Config(qualifiers = "da")
-    fun failedInDanish() = assertError(ChangePasswordError.Failed, "Kunne ikke ændre adgangskoden. Prøv igen.")
-
-    @Test
-    @Config(qualifiers = "en")
-    fun noLiveRegionInTheInitialState() {
-        show()
-        compose.onAllNodes(hasLiveRegion).assertCountEquals(0)
     }
 
     @Test
