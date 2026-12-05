@@ -1799,7 +1799,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-21.2"]
-notes = "Split from M1-21 (size; R1-02 of PR 581). Restore the rest of the parked commits e510f78 and ab8d9fc, reverted in 0017c2c (git fetch origin pull/581/head), on top of M1-21.2 and adapt to main as merged: the member's Leave household button and the owner's Delete household button with the confirmation dialogs (wireframe 37 and the leave dialog), HouseholdMessage.TransferFirst (an owner's Leave), their strings en and da and tests. About 230 counted lines"
+notes = "Split from M1-21 (size; R1-02 of PR 581). Restore the rest of the parked commits e510f78 and ab8d9fc, reverted in 0017c2c (git fetch origin pull/581/head), on top of M1-21.2 and adapt to main as merged: the member's Leave household button and the owner's Delete household button with the confirmation dialogs of wireframes 34 (leave) and 37 (delete), HouseholdMessage.TransferFirst (an owner's Leave), their strings en and da and tests. About 230 counted lines"
 
 [[task]]
 id = "M1-22"
