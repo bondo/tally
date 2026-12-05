@@ -31,7 +31,7 @@ When the unit test step of the `unit` job fails (pull request or push), CI keeps
 ## Play internal track
 
 Each merge to `main` runs the `play-internal` workflow (M6-03): it builds `:app:bundleRelease` with the real `google-services.json` and signs it with the Play upload key; the version code is the workflow's run number.
-The signed AAB is kept as the artifact `tally-play-<run number>-<attempt>` for one day. The upload to the internal testing track of Google Play is the second part of M6-03, not yet in the workflow.
+The signed AAB is kept as the artifact `tally-play-<run number>-<attempt>` for one day. The upload to the internal testing track of Google Play is the second part of M6-03, not yet in the workflow: until then the gate's "upload on" in the job summary uploads nothing.
 It stays off, and each run ends green with a notice that names what is missing, until the owner's setup exists:
 M6-O5 (Play developer account), M6-O6 (the upload key and the `play-internal` environment with its two secrets), M6-O7 (the app in Play Console and the first upload by hand),
 M6-O8 (the upload service account through Workload Identity Federation; it turns the upload on), M6-O9 (the app signing key's fingerprints in Firebase) and M6-O10 (the Play Console declarations).

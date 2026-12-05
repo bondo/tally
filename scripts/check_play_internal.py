@@ -11,7 +11,8 @@ part B). Fails closed: anything not listed here is a problem.
   * the gate step runs scripts/play_gate.py (M6-05) with a HAS_ variable for every name of play_gate.GROUPS, presence only;
   * the version code is the run number (-Ptally.versionCode from github.run_number), on the one :app:bundleRelease step;
   * the jobs equal JOBS (step names and the sha after a pinned `@` aside: check_ci_hardening.py pins every `uses:`), so the keystore
-    lands outside the checkout and an always() step deletes it, and the AAB is a one-day artifact;
+    lands outside the checkout and an always() step deletes it, and the AAB is a one-day artifact; no workflow, job or step name holds
+    an expression (names are shown unmasked in the run UI);
   * verify.sh and the CI tasks job run this check and scripts/test_check_play_internal.py; README.md's DOC_HEADING section names
     the owner to-dos M6-O5 to M6-O10.
 Run: python3 -I scripts/check_play_internal.py  (exit 1 and one line per problem)."""
@@ -136,6 +137,10 @@ def workflow_problems(w):
     gates = [s for s in steps if s.get("run") == GATE_RUN or s.get("id") == "gate"]
     if len(gates) != 1 or gates[0].get("env") != GATE_ENV or gates[0].get("run") != GATE_RUN:
         out.append(f"play-internal.yml: one gate step (id gate) must run `{GATE_RUN}` with env exactly {GATE_ENV} (play_gate.GROUPS)")
+    names = [w.get("name")] + [j.get("name") for j in jobs.values() if isinstance(j, dict)] + [s.get("name") for s in steps]
+    if any("${{" in str(n) for n in names if n is not None):
+        out.append("play-internal.yml: a workflow, job or step name holds an expression: names are left out of the freeze and shown"
+                   " unmasked in the run UI (a value derived from a secret is not masked)")
     bundles = [s for s in steps if BUNDLE in str(s.get("run"))]
     if len(bundles) != 1 or bundles[0].get("run") != BUILD_RUN or {k: v for k, v in (bundles[0].get("env") or {}).items() if k == "VERSION_CODE"} != RUN_NUMBER:
         out.append(f"play-internal.yml: the one {BUNDLE} step must take the version code from the run number ({RUN_NUMBER}, `{BUILD_RUN}`)")
