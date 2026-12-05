@@ -68,11 +68,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // M1-20.1 (HH-03): an invite link that started the app. Not again after a recreation (rotation, theme):
         // the intent is the same one, and the join may already have ended. What the activity saved comes back, so a
-        // pending code survives the process being killed, and a cleared one stays cleared.
+        // pending code survives the process being killed. A code this process offered or cleared is not replaced by an
+        // older activity's bundle (a clear stays cleared).
         if (savedInstanceState == null) {
             pendingInvite.offer(intent?.dataString)
         } else {
-            pendingInvite.offer(savedInstanceState.getString(PENDING_INVITE_LINK))
+            pendingInvite.restore(savedInstanceState.getString(PENDING_INVITE_LINK))
         }
         // M1-89: once the start-up root is ready, the copy on the phone goes whenever nobody is signed in. Not before:
         // the update gate reads config/app (M1-82) through the Firestore instance that a clear terminates. Only that
@@ -121,4 +122,4 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private const val PENDING_INVITE_LINK = "pendingInviteLink"
+internal const val PENDING_INVITE_LINK = "pendingInviteLink"

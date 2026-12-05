@@ -31,7 +31,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- M1-20.1 (HH-03, OQ-21): an invite link opens the app. autoVerify needs assetlinks.json on the host
-                 (M1-20.2, with the release key, M6-O1); without it Android 12+ opens the browser instead (OQ-40). -->
+                 (M1-20.4, with the release key, M6-O1); without it Android 12+ opens the browser instead (OQ-40). -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

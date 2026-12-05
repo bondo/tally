@@ -18,11 +18,27 @@ class PendingInvite
         private val state = MutableStateFlow<String?>(null)
         val code: StateFlow<String?> = state.asStateFlow()
 
+        // Set once this process has offered, cleared or restored a code: a bundle saved earlier is then stale.
+        private var touched = false
+
         fun offer(link: String?) {
-            InviteLink.code(link)?.let { state.value = it }
+            InviteLink.code(link)?.let {
+                state.value = it
+                touched = true
+            }
+        }
+
+        /**
+         * The link saved with an activity, for a process that just started (an empty holder). After this process
+         * offered or cleared a code, an older activity's saved link is stale and is ignored.
+         */
+        fun restore(link: String?) {
+            if (!touched) offer(link)
+            touched = true
         }
 
         fun clear() {
             state.value = null
+            touched = true
         }
     }

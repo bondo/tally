@@ -36,4 +36,17 @@ class PendingInviteTest {
         pending.offer(InviteLink.of(OTHER))
         pending.code.value shouldBe OTHER
     }
+
+    @Test
+    fun aRestoredLinkFillsAFreshHolderOnceAndNeverReplacesWhatThisProcessDid() {
+        pending.restore(InviteLink.of(CODE))
+        pending.code.value shouldBe CODE
+        pending.clear()
+        pending.restore(InviteLink.of(CODE)) // an older activity's bundle after the join cleared it (R3-01)
+        pending.code.value shouldBe null
+        val offered = PendingInvite().also { it.offer(InviteLink.of(OTHER)) }
+        offered.restore(InviteLink.of(CODE))
+        offered.code.value shouldBe OTHER
+        PendingInvite().also { it.restore(null) }.code.value shouldBe null
+    }
 }

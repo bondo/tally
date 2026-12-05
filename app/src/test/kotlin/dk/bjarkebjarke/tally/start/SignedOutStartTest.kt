@@ -17,6 +17,7 @@ import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.android.testing.UninstallModules
 import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.MainActivity
+import dk.bjarkebjarke.tally.PENDING_INVITE_LINK
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.connectivity.ConnectivityModule
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
@@ -226,21 +227,17 @@ class SignedOutStartTest {
     }
 
     /**
-     * M1-20.1: a recreation offers the intent's link again only when nothing was saved; a code the join cleared stays
-     * cleared, and a pending one comes back after the process was killed (a new Bundle, an empty PendingInvite).
+     * M1-20.1: a new process gets the saved pending code back (R1-02), but an older activity's bundle never replaces
+     * what this process did: a code the join cleared stays cleared (R3-01).
      */
     @Test
-    fun theSavedPendingInviteComesBackAfterProcessDeathAndAClearedOneStaysCleared() {
+    fun aSavedPendingInviteComesBackInANewProcessButNotAfterThisProcessClearedIt() {
         hilt.inject()
-        val first = Robolectric.buildActivity(MainActivity::class.java, viewLink(InviteLink.of(CODE))).setup()
-        val saved = Bundle().also { first.saveInstanceState(it) }
-        pendingInvite.clear()
-        Robolectric.buildActivity(MainActivity::class.java, viewLink(InviteLink.of(CODE))).setup(saved)
+        val saved = Bundle().apply { putString(PENDING_INVITE_LINK, InviteLink.of(CODE)) }
+        Robolectric.buildActivity(MainActivity::class.java).setup(saved)
         pendingInvite.code.value shouldBe CODE
         pendingInvite.clear()
-        val cleared = Bundle()
-        Robolectric.buildActivity(MainActivity::class.java).setup().saveInstanceState(cleared)
-        Robolectric.buildActivity(MainActivity::class.java, viewLink(InviteLink.of(CODE))).setup(cleared)
+        Robolectric.buildActivity(MainActivity::class.java, viewLink(InviteLink.of(CODE))).setup(saved)
         pendingInvite.code.value shouldBe null
     }
 
