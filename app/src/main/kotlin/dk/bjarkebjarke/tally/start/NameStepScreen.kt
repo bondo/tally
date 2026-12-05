@@ -16,8 +16,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -27,7 +25,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
@@ -41,18 +38,6 @@ data class NameStepActions(
     val onName: (String) -> Unit,
     val onContinue: () -> Unit,
 )
-
-/** The start gate's name step: [viewModel]'s state on the stateless [NameStepScreen]. */
-@Composable
-fun NameStepRoute(
-    viewModel: NameStepViewModel,
-    modifier: Modifier = Modifier,
-) {
-    // Before the first frame (not in an effect after it): another account never sees the last one's name.
-    val uiState = remember(viewModel) { viewModel.apply { opened() }.uiState }
-    val state by uiState.collectAsStateWithLifecycle()
-    NameStepScreen(state, NameStepActions(viewModel::nameChanged, viewModel::save), modifier)
-}
 
 /**
  * AUTH-12, wireframe 42: "What should we call you?", a note (that the name came from Google, when it did, and that the
