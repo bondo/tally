@@ -457,7 +457,9 @@ _DECISIONS_7412_APPROVER = tuple(re.escape(t) for t in (
     "You stay for process files, security-rules, sync-merge and release PRs and every other owner-only PR that is not low-risk (7412178313 item 3)",
 ))
 # The orchestrator that never merges, and the role-table row that said so.
-_STALE_7412 = (r"you never merge, never edit code", r"reads whole transcripts, merges \|", r"long-lived; started by the orchestrator, a fresh one once a day")
+_STALE_7412 = (r"you never merge, never edit code", r"reads whole transcripts, merges \|", r"long-lived; started by the orchestrator, a fresh one once a day",
+               # M1-193.1: the "not used" stubs that kept the merge agent session's text until it was removed
+               r"not used since owner decision 7412178313 item 1", r"below, \"the merge agent\" is you")
 
 # M1-193.1: the pins of the new wording; test_prompt_rules.MergeAgentRetiredTests lists the same phrases.
 _MERGE_RETIRED_ORCH = tuple(re.escape(t) for t in (
