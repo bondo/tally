@@ -109,6 +109,28 @@ class NameStepViewModelTest {
         step(savedState).uiState.value shouldBe NameStepUiState(name = "Sammy", fromGoogle = true)
     }
 
+    /** PR 613 R1-02: a refused save brings the step back; after process death it still shows what was confirmed. */
+    @Test
+    fun theConfirmedNameSurvivesANewViewModelAfterContinue() {
+        val savedState = SavedStateHandle()
+        step(savedState).apply { nameChanged("Sammy") }.save()
+        step(savedState).uiState.value shouldBe NameStepUiState(name = "Sammy", fromGoogle = true)
+    }
+
+    /**
+     * PR 613 R1-01: the process died after another account signed in, before the step opened for it: the restored view
+     * model starts from the new account's profile, never from the name the last account typed.
+     */
+    @Test
+    fun aRestoredViewModelForAnotherAccountStartsFromItsOwnProfile() {
+        val savedState = SavedStateHandle()
+        step(savedState).nameChanged("Sammy")
+        accounts.profile = AccountProfile(name = "Kim Larsen", email = "kim@example.com")
+        step(savedState).uiState.value shouldBe NameStepUiState(name = "Kim Larsen", fromGoogle = true)
+        accounts.profile = AccountProfile(name = null, email = "alex@example.com")
+        step(savedState).uiState.value shouldBe NameStepUiState(name = "", fromGoogle = false)
+    }
+
     /** A view model outlives a sign-out in its activity: another account never sees what the last one typed. */
     @Test
     fun anotherAccountStartsFromItsOwnProfileName() {
