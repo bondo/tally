@@ -221,7 +221,7 @@ class HouseholdViewModelTest {
         inHousehold()
         viewModel.ask(ManageConfirm.Leave)
         state.confirm shouldBe ManageConfirm.Leave
-        viewModel.cancelConfirm()
+        viewModel.ask(null)
         state.confirm shouldBe null
         households.calls shouldBe emptyList()
         viewModel.confirm()

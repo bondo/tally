@@ -261,7 +261,7 @@ class HouseholdScreenTest {
             }
         }
         compose.onNodeWithText("Leave household").assertDoesNotExist()
-        compose.onNodeWithTag(DELETE_HOUSEHOLD_BUTTON_TAG).performClick()
+        compose.onNodeWithTag(DELETE_HOUSEHOLD_BUTTON_TAG).performScrollTo().performClick()
         compose.onNodeWithTag(MEMBER_MENU_TAG_PREFIX + "sam").assertDoesNotExist()
         compose.onNodeWithTag(MEMBER_MENU_TAG_PREFIX + "anna").performClick()
         compose.onNodeWithText("Make owner").performClick()
@@ -290,7 +290,7 @@ class HouseholdScreenTest {
         }
         compose.onNodeWithTag(DELETE_HOUSEHOLD_BUTTON_TAG).assertDoesNotExist()
         compose.onNodeWithTag(MEMBER_MENU_TAG_PREFIX + "sam").assertDoesNotExist()
-        compose.onNodeWithTag(LEAVE_HOUSEHOLD_BUTTON_TAG).performClick()
+        compose.onNodeWithTag(LEAVE_HOUSEHOLD_BUTTON_TAG).performScrollTo().performClick()
         asked shouldBe ManageConfirm.Leave
     }
 
