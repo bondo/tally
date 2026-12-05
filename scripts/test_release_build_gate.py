@@ -27,7 +27,7 @@ ALIAS = "tally-upload"
 STAND_IN_FLAG = "-Ptally.allowStandInRelease=true"
 REFUSE = ":app:refuseGoogleServicesStandInRelease"
 CHECK_KEY = ":app:checkUploadKey"  # opens the key before any release work, where AGP's validateSigning only sees the file
-MANIFESTS = ROOT / "app/build/intermediates/merged_manifests/release"
+MANIFESTS = ROOT / "app/build/intermediates/merged_manifests/release"  # AGP's path; a move fails the len == 1 check loudly
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
 
@@ -85,7 +85,7 @@ class VersionCode(unittest.TestCase):
             self.assertEqual(self.manifest_version_code(f"-Ptally.versionCode={value}"), value)
 
     def test_any_other_value_fails_the_build_with_a_clear_message(self):
-        for value in ("", "0", "-5", "2100000001", "99999999999999999999", "abc", "1.5", "07"):
+        for value in ("", "0", "-5", "+5", " 5", "2100000001", "99999999999999999999", "abc", "1.5", "07"):
             with self.subTest(value=value):
                 rc, out = gradle("help", f"-Ptally.versionCode={value}")
                 self.assertNotEqual(rc, 0, out)
@@ -101,6 +101,8 @@ class UploadSigning(unittest.TestCase):
         cls.password = "throwaway-test-password"
         cls.keystore = cls.make_key(ALIAS, "upload.p12")
         cls.other_alias = cls.make_key("not-tally-upload", "other-alias.p12")
+        cls.garbage = cls.tmp / "garbage.p12"
+        cls.garbage.write_bytes(b"not a PKCS12 file")
 
     @classmethod
     def tearDownClass(cls):
@@ -130,6 +132,8 @@ class UploadSigning(unittest.TestCase):
         self.assertNotIn(self.password, out)
         out = self.assert_fails({KEYSTORE: str(self.keystore), PASSWORD: ""}, PASSWORD, "both")
         self.assertNotIn(self.password, out)
+        out = self.assert_fails({KEYSTORE: "", PASSWORD: self.password}, f"{KEYSTORE} is not set", "both")
+        self.assertNotIn(self.password, out)
 
     def test_a_keystore_inside_the_checkout_a_relative_path_or_a_missing_file_fails(self):
         self.assert_fails(self.env(keystore=ROOT / "build/upload.p12"), "outside the checkout")
@@ -156,10 +160,16 @@ class UploadSigning(unittest.TestCase):
         self.assertNotEqual(rc, 0, out)
         self.assertIn("cannot open", out)
         self.assertNotIn("not-the-password", out)
+        rc, out = gradle(CHECK_KEY, env=self.env(keystore=self.garbage))
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("cannot open", out)
+        self.assertNotIn(self.password, out)
 
     def test_the_bundle_is_signed_with_the_upload_key(self):
         bundle = ROOT / "app/build/outputs/bundle/release/app-release.aab"
         bundle.unlink(missing_ok=True)
+        # Never leave a bundle signed with a key that is deleted next: M6-O7 uploads the first AAB by hand.
+        self.addCleanup(bundle.unlink, missing_ok=True)
         flags = () if real_config() else (STAND_IN_FLAG,)
         rc, out = gradle(":app:bundleRelease", *flags, env=self.env())
         self.assertEqual(rc, 0, out)

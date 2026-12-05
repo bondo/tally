@@ -74,6 +74,7 @@ abstract class CheckUploadKey : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val keystore: RegularFileProperty
 
+    // Internal: never in a cache key; the configuration cache stores it encrypted, as it does AGP's own signing config.
     @get:Internal abstract val password: Property<String>
 
     @get:Input abstract val alias: Property<String>
