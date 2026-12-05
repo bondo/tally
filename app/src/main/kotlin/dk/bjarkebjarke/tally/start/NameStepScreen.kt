@@ -47,11 +47,21 @@ data class NameStepActions(
 fun NameStepRoute(
     viewModel: NameStepViewModel,
     modifier: Modifier = Modifier,
+) = NameStepRoute(viewModel, modifier) { state, actions, screenModifier ->
+    NameStepScreen(state, actions, screenModifier)
+}
+
+/** [NameStepRoute] with its [screen] given, so a test sees the state the route hands it. */
+@Composable
+internal fun NameStepRoute(
+    viewModel: NameStepViewModel,
+    modifier: Modifier = Modifier,
+    screen: @Composable (NameStepUiState, NameStepActions, Modifier) -> Unit,
 ) {
     // Before the first frame (not in an effect after it): another account never sees the last one's name.
     val uiState = remember(viewModel) { viewModel.apply { opened() }.uiState }
     val state by uiState.collectAsStateWithLifecycle()
-    NameStepScreen(state, NameStepActions(viewModel::nameChanged, viewModel::save), modifier)
+    screen(state, NameStepActions(viewModel::nameChanged, viewModel::save), modifier)
 }
 
 /**
