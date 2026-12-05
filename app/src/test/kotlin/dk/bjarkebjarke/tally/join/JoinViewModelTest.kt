@@ -60,6 +60,14 @@ class JoinViewModelTest {
     }
 
     @Test
+    fun noSignedInUserIsAFailureThatReadsNothing() {
+        membership.user = null
+        viewModel.open(CODE)
+        state shouldBe JoinUiState.Failed
+        households.looked shouldBe emptyList()
+    }
+
+    @Test
     fun offlineTheReadNeedsAConnectionAndRetryReadsAgainOnceOnline() {
         connectivity.online = false
         viewModel.open(CODE)
