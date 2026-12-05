@@ -5,11 +5,13 @@ import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -155,7 +157,8 @@ class ProfileEmulatorTest {
                 assertEquals(Renaming.Renamed, profiles.rename("Annie"))
                 seen.until("Annie") // M1-39.4: Account's "Your name" shows the rename
                 signIn("Bob", nameSaved = false)
-                seen.until(null) // Bob's doc has no name
+                seen.until(null) // the sign-in's clear() ends Ann's listener
+                assertNull(profiles.savedName().first()) // Bob's doc, read afresh: no name, not Ann's
                 profiles.saveName("Bob")
                 seen.until("Bob")
                 auth.signOut()

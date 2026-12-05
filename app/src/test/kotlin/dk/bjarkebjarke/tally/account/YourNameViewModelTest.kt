@@ -146,6 +146,47 @@ class YourNameViewModelTest {
     }
 
     @Test
+    fun beforeTheSavedNameIsReadTheRowOpensNothing() {
+        profiles.name.value = null
+        val viewModel = viewModel()
+        viewModel.edit()
+        viewModel.uiState.value.editing shouldBe null
+        profiles.name.value = "Sam Jensen"
+        viewModel.edit()
+        viewModel.uiState.value.editing shouldBe NameEdit("Sam Jensen")
+    }
+
+    @Test
+    fun anOpenDialogIsNotReplacedByASecondEdit() {
+        val viewModel = editing("Sammy")
+        viewModel.edit()
+        viewModel.uiState.value.editing shouldBe NameEdit("Sammy")
+    }
+
+    @Test
+    fun typingWhileTheRenameRunsIsIgnored() {
+        profiles.renameGate = CompletableDeferred()
+        val viewModel = editing("Sammy")
+        viewModel.save()
+        viewModel.nameChanged("Sammy J")
+        viewModel.uiState.value.editing shouldBe NameEdit("Sammy", saving = true)
+    }
+
+    @Test
+    fun aRenameRunningAtSignOutDoesNotReachADialogAfterTheNextSignIn() {
+        val gate = CompletableDeferred<Unit>()
+        profiles.renameGate = gate
+        profiles.renaming = Renaming.Failed
+        val viewModel = editing("Sammy")
+        viewModel.save()
+        profiles.name.value = null
+        profiles.name.value = "Alex"
+        viewModel.edit()
+        gate.complete(Unit)
+        viewModel.uiState.value.editing shouldBe NameEdit("Alex")
+    }
+
+    @Test
     fun signingOutClosesTheDialog() {
         val viewModel = editing("Sammy")
         profiles.name.value = null
