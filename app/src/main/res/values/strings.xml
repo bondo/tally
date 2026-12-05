@@ -71,6 +71,7 @@
     <string name="create_account_failed">Could not create the account. Try again.</string>
     <!-- AUTH-03, wireframes 18, 39, 45: the Account screen (M1-25). -->
     <string name="account_title">Account</string>
+    <string name="account_open">Account</string>
     <string name="account_back">Back</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_sign_out_body">Removes your lists from this phone</string>
@@ -124,6 +125,15 @@
     <string name="household_remove_body">%1$s will lose access to the lists others shared. The lists %1$s created will go with %1$s, so the other members will lose the lists %1$s shared.</string>
     <string name="household_owner_title">Make %1$s household owner?</string>
     <string name="household_owner_body">%1$s will become the household owner and you will become a plain member. Only the household owner can remove members, transfer ownership and delete the household.</string>
+    <string name="household_leave">Leave household</string>
+    <string name="household_delete">Delete household</string>
+    <string name="household_leave_title">Leave household?</string>
+    <string name="household_leave_action">Leave</string>
+    <string name="household_leave_body">You will leave %1$s. The lists you created will go with you and stay private. The other members will lose the lists you shared.</string>
+    <string name="household_delete_title">Delete household?</string>
+    <string name="household_delete_action">Delete</string>
+    <string name="household_delete_body">%1$s will be deleted for all members and cannot be restored. Shared lists will go back to the people who created them, private, with all their items.</string>
+    <string name="household_transfer_first">Transfer ownership before you leave the household</string>
     <string name="household_manage_failed">That could not be done. Try again.</string>
     <string name="household_gone">This household is no longer available</string>
     <string name="household_failed">The household could not be read</string>

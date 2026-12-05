@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -129,6 +130,7 @@ class HouseholdScreenTest {
                 HouseholdMessage.AlreadyInHousehold to "You are already in a household",
                 HouseholdMessage.InviteFailed to "The invite could not be made. Try again.",
                 HouseholdMessage.RevokeFailed to "The invite could not be revoked. Try again.",
+                HouseholdMessage.TransferFirst to "Transfer ownership before you leave the household",
                 HouseholdMessage.ManageFailed to "That could not be done. Try again.",
             )
         expected.keys shouldBe HouseholdMessage.entries.toSet()
@@ -282,6 +284,8 @@ class HouseholdScreenTest {
     fun eachConfirmationHasItsWireframeTextAndCancelAndConfirmButtons() {
         val texts =
             mapOf(
+                ManageConfirm.Leave to ("Leave household?" to "You will leave Vestergade 12."),
+                ManageConfirm.Delete to ("Delete household?" to "Vestergade 12 will be deleted for all members"),
                 ManageConfirm.Remove("anna", "Anna") to ("Remove Anna?" to "Anna will lose access"),
                 ManageConfirm.MakeOwner("anna", "Anna") to
                     ("Make Anna household owner?" to "Anna will become the household owner"),
@@ -314,5 +318,82 @@ class HouseholdScreenTest {
         compose.onNodeWithText("Fjern Anna?").assertExists()
         compose.onNodeWithText("Annuller").assertExists()
         compose.onNodeWithText("Det kunne ikke gøres. Prøv igen.").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theOwnerSeesDeleteAndNoLeave() {
+        var asked: ManageConfirm? = null
+        compose.setContent {
+            TallyTheme(false) {
+                HouseholdScreen(
+                    live,
+                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions(onAsk = { asked = it })),
+                )
+            }
+        }
+        compose.onNodeWithTag(LEAVE_HOUSEHOLD_BUTTON_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(DELETE_HOUSEHOLD_BUTTON_TAG).performScrollTo().performClick()
+        asked shouldBe ManageConfirm.Delete
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aPlainMemberSeesLeaveAndNoDelete() {
+        var asked: ManageConfirm? = null
+        compose.setContent {
+            TallyTheme(false) {
+                HouseholdScreen(
+                    live.copy(myUid = "anna"),
+                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions(onAsk = { asked = it })),
+                )
+            }
+        }
+        compose.onNodeWithTag(DELETE_HOUSEHOLD_BUTTON_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(LEAVE_HOUSEHOLD_BUTTON_TAG).performScrollTo().performClick()
+        asked shouldBe ManageConfirm.Leave
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun leaveAndDeleteAreDisabledWhileACallRuns() {
+        var state by mutableStateOf(live.copy(busy = true))
+        compose.setContent {
+            TallyTheme(
+                false,
+            ) { HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {})) }
+        }
+        compose.onNodeWithTag(DELETE_HOUSEHOLD_BUTTON_TAG).assertIsNotEnabled()
+        state = live.copy(busy = true, myUid = "anna")
+        compose.onNodeWithTag(LEAVE_HOUSEHOLD_BUTTON_TAG).assertIsNotEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun danishLeaveAndDeleteDialogsAndTransferFirst() {
+        var state by mutableStateOf(live.copy(confirm = ManageConfirm.Leave, message = HouseholdMessage.TransferFirst))
+        compose.setContent {
+            TallyTheme(
+                false,
+            ) { HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {})) }
+        }
+        compose.onNodeWithText("Forlad husstanden?").assertExists()
+        compose.onNodeWithText("Overdrag ejerskab, før du forlader husstanden").assertExists()
+        state = live.copy(confirm = ManageConfirm.Delete)
+        compose.onNodeWithText("Slet husstanden?").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun danishDeleteAndLeaveButtonsReadAsInTheWireframes() {
+        var state by mutableStateOf(live)
+        compose.setContent {
+            TallyTheme(
+                false,
+            ) { HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {})) }
+        }
+        compose.onNodeWithTag(DELETE_HOUSEHOLD_BUTTON_TAG).performScrollTo().assertTextEquals("Slet husstand")
+        state = live.copy(myUid = "anna")
+        compose.onNodeWithTag(LEAVE_HOUSEHOLD_BUTTON_TAG).performScrollTo().assertTextEquals("Forlad husstanden")
     }
 }

@@ -73,7 +73,7 @@ Round flow with deferral:
 3. If every finding above `nit` was deferred and no commit followed the reviewed range, the PR is accepted
    **without another review round**: nothing unreviewed exists. The orchestrator sets the round's verdict to
    `ready_deferred` (round row, PR table) and posts `accepted: all findings above nit deferred (#a, #b)`; that is the
-   signal to mark the PR READY (the merge agent merges it; an owner-only PR waits for the owner's approval, `ORCHESTRATION.md` §7.5). An implementer deciding without an orchestrator posts the same `accepted:` comment on the PR, with the
+   signal to mark the PR READY (the orchestrator merges it; an owner-only PR waits for the owner's approval, `ORCHESTRATION.md` §7.5). An implementer deciding without an orchestrator posts the same `accepted:` comment on the PR, with the
    round row (verdict `ready_deferred`) as a `metrics:round` block inside it; it writes nothing to the state issue, and the
    next orchestrator copies the row into the log. If this happens in round 4, `ready_deferred` takes precedence over `cap_reached`. If any fix was committed, `reviewed_through`
    rules apply (`ORCHESTRATION.md` §7.2) and the next round runs as usual. Deferrals are re-checked when the

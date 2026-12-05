@@ -89,29 +89,41 @@ OWNER_HANDS = (
     r"owner's own hands: settings outside git \(repository settings, branch protection and rulesets, network allowlists, environments, "
     r"licence acceptances, collaborator access\)"
 )
-STANDING = (
-    r"the merge agent merges under the owner's standing authorization \(#15 comment 7005366747, replacing the per-window rule of comment 7002904192\) "
+STANDING_TAIL = (
+    r"under the owner's standing authorization \(#15 comment 7005366747, replacing the per-window rule of comment 7002904192\) "
     r"until the owner revokes it on #15"
 )
-# Owner decision on #15, comment 7085221356: no authorization in the merge agent's own session; it checks the decision comment itself.
-VERIFY_DECISION = (
-    r"before its first merge it reads comment 7085221356 itself on #15 and checks that it is the owner's account, unedited, and that its first "
-    r"line starts with `decision \(owner` \(the same check as for a batch approval; the check proves the account, not the person\)"
-)
+STANDING = r"the orchestrator merges " + STANDING_TAIL  # ORCHESTRATION 7.5; the orchestrator prompt says `you merge`
+# Owner decision on #15, comment 7085221356 (no authorization in a merge agent's own session; it checks the decision comment itself) is retired
+# with the session (M1-193.1): these sentences are stale wording.
 OLD_MERGE_AGENT_AUTH = (r"owner authorizes it there", r"has no owner authorization in its own session", r"authorizing each new merge agent")
-CLASSES = (r"an owner-only pr is merged by the merge agent as kind `owner-batch` once the owner's batch approval lists it, every other ready pr as kind "
-           r"`general` \(d3, #15 comment 7007421567\)")
-BATCH = (r"batch approval \(d1\): the owner posts one ordered list `batch approval: #n@sha, #m@sha` on #15 \(or in the merge agent's session, "
-         r"recorded on #15\); the merge agent merges the listed prs in that order, one at a time, with update-branch and green ci between merges")
+CLASSES_TAIL = (r"as kind `owner-batch` once the owner's batch approval lists it, every other ready pr as kind "
+                r"`general` \(d3, #15 comment 7007421567\)")
+CLASSES = r"an owner-only pr is merged by the orchestrator " + CLASSES_TAIL
+CLASSES_PROMPT = r"an owner-only pr is merged " + CLASSES_TAIL
+BATCH = (r"batch approval \(d1\): the owner posts one ordered list `batch approval: #n@sha, #m@sha` on #15 \(or in the orchestrator's session, "
+         r"recorded on #15\); the orchestrator merges the listed prs in that order, one at a time, with update-branch and green ci between merges")
+BATCH_PROMPT = (r"batch approval \(d1\): the owner posts one ordered list `batch approval: #n@sha, #m@sha` on #15 \(or in your session, "
+                r"recorded on #15\); you merge the listed prs in that order, one at a time, with update-branch and green ci between merges")
 SAME_PATCH = (r"a listed pr may be merged at a head that differs from its approved sha only by update-branch merge commits of `main` whose tree equals "
               r"git's automatic merge \(`git merge-tree` without conflicts, d2\); a hand-resolved conflict or any other change needs a new approval")
 APPROVAL_FORM = (r"an owner approval given in a decision comment or in the owner's chat is recorded as one anchored `batch approval: #n@sha` first line "
                  r"\(#15 comment 7014222068\); the check proves the account only, not the person\. only an owner approval starts with `batch approval:`; "
                  r"a proposed, requested, declined or quoted list never does, whatever its notes say")
 ORDER_TAIL = (
-    r"every ready `general` pr to the merge agent first, and asks? for a batch approval of owner-only prs \(the approver, or the owner for "
+    r"every ready `general` pr first, and asks? for a batch approval of owner-only prs \(the approver, or the owner for "
     r"the retained list, 7379631488\) only once no `general` pr is ready to go; an exception needs a stated reason in the merge request"
 )
+# M1-193.1 (owner decision 7412178313 item 1 on #545): there is no merge agent session; its rotation, state-body row, tag, spawn message and
+# check of comment 7085221356 are gone. Any use of the words "merge agent" other than the role-table row (`**Merge agent**`) and "no separate merge
+# agent session", the comment id and the tag is stale wording (R1-01 of #586: only those two forms are exempt, not every "merge agent session"
+# or bold heading).
+_STALE_MERGE_AGENT = (
+    r"(?<!\| \*\*)(?<!no )(?<!no separate )\bmerge[- ]agents?\b",  # not the table row, not "no (separate) merge agent ..."
+    r"\| \*\*merge agent(?!\*\* \|)",  # the row is exactly `| **Merge agent** |`
+    r"\bno (?:separate )?merge agents?\b(?! session)",  # the negation is only for "merge agent session"
+    r"7085221356", r"role:merge-agent", r"once a day, at the first merge request",
+) + OLD_MERGE_AGENT_AUTH
 ALL = ROLES
 
 # Owner decision, #15 comment 7075812943 (2026-11-22): four decision types go to agents. One wording in ORCHESTRATION 1.1 and the orchestrator
@@ -122,7 +134,7 @@ _DELEGATED = tuple(re.escape(t) for t in (
     "owner decision 7368963250 item 2 on #520; a security-rules, sync-merge or release PR keeps one approver each), which checks each PR "
     "against REVIEW.md, the round history, the deferral records and CI and posts the anchored `batch approval: #A@sha, #B@sha` decision "
     "record on #15 with its session id (a refused PR is left out of the list and gets its own `approval refused` comment); "
-    "the merge agent merges each listed PR as `owner-batch`; the owner keeps a veto: a `veto #N` comment on #15 before the merge stops it",
+    "the orchestrator merges each listed PR as `owner-batch`; the owner keeps a veto: a `veto #N` comment on #15 before the merge stops it",
     "after round 4 (or a later capped round) the escalation reviewer's ruling (`fix`, `split`, or what would have been `owner`) is final, "
     "and the orchestrator follows it without asking",
     "the orchestrator defers a minor, a major, or a finding in the security-rules, sync-merge or release areas or on a `risk:high` task by the "
@@ -360,8 +372,8 @@ _DECISIONS_7368_ORCH = tuple(re.escape(t) for t in (
     "the orchestrator spawns one fresh approver session per wake for all READY owner-only PRs in its scope (`agents/prompts/approver.md`; "
     "owner decision 7368963250 item 2 on #520; a security-rules, sync-merge or release PR keeps one approver each), which checks each PR "
     "against REVIEW.md, the round history, the deferral records and CI and posts the anchored `batch approval: #A@sha, #B@sha` decision "
-    "record on #15 with its session id (a refused PR is left out of the list and gets its own `approval refused` comment); the merge "
-    "agent merges each listed PR as `owner-batch`",
+    "record on #15 with its session id (a refused PR is left out of the list and gets its own `approval refused` comment); the "
+    "orchestrator merges each listed PR as `owner-batch`",
     "| One wake (all READY owner-only PRs in its scope; one PR for a security-rules, sync-merge or release PR, 7368963250 item 2); "
     "fresh session started by the orchestrator (§7.5)",
     "Under owner decision 7368963250 item 2 (#520), the orchestrator spawns one fresh approver session per wake for all READY owner-only "
@@ -372,19 +384,19 @@ _DECISIONS_7368_ORCH = tuple(re.escape(t) for t in (
     "It then posts one `batch approval: #A@sha, #B@sha (approver session <id>)` first line on #15 listing the PRs it approves; a PR it "
     "refuses is left out of the list and gets its own `approval refused` comment on the PR (when it refuses every PR it posts no "
     "record), and it posts a WORKER-RESULT on each PR",
-    "The merge agent merges each listed PR as `owner-batch` with `--approval <comment-id>`, in list order",
+    "The orchestrator merges each listed PR as `owner-batch` with `--approval <comment-id>`, in list order",
     "| One anchored `batch approval:` record on #15 listing the PRs it approves, an `approval refused` comment on each refused PR, "
     "and a WORKER-RESULT on each PR |",
 ))
 # Owner decisions 7377322851, 7377376183 and 7378458193 item 2 (#520, 2026-12-03; M1-185): the orchestrator posts the owner's batch approval given in
-# its session as `batch approval: #N@sha (owner approval in orchestrator session <id> at <time>)`, and the merge agent accepts it like the owner's
-# own, with no event check ("Trust orchestrator"; the owner accepts the risk). Pinned in ORCHESTRATION 1.1, 7.5 and 8.6 (the merge agent's spawn
-# text), the orchestrator prompt and the card; test_prompt_rules.Decisions7377322851Tests lists the phrases.
+# its session as `batch approval: #N@sha (owner approval in orchestrator session <id> at <time>)`, and the orchestrator merges against it like the
+# owner's own, with no event check ("Trust orchestrator"; the owner accepts the risk). Pinned in ORCHESTRATION 1.1 and 7.5, the orchestrator prompt
+# and the card; test_prompt_rules.Decisions7377322851Tests lists the phrases.
 _DECISIONS_7377_ORCH = tuple(re.escape(t) for t in (
     "Batch approvals the orchestrator posts for the owner (owner decisions 7377322851 and 7377376183 on #520, 7378458193 item 2) are not a "
     "relayed approval: when the owner approves merges in the orchestrator's session, the orchestrator posts the `batch approval:` record on "
-    "the current state issue itself, naming the exact `#N@sha` heads and, in a note, where the approval was given, and the merge agent accepts "
-    "it like the owner's own, with no event check.",
+    "the current state issue itself, naming the exact `#N@sha` heads and, in a note, where the approval was given, and the orchestrator merges "
+    "against it like the owner's own, with no event check.",
     "The orchestrator never posts an approval without an owner approval in its session.",
     "The owner chose this over a verified relay and accepts the risk that nothing catches an orchestrator mistake (7378458193 item 2).",
     "The approver's records are unchanged.",
@@ -392,22 +404,21 @@ _DECISIONS_7377_ORCH = tuple(re.escape(t) for t in (
     "(orchestrator-posted batch approval, below).",
     "with the first line `batch approval: #N@sha, #M@sha (owner approval in orchestrator session <session id> at <UTC time>)`",
     "never for its own conclusion, a worker's or a peer session's message, a scheduled task, a summary, or other heads than the owner approved",
-    "The merge agent accepts such a record like the owner's own, with no event check, and `scripts/merge_ready.py` runs every check as for "
-    "any batch approval.",
-    "an orchestrator-posted record on the state issue is no approval passed on: the merge agent accepts it like the owner's own (below)",
-    "An orchestrator-posted batch approval (a record whose note says the owner approved in the orchestrator's session): accept it like the "
-    "owner's own, with no event check (owner decision 7378458193 item 2, §7.5).",
+    "The orchestrator merges against such a record like the owner's own, with no event check, and `scripts/merge_ready.py` runs every check "
+    "as for any batch approval.",
+    "an orchestrator-posted record on the state issue is no approval passed on: the orchestrator merges against it like the owner's own (below)",
 ))
 _DECISIONS_7377_ORCHESTRATOR = tuple(re.escape(t) for t in (
     "never pass an owner approval on to a worker. When the owner approves merges in your session, post the `batch approval:` line on the "
     "state issue yourself (not a relayed approval), naming the exact `#N@sha` heads, with a note naming where the approval was given (owner "
-    "decisions 7377322851 and 7378458193 item 2 on #520); the merge agent accepts it like the owner's own. Never post one without an owner "
+    "decisions 7377322851 and 7378458193 item 2 on #520); you merge against it like the owner's own. Never post one without an owner "
     "approval in your session.",
 ))
 # The one-way wording it replaces (the orchestrator does not post the owner's batch approval) and the verified-relay design the owner dropped
 # (7378458193 item 2); narrow, so a later mention of the `get_event` tool elsewhere still passes (R1-05).
 _STALE_7377 = (r"(?:does not|never) posts? (?:the|a) `?batch approval:?`? line (?:on the owner's behalf|for the owner)",
-               r"merge agent calls `get_event`", r"checks that event itself", r"four `get_event` checks")
+               r"merge agent calls `get_event`", r"checks that event itself", r"four `get_event` checks",
+               r"accept it like the owner's own, with no event check \(owner decision 7378458193")  # the §8.6 spawn text, retired (M1-193.1)
 # Owner decision 7412178313 items 1 to 3 (#545, 2026-12-04; M1-193): the orchestrator runs merge_ready.py itself from a clean checkout of origin/main
 # (no merge agent session) and posts the anchored record for low-risk owner-only PRs; the approver stays for process files, security-rules, sync-merge
 # and release PRs; the owner-retained list and `veto #N` are unchanged. Pinned in ORCHESTRATION 1, 1.1, 7.5 and 8.6, the orchestrator and approver
@@ -419,9 +430,7 @@ _DECISIONS_7412_ORCH = tuple(re.escape(t) for t in (
     "Orchestrator merges and low-risk approvals (owner decision, #545 comment 7412178313 items 1 to 3, 2026-12-04):",
     "(1) the orchestrator runs `python3 -I scripts/merge_ready.py [--wait] [--approval <id>] <N> <sha> <kind>` itself, in its own session, with "
     "the same script and checks, from a clean checkout of `origin/main` (§7.5); there is no separate merge agent session.",
-    "Wherever this file or a prompt says the merge agent merges, updates a branch or checks for a veto, the orchestrator does it, under the same "
-    "standing authorization (7005366747) and conditions; it spawns, tags and rotates no merge agent, and the rules for a merge agent session (its "
-    "state-body row, the daily rotation of §7.5, its check of comment 7085221356, §8.6) are not used.",
+    "It merges under the standing authorization (7005366747) and its conditions, and spawns, tags and rotates no session for merging.",
     "(2) The orchestrator posts the anchored `batch approval:` record itself for an owner-only PR whose " + _LOW_RISK + " (a low-risk PR)",
     "with the first line " + _RECORD_7412,
     "after the approver's checks of each PR (`agents/prompts/approver.md` items 1 and 3 to 7, and the `docs/tasks.toml` check of item 2)",
@@ -434,14 +443,14 @@ _DECISIONS_7412_ORCH = tuple(re.escape(t) for t in (
     "before each call it runs `git fetch origin main` and `git checkout -q --detach origin/main` in its session checkout, and keeps "
     "comment-body files outside the checkout",
     "the PreToolUse guard denies the call unless `HEAD` is the commit of `refs/remotes/origin/main` and `git status --porcelain` is empty",
-    "Not used since owner decision 7412178313 item 1 on #545: the orchestrator merges itself (§1.1, §7.5) and spawns no merge agent.",
+    "### 8.6 Retired",
+    "Retired by owner decision 7412178313 item 1 on #545: the orchestrator merges itself (§1.1, §7.5) and no merge agent session is spawned.",
 ))
 _DECISIONS_7412_ORCHESTRATOR = tuple(re.escape(t) for t in (
     "You merge only with `python3 -I scripts/merge_ready.py` (owner decision 7412178313 item 1, below)",
     "Merging and low-risk approval (§1.1, §7.5; owner decision 7412178313 items 1 to 3 on #545): you merge yourself.",
     "Before each call run `git fetch origin main` and `git checkout -q --detach origin/main`",
-    "There is no separate merge agent session: below, \"the merge agent\" is you, and the rules for spawning, rotating and tagging one and its "
-    "check of 7085221356 are not used.",
+    "There is no separate merge agent session; you merge under the standing authorization (7005366747).",
     "For an owner-only PR whose " + _LOW_RISK + ", post the anchored record yourself, " + _RECORD_7412,
     "every other owner-only PR in the approver's scope (process files, security-rules, sync-merge and release PRs, tooling, build, CI, gates, "
     "goldens) still goes to the approver",
@@ -452,7 +461,43 @@ _DECISIONS_7412_APPROVER = tuple(re.escape(t) for t in (
     "You stay for process files, security-rules, sync-merge and release PRs and every other owner-only PR that is not low-risk (7412178313 item 3)",
 ))
 # The orchestrator that never merges, and the role-table row that said so.
-_STALE_7412 = (r"you never merge, never edit code", r"reads whole transcripts, merges \|", r"long-lived; started by the orchestrator, a fresh one once a day")
+_STALE_7412 = (r"you never merge, never edit code", r"reads whole transcripts, merges \|", r"long-lived; started by the orchestrator, a fresh one once a day",
+               # M1-193.1: the "not used" stubs that kept the merge agent session's text until it was removed
+               r"not used since owner decision 7412178313 item 1", r"below, \"the merge agent\" is you")
+
+# M1-193.1: the pins of the new wording; test_prompt_rules.MergeAgentRetiredTests lists the same phrases.
+_MERGE_RETIRED_ORCH = tuple(re.escape(t) for t in (
+    "mark a PR READY and merge it itself (a PR in the security-rules, sync-merge or release area only after the independent second-reviewer "
+    "pass; §7.5), under the owner's standing authorization (#15 comment 7005366747; owner decision 7412178313 item 1 on #545);",
+    "there is no separate merge agent session. It merges under the standing authorization (7005366747) and its conditions, and spawns, tags "
+    "and rotates no session for merging.",
+    "The one standing authorization is 7005366747 (§7.5), under which the orchestrator merges; nothing is relayed.",
+    "and the orchestrator merges against it like the owner's own, with no event check.",
+    "owner-only PRs wait for the owner's batch approval (below), the orchestrator merges every other one.",
+    "it keeps itself and any session still running or with unpushed work",
+    "* **Who merges what:** the orchestrator merges every READY PR that is not owner-only under the owner's standing authorization, one at a "
+    "time, and an owner-only PR only as kind `owner-batch`.",
+    "the orchestrator merges each listed PR as `owner-batch` with `--approval <comment-id>`, in list order",
+    "* **Merge call (issue 136):** the orchestrator runs only `scripts/merge_ready.py <N> <sha> <kind>`",
+    "The orchestrator updates a PR's branch itself with `scripts/update-branch.sh <N> <expected head sha>`",
+    "then the orchestrator merges it: a `general` PR under the standing authorization",
+    "### 8.6 Retired",
+))
+_MERGE_RETIRED_ORCHESTRATOR = tuple(re.escape(t) for t in (
+    "mark a PR ready and merge it (below).",
+    "Who merges what (§7.5): you merge every READY PR except the owner-only ones, one at a time.",
+    "You update a PR's branch yourself with `scripts/update-branch.sh <N> <expected head sha>`",
+    "keeps itself and any session still running or with unpushed work",
+    "you merge against it like the owner's own",
+))
+_MERGE_RETIRED_APPROVER = (re.escape("the orchestrator merges, and you only record or refuse."),)
+_MERGE_RETIRED_PLAN = tuple(re.escape(t) for t in (
+    "the orchestrator squash-merges every READY PR that is not owner-only",
+    "| **Merge agent** | The orchestrator's | The orchestrator's own session, no separate session (owner decision 7412178313 item 1)",
+))
+_MERGE_RETIRED_REVIEW = (re.escape("the orchestrator squash-merges it"),)
+_MERGE_RETIRED_FOLLOWUPS = (re.escape("(the orchestrator merges it; an owner-only PR waits for the owner's approval"),)
+_MERGE_RETIRED_ROLES = (r"approver: model: opus effort: high session: fresh, one per wake",)
 
 _DECISIONS_7368_ORCHESTRATOR = tuple(re.escape(t) for t in (
     "Approver (§7.5, owner decision 7368963250 item 2 on #520): spawn one per wake for all READY owner-only PRs in the "
@@ -1023,7 +1068,7 @@ RULES = (
             r"autonomy \(§1\.1\)", r"unattended until usage limits stop you", r"without asking:",
             r"run review rounds \(max 4 per batch, §6\.2\) and the one escalation reviewer after round 4",
             r"add the `big-pr` label for one concern that cannot reasonably be split and record it in #15",
-            r"mark a pr ready and send it to the merge agent",
+            r"mark a pr ready and merge it \(below\)",
             r"stop and ask the owner, one question at a time with a recommendation",
             r"for: merges of prs that stay with the owner \(below\); anything above nit still open after round 5; repository settings and visibility",
             r"repository settings and visibility", r"licence and permission acceptances \(never accept them for the owner\)",
@@ -1203,8 +1248,8 @@ RULES = (
         "orch-merge-request", ("orchestrator",),
         (
             r"merge request \(§7\.5, retro r2, r6\)",
-            r"before you send it \(to the merge agent, or as a batch-approval request for an owner-only pr \(the approver, or the owner for the "
-            r"retained list, 7379631488\)\), check that",
+            r"before you merge, or send the batch-approval request for an owner-only pr \(the approver, or the owner for the "
+            r"retained list, 7379631488\), check that",
             r"\(1\) the pr body is refreshed \(scope, review table, test evidence; no \"still to do\" or \"not yet reviewed\"\)",
             r"\(2\) the request says squash",
             r"\(3\) no commit message or pr body has close, closes, closed, fix, fixes, fixed, resolve, resolves or resolved "
@@ -1511,28 +1556,20 @@ RULES = (
         forbidden=(r"deferred minors",),  # a deferred major counts as deferred too (7325527346)
     ),
     Rule(
-        "orch-merge-agent", ("orchestrator",),
+        "orch-merges", ("orchestrator",),
         (
-            r"merge agent \(§7\.5\): the merge agent merges every ready pr except the owner-only ones, one at a time",
+            r"who merges what \(§7\.5\): you merge every ready pr except the owner-only ones, one at a time",
             OWNER_ONLY,
             r"a pr in the security-rules, sync-merge or release area is marked ready only after the independent second-reviewer pass is clean",
-            r"docs prs whose owner approval can wait go to it too and carry the status line "
+            r"docs prs whose owner approval can wait are merged the same way and carry the status line "
             r"`working draft \.\.\.; not owner-approved \(see issue #15\)`",
-            r"a merge agent you spawn needs no owner authorization in its own session \(#15 comment 7085221356\): it carries the tag "
-            r"`role:merge-agent`, its `parent_session_id` is you and the body of #15 names it as active; " + VERIFY_DECISION + r"; "
-            r"you never pass an approval on to it\.",
             r"the owner-only exception above means not under the standing authorization",
-            STANDING, CLASSES, OWNER_HANDS, BATCH, APPROVAL_FORM, SAME_PATCH,
-            r"merge order \(#15 comment 7005414860\): send " + ORDER_TAIL,
+            r"you merge " + STANDING_TAIL, CLASSES_PROMPT, OWNER_HANDS, BATCH_PROMPT, APPROVAL_FORM, SAME_PATCH,
+            r"merge order \(#15 comment 7005414860\): merge " + ORDER_TAIL,
+            r"you update a pr's branch yourself with `scripts/update-branch\.sh <n> <expected head sha>` \(owner decision, #15 comment 7008033864\)",
         ),
-        "the merge agent merges general PRs under the standing authorization and owner-only PRs from the owner's batch approval (D1-D3 of #229)",
-        forbidden=OLD_MERGE_AGENT_AUTH,
-    ),
-    Rule(
-        "orch-update-branch", ("orchestrator",),
-        (r"the merge agent updates a pr's branch itself with `scripts/update-branch\.sh <n> <expected head sha>` "
-         r"\(owner decision, #15 comment 7008033864\)",),
-        "the merge agent updates PR branches itself through scripts/update-branch.sh (owner decision, #15 7008033864)",
+        "the orchestrator merges general PRs under the standing authorization and owner-only PRs from the owner's batch approval (D1-D3 of #229)",
+        forbidden=_STALE_MERGE_AGENT,
     ),
     Rule(
         "orch-archive", ("orchestrator",),
@@ -1541,7 +1578,7 @@ RULES = (
             r"keep an implementer until its pr is merged or handed elsewhere",
             r"after every handover the new orchestrator sweeps: it archives every finished worker, reviewer, planner "
             r"and previous-orchestrator session of this project",
-            r"keeps itself, the merge agent and any session still running or with unpushed work",
+            r"keeps itself and any session still running or with unpushed work",
             r"never archive a session that does not clearly belong to this project \(list it for the owner\)",
         ),
         "worker sessions are archived as soon as done; the new orchestrator sweeps after every handover (owner decisions of 2026-11-17)",
@@ -1550,10 +1587,10 @@ RULES = (
         "orch-owner-merge-exceptions", ("orchestrator",),
         (
             r"ask the owner for decisions and for batch approvals of owner-only prs that stay with the owner "
-            r"\(the merge agent merges them as `owner-batch` once approved, "
+            r"\(you merge them as `owner-batch` once approved, "
             r"and every other ready pr, §7\.5\)",
         ),
-        "the orchestrator asks the owner for batch approvals of owner-only PRs; the merge agent merges them as owner-batch, and every other READY PR "
+        "the orchestrator asks the owner for batch approvals of owner-only PRs and merges them as owner-batch, and every other READY PR "
         "(§7.5; issue 147)",
         forbidden=(r"ask the owner for merges and decisions",),
     ),
@@ -1586,8 +1623,8 @@ RULES = (
             r"scope, each ready with a clean final round \(a security-rules, sync-merge or release-area pr "
             r"only after its clean second-reviewer pass, §7\.2\.2, and with its own approver\), with the pr number, "
             r"the head sha, the round "
-            r"history and the deferral records of each; check for a `veto #n` comment on #15 before you send the merge request, and tell the merge agent "
-            r"to read #15 for one right before it runs `scripts/merge_ready\.py`",
+            r"history and the deferral records of each; check for a `veto #n` comment on #15 before you merge and again right before you run "
+            r"`scripts/merge_ready\.py`",
             r"only a pr with anything on the owner-retained list \(a pr touching `\.claude/`, a network allowlist or a licence or permission "
             r"acceptance\) is not approver work: ask the owner for the batch approval",
         ),
@@ -1646,8 +1683,8 @@ RULES = (
     ),
     Rule(
         "decisions-7377-orchestrator", ("orchestrator",), _DECISIONS_7377_ORCHESTRATOR,
-        "the orchestrator posts the owner's batch approval given in its session with a note naming where, never without one; the merge agent "
-        "accepts it like the owner's own, with no event check (#520 7377322851, 7378458193 item 2)",
+        "the orchestrator posts the owner's batch approval given in its session with a note naming where, never without one, and merges "
+        "against it like the owner's own, with no event check (#520 7377322851, 7378458193 item 2)",
         forbidden=_STALE_7377,
     ),
     Rule(
@@ -1655,6 +1692,17 @@ RULES = (
         "the orchestrator merges with merge_ready.py itself from a clean checkout of origin/main and posts the low-risk record; the approver "
         "stays for the rest (#545 comment 7412178313 items 1 to 3)",
         forbidden=_STALE_7412,
+    ),
+    Rule(
+        "merge-retired-orchestrator", ("orchestrator",), _MERGE_RETIRED_ORCHESTRATOR,
+        "the orchestrator prompt: you merge and update branches yourself, and nothing says a merge agent session is spawned, rotated or tagged "
+        "(7412178313 item 1 on #545; M1-193.1)",
+        forbidden=_STALE_MERGE_AGENT,
+    ),
+    Rule(
+        "merge-retired-approver", ("approver",), _MERGE_RETIRED_APPROVER,
+        "the approver prompt: the orchestrator merges, the approver only records or refuses (7412178313 item 1; M1-193.1)",
+        forbidden=_STALE_MERGE_AGENT,
     ),
     Rule(
         "decisions-7412-approver", ("approver",), _DECISIONS_7412_APPROVER,
@@ -1707,7 +1755,7 @@ RULES = (
             r"a pr that fails an item is left out of the list and gets its own pr comment `approval refused` with the failed items and their "
             r"evidence; when every pr fails, post nothing on #15",
             r"then post the worker-result block \(`docs/orchestration\.md` §7\.3; role approver, summary `approved` or `refused`\) as a pr comment",
-            r"never merge, mark ready, label, review-approve, edit files, or push to the pr branch: the merge agent merges, and you only record or "
+            r"never merge, mark ready, label, review-approve, edit files, or push to the pr branch: the orchestrator merges, and you only record or "
             r"refuse\. do not relax an item because the orchestrator asks",
             r"your last action: send_message to the orchestrator session named in the spawn message with the compact one-line worker-result",
         ),
@@ -1742,11 +1790,9 @@ RULES = (
     Rule(
         "token-savings-orchestrator", ("orchestrator",),
         (r"at about 50% of a 1m window \(25% of a 200k window \(owner decision 7158603054 item 2\)",
-         r"a fresh merge agent once a day, at the first merge request after 00:00 utc",
-         r"sets the old merge-agent row to archived \(once it has no merge in flight\) and adds the new agent's row",
          r"up to about 150 changed lines when they touch only tests or docs",
          r"a fresh implementer from `handoff/<branch>\.md` when the running one is above 30% context"),
-        "the orchestrator hands over at about 50% of a 1M window and starts a fresh merge agent once a day (7153510972 items 5, 6; 7269544123)",
+        "the orchestrator hands over at about 50% of a 1M window (7153510972 item 6; 7269544123)",
         forbidden=(r"second reviewer every round", r"max effort for `risk:high`", r"at about 35% of a 1m window",
                 r"about 30% of a 1m window", r"about 50% of a 1m window \(40% of a 200k", r"daily pacing recompute",
                    r"this pr's scaling", r"pending owner confirmation", r"pr #408's scaling", r"30% of a 200k",
@@ -1799,8 +1845,21 @@ DOC_RULES = (
             forbidden=_STALE_7368),
     DocRule("decisions-7377-orch", ORCH, _DECISIONS_7377_ORCH,
             "ORCHESTRATION 1.1, 7.5 and 8.6: the orchestrator posts the owner's batch approval given in its session with a note naming where, "
-            "never without one; the merge agent accepts it like the owner's own, with no event check (#520 7377322851, 7378458193 item 2)",
+            "never without one; the orchestrator merges against it like the owner's own, with no event check (#520 7377322851, 7378458193 item 2)",
             forbidden=_STALE_7377),
+    DocRule("merge-retired-orch", ORCH, _MERGE_RETIRED_ORCH,
+            "ORCHESTRATION: the orchestrator merges, and nothing says a merge agent session is spawned, rotated, tagged or given a row "
+            "(7412178313 item 1 on #545; M1-193.1)",
+            forbidden=_STALE_MERGE_AGENT),
+    DocRule("merge-retired-plan", "docs/PLAN.md", _MERGE_RETIRED_PLAN,
+            "PLAN: the orchestrator squash-merges, the merge row is the orchestrator's (7412178313; M1-193.1)",
+            forbidden=_STALE_MERGE_AGENT),
+    DocRule("merge-retired-review", "REVIEW.md", _MERGE_RETIRED_REVIEW, "REVIEW.md: the orchestrator squash-merges (7412178313; M1-193.1)",
+            forbidden=_STALE_MERGE_AGENT),
+    DocRule("merge-retired-followups", "docs/FOLLOW-UPS.md", _MERGE_RETIRED_FOLLOWUPS,
+            "FOLLOW-UPS 4: the orchestrator merges a READY PR (7412178313; M1-193.1)", forbidden=_STALE_MERGE_AGENT),
+    DocRule("merge-retired-roles", "agents/roles.yaml", _MERGE_RETIRED_ROLES,
+            "roles.yaml has no merge-agent role: the orchestrator merges (7412178313 item 1; M1-193.1)", forbidden=_STALE_MERGE_AGENT),
     DocRule("decisions-7412-orch", ORCH, _DECISIONS_7412_ORCH,
             "ORCHESTRATION 1, 1.1, 7.5 and 8.6: the orchestrator merges with merge_ready.py itself from a clean checkout of origin/main and posts "
             "the low-risk record; the approver stays for the rest (#545 comment 7412178313 items 1 to 3)",
@@ -1885,9 +1944,9 @@ DOC_RULES = (
         "review-minors-and-cap", "REVIEW.md",
         (
             r"the same implementer session in every round", r"pushes every turn", r"about 30 changed lines or fewer",
-            r"maximum 4 rounds per batch", r"the merge agent squash-merges it",
+            r"maximum 4 rounds per batch", r"the orchestrator squash-merges it",
         ),
-        "REVIEW.md: the implementer is kept across rounds, minors with a small fix are fixed, the 4-round cap stays per batch, the merge agent merges",
+        "REVIEW.md: the implementer is kept across rounds, minors with a small fix are fixed, the 4-round cap stays per batch, the orchestrator merges",
         forbidden=(r"the owner squash-merges", r"a second signal for the owner to merge"),
     ),
     DocRule(
@@ -1967,19 +2026,19 @@ DOC_RULES = (
         "plan-implementer-split", "docs/PLAN.md",
         (
             r"\*\*implementer \(opus\)\*\*", r"\*\*implementer \(sonnet\)\*\*", r"\*\*merge agent\*\*",
-            r"implementer split \(owner decision, #15 comment 7032210967\)", r"the merge agent squash-merges every ready pr that is not owner-only",
+            r"implementer split \(owner decision, #15 comment 7032210967\)", r"the orchestrator squash-merges every ready pr that is not owner-only",
         ),
-        "PLAN 1, 6 and 9.1: the Opus / Sonnet implementer split and the merge agent, not an owner who squash-merges every PR (#255)",
+        "PLAN 1, 6 and 9.1: the Opus / Sonnet implementer split and the orchestrator's merge, not an owner who squash-merges every PR (#255)",
         forbidden=(r"the owner squash-merges", r"you squash-merge", r"the owner's merge is the review"),
     ),
     DocRule(
         "followups-accepted-signal", "docs/FOLLOW-UPS.md",
         (
-            r"that is the signal to mark the pr ready \(the merge agent merges it; an owner-only pr waits for the owner's approval, "
+            r"that is the signal to mark the pr ready \(the orchestrator merges it; an owner-only pr waits for the owner's approval, "
             r"`orchestration\.md` §7\.5\)",
             r"deferrals are re-checked when the owner approves an owner-only pr",
         ),
-        "FOLLOW-UPS 4: `accepted:` is the signal to mark the PR READY for the merge agent, "
+        "FOLLOW-UPS 4: `accepted:` is the signal to mark the PR READY for the orchestrator's merge, "
         "and the owner re-checks deferrals when approving an owner-only PR (R2-01 of #262)",
         forbidden=(r"owner's signal to merge", r"re-checked by the owner at merge time"),
     ),
@@ -2068,15 +2127,15 @@ DOC_RULES = (
         "orch-autonomy", ORCH,
         (
             r"run review rounds \(max 4 per batch, §6\.2\) and the one escalation reviewer after round 4",
-            r"mark a pr ready and send it to the merge agent \(a pr in the security-rules, sync-merge or release area only after "
-            r"the independent second-reviewer pass\)",
+            r"mark a pr ready and merge it itself \(a pr in the security-rules, sync-merge or release area only after "
+            r"the independent second-reviewer pass; §7\.5\)",
             r"\* merges of prs that stay with the owner \(below, §7\.5\)",
             r"\* anything above nit still open after round 5 \(§6\.2, §7\.2\.2\)",
             r"two consecutive worker sessions fail or stall \(§7\.4\)\. the orchestrator reads both with targeted `list_events`, logs an incident "
             r"and retries once with a changed brief; it asks the owner after a third failure",
             r"\*\*labels:\*\* the orchestrator adds `big-pr` for one concern that cannot reasonably be split and records it in #15",
         ),
-        "ORCHESTRATION 1.1: escalation reviewer, merge agent, big-pr and the retry before the owner (owner decisions of 2026-11-17)",
+        "ORCHESTRATION 1.1: escalation reviewer, the orchestrator's merge, big-pr and the retry before the owner (owner decisions of 2026-11-17)",
         forbidden=(r"applies `big-pr` only with the owner's explicit say-so", r"\* merges \(of any pr\)", r"the 4-round cap being hit") + _STALE_ASKS,
     ),
     DocRule(
@@ -2084,7 +2143,7 @@ DOC_RULES = (
         (
             _GOLDEN_CHECKED, r"a one-line note on #15 naming the pr, the head sha and the round",
             r"only the orchestrator adds `golden-update`, and only as in the bullet above; no other agent role \(implementer, reviewer, "
-            r"second reviewer, escalation reviewer, approver, merge agent\) and no collaborator adds it; the collaborator tier 0 label list is unchanged",
+            r"second reviewer, escalation reviewer, approver\) and no collaborator adds it; the collaborator tier 0 label list is unchanged",
             r"\(for `golden-update`, the orchestrator's one-line note naming the pr, the head sha and the round\)",
         ),
         "ORCHESTRATION 1.1, 7.6: the orchestrator adds `golden-update` after a review round found the goldens intended, "
@@ -2187,7 +2246,7 @@ DOC_RULES = (
             r"use `implementer` \(opus\) for the cases in its `use_when` list, `implementer-sonnet` otherwise",
             r"a running implementer keeps its model \(owner decision, #15 comment 7032210967\)",
         ),
-        "ORCHESTRATION 1 and 7.1: the implementer is Opus or Sonnet by the split in roles.yaml and PLAN 9.1, and the merge agent has a role row (#255)",
+        "ORCHESTRATION 1 and 7.1: the implementer is Opus or Sonnet by the split in roles.yaml and PLAN 9.1, and the merge role has a row (#255)",
         forbidden=(r"\| \*\*implementer\*\* \| opus / high \(max for `risk:high`\) \| one batch or pr",),
     ),
     DocRule(
@@ -2229,36 +2288,30 @@ DOC_RULES = (
             r"keep an implementer until its pr is merged or handed elsewhere",
             r"\*\*sweep\*\* after every handover \(§5\.2 step 7\): the new orchestrator archives every finished worker, reviewer, planner and "
             r"previous-orchestrator session of this project",
-            r"keeps itself, the merge agent and any session still running or with unpushed work",
+            r"keeps itself and any session still running or with unpushed work",
             r"never archives a session that does not clearly belong to this project \(it lists it for the owner\)",
         ),
         "ORCHESTRATION 7.4: archive each finished worker at once; the new orchestrator sweeps after every handover (owner decisions of 2026-11-17)",
         forbidden=(r"once their metrics row is logged and the owner has seen the batch report",),
     ),
     DocRule(
-        "orch-merge-agent", ORCH,
+        "orch-merges", ORCH,
         (
-            r"\* \*\*merge agent:\*\* the merge agent merges every ready pr that is not owner-only under the owner's standing authorization, one at a time, "
-            r"and an owner-only pr only as kind `owner-batch`",
+            r"\* \*\*who merges what:\*\* the orchestrator merges every ready pr that is not owner-only under the owner's standing authorization, "
+            r"one at a time, and an owner-only pr only as kind `owner-batch`",
             OWNER_ONLY,
             r"a pr in the security-rules, sync-merge or release area is marked ready only after the independent second-reviewer pass is clean",
-            r"docs prs whose owner approval can wait go to it too and carry the status line "
+            r"docs prs whose owner approval can wait are merged the same way and carry the status line "
             r"`working draft \.\.\.; not owner-approved \(see issue #15\)`",
-            r"a merge agent the orchestrator spawns needs no owner authorization in its own session \(owner decision, #15 comment 7085221356\): "
-            r"when it carries the tag `role:merge-agent`, its `parent_session_id` is that orchestrator and the body of #15 names it as active, "
-            + STANDING + r"; " + VERIFY_DECISION + r"; the orchestrator never passes an approval on to it; "
+            STANDING + r", with no authorization in its own session; "
             r"owner-only prs still need a batch approval, `veto #n` still stops a merge and `scripts/merge_ready\.py` still runs every check",
             CLASSES, OWNER_HANDS, BATCH, APPROVAL_FORM, SAME_PATCH,
-            r"merge order \(#15 comment 7005414860\): the orchestrator sends " + ORDER_TAIL,
+            r"merge order \(#15 comment 7005414860\): the orchestrator " + ORDER_TAIL.replace("every ready", "merges every ready", 1),
+            r"the orchestrator updates a pr's branch itself with `scripts/update-branch\.sh <n> <expected head sha>` "
+            r"\(owner decision, #15 comment 7008033864\)",
         ),
-        "ORCHESTRATION 7.5: the merge agent merges general PRs under the standing authorization and owner-only PRs from the batch approval (D1-D3 of #229)",
-        forbidden=OLD_MERGE_AGENT_AUTH,
-    ),
-    DocRule(
-        "orch-update-branch", ORCH,
-        (r"the merge agent updates a pr's branch itself with `scripts/update-branch\.sh <n> <expected head sha>` "
-         r"\(owner decision, #15 comment 7008033864\)",),
-        "ORCHESTRATION 7.5: the merge agent updates PR branches itself through scripts/update-branch.sh (owner decision, #15 7008033864)",
+        "ORCHESTRATION 7.5: the orchestrator merges general PRs under the standing authorization and owner-only PRs from the batch approval (D1-D3 of #229)",
+        forbidden=_STALE_MERGE_AGENT,
     ),
     DocRule(
         "orch-throttle", ORCH,
@@ -2297,7 +2350,7 @@ DOC_RULES = (
         "orch-spawn-templates", ORCH,
         (
             r"role: agents/prompts/reviewer\.md\. pr #\{pr\}, round \{round\}, whole diff \{base_sha\}\.\.\{head_sha\}, focus since \{reviewed_through\}",
-            r"role:<role>\s+orchestrator \| implementer \| merge-agent \| reviewer \| second-reviewer \| escalation-reviewer \| planner \| retro",
+            r"role:<role>\s+orchestrator \| implementer \| reviewer \| second-reviewer \| escalation-reviewer \| planner \| retro",
         ),
         "ORCHESTRATION 2.1 and 8.3: the reviewer spawn carries the whole diff and a focus point; the role tags name the new reviewers",
         forbidden=(r"role: agents/prompts/reviewer\.md\. pr #\{pr\}, round \{round\}, range",),
@@ -2340,16 +2393,16 @@ DOC_RULES = (
     DocRule(
         "orch-owner-merge-exceptions", ORCH,
         (
-            r"ready prs are `is:open is:pr draft:false`; owner-only prs wait for the owner's batch approval \(below\), every other one goes to the merge agent",
-            r"\*\*before the merge request\*\* \(to the merge agent, or as a batch-approval request for an owner-only pr \(the approver, or the "
+            r"ready prs are `is:open is:pr draft:false`; owner-only prs wait for the owner's batch approval \(below\), the orchestrator merges every other one",
+            r"\*\*before the merge request\*\* \(its own merge, or the batch-approval request for an owner-only pr \(the approver, or the "
             r"owner for the retained list, 7379631488\)\) the orchestrator checks",
             r"scan the pr body for them before the merge request",
-            r"after each merge, the next ready pr is updated: by the merge agent itself with `scripts/update-branch\.sh` \(above\) when it is in "
-            r"the merge agent's batch; otherwise the \*\*orchestrator\*\* updates it with `update_pull_request_branch`",
-            r"then the merge agent merges it: a `general` pr under the standing authorization, an owner-only pr as kind `owner-batch` once the "
+            r"after each merge, the next ready pr is updated: by the \*\*orchestrator\*\*, with `scripts/update-branch\.sh` \(above\) or with "
+            r"`update_pull_request_branch`",
+            r"then the orchestrator merges it: a `general` pr under the standing authorization, an owner-only pr as kind `owner-batch` once the "
             r"owner's batch approval lists it \(§7\.5\)",
         ),
-        "ORCHESTRATION 7.5, 7.6: the merge agent merges every READY PR, an owner-only one as owner-batch once the owner's batch approval lists it (issue 147)",
+        "ORCHESTRATION 7.5, 7.6: the orchestrator merges every READY PR, an owner-only one as owner-batch once the owner's batch approval lists it (issue 147)",
         forbidden=(
             r"the owner's queue is `is:open is:pr draft:false`", r"before asking the owner to merge", r"after each owner merge, the \*\*orchestrator\*\*",
             r"because it is mergeable; the owner merges\.", r"after each merge by the owner, the \*\*orchestrator\*\*",
@@ -2431,9 +2484,9 @@ DOC_RULES = (
             r"it checks `review\.md`, the clean final round, ci, that no closing keyword precedes an issue number, the pr's changed paths "
             r"against the owner-retained list \(§1\.1\) and the owner's veto",
             r"it never merges, edits or pushes",
-            r"the merge agent merges each listed pr as `owner-batch` with `--approval <comment-id>`",
-            r"the orchestrator reads #15 for one before it sends the merge request and the merge agent right before it runs "
-            r"`scripts/merge_ready\.py`, and neither merges or requests the merge of a vetoed pr",
+            r"the orchestrator merges each listed pr as `owner-batch` with `--approval <comment-id>`",
+            r"the orchestrator reads #15 for one before it merges, right before it runs "
+            r"`scripts/merge_ready\.py`, and does not merge or request the merge of a vetoed pr",
             r"is refused by the approver and waits for the owner's own batch approval",
             r"the second reviewer runs at high effort \(`agents/roles\.yaml`; owner decision 7153510972, item 1\)",
             r"for an owner-only pr in the approver's scope \(§1\.1\), an approver agent's anchored",
@@ -2513,7 +2566,6 @@ DOC_RULES = (
             "a risk:high implementer runs at high effort, not max",
             "for security-rules, sync-merge and release prs",
             "up to about 150 changed lines when they touch only tests or docs",
-            "a fresh merge agent once a day, at the first merge request after 00:00 utc",
             "the first reviewer (the primary reviewer, not the second reviewer) in every round (owner decision 7158603054 item 1)",
             "25% of a 200k window (owner decision 7158603054 item 2)",
             "orchestrator_handover_at_percent_200k: 25",
@@ -2521,7 +2573,7 @@ DOC_RULES = (
             "orchestrator_handover_at_percent_1m: 50",
         )),
         "roles.yaml carries the token-savings rules: reviewer max effort only for the first reviewer of security-rules and sync-merge PRs, the "
-        "second reviewer high, the implementer at high and handing off at 30%, the 150-line re-check, the daily merge agent (7153510972)",
+        "second reviewer high, the implementer at high and handing off at 30%, the 150-line re-check (7153510972)",
         forbidden=(r"second-reviewer: model: opus effort: max",
                    r"a new implementer for a pr that already had 3 or more review rounds max_effort_when: - the pr is tagged risk:high",
                    r"every later round", r"daily pacing recompute", r"orchestrator_handover_at_percent_200k: 30",
@@ -2539,26 +2591,19 @@ DOC_RULES = (
             "an implementer hands off at about 30% context",
             "a fix round goes to a fresh implementer",
             "a pr above 500 counted lines is split before its first review round",
-            "a fresh merge agent once a day, at the first merge request after 00:00 utc (checked at each check-in)",
-            "spawn it in three steps: (1) `create_session` with the template below and `merge requests: wait for the first merge request`",
-            "(3) send the first merge request with `send_message`, only after that update",
-            "a `merge-agent` row that is not archived or failed",
-            "if the body does not name you as active, do not merge; send_message the orchestrator and wait",
-            "sets the old merge-agent row to archived (once it has no merge in flight) and adds the new agent's row",
-            "the merge-agent row's `spawned-at` records the rotation time",
-            "check that the state issue body names you as active before your first merge",
             "trigger: about 50% of a 1m window (25% of a 200k window (owner decision 7158603054 item 2)",
             "hand over at about 50% of a 1m window (25% of a 200k window (owner decision 7158603054 item 2)",
             "the first reviewer is the primary reviewer in every round (owner decision 7158603054, item 1)",
-            "### 8.6 merge agent",
-            "tags `role:merge-agent`, `tally:process`",
         )),
-        "ORCHESTRATION carries the token-savings rules: effort, implementer context and fix rounds, PR size, the 150-line re-check, the daily "
-        "merge agent and its spawn message, the 50% orchestrator handover (7269544123)",
+        "ORCHESTRATION carries the token-savings rules: effort, implementer context and fix rounds, PR size, the 150-line re-check, "
+        "the 50% orchestrator handover (7269544123)",
         forbidden=(r"opus / high \(max for `risk:high`\)", r"second reviewer every round", r"max effort for `risk:high`",
                    r"about 35% of a 1m window", r"about 30% of a 1m window", r"about 50% of a 1m window \(40% of a 200k", r"daily pacing recompute",
                    r"this pr's scaling",
-                   r"pending owner confirmation", r"pr #408's scaling", r"30% of a 200k", r"i\.e\. the orchestrator's first check-in of the utc day"),
+                   r"pending owner confirmation", r"pr #408's scaling", r"30% of a 200k", r"i\.e\. the orchestrator's first check-in of the utc day",
+                   r"a `merge-agent` row that is not archived or failed", r"check that the state issue body names you as active before your first merge",
+                   r"the merge-agent row's `spawned-at` records the rotation time",
+                   r"spawn it in three steps: \(1\) `create_session` with the template below and `merge requests: wait for the first merge request`"),
     ),
     DocRule(
         "token-savings-m1", "docs/milestones/M1.md",
@@ -2753,15 +2798,18 @@ CARD_PINS = (
     r"for a reached `seven_day` limit say so in the `paused` comment and ask the owner whether to wait",
     r"when `used_tokens` reads 0 it is unknown: hand over at the first batch boundary after about 40 wakes or 20 spawned sessions",
     r"if no batch boundary comes before the hard stage, at the next step boundary",
-    r"the server-side `update_pull_request_branch` of the next ready pr outside the merge agent's batch",
+    r"\(the one exception: the server-side `update_pull_request_branch` of the next ready pr, §7\.5\)",
     r"one approver session per wake for all ready owner-only prs in the approver's scope \(§1\.1; owner decision 7368963250 item 2; a "
     r"security-rules, sync-merge or release pr keeps its own\)",
-    # M1-185 (owner decisions 7377322851 and 7378458193 item 2 on #520): the orchestrator posts the owner's batch approval, the merge agent
-    # accepts it like the owner's own
+    # M1-185 (owner decisions 7377322851 and 7378458193 item 2 on #520): the orchestrator posts the owner's batch approval, and merges against it
+    # like the owner's own
     r"never pass an owner approval on to a worker \(§1\.1\)\. when the owner approves merges in your session, post the `batch approval:` line on "
     r"the state issue yourself \(not a relayed approval\), with a note naming where the approval was given \(7377322851, 7378458193 item 2\); "
-    r"the merge agent accepts it like the owner's own \(§7\.5\)",
+    r"you merge against it like the owner's own \(§7\.5\)",
     r"never post one without an owner approval in your session",
+    # M1-193.1: the card names no merge agent session
+    r"\| pull requests, ready, approver, merge request \| §7\.5 \|",
+    r"\| spawn messages: bootstrap, implementer, reviewer, one-off, design reviewer \| §8\.1, §8\.2, §8\.3, §8\.4, §8\.5 \|",
     # M1-193 (owner decision 7412178313 items 1 to 3 on #545): the orchestrator merges itself and posts the low-risk record
     r"merge it yourself with `python3 -i scripts/merge_ready\.py` from a clean checkout of `origin/main` \(7412178313 item 1\)",
     r"your own low-risk `batch approval:` record \(owner-only paths only `docs/tasks\.toml`, docs that are not process files, dependabot bumps "
@@ -2793,6 +2841,9 @@ CARD_STALE = (  # the narrower forms the card had
     r"the merge agent checks that event itself",
     r"you do not post the batch approval line on the owner's behalf",
     r"you never merge \(the one exception", r"then the merge agent, or one approver session", r"mark a pr ready and send it to the merge agent",
+    # M1-193.1: the merge agent session is retired (7412178313 item 1)
+    r"outside the merge agent's batch", r"the merge agent accepts it like the owner's own", r"design reviewer, merge agent",
+    r"approver, merge agent, merge request", r"§8\.5, §8\.6",
 )
 _CARD_LINE_START = re.compile(r"\s*(?:#|\||[-*]\s|\d+\.\s)")
 

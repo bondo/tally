@@ -1793,19 +1793,29 @@ notes = "Split from M1-20. Takes from commit ac4f402 on m1/invite-join-20: JoinA
 
 [[task]]
 id = "M1-20.4"
-title = "Invite page and deletion page under site/ (en/da), assetlinks.json once M6-O1 exists"
+title = "Invite page and deletion page under site/ (en/da); assetlinks.json is M1-20.4.1"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-20.1", "M1-171"]
+notes = "Split from M1-20. The web page for 'install Tally, then tap the link again' (HH-03, OQ-21) at /invite/ (the filter's pathPrefix; any code must serve it, and GitHub Pages serves no wildcard path, so check how /invite/<code> resolves, for example a 404.html fallback) and the web account-deletion page (privacy Q2, Q12), both bilingual and script-free like the site index; assetlinks.json is the derived row M1-20.4.1 (needs the release key, M6-O1); no pages.yml change. M1-20 is done when M1-20.1 to M1-20.4 are"
+
+[[task]]
+id = "M1-20.4.1"
+title = "assetlinks.json under site/.well-known/ with the release key's SHA-256, replacing the absence test"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-20.1", "M1-171"]
-notes = "Split from M1-20. The web page for 'install Tally, then tap the link again' (HH-03, OQ-21) at /invite/ (the filter's pathPrefix; any code must serve it, and GitHub Pages serves no wildcard path, so check how /invite/<code> resolves, for example a 404.html fallback) and the web account-deletion page (privacy Q2, Q12), both bilingual and script-free like the site index; assetlinks.json under site/.well-known/ only once the release key exists (M6-O1); no pages.yml change. M1-20 is done when M1-20.1 to M1-20.4 are"
+depends_on = ["M1-20.4", "M6-O1"]
+notes = "Derived from M1-20.4 (R1-01). Test-first: replace test_no_assetlinks_until_the_release_key_exists in scripts/test_build_site.py with a format and content test (package name, release key SHA-256, later the Play App Signing key, PLAN decision B). The served file is a prerequisite for the first external tester (OQ-40)."
 
 [[task]]
 id = "M1-21"
 title = "Leave, remove, transfer and delete household UI, household-deleted dialog (HH-05, HH-06)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-19", "M1-31", "M1-186", "M1-21.1", "M1-21.2", "M1-21.3"]
@@ -1836,7 +1846,7 @@ notes = "Split from M1-21 (size; R1-02 of PR 581: the parked work is 512 counted
 id = "M1-21.3"
 title = "Household leave and delete household, with confirmations (HH-05, HH-06)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-21.2"]
@@ -1859,6 +1869,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-22", "M1-21"]
+notes = "The page site/delete-account/ names this screen by account_title and the delete button by its own label; the delete-account string must match the page (or extend the label test in scripts/test_build_site.py then), en and da (M1-20.4 R1-03)."
 
 [[task]]
 id = "M1-23"
@@ -2876,7 +2887,7 @@ notes = "Split from M1-25. The owner accepted the Google Android SDK terms of co
 id = "M1-123"
 title = "Account navigation (part B of M1-25): home top-bar avatar opens Account over the home, wiring in MainActivity; sign-out returns to sign-in"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-25", "M1-125"]
@@ -3058,10 +3069,11 @@ notes = "Owner decision 7412178313 items 1 to 4 on #545 (choice Merge + low-risk
 id = "M1-193.1"
 title = "Process: remove the retired merge agent session's text and pins (rotation, row, tag, 7085221356 check, 8.6 template, roles.yaml merge-agent)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-193"]
+pr = 586
 notes = "Owner decision 7412178313 item 1 on #545: no separate merge agent session. M1-193 states that the merge agent is the orchestrator and that the session rules are not used, but keeps their text to stay within its size: ORCHESTRATION 1.1 (send it to the merge agent, the one standing exception), 2.1 (role:merge-agent tag), 3.1 (merge-agent row), 5.4, 7.5 (the 7085221356 paragraph, Merge agent lifetime), 7.8 and 8.6, orchestrator.md (the spawn and rotation sentences, the archive sweep), agents/roles.yaml merge-agent, docs/PLAN.md, and their scripts/prompt_rules.py pins and tests (orch-merge-agent, the 7153510972 item 5 rows, the 7085221356 tests). Reword them for the orchestrator, move the pins to stale lists. Tooling env, process files"
 # slot 4
 [[task]]

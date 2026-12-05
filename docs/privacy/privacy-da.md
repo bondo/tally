@@ -55,8 +55,7 @@ Tally har ingen reklamer og **ingen analyseværktøjer**: appen måler ikke, hvo
   sletning (afsnit 7) er websider der. Når du åbner en af dem i en browser, ser udbyderen sidens adresse (for en
   invitation også invitationskoden) og din IP-adresse.
 - **Den ansvarlige** (afsnit 1): hvis du skriver til kontakten (afsnit 9) eller beder om sletning uden appen
-  (afsnit 7), får den ansvarlige din e-mailadresse og det, du skriver. `[Skal bekræftes, når siden til sletning er
-  besluttet.]`
+  (afsnit 7), får den ansvarlige din e-mailadresse og det, du skriver.
 
 ## 4. Hvor dine data ligger
 
@@ -100,8 +99,8 @@ til Firebase. Tally bruger kun resultatet til dette tjek.
 - `[Skal bekræftes (M1, #281): invitationer, der er blevet tilbage under en slettet husstand, kan stadig indeholde
   dit tilfældige konto-id og husstandens navn.]`
 
-**Uden appen:** du kan også bede om at få din konto slettet på en webside på `tally.bjarkebjarke.dk`
-`[sidens adresse, når den er besluttet]`.
+**Uden appen:** du kan også bede om at få din konto slettet på en webside på
+`tally.bjarkebjarke.dk/delete-account/`.
 
 Google sletter de resterende login-oplysninger hos sig inden for 180 dage og loggede IP-adresser efter nogle uger.
 

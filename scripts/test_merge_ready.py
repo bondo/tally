@@ -1632,17 +1632,17 @@ class WiringTests(unittest.TestCase):
                 self.assertIn(path, pretooluse_guard.PROTECTED)
                 self.assertIn(path.casefold(), merge_ready.OWNER_ONLY_FILES)
 
-    def test_docs_tell_the_merge_agent_to_run_from_clean_main(self):
+    def test_docs_tell_the_orchestrator_to_run_from_clean_main(self):
         self.assertRegex(self.read("docs/ORCHESTRATION.md"), r"(?i)clean checkout of `origin/main`")
 
-    def test_docs_tell_the_merge_agent_to_run_only_the_script(self):
+    def test_docs_tell_the_orchestrator_to_run_only_the_script(self):
         doc = self.read("docs/ORCHESTRATION.md")
         self.assertIn("scripts/merge_ready.py <N> <sha> <kind>", doc)
-        self.assertRegex(doc, r"(?i)merge agent[^\n]*runs? only")
+        self.assertRegex(doc, r"(?i)\*\*merge call \(issue 136\):\*\* the orchestrator runs only")
 
     def test_docs_describe_the_pin_tag_check_and_the_cooldown(self):
         doc = self.read("docs/ORCHESTRATION.md")
-        self.assertRegex(doc, r"(?is)merge agent.*git ls-remote.*annotated tags dereferenced")
+        self.assertRegex(doc, r"(?is)merge call \(issue 136\).*git ls-remote.*annotated tags dereferenced")
         self.assertRegex(doc, r"(?i)7-day `cooldown`")
 
     def test_docs_name_every_kind_and_flag_of_the_script(self):
