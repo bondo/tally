@@ -27,9 +27,9 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
-import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.home.HomeScreen
+import dk.bjarkebjarke.tally.household.HouseholdNoticeDialog
 import dk.bjarkebjarke.tally.signin.NoVerifyEmailActions
 import dk.bjarkebjarke.tally.signin.SignInScreen
 import dk.bjarkebjarke.tally.signin.SignInUiState
@@ -91,9 +91,8 @@ fun TallyApp(
                             entry<StartStep.VerifyEmail> { verifyEmail() }
                             entry<StartStep.EnterName> { StepPlaceholder(R.string.gate_name_title) }
                             entry<StartStep.Notice> { key ->
-                                StepPlaceholder(noticeTitle(key.notice)) {
-                                    Button(onAcknowledgeNotice) { Text(stringResource(R.string.gate_notice_ok)) }
-                                }
+                                HomeScreen(onHousehold = {})
+                                HouseholdNoticeDialog(key.notice, onAcknowledgeNotice)
                             }
                             entry<StartStep.Home> { HomeScreen(onHousehold = { householdOpen = true }) }
                             entry<HouseholdKey> { household { householdOpen = false } }
@@ -107,16 +106,8 @@ fun TallyApp(
 /** The household screen's place on the back stack above the home (M1-19.3). */
 private data object HouseholdKey
 
-@StringRes
-private fun noticeTitle(notice: HouseholdNotice): Int =
-    when (notice) {
-        is HouseholdNotice.Removed -> R.string.gate_notice_removed
-        is HouseholdNotice.HouseholdDeleted -> R.string.gate_notice_deleted
-    }
-
 /**
- * A gate step until its screen exists (M1-39 name, M1-21 notices): its title, and below it the step's [action] (the
- * notice step's acknowledge, M1-186).
+ * A gate step until its screen exists (M1-39 name): its title, and below it the step's [action].
  */
 @Composable
 private fun StepPlaceholder(

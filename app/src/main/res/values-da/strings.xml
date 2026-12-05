@@ -17,8 +17,12 @@
     <string name="gate_update_note">Åbner siden med udgivelser på GitHub.</string>
     <string name="gate_name_title">Hvad skal vi kalde dig?</string>
     <string name="gate_notice_removed">Du er fjernet fra husstanden</string>
-    <string name="gate_notice_deleted">Denne husstand er slettet</string>
+    <string name="gate_notice_deleted">Husstanden er slettet</string>
     <string name="gate_notice_ok">OK</string>
+    <string name="notice_removed_body_named">Du er fjernet fra %1$s. De lister, du har oprettet, er stadig dine og private. Du kan ikke længere se lister, andre har delt.</string>
+    <string name="notice_removed_body">De lister, du har oprettet, er stadig dine og private. Du kan ikke længere se lister, andre har delt.</string>
+    <string name="notice_deleted_body_named">%1$s er slettet. De lister, du havde delt, er private for dig igen med alle deres ting. Du kan dele dem igen, når du er i en husstand.</string>
+    <string name="notice_deleted_body">Din husstand er slettet. De lister, du havde delt, er private for dig igen med alle deres ting. Du kan dele dem igen, når du er i en husstand.</string>
     <!-- AUTH-01, wireframe 01: the sign-in screen. -->
     <string name="signin_google">Fortsæt med Google</string>
     <string name="signin_email">Brug e-mail og adgangskode</string>
