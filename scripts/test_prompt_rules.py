@@ -4778,5 +4778,119 @@ class SessionRowScriptDocTests(unittest.TestCase):
         self.assertTrue(any("card-pin" in p for p in prompt_rules.check_card_text(weak, self.DOC.read_text(encoding="utf-8"))))
 
 
+class MergeAgentRetiredTests(unittest.TestCase):
+    """M1-193.1 (owner decision 7412178313 item 1 on #545): there is no merge agent session, the orchestrator merges. The text for the session (its
+    daily rotation, its state-body row, its tag, its own check of comment 7085221356, the §8.6 spawn message, the roles.yaml role) is gone and its
+    pins are stale wording: a file that says it again fails a `merge-retired` rule. Each new phrase must be in the real file and pinned."""
+
+    ORCH = "docs/ORCHESTRATION.md"
+    PINNED = (
+        (ORCH, "mark a PR READY and merge it itself (a PR in the security-rules, sync-merge or release area only after the independent "
+               "second-reviewer pass; §7.5), under the owner's standing authorization (#15 comment 7005366747; owner decision 7412178313 item 1 "
+               "on #545);"),
+        (ORCH, "there is no separate merge agent session. It merges under the standing authorization (7005366747) and its conditions, and "
+               "spawns, tags and rotates no session for merging."),
+        (ORCH, "The one standing authorization is 7005366747 (§7.5), under which the orchestrator merges; nothing is relayed."),
+        (ORCH, "and the orchestrator merges against it like the owner's own, with no event check."),
+        (ORCH, "owner-only PRs wait for the owner's batch approval (below), the orchestrator merges every other one."),
+        (ORCH, "it keeps itself and any session still running or with unpushed work"),
+        (ORCH, "* **Who merges what:** the orchestrator merges every READY PR that is not owner-only under the owner's standing authorization, "
+               "one at a time, and an owner-only PR only as kind `owner-batch`."),
+        (ORCH, "the orchestrator merges each listed PR as `owner-batch` with `--approval <comment-id>`, in list order"),
+        (ORCH, "* **Merge call (issue 136):** the orchestrator runs only `scripts/merge_ready.py <N> <sha> <kind>`"),
+        (ORCH, "The orchestrator updates a PR's branch itself with `scripts/update-branch.sh <N> <expected head sha>`"),
+        (ORCH, "then the orchestrator merges it: a `general` PR under the standing authorization"),
+        (ORCH, "### 8.6 Retired"),
+        ("orchestrator", "mark a PR ready and merge it (below)."),
+        ("orchestrator", "Who merges what (§7.5): you merge every READY PR except the owner-only ones, one at a time."),
+        ("orchestrator", "You update a PR's branch yourself with `scripts/update-branch.sh <N> <expected head sha>`"),
+        ("orchestrator", "keeps itself and any session still running or with unpushed work"),
+        ("orchestrator", "you merge against it like the owner's own"),
+        ("approver", "the orchestrator merges, and you only record or refuse."),
+        ("docs/PLAN.md", "the orchestrator squash-merges every READY PR that is not owner-only"),
+        ("docs/PLAN.md", "| **Merge agent** | The orchestrator's | The orchestrator's own session, no separate session (owner decision 7412178313 item 1)"),
+        ("REVIEW.md", "the orchestrator squash-merges it"),
+        ("docs/FOLLOW-UPS.md", "(the orchestrator merges it; an owner-only PR waits for the owner's approval"),
+    )
+    # Sentences the removed text said; each one, added to the real file, must fail a `merge-retired` rule.
+    STALE = (
+        "The merge agent merges every READY PR except the owner-only ones, one at a time.",
+        "Mark a PR ready and send it to the merge agent.",
+        "A merge agent you spawn needs no owner authorization in its own session (#15 comment 7085221356).",
+        "Before its first merge it reads comment 7085221356 itself on #15 and checks that it is the owner's account.",
+        "Start a fresh merge agent once a day, at the first merge request after 00:00 UTC.",
+        "It carries the tag `role:merge-agent` and the body of #15 names it as active.",
+        "A `merge-agent` row whose status is not `archived` or `failed` is what names it as active.",
+        "The merge agent updates a PR's branch itself with `scripts/update-branch.sh`.",
+        "The merge agent accepts such a record like the owner's own, with no event check.",
+        "### 8.6 Merge agent",
+    )
+    KEYS = (ORCH, "orchestrator", "approver", "docs/PLAN.md", "REVIEW.md", "docs/FOLLOW-UPS.md", "agents/roles.yaml")
+
+    def text(self, key):
+        path = ROOT / key if "/" in key or key.endswith(".md") else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def problems(self, key, text):
+        is_doc = "/" in key or key.endswith(".md")
+        found = prompt_rules.check_doc_text(key, text) if is_doc else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("merge-retired")]
+
+    def test_the_real_files_carry_every_phrase_and_pass(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase.lower(), prompt_rules.normalize(self.text(key)).lower())
+        for key in self.KEYS:
+            with self.subTest(key=key):
+                self.assertTrue(prompt_rules.normalize(self.text(key)))  # the rule exists below only if the file does
+                self.assertEqual(self.problems(key, self.text(key)), [])
+                self.assertTrue(self.rule_ids(key), f"no merge-retired rule for {key}")
+
+    def rule_ids(self, key):
+        is_doc = "/" in key or key.endswith(".md")
+        rules = prompt_rules.DOC_RULES if is_doc else prompt_rules.RULES
+        return [r.id for r in rules if r.id.startswith("merge-retired") and (r.path == key if is_doc else key in r.roles)]
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key))
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(key, cut))
+
+    def test_the_removed_wording_is_rejected_in_every_file(self):
+        for key in self.KEYS:
+            for old in self.STALE:
+                with self.subTest(key=key, old=old[:60]):
+                    self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
+
+    def test_the_role_table_rows_and_the_decision_wording_still_pass(self):  # negative cases: the three allowed uses of the words
+        for key, ok in ((self.ORCH, "| **Merge agent** | The orchestrator's | x |"), (self.ORCH, "There is no separate merge agent session."),
+                        ("docs/PLAN.md", "| **Merge agent** | The orchestrator's | x |")):
+            with self.subTest(key=key, ok=ok):
+                self.assertEqual(self.problems(key, self.text(key) + "\n\n" + ok + "\n"), [])
+
+    def test_the_roles_file_has_no_merge_agent_role(self):
+        self.assertNotIn("merge-agent:", self.text("agents/roles.yaml"))
+        self.assertTrue(self.problems("agents/roles.yaml", self.text("agents/roles.yaml") + "\n  merge-agent:\n    model: sonnet\n"))
+
+    def test_the_card_has_no_merge_agent(self):
+        card = (PROMPTS / "orchestrator-card.md").read_text(encoding="utf-8")
+        doc = (ROOT / self.ORCH).read_text(encoding="utf-8")
+        self.assertEqual([p for p in prompt_rules.check_card_text(card, doc) if p.startswith("card-pin")], [])
+        for phrase in ("(the one exception: the server-side `update_pull_request_branch` of the next ready PR, §7.5)",
+                       "you merge against it like the owner's own (§7.5)",
+                       "| Pull requests, READY, approver, merge request | §7.5 |",
+                       "| Spawn messages: bootstrap, implementer, reviewer, one-off, design reviewer | §8.1, §8.2, §8.3, §8.4, §8.5 |"):
+            with self.subTest(phrase=phrase[:60]):
+                self.assertIn(phrase.lower(), prompt_rules.normalize(card).lower())
+                weak = prompt_rules.normalize(card).replace(phrase, " ")
+                self.assertTrue([p for p in prompt_rules.check_card_text(weak, doc) if p.startswith("card-pin")])
+        for old in ("outside the merge agent's batch", "the merge agent accepts it like the owner's own (§7.5)", "design reviewer, merge agent"):
+            with self.subTest(old=old):
+                self.assertTrue([p for p in prompt_rules.check_card_text(card + "\n" + old + "\n", doc) if p.startswith("card-pin")])
+
+
 if __name__ == "__main__":
     unittest.main()
