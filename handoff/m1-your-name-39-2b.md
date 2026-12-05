@@ -14,12 +14,13 @@ merges: wiring and routing tests, and C marks M1-39.2 done in docs/tasks.toml.
 
 ## Next (in order)
 1. B's review rounds. Goldens: once the orchestrator adds `golden-update` after a round finds them intended, add
-   `app/src/test/kotlin/dk/bjarkebjarke/tally/start/NameStepScreenScreenshotTest.kt` (copy UpdateScreenScreenshotTest's
+   a new NameStepScreenScreenshotTest next to NameStepScreenTest (copy UpdateScreenScreenshotTest's
    pattern: en/da light/dark + da light 200 %, states: Google-prefilled and the "Enter your name" error), record with
    `scripts/screenshots.sh record`, commit test and PNGs together, push.
 2. After B merges, C on `m1/your-name-39-2c` from main: from `m1/your-name-39-2` take TallyApp.kt's `enterName` slot
    (placeholder removed), MainActivity wiring, GateModule's FirestoreNameState binding, AppGraphTest (binding test, the
-   stand-in check replaced), NameStepRoutingTest; set M1-39.2 `status = "done"` (and its `pr`).
+   stand-in check replaced), NameStepRoutingTest; set M1-39.2 `status = "done"` (and its `pr`). Never take
+   NameStepScreen.kt from that branch: its route's Unit `remember` fails lint; main has B's fixed one (dd72770).
 
 ## Decisions made
 - Without a Google name the note is create account's "Your household sees this name. Your email is never shown."
