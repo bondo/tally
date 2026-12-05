@@ -158,14 +158,4 @@ class AccountViewModelTest {
         viewModel.opened()
         viewModel.uiState.value.sendCrashReports shouldBe false
     }
-
-    /** M1-22.3: back from a changed password, Account says so once. */
-    @Test
-    fun aChangedPasswordIsSaidUntilShown() {
-        val viewModel = viewModel()
-        viewModel.passwordChanged()
-        viewModel.uiState.value.passwordChanged shouldBe true
-        viewModel.passwordChangedShown()
-        viewModel.uiState.value shouldBe AccountUiState(profile)
-    }
 }

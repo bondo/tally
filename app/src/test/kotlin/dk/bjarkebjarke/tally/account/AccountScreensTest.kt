@@ -64,8 +64,7 @@ class AccountScreensTest {
         compose.onAllNodes(hasSetTextAction())[1].performTextInput(new)
     }
 
-    @Test
-    fun backKeepsNothingAndAChangedPasswordReturnsToAccountWithPasswordChanged() {
+    private fun openAccount() {
         compose.setContent {
             TallyApp(
                 StartUiState.Ready(StartStep.Home),
@@ -75,13 +74,17 @@ class AccountScreensTest {
             )
         }
         compose.onNodeWithContentDescription("Account").performClick()
+    }
+
+    @Test
+    fun backKeepsNothingAndAChangedPasswordReturnsToAccountWithPasswordChanged() {
+        openAccount()
         compose.onNodeWithText("Change password").performClick()
         typeAndChange("short")
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Password changed").assertDoesNotExist()
-        // The row opens an empty form again.
+        changePassword.uiState.value shouldBe ChangePasswordUiState() // the typed passwords are gone
         compose.onNodeWithText("Change password").performClick()
-        changePassword.uiState.value shouldBe ChangePasswordUiState()
         typeAndChange("a new password 2")
         compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).performClick()
         compose.waitForIdle()
@@ -89,5 +92,16 @@ class AccountScreensTest {
         compose.onNodeWithTag(CHANGE_PASSWORD_TITLE_TAG).assertDoesNotExist()
         compose.onNodeWithText("Password changed").assertExists()
         account.uiState.value.passwordChanged shouldBe false
+    }
+
+    /** A change that Firebase answers after Back (the form left while busy) is told on Account. */
+    @Test
+    fun aChangeThatEndsAfterBackIsToldOnAccount() {
+        openAccount()
+        changePassword.currentPasswordChanged("old password 1")
+        changePassword.newPasswordChanged("a new password 2")
+        changePassword.changePassword()
+        compose.onNodeWithText("Password changed").assertExists()
+        changePassword.uiState.value shouldBe ChangePasswordUiState()
     }
 }

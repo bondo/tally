@@ -255,29 +255,27 @@ class ChangePasswordViewModelTest {
         viewModel.state() shouldBe ChangePasswordUiState(changed = true)
     }
 
-    /** M1-22.3: the screen opened again (after Back) starts empty, so typed passwords do not wait for the next user. */
+    /** M1-22.3: the screen left (Account shows again) empties the form, so typed passwords do not stay in memory. */
     @Test
-    fun openingEmptiesTheFormItsErrorsAndShownPasswords() {
+    fun closingEmptiesTheFormItsErrorsAndShownPasswords() {
         authentication.reauthenticateAnswer = PasswordAnswer.Refused
         val viewModel = viewModel()
         viewModel.toggleNewVisible()
         viewModel.changePassword()
-        viewModel.opened()
+        viewModel.closed()
         viewModel.state() shouldBe ChangePasswordUiState()
     }
 
-    /** Back while Firebase answers, then the row again: the running change keeps its form, then its answer. */
+    /** Back while Firebase answers: the running change keeps its form until its answer. */
     @Test
-    fun openingWhileAChangeRunsKeepsItsForm() {
+    fun closingWhileAChangeRunsKeepsItsForm() {
         val dispatcher = StandardTestDispatcher()
         Dispatchers.setMain(dispatcher)
         val viewModel = viewModel()
         viewModel.changePassword()
-        viewModel.opened()
+        viewModel.closed()
         viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW, busy = true)
         dispatcher.scheduler.advanceUntilIdle()
-        // A change that went through after Back keeps its flag: the next opening leaves with "Password changed".
-        viewModel.opened()
         viewModel.state() shouldBe ChangePasswordUiState(changed = true)
     }
 
