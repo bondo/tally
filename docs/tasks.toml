@@ -2243,7 +2243,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-39.3", "M1-25", "M1-123"]
-notes = "Split from M1-39. Account's \"Your name\" row opens wireframe 43, prefilled with the saved name, saved by M1-39.3's rename; the needs-a-connection and failure messages; strings en/da; Compose tests for the AUTH-12 edit lines. M1-22 also edits the Account screen. Split 2026-12-05 (729 counted lines; decision 7441881513 on #593) into two PRs from main, in order: part A, ProfileRepository.savedName (emulator test) and YourNameViewModel with its tests, no UI (branch m1/your-name-39-4); part B after A merges, the Account row, the wireframe 43 dialog, strings en/da, MainActivity wiring, Compose and screenshot tests and goldens, from commits 7e0ee82 (failing tests) then ce0535f; part B sets this row done"
+notes = "Split from M1-39. Account's \"Your name\" row opens wireframe 43, prefilled with the saved name, saved by M1-39.3's rename; the needs-a-connection and failure messages; strings en/da; Compose tests for the AUTH-12 edit lines. M1-22 also edits the Account screen. Split 2026-12-05 (729 counted lines; decision 7441881513 on #593) into two PRs from main, in order: part A, ProfileRepository.savedName (emulator test) and YourNameViewModel with its tests, no UI (branch m1/your-name-39-4); part B after A merges, the Account row, the wireframe 43 dialog, strings en/da, MainActivity wiring, Compose and screenshot tests and goldens, from commits 7e0ee82 (failing tests) then ce0535f, which stay reachable after A merges (its branch is deleted) with `git fetch origin pull/615/head`; part B sets this row done"
 
 [[task]]
 id = "M1-195"
@@ -2252,7 +2252,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-39.4", "M1-60"]
+depends_on = ["M1-39.4", "M1-123"]
 notes = "Found in M1-39.4 (decision 7441881513 on #593): MainActivity's avatarInitial reads initialOf(profiles.current()), the Auth displayName, so after a rename (wireframe 43) the home avatar's letter can differ from the name, and a password account's letter comes from its email. Take it from ProfileRepository.savedName() (M1-39.4), the Auth profile only until the name is read; a test for the letter after a rename"
 
 [[task]]
