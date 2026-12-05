@@ -41,7 +41,8 @@ fun TallyApp(
     pendingInvite: String? = null,
     join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
     onInviteClose: () -> Unit = {},
-    account: (@Composable (onBack: () -> Unit) -> Unit)? = null,
+    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit) -> Unit)? = null,
+    changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -56,6 +57,7 @@ fun TallyApp(
         join = join,
         onInviteClose = onInviteClose,
         account = account,
+        changePassword = changePassword,
         avatarInitial = avatarInitial,
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
     )
@@ -65,8 +67,9 @@ fun TallyApp(
  * The stateless root: one Navigation 3 [NavDisplay] whose back stack is the step the start-up gates chose (P10). A
  * changed step replaces the stack, so Back never returns to a passed gate; with one entry, system Back leaves the app.
  * The home pushes the household screen ([household], M1-19.3) or Account ([account], M1-123, opened by the avatar
- * that shows [avatarInitial]; without [account] there is no avatar), and their Back pops to the home. Behind a
- * household notice the home shows the avatar too, inert like its household icon, so the top bar does not change on OK.
+ * that shows [avatarInitial]; without [account] there is no avatar), and their Back pops to the home. Account pushes
+ * [changePassword] (M1-22.3), whose Back returns to Account. Behind a household notice the home shows the avatar too,
+ * inert like its household icon, so the top bar does not change on OK.
  * A [pendingInvite] (the code of an opened invite link, M1-20) puts the join screen ([join]) over the home, and only
  * over the home: the sign-in, verification and name gates come first and the code waits; closing it is [onInviteClose].
  * The name step ([enterName], M1-39.2) has no back arrow: system Back on it leaves the app.
@@ -83,7 +86,8 @@ fun TallyApp(
     pendingInvite: String? = null,
     join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
     onInviteClose: () -> Unit = {},
-    account: (@Composable (onBack: () -> Unit) -> Unit)? = null,
+    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit) -> Unit)? = null,
+    changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
     onAcknowledgeNotice: () -> Unit = {},
 ) {
@@ -91,29 +95,22 @@ fun TallyApp(
         Surface(modifier.fillMaxSize()) {
             if (state is StartUiState.Ready) {
                 // Saved across a recreated activity (R1-05), reset by a new step; closing it twice is harmless (R1-04).
-                var householdOpen by rememberSaveable(state.route) { mutableStateOf(false) }
-                var accountOpen by rememberSaveable(state.route) { mutableStateOf(false) }
+                var opened by rememberSaveable(state.route) { mutableStateOf(Opened.None) }
+
+                fun close(screen: Opened) {
+                    if (opened == screen) opened = screen.back
+                }
                 val onHome = state.route is StartStep.Home
                 val invite = pendingInvite?.takeIf { onHome }
                 val backStack: List<Any> =
                     buildList {
                         add(state.route)
-                        when {
-                            onHome && householdOpen -> add(HouseholdKey)
-                            onHome && accountOpen && account != null -> add(AccountKey)
-                        }
+                        if (onHome && (account != null || opened == Opened.Household)) addAll(opened.keys)
                         if (invite != null) add(JoinKey(invite))
                     }
                 NavDisplay(
                     backStack = backStack,
-                    onBack = {
-                        if (invite != null) {
-                            onInviteClose()
-                        } else {
-                            householdOpen = false
-                            accountOpen = false
-                        }
-                    },
+                    onBack = { if (invite != null) onInviteClose() else close(opened) },
                     entryProvider =
                         entryProvider {
                             entry<StartStep.Update> { UpdateScreen() }
@@ -130,14 +127,17 @@ fun TallyApp(
                             }
                             entry<StartStep.Home> {
                                 HomeScreen(
-                                    onHousehold = { householdOpen = true },
+                                    onHousehold = { opened = Opened.Household },
                                     avatarInitial = avatarInitial(),
-                                    onAccount = account?.let { { accountOpen = true } },
+                                    onAccount = account?.let { { opened = Opened.Account } },
                                 )
                             }
-                            entry<HouseholdKey> { household { householdOpen = false } }
+                            entry<HouseholdKey> { household { close(Opened.Household) } }
                             entry<JoinKey> { key -> join(key.code, onInviteClose) }
-                            entry<AccountKey> { account?.invoke { accountOpen = false } }
+                            entry<AccountKey> {
+                                account?.invoke({ close(Opened.Account) }) { opened = Opened.ChangePassword }
+                            }
+                            entry<ChangePasswordKey> { changePassword { close(Opened.ChangePassword) } }
                         },
                 )
             }
@@ -155,6 +155,22 @@ private data class JoinKey(
 
 /** The Account screen's place on the back stack above the home (M1-123). */
 private data object AccountKey
+
+/** The change password screen's place on the back stack above Account (M1-22.3). */
+private data object ChangePasswordKey
+
+/** What is open over the home ([keys] on the back stack) and what Back returns to: Account under Change password. */
+private enum class Opened(
+    val keys: List<Any>,
+) {
+    None(emptyList()),
+    Household(listOf(HouseholdKey)),
+    Account(listOf(AccountKey)),
+    ChangePassword(listOf(AccountKey, ChangePasswordKey)),
+    ;
+
+    val back: Opened get() = if (this == ChangePassword) Account else None
+}
 
 @Preview(locale = "da")
 @PreviewLightDark

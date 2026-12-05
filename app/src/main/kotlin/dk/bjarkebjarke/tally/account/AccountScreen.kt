@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.account
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +59,7 @@ fun AccountRoute(
     viewModel: AccountViewModel,
     yourName: YourNameViewModel,
     onBack: () -> Unit,
+    onChangePassword: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -72,15 +74,18 @@ fun AccountRoute(
             viewModel::cancelSignOut,
             viewModel::failureShown,
             viewModel::setCrashReports,
+            onChangePassword,
+            viewModel::passwordChangedShown,
         )
     val nameActions = YourNameActions(yourName::edit, yourName::nameChanged, yourName::save, yourName::cancel)
     AccountScreen(state, actions, name, nameActions, modifier)
 }
 
 /**
- * Wireframe 18: who is signed in, "Your name" with its dialog (wireframe 43, M1-39.4), "Sign out" and the privacy
- * link (privacy Q10). M1-19, M1-22, M1-23 and M1-32 add their rows. The sign-out question is wireframe 39 or 45;
- * a failed sign-out is a snackbar, reported shown at once.
+ * Wireframe 18: who is signed in, "Your name" with its dialog (wireframe 43, M1-39.4), "Change password" for a
+ * password account only (M1-22.3), "Sign out" and the privacy link (privacy Q10). M1-19, M1-23 and M1-32 add their
+ * rows. The sign-out question is wireframe 39 or 45; a failed sign-out and "Password changed" are snackbars, each
+ * reported shown at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,15 +97,8 @@ fun AccountScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbar = remember { SnackbarHostState() }
-    val failure = if (state.failed) stringResource(R.string.account_sign_out_failed) else null
-    val scope = rememberCoroutineScope()
-    val onFailureShown by rememberUpdatedState(actions.onFailureShown)
-    LaunchedEffect(failure) {
-        if (failure != null) {
-            scope.launch { snackbar.showSnackbar(failure) }
-            onFailureShown()
-        }
-    }
+    SnackbarMessage(snackbar, state.failed, R.string.account_sign_out_failed, actions.onFailureShown)
+    SnackbarMessage(snackbar, state.passwordChanged, R.string.account_password_changed, actions.onPasswordChangedShown)
     val uriHandler = LocalUriHandler.current
     val privacyUrl = stringResource(R.string.account_privacy_url)
     Scaffold(
@@ -123,6 +121,17 @@ fun AccountScreen(
             ProfileHeader(state.profile.copy(name = name.saved ?: state.profile.name))
             HorizontalDivider()
             YourNameRow(name.saved, nameActions.onEdit)
+            if (state.profile.hasPassword) {
+                RowText(
+                    R.string.account_change_password,
+                    null,
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button, onClick = actions.onChangePassword)
+                        .heightIn(min = Sizes.listRowMin)
+                        .padding(horizontal = Sizes.screenGutter, vertical = Spacing.s),
+                )
+            }
             RowText(
                 R.string.account_sign_out,
                 R.string.account_sign_out_body,
@@ -146,6 +155,25 @@ fun AccountScreen(
     }
     state.question?.let { SignOutQuestionDialog(it, actions) }
     name.editing?.let { YourNameDialog(it, nameActions) }
+}
+
+/** While [shown] is set, [text] is a snackbar, reported shown at once so it is said once. */
+@Composable
+private fun SnackbarMessage(
+    snackbar: SnackbarHostState,
+    shown: Boolean,
+    @StringRes text: Int,
+    markShown: () -> Unit,
+) {
+    val message = if (shown) stringResource(text) else null
+    val scope = rememberCoroutineScope()
+    val reportShown by rememberUpdatedState(markShown)
+    LaunchedEffect(message) {
+        if (message != null) {
+            scope.launch { snackbar.showSnackbar(message) }
+            reportShown()
+        }
+    }
 }
 
 /** No browser (or a restricted profile) makes the handler throw; the screen stays as it is. */
@@ -260,7 +288,7 @@ private fun SignOutQuestionDialog(
 private fun AccountScreenPreview() {
     TallyTheme {
         AccountScreen(
-            AccountUiState(AccountProfile("Sam Jensen", "sam@example.com")),
+            AccountUiState(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
             AccountActions({}, {}, {}, {}, {}, {}),
             YourNameUiState("Sam Jensen"),
             YourNameActions({}, {}, {}, {}),

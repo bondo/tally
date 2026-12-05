@@ -16,8 +16,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * The Account screen's state (wireframe 18): who is signed in, and "Sign out" (AUTH-03)
- * with its question (wireframes 39 and 45). A finished sign-out needs no state here: the start gates leave the screen.
+ * The Account screen's state (wireframe 18): who is signed in, "Sign out" (AUTH-03) with its question (wireframes 39
+ * and 45), and "Password changed" after a change (AUTH-11). A finished sign-out needs no state here: the start gates
+ * leave the screen.
  */
 @HiltViewModel
 class AccountViewModel
@@ -52,6 +53,12 @@ class AccountViewModel
 
         /** The screen has shown the failure message: it does not show it again. */
         fun failureShown() = state.update { it.copy(failed = false) }
+
+        /** The password was changed (M1-22.3): back on Account, "Password changed" says so. */
+        fun passwordChanged() = state.update { it.copy(passwordChanged = true) }
+
+        /** The screen has shown "Password changed": it does not show it again. */
+        fun passwordChangedShown() = state.update { it.copy(passwordChanged = false) }
 
         private fun begin(step: suspend () -> SignOutResult) {
             if (state.value.signingOut) return
@@ -94,6 +101,8 @@ data class AccountUiState(
     val failed: Boolean = false,
     /** "Send crash reports" (M1-122): off until the user turns it on. */
     val sendCrashReports: Boolean = false,
+    /** Back from a changed password (M1-22.3): the "Password changed" message, until shown. */
+    val passwordChanged: Boolean = false,
 )
 
 /** Which text the "Sign out?" question uses: wireframe 39 when an unsent change is known, else wireframe 45. */
