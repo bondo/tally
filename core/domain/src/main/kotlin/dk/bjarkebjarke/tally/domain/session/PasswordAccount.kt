@@ -79,6 +79,16 @@ class PasswordAccount(
             else -> verified(authentication.reloadEmailVerified())
         }
 
+    /** "Change password" (AUTH-11): naive until M1-22.1's tests pass (no checks; it updates whatever re-auth said). */
+    suspend fun changePassword(
+        currentPassword: String,
+        newPassword: String,
+    ): ChangePasswordResult {
+        authentication.reauthenticate(currentPassword)
+        val answer = authentication.updatePassword(newPassword)
+        return if (answer == PasswordAnswer.Done) ChangePasswordResult.Changed else ChangePasswordResult.Failed
+    }
+
     private suspend fun created(
         answer: PasswordAnswer,
         saveName: suspend () -> Unit,
@@ -194,3 +204,10 @@ enum class PasswordResetResult { SentIfAccountExists, InvalidEmail, TooManyAttem
  * (AUTH-06). [TryAgainLater]: Firebase takes no more emails or checks for now.
  */
 enum class VerificationResult { Verified, NotVerifiedYet, Sent, TryAgainLater, NeedsConnection, Failed }
+
+/**
+ * How "Change password" ended (AUTH-11). [Changed]: the new password works and the old one no longer does.
+ * [WrongPassword]: the current password was refused, so nothing changed. [PasswordTooShort]: the new one is under 12
+ * code points (OQ-26) or the project's password policy refused it. [Failed]: anything else; the user can try again.
+ */
+enum class ChangePasswordResult { Changed, WrongPassword, PasswordTooShort, TooManyAttempts, NeedsConnection, Failed }

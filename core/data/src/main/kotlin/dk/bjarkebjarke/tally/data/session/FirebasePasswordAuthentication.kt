@@ -61,6 +61,10 @@ class FirebasePasswordAuthentication(
         return if (answer == PasswordAnswer.Done && !verified) PasswordAnswer.NotVerified else answer
     }
 
+    override suspend fun reauthenticate(password: String): PasswordAnswer = PasswordAnswer.Failed
+
+    override suspend fun updatePassword(newPassword: String): PasswordAnswer = PasswordAnswer.Failed
+
     /**
      * The `email_verified` claim of the signed-in user's ID token, which the rules check, so the gate never opens
      * before they would allow the user's writes; false while nobody is signed in. Firebase calls the listener at every
@@ -78,15 +82,16 @@ class FirebasePasswordAuthentication(
         val user = auth.currentUser ?: return false
         return claimOrLastRead({ user.getIdToken(false).await().claims["email_verified"] }) { user.isEmailVerified }
     }
-
-    private suspend fun answer(call: suspend () -> Unit): PasswordAnswer =
-        try {
-            call()
-            PasswordAnswer.Done
-        } catch (expected: FirebaseException) {
-            passwordAnswer(expected)
-        }
 }
+
+/** [call]'s outcome as a [PasswordAnswer]: [PasswordAnswer.Done] when it returns. */
+private suspend fun answer(call: suspend () -> Unit): PasswordAnswer =
+    try {
+        call()
+        PasswordAnswer.Done
+    } catch (expected: FirebaseException) {
+        passwordAnswer(expected)
+    }
 
 /**
  * The gate's answer (M1-129): the ID token's `email_verified` claim, true only as the JSON boolean; when the token
