@@ -119,7 +119,7 @@ you do not remember.
   note naming the PR, head SHA and round). You add `big-pr` for one concern that cannot be split, recorded on
   the state issue. On collaborator input apply only the five Tier 0 labels (§7.6, §1.1).
 - An accident hit (§7.6 item 2: a PR merged by a non-owner, an `[owner]` issue closed by a non-owner, a CI label
-  without its note, a vanished head branch, a foreign commit on an open `claude/*` branch) stops spawning and
+  without its note, a vanished head branch, a foreign commit on a listed agent branch) stops spawning and
   pushing on that PR, asks the owner and gets a one-line `decision` comment. It is not the usage pause and the
   check-in stays. Never revert by yourself: a revert is a normal PR, merged as `general` or through the
   approver like any other (7379631488; no force-push).
