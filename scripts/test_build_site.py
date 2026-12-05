@@ -297,8 +297,8 @@ class InviteAndDeletionPages(unittest.TestCase):
         self.assertIn("not found", text.lower())
         self.assertIn("ikke fundet", text.lower())
 
-    def test_the_invite_page_never_shows_or_uses_the_code(self):
-        # The page is one static file: it cannot read the code (no script) and must not claim to know the household.
+    def test_the_invite_page_does_not_claim_to_know_the_household(self):
+        # The page is one static file (no script, so it cannot read the code) and must not claim to know the household's name.
         for name in (("invite", "index.html"), ("404.html",)):
             self.assertNotIn("household name", self.page(*name).lower())
 
@@ -310,6 +310,45 @@ class InviteAndDeletionPages(unittest.TestCase):
         self.assertIn("mailto:tally@bjarkebjarke.dk", text)
         self.assertIn('href="../privacy/en/"', text)
         self.assertIn('href="../privacy/da/"', text)
+
+    def account_title(self, lang):
+        folder = "values" if lang == "en" else "values-da"
+        text = (ROOT / "app" / "src" / "main" / "res" / folder / "strings.xml").read_text(encoding="utf-8")
+        return re.search(r'<string name="account_title">([^<]+)</string>', text)[1]
+
+    @staticmethod
+    def names_account(page, lang, label):
+        """True when the page's `lang` section tells the reader to open **label** (the Account screen's title)."""
+        section = re.search(rf'<section lang="{lang}">(.*?)</section>', page, re.DOTALL)[1]
+        return f"<strong>{label}</strong>" in section
+
+    def test_the_deletion_page_names_the_account_screen_as_the_app_does(self):
+        # M1-32 (the in-app delete button) is not built yet; its own label must be tied to the page the same way when it is.
+        text = self.page("delete-account", "index.html")
+        for lang in ("en", "da"):
+            with self.subTest(lang):
+                self.assertTrue(self.names_account(text, lang, self.account_title(lang)))
+
+    def test_the_account_label_check_fails_for_a_different_label(self):
+        text = self.page("delete-account", "index.html")
+        self.assertFalse(self.names_account(text, "en", "Profile"))
+        self.assertFalse(self.names_account(text, "da", "Profil"))
+
+    def test_the_deletion_address_is_the_one_the_privacy_text_names(self):
+        for lang in ("en", "da"):
+            with self.subTest(lang):
+                source = (ROOT / "docs" / "privacy" / f"privacy-{lang}.md").read_text(encoding="utf-8")
+                self.assertIn("tally.bjarkebjarke.dk/delete-account/", source)
+                self.assertNotIn("address of the page, once decided", source)
+                self.assertNotIn("sidens adresse, når den er besluttet", " ".join(source.split()))
+                self.assertNotIn("deletion page is decided", " ".join(source.split()))
+                self.assertNotIn("siden til sletning er besluttet", " ".join(source.split()))
+
+    def test_the_no_assetlinks_test_names_the_row_that_replaces_it(self):
+        # R1-01: the absence test must be replaced by the row that adds the file; the row id keeps that from being lost.
+        tasks = (ROOT / "docs" / "tasks.toml").read_text(encoding="utf-8")
+        self.assertIn('id = "M1-20.4.1"', tasks)
+        self.assertRegex(tasks, r'id = "M1-20\.4\.1"(?:(?!\[\[task\]\]).)*depends_on = \[[^\]]*"M6-O1"')
 
     def test_the_index_links_to_the_deletion_page(self):
         index = self.page("index.html")
