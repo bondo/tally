@@ -44,6 +44,15 @@ def listed_branches(state):
     return [r["name"] for r in rows if isinstance(r, dict) and isinstance(r.get("name"), str) and r["name"]] if isinstance(rows, list) else []
 
 
+def agent_pr(pr, names):
+    """7.6 item 2(e): the PR's head branch is one the state body lists, and lives in the base repository (a fork's branch of the same name is a
+    collaborator's). An unreadable head or base repository does not exclude the PR: it is judged."""
+    head = pr.get("head") if isinstance(pr.get("head"), dict) else {}
+    full = lambda side: (side.get("repo") or {}).get("full_name") if isinstance(side, dict) else None  # noqa: E731  # justified: a tiny local reader
+    head_repo, base_repo = full(head), full(pr.get("base"))
+    return head.get("ref") in names and (head_repo is None or base_repo is None or head_repo == base_repo)
+
+
 def _since(value, since):
     """True when the API time `value` is at or after the cursor; None when it is no time."""
     try:
@@ -194,7 +203,7 @@ def check(inputs, since, owner=merge_ready.OWNER):
                 hits.append(f"(d) open PR #{n} has no head branch {head.get('ref')}")
             elif status != 200:
                 problems.append(f"(d) PR #{n}: the head branch check answered {status!r}, not 200 or 404")
-        if "pr-commits" in inputs and "agent-branches" in inputs and head.get("ref") in inputs["agent-branches"]:
+        if "pr-commits" in inputs and "agent-branches" in inputs and agent_pr(p, inputs["agent-branches"]):
             commits = inputs["pr-commits"].get(str(n))
             if not commits:
                 problems.append(f"(e) PR #{n}: no commit list (a PR has at least one commit); cannot judge it")

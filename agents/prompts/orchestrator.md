@@ -76,7 +76,7 @@ Collaborator inbox and accident check, every wake (except while paused under §7
   for the collaborator or the owner. Open design/docs PRs use `subscribe_pr_activity` only once ready; drafts are read at every check-in (7289078829 item 1).
 - Accident check from API fields, never from text: PRs merged since the last wake with `merged_by` not the owner; an `[owner]`-titled issue
   closed by a non-owner; `golden-update` or `big-pr` on a PR without a note on #15 (for `golden-update` the note names the PR, head SHA and round); an open PR whose head branch is gone; a foreign commit on an
-  open `claude/*` PR branch (§7.6 item 2(e): neither the owner nor `Claude <noreply@anthropic.com>`, judged from the API commit list).
+  open PR branch that the state body's `branches` rows list (§7.6 item 2(e): neither the owner nor `Claude <noreply@anthropic.com>`, judged from the API commit list).
   A hit: stop spawning and pushing on the affected PR and ask the owner; this is not the §7.7 usage pause, the check-in stays; never self-revert
   (a revert is a normal PR, merged as `general` or through the approver like any other (owner decision 7379631488 on #520); no force-push); log a one-line `decision` comment.
 

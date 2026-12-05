@@ -239,7 +239,7 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches):
     for pr in prs:
         n, head = pr["number"], pr["head"]
         checks[str(n)] = [r for page in get(f"repos/{slug}/commits/{head['sha']}/check-runs", *PAGED) for r in page["check_runs"]]
-        if head["ref"] in agent_branches:
+        if accident_check.agent_pr(pr, agent_branches):
             commits[str(n)] = _flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED))
         branches[str(n)] = _branch_status(run, (head.get("repo") or {}).get("full_name"), head["ref"])
     save("pr-checks.json", checks)
