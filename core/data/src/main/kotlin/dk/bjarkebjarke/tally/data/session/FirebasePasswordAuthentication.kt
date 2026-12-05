@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.data.session
 import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
@@ -20,8 +21,8 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Email and password over Firebase Authentication (M1-121: the calls of M1-15), and the email-verified start gate
- * (AUTH-06, M1-62; M1-129), on the session of the app's Auth.
+ * Email and password over Firebase Authentication (M1-121: the calls of M1-15; M1-22.1: re-auth and a new password),
+ * and the email-verified start gate (AUTH-06, M1-62; M1-129), on the session of the app's Auth.
  */
 class FirebasePasswordAuthentication(
     private val auth: FirebaseAuth,
@@ -61,9 +62,17 @@ class FirebasePasswordAuthentication(
         return if (answer == PasswordAnswer.Done && !verified) PasswordAnswer.NotVerified else answer
     }
 
-    override suspend fun reauthenticate(password: String): PasswordAnswer = PasswordAnswer.Failed
+    /** With the account's own email, so the credential is always for this user. */
+    override suspend fun reauthenticate(password: String): PasswordAnswer {
+        val user = auth.currentUser
+        val email = user?.email ?: return PasswordAnswer.NotSignedIn
+        return answer { user.reauthenticate(EmailAuthProvider.getCredential(email, password)).await() }
+    }
 
-    override suspend fun updatePassword(newPassword: String): PasswordAnswer = PasswordAnswer.Failed
+    override suspend fun updatePassword(newPassword: String): PasswordAnswer {
+        val user = auth.currentUser ?: return PasswordAnswer.NotSignedIn
+        return answer { user.updatePassword(newPassword).await() }
+    }
 
     /**
      * The `email_verified` claim of the signed-in user's ID token, which the rules check, so the gate never opens
