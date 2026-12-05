@@ -2246,6 +2246,16 @@ depends_on = ["M1-39.3", "M1-25", "M1-123"]
 notes = "Split from M1-39. Account's \"Your name\" row opens wireframe 43, prefilled with the saved name, saved by M1-39.3's rename; the needs-a-connection and failure messages; strings en/da; Compose tests for the AUTH-12 edit lines. M1-22 also edits the Account screen"
 
 [[task]]
+id = "M1-195"
+title = "Home avatar letter from the saved name (AUTH-12) instead of the sign-in's displayName"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-39.4", "M1-60"]
+notes = "Found in M1-39.4 (decision 7441881513 on #593): MainActivity's avatarInitial reads initialOf(profiles.current()), the Auth displayName, so after a rename (wireframe 43) the home avatar's letter can differ from the name, and a password account's letter comes from its email. Take it from ProfileRepository.savedName() (M1-39.4), the Auth profile only until the name is read; a test for the letter after a rename"
+
+[[task]]
 id = "M1-40"
 title = "Process docs wording: owner-merge exceptions next to the merge-agent rule (issue 147), dispatcher review line (issue 218)"
 milestone = "M1"

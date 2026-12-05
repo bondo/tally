@@ -55,8 +55,6 @@ class AccountScreenTest {
                             onFailureShown = { calls += "shown" },
                             onCrashReports = { calls += "crash:$it" },
                         ),
-                        YourNameUiState(),
-                        YourNameActions({}, {}, {}, {}),
                     )
                 }
             }
