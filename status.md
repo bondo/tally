@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 190/210 (90%) | 20 |
+| M1 | Accounts and households | 191/210 (90%) | 19 |
 | M2 | Inventory lists | 0/3 (0%) | 3 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 190/210 done (90%), 20 open.
+**Progress:** 191/210 done (90%), 19 open.
 
 ### Tasks
 
@@ -213,12 +213,12 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-20 | Invite link and join screen (HH-03), incl. signed-out routing through sign-in | blocked | M1-19, M1-17, M1-171, M1-20.1, M1-20.2, M1-20.3, M1-20.4 | implementer |  |
 | M1-20.1 | Invite link and join, part 1&#58; InviteLink format and reader, PendingInvite, the https intent filter… | done | M1-19, M1-17 | implementer | [#578](https://github.com/bondo/tally/issues/578) |
 | M1-20.2 | Invite link and join, part 2&#58; JoinViewModel (HH-03 read, join, already in a household, offline, r… | done | M1-20.1 | implementer |  |
-| M1-20.3 | Invite link and join, part 3&#58; JoinScreen en/da, the join entry over the home in TallyApp, MainAct… | ready | M1-20.2 | implementer |  |
+| M1-20.3 | Invite link and join, part 3&#58; JoinScreen en/da, the join entry over the home in TallyApp, MainAct… | in progress | M1-20.2 | implementer | [#591](https://github.com/bondo/tally/issues/591) |
 | M1-20.4 | Invite page and deletion page under site/ (en/da), assetlinks.json once M6-O1 exists | in progress | M1-20.1, M1-171 | implementer | [#589](https://github.com/bondo/tally/issues/589) |
 | M1-21 | Leave, remove, transfer and delete household UI, household-deleted dialog (HH-05, HH-06) | blocked | M1-19, M1-31, M1-186, M1-21.1, M1-21.2, M1-21.3 | implementer |  |
 | M1-21.1 | Household notice dialogs&#58; removed and household-deleted dialogs to acknowledge (HH-06, P8) | done | M1-19, M1-186 | implementer | [#581](https://github.com/bondo/tally/issues/581) |
 | M1-21.2 | Household member menu&#58; make owner and remove a member, with confirmations (HH-04, HH-06) | done | M1-21.1, M1-31 | implementer |  |
-| M1-21.3 | Household leave and delete household, with confirmations (HH-05, HH-06) | ready | M1-21.2 | implementer |  |
+| M1-21.3 | Household leave and delete household, with confirmations (HH-05, HH-06) | in progress | M1-21.2 | implementer | [#590](https://github.com/bondo/tally/issues/590) |
 | M1-22 | Account&#58; change password with recent sign-in (AUTH-11) | blocked | M1-17, M1-25, M1-125, M1-123 | implementer |  |
 | M1-32 | Account&#58; delete account (AUTH-04) with recent sign-in, resumable | blocked | M1-22, M1-21 | implementer |  |
 | M1-23 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3 | implementer |  |
@@ -323,7 +323,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-191 | Tooling&#58; the daily pacing target is 1.00 within 24 h of the weekly reset (was 0.95; 0.90 before … | done | none | implementer |  |
 | M1-192 | Tooling&#58; context_guard re-arms its reminders after a compaction, and the 1M hard stage fires be… | done | none | implementer | [#560](https://github.com/bondo/tally/issues/560) |
 | M1-193 | Process&#58; the orchestrator merges with merge_ready.py itself and approves low-risk owner-only P… | done | none | implementer | [#579](https://github.com/bondo/tally/issues/579) |
-| M1-193.1 | Process&#58; remove the retired merge agent session's text and pins (rotation, row, tag, 7085221356 … | in progress | M1-193 | implementer | [#586](https://github.com/bondo/tally/issues/586) |
+| M1-193.1 | Process&#58; remove the retired merge agent session's text and pins (rotation, row, tag, 7085221356 … | done | M1-193 | implementer | [#586](https://github.com/bondo/tally/issues/586) |
 | M1-184 | Tooling&#58; parallel PRs stop conflicting on docs/tasks.toml and picking the same id (per-digit slot… | done | none | implementer |  |
 | M1-185 | Process&#58; the orchestrator posts the owner's batch approvals given in its session, accepted by the … | done | none | implementer | [#531](https://github.com/bondo/tally/issues/531) |
 | M1-188 | Process&#58; the approver takes every owner-only PR merge (owner decision 7379631488 on #520) | done | none | implementer |  |
@@ -337,10 +337,10 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
     n1["M1-20 Invite link and join screen (HH-03), in… (blocked)"]:::blocked
-    n2["M1-20.3 Invite link and join, part 3: JoinScree… (ready)"]:::ready
+    n2["M1-20.3 Invite link and join, part 3: JoinScree… (in progress)"]:::progress
     n3["M1-20.4 Invite page and deletion page under sit… (in progress)"]:::progress
     n4["M1-21 Leave, remove, transfer and delete hou… (blocked)"]:::blocked
-    n5["M1-21.3 Household leave and delete household, … (ready)"]:::ready
+    n5["M1-21.3 Household leave and delete household, … (in progress)"]:::progress
     n6["M1-22 Account: change password with recent … (blocked)"]:::blocked
     n7["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
     n8["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
@@ -354,9 +354,8 @@ flowchart LR
     n16["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
     n17["M1-123 Account navigation (part B of M1-25): … (in progress)"]:::progress
     n18["M1-138 Java API level check: also look up clas… (ready)"]:::ready
-    n19["M1-193.1 Process: remove the retired merge age… (in progress)"]:::progress
-    n20["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n20 --> n0
+    n19["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n19 --> n0
     n2 --> n1
     n3 --> n1
     n5 --> n4
@@ -394,7 +393,6 @@ flowchart LR
     n11 --> n12
     n17 --> n12
     n18 --> n12
-    n19 --> n12
     n0 --> n14
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
@@ -530,5 +528,5 @@ flowchart LR
 - **task** M1-39: waits on M1-123
 - **task** M1-47: waits on M1-20, M1-21, M1-22 +4
 - **task** M1-48: waits on M1-20, M1-21, M1-22 +5
-- **task** M1-FU: waits on M1-155, M1-20, M1-20.3 +12
+- **task** M1-FU: waits on M1-155, M1-20, M1-20.3 +11
 - **task** M1-O5: waits on M1-155
