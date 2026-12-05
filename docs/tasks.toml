@@ -1882,6 +1882,7 @@ status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-22.1"]
+pr = 608
 notes = "Split from M1-22 (size), then split again (about 800 counted lines with the screen): only ChangePasswordViewModel over PasswordAccount.changePassword and its tests; the screen, the route and the strings are M1-22.4. About 350 counted lines"
 
 [[task]]
@@ -1892,7 +1893,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-22.2"]
-notes = "Split from M1-22.2 (size). Restore the parked commit 6e7727c of the M1-22.2 branch (its screen, route, strings and screen test; removed again in the M1-22.2 PR's split commit) and adapt to main as merged: the stateless screen of wireframe 32 (current and new password with show/hide, the 12-character hint, Change password button, field errors, the error under the form with This needs a connection), ChangePasswordRoute spending ChangePasswordUiState.changed once, strings en and da, Compose tests. The screen's goldens stay M1-22.3's. About 470 counted lines"
+notes = "Split from M1-22.2 (size). Restore the parked commit 6e7727c of the M1-22.2 branch (its screen, route, strings and screen test; removed again in d5b4ce3; git fetch origin pull/608/head) and adapt to main as merged: the stateless screen of wireframe 32 (current and new password with show/hide, the 12-character hint, Change password button, field errors, the error under the form with This needs a connection), ChangePasswordRoute spending ChangePasswordUiState.changed once, strings en and da, Compose tests. Also from the PR 608 self-review: the note under the title in the wireframe's style (bodyMedium, onSurfaceVariant), and whether a field error after Change password needs a live region for TalkBack. The screen's goldens stay M1-22.3's. About 470 counted lines"
 
 [[task]]
 id = "M1-22.3"
