@@ -20,7 +20,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * M1-20.3 goldens of the join screen (HH-03, wireframes 16 and 17), rendered through TallyApp over the home as the app
  * hosts it: the invite in light and dark in English and Danish, Danish light at 200 % font scale (owner decision Q3 A),
- * the failed-join message at 200 %, and the unusable invite in the same five.
+ * the invite with the failed-join message and the unusable invite in the same five.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -48,6 +48,22 @@ class JoinScreenScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun openDanishLightAt200PercentFontScale() =
         capture("JoinScreenOpen_da_light_font200.png", OPEN, dark = false, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun failedJoinEnglishLight() = capture("JoinScreenFailedJoin_en_light.png", FAILED_JOIN, dark = false)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun failedJoinEnglishDark() = capture("JoinScreenFailedJoin_en_dark.png", FAILED_JOIN, dark = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun failedJoinDanishLight() = capture("JoinScreenFailedJoin_da_light.png", FAILED_JOIN, dark = false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun failedJoinDanishDark() = capture("JoinScreenFailedJoin_da_dark.png", FAILED_JOIN, dark = true)
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
