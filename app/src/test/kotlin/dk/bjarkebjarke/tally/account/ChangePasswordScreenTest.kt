@@ -39,6 +39,8 @@ class ChangePasswordScreenTest {
     private val toggled = mutableListOf<String>()
     private val typed = mutableListOf<String>()
 
+    private val isPasswordField = SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)
+
     private fun show(state: ChangePasswordUiState = ChangePasswordUiState()) =
         compose.setContent {
             TallyTheme(false) {
@@ -91,16 +93,16 @@ class ChangePasswordScreenTest {
     @Config(qualifiers = "en")
     fun bothPasswordsAreHiddenUntilShown() {
         show(ChangePasswordUiState(currentPassword = "old secret", newPassword = "new secret"))
-        compose.onNodeWithText("old secret").assertDoesNotExist()
-        compose.onNodeWithText("new secret").assertDoesNotExist()
+        // The semantics keep the typed text of a masked field too; the password flag says it is masked.
+        compose.onAllNodes(hasSetTextAction()).assertAll(isPasswordField)
     }
 
     @Test
     @Config(qualifiers = "en")
     fun eachShownPasswordShowsOnlyItself() {
         show(ChangePasswordUiState(currentPassword = "old secret", newPassword = "new secret", newVisible = true))
-        compose.onNodeWithText("old secret").assertDoesNotExist()
-        compose.onNodeWithText("new secret").assertExists()
+        compose.onAllNodes(hasSetTextAction())[0].assert(isPasswordField)
+        compose.onAllNodes(hasSetTextAction())[1].assert(!isPasswordField)
         compose.onAllNodesWithContentDescription("Hide password").assertCountEquals(1)
         compose.onAllNodesWithContentDescription("Show password").assertCountEquals(1)
     }
@@ -111,7 +113,8 @@ class ChangePasswordScreenTest {
         show()
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("old")
         compose.onAllNodes(hasSetTextAction())[1].performTextInput("new")
-        typed shouldBe listOf("current:old", "new:new")
+        // The stateless field hands back its unchanged empty value when it loses focus; only typing is checked.
+        typed.filterNot { it.endsWith(":") } shouldBe listOf("current:old", "new:new")
         compose.onAllNodesWithContentDescription("Show password")[1].performClick()
         compose.onAllNodesWithContentDescription("Show password")[0].performClick()
         toggled shouldBe listOf("new", "current")
