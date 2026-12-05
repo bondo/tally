@@ -1,4 +1,4 @@
-"""Tests for M6-03 (owner decision 7436548042 on #582): the Play internal workflow .github/workflows/play-internal.yml, frozen by
+"""Tests for M6-03 part A (owner decision 7436548042 on #582; split, decision 7445973726 on #593): the Play internal workflow .github/workflows/play-internal.yml, frozen by
 scripts/check_play_internal.py. The checker runs on the real workflow, then on copies with one defect each, which must each be
 flagged. Run: python3 -I scripts/test_check_play_internal.py"""
 
@@ -52,10 +52,10 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: on(w).pop("workflow_dispatch"), "triggers")
         self.flagged(lambda w: on(w).update(workflow_dispatch={"inputs": {"code": {"type": "string"}}}), "triggers")
 
-    def test_only_main_outside_forks_builds_and_only_a_push_uploads(self):
+    def test_only_main_outside_forks_builds(self):
         self.flagged(lambda w: w["jobs"]["build"].update({"if": "!github.event.repository.fork"}), "JOBS['build']")
         self.flagged(lambda w: w["jobs"]["build"].pop("if"), "JOBS['build']")
-        self.flagged(lambda w: w["jobs"]["upload"].update({"if": "needs.build.outputs.upload == 'true'"}), "JOBS['upload']")
+        self.flagged(lambda w: w["jobs"].update(upload={"environment": "play-internal", "steps": []}), "JOBS['upload']")
 
     def test_permissions_are_empty_and_a_running_upload_is_never_cancelled(self):
         self.flagged(lambda w: w.update(permissions={"contents": "read"}), "permissions")
@@ -63,17 +63,15 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: w.update(env={"X": "1"}), "top-level keys")
 
     def test_every_job_runs_in_the_play_internal_environment(self):
-        for job in ("build", "upload"):
-            with self.subTest(job):
-                self.flagged(lambda w, j=job: w["jobs"][j].pop("environment"), "environment")
-                self.flagged(lambda w, j=job: w["jobs"][j].update(environment="firebase-prod"), "environment")
+        self.flagged(lambda w: w["jobs"]["build"].pop("environment"), "environment")
+        self.flagged(lambda w: w["jobs"]["build"].update(environment="firebase-prod"), "environment")
+        self.flagged(lambda w: w["jobs"].update(x={"steps": []}), "job x: environment")
 
-    def test_id_token_is_the_upload_jobs_alone(self):
-        self.flagged(lambda w: w["jobs"]["build"]["permissions"].update({"id-token": "write"}), "only the upload job may hold id-token")
-        self.flagged(lambda w: w["jobs"]["build"].update(permissions="write-all"), "only the upload job may hold id-token")
-        self.flagged(lambda w: w.update(permissions={"id-token": "write"}), "never the workflow")
+    def test_nothing_holds_id_token_before_part_b(self):
+        self.flagged(lambda w: w["jobs"]["build"]["permissions"].update({"id-token": "write"}), "no job may hold id-token")
+        self.flagged(lambda w: w["jobs"]["build"].update(permissions="write-all"), "no job may hold id-token")
+        self.flagged(lambda w: w.update(permissions={"id-token": "write"}), "the workflow may not hold id-token")
         self.flagged(lambda w: w["jobs"].update(x={"environment": "play-internal", "permissions": {"id-token": "write"}}), "id-token")
-        self.flagged(lambda w: w["jobs"]["upload"]["permissions"].pop("id-token"), "JOBS['upload']")
 
     def test_exactly_the_three_secrets_and_only_in_gated_build_steps(self):
         self.assertEqual(c.SECRETS, ("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON"))
@@ -87,7 +85,7 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: steps(w, "build")[-1].update(env={"X": "${{ secrets.GOOGLE_SERVICES_JSON }}"}), "without the step-level if")
         self.flagged(lambda w: w["jobs"]["build"].update(env={"X": "${{ secrets.GOOGLE_SERVICES_JSON }}"}), "outside the build job's steps")
         self.flagged(lambda w: w["jobs"]["build"].update(secrets="inherit"), "outside the build job's steps")
-        self.flagged(lambda w: steps(w, "upload")[-1]["env"].update(X="${{ secrets.GOOGLE_SERVICES_JSON }}"), "outside the build job's steps")
+        self.flagged(lambda w: w["jobs"].update(x={"steps": [{"env": {"X": "${{ secrets.GOOGLE_SERVICES_JSON }}"}}]}), "outside the build job's steps")
         self.flagged(lambda w: w.update(env={"X": "${{ secrets.PLAY_UPLOAD_KEYSTORE_B64 }}"}), "outside the build job's steps")
 
     def test_the_gate_step_gets_every_name_as_presence_only(self):
@@ -108,7 +106,7 @@ class Workflow(unittest.TestCase):
             with self.subTest(value):
                 self.flagged(lambda w, v=value: bundle(w)["env"].update(VERSION_CODE=v), "version code")
         self.flagged(lambda w: bundle(w).update(run=c.BUILD_RUN.replace('-Ptally.versionCode="$VERSION_CODE" ', "")), "version code")
-        self.flagged(lambda w: steps(w, "upload").append({"run": "./gradlew :app:bundleRelease"}), "version code")
+        self.flagged(lambda w: steps(w, "build").insert(-1, {"if": BUILD_ON, "run": "./gradlew :app:bundleRelease"}), "version code")
 
     def test_the_keystore_lands_outside_the_checkout_and_is_always_deleted(self):
         self.flagged(lambda w: step(w, "build", "base64 -d").update(run=c.KEYS_RUN.replace("$RUNNER_TEMP", "app")), "JOBS['build']")
@@ -120,24 +118,9 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: upload(w)["with"].update({"retention-days": 30}), "JOBS['build']")
         self.flagged(lambda w: upload(w)["with"].update({"if-no-files-found": "warn"}), "JOBS['build']")
 
-    def test_the_upload_job_authenticates_keyless_as_the_play_account_only(self):
-        auth = lambda w: step(w, "upload", "auth")  # noqa: E731  # justified: a short accessor reused by the cases below
-        cases = {
-            "the firebase service account": lambda w: auth(w)["with"].update(service_account="${{ vars.WIF_SERVICE_ACCOUNT }}"),
-            "a stored key": lambda w: auth(w)["with"].update(credentials_json="${{ vars.KEY }}"),
-            "the cloud-platform scope": lambda w: auth(w)["with"].update(access_token_scopes="https://www.googleapis.com/auth/cloud-platform"),
-            "a credentials file": lambda w: auth(w)["with"].pop("create_credentials_file"),
-            "an unpinned action": lambda w: auth(w).update(uses="google-github-actions/auth@v3"),
-            "a second step": lambda w: steps(w, "upload").append({"run": "env"}),
-            "no checkout for the script": lambda w: steps(w, "upload").pop(0),
-        }
-        for label, change in cases.items():
-            with self.subTest(label):
-                self.flagged(change, "JOBS['upload']")
-
     def test_a_pin_and_a_step_name_change_nothing(self):
         w = copy.deepcopy(self.wf)
-        step(w, "upload", "auth").update(uses="google-github-actions/auth@" + "a" * 40, name="renamed")
+        step(w, "build", "setup-java").update(uses="actions/setup-java@" + "a" * 40, name="renamed")
         self.assertEqual(c.workflow_problems(w), [])
 
 

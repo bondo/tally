@@ -1,31 +1,23 @@
-# Handoff: M6-03 Play internal workflow (branch m6/play-internal-03)
+# Handoff: M6-03 part A, Play internal workflow (branch m6/play-internal-03)
 
 Delete this file in the PR's final commit (squash merge keeps it off `main`).
 
 ## Goal
-M6-03 (docs/tasks.toml notes are the spec, owner decision 7436548042 on #582): .github/workflows/play-internal.yml builds the
-upload-key-signed AAB on each merge to main and uploads it to the Play internal track; off until set up; frozen by a check script.
+M6-03 (docs/tasks.toml notes are the spec), split A/B by size (decision 7445973726 on #593). Part A: the build job of
+.github/workflows/play-internal.yml, frozen by scripts/check_play_internal.py. Part B: the upload job.
 
 ## Done
-- 8c8d368: failing tests (test_check_play_internal.py; play-internal cases in test_rules_deploy.py and test_check_debug_apk.py),
-  wired into verify.sh and the CI tasks job.
-- 9621c9b: the workflow, scripts/check_play_internal.py, the two cross-workflow exemptions (check_rules_deploy.play_problem,
-  check_debug_apk.ALLOWED_ELSEWHERE), README section "Play internal track". All three test files pass; actionlint and zizmor clean;
-  gitleaks 8.28.0 clean on origin/main..HEAD.
-- No PR opened: the diff is 598 counted lines (limit 500, ORCHESTRATION §7.1). Reported to the orchestrator with a split proposal.
+- 8c8d368 failing tests and wiring; 9621c9b the full A+B implementation (part B's source); the next commit removes part B.
+- verify.sh --fast all steps passed on 9621c9b; actionlint and zizmor clean; gitleaks 8.28.0 clean.
 
 ## Next (in order)
-1. Wait for the orchestrator's split decision. Proposal: part A on this branch = build job, gate, manual one-day artifact, check of
-   the build job, debug-apk exemption, README (about 450 lines); part B (new task, new branch) = upload job, its freeze and the
-   rules-deploy exemption with tests (about 150 lines), recoverable from 9621c9b.
-2. Then: open the draft PR from the template, full scripts/verify.sh once, verifier subagent (agents/prompts/verifier.md),
-   M6-03 status = "done" in docs/tasks.toml, delete this file, WORKER-RESULT comment and send_message to the orchestrator.
+1. Part A: draft PR, review rounds. Do NOT mark M6-03 done (the tasks.toml note records the split).
+2. Part B (later session, same branch name recreated from main after A merges): restore from 9621c9b the upload job and the build
+   job's `outputs: upload`, JOBS["upload"] and the id-token-on-upload rule in check_play_internal.py with their tests,
+   check_rules_deploy.play_problem with its test; update the README section and mark M6-03 done.
 
 ## Decisions made
-- No setup-gradle in play-internal.yml (no cache in a release build; `--no-build-cache`), so zizmor's cache-poisoning audit has nothing to flag.
-- The AAB artifact is kept one day whenever the build is on (the upload job needs it on a push too); name carries run number and attempt.
-- auth with `create_credentials_file: false` and only the androidpublisher scope.
-- actions/download-artifact pinned to v8.0.2 (9000827ccba6bdab643e8b6fd33ac0654aef8333, from git ls-remote).
+- No setup-gradle (no cache in a release build; `--no-build-cache`). The AAB artifact is kept one day whenever the build is on.
 
 ## Open findings
 - none (no review round yet)
@@ -38,9 +30,8 @@ scripts/verify.sh
 ```
 
 ## Facts that save time
-- check_rules_deploy.py forbids id-token and the auth action in every other workflow, check_debug_apk.py forbids
-  GOOGLE_SERVICES_JSON in every other workflow: both needed an exemption for play-internal.yml.
-- Count lines with `git diff --numstat origin/main` (refresh origin/main first: the local ref can be stale).
+- check_rules_deploy.py refuses id-token and the auth action (even the words, in comments too) in every other workflow.
+- Count lines with `git diff --numstat origin/main` after `git fetch origin main`.
 
 ## Waiting on the owner
 - M6-O5 to M6-O10 (setup); nothing blocks the code.

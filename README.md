@@ -30,9 +30,10 @@ When the unit test step of the `unit` job fails (pull request or push), CI keeps
 
 ## Play internal track
 
-Each merge to `main` runs the `play-internal` workflow (M6-03): it builds `:app:bundleRelease` with the real `google-services.json`, signs it with the Play upload key and uploads it to the internal testing track of Google Play; the version code is the workflow's run number.
+Each merge to `main` runs the `play-internal` workflow (M6-03): it builds `:app:bundleRelease` with the real `google-services.json` and signs it with the Play upload key; the version code is the workflow's run number.
+The signed AAB is kept as the artifact `tally-play-<run number>-<attempt>` for one day. The upload to the internal testing track of Google Play is the second part of M6-03, not yet in the workflow.
 It stays off, and each run ends green with a notice that names what is missing, until the owner's setup exists:
 M6-O5 (Play developer account), M6-O6 (the upload key and the `play-internal` environment with its two secrets), M6-O7 (the app in Play Console and the first upload by hand),
 M6-O8 (the upload service account through Workload Identity Federation; it turns the upload on), M6-O9 (the app signing key's fingerprints in Firebase) and M6-O10 (the Play Console declarations).
-For M6-O7, run the workflow by hand (Actions, `play-internal`, Run workflow on `main`): a manual run uploads nothing to Play and keeps the signed AAB as the artifact `tally-play-<run number>-<attempt>` for one day.
-A re-run keeps its run number, which Play refuses as a duplicate version code; the next merge to `main` uploads again.
+For M6-O7, run the workflow by hand (Actions, `play-internal`, Run workflow on `main`) and download the AAB from the run's Artifacts; a manual run never uploads to Play.
+A re-run keeps its run number, which Play refuses as a duplicate version code; the next merge to `main` builds a new one.
