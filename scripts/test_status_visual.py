@@ -318,6 +318,34 @@ class BuildModel(unittest.TestCase):
             status_visual.build_model(TASKS, data(), "yesterday")
 
 
+PARKED = ('\n[[task]]\nid = "A-05"\ntitle = "Deferred thing"\nmilestone = "A"\nstatus = "parked"\nassignee = "implementer"\n'
+          'risk = "normal"\ndepends_on = []\n\n[[task]]\nid = "A-06"\ntitle = "Needs the deferred thing"\nmilestone = "A"\n'
+          'status = "todo"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = ["A-05"]\n')
+
+
+class ParkedTasks(unittest.TestCase):
+    def test_a_parked_task_is_parked_and_its_dependent_blocked_and_neither_counts_as_done(self):
+        ms = {m["id"]: m for m in model(tasks=TASKS + PARKED)["milestones"]}
+        found = {t["id"]: t for t in ms["A"]["tasks"]}
+        self.assertEqual((found["A-05"]["state"], found["A-05"]["unmet"]), ("parked", []))
+        self.assertEqual((found["A-06"]["state"], [u["ref"] for u in found["A-06"]["unmet"]]), ("blocked", ["A-05"]))
+        self.assertEqual((ms["A"]["done"], ms["A"]["total"]), (2, 7))
+        self.assertNotIn("parked", {t["state"] for t in ms["B"]["tasks"]})
+
+    def test_a_blocked_label_does_not_turn_a_parked_task_into_blocked(self):
+        stuck = {"number": 5, "title": "A-05: stuck", "state": "open", "labels": ["blocked"], "created_at": "2026-11-12T00:00:00Z"}
+        found = {t["id"]: t for t in model(tasks=TASKS + PARKED, issues=[stuck])["milestones"][0]["tasks"]}
+        self.assertEqual(found["A-05"]["state"], "parked")
+
+    def test_the_picture_names_a_parked_task_with_its_own_marker_and_the_dependent_waits_on_it(self):
+        svg = status_visual.render_svg(model(tasks=TASKS + PARKED))
+        ET.fromstring(svg)
+        self.assertIn("mk-parked", svg)
+        self.assertRegex(svg, r">parked<")
+        self.assertIn("waits on A-05", svg)
+        self.assertNotIn("mk-parked", status_visual.render_svg(model()))
+
+
 class RenderSvg(unittest.TestCase):
     def svg(self, **kw):
         return status_visual.render_svg(model(**kw))

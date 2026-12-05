@@ -167,6 +167,18 @@ class ValidateTest(unittest.TestCase):
         msg = errors_of(task("M0-01"), task("M1-01", milestone="M1", status="done", deps=["milestone:M0"]))
         self.assertIn("still todo", msg)
 
+    def test_parked_is_a_valid_status_and_other_words_are_not(self):
+        self.assertEqual(graph(task("M0-01", status="parked")).by_id["M0-01"].status, "parked")
+        self.assertIn("status must be one of ('todo', 'done', 'dropped', 'parked')", errors_of(task("M0-01", status="paused")))
+
+    def test_done_task_cannot_depend_on_a_parked_agent_task_just_as_for_todo(self):
+        msg = errors_of(task("M0-01", status="parked"), task("M0-02", status="done", deps=["M0-01"]))
+        self.assertIn("M0-02: status done but depends on M0-01, which is still parked", msg)
+        self.assertIn("where M0-01 is still parked", errors_of(task("M0-01", status="parked"),
+                                                               task("M1-01", milestone="M1", status="done", deps=["milestone:M0"])))
+        # a parked task may itself depend on a todo task, and a parked owner task is allowed to stay as it is
+        graph(task("M0-01"), task("M0-02", status="parked", deps=["M0-01"]))
+
     def test_rejects_missing_required_field(self):
         self.assertIn("missing ['risk']", errors_of(task("M0-01").replace('risk = "normal"\n', "")))
 
@@ -288,6 +300,20 @@ class DeriveTest(unittest.TestCase):
     def test_dropped_dependency_counts_as_satisfied_and_dropped_is_never_ready(self):
         g = graph(task("M0-01", status="dropped"), task("M0-02", deps=["M0-01"]))
         self.assertEqual(ready_ids(g), ["M0-02"])
+
+    def test_a_parked_task_is_never_ready_and_its_dependents_wait_for_it(self):
+        g = graph(task("M0-01", status="parked"), task("M0-02", deps=["M0-01"]), task("M0-03"))
+        self.assertEqual(ready_ids(g), ["M0-03"])
+        d = tasks.derive(g)
+        self.assertEqual((d["M0-01"]["state"], d["M0-01"]["unmet"]), ("parked", []))
+        self.assertEqual((d["M0-02"]["state"], d["M0-02"]["unmet"]), ("blocked", ["M0-01"]))
+        self.assertEqual(ready_ids(g, claimed=["M0-01"]), ["M0-03"])  # a claim does not make it anything but parked
+        self.assertEqual(tasks.derive(g, claimed=["M0-01"])["M0-01"]["state"], "parked")
+
+    def test_a_milestone_dependency_is_unmet_while_one_of_its_tasks_is_parked(self):
+        g = graph(task("M0-01", status="done"), task("M0-02", status="parked"), task("M1-01", milestone="M1", deps=["milestone:M0"]))
+        self.assertEqual(tasks.derive(g)["M1-01"]["unmet"], ["milestone:M0"])
+        self.assertEqual(ready_ids(g), [])
 
     def test_milestone_dependency_waits_for_every_task_in_it(self):
         g = graph(task("M0-01", status="done"), task("M0-02"), task("M1-01", milestone="M1", deps=["milestone:M0"]))
@@ -488,6 +514,14 @@ class CliTest(unittest.TestCase):
         code, out, _ = self.run_cli(text, "--json", "--assignee", "agent", "ready")
         self.assertEqual(code, 0)
         self.assertEqual([r["id"] for r in json.loads(out)], ["M0-01"])
+
+    def test_status_shows_a_parked_task_as_parked_and_ready_leaves_it_out(self):
+        text = task("M0-01", status="parked") + task("M0-02", deps=["M0-01"]) + task("M0-03")
+        rows = {r.split()[0]: r for r in self.run_cli(text, "status")[1].splitlines()}
+        self.assertRegex(rows["M0-01"], r"^M0-01 +implementer +normal +parked +t M0-01$")  # not ready, not blocked, nothing it waits on
+        self.assertRegex(rows["M0-02"], r"blocked +t M0-02  \[waits on M0-01\]")
+        self.assertEqual([r["id"] for r in json.loads(self.run_cli(text, "--json", "ready")[1])], ["M0-03"])
+        self.assertNotIn("M0-01", self.run_cli(text, "ready")[1])
 
     def test_output_is_independent_of_input_order_and_hash_seed(self):
         text = "".join(task(f"M0-0{i}") for i in range(1, 5)) + task("M0-O1", assignee="owner", issue=3)
