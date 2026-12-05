@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -115,7 +117,8 @@ fun AccountScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        Column(Modifier.padding(padding)) {
+        // At a large font size the rows do not fit on a small phone, so they scroll.
+        Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             // The saved name (AUTH-12) once it is read, else the sign-in's, so a rename shows here too.
             ProfileHeader(state.profile.copy(name = name.saved ?: state.profile.name))
             HorizontalDivider()
