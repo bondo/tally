@@ -81,15 +81,6 @@
     <string name="account_privacy">Privacy policy</string>
     <!-- Where the privacy text of this language is published (privacy Q10). -->
     <string name="account_privacy_url">https://github.com/bondo/tally/blob/main/docs/privacy/privacy-en.md</string>
-    <!-- AUTH-11, OQ-26, wireframe 32: change password (M1-22.2). -->
-    <string name="change_password_title">Change password</string>
-    <string name="change_password_note">To keep your account safe, sign in again with your current password first.</string>
-    <string name="change_password_current">Current password</string>
-    <string name="change_password_new">New password</string>
-    <string name="change_password_rule">At least 12 characters</string>
-    <string name="change_password_button">Change password</string>
-    <string name="change_password_wrong">Wrong password.</string>
-    <string name="change_password_failed">Could not change the password. Try again.</string>
     <string name="sign_out_question_title">Sign out?</string>
     <string name="sign_out_not_sent">Some changes have not been sent yet. If you sign out now, they will be lost.</string>
     <string name="sign_out_may_not_be_sent">Changes you made may not have been sent yet. If you sign out now, they may be lost.</string>

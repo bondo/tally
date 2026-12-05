@@ -1860,8 +1860,8 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-17", "M1-25", "M1-125", "M1-123", "M1-22.1", "M1-22.2", "M1-22.3"]
-notes = "Split (size: about 700 counted lines in one PR): closes when M1-22.1, M1-22.2 and M1-22.3 are all done"
+depends_on = ["M1-17", "M1-25", "M1-125", "M1-123", "M1-22.1", "M1-22.2", "M1-22.4", "M1-22.3"]
+notes = "Split (size: about 700 counted lines in one PR, then M1-22.2 by size again): closes when M1-22.1, M1-22.2, M1-22.4 and M1-22.3 are all done"
 
 [[task]]
 id = "M1-22.1"
@@ -1876,13 +1876,23 @@ notes = "Split from M1-22 (size). PasswordAuthentication.reauthenticate (reusabl
 
 [[task]]
 id = "M1-22.2"
-title = "Change password screen and view model (wireframe 32)"
+title = "Change password view model (wireframe 32)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-22.1"]
+notes = "Split from M1-22 (size), then split again (about 800 counted lines with the screen): only ChangePasswordViewModel over PasswordAccount.changePassword and its tests; the screen, the route and the strings are M1-22.4. About 350 counted lines"
+
+[[task]]
+id = "M1-22.4"
+title = "Change password screen and route (wireframe 32)"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-22.1"]
-notes = "Split from M1-22 (size). The stateless screen of wireframe 32 (current and new password with show/hide, the 12-character hint, Change password button, field errors, This needs a connection), its view model over PasswordAccount.changePassword, strings en and da, Compose and view-model tests. About 400 counted lines, so the screen's goldens are M1-22.3's (R1-01 of PR 595)"
+depends_on = ["M1-22.2"]
+notes = "Split from M1-22.2 (size). Restore the parked commit 6e7727c of the M1-22.2 branch (its screen, route, strings and screen test; removed again in the M1-22.2 PR's split commit) and adapt to main as merged: the stateless screen of wireframe 32 (current and new password with show/hide, the 12-character hint, Change password button, field errors, the error under the form with This needs a connection), ChangePasswordRoute spending ChangePasswordUiState.changed once, strings en and da, Compose tests. The screen's goldens stay M1-22.3's. About 470 counted lines"
 
 [[task]]
 id = "M1-22.3"
@@ -1891,7 +1901,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-22.2", "M1-123"]
+depends_on = ["M1-22.2", "M1-22.4", "M1-123"]
 notes = "Split from M1-22 (size). The Change password row on Account for password accounts only (AccountProfile.hasPassword), Account to Change password and Back, back on Account with a Password changed message after success, the Account goldens, and the Change password screen's goldens moved here from M1-22.2 by size (R1-01 of PR 595): light and dark in en and da plus the Danish light at 200 % font scale (PLAN.md screenshot goldens), for the empty form and each error and needs-connection state the screen has. About 280 counted lines"
 
 [[task]]
