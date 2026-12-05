@@ -77,7 +77,7 @@ class FakePlay:
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
 
     def close(self):
         self.server.shutdown()
@@ -278,12 +278,10 @@ class Constants(unittest.TestCase):
             raise urllib.error.URLError("offline")
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(p.main(["--aab", str(Path(__file__))], {"PLAY_ACCESS_TOKEN": "t"}, opener), 1)  # not an .aab: no request
-        aab = tempfile.NamedTemporaryFile(suffix=".aab", delete=False)
-        self.addCleanup(Path(aab.name).unlink)
-        aab.write(AAB)
-        aab.close()
-        with contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(p.main(["--aab", aab.name], {"PLAY_ACCESS_TOKEN": "t"}, opener), 1)
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()):
+            aab = Path(tmp) / "app.aab"
+            aab.write_bytes(AAB)
+            self.assertEqual(p.main(["--aab", str(aab)], {"PLAY_ACCESS_TOKEN": "t"}, opener), 1)
         self.assertEqual(sent, [f"{p.API}applications/{PKG}/edits"])
 
     def test_help_runs_without_network(self):
