@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 199/219 (90%) | 20 |
+| M1 | Accounts and households | 200/219 (91%) | 19 |
 | M2 | Inventory lists | 0/3 (0%) | 3 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 199/219 done (90%), 20 open.
+**Progress:** 200/219 done (91%), 19 open.
 
 ### Tasks
 
@@ -210,7 +210,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-173 | Tooling&#58; local verify.sh skips firebase-rules, hook-tests and prompt-rules-tests when their input… | done | M1-166 | implementer | [#502](https://github.com/bondo/tally/issues/502) |
 | M1-175 | Tooling&#58; merge_ready.py accepts &#96;unstable&#96; when the only non-green check is the queued github-adv… | done | none | implementer |  |
 | M1-O21 | Owner&#58; enable GitHub Pages for bondo/tally (source GitHub Actions), set the custom domain tally.… | done | none | owner |  |
-| M1-20 | Invite link and join screen (HH-03), incl. signed-out routing through sign-in | in progress | M1-19, M1-17, M1-171, M1-20.1, M1-20.2, M1-20.3, M1-20.4 | implementer | [#600](https://github.com/bondo/tally/issues/600) |
+| M1-20 | Invite link and join screen (HH-03), incl. signed-out routing through sign-in | done | M1-19, M1-17, M1-171, M1-20.1, M1-20.2, M1-20.3, M1-20.4 | implementer |  |
 | M1-20.1 | Invite link and join, part 1&#58; InviteLink format and reader, PendingInvite, the https intent filter… | done | M1-19, M1-17 | implementer | [#578](https://github.com/bondo/tally/issues/578) |
 | M1-20.2 | Invite link and join, part 2&#58; JoinViewModel (HH-03 read, join, already in a household, offline, r… | done | M1-20.1 | implementer |  |
 | M1-20.3 | Invite link and join, part 3&#58; JoinScreen en/da, the join entry over the home in TallyApp, MainAct… | done | M1-20.2 | implementer |  |
@@ -345,64 +345,60 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
-    n1["M1-20 Invite link and join screen (HH-03), in… (in progress)"]:::progress
-    n2["M1-20.4.1 assetlinks.json under site/.well-know… (blocked)"]:::blocked
-    n3["M1-22 Account: change password with recent … (blocked)"]:::blocked
-    n4["M1-22.2 Change password screen and view mode… (ready)"]:::ready
-    n5["M1-22.3 Account: Change password row and its … (blocked)"]:::blocked
-    n6["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n7["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n8["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
-    n9["M1-39.2 Your name 2: the name step (wirefra… (ready)"]:::ready
-    n10["M1-39.3 Your name 3: the rename batch, users/… (ready)"]:::ready
-    n11["M1-39.4 Your name 4: Edit your name in Accoun… (blocked)"]:::blocked
-    n12["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
-    n13["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
-    n14["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n15["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
-    n16["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
-    n17["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
-    n18["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
-    n19["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n20["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n21["M6-O9 Register the Play app signing key's SHA… (owner to-do)"]:::ext
-    n20 --> n0
-    n21 --> n2
-    n4 --> n3
-    n5 --> n3
-    n4 --> n5
-    n3 --> n6
-    n6 --> n7
-    n9 --> n8
-    n10 --> n8
-    n11 --> n8
-    n10 --> n11
-    n1 --> n12
-    n3 --> n12
-    n7 --> n12
+    n1["M1-20.4.1 assetlinks.json under site/.well-know… (blocked)"]:::blocked
+    n2["M1-22 Account: change password with recent … (blocked)"]:::blocked
+    n3["M1-22.2 Change password screen and view mode… (ready)"]:::ready
+    n4["M1-22.3 Account: Change password row and its … (blocked)"]:::blocked
+    n5["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
+    n6["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n7["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
+    n8["M1-39.2 Your name 2: the name step (wirefra… (ready)"]:::ready
+    n9["M1-39.3 Your name 3: the rename batch, users/… (ready)"]:::ready
+    n10["M1-39.4 Your name 4: Edit your name in Accoun… (blocked)"]:::blocked
+    n11["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
+    n12["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
+    n13["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n14["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
+    n15["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
+    n16["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
+    n17["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
+    n18["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n19["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n20["M6-O9 Register the Play app signing key's SHA… (owner to-do)"]:::ext
+    n19 --> n0
+    n20 --> n1
+    n3 --> n2
+    n4 --> n2
+    n3 --> n4
+    n2 --> n5
+    n5 --> n6
+    n8 --> n7
+    n9 --> n7
+    n10 --> n7
+    n9 --> n10
+    n2 --> n11
+    n6 --> n11
+    n5 --> n11
+    n7 --> n11
+    n2 --> n12
     n6 --> n12
-    n8 --> n12
+    n5 --> n12
+    n7 --> n12
+    n11 --> n12
+    n0 --> n13
     n1 --> n13
+    n2 --> n13
     n3 --> n13
-    n7 --> n13
+    n4 --> n13
+    n5 --> n13
     n6 --> n13
+    n7 --> n13
     n8 --> n13
+    n9 --> n13
+    n10 --> n13
+    n11 --> n13
     n12 --> n13
-    n0 --> n14
-    n1 --> n14
-    n2 --> n14
-    n3 --> n14
-    n4 --> n14
-    n5 --> n14
-    n6 --> n14
-    n7 --> n14
-    n8 --> n14
-    n9 --> n14
-    n10 --> n14
-    n11 --> n14
-    n12 --> n14
-    n13 --> n14
-    n0 --> n16
+    n0 --> n15
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -584,7 +580,7 @@ flowchart LR
 - **task** M1-23: waits on M1-32
 - **task** M1-39: waits on M1-39.2, M1-39.3, M1-39.4
 - **task** M1-39.4: waits on M1-39.3
-- **task** M1-47: waits on M1-20, M1-22, M1-23 +2
-- **task** M1-48: waits on M1-20, M1-22, M1-23 +3
-- **task** M1-FU: waits on M1-155, M1-20, M1-20.4.1 +11
+- **task** M1-47: waits on M1-22, M1-23, M1-32 +1
+- **task** M1-48: waits on M1-22, M1-23, M1-32 +2
+- **task** M1-FU: waits on M1-155, M1-20.4.1, M1-22 +10
 - **task** M1-O5: waits on M1-155
