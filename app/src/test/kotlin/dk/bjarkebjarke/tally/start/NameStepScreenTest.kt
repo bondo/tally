@@ -125,11 +125,11 @@ class NameStepScreenTest {
 
     @Test
     fun typingContinueAndTheKeyboardsDoneCallTheirCallbacks() {
-        show()
-        compose.onNode(hasSetTextAction()).performTextInput("!")
+        show(NameStepUiState())
+        compose.onNode(hasSetTextAction()).performTextInput("Sam")
         compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).performClick()
         compose.onNode(hasSetTextAction()).performImeAction()
-        names shouldBe listOf("Sam Jensen!")
+        names shouldBe listOf("Sam")
         continued shouldBe 2
     }
 
