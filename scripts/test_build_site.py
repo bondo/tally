@@ -281,7 +281,7 @@ class InviteAndDeletionPages(unittest.TestCase):
                 text = self.page(*name)
                 self.both_languages(text)
                 self.assertIn("install Tally", text)
-                self.assertIn("installer Tally", text)
+                self.assertIn("installere Tally", text)
 
     def test_the_404_fallback_uses_root_relative_links_only(self):
         # /invite/<code> is served by 404.html at any depth, so a relative link would break there.
@@ -299,7 +299,7 @@ class InviteAndDeletionPages(unittest.TestCase):
 
     def test_the_invite_page_never_shows_or_uses_the_code(self):
         # The page is one static file: it cannot read the code (no script) and must not claim to know the household.
-        for name in (("invite", "index.html"), ("404.html")):
+        for name in (("invite", "index.html"), ("404.html",)):
             self.assertNotIn("household name", self.page(*name).lower())
 
     def test_the_deletion_page_explains_the_app_route_and_the_email_route_in_both_languages(self):
