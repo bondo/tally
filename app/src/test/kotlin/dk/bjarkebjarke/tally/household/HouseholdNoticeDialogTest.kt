@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import io.kotest.matchers.shouldBe
@@ -65,5 +66,15 @@ class HouseholdNoticeDialogTest {
         acknowledged shouldBe 0
         compose.onNodeWithText(text(R.string.gate_notice_ok)).assertHasClickAction().performClick()
         acknowledged shouldBe 1
+    }
+
+    /** R1-01: Back (like a tap outside) must not acknowledge the notice; only the button does. */
+    @Test
+    fun backDoesNotAcknowledgeAndTheButtonStays() {
+        show(HouseholdNotice.Removed("Home"))
+        Espresso.pressBackUnconditionally()
+        compose.waitForIdle()
+        acknowledged shouldBe 0
+        compose.onNodeWithText(text(R.string.gate_notice_ok)).assertExists()
     }
 }
