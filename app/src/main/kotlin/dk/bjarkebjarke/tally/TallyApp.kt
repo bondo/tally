@@ -47,6 +47,9 @@ fun TallyApp(
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
     household: @Composable (onBack: () -> Unit) -> Unit = {},
+    pendingInvite: String? = null,
+    join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
+    onInviteClose: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TallyApp(
@@ -55,6 +58,9 @@ fun TallyApp(
         signIn = signIn,
         verifyEmail = verifyEmail,
         household = household,
+        pendingInvite = pendingInvite,
+        join = join,
+        onInviteClose = onInviteClose,
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
     )
 }
@@ -62,7 +68,9 @@ fun TallyApp(
 /**
  * The stateless root: one Navigation 3 [NavDisplay] whose back stack is the step the start-up gates chose (P10). A
  * changed step replaces the stack, so Back never returns to a passed gate; with one entry, system Back leaves the app.
- * The home pushes the household screen ([household], M1-19.3), and its Back pops to the home.
+ * The home pushes the household screen ([household], M1-19.3), and its Back pops to the home. A [pendingInvite] (the
+ * code of an opened invite link, M1-20) puts the join screen ([join]) over the home, and only over the home: the
+ * sign-in, verification and name gates come first and the code waits; closing it is [onInviteClose].
  */
 @Composable
 fun TallyApp(
@@ -72,6 +80,9 @@ fun TallyApp(
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
     household: @Composable (onBack: () -> Unit) -> Unit = {},
+    pendingInvite: String? = null,
+    join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
+    onInviteClose: () -> Unit = {},
     onAcknowledgeNotice: () -> Unit = {},
 ) {
     TallyTheme(darkTheme) {
@@ -80,10 +91,16 @@ fun TallyApp(
                 // Saved across a recreated activity (R1-05), reset by a new step; closing it twice is harmless (R1-04).
                 var householdOpen by rememberSaveable(state.route) { mutableStateOf(false) }
                 val onHome = householdOpen && state.route is StartStep.Home
-                val backStack: List<Any> = if (onHome) listOf(state.route, HouseholdKey) else listOf(state.route)
+                val invite = pendingInvite?.takeIf { state.route is StartStep.Home }
+                val backStack: List<Any> =
+                    buildList {
+                        add(state.route)
+                        if (onHome) add(HouseholdKey)
+                        if (invite != null) add(JoinKey(invite))
+                    }
                 NavDisplay(
                     backStack = backStack,
-                    onBack = { householdOpen = false },
+                    onBack = { if (invite != null) onInviteClose() else householdOpen = false },
                     entryProvider =
                         entryProvider {
                             entry<StartStep.Update> { UpdateScreen() }
@@ -96,6 +113,7 @@ fun TallyApp(
                             }
                             entry<StartStep.Home> { HomeScreen(onHousehold = { householdOpen = true }) }
                             entry<HouseholdKey> { household { householdOpen = false } }
+                            entry<JoinKey> { key -> join(key.code, onInviteClose) }
                         },
                 )
             }
@@ -105,6 +123,11 @@ fun TallyApp(
 
 /** The household screen's place on the back stack above the home (M1-19.3). */
 private data object HouseholdKey
+
+/** The join screen's place on the back stack above the home (M1-20): one entry per invite code. */
+private data class JoinKey(
+    val code: String,
+)
 
 /**
  * A gate step until its screen exists (M1-39 name): its title, and below it the step's [action].
