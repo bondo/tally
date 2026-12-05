@@ -130,11 +130,12 @@ class UploadSigning(unittest.TestCase):
         return out
 
     def test_only_one_of_the_two_fails_the_build_and_never_prints_the_password(self):
-        out = self.assert_fails({KEYSTORE: str(self.keystore)}, PASSWORD, "both")
+        # The exact "<name> is not set": the message names both variables, so a bare name would match either (PR 607 S3-01).
+        out = self.assert_fails({KEYSTORE: str(self.keystore)}, f"{PASSWORD} is not set", "both")
         self.assertNotIn(self.password, out)
-        out = self.assert_fails({PASSWORD: self.password}, KEYSTORE, "both")
+        out = self.assert_fails({PASSWORD: self.password}, f"{KEYSTORE} is not set", "both")
         self.assertNotIn(self.password, out)
-        out = self.assert_fails({KEYSTORE: str(self.keystore), PASSWORD: ""}, PASSWORD, "both")
+        out = self.assert_fails({KEYSTORE: str(self.keystore), PASSWORD: ""}, f"{PASSWORD} is not set", "both")
         self.assertNotIn(self.password, out)
         out = self.assert_fails({KEYSTORE: "", PASSWORD: self.password}, f"{KEYSTORE} is not set", "both")
         self.assertNotIn(self.password, out)
