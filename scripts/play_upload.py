@@ -11,6 +11,7 @@ Usage: PLAY_ACCESS_TOKEN=<token> python3 -I scripts/play_upload.py --aab app/bui
 Tests (fake API on 127.0.0.1): scripts/test_play_upload.py."""
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -27,7 +28,7 @@ TRACK = "internal"
 TOKEN_ENV = "PLAY_ACCESS_TOKEN"
 MAX_VERSION_CODE = 2100000000  # Play's largest version code (M6-01)
 TIMEOUT = 60
-UPLOAD_TIMEOUT = 600  # a bundle of tens of MB on a slow runner link
+UPLOAD_TIMEOUT = 600  # per socket operation; one simple (uploadType=media) upload of a bundle of tens of MB, no resumable session
 EDIT_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
 TOKEN = re.compile(r"[\x21-\x7e]+")  # printable ASCII without spaces: safe in a header, nothing to escape
 MESSAGE_MAX = 500
@@ -36,7 +37,9 @@ DRAFT_HINT = (" (the app is still a draft app in Play Console: the API accepts d
 
 
 class ApiError(Exception):
-    pass
+    def __init__(self, message, status=None):
+        super().__init__(message)
+        self.status = status  # the HTTP status Google answered with; None when no complete answer came
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -78,14 +81,14 @@ class Client:
         except urllib.error.HTTPError as e:
             try:
                 raw = e.read()
-            except OSError:
+            except (OSError, http.client.HTTPException):
                 raw = b""
             finally:
                 e.close()
             message = google_message(raw) or e.reason or "no error message"
             hint = DRAFT_HINT if "draft app" in str(message).lower() else ""
-            raise ApiError(one_line(f"HTTP {e.code} on {what}: {message}", self.token) + hint) from None
-        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            raise ApiError(one_line(f"HTTP {e.code} on {what}: {message}", self.token) + hint, e.code) from None
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError) as e:
             raise ApiError(one_line(f"{type(e).__name__} on {what}: {getattr(e, 'reason', e)}", self.token)) from None
         if not body.strip():
             return {}
@@ -109,6 +112,7 @@ def upload_bundle(client, aab):
     if not isinstance(edit_id, str) or not EDIT_ID.fullmatch(edit_id):
         return None, [f"open edit: no usable edit id in the answer: {one_line(repr(edit_id), client.token)}"]
     quoted = urllib.parse.quote(edit_id, safe="")
+    committing = False
     try:
         bundle = client.call("upload bundle", "POST", f"{client.edits(client.upload)}/{quoted}/bundles?uploadType=media",
                              aab, "application/octet-stream", UPLOAD_TIMEOUT)
@@ -117,6 +121,7 @@ def upload_bundle(client, aab):
             raise ApiError(f"upload bundle: no usable versionCode in the answer: {one_line(repr(code), client.token)}")
         track = {"track": TRACK, "releases": [{"versionCodes": [str(code)], "status": "completed"}]}
         client.call(f"set the {TRACK} track", "PUT", f"{edits}/{quoted}/tracks/{TRACK}", json.dumps(track).encode(), "application/json")
+        committing = True
         client.call("commit edit", "POST", f"{edits}/{quoted}:commit")
     except ApiError as e:
         problems = [str(e)]
@@ -124,7 +129,9 @@ def upload_bundle(client, aab):
             client.call("delete edit", "DELETE", f"{edits}/{quoted}")
             problems.append(f"edit {edit_id} deleted, nothing was released")
         except ApiError as d:
-            problems.append(f"{d} (edit {edit_id} not deleted; Play drops an uncommitted edit when it expires)")
+            unknown = committing and e.status is None  # the commit may have landed before its answer was lost
+            problems.append(f"{d} (edit {edit_id} not deleted; " + (f"the commit may have gone through: check Play Console for version code"
+                            f" {code} on the {TRACK} track)" if unknown else "Play drops an uncommitted edit when it expires)"))
         return None, problems
     return code, []
 
