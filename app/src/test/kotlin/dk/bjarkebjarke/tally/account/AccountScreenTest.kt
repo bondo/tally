@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import io.kotest.matchers.shouldBe
@@ -41,26 +43,28 @@ class AccountScreenTest {
             }
         }
 
-    private fun show(state: AccountUiState = AccountUiState(profile)) =
-        compose.setContent {
-            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-                TallyTheme(false) {
-                    AccountScreen(
-                        state,
-                        AccountActions(
-                            onBack = { calls += "back" },
-                            onSignOut = { calls += "signOut" },
-                            onSignOutAnyway = { calls += "anyway" },
-                            onCancel = { calls += "cancel" },
-                            onFailureShown = { calls += "shown" },
-                            onCrashReports = { calls += "crash:$it" },
-                        ),
-                        YourNameUiState(),
-                        YourNameActions({}, {}, {}, {}),
-                    )
-                }
+    private fun show(
+        state: AccountUiState = AccountUiState(profile),
+        name: YourNameUiState = YourNameUiState(),
+    ) = compose.setContent {
+        CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+            TallyTheme(false) {
+                AccountScreen(
+                    state,
+                    AccountActions(
+                        onBack = { calls += "back" },
+                        onSignOut = { calls += "signOut" },
+                        onSignOutAnyway = { calls += "anyway" },
+                        onCancel = { calls += "cancel" },
+                        onFailureShown = { calls += "shown" },
+                        onCrashReports = { calls += "crash:$it" },
+                    ),
+                    name,
+                    YourNameActions({}, {}, {}, {}),
+                )
             }
         }
+    }
 
     @Test
     @Config(qualifiers = "en")
@@ -104,6 +108,19 @@ class AccountScreenTest {
     fun thePrivacyLinkOpensTheDanishText() {
         show()
         compose.onNodeWithText("Privatlivspolitik").performClick()
+        opened shouldBe listOf("https://github.com/bondo/tally/blob/main/docs/privacy/privacy-da.md")
+    }
+
+    /** R1-01 on #617: at 200 % on a 360x640dp phone the rows do not fit; the last one is reached by scrolling. */
+    @Test
+    @Config(qualifiers = "da-w360dp-h640dp-xhdpi", fontScale = 2f)
+    fun atTwiceTheFontSizeThePrivacyLinkIsReachedByScrolling() {
+        show(name = YourNameUiState("Sam Jensen"))
+        compose
+            .onNodeWithText("Privatlivspolitik")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         opened shouldBe listOf("https://github.com/bondo/tally/blob/main/docs/privacy/privacy-da.md")
     }
 
