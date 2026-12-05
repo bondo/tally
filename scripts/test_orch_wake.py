@@ -33,6 +33,11 @@ TASKS_TOML = test_tasks.HEADER + "\n".join([
 EMPTY_SEARCH = [{"total_count": 0, "incomplete_results": False, "items": []}]
 STATE = test_state_body.STATE  # claims M1-14, M1-44 in review, inbox since SINCE, tasks_ref main
 
+
+def listing(*names):
+    """The state with exactly these branch rows: the agent branches of 7.6 item 2(e) (owner decision 7403202708 item 1 on #545)."""
+    return test_state_body.changed("branches", [{"name": n, "disposition": "implementing"} for n in names])
+
 CLOSED = f"state=closed -f sort=updated -f direction=desc repos/{SLUG}/pulls"  # the call that lists the closed PRs
 INBOX = ("inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json", "collaborators.json")
 ACCIDENT = ("open-prs.json", "merged-prs.json", "closed-issues.json", "state-comments.json", "pr-checks.json", "pr-commits.json", "pr-branches.json")
@@ -291,12 +296,50 @@ class OfflineDigestTests(unittest.TestCase):
 
     # --- M1-157: the accident check and the open PRs' states ---
 
-    def accident_wake(self, **override):
+    def accident_wake(self, listed=("claude/work",), **override):
         files = {k + ".json": json.dumps(v) for k, v in {
             "open-prs": [acc.pr(12)], "pr-checks": {"12": [{"conclusion": "success"}]}, "pr-commits": {"12": [acc.AGENT]},
             "pr-branches": {"12": 200}}.items()}
         files.update({k: v if isinstance(v, str) else json.dumps(v) for k, v in override.items()})
-        return self.wake(**files)
+        return self.wake(listing(*listed), **files)
+
+    # --- M1-178: (e) judges the branches the state body lists, not a name prefix ---
+
+    def test_a_foreign_commit_on_a_listed_task_branch_is_a_hit_though_it_is_no_claude_branch(self):
+        code, out, _ = self.accident_wake(listed=("m1/orch-wake-157",), **{"open-prs.json": [acc.pr(12, ref="m1/orch-wake-157")],
+                                                                          "pr-commits.json": {"12": [acc.AGENT, acc.FOREIGN]}})
+        self.assertEqual(code, 3, out)
+        self.assertRegex(out, r"(?m)^ACCIDENT: \(e\) PR #12 has a foreign commit cccccccc by carol")
+
+    def test_clean_twin_a_listed_task_branch_with_agent_commits(self):
+        code, out, _ = self.accident_wake(listed=("m1/orch-wake-157",), **{"open-prs.json": [acc.pr(12, ref="m1/orch-wake-157")]})
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out, r"(?s)## Accident check\nclean")
+
+    def test_a_foreign_commit_on_an_unlisted_branch_is_no_accident_and_needs_no_commit_list(self):
+        for ref in ("carol/fix-typo", "claude/stray"):
+            with self.subTest(ref=ref):
+                code, out, _ = self.accident_wake(**{"open-prs.json": [acc.pr(12, ref=ref)], "pr-commits.json": {}})
+                self.assertEqual(code, 0, out)
+                self.assertNotIn("ACCIDENT", out)
+                self.assertRegex(out, r"(?s)## Accident check\nclean")
+
+    def test_a_listed_branch_without_a_commit_list_is_a_problem_not_clean(self):
+        code, out, _ = self.accident_wake(**{"pr-commits.json": {}})
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"(?m)^PROBLEM: \(e\) PR #12: no commit list")
+        self.assertNotRegex(out, r"(?s)## Accident check\nclean")
+
+    def test_a_state_body_without_branch_rows_judges_no_branch(self):
+        code, out, _ = self.accident_wake(listed=(), **{"pr-commits.json": {"12": [acc.FOREIGN]}})
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("ACCIDENT", out)
+
+    def test_an_invalid_state_body_does_not_judge_by_guesswork(self):
+        code, out, _ = self.accident_wake(**{"state.md": "no state block here\n", "pr-commits.json": {"12": [acc.FOREIGN]}})
+        self.assertNotEqual(code, 0)
+        self.assertNotIn("ACCIDENT: (e)", out)
+        self.assertIn("accident check not run", out)
 
     def test_a_clean_wake_says_the_accident_check_is_clean_and_lists_the_open_prs(self):
         code, out, _ = self.accident_wake()
@@ -383,7 +426,7 @@ class FakeGh:
         self.exact = {f"gh api repos/{SLUG}": json.dumps({"full_name": SLUG, "owner": {"login": "bondo", "type": "User"}})}
         self.answers = {
             f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
-                {"body": test_state_body.body(STATE), "comments": 12}),
+                {"body": test_state_body.body(listing("claude/a")), "comments": 12}),
             "search/issues": json.dumps(EMPTY_SEARCH),
             f"repos/{SLUG}/issues/comments": json.dumps([[api_comment(1, "carol", 7, "COLLABORATOR", "hello from carol")]]),
             f"repos/{SLUG}/issues": json.dumps([[]]),
@@ -395,7 +438,7 @@ class FakeGh:
             f"repos/{SLUG}/pulls/319": json.dumps(acc.pr(319, "claude/a", acc.SHA)),
             f"repos/{SLUG}/pulls/331": json.dumps(acc.pr(331, "m1/b", "f" * 40, draft=False, state="blocked")),
             f"repos/{SLUG}/pulls/319/commits": json.dumps([[acc.AGENT]]),
-            f"repos/{SLUG}/pulls/331/commits": json.dumps([[acc.FOREIGN]]),  # not a claude/* branch: never asked for
+            f"repos/{SLUG}/pulls/331/commits": json.dumps([[acc.FOREIGN]]),  # not a listed branch: never asked for
             CLOSED: json.dumps(
                 [{"number": 300, "merged_at": AFTER}, {"number": 301, "merged_at": None}, {"number": 299, "merged_at": "2026-11-01T00:00:00Z"}]),
             f"repos/{SLUG}/pulls/300": json.dumps(acc.merged(300, "bondo")),
@@ -493,10 +536,22 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertIn(f"gh api repos/{SLUG}/pulls/300", self.lines(gh))
         self.assertNotIn(f"gh api repos/{SLUG}/pulls/299", self.lines(gh))
 
-    def test_commits_are_fetched_for_claude_branches_only(self):
+    def test_commits_are_fetched_for_the_branches_the_state_body_lists_only(self):
         gh = self.fetch(FakeGh())
         self.assertEqual(sorted(json.loads((self.dir / "pr-commits.json").read_text())), ["319"])
         self.assertFalse([c for c in self.lines(gh) if "pulls/331/commits" in c])
+
+    def test_a_listed_branch_that_is_no_claude_branch_is_fetched_and_an_unlisted_claude_branch_is_not(self):
+        state = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(listing("m1/b")), "comments": 12})}
+        gh = self.fetch(FakeGh(state))
+        self.assertEqual(sorted(json.loads((self.dir / "pr-commits.json").read_text())), ["331"])
+        self.assertFalse([c for c in self.lines(gh) if "pulls/319/commits" in c])
+
+    def test_a_state_body_without_branch_rows_fetches_no_commit_list(self):
+        state = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(listing()), "comments": 12})}
+        gh = self.fetch(FakeGh(state))
+        self.assertEqual(json.loads((self.dir / "pr-commits.json").read_text()), {})
+        self.assertFalse([c for c in self.lines(gh) if re.search(r"pulls/\d+/commits", c)])
 
     def test_a_missing_head_branch_is_recorded_as_404_and_any_other_failure_is_a_fetch_error(self):
         self.fetch(FakeGh(missing=("branches/claude/a",)))

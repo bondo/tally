@@ -55,6 +55,7 @@ def inputs(**override):
         "pr-checks": {"12": [{"name": "build", "status": "completed", "conclusion": "success"}]},
         "pr-commits": {"12": [AGENT]},
         "pr-branches": {"12": 200},
+        "agent-branches": ["claude/work"],  # the state body's `branches` rows (7.6 item 2(e), owner decision 7403202708 item 1 on #545)
     }
     base.update(override)
     return base
@@ -183,8 +184,8 @@ class HeadBranchTests(unittest.TestCase):  # (d)
 
 
 class ForeignCommitTests(unittest.TestCase):  # (e)
-    def commits(self, *cs, ref="claude/work"):
-        return hits_of(**{"open-prs": [pr(12, ref=ref)], "pr-commits": {"12": list(cs)}})
+    def commits(self, *cs, ref="claude/work", listed=("claude/work",)):
+        return hits_of(**{"open-prs": [pr(12, ref=ref)], "pr-commits": {"12": list(cs)}, "agent-branches": list(listed)})
 
     def test_a_collaborators_web_edit_is_foreign(self):
         hits, _ = self.commits(AGENT, FOREIGN)
@@ -213,10 +214,7 @@ class ForeignCommitTests(unittest.TestCase):  # (e)
     def test_a_commit_without_any_author_is_foreign(self):
         self.assertEqual(len(self.commits(commit("9" * 40, None, "web-flow", "", ""))[0]), 1)
 
-    def test_only_claude_branches_are_checked(self):
-        self.assertEqual(self.commits(FOREIGN, ref="carol/fix-typo"), ([], []))
-
-    def test_a_claude_pr_without_a_commit_list_is_a_problem_not_clean(self):
+    def test_a_listed_pr_without_a_commit_list_is_a_problem_not_clean(self):
         hits, problems = hits_of(**{"pr-commits": {}})
         self.assertEqual(hits, [])
         self.assertIn("#12", problems[0])
@@ -224,6 +222,80 @@ class ForeignCommitTests(unittest.TestCase):  # (e)
     def test_an_empty_commit_list_is_a_problem_not_clean(self):
         _, problems = hits_of(**{"pr-commits": {"12": []}})
         self.assertIn("#12", problems[0])
+
+
+class AgentBranchTests(unittest.TestCase):  # (e): an agent branch is one the state body lists, not one with a name prefix (M1-178)
+    TASK = "m1/orch-wake-157"  # a task branch the orchestrator names
+    LISTED = (TASK, "tooling/accident-agent-branches-178")
+
+    def judged(self, ref, *cs, listed=LISTED):
+        return hits_of(**{"open-prs": [pr(12, ref=ref)], "pr-commits": {"12": list(cs)}, "agent-branches": list(listed)})
+
+    def test_a_listed_agent_branch_that_is_not_a_claude_branch_is_judged(self):
+        hits, problems = self.judged(self.TASK, AGENT, FOREIGN)
+        self.assertEqual(problems, [])
+        self.assertEqual(len(hits), 1)
+        self.assertIn("(e)", hits[0])
+        self.assertIn("#12", hits[0])
+        self.assertIn("carol", hits[0])
+
+    def test_clean_twin_a_listed_agent_branch_with_agent_and_owner_commits(self):
+        self.assertEqual(self.judged(self.TASK, AGENT, OWNER_VIA_MCP), ([], []))
+
+    def test_an_unlisted_branch_is_not_judged_a_collaborators_pr_is_foreign_by_design(self):
+        self.assertEqual(self.judged("carol/fix-typo", FOREIGN), ([], []))
+
+    def test_clean_twin_an_unlisted_branch_with_agent_commits(self):
+        self.assertEqual(self.judged("carol/fix-typo", AGENT), ([], []))
+
+    def test_a_claude_branch_that_is_not_listed_is_not_judged(self):
+        self.assertEqual(self.judged("claude/stray", FOREIGN), ([], []))
+
+    def test_clean_twin_the_same_claude_branch_once_listed_is_judged(self):
+        hits, _ = self.judged("claude/stray", AGENT, FOREIGN, listed=("claude/stray",))
+        self.assertEqual(len(hits), 1)
+        self.assertIn("(e)", hits[0])
+        self.assertEqual(self.judged("claude/stray", AGENT, listed=("claude/stray",)), ([], []))
+
+    def test_a_listed_name_is_matched_whole_never_as_a_prefix_or_case_insensitively(self):
+        for ref in (self.TASK + "-2", "m1/orch-wake", self.TASK.upper(), "x/" + self.TASK):
+            with self.subTest(ref=ref):
+                self.assertEqual(self.judged(ref, FOREIGN), ([], []))
+
+    def test_an_empty_list_judges_no_branch(self):
+        self.assertEqual(self.judged(self.TASK, FOREIGN, listed=()), ([], []))
+
+    def test_without_the_list_part_e_is_skipped_for_the_reader_to_report(self):
+        raw = inputs(**{"open-prs": [pr(12, ref=self.TASK)], "pr-commits": {"12": [FOREIGN]}})
+        del raw["agent-branches"]
+        self.assertEqual(accident_check.check(raw, SINCE), ([], []))
+
+    def test_a_listed_branch_without_a_commit_list_is_a_problem_not_clean(self):
+        hits, problems = hits_of(**{"open-prs": [pr(12, ref=self.TASK)], "pr-commits": {}, "agent-branches": [self.TASK]})
+        self.assertEqual(hits, [])
+        self.assertIn("(e)", problems[0])
+        self.assertIn("#12", problems[0])
+
+    def test_an_unlisted_branch_needs_no_commit_list(self):
+        self.assertEqual(hits_of(**{"open-prs": [pr(12, ref="carol/fix-typo")], "pr-commits": {}, "agent-branches": [self.TASK]}), ([], []))
+
+    def test_only_the_listed_one_of_two_open_prs_is_judged(self):
+        hits, problems = hits_of(**{"open-prs": [pr(12, ref=self.TASK), pr(13, ref="carol/fix-typo")],
+                                    "pr-commits": {"12": [AGENT], "13": [FOREIGN]}, "pr-branches": {"12": 200, "13": 200},
+                                    "pr-checks": {"12": [], "13": []}, "agent-branches": [self.TASK]})
+        self.assertEqual((hits, problems), ([], []))
+
+    def test_listed_branches_reads_the_names_of_the_state_rows(self):
+        data = {"branches": [{"name": self.TASK, "disposition": "implementing"}, {"name": "claude/a", "pr": 3, "disposition": "R1"}]}
+        self.assertEqual(accident_check.listed_branches(data), [self.TASK, "claude/a"])
+
+    def test_listed_branches_ignores_what_is_no_branch_row_and_an_absent_list_is_empty(self):
+        for data in ({}, {"branches": None}, {"branches": "x"}, None, {"branches": [1, None, {}, {"name": ""}, {"name": 5}, {"pr": 4}]}):
+            with self.subTest(data=data):
+                self.assertEqual(accident_check.listed_branches(data), [])
+
+    def test_the_prefix_constant_is_gone(self):
+        self.assertFalse(hasattr(accident_check, "AGENT_BRANCH"))
 
 
 class PartialInputTests(unittest.TestCase):
@@ -245,12 +317,19 @@ class UsableTests(unittest.TestCase):
 
     def test_a_wrong_shape_is_dropped_with_a_problem_naming_the_file(self):
         for name, bad in (("open-prs", {"a": 1}), ("merged-prs", [1, 2]), ("closed-issues", "x"), ("state-comments", {}),
-                          ("pr-checks", [{"a": 1}]), ("pr-commits", {"12": "x"}), ("pr-branches", {"12": "200"})):
+                          ("pr-checks", [{"a": 1}]), ("pr-commits", {"12": "x"}), ("pr-branches", {"12": "200"}),
+                          ("agent-branches", "claude/work"), ("agent-branches", {"claude/work": 1}), ("agent-branches", [1]), ("agent-branches", ["a", None])):
             with self.subTest(name=name):
                 usable, problems = accident_check.usable(inputs(**{name: bad}))
                 self.assertNotIn(name, usable)
                 self.assertEqual(len(problems), 1)
-                self.assertIn(f"{name}.json", problems[0])
+                self.assertIn(name, problems[0])
+
+    def test_an_empty_branch_name_drops_only_that_entry_with_a_problem(self):
+        usable, problems = accident_check.usable(inputs(**{"agent-branches": ["m1/a", "", "m1/b"]}))
+        self.assertEqual(usable["agent-branches"], ["m1/a", "m1/b"])
+        self.assertEqual(len(problems), 1)
+        self.assertIn("agent-branches", problems[0])
 
     def test_an_absent_file_is_left_to_the_reader(self):
         raw = inputs()
