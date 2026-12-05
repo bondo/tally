@@ -2251,6 +2251,7 @@ id = "M1-39.4"
 title = "Your name 4: Edit your name in Account (wireframe 43)"
 milestone = "M1"
 status = "done"
+pr = 617
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-39.3", "M1-25", "M1-123"]
