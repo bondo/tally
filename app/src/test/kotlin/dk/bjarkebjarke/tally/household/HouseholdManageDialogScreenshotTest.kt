@@ -15,8 +15,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * M1-21.2 goldens of the remove (wireframe 35) and make owner (wireframe 36) dialogs over the household screen, in
- * light and dark in English and Danish and in Danish light at 200 % font scale (owner decision Q3 A).
+ * M1-21.2 and M1-21.3 goldens of the leave (wireframe 34), remove (35), make owner (36) and delete (37) dialogs
+ * over the household screen, in light and dark in English and Danish and in Danish light at 200 % font scale
+ * (owner decision Q3 A).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -65,6 +66,48 @@ class HouseholdManageDialogScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun makeOwnerDanishLightAt200PercentFontScale() =
         capture("ManageMakeOwner_da_light_font200.png", MAKE_OWNER, dark = false, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun leaveEnglishLight() = capture("ManageLeave_en_light.png", ManageConfirm.Leave, dark = false)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun leaveEnglishDark() = capture("ManageLeave_en_dark.png", ManageConfirm.Leave, dark = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun leaveDanishLight() = capture("ManageLeave_da_light.png", ManageConfirm.Leave, dark = false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun leaveDanishDark() = capture("ManageLeave_da_dark.png", ManageConfirm.Leave, dark = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun leaveDanishLightAt200PercentFontScale() =
+        capture("ManageLeave_da_light_font200.png", ManageConfirm.Leave, dark = false, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun deleteEnglishLight() = capture("ManageDelete_en_light.png", ManageConfirm.Delete, dark = false)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun deleteEnglishDark() = capture("ManageDelete_en_dark.png", ManageConfirm.Delete, dark = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun deleteDanishLight() = capture("ManageDelete_da_light.png", ManageConfirm.Delete, dark = false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun deleteDanishDark() = capture("ManageDelete_da_dark.png", ManageConfirm.Delete, dark = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun deleteDanishLightAt200PercentFontScale() =
+        capture("ManageDelete_da_light_font200.png", ManageConfirm.Delete, dark = false, fontScale = FONT_SCALE_200)
 
     private fun capture(
         fileName: String,

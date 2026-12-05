@@ -2,8 +2,10 @@ package dk.bjarkebjarke.tally.household
 
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.domain.household.Removal
@@ -257,5 +259,47 @@ class HouseholdViewModelTest {
         state.busy shouldBe true
         households.gate?.complete(Unit)
         state.busy shouldBe false
+    }
+
+    @Test
+    fun leaveCallsLeaveAndTheUserDocMovesTheScreenToTheCreateForm() {
+        inHousehold()
+        households.leaveResult = Leaving.Left
+        confirmed(ManageConfirm.Leave)
+        households.calls shouldBe listOf("leave h1")
+        (state.householdId to state.message) shouldBe (null to null)
+    }
+
+    @Test
+    fun anOwnerWhoLeavesIsToldToTransferFirstAndAFailedLeaveSaysSo() {
+        inHousehold()
+        households.leaveResult = Leaving.Owner
+        confirmed(ManageConfirm.Leave)
+        (state.message to state.householdId) shouldBe (HouseholdMessage.TransferFirst to "h1")
+        households.leaveResult = Leaving.Failed
+        confirmed(ManageConfirm.Leave)
+        state.message shouldBe HouseholdMessage.ManageFailed
+    }
+
+    @Test
+    fun deleteCallsDeleteAndAFailedDeleteShowsTheMessage() {
+        inHousehold()
+        households.deleteResult = Deletion.Failed
+        confirmed(ManageConfirm.Delete)
+        (state.message to state.householdId) shouldBe (HouseholdMessage.ManageFailed to "h1")
+        households.deleteResult = Deletion.Deleted
+        confirmed(ManageConfirm.Delete)
+        households.calls shouldBe listOf("delete h1", "delete h1")
+        (state.householdId to state.message) shouldBe (null to null)
+    }
+
+    @Test
+    fun leaveAndDeleteNeedAConnection() {
+        inHousehold()
+        connectivity.online = false
+        confirmed(ManageConfirm.Leave)
+        confirmed(ManageConfirm.Delete)
+        households.calls shouldBe emptyList()
+        state.message shouldBe HouseholdMessage.NeedsConnection
     }
 }

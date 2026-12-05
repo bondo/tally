@@ -51,7 +51,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 DEFAULT_FILE = "docs/tasks.toml"
-STATUSES = ("todo", "done", "dropped")
+STATUSES = ("todo", "done", "dropped", "parked")  # parked: deferred by an owner decision, never ready (M1-194)
+UNFINISHED = ("todo", "parked")  # what a done task must not depend on
 RISKS = ("normal", "high")
 ASSIGNEES = ("owner", "implementer", "planner", "process", "retro")
 SEVERITIES = ("blocker", "major", "minor", "nit")
@@ -223,16 +224,19 @@ def parse(text: str, burn_down: bool = True) -> Graph:
     for t in tasks:
         if t.status != "done" or t.assignee == "owner":
             continue
-        for d in [*t.depends_on, *implied_deps(tasks, t)]:
+        implied = implied_deps(tasks, t)
+        for d in [*t.depends_on, *implied]:
             if d.startswith(MILESTONE_DEP):
                 for x in tasks:
-                    if x.milestone == d[len(MILESTONE_DEP):] and x.assignee != "owner" and x.status == "todo":
-                        errors.append(f"{t.id}: status done but depends on {d}, where {x.id} is still todo")
+                    if x.milestone == d[len(MILESTONE_DEP):] and x.assignee != "owner" and x.status == "todo":  # parked: skipped (7436163716)
+                        errors.append(f"{t.id}: status done but depends on {d}, where {x.id} is still {x.status}")
                         break
                 continue
             dep = by_id.get(d)
-            if dep is not None and dep.assignee != "owner" and dep.status == "todo":
-                errors.append(f"{t.id}: status done but depends on {d}, which is still todo")
+            if d in implied and dep is not None and dep.status == "parked":
+                continue  # a burn-down skips the parked tasks of its milestone
+            if dep is not None and dep.assignee != "owner" and dep.status in UNFINISHED:
+                errors.append(f"{t.id}: status done but depends on {d}, which is still {dep.status}")
     if errors:
         raise TaskFileError(errors)
     graph = Graph(milestones, tasks, info)
@@ -477,7 +481,7 @@ def owner_issue_state(t: Task, by_number: dict, by_title: dict) -> str | None:
 
 
 def derive(graph: Graph, issues=None, prs=None, claimed=(), in_review=()) -> dict[str, dict]:
-    """Derived state per task: done | dropped | claimed | in-review | ready | blocked, plus unmet dependencies."""
+    """Derived state per task: done | dropped | parked | claimed | in-review | ready | blocked, plus unmet dependencies."""
     by_number, by_title, merged, _ = load_github(issues, prs)
     claimed, in_review = set(claimed), set(in_review)
 
@@ -496,17 +500,20 @@ def derive(graph: Graph, issues=None, prs=None, claimed=(), in_review=()) -> dic
             return graph.by_id[tid].status == "dropped" or finished(graph.by_id[tid])
 
         unmet = []
+        implied = set(implied_deps(graph.tasks, t))
         for d in dependencies(graph, t):
             if d.startswith(MILESTONE_DEP):
                 m = d[len(MILESTONE_DEP):]
                 members = [x for x in graph.tasks if x.milestone == m]
-                # A milestone with no tasks yet (not planned) is not satisfied.
-                if not members or not all(satisfied(x.id) for x in members):
+                # A milestone with no tasks yet (not planned) is not satisfied. Parked tasks are deferred out of it (7436163716).
+                if not members or not all(satisfied(x.id) or x.status == "parked" for x in members):
                     unmet.append(d)
+            elif d in implied and graph.by_id[d].status == "parked":
+                continue  # a burn-down skips the parked tasks of its milestone
             elif not satisfied(d):
                 unmet.append(d)
-        if t.status == "dropped":
-            state = "dropped"
+        if t.status in ("dropped", "parked"):
+            state = t.status
         elif finished(t):
             state = "done"
         elif t.id in claimed:

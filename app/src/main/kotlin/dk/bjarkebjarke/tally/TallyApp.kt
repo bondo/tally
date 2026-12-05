@@ -47,6 +47,9 @@ fun TallyApp(
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
     household: @Composable (onBack: () -> Unit) -> Unit = {},
+    pendingInvite: String? = null,
+    join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
+    onInviteClose: () -> Unit = {},
     account: (@Composable (onBack: () -> Unit) -> Unit)? = null,
     avatarInitial: () -> String = { "" },
 ) {
@@ -57,6 +60,9 @@ fun TallyApp(
         signIn = signIn,
         verifyEmail = verifyEmail,
         household = household,
+        pendingInvite = pendingInvite,
+        join = join,
+        onInviteClose = onInviteClose,
         account = account,
         avatarInitial = avatarInitial,
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
@@ -69,6 +75,8 @@ fun TallyApp(
  * The home pushes the household screen ([household], M1-19.3) or Account ([account], M1-123, opened by the avatar
  * that shows [avatarInitial]; without [account] there is no avatar), and their Back pops to the home. Behind a
  * household notice the home shows the avatar too, inert like its household icon, so the top bar does not change on OK.
+ * A [pendingInvite] (the code of an opened invite link, M1-20) puts the join screen ([join]) over the home, and only
+ * over the home: the sign-in, verification and name gates come first and the code waits; closing it is [onInviteClose].
  */
 @Composable
 fun TallyApp(
@@ -78,6 +86,9 @@ fun TallyApp(
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
     household: @Composable (onBack: () -> Unit) -> Unit = {},
+    pendingInvite: String? = null,
+    join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
+    onInviteClose: () -> Unit = {},
     account: (@Composable (onBack: () -> Unit) -> Unit)? = null,
     avatarInitial: () -> String = { "" },
     onAcknowledgeNotice: () -> Unit = {},
@@ -89,17 +100,25 @@ fun TallyApp(
                 var householdOpen by rememberSaveable(state.route) { mutableStateOf(false) }
                 var accountOpen by rememberSaveable(state.route) { mutableStateOf(false) }
                 val onHome = state.route is StartStep.Home
+                val invite = pendingInvite?.takeIf { onHome }
                 val backStack: List<Any> =
-                    when {
-                        onHome && householdOpen -> listOf(state.route, HouseholdKey)
-                        onHome && accountOpen && account != null -> listOf(state.route, AccountKey)
-                        else -> listOf(state.route)
+                    buildList {
+                        add(state.route)
+                        when {
+                            onHome && householdOpen -> add(HouseholdKey)
+                            onHome && accountOpen && account != null -> add(AccountKey)
+                        }
+                        if (invite != null) add(JoinKey(invite))
                     }
                 NavDisplay(
                     backStack = backStack,
                     onBack = {
-                        householdOpen = false
-                        accountOpen = false
+                        if (invite != null) {
+                            onInviteClose()
+                        } else {
+                            householdOpen = false
+                            accountOpen = false
+                        }
                     },
                     entryProvider =
                         entryProvider {
@@ -123,6 +142,7 @@ fun TallyApp(
                                 )
                             }
                             entry<HouseholdKey> { household { householdOpen = false } }
+                            entry<JoinKey> { key -> join(key.code, onInviteClose) }
                             entry<AccountKey> { account?.invoke { accountOpen = false } }
                         },
                 )
@@ -133,6 +153,11 @@ fun TallyApp(
 
 /** The household screen's place on the back stack above the home (M1-19.3). */
 private data object HouseholdKey
+
+/** The join screen's place on the back stack above the home (M1-20): one entry per invite code. */
+private data class JoinKey(
+    val code: String,
+)
 
 /** The Account screen's place on the back stack above the home (M1-123). */
 private data object AccountKey
