@@ -86,6 +86,10 @@
     <string name="change_password_current">Nuværende adgangskode</string>
     <string name="change_password_new">Ny adgangskode</string>
     <string name="change_password_rule">Mindst 12 tegn</string>
+    <string name="change_password_show_current">Vis nuværende adgangskode</string>
+    <string name="change_password_hide_current">Skjul nuværende adgangskode</string>
+    <string name="change_password_show_new">Vis ny adgangskode</string>
+    <string name="change_password_hide_new">Skjul ny adgangskode</string>
     <string name="change_password_button">Skift adgangskode</string>
     <string name="sign_out_question_title">Log ud?</string>
     <string name="sign_out_not_sent">Nogle ændringer er ikke sendt endnu. Hvis du logger ud nu, går de tabt.</string>

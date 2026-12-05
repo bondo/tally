@@ -149,7 +149,12 @@ private fun Fields(
             state.currentPassword,
             edits.onCurrent,
             R.string.change_password_current,
-            Shown(state.currentVisible, edits.onToggleCurrent),
+            Shown(
+                state.currentVisible,
+                edits.onToggleCurrent,
+                R.string.change_password_show_current,
+                R.string.change_password_hide_current,
+            ),
             null,
             ImeAction.Next,
         )
@@ -157,17 +162,27 @@ private fun Fields(
             state.newPassword,
             edits.onNew,
             R.string.change_password_new,
-            Shown(state.newVisible, edits.onToggleNew),
+            Shown(
+                state.newVisible,
+                edits.onToggleNew,
+                R.string.change_password_show_new,
+                R.string.change_password_hide_new,
+            ),
             R.string.change_password_rule,
             ImeAction.Done,
         )
     }
 }
 
-/** Whether a password field shows its text, and what its show/hide button does (P12, #198 item 6). */
+/**
+ * Whether a password field shows its text, what its show/hide button does (P12, #198 item 6) and what TalkBack calls
+ * the button: [show] and [hide] name the field, as two buttons both called "Show password" are not told apart.
+ */
 private data class Shown(
     val visible: Boolean,
     val onToggle: () -> Unit,
+    @StringRes val show: Int,
+    @StringRes val hide: Int,
 )
 
 /** A password field with its label, show/hide button and the [hint] under it. */
@@ -189,7 +204,7 @@ private fun PasswordField(
             IconButton(shown.onToggle) {
                 Icon(
                     painterResource(if (shown.visible) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
-                    stringResource(if (shown.visible) R.string.auth_hide_password else R.string.auth_show_password),
+                    stringResource(if (shown.visible) shown.hide else shown.show),
                 )
             }
         },
