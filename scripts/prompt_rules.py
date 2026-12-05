@@ -116,9 +116,13 @@ ORDER_TAIL = (
 )
 # M1-193.1 (owner decision 7412178313 item 1 on #545): there is no merge agent session; its rotation, state-body row, tag, spawn message and
 # check of comment 7085221356 are gone. Any use of the words "merge agent" other than the role-table row (`**Merge agent**`) and "no separate merge
-# agent session", the comment id and the tag is stale wording.
+# agent session", the comment id and the tag is stale wording (R1-01 of #586: only those two forms are exempt, not every "merge agent session"
+# or bold heading).
 _STALE_MERGE_AGENT = (
-    r"(?<!\*\*)\bmerge[- ]agents?\b(?! session)", r"7085221356", r"role:merge-agent", r"once a day, at the first merge request",
+    r"(?<!\| \*\*)(?<!no )(?<!no separate )\bmerge[- ]agents?\b",  # not the table row, not "no (separate) merge agent ..."
+    r"\| \*\*merge agent(?!\*\* \|)",  # the row is exactly `| **Merge agent** |`
+    r"\bno (?:separate )?merge agents?\b(?! session)",  # the negation is only for "merge agent session"
+    r"7085221356", r"role:merge-agent", r"once a day, at the first merge request",
 ) + OLD_MERGE_AGENT_AUTH
 ALL = ROLES
 

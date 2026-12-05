@@ -201,7 +201,7 @@ into the next decision or metrics comment, or one metrics comment per check-in w
 "The state issue" is the **current** one: #15 until the first rotation (§3.5), then the issue the pointer names (`STATE_ISSUE`
 in `scripts/merge_ready.py`; `PREVIOUS_STATE_ISSUE` is the one before it). Everywhere this file, the prompts and the owner decisions
 say "on #15" for an approval, a veto, a decision comment or a body read, they mean the current state issue; the decision comments cited by number
-(for example 7005366747) stay on the issue they were posted on, and the checks that read them accept the current and the previous one.
+(for example 7005366747) stay on the issue they were posted on.
 Concretely: the approver and the owner post `batch approval:` on the current state issue; the veto check
 reads the current and the previous state issue, and in the rotation window (§5.4) the new issue and the old one, even while the pointer still names the old one; the body is read with
 `gh api repos/{owner}/{repo}/issues/<current state issue> --jq .body > state.md`.
