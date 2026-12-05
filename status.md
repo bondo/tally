@@ -255,7 +255,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-39 | Your name (AUTH-12)&#58; users/{uid}.name, name step at first Google sign-in and at start, edit in A… | blocked | M1-08, M1-10, M1-18, M1-17, M1-25, M1-125, M1-123, M1-62, M1-39.1, M1-39.2, M1-39.3, M1-39.4 | implementer |  |
 | M1-39.1 | Your name 1&#58; users/{uid}.name over Firestore, saveName (queued, never throws) and the name gat… | done | M1-08, M1-136, M1-62 | implementer | [#594](https://github.com/bondo/tally/issues/594) |
 | M1-39.2 | Your name 2&#58; the name step (wireframe 42) at start and at the first Google sign-in, prefilled f… | ready | M1-39.1, M1-62, M1-17 | implementer |  |
-| M1-39.3 | Your name 3&#58; the rename batch, users/{uid}.name with the own member doc's displayName (need… | ready | M1-39.1, M1-10, M1-18 | implementer |  |
+| M1-39.3 | Your name 3&#58; the rename batch, users/{uid}.name with the own member doc's displayName (need… | in progress | M1-39.1, M1-10, M1-18 | implementer | [#603](https://github.com/bondo/tally/issues/603) |
 | M1-39.4 | Your name 4&#58; Edit your name in Account (wireframe 43) | blocked | M1-39.3, M1-25, M1-123 | implementer |  |
 | M1-40 | Process docs wording&#58; owner-merge exceptions next to the merge-agent rule (issue 147), dispatch… | done | M1-01 | implementer | [#293](https://github.com/bondo/tally/issues/293) |
 | M1-41 | check_gradle_repos.py&#58; dotted repositories.google(), raw strings and nested templates (issues 226… | done | M1-01 | implementer |  |
@@ -353,7 +353,7 @@ flowchart LR
     n6["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n7["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
     n8["M1-39.2 Your name 2: the name step (wirefra… (ready)"]:::ready
-    n9["M1-39.3 Your name 3: the rename batch, users/… (ready)"]:::ready
+    n9["M1-39.3 Your name 3: the rename batch, users/… (in progress)"]:::progress
     n10["M1-39.4 Your name 4: Edit your name in Accoun… (blocked)"]:::blocked
     n11["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
     n12["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
