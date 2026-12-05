@@ -20,6 +20,7 @@ import io.kotest.property.checkAll
 
 private const val EMAIL = "anna@example.com"
 private const val PASSWORD = "correct horse battery"
+private const val NEW_PASSWORD = "another horse battery"
 private val EMAILS = setOf("sendEmailVerification", "sendPasswordReset")
 private const val COOLDOWN = PasswordAccount.RESEND_COOLDOWN_MS
 private const val WINDOW = PasswordAccount.EMAIL_WINDOW_MS
@@ -31,8 +32,11 @@ private val addresses = Arb.string(1..40, anyCodePoints).filter { it.isNotBlank(
 private val passwords = Arb.bind(padding, Arb.string(12..40, anyCodePoints), padding) { a, core, b -> a + core + b }
 
 /** A fake Firebase that answers [answer] to every call. */
-private fun firebase(answer: PasswordAnswer = PasswordAnswer.Done) =
-    FakePasswordAuthentication(answer, answer, answer, answer, answer)
+private fun firebase(answer: PasswordAnswer = PasswordAnswer.Done): FakePasswordAuthentication =
+    FakePasswordAuthentication(answer, answer, answer, answer, answer).apply {
+        reauthenticateAnswer = answer
+        updatePasswordAnswer = answer
+    }
 
 private fun FakePasswordAuthentication.account(
     online: Boolean = true,
@@ -47,6 +51,7 @@ private val actions: List<suspend PasswordAccount.() -> Enum<*>> =
         { resetPassword(EMAIL) },
         { sendVerificationAgain() },
         { checkVerified() },
+        { changePassword(PASSWORD, NEW_PASSWORD) },
     )
 
 /** [action] answers what [table] says to each of Firebase's answers, and [otherwise] to the rest. */
@@ -130,7 +135,7 @@ class PasswordAccountTest :
             )
         }
 
-        test("a blank email, an empty password or one under 12 code points (sign-up) never reaches Firebase") {
+        test("a blank email, an empty password or a new one under 12 code points never reaches Firebase") {
             checkAll(padding, Arb.string(0..11, anyCodePoints)) { blank, short ->
                 val firebase = firebase()
                 val account = firebase.account()
@@ -139,6 +144,9 @@ class PasswordAccountTest :
                 account.signIn(blank, PASSWORD) shouldBe PasswordSignInResult.WrongEmailOrPassword
                 account.signIn(EMAIL, "") shouldBe PasswordSignInResult.WrongEmailOrPassword
                 account.resetPassword(blank) shouldBe PasswordResetResult.InvalidEmail
+                account.changePassword("", NEW_PASSWORD) shouldBe ChangePasswordResult.WrongPassword
+                account.changePassword("", short) shouldBe ChangePasswordResult.WrongPassword
+                account.changePassword(PASSWORD, short) shouldBe ChangePasswordResult.PasswordTooShort
                 firebase.steps.shouldBeEmpty()
             }
         }
@@ -182,7 +190,52 @@ class PasswordAccountTest :
             offline.createAccount(EMAIL, "short") {} shouldBe SignUpResult.PasswordTooShort
             offline.signIn(" ", PASSWORD) shouldBe PasswordSignInResult.WrongEmailOrPassword
             offline.resetPassword(" ") shouldBe PasswordResetResult.InvalidEmail
+            offline.changePassword("", NEW_PASSWORD) shouldBe ChangePasswordResult.WrongPassword
+            offline.changePassword(PASSWORD, "short") shouldBe ChangePasswordResult.PasswordTooShort
             firebase.steps.shouldBeEmpty()
+        }
+
+        test("AUTH-11: change password signs in again first, then sets the new password, both exactly as typed") {
+            checkAll(passwords, passwords) { current, new ->
+                val firebase = firebase()
+                firebase.account().changePassword(current, new) shouldBe ChangePasswordResult.Changed
+                firebase.steps shouldBe listOf("reauthenticate", "updatePassword")
+                firebase.passwords shouldBe listOf(current, new)
+                firebase.emails.shouldBeEmpty()
+            }
+        }
+
+        test("AUTH-11, M1.md: a failed sign-in again changes nothing; a wrong password is one answer") {
+            PasswordAnswer.entries.filter { it != PasswordAnswer.Done }.forEach { answer ->
+                val firebase = FakePasswordAuthentication().apply { reauthenticateAnswer = answer }
+                val result = firebase.account().changePassword(PASSWORD, NEW_PASSWORD)
+                withClue(answer) {
+                    result shouldBe
+                        when (answer) {
+                            PasswordAnswer.Refused -> ChangePasswordResult.WrongPassword
+                            PasswordAnswer.TooManyAttempts -> ChangePasswordResult.TooManyAttempts
+                            PasswordAnswer.NoConnection -> ChangePasswordResult.NeedsConnection
+                            else -> ChangePasswordResult.Failed
+                        }
+                    firebase.steps shouldBe listOf("reauthenticate")
+                }
+            }
+        }
+
+        test("AUTH-11: the new password's answers once signed in again") {
+            PasswordAnswer.entries.forEach { answer ->
+                val firebase = FakePasswordAuthentication().apply { updatePasswordAnswer = answer }
+                withClue(answer) {
+                    firebase.account().changePassword(PASSWORD, NEW_PASSWORD) shouldBe
+                        when (answer) {
+                            PasswordAnswer.Done -> ChangePasswordResult.Changed
+                            PasswordAnswer.WeakPassword -> ChangePasswordResult.PasswordTooShort
+                            PasswordAnswer.TooManyAttempts -> ChangePasswordResult.TooManyAttempts
+                            PasswordAnswer.NoConnection -> ChangePasswordResult.NeedsConnection
+                            else -> ChangePasswordResult.Failed
+                        }
+                }
+            }
         }
 
         test("R1-01: Send again spaces the emails and answers the same whether or not the email had an account") {
