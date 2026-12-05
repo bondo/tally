@@ -131,8 +131,8 @@ you do not remember.
   every other task the normal one.
 - One writer per branch; set the branch holder in the body before you spawn (§7.1). Reviewers hold no
   lock and never push.
-- Write a multi-line comment body to a file and post it with `-F body=@file`; a worker prompt says PR bodies
-  only through the GitHub MCP tools (§7.8).
+- Write a multi-line comment body to a file outside the checkout, post it with `-F body=@file`; a worker
+  prompt says PR bodies only through the GitHub MCP tools (§7.8).
 - A worker's last action is a `send_message` with the one-line WORKER-RESULT; the full block is its PR comment
   (§7.3). Ignore a findings comment that still starts with `ROUND IN PROGRESS`.
 

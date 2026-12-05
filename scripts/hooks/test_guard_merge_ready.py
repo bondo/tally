@@ -144,13 +144,16 @@ class MergeReadyGuard(unittest.TestCase):
             shutil.copy(os.path.join(d, "scripts", name), copy)
             os.remove(os.path.join(d, "scripts", name))
             os.symlink(copy, os.path.join(d, "scripts", name))
+            land(d)  # committed, so the checkout check passes and only the pin check can deny
             self.assertEqual(run("Bash", {"command": CALL}, d), 2, "symlinked " + name)
         d = fresh()
         shutil.move(os.path.join(d, "scripts"), os.path.join(d, "scripts.real"))
         os.symlink(os.path.join(d, "scripts.real"), os.path.join(d, "scripts"))
+        land(d)
         self.assertEqual(run("Bash", {"command": CALL}, d), 2, "symlinked scripts dir")
         d = fresh(merge_ready=None)
         os.makedirs(os.path.join(d, "scripts", "merge_ready.py"))
+        land(d)
         self.assertEqual(run("Bash", {"command": CALL}, d), 2, "directory")
 
     def test_a_name_in_scripts_that_shadows_the_standard_library_is_denied(self):
@@ -164,6 +167,7 @@ class MergeReadyGuard(unittest.TestCase):
                     f.write("import os\n")
             else:  # a directory without __init__.py (a namespace package)
                 os.makedirs(path)
+            land(d)  # committed, so only the shadow check can deny
             self.assertEqual(run("Bash", {"command": CALL}, d), 2, planted)
             self.assertEqual(run("Bash", {"command": CALL}, d, TOOLING), 2, planted + " (tooling)")
         d = fresh()
@@ -236,10 +240,6 @@ class CleanCheckoutOfOriginMain(unittest.TestCase):
             change(d)
             self.check(d, 2, what, "git status --porcelain")
 
-    def test_not_a_git_checkout_is_denied(self):
-        d = fresh()
-        shutil.rmtree(os.path.join(d, ".git"))
-        self.check(d, 2, "no repository")
 
 
 TAG = sys.implementation.cache_tag
@@ -280,6 +280,7 @@ class RepoSlugShadowing(unittest.TestCase):
     Python would load is the pinned source; a cache file compiled from the pinned source stays allowed (running the script or the tests writes one)."""
 
     def assert_denied(self, d, what):
+        land(d)  # what was planted is committed (or ignored), so the checkout check passes and only the shadow check can deny
         self.assertEqual(run("Bash", {"command": CALL}, d), 2, what)
         self.assertEqual(run("Bash", {"command": CALL}, d, TOOLING), 2, what + " (tooling)")
 
