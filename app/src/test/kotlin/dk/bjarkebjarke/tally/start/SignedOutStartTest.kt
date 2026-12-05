@@ -234,10 +234,12 @@ class SignedOutStartTest {
     fun aSavedPendingInviteComesBackInANewProcessButNotAfterThisProcessClearedIt() {
         hilt.inject()
         val saved = Bundle().apply { putString(PENDING_INVITE_LINK, InviteLink.of(CODE)) }
-        Robolectric.buildActivity(MainActivity::class.java).setup(saved)
+        val restored = Robolectric.buildActivity(MainActivity::class.java).setup(saved)
         pendingInvite.code.value shouldBe CODE
+        val resaved = Bundle().also { restored.saveInstanceState(it) }
+        resaved.getString(PENDING_INVITE_LINK) shouldBe InviteLink.of(CODE)
         pendingInvite.clear()
-        Robolectric.buildActivity(MainActivity::class.java, viewLink(InviteLink.of(CODE))).setup(saved)
+        Robolectric.buildActivity(MainActivity::class.java, viewLink(InviteLink.of(CODE))).setup(resaved)
         pendingInvite.code.value shouldBe null
     }
 
