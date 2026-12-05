@@ -64,9 +64,9 @@ class FakePlay:
                                   "type": self.headers.get("Content-Type"), "body": body})
                 status, payload, *headers = fake.replies.get(name, (404, error_body(404, "no such call")))
                 self.send_response(status)
-                for k, v in (headers[0] if headers else {}).items():
+                headers = {"Content-Length": str(len(payload)), **(headers[0] if headers else {})}
+                for k, v in headers.items():
                     self.send_header(k, v)
-                self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
                 self.wfile.write(payload)
 
@@ -126,6 +126,7 @@ class Upload(unittest.TestCase):
         self.assertEqual((upload["body"], upload["type"], upload["query"]), (AAB, "application/octet-stream", {"uploadType": ["media"]}))
         self.assertEqual(json.loads(fake.seen[2]["body"]),
                          {"track": "internal", "releases": [{"versionCodes": ["17"], "status": "completed"}]})
+        self.assertEqual([(s["body"], s["type"]) for s in (fake.seen[0], fake.seen[3])], [(b"{}", "application/json"), (b"", None)])
         self.assertEqual(fake.seen[2]["type"], "application/json")
         self.assertIn("17", out)
         self.assertIn("internal", out)
@@ -158,12 +159,13 @@ class Upload(unittest.TestCase):
         self.assertIn("Delete failed.", out)
 
     def test_the_draft_app_refusal_names_the_owner_order(self):
-        fake = self.fake(track=(400, error_body(400, DRAFT)))
-        code, out = self.run_main(fake)
-        self.assertEqual(code, 1)
-        self.assertIn(DRAFT, out)
-        self.assertIn("M6-O7", out)
-        self.assertIn("M6-O8", out)
+        for step in ("track", "commit"):
+            with self.subTest(step):
+                code, out = self.run_main(self.fake(**{step: (400, error_body(400, DRAFT))}))
+                self.assertEqual(code, 1)
+                self.assertIn(DRAFT, out)
+                self.assertIn("M6-O7", out)
+                self.assertIn("M6-O8", out)
         clean = self.fake(track=(400, error_body(400, "Version code 3 has already been used.")))
         self.assertNotIn("M6-O8", self.run_main(clean)[1])
 
@@ -211,6 +213,21 @@ class Upload(unittest.TestCase):
         self.assertEqual(fake.calls(), ["insert", "upload", "delete"])
         self.assertIn("HTTP 302", out)
 
+    def test_a_broken_answer_deletes_the_edit_without_a_traceback(self):
+        for step, calls in (("upload", ["insert", "upload", "delete"]), ("track", ["insert", "upload", "track", "delete"])):
+            with self.subTest(step):
+                fake = self.fake(**{step: (200, b'{"versionCode": 1', {"Content-Length": "100"})})  # 15 of 100 bytes, then closed
+                code, out = self.run_main(fake)
+                self.assertEqual((code, fake.calls()), (1, calls), out)
+                self.assertIn("IncompleteRead", out)
+
+    def test_a_commit_that_may_have_landed_says_so(self):
+        fake = self.fake(commit=(200, b"{", {"Content-Length": "9"}), delete=(404, error_body(404, "Edit not found.")))
+        code, out = self.run_main(fake)
+        self.assertEqual((code, fake.calls()), (1, ["insert", "upload", "track", "commit", "delete"]), out)
+        self.assertIn("check Play Console", out)
+        self.assertNotIn("Play drops an uncommitted edit", out)
+
     def test_network_errors_become_one_line(self):
         code, out = self.run_main(None)  # nothing listens on port 9
         self.assertEqual(code, 1)
@@ -224,7 +241,8 @@ class Upload(unittest.TestCase):
             return NO_PROXY(req, timeout=timeout)
         self.assertEqual(self.run_main(self.fake(), opener=opener)[0], 0)
         self.assertEqual(len(seen), 4)
-        self.assertTrue(all(isinstance(t, (int, float)) and 0 < t <= 900 for t in seen), seen)
+        self.assertEqual(seen, [p.TIMEOUT, p.UPLOAD_TIMEOUT, p.TIMEOUT, p.TIMEOUT])
+        self.assertTrue(0 < p.TIMEOUT <= p.UPLOAD_TIMEOUT <= 900)
 
     def test_a_missing_or_bad_token_sends_nothing(self):
         for env in ({}, {"PLAY_ACCESS_TOKEN": ""}, {"PLAY_ACCESS_TOKEN": "a b"}, {"PLAY_ACCESS_TOKEN": "a\nb"},
