@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.domain.account
 
+import kotlinx.coroutines.flow.Flow
+
 /**
  * The signed-in user's profile record (`users/{uid}`, P9), over Firestore in `:core:data` (M1-39.1).
  * [saveName] receives the name already validated and trimmed
@@ -23,6 +25,12 @@ interface ProfileRepository {
      * queued; a batch that loses the connection on the way stays queued, the call waiting until it is sent.
      */
     suspend fun rename(name: String): Renaming
+
+    /**
+     * The saved name (`users/{uid}.name`) of the user signed in now, followed live, so a rename shows at once (M1-39.4,
+     * Account's "Your name"); null with no name saved, while signed out and once the listener fails.
+     */
+    fun savedName(): Flow<String?>
 }
 
 /** How a rename ended. */

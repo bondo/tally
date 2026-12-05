@@ -2,13 +2,16 @@ package dk.bjarkebjarke.tally.data.account
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.domain.account.Renaming
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -16,9 +19,9 @@ import org.junit.runner.RunWith
 
 /**
  * M1-39.1 against the Auth and Firestore emulators (`ui` job) with the project's rules: `users/{uid}.name` (P9)
- * through [FirestoreProfileRepository.saveName] and [FirestoreNameState], with the users and helpers of
- * [HouseholdsEmulatorTest] as the fixture. saveName must not throw and must not wait for the server (R2-01 of M1-136):
- * each test waits for the write itself before it reads the doc from the server.
+ * through [FirestoreProfileRepository.saveName], [FirestoreNameState] and (M1-39.4) the saved name, with the users
+ * and helpers of [HouseholdsEmulatorTest] as the fixture. saveName must not throw and must not wait for the server
+ * (R2-01 of M1-136): each test waits for the write itself before it reads the doc from the server.
  */
 @RunWith(AndroidJUnit4::class)
 class ProfileEmulatorTest {
@@ -144,6 +147,28 @@ class ProfileEmulatorTest {
         }
 
     @Test
+    fun theSavedNameFollowsTheSignedInUsersDocAndARename() =
+        fixture { scope ->
+            signIn("Ann")
+            val seen = Channel<String?>(Channel.UNLIMITED)
+            val collecting = scope.launch { profiles.savedName().collect { seen.send(it) } }
+            try {
+                seen.until("Ann")
+                assertEquals(Renaming.Renamed, profiles.rename("Annie"))
+                seen.until("Annie") // M1-39.4: Account's "Your name" shows the rename
+                signIn("Bob", nameSaved = false)
+                seen.until(null) // the sign-in's clear() ends Ann's listener
+                assertNull(profiles.savedName().first()) // Bob's doc, read afresh: no name, not Ann's
+                profiles.saveName("Bob")
+                seen.until("Bob")
+                auth.signOut()
+                seen.until(null) // signed out: no name
+            } finally {
+                collecting.cancel()
+            }
+        }
+
+    @Test
     fun saveNameNeverThrowsSignedOutOrOnATerminatedInstance() =
         fixture {
             val ann = signIn("Ann", nameSaved = false)
@@ -160,7 +185,7 @@ class ProfileEmulatorTest {
         }
 
     /** Takes emissions until [expected] arrives (each a latest state, so repeats and earlier states pass). */
-    private suspend fun Channel<Boolean>.until(expected: Boolean) {
+    private suspend fun <T> Channel<T>.until(expected: T) {
         while (receive() != expected) continue
     }
 

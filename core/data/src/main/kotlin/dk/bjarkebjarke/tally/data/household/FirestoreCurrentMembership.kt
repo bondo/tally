@@ -39,7 +39,8 @@ class FirestoreCurrentMembership(
  * `users/{uid}` of the user [auth] has signed in, on [session]'s instance, as [read] makes it (also a doc that does not
  * exist): another user's sign-in follows that user's doc; null while signed out and once the listener fails (a sign-out
  * terminated the instance, the rules refuse). A doc nothing is cached for yet waits for the server. Shared by
- * [FirestoreCurrentMembership] and [dk.bjarkebjarke.tally.data.account.FirestoreNameState] (M1-39.1).
+ * [FirestoreCurrentMembership], [dk.bjarkebjarke.tally.data.account.FirestoreNameState] (M1-39.1) and the saved name
+ * of [dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository] (M1-39.4).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T : Any> usersDoc(
