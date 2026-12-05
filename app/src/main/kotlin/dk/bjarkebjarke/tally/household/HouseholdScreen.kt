@@ -21,6 +21,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -272,18 +273,19 @@ private fun MemberMenu(
         }
         DropdownMenu(open, { open = false }) {
             DropdownMenuItem(
-                { Text(stringResource(R.string.household_make_owner)) },
+                { Text(stringResource(R.string.household_menu_make_owner)) },
                 {
                     open = false
                     manage.onAsk(ManageConfirm.MakeOwner(member.uid, member.displayName))
                 },
             )
             DropdownMenuItem(
-                { Text(stringResource(R.string.household_remove)) },
+                { Text(stringResource(R.string.household_menu_remove)) },
                 {
                     open = false
                     manage.onAsk(ManageConfirm.Remove(member.uid, member.displayName))
                 },
+                colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error),
             )
         }
     }

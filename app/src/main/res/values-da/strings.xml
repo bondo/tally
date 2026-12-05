@@ -117,6 +117,8 @@
     <string name="household_remove">Fjern</string>
     <string name="household_make_owner">Gør til ejer</string>
     <string name="household_member_menu">Valg for %1$s</string>
+    <string name="household_menu_make_owner">Gør til husstandens ejer</string>
+    <string name="household_menu_remove">Fjern fra husstanden</string>
     <string name="household_remove_title">Fjern %1$s?</string>
     <string name="household_remove_body">%1$s mister adgang til de lister, andre har delt. De lister, %1$s har oprettet, følger med %1$s, så de andre medlemmer mister de lister, %1$s har delt.</string>
     <string name="household_owner_title">Gør %1$s til husstandens ejer?</string>

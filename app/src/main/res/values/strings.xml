@@ -118,6 +118,8 @@
     <string name="household_remove">Remove</string>
     <string name="household_make_owner">Make owner</string>
     <string name="household_member_menu">Options for %1$s</string>
+    <string name="household_menu_make_owner">Make household owner</string>
+    <string name="household_menu_remove">Remove from household</string>
     <string name="household_remove_title">Remove %1$s?</string>
     <string name="household_remove_body">%1$s will lose access to the lists others shared. The lists %1$s created will go with %1$s, so the other members will lose the lists %1$s shared.</string>
     <string name="household_owner_title">Make %1$s household owner?</string>
