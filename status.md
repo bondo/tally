@@ -223,7 +223,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-22 | Account&#58; change password with recent sign-in (AUTH-11) | blocked | M1-17, M1-25, M1-125, M1-123, M1-22.1, M1-22.2, M1-22.4, M1-22.3 | implementer |  |
 | M1-22.1 | Change password&#58; re-auth and update in domain and Firebase | done | M1-17, M1-25 | implementer | [#595](https://github.com/bondo/tally/issues/595) |
 | M1-22.2 | Change password view model (wireframe 32) | done | M1-22.1 | implementer | [#608](https://github.com/bondo/tally/issues/608) |
-| M1-22.4 | Change password screen and route (wireframe 32) | ready | M1-22.2 | implementer |  |
+| M1-22.4 | Change password screen and route (wireframe 32) | in progress | M1-22.2 | implementer | [#618](https://github.com/bondo/tally/issues/618) |
 | M1-22.3 | Account&#58; Change password row and its navigation | blocked | M1-22.2, M1-22.4, M1-123 | implementer |  |
 | M1-32 | Account&#58; delete account (AUTH-04) with recent sign-in, resumable | blocked | M1-22, M1-21 | implementer |  |
 | M1-23 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3 | implementer |  |
@@ -349,7 +349,7 @@ flowchart LR
     n0["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
     n1["M1-20.4.1 assetlinks.json under site/.well-know… (blocked)"]:::blocked
     n2["M1-22 Account: change password with recent … (blocked)"]:::blocked
-    n3["M1-22.4 Change password screen and route (wir… (ready)"]:::ready
+    n3["M1-22.4 Change password screen and route (wir… (in progress)"]:::progress
     n4["M1-22.3 Account: Change password row and its … (blocked)"]:::blocked
     n5["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
     n6["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
