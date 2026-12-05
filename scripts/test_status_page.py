@@ -154,6 +154,17 @@ class DependencyGraph(unittest.TestCase):
             self.assertIn(f":::{cls}", body)
             self.assertIn(f"classDef {cls} ", body)
 
+    def test_a_parked_task_has_its_word_in_the_table_and_the_graph(self):
+        sec = milestone_section(page(tasks=fx.TASKS + fx.PARKED), "A")
+        row = next(r for r in sec.splitlines() if r.startswith("| A-05 "))
+        self.assertEqual([c.strip() for c in row.strip().strip("|").split("|")][2], "parked")
+        body = "\n".join(mermaid(sec))
+        self.assertIn("A-05 Deferred thing (parked)", body)
+        self.assertRegex(body, r"n\d+\[\"A-05 [^\n]*\(parked\)\"\]:::parked")
+        self.assertIn("classDef parked ", body)
+        self.assertIn("**parked**", page())  # the legend line names the word
+        self.assertNotIn(":::parked", "\n".join(mermaid(milestone_section(page(), "A"))))
+
     def test_a_milestone_with_nothing_open_has_no_graph(self):
         text = fx.TASKS.replace('status = "todo"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = ["milestone:A"]',
                                 'status = "done"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = []')
