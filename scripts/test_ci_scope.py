@@ -155,9 +155,12 @@ class Selftests(unittest.TestCase):
         self.assertEqual(
             ci_scope.SELFTESTS,
             ("scripts/test_warnings_gate.py", "scripts/test_jdk_release_gate.py", "scripts/test_java_api_level_gate.py",
-             "scripts/test_google_services_release_gate.py", "scripts/test_test_settings_gate.py", "scripts/test_spotless_gate.py",
-             "scripts/test_release_build_gate.py"),
+             "scripts/test_google_services_release_gate.py", "scripts/test_test_settings_gate.py", "scripts/test_spotless_gate.py"),
         )
+        # PR 607 R1-01: the release-build gate runs in the release-smoke job (scripts/check_release_smoke.py), as static has no time
+        # left; a change to it still runs the local gate block of verify.sh.
+        self.assertNotIn("scripts/test_release_build_gate.py", ci_scope.SELFTESTS)
+        self.assertEqual(ci_scope.gradle_selftests(["scripts/test_release_build_gate.py"]), "run")
         for p in ci_scope.SELFTESTS:
             self.assertTrue((ROOT / p).is_file(), p)
             self.assertEqual(ci_scope.gradle_selftests([p]), "run", p)  # a changed self-test runs the self-tests

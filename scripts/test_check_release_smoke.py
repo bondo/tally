@@ -58,6 +58,20 @@ class Wiring(unittest.TestCase):
         self.assertTrue(any("mapping.txt" in r for r in runs), "no step checks the R8 mapping file")
         self.assertTrue(any("-release-unsigned.apk" in r for r in runs), "no step checks the unsigned APK")
 
+    def test_the_job_runs_the_release_build_gate_self_test(self):
+        # M6-01 (PR 607 R1-01): the slow release-build gate self-test runs here, not in the static job, which has no time left.
+        runs = [s["run"] for s in c.EXPECTED_JOB["steps"] if "run" in s]
+        self.assertEqual(runs[-1], "python3 -I scripts/test_release_build_gate.py")
+
+    def test_dropping_the_release_build_gate_step_is_reported(self):
+        step = "      - name: release build gate self-test (M6-01: version code, upload-key signing with a throwaway key)\n"
+        got = self.mutated(CI, step + "        run: python3 -I scripts/test_release_build_gate.py\n", "")
+        self.assertEqual(got, [JOB_PROBLEM])
+
+    def test_skipping_part_of_the_release_build_gate_is_reported(self):
+        run = "run: python3 -I scripts/test_release_build_gate.py\n"
+        self.assertEqual(self.mutated(CI, run, run.replace(".py", ".py VersionCode")), [JOB_PROBLEM])
+
     def test_no_job_means_no_smoke_build(self):
         text = (self.root / CI).read_text()
         start = text.index("  release-smoke:\n")
