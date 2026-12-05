@@ -8,7 +8,8 @@ branch change. `inputs` maps a file name (without .json) to what the fetch saved
   closed-issues   single-issue objects of the `[owner]` issues closed since the cursor (closed_by)
   state-comments  the comments of the current and the previous state issue (the records of 7.6 item 2(c))
   pr-checks       {pr number: check runs of the head}
-  pr-commits      {pr number: API commit list}, for the claude/* PRs
+  pr-commits      {pr number: API commit list}, for the PRs whose head branch is an agent branch
+  agent-branches  the names of the state issue body's `branches` rows (listed_branches); not a file, orch_wake.py reads them from state.md
   pr-branches     {pr number: 200 or 404}, whether the head branch exists
 An input that cannot be judged (missing key, null where a login belongs, an odd status) is a problem, never a clean check.
 Functions return (hits, problems) or (lines, problems).
@@ -27,7 +28,6 @@ import merge_ready  # noqa: E402  # justified: must follow the sys.path insert a
 AGENT_NAME = "Claude"
 AGENT_EMAIL = "noreply@anthropic.com"
 STEERING_LABELS = ("golden-update", "big-pr")  # CI-steering labels (7.6 item 2(c)); golden-update's record also names the head SHA
-AGENT_BRANCH = "claude/"  # 7.6 item 2(e): the branches whose commits are judged
 OWNER_TITLE = "[owner]"
 MIN_SHA = 7
 
@@ -35,6 +35,13 @@ MIN_SHA = 7
 def _login(obj):
     user = obj if isinstance(obj, dict) else {}
     return user.get("login") if isinstance(user.get("login"), str) else None
+
+
+def listed_branches(state):
+    """7.6 item 2(e), owner decision 7403202708 item 1 on #545: the agent branches are the state body's `branches` rows (names), not a
+    name prefix. `state` is the state block (state_body.load); anything that is no row with a name is left out."""
+    rows = state.get("branches") if isinstance(state, dict) else None
+    return [r["name"] for r in rows if isinstance(r, dict) and isinstance(r.get("name"), str) and r["name"]] if isinstance(rows, list) else []
 
 
 def _since(value, since):
@@ -94,12 +101,14 @@ def _recorded(label, number, sha, comments, owner):
 
 
 SHAPES = {"open-prs": list, "merged-prs": list, "closed-issues": list, "state-comments": list,
-          "pr-checks": dict, "pr-commits": dict, "pr-branches": dict}
-VALUE_TYPES = {"pr-checks": list, "pr-commits": list, "pr-branches": int}
+          "pr-checks": dict, "pr-commits": dict, "pr-branches": dict, "agent-branches": list}
+VALUE_TYPES = {"pr-checks": list, "pr-commits": list, "pr-branches": int, "agent-branches": str}
 
 
 def _entry_problem(name, x):
     """The first nested field of one saved entry that cannot be judged (as text), else None. Only fields the judgement reads."""
+    if name == "agent-branches":
+        return None if x else "is not a branch name"
     if not isinstance(x, dict):
         return "is not an object"
     if name == "pr-commits":
@@ -121,12 +130,16 @@ def _entry_problem(name, x):
     return None
 
 
+def _file(name):
+    return "agent-branches (the state body's branches rows)" if name == "agent-branches" else f"{name}.json"
+
+
 def _well_formed(name, items, problems, where=""):
     kept = []
     for i, x in enumerate(items):
         why = _entry_problem(name, x)
         if why:
-            problems.append(f"{name}.json {where}entry {i}{f' (#{x['number']})' if isinstance(x, dict) and 'number' in x else ''} {why}; it is not judged")
+            problems.append(f"{_file(name)} {where}entry {i}{f' (#{x['number']})' if isinstance(x, dict) and 'number' in x else ''} {why}; it is not judged")
         else:
             kept.append(x)
     return kept
@@ -144,7 +157,7 @@ def usable(raw):
         want = VALUE_TYPES.get(name, dict)
         if not isinstance(v, shape) or not all(isinstance(x, want) and not isinstance(x, bool) for x in items) or (
                 want is list and not all(isinstance(y, dict) for x in items for y in x)):
-            problems.append(f"{name}.json has the wrong shape (a {shape.__name__} of {want.__name__}s expected); it is not judged")
+            problems.append(f"{_file(name)} has the wrong shape (a {shape.__name__} of {want.__name__}s expected); it is not judged")
         elif name == "pr-commits":
             inputs[name] = {k: _well_formed(name, commits, problems, f"PR #{k} ") for k, commits in v.items()}
         elif shape is list:
@@ -181,7 +194,7 @@ def check(inputs, since, owner=merge_ready.OWNER):
                 hits.append(f"(d) open PR #{n} has no head branch {head.get('ref')}")
             elif status != 200:
                 problems.append(f"(d) PR #{n}: the head branch check answered {status!r}, not 200 or 404")
-        if "pr-commits" in inputs and str(head.get("ref", "")).startswith(AGENT_BRANCH):
+        if "pr-commits" in inputs and "agent-branches" in inputs and head.get("ref") in inputs["agent-branches"]:
             commits = inputs["pr-commits"].get(str(n))
             if not commits:
                 problems.append(f"(e) PR #{n}: no commit list (a PR has at least one commit); cannot judge it")
