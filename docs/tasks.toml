@@ -3044,6 +3044,25 @@ depends_on = []
 pr = 560
 notes = "Owner decision 7403086226 item 3 on #545: one tooling task for follow-ups #555 and #554, no orchestrator rule change. scripts/hooks/context_guard.py clears its .soft and .warned flags, and the pre-compaction status-line %, on SessionStart with matcher compact (.claude/settings.json; R1-01 of #560: a 200k session never falls below the percent cut-off), and also when context falls clearly below the first stage (below half of it), so a compacted session is reminded again; the 1M hard stage moves from 80 % to 70 % (autocompaction runs at 784000 of 1000000 tokens), mirrored in scripts/statusline.sh, agents/roles.yaml, CLAUDE.md, PLAN 9.3, the handoff template and the prompt rules. Tests first in scripts/hooks/test_context_guard.py with negative cases (no repeat without a drop, subagent calls). Tooling env, owner merge (scripts/hooks/)"
 # slot 3
+[[task]]
+id = "M1-193"
+title = "Process: the orchestrator merges with merge_ready.py itself and approves low-risk owner-only PRs; the approver stays for process files, security-rules, sync-merge and release"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+pr = 579
+notes = "Owner decision 7412178313 items 1 to 4 on #545 (choice Merge + low-risk approve; cites 7379631488, 7005366747, 7085221356): (1) the orchestrator runs python3 -I scripts/merge_ready.py itself from a clean checkout of origin/main, no separate merge agent session; (2) it posts the anchored batch approval record itself for owner-only PRs whose owner-only paths are only docs/tasks.toml, docs that are not process files, Dependabot bumps, or app code owner-only for path reasons alone; (3) the approver stays for process files, security-rules, sync-merge and release PRs; the owner-retained list and veto #N are unchanged. ORCHESTRATION 1, 1.1, 7.5 and 8.6, the card, orchestrator.md, approver.md, the prompt_rules pins, and the PreToolUse guard (merge_ready.py runs only from a clean checkout whose HEAD is origin/main) with tests first. The .claude/settings.json allow rule already covers the call and stays as it is. Owner merge (7412178313 item 4). Tooling env"
+[[task]]
+id = "M1-193.1"
+title = "Process: remove the retired merge agent session's text and pins (rotation, row, tag, 7085221356 check, 8.6 template, roles.yaml merge-agent)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-193"]
+notes = "Owner decision 7412178313 item 1 on #545: no separate merge agent session. M1-193 states that the merge agent is the orchestrator and that the session rules are not used, but keeps their text to stay within its size: ORCHESTRATION 1.1 (send it to the merge agent, the one standing exception), 2.1 (role:merge-agent tag), 3.1 (merge-agent row), 5.4, 7.5 (the 7085221356 paragraph, Merge agent lifetime), 7.8 and 8.6, orchestrator.md (the spawn and rotation sentences, the archive sweep), agents/roles.yaml merge-agent, docs/PLAN.md, and their scripts/prompt_rules.py pins and tests (orch-merge-agent, the 7153510972 item 5 rows, the 7085221356 tests). Reword them for the orchestrator, move the pins to stale lists. Tooling env, process files"
 # slot 4
 [[task]]
 id = "M1-184"

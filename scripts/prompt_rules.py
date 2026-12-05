@@ -408,6 +408,51 @@ _DECISIONS_7377_ORCHESTRATOR = tuple(re.escape(t) for t in (
 # (7378458193 item 2); narrow, so a later mention of the `get_event` tool elsewhere still passes (R1-05).
 _STALE_7377 = (r"(?:does not|never) posts? (?:the|a) `?batch approval:?`? line (?:on the owner's behalf|for the owner)",
                r"merge agent calls `get_event`", r"checks that event itself", r"four `get_event` checks")
+# Owner decision 7412178313 items 1 to 3 (#545, 2026-12-04; M1-193): the orchestrator runs merge_ready.py itself from a clean checkout of origin/main
+# (no merge agent session) and posts the anchored record for low-risk owner-only PRs; the approver stays for process files, security-rules, sync-merge
+# and release PRs; the owner-retained list and `veto #N` are unchanged. Pinned in ORCHESTRATION 1, 1.1, 7.5 and 8.6, the orchestrator and approver
+# prompts and the card; test_prompt_rules.Decisions7412178313Tests lists the phrases.
+_LOW_RISK = ("owner-only paths are only `docs/tasks.toml`, docs that are not process files, Dependabot bumps, or app code that is owner-only for "
+             "path reasons alone")
+_RECORD_7412 = "`batch approval: #N@sha (orchestrator session <session id>, low-risk approval, 7412178313 item 2)`"
+_DECISIONS_7412_ORCH = tuple(re.escape(t) for t in (
+    "Orchestrator merges and low-risk approvals (owner decision, #545 comment 7412178313 items 1 to 3, 2026-12-04):",
+    "(1) the orchestrator runs `python3 -I scripts/merge_ready.py [--wait] [--approval <id>] <N> <sha> <kind>` itself, in its own session, with "
+    "the same script and checks, from a clean checkout of `origin/main` (§7.5); there is no separate merge agent session.",
+    "Wherever this file or a prompt says the merge agent merges, updates a branch or checks for a veto, the orchestrator does it, under the same "
+    "standing authorization (7005366747) and conditions; it spawns, tags and rotates no merge agent, and the rules for a merge agent session (its "
+    "state-body row, the daily rotation of §7.5, its check of comment 7085221356, §8.6) are not used.",
+    "(2) The orchestrator posts the anchored `batch approval:` record itself for an owner-only PR whose " + _LOW_RISK + " (a low-risk PR)",
+    "with the first line " + _RECORD_7412,
+    "after the approver's checks of each PR (`agents/prompts/approver.md` items 1 and 3 to 7, and the `docs/tasks.toml` check of item 2)",
+    "A PR in the security-rules, sync-merge or release area is never low-risk.",
+    "(3) The approver stays, a fresh session with the §7.5 checks, for process files (including who may approve or merge what and the guard "
+    "thresholds), security-rules, sync-merge and release PRs, and for every other owner-only PR that is not low-risk.",
+    "The owner-retained list (above) is unchanged, and the owner keeps `veto #N`.",
+    "Its own low-risk record (7412178313 item 2) is not an owner approval and never carries the owner-approval note.",
+    "* **The orchestrator merges (owner decision, #545 comment 7412178313 item 1):**",
+    "before each call it runs `git fetch origin main` and `git checkout -q --detach origin/main` in its session checkout, and keeps "
+    "comment-body files outside the checkout",
+    "the PreToolUse guard denies the call unless `HEAD` is the commit of `refs/remotes/origin/main` and `git status --porcelain` is empty",
+    "Not used since owner decision 7412178313 item 1 on #545: the orchestrator merges itself (§1.1, §7.5) and spawns no merge agent.",
+))
+_DECISIONS_7412_ORCHESTRATOR = tuple(re.escape(t) for t in (
+    "You merge only with `python3 -I scripts/merge_ready.py` (owner decision 7412178313 item 1, below)",
+    "Merging and low-risk approval (§1.1, §7.5; owner decision 7412178313 items 1 to 3 on #545): you merge yourself.",
+    "Before each call run `git fetch origin main` and `git checkout -q --detach origin/main`",
+    "There is no separate merge agent session: below, \"the merge agent\" is you, and the rules for spawning, rotating and tagging one and its "
+    "check of 7085221356 are not used.",
+    "For an owner-only PR whose " + _LOW_RISK + ", post the anchored record yourself, " + _RECORD_7412,
+    "every other owner-only PR in the approver's scope (process files, security-rules, sync-merge and release PRs, tooling, build, CI, gates, "
+    "goldens) still goes to the approver",
+    "the owner keeps `veto #N`",
+))
+_DECISIONS_7412_APPROVER = tuple(re.escape(t) for t in (
+    "except the low-risk PRs the orchestrator approves itself (owner decision 7412178313 item 2 on #545)",
+    "You stay for process files, security-rules, sync-merge and release PRs and every other owner-only PR that is not low-risk (7412178313 item 3)",
+))
+# The orchestrator that never merges, and the role-table row that said so.
+_STALE_7412 = (r"you never merge, never edit code", r"reads whole transcripts, merges \|", r"long-lived; started by the orchestrator, a fresh one once a day")
 
 _DECISIONS_7368_ORCHESTRATOR = tuple(re.escape(t) for t in (
     "Approver (§7.5, owner decision 7368963250 item 2 on #520): spawn one per wake for all READY owner-only PRs in the "
@@ -1606,6 +1651,16 @@ RULES = (
         forbidden=_STALE_7377,
     ),
     Rule(
+        "decisions-7412-orchestrator", ("orchestrator",), _DECISIONS_7412_ORCHESTRATOR,
+        "the orchestrator merges with merge_ready.py itself from a clean checkout of origin/main and posts the low-risk record; the approver "
+        "stays for the rest (#545 comment 7412178313 items 1 to 3)",
+        forbidden=_STALE_7412,
+    ),
+    Rule(
+        "decisions-7412-approver", ("approver",), _DECISIONS_7412_APPROVER,
+        "the approver prompt leaves the low-risk PRs to the orchestrator and keeps the rest (#545 comment 7412178313 items 2 and 3)",
+    ),
+    Rule(
         "decisions-7368-approver", ("approver",), _DECISIONS_7368_APPROVER,
         "the approver prompt covers a batch: one record listing the passed PRs, a refused PR left out with its own refusal (#520 comment 7368963250 item 2)",
         forbidden=_STALE_7368,
@@ -1746,6 +1801,10 @@ DOC_RULES = (
             "ORCHESTRATION 1.1, 7.5 and 8.6: the orchestrator posts the owner's batch approval given in its session with a note naming where, "
             "never without one; the merge agent accepts it like the owner's own, with no event check (#520 7377322851, 7378458193 item 2)",
             forbidden=_STALE_7377),
+    DocRule("decisions-7412-orch", ORCH, _DECISIONS_7412_ORCH,
+            "ORCHESTRATION 1, 1.1, 7.5 and 8.6: the orchestrator merges with merge_ready.py itself from a clean checkout of origin/main and posts "
+            "the low-risk record; the approver stays for the rest (#545 comment 7412178313 items 1 to 3)",
+            forbidden=_STALE_7412),
     DocRule("orch-session-row-script", ORCH, _SESSION_ROW_ORCH,
             "ORCHESTRATION 6.1 names `scripts/agent_metrics.py session-row` as the way to write the metrics:session row and the usage keys it reads (M1-176)"),
     DocRule("decisions-7368-roles", "agents/roles.yaml", _DECISIONS_7368_ROLES,
@@ -2703,6 +2762,11 @@ CARD_PINS = (
     r"the state issue yourself \(not a relayed approval\), with a note naming where the approval was given \(7377322851, 7378458193 item 2\); "
     r"the merge agent accepts it like the owner's own \(§7\.5\)",
     r"never post one without an owner approval in your session",
+    # M1-193 (owner decision 7412178313 items 1 to 3 on #545): the orchestrator merges itself and posts the low-risk record
+    r"merge it yourself with `python3 -i scripts/merge_ready\.py` from a clean checkout of `origin/main` \(7412178313 item 1\)",
+    r"your own low-risk `batch approval:` record \(owner-only paths only `docs/tasks\.toml`, docs that are not process files, dependabot bumps "
+    r"or path-only app code; 7412178313 item 2\)",
+    r"you merge only with `python3 -i scripts/merge_ready\.py`",
 )
 CARD_STALE = (  # the narrower forms the card had
     # M1-189 (7402060404 item 1 on #545): the owner-retained list followed by the approver's scope
@@ -2728,6 +2792,7 @@ CARD_STALE = (  # the narrower forms the card had
     r"then the merge agent, or an approver for an owner-only pr in the approver's scope \(§1\.1\), else the owner's batch approval",
     r"the merge agent checks that event itself",
     r"you do not post the batch approval line on the owner's behalf",
+    r"you never merge \(the one exception", r"then the merge agent, or one approver session", r"mark a pr ready and send it to the merge agent",
 )
 _CARD_LINE_START = re.compile(r"\s*(?:#|\||[-*]\s|\d+\.\s)")
 
