@@ -20,8 +20,9 @@ import javax.inject.Inject
  * The name step's state (AUTH-12, wireframe 42, M1-39.2): the field starts with the Auth profile's name (Google's,
  * [AccountProfiles]), and Continue ([save]) checks it and saves it through [ProfileRepository.saveName], which queues
  * the write and never throws; the start gate then leaves the step (FirestoreNameState follows the queued write).
- * The typed name survives process death in [savedState], kept with the email of the account it was typed for: a view
- * model outlives a sign-out in its activity, so [opened] starts another account from its own profile name.
+ * The typed name survives process death in [savedState], also after Continue (a refused save brings the step back),
+ * kept with the email of the account it was typed for: a view model outlives a sign-out in its activity, so [opened]
+ * starts another account from its own profile name.
  */
 @HiltViewModel
 class NameStepViewModel
@@ -74,7 +75,6 @@ class NameStepViewModel
             state.update { it.copy(busy = true) }
             viewModelScope.launch {
                 names.saveName(Validation.normalizedName(current.name))
-                savedState.remove<String>(NAME_KEY)
                 state.update { it.copy(busy = false) }
             }
         }
