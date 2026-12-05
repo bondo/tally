@@ -1847,7 +1847,8 @@ DOC_RULES = (
             "ORCHESTRATION: the orchestrator merges, and nothing says a merge agent session is spawned, rotated, tagged or given a row "
             "(7412178313 item 1 on #545; M1-193.1)",
             forbidden=_STALE_MERGE_AGENT),
-    DocRule("merge-retired-plan", "docs/PLAN.md", _MERGE_RETIRED_PLAN, "PLAN: the orchestrator squash-merges, the merge row is the orchestrator's (7412178313; M1-193.1)",
+    DocRule("merge-retired-plan", "docs/PLAN.md", _MERGE_RETIRED_PLAN,
+            "PLAN: the orchestrator squash-merges, the merge row is the orchestrator's (7412178313; M1-193.1)",
             forbidden=_STALE_MERGE_AGENT),
     DocRule("merge-retired-review", "REVIEW.md", _MERGE_RETIRED_REVIEW, "REVIEW.md: the orchestrator squash-merges (7412178313; M1-193.1)",
             forbidden=_STALE_MERGE_AGENT),
@@ -2292,8 +2293,8 @@ DOC_RULES = (
     DocRule(
         "orch-merges", ORCH,
         (
-            r"\* \*\*who merges what:\*\* the orchestrator merges every ready pr that is not owner-only under the owner's standing authorization, one at a time, "
-            r"and an owner-only pr only as kind `owner-batch`",
+            r"\* \*\*who merges what:\*\* the orchestrator merges every ready pr that is not owner-only under the owner's standing authorization, "
+            r"one at a time, and an owner-only pr only as kind `owner-batch`",
             OWNER_ONLY,
             r"a pr in the security-rules, sync-merge or release area is marked ready only after the independent second-reviewer pass is clean",
             r"docs prs whose owner approval can wait are merged the same way and carry the status line "
