@@ -214,6 +214,9 @@ more comments; N comes from `gh api repos/{owner}/{repo}/issues/<current state i
 orchestrator runs `validate --comments N` on every wake that writes the body. Rotation happens **only at a handover boundary** (§5.4): the
 outgoing orchestrator does not open the new issue, its successor does, after the release.
 
+Pruning (owner decision 7443892009 item 1): the orchestrator may remove `decisions` entries of the state block that later decisions replaced,
+and lists the removed comment ids in a one-line `decision` comment. Rotation stays for the comment count and the end of a milestone.
+
 ## 4. Tasks, dependencies and owner to-dos
 
 ### 4.1 Options considered
