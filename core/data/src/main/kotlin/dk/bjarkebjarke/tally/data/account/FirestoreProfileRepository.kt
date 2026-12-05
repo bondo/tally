@@ -13,6 +13,8 @@ import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.account.Renaming
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -74,6 +76,8 @@ class FirestoreProfileRepository(
             Renaming.Failed // a failed Firestore task fails with this type, `started`'s terminated instance too
         }
     }
+
+    override fun savedName(): Flow<String?> = flowOf(null)
 
     /** [uid]'s member doc in [householdId], read from the server; null when there is none (removed, or cleaned up). */
     private suspend fun ownMember(
