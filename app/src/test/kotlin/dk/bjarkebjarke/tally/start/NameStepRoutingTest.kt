@@ -2,8 +2,7 @@ package dk.bjarkebjarke.tally.start
 
 import android.content.Context
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -63,7 +62,7 @@ class NameStepRoutingTest {
 
     private val step = NameStepViewModel(accounts, names, SavedStateHandle())
 
-    /** The names the step's route showed while composing, its first frame first. */
+    /** The names the step's route handed its screen while composing, its first frame first. */
     private val composedNames = mutableListOf<String>()
 
     private fun show() {
@@ -80,10 +79,11 @@ class NameStepRoutingTest {
             TallyApp(
                 start,
                 enterName = {
-                    NameStepRoute(step)
-                    // Starts from the state the route's first frame shows, as the route's own collector does.
-                    val shown by step.uiState.collectAsState()
-                    composedNames += shown.name
+                    // Records the state the route itself hands its screen, its first frame first.
+                    NameStepRoute(step, Modifier) { state, actions, modifier ->
+                        composedNames += state.name
+                        NameStepScreen(state, actions, modifier)
+                    }
                 },
             )
         }
