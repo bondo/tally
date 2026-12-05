@@ -57,8 +57,11 @@ class Run:
             full["GITHUB_STEP_SUMMARY"] = str(summ)
         p = subprocess.run([sys.executable, "-I", str(SCRIPT)], env=full, capture_output=True, text=True, timeout=60)
         self.code, self.stdout, self.stderr = p.returncode, p.stdout, p.stderr
-        self.output = out.read_text().removeprefix("earlier=1\n")
-        self.summary = summ.read_text().removeprefix("# earlier\n")
+        self.output, self.summary = out.read_text(), summ.read_text()
+        case.assertTrue(self.output.startswith("earlier=1\n"), "GITHUB_OUTPUT was truncated, not appended to")
+        case.assertTrue(self.summary.startswith("# earlier\n"), "GITHUB_STEP_SUMMARY was truncated, not appended to")
+        self.output = self.output.removeprefix("earlier=1\n")
+        self.summary = self.summary.removeprefix("# earlier\n")
 
     def outputs(self):
         return dict(line.split("=", 1) for line in self.output.splitlines())
@@ -91,12 +94,17 @@ class EveryCombination(unittest.TestCase):
                     self.assertEqual(d.notice, bool(missing))
                     tail = d.message.partition(" Missing: ")[2]
                     self.assertEqual(bool(tail), bool(missing), d.message)
+                    groups = tail.removesuffix(".").split("); ")  # one entry per owner to-do, each ending in its parenthesis
                     for name in missing:
-                        self.assertRegex(tail, rf"\b{name}\b[^;]*owner to-do {TODO[name]}\b")
+                        self.assertEqual(
+                            [grp for grp in groups if re.search(rf"\b{name}\b", grp)],
+                            [grp for grp in groups if re.search(rf"\b{name}\b", grp) and f"owner to-do {TODO[name]}" in grp],
+                        )
+                        self.assertTrue(any(re.search(rf"\b{name}\b", grp) for grp in groups), d.message)
                     for name in present:
                         # a present name appears only as the set half of a half-set pair
                         for hit in re.finditer(rf"\b{name}\b", tail):
-                            self.assertIn(f"{name} is set without it", tail[hit.start() :], d.message)
+                            self.assertTrue(tail.startswith(f"{name} is set without it", hit.start()), d.message)
 
     def test_a_half_set_pair_is_reported_as_such_and_a_whole_one_is_not(self):
         for pair in (KEY, WIF):
@@ -219,7 +227,7 @@ class BadInput(unittest.TestCase):
             with self.subTest(name=name):
                 env = presence_env(set(ALL))
                 del env[f"HAS_{name}"]
-                self.assert_refused(Run(self, env), f"HAS_{name}")
+                self.assert_refused(Run(self, env), f"HAS_{name} is not set")
 
     def test_a_presence_value_other_than_true_or_false_is_refused_unechoed(self):
         for value in ("", "True", "FALSE", "1", "0", "yes", " true", "true\n", self.SECRETISH):
