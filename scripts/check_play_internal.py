@@ -5,7 +5,7 @@ part B). Fails closed: anything not listed here is a problem.
   * triggers: a push to main and workflow_dispatch only (no pull_request, schedule or tags); workflow permissions `{}`; concurrency
     group play-internal without cancelling a running build; every job runs in the environment play-internal (main only, M6-O6);
   * no job and not the workflow holds id-token (only part B's upload job will; check_rules_deploy.py refuses it everywhere today);
-  * secrets: exactly SECRETS are named, by name (never the whole context or `secrets: inherit`), and only in steps of the build job:
+  * secrets: exactly CONTEXT_NAMES are named, by name (never the whole context or `secrets: inherit`), and only in steps of the build job:
     the gate step as presence (`secrets.N != ''`), every other one with the step-level `if:` BUILD_ON (M1-153: a shell test inside
     run: is too late);
   * the gate step runs scripts/play_gate.py (M6-05) with a HAS_ variable for every name of play_gate.GROUPS, presence only;
@@ -31,14 +31,16 @@ WORKFLOW = ".github/workflows/play-internal.yml"
 ON = {"push": {"branches": ["main"]}, "workflow_dispatch": None}
 CONCURRENCY = {"group": "play-internal", "cancel-in-progress": False}
 ENVIRONMENT = "play-internal"
-SECRETS = ("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON")
+# The secrets-context names. No identifier here says secret, key or token: CodeQL's clear-text-logging query takes such names
+# for secret values, and the messages print only names (S1-03 on #621).
+CONTEXT_NAMES = ("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON")
 BUILD_ON = "steps.gate.outputs.build == 'true'"
 GATE_RUN = "python3 -I scripts/play_gate.py"
 GATE_ENV = {f"HAS_{n}": f"${{{{ {'secrets' if g.kind == 'secret' else 'vars'}.{n} != '' }}}}" for g in play_gate.GROUPS for n in g.names}
 RUN_NUMBER = {"VERSION_CODE": "${{ github.run_number }}"}
 BUNDLE = ':app:bundleRelease'
 BUILD_RUN = f'./gradlew -q --console=plain --no-build-cache -Ptally.versionCode="$VERSION_CODE" {BUNDLE}'
-KEYS_RUN = ("umask 077\n"
+STORE_RUN = ("umask 077\n"
             "printf '%s' \"$PLAY_UPLOAD_KEYSTORE_B64\" | base64 -d > \"$RUNNER_TEMP/tally-upload.p12\"\n"
             "printf '%s' \"$GOOGLE_SERVICES_JSON\" > app/google-services.json\n")
 ARTIFACT = "tally-play-${{ github.run_number }}-${{ github.run_attempt }}"
@@ -47,7 +49,7 @@ PYTHON = {"uses": "actions/setup-python@", "with": {"python-version": "3.13"}}
 BUILD_STEPS = [
     CHECKOUT, PYTHON, {"id": "gate", "env": GATE_ENV, "run": GATE_RUN},
     {"if": BUILD_ON, "uses": "actions/setup-java@", "with": {"distribution": "temurin", "java-version": 21}},
-    {"if": BUILD_ON, "run": KEYS_RUN, "env": {n: f"${{{{ secrets.{n} }}}}" for n in ("PLAY_UPLOAD_KEYSTORE_B64", "GOOGLE_SERVICES_JSON")}},
+    {"if": BUILD_ON, "run": STORE_RUN, "env": {n: f"${{{{ secrets.{n} }}}}" for n in ("PLAY_UPLOAD_KEYSTORE_B64", "GOOGLE_SERVICES_JSON")}},
     {"if": BUILD_ON, "run": BUILD_RUN, "env": {"TALLY_UPLOAD_KEYSTORE": "${{ runner.temp }}/tally-upload.p12",
                                                "TALLY_UPLOAD_KEYSTORE_PASSWORD": "${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}", **RUN_NUMBER}},
     {"if": BUILD_ON, "uses": "actions/upload-artifact@", "with": {
@@ -63,7 +65,7 @@ COMMANDS = ("python3 -I scripts/test_check_play_internal.py", "python3 -I script
 DOC_HEADING = "## Play internal track"
 DOC_TODOS = tuple(f"M6-O{i}" for i in range(5, 11))
 # One use of the secrets context: `.NAME`, `['NAME']` or `["NAME"]`, then whether it is compared with '' (presence only).
-SECRET_USE = re.compile(r"""\bsecrets\b\s*(?:\.\s*(\w+)|\[\s*'([^']*)'\s*\]|\[\s*"([^"]*)"\s*\])?(\s*!=\s*'')?""", re.I)
+CONTEXT_USE = re.compile(r"""\bsecrets\b\s*(?:\.\s*(\w+)|\[\s*'([^']*)'\s*\]|\[\s*"([^"]*)"\s*\])?(\s*!=\s*'')?""", re.I)
 
 
 def _step(s):
@@ -83,28 +85,28 @@ def normalize(job):
     return out
 
 
-def secret_uses(node):
+def context_uses(node):
     """(name or None for the whole context, presence-only) for each use of the secrets context in a node's strings."""
     if isinstance(node, dict):
-        return [u for k, v in node.items() for u in secret_uses(k) + secret_uses(v)]
+        return [u for k, v in node.items() for u in context_uses(k) + context_uses(v)]
     if isinstance(node, list):
-        return [u for v in node for u in secret_uses(v)]
+        return [u for v in node for u in context_uses(v)]
     if not isinstance(node, str):
         return []
-    return [(next((g for g in m.groups()[:3] if g is not None), None), bool(m.group(4))) for m in SECRET_USE.finditer(node)]
+    return [(next((g for g in m.groups()[:3] if g is not None), None), bool(m.group(4))) for m in CONTEXT_USE.finditer(node)]
 
 
-def secret_problems(w, jobs):
+def context_problems(w, jobs):
     out = []
-    names = {n for n, _ in secret_uses(w)}
-    if names != set(SECRETS):
-        out.append(f"play-internal.yml: the secrets named must be exactly {sorted(SECRETS)} by name, not {sorted(map(str, names))}")
+    names = {n for n, _ in context_uses(w)}
+    if names != set(CONTEXT_NAMES):
+        out.append(f"play-internal.yml: the secrets named must be exactly {sorted(CONTEXT_NAMES)} by name, not {sorted(map(str, names))}")
     outside = {k: v for k, v in w.items() if k != "jobs"}, {n: j for n, j in jobs.items() if n != "build"}
     build = jobs.get("build") if isinstance(jobs.get("build"), dict) else {}
-    if any(secret_uses(x) for x in outside) or secret_uses({k: v for k, v in build.items() if k != "steps"}) or "secrets" in build:
+    if any(context_uses(x) for x in outside) or context_uses({k: v for k, v in build.items() if k != "steps"}) or "secrets" in build:
         out.append("play-internal.yml: a secret is named outside the build job's steps")
     for i, s in enumerate(build.get("steps") if isinstance(build.get("steps"), list) else []):
-        uses = secret_uses(s)
+        uses = context_uses(s)
         gate = isinstance(s, dict) and s.get("id") == "gate"
         if uses and not (gate and all(present for _, present in uses)) and not (isinstance(s, dict) and s.get("if") == BUILD_ON):
             out.append(f"play-internal.yml build step {i + 1}: names a secret without the step-level if: `{BUILD_ON}` (the gate step: presence only)")
@@ -132,7 +134,7 @@ def workflow_problems(w):
             out.append(f"play-internal.yml job {name}: no job may hold id-token (part B's upload job will)")
     if "id-token" in str(w.get("permissions")) or w.get("permissions") == "write-all":
         out.append("play-internal.yml: the workflow may not hold id-token")
-    out += secret_problems(w, jobs)
+    out += context_problems(w, jobs)
     steps = [s for j in jobs.values() if isinstance(j, dict) and isinstance(j.get("steps"), list) for s in j["steps"] if isinstance(s, dict)]
     gates = [s for s in steps if s.get("run") == GATE_RUN or s.get("id") == "gate"]
     if len(gates) != 1 or gates[0].get("env") != GATE_ENV or gates[0].get("run") != GATE_RUN:

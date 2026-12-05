@@ -57,7 +57,7 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: w["jobs"]["build"].pop("if"), "JOBS['build']")
         self.flagged(lambda w: w["jobs"].update(upload={"environment": "play-internal", "steps": []}), "JOBS['upload']")
 
-    def test_permissions_are_empty_and_a_running_upload_is_never_cancelled(self):
+    def test_permissions_are_empty_and_a_running_build_is_never_cancelled(self):
         self.flagged(lambda w: w.update(permissions={"contents": "read"}), "permissions")
         self.flagged(lambda w: w["concurrency"].update({"cancel-in-progress": True}), "concurrency")
         self.flagged(lambda w: w.update(env={"X": "1"}), "top-level keys")
@@ -73,8 +73,8 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: w.update(permissions={"id-token": "write"}), "the workflow may not hold id-token")
         self.flagged(lambda w: w["jobs"].update(x={"environment": "play-internal", "permissions": {"id-token": "write"}}), "id-token")
 
-    def test_exactly_the_three_secrets_and_only_in_gated_build_steps(self):
-        self.assertEqual(c.SECRETS, ("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON"))
+    def test_exactly_the_three_secrets_by_name_and_only_in_gated_build_steps(self):
+        self.assertEqual(c.CONTEXT_NAMES, ("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON"))
         keys = lambda w: step(w, "build", "base64 -d")  # noqa: E731  # justified: a short accessor reused by the cases below
         self.flagged(lambda w: keys(w)["env"].update(X="${{ secrets.OTHER }}"), "exactly")
         self.flagged(lambda w: keys(w)["env"].update(X="${{ toJSON(secrets) }}"), "exactly")
@@ -109,7 +109,7 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: steps(w, "build").insert(-1, {"if": BUILD_ON, "run": "./gradlew :app:bundleRelease"}), "version code")
 
     def test_the_keystore_lands_outside_the_checkout_and_is_always_deleted(self):
-        self.flagged(lambda w: step(w, "build", "base64 -d").update(run=c.KEYS_RUN.replace("$RUNNER_TEMP", "app")), "JOBS['build']")
+        self.flagged(lambda w: step(w, "build", "base64 -d").update(run=c.STORE_RUN.replace("$RUNNER_TEMP", "app")), "JOBS['build']")
         self.flagged(lambda w: steps(w, "build")[-1].update({"if": BUILD_ON}), "JOBS['build']")
         self.flagged(lambda w: steps(w, "build")[-1].update(run="rm -f app/google-services.json"), "JOBS['build']")
 
