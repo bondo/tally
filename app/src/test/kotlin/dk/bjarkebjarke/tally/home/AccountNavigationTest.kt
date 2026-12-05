@@ -7,6 +7,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.start.StartUiState
 import org.junit.Rule
@@ -105,6 +110,28 @@ class AccountNavigationTest {
         compose.onNodeWithContentDescription(avatar).performClick()
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithText(ACCOUNT).assertExists()
+    }
+
+    /** R1-01: behind a notice the home keeps its avatar (like the household icon), inert; it does not change on OK. */
+    @Test
+    fun theNoticeHomeShowsTheAvatarAndItsClickDoesNothing() {
+        state = StartUiState.Ready(StartStep.Notice(HouseholdNotice.HouseholdDeleted(null)))
+        show()
+        compose.onNodeWithText("S").assertExists()
+        compose.onNodeWithContentDescription(avatar).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(ACCOUNT).assertDoesNotExist()
+        compose.onNodeWithText(home).assertExists()
+    }
+
+    /** R1-02: the button reads "Account, Button": the initial is decorative and not part of what TalkBack announces. */
+    @Test
+    fun theAvatarButtonIsAnnouncedWithoutTheInitial() {
+        show()
+        compose.onNodeWithContentDescription(avatar).assertHasClickAction()
+        compose.onNodeWithContentDescription(avatar).assert(
+            SemanticsMatcher.keyNotDefined(SemanticsProperties.Text),
+        )
     }
 
     @Test
