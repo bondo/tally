@@ -507,7 +507,7 @@ Play internal track on each merge to main, then a signed APK on tag as a GitHub 
 | M6-O10 | Play Console declarations for an internal release&#58; privacy policy link, data safety, content rating… | owner to-do | M6-O7 | owner |  |
 | M6-01 | Release build&#58; version code from -Ptally.versionCode and optional upload-key signing from the env… | in progress | none | implementer | [#607](https://github.com/bondo/tally/issues/607) |
 | M6-02 | scripts/play_upload.py&#58; upload an AAB to the Play internal track through the Play Developer API | in progress | none | implementer | [#606](https://github.com/bondo/tally/issues/606) |
-| M6-05 | scripts/play_gate.py&#58; the Play workflow's off switch (build and upload decisions, the notice na… | in progress | none | implementer | [#605](https://github.com/bondo/tally/issues/605) |
+| M6-05 | scripts/play_gate.py&#58; the Play workflow's off switch (build and upload decisions, the notice na… | in progress | none | implementer | [#610](https://github.com/bondo/tally/issues/610) |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | blocked | M6-01, M6-02, M6-05 | implementer |  |
 | M6-04 | assetlinks.json also lists the GitHub release key's SHA-256 | blocked | M1-20.4.1, M6-O1 | implementer |  |
 | M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-03, M6-04 | implementer |  |
