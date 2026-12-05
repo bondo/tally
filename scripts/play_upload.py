@@ -129,7 +129,7 @@ def upload_bundle(client, aab):
             client.call("delete edit", "DELETE", f"{edits}/{quoted}")
             problems.append(f"edit {edit_id} deleted, nothing was released")
         except ApiError as d:
-            unknown = committing and e.status is None  # the commit may have landed before its answer was lost
+            unknown = committing and (e.status is None or e.status >= 500)  # a lost answer or a front-end 5xx: it may have landed
             problems.append(f"{d} (edit {edit_id} not deleted; " + (f"the commit may have gone through: check Play Console for version code"
                             f" {code} on the {TRACK} track)" if unknown else "Play drops an uncommitted edit when it expires)"))
         return None, problems

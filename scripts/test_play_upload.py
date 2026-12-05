@@ -153,7 +153,7 @@ class Upload(unittest.TestCase):
         gone, failed = (404, error_body(404, "This Edit has been deleted.")), (500, error_body(500, "Delete failed."))
         for replies, landed in (({"commit": (400, error_body(400, "Backend refused.")), "delete": failed}, False),
                                 ({"track": cut, "delete": gone}, False), ({"commit": cut, "delete": gone}, True),
-                                ({"commit": (504, error_body(504, "Deadline exceeded.")), "delete": gone}, True)):
+                                ({"commit": (500, error_body(500, "Backend error.")), "delete": gone}, True)):
             with self.subTest(replies):
                 fake = self.fake(**replies)
                 code, out = self.run_main(fake)
