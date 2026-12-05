@@ -1,0 +1,68 @@
+package dk.bjarkebjarke.tally.data.account
+
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.household.HOUSEHOLD_ID
+import dk.bjarkebjarke.tally.data.household.started
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.account.ProfileRepository
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
+
+/**
+ * [ProfileRepository] over Firestore (M1-39.1): `users/{uid}.name` (P9) of the user Firebase Auth has signed in, on
+ * [session]'s instance. [saveName] reads the doc from the phone's cache only and queues one set it never waits for, so
+ * it returns offline too and never throws (the interface's rule, R2-01 of M1-136); a write the rules refuse is undone
+ * on the phone and leaves the name step in place.
+ */
+class FirestoreProfileRepository(
+    private val session: FirestoreSession,
+    private val auth: FirebaseAuth,
+) : ProfileRepository {
+    /** The app's profile (M1-39.1): on the default Firebase app's Auth, the session's. */
+    constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
+
+    /**
+     * A doc the cache knows gets the name merged in, so its `householdId` stays. Otherwise the doc is new (create
+     * account, the first Google sign-in) and gets `householdId` null with the name, which the rules allow as a create
+     * and refuse over a doc that holds a live household (P5). That path is for a doc with no household only: the
+     * phone shows `householdId` null until the refusal comes back, and a stale one (the member doc gone) would be
+     * cleared before the self-heal raises its notice. The name step (M1-39.2) meets neither: the gate shows it only
+     * after its listener has the doc, so the cache knows it.
+     */
+    override suspend fun saveName(name: String) {
+        val uid = auth.currentUser?.uid ?: return
+        val doc =
+            try {
+                session.firestore().document("$USERS/$uid")
+            } catch (expected: IllegalStateException) {
+                return // a terminated instance: a sign-out is under way, nothing to save for
+            }
+        val fields = if (cached(doc)) mapOf(NAME to name) else mapOf(HOUSEHOLD_ID to null, NAME to name)
+        started { doc.set(fields, SetOptions.merge()) } // queued locally; the server's answer is not awaited
+    }
+
+    /**
+     * Whether the phone's cache holds the doc. A doc it does not know, a terminated instance (a sign-out's clear) and
+     * a read that hangs on one count as not cached.
+     */
+    private suspend fun cached(doc: DocumentReference): Boolean =
+        try {
+            withTimeoutOrNull(CACHE_READ_MS) { started { doc.get(Source.CACHE) }.await().exists() } ?: false
+        } catch (expected: FirebaseFirestoreException) {
+            false // a failed Firestore task fails with this type: an unknown doc, or `started`'s terminated instance
+        }
+
+    private companion object {
+        const val USERS = "users"
+
+        /** A cache read takes milliseconds; one on an instance terminated meanwhile never answers. */
+        const val CACHE_READ_MS = 2_000L
+    }
+}
+
+/** The users doc's name field (P9). */
+internal const val NAME = "name"

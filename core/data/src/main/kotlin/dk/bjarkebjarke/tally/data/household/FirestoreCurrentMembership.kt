@@ -31,44 +31,62 @@ class FirestoreCurrentMembership(
     /** The app's membership (M1-19.3): on the default Firebase app's Auth, the session's. */
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    override fun current(): Flow<CurrentUser?> = users().flatMapLatest(::userOrNull)
-
-    private fun userOrNull(uid: String?): Flow<CurrentUser?> = uid?.let(::user) ?: flowOf(null)
-
-    private fun users(): Flow<String?> =
-        callbackFlow {
-            val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.uid) }
-            auth.addAuthStateListener(listener)
-            awaitClose { auth.removeAuthStateListener(listener) }
-        }.conflate()
-
-    private fun user(uid: String): Flow<CurrentUser?> =
-        document(uid)
-            .filterNot { !it.exists() && it.metadata.isFromCache } // nothing cached yet: wait for the server
-            .map<DocumentSnapshot, CurrentUser?> { CurrentUser(uid, it.getString(HOUSEHOLD_ID)) }
-            .catch { error -> if (error is FirebaseFirestoreException) emit(null) else throw error }
-
-    /** The doc's latest snapshot; a registration on the instance a sign-out terminated ends the flow with an error. */
-    private fun document(uid: String): Flow<DocumentSnapshot> =
-        callbackFlow {
-            val listener =
-                EventListener<DocumentSnapshot> { snapshot, error ->
-                    if (error != null) {
-                        close(error)
-                    } else if (snapshot != null) {
-                        trySend(snapshot)
-                    }
-                }
-            val registration: ListenerRegistration? =
-                try {
-                    session.firestore().document("users/$uid").addSnapshotListener(listener)
-                } catch (expected: IllegalStateException) {
-                    null
-                }
-            if (registration == null) {
-                close(FirebaseFirestoreException("not listening", FirebaseFirestoreException.Code.ABORTED))
-            }
-            awaitClose { registration?.remove() }
-        }.conflate()
+    override fun current(): Flow<CurrentUser?> =
+        usersDoc(session, auth) { uid, doc -> CurrentUser(uid, doc.getString(HOUSEHOLD_ID)) }
 }
+
+/**
+ * `users/{uid}` of the user [auth] has signed in, on [session]'s instance, as [read] makes it (also a doc that does not
+ * exist): another user's sign-in follows that user's doc; null while signed out and once the listener fails (a sign-out
+ * terminated the instance, the rules refuse). A doc nothing is cached for yet waits for the server. Shared by
+ * [FirestoreCurrentMembership] and [dk.bjarkebjarke.tally.data.account.FirestoreNameState] (M1-39.1).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun <T : Any> usersDoc(
+    session: FirestoreSession,
+    auth: FirebaseAuth,
+    read: (uid: String, doc: DocumentSnapshot) -> T,
+): Flow<T?> =
+    signedInUids(auth).flatMapLatest { uid ->
+        if (uid == null) {
+            flowOf(null)
+        } else {
+            document(session, uid)
+                .filterNot { !it.exists() && it.metadata.isFromCache } // nothing cached yet: wait for the server
+                .map<DocumentSnapshot, T?> { read(uid, it) }
+                .catch { error -> if (error is FirebaseFirestoreException) emit(null) else throw error }
+        }
+    }
+
+private fun signedInUids(auth: FirebaseAuth): Flow<String?> =
+    callbackFlow {
+        val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.uid) }
+        auth.addAuthStateListener(listener)
+        awaitClose { auth.removeAuthStateListener(listener) }
+    }.conflate()
+
+/** The doc's latest snapshot; a registration on the instance a sign-out terminated ends the flow with an error. */
+private fun document(
+    session: FirestoreSession,
+    uid: String,
+): Flow<DocumentSnapshot> =
+    callbackFlow {
+        val listener =
+            EventListener<DocumentSnapshot> { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                } else if (snapshot != null) {
+                    trySend(snapshot)
+                }
+            }
+        val registration: ListenerRegistration? =
+            try {
+                session.firestore().document("users/$uid").addSnapshotListener(listener)
+            } catch (expected: IllegalStateException) {
+                null
+            }
+        if (registration == null) {
+            close(FirebaseFirestoreException("not listening", FirebaseFirestoreException.Code.ABORTED))
+        }
+        awaitClose { registration?.remove() }
+    }.conflate()
