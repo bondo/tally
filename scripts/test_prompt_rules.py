@@ -3939,7 +3939,8 @@ class Decisions7412178313Tests(unittest.TestCase):
     and pinned by a `decisions-7412` rule or a card pin; the orchestrator that never merges must be rejected."""
 
     ORCH = "docs/ORCHESTRATION.md"
-    LOW = "owner-only paths are only `docs/tasks.toml`, docs that are not process files, Dependabot bumps, or app code that is owner-only for path reasons alone"
+    LOW = ("owner-only paths are only `docs/tasks.toml`, docs that are not process files, Dependabot bumps, or app code that is owner-only for "
+           "path reasons alone")
     RECORD = "`batch approval: #N@sha (orchestrator session <session id>, low-risk approval, 7412178313 item 2)`"
     PINNED = (
         (ORCH, "(1) the orchestrator runs `python3 -I scripts/merge_ready.py [--wait] [--approval <id>] <N> <sha> <kind>` itself, in its own "
