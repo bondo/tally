@@ -54,8 +54,7 @@ Tally has no ads and **no analytics**: the app does not measure how you use it.
   7) are web pages there. When you open one in a browser, the host sees the page address (for an invite, that
   includes the invite code) and your IP address.
 - **The person responsible** (section 1): if you write to the contact (section 9) or ask for deletion without the
-  app (section 7), they receive your email address and what you write. `[To confirm when the deletion page is
-  decided.]`
+  app (section 7), they receive your email address and what you write.
 
 ## 4. Where your data is
 
@@ -100,7 +99,7 @@ Firebase. Tally uses the result only for this check.
   household's name.]`
 
 **Without the app:** you can also ask for your account to be deleted on a web page at
-`tally.bjarkebjarke.dk` `[address of the page, once decided]`.
+`tally.bjarkebjarke.dk/delete-account/`.
 
 Google deletes the remaining sign-in data on its side within 180 days and logged IP addresses after a few weeks.
 
