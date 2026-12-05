@@ -4807,6 +4807,11 @@ class MergeAgentRetiredTests(unittest.TestCase):
         "The merge agent updates a PR's branch itself with `scripts/update-branch.sh`.",
         "The merge agent accepts such a record like the owner's own, with no event check.",
         "### 8.6 Merge agent",
+        # R1-01 of #586: "merge agent session" and a bold heading were exempt as a whole, not only the allowed uses
+        "The orchestrator spawns a merge agent session for each merge request.",
+        "Start a fresh merge agent session every day after 00:00 UTC.",
+        "* **Merge agent lifetime:** the orchestrator rotates it daily.",
+        "* **Merge agent:** merges every READY PR.",
     )
     KEYS = (ORCH, "orchestrator", "approver", "docs/PLAN.md", "REVIEW.md", "docs/FOLLOW-UPS.md", "agents/roles.yaml")
 
