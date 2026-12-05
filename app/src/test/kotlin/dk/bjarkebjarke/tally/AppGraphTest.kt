@@ -8,6 +8,7 @@ import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.internal.GeneratedComponentManager
 import dagger.hilt.internal.GeneratedComponentManagerHolder
 import dk.bjarkebjarke.tally.connectivity.AndroidConnectivity
+import dk.bjarkebjarke.tally.data.account.FirestoreNameState
 import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdDetails
@@ -167,6 +168,18 @@ class AppGraphTest {
         profiles.shouldBeInstanceOf<FirestoreProfileRepository>()
         field<FirestoreSession>(profiles, "session") shouldBeSameInstanceAs firestoreSession
         field<Any>(profiles, "auth") shouldBeSameInstanceAs field<Any>(session, "auth")
+    }
+
+    /**
+     * M1-39.2: the name gate follows `users/{uid}.name` over Firestore (M1-39.1's state), on the app's one
+     * [FirestoreSession] and the sign-in's Auth session, in place of the stand-in that counted every name as saved.
+     */
+    @Test
+    fun theNameGateFollowsTheUsersDocOnTheAppSession() {
+        hilt.inject()
+        name.shouldBeInstanceOf<FirestoreNameState>()
+        field<FirestoreSession>(name, "session") shouldBeSameInstanceAs firestoreSession
+        field<Any>(name, "auth") shouldBeSameInstanceAs field<Any>(session, "auth")
     }
 
     /**

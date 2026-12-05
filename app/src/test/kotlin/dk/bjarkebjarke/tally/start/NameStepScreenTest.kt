@@ -1,0 +1,155 @@
+package dk.bjarkebjarke.tally.start
+
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.NameError
+import io.kotest.matchers.shouldBe
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** M1-39.2 (AUTH-12, wireframe 42): the name step in English and Danish. */
+@RunWith(RobolectricTestRunner::class)
+class NameStepScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val names = mutableListOf<String>()
+    private var continued = 0
+
+    private val current = mutableStateOf(NameStepUiState())
+
+    private fun show(state: NameStepUiState = NameStepUiState(name = "Sam Jensen", fromGoogle = true)) {
+        current.value = state
+        compose.setContent {
+            TallyTheme(false) {
+                NameStepScreen(current.value, NameStepActions({ names += it }, { continued++ }))
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun englishFromGoogle() {
+        show()
+        compose.onNodeWithText("What should we call you?").assert(isHeading)
+        compose
+            .onNodeWithText(
+                "We filled this in from your Google account. Your household sees this name, never your email.",
+            ).assertExists()
+        compose.onNodeWithText("Your name").assertExists()
+        compose.onNode(hasSetTextAction()).assertTextContains("Sam Jensen")
+        compose.onNodeWithText("Continue").assertHasClickAction()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun danishFromGoogle() {
+        show()
+        compose.onNodeWithText("Hvad skal vi kalde dig?").assert(isHeading)
+        compose
+            .onNodeWithText("Vi har udfyldt det fra din Google-konto. Din husstand ser dette navn, aldrig din e-mail.")
+            .assertExists()
+        compose.onNodeWithText("Dit navn").assertExists()
+        compose.onNodeWithText("Fortsæt").assertHasClickAction()
+    }
+
+    /** Not filled in from Google (an email account with no saved name): the note does not claim it was. */
+    @Test
+    @Config(qualifiers = "en")
+    fun englishWithoutAGoogleName() {
+        show(NameStepUiState())
+        compose.onNodeWithText("Your household sees this name. Your email is never shown.").assertExists()
+        compose.onNodeWithText("We filled this in", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun danishWithoutAGoogleName() {
+        show(NameStepUiState())
+        compose.onNodeWithText("Din husstand ser dette navn. Din e-mail vises aldrig.").assertExists()
+        compose.onNodeWithText("Vi har udfyldt", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theFieldErrorsInEnglish() {
+        show(NameStepUiState(nameError = NameError.Empty))
+        compose.onNodeWithText("Enter your name").assertExists()
+        show2(NameStepUiState(nameError = NameError.TooLong))
+        compose.onNodeWithText("Use at most 50 characters").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theFieldErrorsInDanish() {
+        show(NameStepUiState(nameError = NameError.Empty))
+        compose.onNodeWithText("Skriv dit navn").assertExists()
+        show2(NameStepUiState(nameError = NameError.TooLong))
+        compose.onNodeWithText("Brug højst 50 tegn").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun noErrorShowsWhenThereIsNone() {
+        show()
+        compose.onNodeWithText("Enter your name").assertDoesNotExist()
+        compose.onNodeWithText("Use at most 50 characters").assertDoesNotExist()
+    }
+
+    /** The step is required: no back arrow, and the only buttons are the field's and Continue. */
+    @Test
+    @Config(qualifiers = "en")
+    fun thereIsNoBackArrow() {
+        show()
+        compose.onNodeWithText("Back").assertDoesNotExist()
+        compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().size shouldBe 2
+    }
+
+    @Test
+    fun typingContinueAndTheKeyboardsDoneCallTheirCallbacks() {
+        show()
+        compose.onNode(hasSetTextAction()).performTextInput("!")
+        compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).performClick()
+        compose.onNode(hasSetTextAction()).performImeAction()
+        names shouldBe listOf("Sam Jensen!")
+        continued shouldBe 2
+    }
+
+    @Test
+    fun continueWaitsWhileBusy() {
+        show(NameStepUiState(name = "Sam", busy = true))
+        compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).assertIsNotEnabled()
+    }
+
+    @Test
+    fun continueIsEnabledOtherwise() {
+        show()
+        compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).assertIsEnabled()
+    }
+
+    /** The same screen in another state. */
+    private fun show2(state: NameStepUiState) {
+        current.value = state
+        compose.waitForIdle()
+    }
+
+    private val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+}
