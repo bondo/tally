@@ -54,10 +54,12 @@ import kotlinx.coroutines.launch
 @Composable
 fun AccountRoute(
     viewModel: AccountViewModel,
+    yourName: YourNameViewModel,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val name by yourName.uiState.collectAsStateWithLifecycle()
     // The view model outlives a sign-out in this activity: read the account again at every opening.
     LaunchedEffect(viewModel) { viewModel.opened() }
     val actions =
@@ -69,7 +71,8 @@ fun AccountRoute(
             viewModel::failureShown,
             viewModel::setCrashReports,
         )
-    AccountScreen(state, actions, modifier)
+    val nameActions = YourNameActions(yourName::edit, yourName::nameChanged, yourName::save, yourName::cancel)
+    AccountScreen(state, actions, name, nameActions, modifier)
 }
 
 /**
@@ -82,6 +85,8 @@ fun AccountRoute(
 fun AccountScreen(
     state: AccountUiState,
     actions: AccountActions,
+    name: YourNameUiState,
+    nameActions: YourNameActions,
     modifier: Modifier = Modifier,
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -113,6 +118,7 @@ fun AccountScreen(
         Column(Modifier.padding(padding)) {
             ProfileHeader(state.profile)
             HorizontalDivider()
+            YourNameRow(name.saved, nameActions.onEdit)
             RowText(
                 R.string.account_sign_out,
                 R.string.account_sign_out_body,
@@ -251,6 +257,8 @@ private fun AccountScreenPreview() {
         AccountScreen(
             AccountUiState(AccountProfile("Sam Jensen", "sam@example.com")),
             AccountActions({}, {}, {}, {}, {}, {}),
+            YourNameUiState("Sam Jensen"),
+            YourNameActions({}, {}, {}, {}),
         )
     }
 }
