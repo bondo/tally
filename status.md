@@ -220,7 +220,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-21.1 | Household notice dialogs&#58; removed and household-deleted dialogs to acknowledge (HH-06, P8) | done | M1-19, M1-186 | implementer | [#581](https://github.com/bondo/tally/issues/581) |
 | M1-21.2 | Household member menu&#58; make owner and remove a member, with confirmations (HH-04, HH-06) | done | M1-21.1, M1-31 | implementer |  |
 | M1-21.3 | Household leave and delete household, with confirmations (HH-05, HH-06) | done | M1-21.2 | implementer |  |
-| M1-22 | Account&#58; change password with recent sign-in (AUTH-11) | blocked | M1-17, M1-25, M1-125, M1-123, M1-22.1, M1-22.2, M1-22.3 | implementer |  |
+| M1-22 | Account&#58; change password with recent sign-in (AUTH-11) | in progress | M1-17, M1-25, M1-125, M1-123, M1-22.1, M1-22.2, M1-22.3 | implementer | [#608](https://github.com/bondo/tally/issues/608) |
 | M1-22.1 | Change password&#58; re-auth and update in domain and Firebase | done | M1-17, M1-25 | implementer | [#595](https://github.com/bondo/tally/issues/595) |
 | M1-22.2 | Change password screen and view model (wireframe 32) | ready | M1-22.1 | implementer |  |
 | M1-22.3 | Account&#58; Change password row and its navigation | blocked | M1-22.2, M1-123 | implementer |  |
@@ -346,7 +346,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
     n1["M1-20.4.1 assetlinks.json under site/.well-know… (blocked)"]:::blocked
-    n2["M1-22 Account: change password with recent … (blocked)"]:::blocked
+    n2["M1-22 Account: change password with recent … (in progress)"]:::progress
     n3["M1-22.2 Change password screen and view mode… (ready)"]:::ready
     n4["M1-22.3 Account: Change password row and its … (blocked)"]:::blocked
     n5["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
@@ -505,9 +505,9 @@ Play internal track on each merge to main, then a signed APK on tag as a GitHub 
 | M6-O8 | Play upload service account with testing-track release rights only, reached from CI by Workload … | owner to-do | M6-O7, M6-O10, M1-O19 | owner |  |
 | M6-O9 | Register the Play app signing key's SHA-1/SHA-256 in Firebase and App Check; post the SHA-256 for a… | owner to-do | M6-O7 | owner |  |
 | M6-O10 | Play Console declarations for an internal release&#58; privacy policy link, data safety, content rating… | owner to-do | M6-O7 | owner |  |
-| M6-01 | Release build&#58; version code from -Ptally.versionCode and optional upload-key signing from the env… | ready | none | implementer |  |
-| M6-02 | scripts/play_upload.py&#58; upload an AAB to the Play internal track through the Play Developer API | ready | none | implementer |  |
-| M6-05 | scripts/play_gate.py&#58; the Play workflow's off switch (build and upload decisions, the notice na… | ready | none | implementer |  |
+| M6-01 | Release build&#58; version code from -Ptally.versionCode and optional upload-key signing from the env… | in progress | none | implementer | [#607](https://github.com/bondo/tally/issues/607) |
+| M6-02 | scripts/play_upload.py&#58; upload an AAB to the Play internal track through the Play Developer API | in progress | none | implementer | [#606](https://github.com/bondo/tally/issues/606) |
+| M6-05 | scripts/play_gate.py&#58; the Play workflow's off switch (build and upload decisions, the notice na… | in progress | none | implementer | [#605](https://github.com/bondo/tally/issues/605) |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | blocked | M6-01, M6-02, M6-05 | implementer |  |
 | M6-04 | assetlinks.json also lists the GitHub release key's SHA-256 | blocked | M1-20.4.1, M6-O1 | implementer |  |
 | M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-03, M6-04 | implementer |  |
@@ -528,9 +528,9 @@ flowchart LR
     n7["M6-O8 Play upload service account with testi… (owner to-do)"]:::owner
     n8["M6-O9 Register the Play app signing key's SHA… (owner to-do)"]:::owner
     n9["M6-O10 Play Console declarations for an intern… (owner to-do)"]:::owner
-    n10["M6-01 Release build: version code from -Ptal… (ready)"]:::ready
-    n11["M6-02 scripts/play_upload.py: upload an AAB t… (ready)"]:::ready
-    n12["M6-05 scripts/play_gate.py: the Play workflo… (ready)"]:::ready
+    n10["M6-01 Release build: version code from -Ptal… (in progress)"]:::progress
+    n11["M6-02 scripts/play_upload.py: upload an AAB t… (in progress)"]:::progress
+    n12["M6-05 scripts/play_gate.py: the Play workflo… (in progress)"]:::progress
     n13["M6-03 Play internal workflow: each merge t… (blocked)"]:::blocked
     n14["M6-04 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
     n15["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
@@ -572,9 +572,9 @@ flowchart LR
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#601](https://github.com/bondo/tally/issues/601): &#91;owner&#93; M6-O5&#58; Register a standard Google Play developer account
 - **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; M6-O6&#58; Create the Play upload key and add it to the play-internal environment secrets
+- **PR to merge** [#603](https://github.com/bondo/tally/issues/603): M1-39.3&#58; Edit your name's rename batch, users/{uid}.name with the own member doc's displayN…
 - **task** M1-155: waits on M3-O3
 - **task** M1-20.4.1: waits on M6-O9
-- **task** M1-22: waits on M1-22.2, M1-22.3
 - **task** M1-22.3: waits on M1-22.2
 - **task** M1-32: waits on M1-22
 - **task** M1-23: waits on M1-32
