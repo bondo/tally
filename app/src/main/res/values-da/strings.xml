@@ -123,6 +123,15 @@
     <string name="household_remove_body">%1$s mister adgang til de lister, andre har delt. De lister, %1$s har oprettet, følger med %1$s, så de andre medlemmer mister de lister, %1$s har delt.</string>
     <string name="household_owner_title">Gør %1$s til husstandens ejer?</string>
     <string name="household_owner_body">%1$s bliver husstandens ejer, og du bliver almindeligt medlem. Kun husstandens ejer kan fjerne medlemmer, overdrage ejerskab og slette husstanden.</string>
+    <string name="household_leave">Forlad husstanden</string>
+    <string name="household_delete">Slet husstanden</string>
+    <string name="household_leave_title">Forlad husstanden?</string>
+    <string name="household_leave_action">Forlad</string>
+    <string name="household_leave_body">Du forlader %1$s. De lister, du har oprettet, følger med dig og er private. De andre medlemmer mister de lister, du har delt.</string>
+    <string name="household_delete_title">Slet husstanden?</string>
+    <string name="household_delete_action">Slet</string>
+    <string name="household_delete_body">%1$s slettes for alle medlemmer og kan ikke gendannes. Delte lister går tilbage til dem, der har oprettet dem, som private lister med alle deres ting.</string>
+    <string name="household_transfer_first">Overdrag ejerskab, før du forlader husstanden</string>
     <string name="household_manage_failed">Det kunne ikke gøres. Prøv igen.</string>
     <string name="household_gone">Denne husstand findes ikke længere</string>
     <string name="household_failed">Husstanden kunne ikke læses</string>

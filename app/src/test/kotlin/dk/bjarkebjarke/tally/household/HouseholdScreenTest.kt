@@ -332,7 +332,7 @@ class HouseholdScreenTest {
             }
         }
         compose.onNodeWithTag(LEAVE_HOUSEHOLD_BUTTON_TAG).assertDoesNotExist()
-        compose.onNodeWithTag(DELETE_HOUSEHOLD_BUTTON_TAG).performClick()
+        compose.onNodeWithTag(DELETE_HOUSEHOLD_BUTTON_TAG).performScrollTo().performClick()
         asked shouldBe ManageConfirm.Delete
     }
 
@@ -349,26 +349,36 @@ class HouseholdScreenTest {
             }
         }
         compose.onNodeWithTag(DELETE_HOUSEHOLD_BUTTON_TAG).assertDoesNotExist()
-        compose.onNodeWithTag(LEAVE_HOUSEHOLD_BUTTON_TAG).performClick()
+        compose.onNodeWithTag(LEAVE_HOUSEHOLD_BUTTON_TAG).performScrollTo().performClick()
         asked shouldBe ManageConfirm.Leave
     }
 
     @Test
     @Config(qualifiers = "en")
     fun leaveAndDeleteAreDisabledWhileACallRuns() {
-        show(live.copy(busy = true))
+        var state by mutableStateOf(live.copy(busy = true))
+        compose.setContent {
+            TallyTheme(
+                false,
+            ) { HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {})) }
+        }
         compose.onNodeWithTag(DELETE_HOUSEHOLD_BUTTON_TAG).assertIsNotEnabled()
-        show(live.copy(busy = true, myUid = "anna"))
+        state = live.copy(busy = true, myUid = "anna")
         compose.onNodeWithTag(LEAVE_HOUSEHOLD_BUTTON_TAG).assertIsNotEnabled()
     }
 
     @Test
     @Config(qualifiers = "da")
     fun danishLeaveAndDeleteDialogsAndTransferFirst() {
-        show(live.copy(confirm = ManageConfirm.Leave, message = HouseholdMessage.TransferFirst))
+        var state by mutableStateOf(live.copy(confirm = ManageConfirm.Leave, message = HouseholdMessage.TransferFirst))
+        compose.setContent {
+            TallyTheme(
+                false,
+            ) { HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {})) }
+        }
         compose.onNodeWithText("Forlad husstanden?").assertExists()
         compose.onNodeWithText("Overdrag ejerskab, før du forlader husstanden").assertExists()
-        show(live.copy(confirm = ManageConfirm.Delete))
+        state = live.copy(confirm = ManageConfirm.Delete)
         compose.onNodeWithText("Slet husstanden?").assertExists()
     }
 }

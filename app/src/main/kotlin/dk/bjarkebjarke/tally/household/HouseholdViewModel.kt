@@ -136,7 +136,7 @@ class HouseholdViewModel(
 
     fun shared() = state.update { it.copy(shareCode = null) }
 
-    /** Opens the confirmation of a remove or make owner (wireframes 35 and 36); null cancels. */
+    /** Opens the confirmation of a leave, remove, make owner or delete (wireframes 34 to 37); null cancels. */
     fun ask(what: ManageConfirm?) =
         state.update { it.copy(confirm = what, message = if (what == null) it.message else null) }
 
@@ -209,12 +209,16 @@ data class HouseholdUiState(
     val message: HouseholdMessage? = null,
     /** A new invite's code for the screen to share, then [HouseholdViewModel.shared]. */
     val shareCode: String? = null,
-    /** The remove or make owner the user was asked to confirm. */
+    /** The leave, remove, make owner or delete the user was asked to confirm. */
     val confirm: ManageConfirm? = null,
 )
 
-/** A write of HH-04 and HH-06 behind a confirmation; [name] is the member's display name. */
+/** A write of HH-04 to HH-06 behind a confirmation; [name] is the member's display name. */
 sealed interface ManageConfirm {
+    data object Leave : ManageConfirm
+
+    data object Delete : ManageConfirm
+
     data class Remove(
         val uid: String,
         val name: String,
@@ -232,5 +236,6 @@ enum class HouseholdMessage {
     AlreadyInHousehold,
     InviteFailed,
     RevokeFailed,
+    TransferFirst,
     ManageFailed,
 }
