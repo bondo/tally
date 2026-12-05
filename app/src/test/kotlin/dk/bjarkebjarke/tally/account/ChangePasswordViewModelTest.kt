@@ -218,6 +218,18 @@ class ChangePasswordViewModelTest {
     }
 
     @Test
+    fun aPolicyRefusalIsNotShownForANewPasswordEditedWhileChanging() {
+        authentication.updatePasswordAnswer = PasswordAnswer.WeakPassword
+        answerAfterEditing(PasswordAnswer.Done) { newPasswordChanged("$NEW!") }.newTooShort shouldBe false
+    }
+
+    @Test
+    fun aPolicyRefusalStaysForTheCurrentPasswordEditedWhileChanging() {
+        authentication.updatePasswordAnswer = PasswordAnswer.WeakPassword
+        answerAfterEditing(PasswordAnswer.Done) { currentPasswordChanged("other") }.newTooShort shouldBe true
+    }
+
+    @Test
     fun editingTheOtherFieldWhileChangingKeepsTheFieldError() {
         with(answerAfterEditing(PasswordAnswer.Refused) { newPasswordChanged("$NEW!") }) {
             currentWrong shouldBe true

@@ -15,7 +15,8 @@ import javax.inject.Inject
 /**
  * The change password screen's state (AUTH-11, wireframe 32): [changePassword] runs [PasswordAccount.changePassword]
  * and leaves a field error on the field it belongs to, or one error under the form. Editing a field clears its own
- * error and the one under the form. An answer for passwords edited meanwhile shows no error, as it was not for them.
+ * error and the one under the form. A field edited while Firebase answers gets no field error, as the answer was not
+ * for its new text; the other field's error and the one under the form still show.
  * Once changed, the form is emptied (the passwords leave memory) and [ChangePasswordUiState.changed] is set until
  * [changedShown]; the passwords are never kept in a saved state.
  */
@@ -56,25 +57,13 @@ private fun ChangePasswordUiState.finished(
     result: ChangePasswordResult,
     submitted: ChangePasswordUiState,
 ): ChangePasswordUiState {
-    val done = copy(busy = false)
-    val sameInput = currentPassword == submitted.currentPassword && newPassword == submitted.newPassword
-    return when {
-        result == ChangePasswordResult.Changed -> {
-            ChangePasswordUiState(changed = true)
-        }
-
-        !sameInput -> {
-            done
-        }
-
-        else -> {
-            done.copy(
-                currentWrong = result == ChangePasswordResult.WrongPassword,
-                newTooShort = result == ChangePasswordResult.PasswordTooShort,
-                error = result.error(),
-            )
-        }
-    }
+    if (result == ChangePasswordResult.Changed) return ChangePasswordUiState(changed = true)
+    return copy(
+        busy = false,
+        currentWrong = result == ChangePasswordResult.WrongPassword && currentPassword == submitted.currentPassword,
+        newTooShort = result == ChangePasswordResult.PasswordTooShort && newPassword == submitted.newPassword,
+        error = result.error(),
+    )
 }
 
 /** The error under the form; a field error or a change is none. */
