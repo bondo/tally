@@ -425,6 +425,16 @@ class Wiring(unittest.TestCase):
             self.assertEqual(flagged("apk.yaml", {"X": "${{ secrets.TALLY_TEST_KEYSTORE_B64 }}"}), [c.workflow_problem("apk.yaml")])
         with self.subTest("another secret, as status.yml has, is not this check's concern"):
             self.assertEqual(flagged("status.yml", {"GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"}), [])
+        with self.subTest("play-internal.yml may name GOOGLE_SERVICES_JSON (M6-03; check_play_internal.py freezes where)"):
+            self.assertEqual(flagged("play-internal.yml", {"X": "${{ secrets.GOOGLE_SERVICES_JSON != '' }}"}), [])
+        for name, env, extra in (
+            ("the test keystore", {"X": "${{ secrets.TALLY_TEST_KEYSTORE_B64 }}"}, None),
+            ("the test key's password", {"X": "${{ secrets['TALLY_TEST_KEYSTORE_PASSWORD'] }}"}, None),
+            ("every secret as JSON", {"X": "${{ toJSON(secrets) }}"}, None),
+            ("secrets: inherit", {}, {"secrets": "inherit"}),
+        ):
+            with self.subTest(f"play-internal.yml: {name}"):
+                self.assertEqual(flagged("play-internal.yml", env, extra), [c.workflow_problem("play-internal.yml")])
         for real in (ROOT / ".github/workflows").iterdir():
             with self.subTest(f"the real {real.name}"):
                 shutil.copy(real, workflows / real.name)
