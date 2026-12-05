@@ -33,7 +33,7 @@ NAMES = tuple(name for group in GROUPS for name in group.names)
 ENV_NAMES = tuple(f"HAS_{name}" for name in NAMES)
 PUSH, DISPATCH = "push", "workflow_dispatch"
 EVENTS = (PUSH, DISPATCH)
-TITLE = "Play internal track off"
+TITLE = "Play internal track setup incomplete"  # the build may be on with only the upload off
 
 
 class GateError(Exception):
@@ -102,10 +102,9 @@ def run(env: Mapping[str, str], out: TextIO) -> int:
     except GateError as e:
         print(f"::error title=Play gate::{e}", file=out)
         return 1
-    with open(output, "a", encoding="utf-8") as f:
-        f.write(f"build={str(d.build).lower()}\nupload={str(d.upload).lower()}\n")
-    with open(summary, "a", encoding="utf-8") as f:
-        f.write(d.message + "\n")
+    with open(output, "a", encoding="utf-8") as out_file, open(summary, "a", encoding="utf-8") as summary_file:  # both open before either is written
+        out_file.write(f"build={str(d.build).lower()}\nupload={str(d.upload).lower()}\n")
+        summary_file.write(d.message + "\n")
     if d.notice:
         print(f"::notice title={TITLE}::{d.message}", file=out)
     return 0

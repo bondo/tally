@@ -179,7 +179,7 @@ class Script(unittest.TestCase):
         self.assertEqual(r.outputs(), {"build": "false", "upload": "false"})
         msg = g.decide(dict.fromkeys(ALL, False), "push").message
         self.assertEqual(r.summary, msg + "\n")
-        self.assertEqual(r.notices(), [f"::notice title=Play internal track off::{msg}"])
+        self.assertEqual(r.notices(), [f"::notice title=Play internal track setup incomplete::{msg}"])
         self.assertEqual(r.stderr, "")
 
     def test_on_writes_true_true_and_no_notice(self):
@@ -254,10 +254,20 @@ class BadInput(unittest.TestCase):
         r = Run(self, presence_env(set(ALL)), summary=False)
         self.assert_refused(r, "GITHUB_STEP_SUMMARY")
 
+    def test_an_unopenable_summary_leaves_no_decision_behind(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp, "output")
+            env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), **presence_env(set(ALL)), "GITHUB_OUTPUT": str(out), "GITHUB_STEP_SUMMARY": tmp}
+            p = subprocess.run([sys.executable, "-I", str(SCRIPT)], env=env, capture_output=True, text=True, timeout=60)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertEqual(out.read_text() if out.exists() else "", "")
+
     def test_arguments_are_refused(self):
         env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), **presence_env(set(ALL))}
         p = subprocess.run([sys.executable, "-I", str(SCRIPT), "--upload"], env=env, capture_output=True, text=True, timeout=60)
-        self.assertNotEqual(p.returncode, 0)
+        self.assertEqual(p.returncode, 2, p.stderr)
+        self.assertTrue(p.stderr.startswith("usage: python3 -I scripts/play_gate.py"), p.stderr)
+        self.assertEqual(p.stdout, "")
 
     def test_the_decision_function_refuses_an_unknown_event_and_a_short_mapping(self):
         with self.assertRaises(g.GateError):
