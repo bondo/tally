@@ -78,6 +78,7 @@ class AccountScreenTest {
         compose.onNodeWithText("Sign out").assertExists()
         compose.onNodeWithText("Removes your lists from this phone").assertExists()
         compose.onNodeWithText("Privacy policy").assertExists()
+        compose.onNodeWithText("Change password").assertDoesNotExist() // M1-22.3: no password rows for Google only
     }
 
     @Test
@@ -267,14 +268,6 @@ class AccountScreenTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .performClick()
         calls shouldBe listOf("changePassword")
-    }
-
-    /** Wireframe 18: a Google-only account has no password rows. */
-    @Test
-    @Config(qualifiers = "en")
-    fun aGoogleOnlyAccountHasNoChangePasswordRow() {
-        show(AccountUiState(profile.copy(hasPassword = false)))
-        compose.onNodeWithText("Change password").assertDoesNotExist()
     }
 
     /** Back on Account after a change: "Password changed", reported shown at once so it is said once. */

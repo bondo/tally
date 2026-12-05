@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
 
 /**
  * M1-123 (wireframe 02, AUTH-03): the home avatar opens Account over the home, Back returns, a recreated activity keeps
- * it, and a sign-out (the start moving to sign-in) leaves it. M1-22.3: the same for Change password over Account.
+ * it, and a sign-out (the start moving to sign-in) leaves it.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")

@@ -30,11 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * M1-22.3 (AUTH-11, wireframes 18 and 32): Account and Change password with their view models as the app hosts them:
- * Account → Change password → Back, a changed password back on Account with "Password changed", and the form empty
- * when the row opens it again.
- */
+/** M1-22.3 (AUTH-11, wireframes 18, 32): Account and Change password with their view models, as the app hosts them. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
 class AccountScreensTest {

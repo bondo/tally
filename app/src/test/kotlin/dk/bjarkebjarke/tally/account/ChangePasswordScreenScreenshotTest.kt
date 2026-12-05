@@ -59,13 +59,11 @@ class ChangePasswordScreenScreenshotTest(
         @Parameters(name = "{0} {2} dark={3} font={4}")
         fun parameters(): List<Array<Any>> =
             STATES.flatMap { (name, state) ->
-                listOf(
-                    arrayOf(name, state, "en", false, 1f),
-                    arrayOf(name, state, "en", true, 1f),
-                    arrayOf(name, state, "da", false, 1f),
-                    arrayOf(name, state, "da", true, 1f),
-                    arrayOf(name, state, "da", false, 2f),
-                )
+                VARIANTS.map { (locale, dark, font) -> arrayOf(name, state, locale, dark, font) }
             }
+
+        private val VARIANTS =
+            listOf(Triple("en", false, 1f), Triple("en", true, 1f), Triple("da", false, 1f), Triple("da", true, 1f)) +
+                Triple("da", false, 2f)
     }
 }
