@@ -6,6 +6,8 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
+import dk.bjarkebjarke.tally.domain.household.Removal
+import dk.bjarkebjarke.tally.domain.household.Transfer
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
@@ -205,5 +207,55 @@ class HouseholdViewModelTest {
         viewModel.create()
         households.created shouldBe listOf("Vestergade 12")
         households.gate?.complete(Unit)
+    }
+
+    private fun confirmed(what: ManageConfirm) {
+        viewModel.ask(what)
+        viewModel.confirm()
+    }
+
+    @Test
+    fun askingOnlyOpensTheConfirmationAndCancelClosesItWithNoCall() {
+        inHousehold()
+        viewModel.ask(ManageConfirm.Remove("anna", "Anna"))
+        state.confirm shouldBe ManageConfirm.Remove("anna", "Anna")
+        viewModel.ask(null)
+        state.confirm shouldBe null
+        viewModel.confirm()
+        households.calls shouldBe emptyList()
+    }
+
+    @Test
+    fun removeAndMakeOwnerCallTheirWriteWithTheTargetAndEachFailureShowsTheMessage() {
+        inHousehold()
+        households.removeResult = Removal.Removed
+        households.transferResult = Transfer.Transferred
+        confirmed(ManageConfirm.Remove("anna", "Anna"))
+        confirmed(ManageConfirm.MakeOwner("anna", "Anna"))
+        households.calls shouldBe listOf("remove h1 anna", "transfer h1 anna")
+        (state.message to state.confirm) shouldBe (null to null)
+        households.removeResult = Removal.NotRemovable
+        confirmed(ManageConfirm.Remove("anna", "Anna"))
+        state.message shouldBe HouseholdMessage.ManageFailed
+        households.transferResult = Transfer.NotTransferable
+        confirmed(ManageConfirm.MakeOwner("anna", "Anna"))
+        state.message shouldBe HouseholdMessage.ManageFailed
+    }
+
+    @Test
+    fun aManageCallNeedsAConnectionAndASecondConfirmWhileItRunsDoesNothing() {
+        inHousehold()
+        connectivity.online = false
+        confirmed(ManageConfirm.Remove("anna", "Anna"))
+        households.calls shouldBe emptyList()
+        state.message shouldBe HouseholdMessage.NeedsConnection
+        connectivity.online = true
+        households.gate = CompletableDeferred()
+        confirmed(ManageConfirm.Remove("anna", "Anna"))
+        confirmed(ManageConfirm.Remove("anna", "Anna"))
+        households.calls shouldBe listOf("remove h1 anna")
+        state.busy shouldBe true
+        households.gate?.complete(Unit)
+        state.busy shouldBe false
     }
 }

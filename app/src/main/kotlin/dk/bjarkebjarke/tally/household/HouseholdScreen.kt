@@ -11,12 +11,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -26,6 +31,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -45,11 +54,21 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 
 const val CREATE_HOUSEHOLD_BUTTON_TAG = "create_household_button"
 const val INVITE_BUTTON_TAG = "invite_button"
 const val RETRY_INVITES_BUTTON_TAG = "retry_invites_button"
+const val CONFIRM_MANAGE_BUTTON_TAG = "confirm_manage_button"
+const val MEMBER_MENU_TAG_PREFIX = "member_menu_"
+
+/** What the remove and make owner controls do (HH-04, HH-06): ask, then confirm or cancel. */
+data class ManageActions(
+    val onAsk: (ManageConfirm) -> Unit = {},
+    val onConfirm: () -> Unit = {},
+    val onCancel: () -> Unit = {},
+)
 
 /** What the household screen's controls do. */
 data class HouseholdActions(
@@ -60,6 +79,7 @@ data class HouseholdActions(
     val onRevoke: (String) -> Unit,
     val onShare: (String) -> Unit,
     val onRetryInvites: () -> Unit,
+    val manage: ManageActions = ManageActions(),
 )
 
 /** Wireframe 14 (no household yet, HH-01) or wireframe 15 (members, invites, HH-02 and HH-04). */
@@ -101,6 +121,7 @@ fun HouseholdScreen(
                 else -> {
                     Members(state, actions)
                     state.message?.let { Message(it) }
+                    state.confirm?.let { ConfirmDialog(it, actions.manage) }
                 }
             }
         }
@@ -185,7 +206,7 @@ private fun Members(
             }
 
             is HouseholdState.Live -> {
-                MemberList(household, state)
+                MemberList(household, state, actions.manage)
                 Invites(state, actions)
             }
         }
@@ -196,6 +217,7 @@ private fun Members(
 private fun MemberList(
     household: HouseholdState.Live,
     state: HouseholdUiState,
+    manage: ManageActions,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
         Text(
@@ -209,23 +231,106 @@ private fun MemberList(
         )
         state.members.forEach { member ->
             val isOwner = member.uid == household.ownerUid
-            Column(Modifier.fillMaxWidth().padding(vertical = Spacing.xs)) {
-                Text(
-                    if (member.uid == state.myUid) {
-                        stringResource(R.string.household_member_you, member.displayName)
-                    } else {
-                        member.displayName
-                    },
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    stringResource(if (isOwner) R.string.household_role_owner else R.string.household_role_member),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (member.uid == state.myUid) {
+                            stringResource(R.string.household_member_you, member.displayName)
+                        } else {
+                            member.displayName
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        stringResource(if (isOwner) R.string.household_role_owner else R.string.household_role_member),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                if (household.ownerUid == state.myUid && !isOwner) MemberMenu(member, manage, !state.busy)
             }
         }
     }
+}
+
+/** The owner's menu on another member (wireframe 15): Make owner (wireframe 36) and Remove (wireframe 35). */
+@Composable
+private fun MemberMenu(
+    member: HouseholdMember,
+    manage: ManageActions,
+    enabled: Boolean,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }, Modifier.testTag(MEMBER_MENU_TAG_PREFIX + member.uid), enabled = enabled) {
+            Icon(
+                painterResource(R.drawable.ic_more_vert),
+                stringResource(R.string.household_member_menu, member.displayName),
+            )
+        }
+        DropdownMenu(open, { open = false }) {
+            DropdownMenuItem(
+                { Text(stringResource(R.string.household_menu_make_owner)) },
+                {
+                    open = false
+                    manage.onAsk(ManageConfirm.MakeOwner(member.uid, member.displayName))
+                },
+            )
+            DropdownMenuItem(
+                { Text(stringResource(R.string.household_menu_remove)) },
+                {
+                    open = false
+                    manage.onAsk(ManageConfirm.Remove(member.uid, member.displayName))
+                },
+                colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error),
+            )
+        }
+    }
+}
+
+/** Wireframe 35 (remove) and wireframe 36 (make owner): Cancel, or the action in the danger colour for a remove. */
+@Composable
+private fun ConfirmDialog(
+    confirm: ManageConfirm,
+    manage: ManageActions,
+) {
+    val title: String
+    val body: String
+    val action: Int
+    when (confirm) {
+        is ManageConfirm.Remove -> {
+            title = stringResource(R.string.household_remove_title, confirm.name)
+            body = stringResource(R.string.household_remove_body, confirm.name)
+            action = R.string.household_remove
+        }
+
+        is ManageConfirm.MakeOwner -> {
+            title = stringResource(R.string.household_owner_title, confirm.name)
+            body = stringResource(R.string.household_owner_body, confirm.name)
+            action = R.string.household_make_owner
+        }
+    }
+    AlertDialog(
+        onDismissRequest = manage.onCancel,
+        title = { Text(title) },
+        text = { Text(body) },
+        dismissButton = { TextButton(manage.onCancel) { Text(stringResource(R.string.household_cancel)) } },
+        confirmButton = {
+            val danger = confirm is ManageConfirm.Remove
+            TextButton(
+                manage.onConfirm,
+                Modifier.testTag(CONFIRM_MANAGE_BUTTON_TAG),
+                colors =
+                    ButtonDefaults.textButtonColors(
+                        contentColor =
+                            if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    ),
+            ) { Text(stringResource(action)) }
+        },
+    )
 }
 
 @Composable
@@ -295,6 +400,7 @@ private fun HouseholdMessage.text(): Int =
         HouseholdMessage.AlreadyInHousehold -> R.string.household_already
         HouseholdMessage.InviteFailed -> R.string.household_invite_failed
         HouseholdMessage.RevokeFailed -> R.string.household_revoke_failed
+        HouseholdMessage.ManageFailed -> R.string.household_manage_failed
     }
 
 private fun NameError.text(): Int =
