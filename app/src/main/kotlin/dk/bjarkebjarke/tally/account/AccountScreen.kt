@@ -209,6 +209,15 @@ private fun ProfileHeader(profile: AccountProfile) {
 fun initialOf(profile: AccountProfile): String =
     (profile.name ?: profile.email)?.firstOrNull { it.isLetterOrDigit() }?.uppercase().orEmpty()
 
+/**
+ * The home avatar's letter (AUTH-12, M1-195): the first letter of the [saved] name once it is read, so it follows a
+ * rename (wireframe 43); until then, or when the saved name has no letter, [initialOf] the sign-in's profile.
+ */
+fun avatarInitialOf(
+    saved: String?,
+    profile: AccountProfile,
+): String = saved?.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: initialOf(profile)
+
 @Composable
 private fun RowText(
     title: Int,

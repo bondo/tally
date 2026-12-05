@@ -2220,7 +2220,7 @@ notes = "Tooling env; owner approval (it narrows when gate self-tests run). Owne
 id = "M1-39"
 title = "Your name (AUTH-12): users/{uid}.name, name step at first Google sign-in and at start, edit in Account with the member displayName"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-08", "M1-10", "M1-18", "M1-17", "M1-25", "M1-125", "M1-123", "M1-62", "M1-39.1", "M1-39.2", "M1-39.3", "M1-39.4"]
@@ -2274,7 +2274,7 @@ notes = "Split from M1-39. Account's \"Your name\" row opens wireframe 43, prefi
 id = "M1-195"
 title = "Home avatar letter from the saved name (AUTH-12) instead of the sign-in's displayName"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-39.4", "M1-123"]
@@ -3350,6 +3350,16 @@ notes = "Owner decisions 7377322851, 7377376183 and 7378458193 item 2 on #520 (a
 
 # slot 6
 # slot 7
+[[task]]
+id = "M1-197"
+title = "Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid input')"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-139", "M1-142", "M1-143"]
+notes = "Found by M1-22.5 (#620): those screens set isError on a text field without the field's error semantics, so TalkBack likely says Material's 'Invalid input'; give each field's error semantics its message, as #620 did for Change password; Compose tests, en and da unchanged"
+
 # slot 8
 [[task]]
 id = "M1-188"
