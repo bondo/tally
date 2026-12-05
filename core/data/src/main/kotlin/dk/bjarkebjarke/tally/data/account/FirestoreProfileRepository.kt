@@ -2,10 +2,13 @@ package dk.bjarkebjarke.tally.data.account
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.HOUSEHOLD_ID
+import dk.bjarkebjarke.tally.data.household.memberPath
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
@@ -14,10 +17,10 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * [ProfileRepository] over Firestore (M1-39.1): `users/{uid}.name` (P9) of the user Firebase Auth has signed in, on
- * [session]'s instance. [saveName] reads the doc from the phone's cache only and queues one set it never waits for, so
- * it returns offline too and never throws (the interface's rule, R2-01 of M1-136); a write the rules refuse is undone
- * on the phone and leaves the name step in place.
+ * [ProfileRepository] over Firestore (M1-39.1, M1-39.3): `users/{uid}.name` (P9) of the user Firebase Auth has signed
+ * in, on [session]'s instance. [saveName] reads the doc from the phone's cache only and queues one set it never waits
+ * for, so it returns offline too and never throws (the interface's rule, R2-01 of M1-136); a write the rules refuse is
+ * undone on the phone and leaves the name step in place. [rename] needs a connection and waits for the server.
  */
 class FirestoreProfileRepository(
     private val session: FirestoreSession,
@@ -46,8 +49,41 @@ class FirestoreProfileRepository(
         started { doc.set(fields, SetOptions.merge()) } // queued locally; the server's answer is not awaited
     }
 
-    /** M1-39.3, test first: not written yet. */
-    override suspend fun rename(name: String): Renaming = Renaming.Failed
+    /**
+     * One batch over [ProfileRepository.rename]'s two docs, read from the server first: the users doc, and the own
+     * member doc in its household (the own path, readable in any household). A stale `householdId` (the caller was
+     * removed; the self-heal settles it) has no member doc, so only the name is set; under a tombstone whose cleanup
+     * has not reached the member doc the rules refuse the batch whole. Offline, signed out, a users doc that is gone or
+     * a terminated instance (a sign-out under way) fails with nothing queued.
+     */
+    override suspend fun rename(name: String): Renaming {
+        val uid = auth.currentUser?.uid ?: return Renaming.Failed
+        val db = session.firestore()
+        return try {
+            val user = started { db.document("$USERS/$uid").get(Source.SERVER) }.await()
+            val member = user.getString(HOUSEHOLD_ID)?.let { ownMember(db, it, uid) }
+            started {
+                db
+                    .batch()
+                    .update(user.reference, NAME, name)
+                    .apply { member?.let { update(it.reference, DISPLAY_NAME, name) } }
+                    .commit()
+            }.await()
+            Renaming.Renamed
+        } catch (expected: FirebaseFirestoreException) {
+            Renaming.Failed // a failed Firestore task fails with this type, `started`'s terminated instance too
+        }
+    }
+
+    /** [uid]'s member doc in [householdId], read from the server; null when there is none (removed, or cleaned up). */
+    private suspend fun ownMember(
+        db: FirebaseFirestore,
+        householdId: String,
+        uid: String,
+    ): DocumentSnapshot? =
+        started {
+            db.document(memberPath(householdId, uid)).get(Source.SERVER)
+        }.await().takeIf { it.exists() }
 
     /**
      * Whether the phone's cache holds the doc. A doc it does not know, a terminated instance (a sign-out's clear) and
@@ -62,6 +98,9 @@ class FirestoreProfileRepository(
 
     private companion object {
         const val USERS = "users"
+
+        /** The member doc's copy of the name (P9). */
+        const val DISPLAY_NAME = "displayName"
 
         /** A cache read takes milliseconds; one on an instance terminated meanwhile never answers. */
         const val CACHE_READ_MS = 2_000L
