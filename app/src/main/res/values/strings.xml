@@ -100,6 +100,8 @@
     <string name="change_password_show_new">Show new password</string>
     <string name="change_password_hide_new">Hide new password</string>
     <string name="change_password_button">Change password</string>
+    <string name="change_password_wrong">Wrong password.</string>
+    <string name="change_password_failed">Could not change the password. Try again.</string>
     <string name="sign_out_question_title">Sign out?</string>
     <string name="sign_out_not_sent">Some changes have not been sent yet. If you sign out now, they will be lost.</string>
     <string name="sign_out_may_not_be_sent">Changes you made may not have been sent yet. If you sign out now, they may be lost.</string>
