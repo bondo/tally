@@ -2,8 +2,10 @@ package dk.bjarkebjarke.tally.domain.account
 
 /**
  * The signed-in user's profile record (`users/{uid}`, P9), over Firestore in `:core:data` (M1-39.1).
- * [saveName] is createAccount's saveName step (AUTH-05, M1-15): it receives the name already validated and trimmed
- * ([dk.bjarkebjarke.tally.domain.Validation.normalizedName]), and only a new account runs it (R1-02).
+ * [saveName] receives the name already validated and trimmed
+ * ([dk.bjarkebjarke.tally.domain.Validation.normalizedName]). It is createAccount's saveName step (AUTH-05, M1-15),
+ * which only a new account runs (R1-02), and the name step's Continue (AUTH-12, M1-39.2) for a signed-in account with
+ * no saved name.
  */
 interface ProfileRepository {
     /**
@@ -12,4 +14,25 @@ interface ProfileRepository {
      * app and a wait would leave the screen busy with no verification email sent.
      */
     suspend fun saveName(name: String)
+
+    /**
+     * Edit your name (AUTH-12, P9, M1-39.3): [name], validated and trimmed by the screen, in one batch as
+     * `users/{uid}.name` and, while the caller is a member of a household, their member doc's `displayName`, so the
+     * copy changes together with the name. It needs a connection (SYNC-03): a screen runs it through
+     * `Connectivity.whenOnline`, and its reads come from the server, so a call made offline fails before anything is
+     * queued; a batch that loses the connection on the way stays queued, the call waiting until it is sent.
+     */
+    suspend fun rename(name: String): Renaming
+}
+
+/** How a rename ended. */
+sealed interface Renaming {
+    /** The users doc holds the name, and so does the own member doc while the caller is in a household. */
+    data object Renamed : Renaming
+
+    /**
+     * Signed out, a read or the batch failed (offline, or the rules refused it: a name they do not accept, or a
+     * household deleted meanwhile, whose self-heal settles it). Nothing was written.
+     */
+    data object Failed : Renaming
 }
