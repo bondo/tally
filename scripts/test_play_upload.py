@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import play_upload as p  # noqa: E402  # justified: must follow the sys.path insert above
 
-TOKEN = "ya29.fake-T0KEN_value"
+TOKEN = "fake-play-T0KEN_value"  # no real provider prefix, so no secret scanner pattern matches it
 PKG = "dk.bjarkebjarke.tally"
 EDIT = "1234567890"
 AAB = b"PK\x03\x04" + bytes(range(256)) * 8
@@ -139,7 +139,8 @@ class Upload(unittest.TestCase):
                                  + ["delete"])
                 self.assertIn("HTTP 403", out)
                 self.assertIn(f"The caller has no permission for {step}.", out)
-                self.assertIn("deleted", out)
+                self.assertIn(f"edit {EDIT} deleted, nothing was released", out)
+                self.assertNotIn("not deleted", out)
 
     def test_a_failed_insert_has_no_edit_to_delete(self):
         fake = self.fake(insert=(404, error_body(404, "Package not found: dk.bjarkebjarke.tally.")))
@@ -147,12 +148,19 @@ class Upload(unittest.TestCase):
         self.assertEqual((code, fake.calls()), (1, ["insert"]))
         self.assertIn("HTTP 404 on open edit: Package not found", out)
 
-    def test_a_failed_delete_is_reported_too(self):
-        fake = self.fake(commit=(500, error_body(500, "Backend error.")), delete=(500, error_body(500, "Delete failed.")))
-        code, out = self.run_main(fake)
-        self.assertEqual((code, fake.calls()), (1, ["insert", "upload", "track", "commit", "delete"]))
-        self.assertIn("Backend error.", out)
-        self.assertIn("Delete failed.", out)
+    def test_a_failed_delete_says_whether_the_commit_may_have_landed(self):
+        cut = (200, b"{", {"Content-Length": "9"})  # an answer cut short: no status to go by
+        gone, failed = (404, error_body(404, "This Edit has been deleted.")), (500, error_body(500, "Delete failed."))
+        for replies, landed in (({"commit": (400, error_body(400, "Backend refused.")), "delete": failed}, False),
+                                ({"track": cut, "delete": gone}, False), ({"commit": cut, "delete": gone}, True),
+                                ({"commit": (504, error_body(504, "Deadline exceeded.")), "delete": gone}, True)):
+            with self.subTest(replies):
+                fake = self.fake(**replies)
+                code, out = self.run_main(fake)
+                self.assertEqual((code, fake.calls()[-1]), (1, "delete"), out)
+                self.assertIn(f"HTTP {replies['delete'][0]} on delete edit", out)
+                self.assertIn(f"edit {EDIT} not deleted", out)
+                self.assertEqual(("check Play Console for version code 42" in out, "Play drops an uncommitted edit" in out), (landed, not landed))
 
     def test_the_draft_app_refusal_names_the_owner_order(self):
         for step in ("track", "commit"):
@@ -206,13 +214,6 @@ class Upload(unittest.TestCase):
                 code, out = self.run_main(fake)
                 self.assertEqual((code, fake.calls()), (1, calls), out)
                 self.assertIn("IncompleteRead", out)
-
-    def test_a_commit_that_may_have_landed_says_so(self):
-        fake = self.fake(commit=(200, b"{", {"Content-Length": "9"}), delete=(404, error_body(404, "Edit not found.")))
-        code, out = self.run_main(fake)
-        self.assertEqual((code, fake.calls()), (1, ["insert", "upload", "track", "commit", "delete"]), out)
-        self.assertIn("check Play Console", out)
-        self.assertNotIn("Play drops an uncommitted edit", out)
 
     def test_network_errors_become_one_line(self):
         code, out = self.run_main(None)  # nothing listens on port 9
