@@ -40,9 +40,7 @@ class ChangePasswordViewModelTest {
     @Test
     fun startsEmptyWithBothPasswordsHidden() {
         ChangePasswordViewModel(PasswordAccount(connectivity, authentication) { 0L }).state() shouldBe
-            ChangePasswordUiState()
-        ChangePasswordUiState().currentVisible shouldBe false
-        ChangePasswordUiState().newVisible shouldBe false
+            ChangePasswordUiState(currentVisible = false, newVisible = false)
     }
 
     @Test
@@ -154,8 +152,8 @@ class ChangePasswordViewModelTest {
         viewModel.state().error shouldBe ChangePasswordError.NeedsConnection
         viewModel.newPasswordChanged("$NEW!")
         viewModel.state().error shouldBe null
-        connectivity.online = false
         viewModel.changePassword()
+        viewModel.state().error shouldBe ChangePasswordError.NeedsConnection
         viewModel.currentPasswordChanged(CURRENT)
         viewModel.state().error shouldBe null
     }
@@ -195,21 +193,43 @@ class ChangePasswordViewModelTest {
         viewModel.state().busy shouldBe false
     }
 
-    @Test
-    fun anErrorIsNotShownForAPasswordEditedWhileChanging() {
-        authentication.reauthenticateAnswer = PasswordAnswer.Refused
+    /** Runs "Change password", edits a field while Firebase answers [answer], and gives back the state after. */
+    private fun answerAfterEditing(
+        answer: PasswordAnswer,
+        edit: ChangePasswordViewModel.() -> Unit,
+    ): ChangePasswordUiState {
+        authentication.reauthenticateAnswer = answer
         val dispatcher = StandardTestDispatcher()
         Dispatchers.setMain(dispatcher)
         val viewModel = viewModel()
         viewModel.changePassword()
-        viewModel.currentPasswordChanged("fixed typo")
+        viewModel.edit()
         dispatcher.scheduler.advanceUntilIdle()
-        with(viewModel.state()) {
+        return viewModel.state()
+    }
+
+    @Test
+    fun aFieldErrorIsNotShownForAPasswordEditedWhileChanging() {
+        with(answerAfterEditing(PasswordAnswer.Refused) { currentPasswordChanged("fixed typo") }) {
             currentWrong shouldBe false
-            error shouldBe null
             busy shouldBe false
             currentPassword shouldBe "fixed typo"
         }
+    }
+
+    @Test
+    fun editingTheOtherFieldWhileChangingKeepsTheFieldError() {
+        with(answerAfterEditing(PasswordAnswer.Refused) { newPasswordChanged("$NEW!") }) {
+            currentWrong shouldBe true
+            newPassword shouldBe "$NEW!"
+            busy shouldBe false
+        }
+    }
+
+    @Test
+    fun theErrorUnderTheFormIsShownThoughAFieldWasEditedWhileChanging() {
+        answerAfterEditing(PasswordAnswer.NoConnection) { newPasswordChanged("$NEW!") }.error shouldBe
+            ChangePasswordError.NeedsConnection
     }
 
     @Test
