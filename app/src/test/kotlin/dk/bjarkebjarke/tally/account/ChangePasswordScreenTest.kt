@@ -35,7 +35,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** M1-22.4 and M1-22.5 (AUTH-11, OQ-26, wireframe 32): the change password screen and its errors, en and da. */
+/** M1-22.4 and M1-22.5 (AUTH-11, OQ-26, SYNC-03, wireframe 32): the change password screen and its errors, en, da. */
 @RunWith(RobolectricTestRunner::class)
 class ChangePasswordScreenTest {
     @get:Rule
@@ -147,6 +147,13 @@ class ChangePasswordScreenTest {
     @Test
     @Config(qualifiers = "en")
     fun changeIsEnabledOtherwise() {
+        show(ChangePasswordUiState(currentPassword = "old secret"))
+        compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).assertIsEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun changeIsEnabledAfterAnError() {
         show(ChangePasswordUiState(error = ChangePasswordError.TooManyAttempts))
         compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).assertIsEnabled()
     }
