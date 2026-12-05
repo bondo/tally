@@ -2,6 +2,8 @@ package dk.bjarkebjarke.tally.start
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -79,7 +81,9 @@ class NameStepRoutingTest {
                 start,
                 enterName = {
                     NameStepRoute(step)
-                    composedNames += step.uiState.value.name
+                    // Starts from the state the route's first frame shows, as the route's own collector does.
+                    val shown by step.uiState.collectAsState()
+                    composedNames += shown.name
                 },
             )
         }
