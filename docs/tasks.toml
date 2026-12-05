@@ -2979,6 +2979,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = []
+pr = 579
 notes = "Owner decision 7412178313 items 1 to 4 on #545 (choice Merge + low-risk approve; cites 7379631488, 7005366747, 7085221356): (1) the orchestrator runs python3 -I scripts/merge_ready.py itself from a clean checkout of origin/main, no separate merge agent session; (2) it posts the anchored batch approval record itself for owner-only PRs whose owner-only paths are only docs/tasks.toml, docs that are not process files, Dependabot bumps, or app code owner-only for path reasons alone; (3) the approver stays for process files, security-rules, sync-merge and release PRs; the owner-retained list and veto #N are unchanged. ORCHESTRATION 1, 1.1, 7.5 and 8.6, the card, orchestrator.md, approver.md, the prompt_rules pins, and the PreToolUse guard (merge_ready.py runs only from a clean checkout whose HEAD is origin/main) with tests first. The .claude/settings.json allow rule already covers the call and stays as it is. Owner merge (7412178313 item 4). Tooling env"
 [[task]]
 id = "M1-193.1"
