@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.account
 
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -78,7 +79,7 @@ class YourNameScreenTest {
     fun withNoSavedNameReadYetTheHeaderKeepsTheSignInsName() {
         show(YourNameUiState())
         compose.onNodeWithText("Sam G. Jensen").assertExists()
-        compose.onNodeWithText("Your name").assertExists()
+        compose.onNodeWithText("Your name").assertIsNotEnabled() // nothing to edit until the name is read
     }
 
     @Test
@@ -124,6 +125,7 @@ class YourNameScreenTest {
         editing(NameEdit("", error = NameError.Empty))
         compose.onNodeWithText("Enter your name").assertExists()
         compose.onNodeWithText("Use at most 50 characters").assertDoesNotExist()
+        field().assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
     }
 
     @Test
@@ -137,8 +139,11 @@ class YourNameScreenTest {
     @Config(qualifiers = "en")
     fun noConnectionSaysSoInTheDialog() {
         editing(NameEdit("Sammy", message = NameEditMessage.NeedsConnection))
-        compose.onNodeWithText("This needs a connection").assertExists()
+        compose
+            .onNodeWithText("This needs a connection")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
         field().assertTextEquals("Your name", "Sammy")
+        field().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
     }
 
     @Test
@@ -167,6 +172,7 @@ class YourNameScreenTest {
     fun saveWaitsWhileTheRenameRuns() {
         editing(NameEdit("Sammy", saving = true))
         compose.onNodeWithText("Save").assertIsNotEnabled()
+        field().assert(SemanticsMatcher.expectValue(SemanticsProperties.IsEditable, false)) // typing would be ignored
         field().performImeAction()
         calls shouldBe emptyList()
     }
