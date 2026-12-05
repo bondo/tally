@@ -55,10 +55,10 @@ class FakeHouseholds(
 
     override suspend fun join(code: String): Membership = Membership.Failed
 
-    override suspend fun leave(householdId: String): Leaving = Leaving.Failed
-
     /** Each manage call is recorded and answers the result the test set (Failed by default). */
     val calls = mutableListOf<String>()
+    var leaveResult: Leaving = Leaving.Failed
+    var deleteResult: Deletion = Deletion.Failed
     var removeResult: Removal = Removal.Failed
     var transferResult: Transfer = Transfer.Failed
 
@@ -80,7 +80,19 @@ class FakeHouseholds(
         return transferResult
     }
 
-    override suspend fun deleteHousehold(householdId: String): Deletion = Deletion.Failed
+    override suspend fun leave(householdId: String): Leaving {
+        calls += "leave $householdId"
+        gate?.await()
+        if (leaveResult == Leaving.Left) membership?.let { it.user = it.user?.copy(householdId = null) }
+        return leaveResult
+    }
+
+    override suspend fun deleteHousehold(householdId: String): Deletion {
+        calls += "delete $householdId"
+        gate?.await()
+        if (deleteResult == Deletion.Deleted) membership?.let { it.user = it.user?.copy(householdId = null) }
+        return deleteResult
+    }
 }
 
 /** [HouseholdDetails] over state the test sets; [revoked] records the codes, [revokeResult] is the answer. */
