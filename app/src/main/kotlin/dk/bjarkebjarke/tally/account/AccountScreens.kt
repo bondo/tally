@@ -3,9 +3,8 @@ package dk.bjarkebjarke.tally.account
 import androidx.compose.runtime.Composable
 
 /**
- * Account and its Change password screen as the app hosts them (M1-22.3, AUTH-11): the row opens an empty form (what
- * was typed before a Back is gone), and a changed password leaves the screen for Account, which says "Password
- * changed". The navigation itself is TallyApp's.
+ * Account and Change password as the app hosts them (M1-22.3): the row opens an empty form, and a changed password
+ * returns to Account, which says "Password changed". The navigation itself is TallyApp's.
  */
 class AccountScreens(
     private val account: AccountViewModel,

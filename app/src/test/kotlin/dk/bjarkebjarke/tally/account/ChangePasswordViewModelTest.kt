@@ -266,7 +266,7 @@ class ChangePasswordViewModelTest {
         viewModel.state() shouldBe ChangePasswordUiState()
     }
 
-    /** Back while Firebase answers, then the row again: the running change keeps its form and shows its answer. */
+    /** Back while Firebase answers, then the row again: the running change keeps its form, then its answer. */
     @Test
     fun openingWhileAChangeRunsKeepsItsForm() {
         val dispatcher = StandardTestDispatcher()
@@ -276,14 +276,7 @@ class ChangePasswordViewModelTest {
         viewModel.opened()
         viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW, busy = true)
         dispatcher.scheduler.advanceUntilIdle()
-        viewModel.state() shouldBe ChangePasswordUiState(changed = true)
-    }
-
-    /** A change that went through after Back is not lost: the next opening still leaves with "Password changed". */
-    @Test
-    fun openingAfterAChangeWentThroughKeepsTheChangedFlag() {
-        val viewModel = viewModel()
-        viewModel.changePassword()
+        // A change that went through after Back keeps its flag: the next opening leaves with "Password changed".
         viewModel.opened()
         viewModel.state() shouldBe ChangePasswordUiState(changed = true)
     }

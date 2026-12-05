@@ -15,11 +15,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * M1-22.3 goldens of the change password screen (AUTH-11, wireframe 32): the empty form, each field error, and each
- * error under the form (needs a connection among them), each in light and dark in English and Danish and in Danish
- * light at 200 % font scale (owner decision Q3 A).
- */
+/** M1-22.3 goldens of wireframe 32: the empty form and each error, light and dark in en and da, da light at 200 %. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ChangePasswordScreenScreenshotTest(

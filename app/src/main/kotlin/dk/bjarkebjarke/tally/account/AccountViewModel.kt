@@ -16,9 +16,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * The Account screen's state (wireframe 18): who is signed in, "Sign out" (AUTH-03) with its question (wireframes 39
- * and 45), and "Password changed" after a change (AUTH-11). A finished sign-out needs no state here: the start gates
- * leave the screen.
+ * The Account screen's state (wireframe 18): who is signed in, and "Sign out" (AUTH-03)
+ * with its question (wireframes 39 and 45). A finished sign-out needs no state here: the start gates leave the screen.
  */
 @HiltViewModel
 class AccountViewModel

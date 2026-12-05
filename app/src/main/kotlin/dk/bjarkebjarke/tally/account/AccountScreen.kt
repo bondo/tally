@@ -82,10 +82,9 @@ fun AccountRoute(
 }
 
 /**
- * Wireframe 18: who is signed in, "Your name" with its dialog (wireframe 43, M1-39.4), "Change password" for a
- * password account only (M1-22.3), "Sign out" and the privacy link (privacy Q10). M1-19, M1-23 and M1-32 add their
- * rows. The sign-out question is wireframe 39 or 45; a failed sign-out and "Password changed" are snackbars, each
- * reported shown at once.
+ * Wireframe 18: who is signed in, "Your name" (wireframe 43, M1-39.4), "Change password" for a password account
+ * (M1-22.3), "Sign out" and the privacy link (privacy Q10). M1-19, M1-23 and M1-32 add their rows. The sign-out
+ * question is wireframe 39 or 45; a failed sign-out and "Password changed" are snackbars, reported shown at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

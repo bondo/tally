@@ -59,7 +59,13 @@ class AccountScreensTest {
     private val screens =
         AccountScreens(account, YourNameViewModel(FakeProfileRepository(), connectivity), changePassword)
 
-    private fun openChangePassword() {
+    private fun typeAndChange(new: String) {
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("old password 1")
+        compose.onAllNodes(hasSetTextAction())[1].performTextInput(new)
+    }
+
+    @Test
+    fun backKeepsNothingAndAChangedPasswordReturnsToAccountWithPasswordChanged() {
         compose.setContent {
             TallyApp(
                 StartUiState.Ready(StartStep.Home),
@@ -70,38 +76,18 @@ class AccountScreensTest {
         }
         compose.onNodeWithContentDescription("Account").performClick()
         compose.onNodeWithText("Change password").performClick()
-    }
-
-    private fun type(
-        current: String,
-        new: String,
-    ) {
-        compose.onAllNodes(hasSetTextAction())[0].performTextInput(current)
-        compose.onAllNodes(hasSetTextAction())[1].performTextInput(new)
-    }
-
-    @Test
-    fun aChangedPasswordReturnsToAccountWithPasswordChanged() {
-        openChangePassword()
-        type("old password 1", "a new password 2")
+        typeAndChange("short")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Password changed").assertDoesNotExist()
+        // The row opens an empty form again.
+        compose.onNodeWithText("Change password").performClick()
+        changePassword.uiState.value shouldBe ChangePasswordUiState()
+        typeAndChange("a new password 2")
         compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).performClick()
         compose.waitForIdle()
         passwords.passwords shouldBe listOf("old password 1", "a new password 2")
         compose.onNodeWithTag(CHANGE_PASSWORD_TITLE_TAG).assertDoesNotExist()
         compose.onNodeWithText("Password changed").assertExists()
         account.uiState.value.passwordChanged shouldBe false
-    }
-
-    @Test
-    fun theBackArrowReturnsToAccountWithoutAMessageAndTheRowOpensAnEmptyForm() {
-        openChangePassword()
-        type("old password 1", "short")
-        compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithTag(CHANGE_PASSWORD_TITLE_TAG).assertDoesNotExist()
-        compose.onNodeWithText("Password changed").assertDoesNotExist()
-        compose.onNodeWithText("Change password").performClick()
-        compose.onNodeWithTag(CHANGE_PASSWORD_TITLE_TAG).assertExists()
-        changePassword.uiState.value shouldBe ChangePasswordUiState()
-        passwords.steps shouldBe emptyList()
     }
 }

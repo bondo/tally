@@ -49,11 +49,7 @@ class ChangePasswordViewModel
             }
         }
 
-        /**
-         * The Account row opens the screen (M1-22.3): an empty form, so the passwords and errors of an earlier visit
-         * (left by Back) are gone. A change still running keeps its form, and a change that went through keeps its
-         * flag, so the screen leaves again with "Password changed".
-         */
+        /** Account's row opens an empty form (M1-22.3), unless a change runs or went through (it is still told). */
         fun opened() = state.update { if (it.busy || it.changed) it else ChangePasswordUiState() }
 
         /** Whoever left the screen on [ChangePasswordUiState.changed] has said so: the flag is spent. */
