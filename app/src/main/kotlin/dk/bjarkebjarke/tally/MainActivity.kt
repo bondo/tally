@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.join.JoinRoute
 import dk.bjarkebjarke.tally.join.JoinViewModel
 import dk.bjarkebjarke.tally.join.PendingInvite
+import dk.bjarkebjarke.tally.join.closeInvite
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.CreateAccountRoute
 import dk.bjarkebjarke.tally.signin.CreateAccountViewModel
@@ -96,11 +97,7 @@ class MainActivity : ComponentActivity() {
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
-                onInviteClose = {
-                    // The view model outlives the screen: close it too, or a same-code open() is a no-op.
-                    joinModel.close()
-                    pendingInvite.clear()
-                },
+                onInviteClose = { closeInvite(joinModel, pendingInvite) },
                 verifyEmail = {
                     VerifyEmailGateRoute(createAccountModel) { onSignedOut ->
                         VerifyEmailRoute(verifyEmailModel, onSignedOut = onSignedOut)
