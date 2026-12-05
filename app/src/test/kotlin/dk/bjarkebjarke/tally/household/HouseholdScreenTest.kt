@@ -261,9 +261,9 @@ class HouseholdScreenTest {
         }
         compose.onNodeWithTag(MEMBER_MENU_TAG_PREFIX + "sam").assertDoesNotExist()
         compose.onNodeWithTag(MEMBER_MENU_TAG_PREFIX + "anna").performClick()
-        compose.onNodeWithText("Make owner").performClick()
+        compose.onNodeWithText("Make household owner").performClick()
         compose.onNodeWithTag(MEMBER_MENU_TAG_PREFIX + "anna").performClick()
-        compose.onNodeWithText("Remove").performClick()
+        compose.onNodeWithText("Remove from household").performClick()
         asked shouldBe
             listOf(ManageConfirm.MakeOwner("anna", "Anna Jensen"), ManageConfirm.Remove("anna", "Anna Jensen"))
     }
@@ -271,9 +271,10 @@ class HouseholdScreenTest {
     @Test
     @Config(qualifiers = "en")
     fun aPlainMemberSeesNoMenu() {
-        show(live.copy(myUid = "anna"))
-        compose.onNodeWithTag(MEMBER_MENU_TAG_PREFIX + "sam").assertDoesNotExist()
-        compose.onNodeWithTag(MEMBER_MENU_TAG_PREFIX + "anna").assertDoesNotExist()
+        show(live.copy(myUid = "anna", members = live.members + HouseholdMember("mikkel", "Mikkel")))
+        for (uid in listOf("sam", "anna", "mikkel")) {
+            compose.onNodeWithTag(MEMBER_MENU_TAG_PREFIX + uid).assertDoesNotExist()
+        }
     }
 
     @Test
