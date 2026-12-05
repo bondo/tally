@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.data.household.HOUSEHOLD_ID
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
+import dk.bjarkebjarke.tally.domain.account.Renaming
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -44,6 +45,9 @@ class FirestoreProfileRepository(
         val fields = if (cached(doc)) mapOf(NAME to name) else mapOf(HOUSEHOLD_ID to null, NAME to name)
         started { doc.set(fields, SetOptions.merge()) } // queued locally; the server's answer is not awaited
     }
+
+    /** M1-39.3, test first: not written yet. */
+    override suspend fun rename(name: String): Renaming = Renaming.Failed
 
     /**
      * Whether the phone's cache holds the doc. A doc it does not know, a terminated instance (a sign-out's clear) and
