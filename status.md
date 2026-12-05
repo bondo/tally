@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 3/16 (18%) | 13 |
+| M6 | Release | 4/16 (25%) | 12 |
 
 ## M0 Foundation and process
 
@@ -483,7 +483,7 @@ Not planned yet.
 
 Play internal track on each merge to main, then a signed APK on tag as a GitHub Release.
 
-**Progress:** 3/16 done (18%), 13 open.
+**Progress:** 4/16 done (25%), 12 open.
 
 ### Tasks
 
@@ -493,7 +493,7 @@ Play internal track on each merge to main, then a signed APK on tag as a GitHub 
 | M6-O2 | Register a free limited-distribution Android developer account when available in Denmark | owner to-do | none | owner |  |
 | M6-O3 | Register App Check (Play Integrity, device integrity only) with the first release key; watch met… | owner to-do | M6-O9, M1-O4 | owner |  |
 | M6-O4 | Adopt Git LFS for screenshot goldens (deferred&#58; only when the revisit trigger fires) | owner to-do | M6-O1 | owner |  |
-| M6-O5 | Register a standard Google Play developer account now (does not wait for #120) | owner to-do | none | owner |  |
+| M6-O5 | Register a standard Google Play developer account now (does not wait for #120) | done | none | owner |  |
 | M6-O6 | Create the Play upload key (owner-held, never committed) and add it to the play-internal environ… | owner to-do | none | owner |  |
 | M6-O7 | Create the app in Play Console with Play App Signing on; upload the first AAB by hand to the inter… | owner to-do | M6-O5, M6-O6, M6-03 | owner |  |
 | M6-O8 | Play upload service account with testing-track release rights only, reached from CI by Workload … | owner to-do | M6-O7, M6-O10, M1-O19 | owner |  |
@@ -516,31 +516,29 @@ flowchart LR
     n1["M6-O2 Register a free limited-distribution A… (owner to-do)"]:::owner
     n2["M6-O3 Register App Check (Play Integrity, dev… (owner to-do)"]:::owner
     n3["M6-O4 Adopt Git LFS for screenshot goldens (d… (owner to-do)"]:::owner
-    n4["M6-O5 Register a standard Google Play develop… (owner to-do)"]:::owner
-    n5["M6-O6 Create the Play upload key (owner-held… (owner to-do)"]:::owner
-    n6["M6-O7 Create the app in Play Console with Pl… (owner to-do)"]:::owner
-    n7["M6-O8 Play upload service account with testi… (owner to-do)"]:::owner
-    n8["M6-O9 Register the Play app signing key's SHA… (owner to-do)"]:::owner
-    n9["M6-O10 Play Console declarations for an intern… (owner to-do)"]:::owner
-    n10["M6-03 Play internal workflow: each merge t… (ready)"]:::ready
-    n11["M6-04 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
-    n12["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
-    n13["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::ext
-    n14["M1-20.4.1 assetlinks.json under site/.well-know… (blocked)"]:::ext
-    n8 --> n2
-    n13 --> n2
+    n4["M6-O6 Create the Play upload key (owner-held… (owner to-do)"]:::owner
+    n5["M6-O7 Create the app in Play Console with Pl… (owner to-do)"]:::owner
+    n6["M6-O8 Play upload service account with testi… (owner to-do)"]:::owner
+    n7["M6-O9 Register the Play app signing key's SHA… (owner to-do)"]:::owner
+    n8["M6-O10 Play Console declarations for an intern… (owner to-do)"]:::owner
+    n9["M6-03 Play internal workflow: each merge t… (ready)"]:::ready
+    n10["M6-04 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
+    n11["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
+    n12["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::ext
+    n13["M1-20.4.1 assetlinks.json under site/.well-know… (blocked)"]:::ext
+    n7 --> n2
+    n12 --> n2
     n0 --> n3
-    n4 --> n6
+    n4 --> n5
+    n9 --> n5
     n5 --> n6
-    n10 --> n6
-    n6 --> n7
-    n9 --> n7
-    n6 --> n8
-    n6 --> n9
-    n14 --> n11
-    n0 --> n11
-    n10 --> n12
-    n11 --> n12
+    n8 --> n6
+    n5 --> n7
+    n5 --> n8
+    n13 --> n10
+    n0 --> n10
+    n9 --> n11
+    n10 --> n11
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -555,7 +553,6 @@ flowchart LR
 - **owner to-do** [#291](https://github.com/bondo/tally/issues/291): &#91;owner&#93; M1-O5&#58; Approve the privacy text (OQ-30) before anyone but the owner installs the app
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
-- **owner to-do** [#601](https://github.com/bondo/tally/issues/601): &#91;owner&#93; M6-O5&#58; Register a standard Google Play developer account
 - **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; M6-O6&#58; Create the Play upload key and add it to the play-internal environment secrets
 - **task** M1-155: waits on M3-O3
 - **task** M1-20.4.1: waits on M6-O9
