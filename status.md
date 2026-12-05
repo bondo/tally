@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 200/219 (91%) | 19 |
+| M1 | Accounts and households | 201/219 (91%) | 18 |
 | M2 | Inventory lists | 0/3 (0%) | 3 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 200/219 done (91%), 19 open.
+**Progress:** 201/219 done (91%), 18 open.
 
 ### Tasks
 
@@ -255,8 +255,8 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-39 | Your name (AUTH-12)&#58; users/{uid}.name, name step at first Google sign-in and at start, edit in A… | blocked | M1-08, M1-10, M1-18, M1-17, M1-25, M1-125, M1-123, M1-62, M1-39.1, M1-39.2, M1-39.3, M1-39.4 | implementer |  |
 | M1-39.1 | Your name 1&#58; users/{uid}.name over Firestore, saveName (queued, never throws) and the name gat… | done | M1-08, M1-136, M1-62 | implementer | [#594](https://github.com/bondo/tally/issues/594) |
 | M1-39.2 | Your name 2&#58; the name step (wireframe 42) at start and at the first Google sign-in, prefilled f… | ready | M1-39.1, M1-62, M1-17 | implementer |  |
-| M1-39.3 | Your name 3&#58; the rename batch, users/{uid}.name with the own member doc's displayName (need… | in progress | M1-39.1, M1-10, M1-18 | implementer | [#603](https://github.com/bondo/tally/issues/603) |
-| M1-39.4 | Your name 4&#58; Edit your name in Account (wireframe 43) | blocked | M1-39.3, M1-25, M1-123 | implementer |  |
+| M1-39.3 | Your name 3&#58; the rename batch, users/{uid}.name with the own member doc's displayName (need… | done | M1-39.1, M1-10, M1-18 | implementer | [#603](https://github.com/bondo/tally/issues/603) |
+| M1-39.4 | Your name 4&#58; Edit your name in Account (wireframe 43) | ready | M1-39.3, M1-25, M1-123 | implementer |  |
 | M1-40 | Process docs wording&#58; owner-merge exceptions next to the merge-agent rule (issue 147), dispatch… | done | M1-01 | implementer | [#293](https://github.com/bondo/tally/issues/293) |
 | M1-41 | check_gradle_repos.py&#58; dotted repositories.google(), raw strings and nested templates (issues 226… | done | M1-01 | implementer |  |
 | M1-42 | guards check 2c&#58; actionlint flags and ruff --fix/--target-version, deferred nits (issues 164, 174) | done | M1-01 | implementer | [#321](https://github.com/bondo/tally/issues/321) |
@@ -353,20 +353,19 @@ flowchart LR
     n6["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n7["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
     n8["M1-39.2 Your name 2: the name step (wirefra… (ready)"]:::ready
-    n9["M1-39.3 Your name 3: the rename batch, users/… (in progress)"]:::progress
-    n10["M1-39.4 Your name 4: Edit your name in Accoun… (blocked)"]:::blocked
-    n11["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
-    n12["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
-    n13["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n14["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
-    n15["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
-    n16["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
-    n17["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
-    n18["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n19["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n20["M6-O9 Register the Play app signing key's SHA… (owner to-do)"]:::ext
-    n19 --> n0
-    n20 --> n1
+    n9["M1-39.4 Your name 4: Edit your name in Accoun… (ready)"]:::ready
+    n10["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
+    n11["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
+    n12["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n13["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
+    n14["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
+    n15["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
+    n16["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
+    n17["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n18["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n19["M6-O9 Register the Play app signing key's SHA… (owner to-do)"]:::ext
+    n18 --> n0
+    n19 --> n1
     n3 --> n2
     n4 --> n2
     n3 --> n4
@@ -374,31 +373,28 @@ flowchart LR
     n5 --> n6
     n8 --> n7
     n9 --> n7
-    n10 --> n7
-    n9 --> n10
+    n2 --> n10
+    n6 --> n10
+    n5 --> n10
+    n7 --> n10
     n2 --> n11
     n6 --> n11
     n5 --> n11
     n7 --> n11
+    n10 --> n11
+    n0 --> n12
+    n1 --> n12
     n2 --> n12
-    n6 --> n12
+    n3 --> n12
+    n4 --> n12
     n5 --> n12
+    n6 --> n12
     n7 --> n12
+    n8 --> n12
+    n9 --> n12
+    n10 --> n12
     n11 --> n12
-    n0 --> n13
-    n1 --> n13
-    n2 --> n13
-    n3 --> n13
-    n4 --> n13
-    n5 --> n13
-    n6 --> n13
-    n7 --> n13
-    n8 --> n13
-    n9 --> n13
-    n10 --> n13
-    n11 --> n13
-    n12 --> n13
-    n0 --> n15
+    n0 --> n14
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -572,15 +568,13 @@ flowchart LR
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#601](https://github.com/bondo/tally/issues/601): &#91;owner&#93; M6-O5&#58; Register a standard Google Play developer account
 - **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; M6-O6&#58; Create the Play upload key and add it to the play-internal environment secrets
-- **PR to merge** [#603](https://github.com/bondo/tally/issues/603): M1-39.3&#58; Edit your name's rename batch, users/{uid}.name with the own member doc's displayN…
 - **task** M1-155: waits on M3-O3
 - **task** M1-20.4.1: waits on M6-O9
 - **task** M1-22.3: waits on M1-22.2
 - **task** M1-32: waits on M1-22
 - **task** M1-23: waits on M1-32
-- **task** M1-39: waits on M1-39.2, M1-39.3, M1-39.4
-- **task** M1-39.4: waits on M1-39.3
+- **task** M1-39: waits on M1-39.2, M1-39.4
 - **task** M1-47: waits on M1-22, M1-23, M1-32 +1
 - **task** M1-48: waits on M1-22, M1-23, M1-32 +2
-- **task** M1-FU: waits on M1-155, M1-20.4.1, M1-22 +10
+- **task** M1-FU: waits on M1-155, M1-20.4.1, M1-22 +9
 - **task** M1-O5: waits on M1-155
