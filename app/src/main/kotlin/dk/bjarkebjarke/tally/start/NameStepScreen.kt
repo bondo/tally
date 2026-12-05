@@ -1,0 +1,124 @@
+package dk.bjarkebjarke.tally.start
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.Sizes
+import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.NameError
+
+const val NAME_STEP_CONTINUE_TAG = "name_step_continue"
+
+/** What typing and Continue (or the keyboard's Done) do. */
+data class NameStepActions(
+    val onName: (String) -> Unit,
+    val onContinue: () -> Unit,
+)
+
+/** The start gate's name step: [viewModel]'s state on the stateless [NameStepScreen]. */
+@Composable
+fun NameStepRoute(
+    viewModel: NameStepViewModel,
+    modifier: Modifier = Modifier,
+) {
+    // Before the first frame (not in an effect after it): another account never sees the last one's name.
+    val uiState = remember(viewModel) { viewModel.apply { opened() }.uiState }
+    val state by uiState.collectAsStateWithLifecycle()
+    NameStepScreen(state, NameStepActions(viewModel::nameChanged, viewModel::save), modifier)
+}
+
+/**
+ * AUTH-12, wireframe 42: "What should we call you?", a note (that the name came from Google, when it did, and that the
+ * household sees the name and never the email), "Your name" with its field error, and Continue. No back arrow: the
+ * step is required; system Back is left to the root, so it leaves the app and saves nothing.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NameStepScreen(
+    state: NameStepUiState,
+    actions: NameStepActions,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier,
+        topBar = {
+            TopAppBar(title = { Text(stringResource(R.string.gate_name_title), Modifier.semantics { heading() }) })
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .padding(padding)
+                .padding(horizontal = Sizes.screenGutter)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            Text(
+                stringResource(
+                    if (state.fromGoogle) R.string.gate_name_body_google else R.string.create_account_name_note,
+                ),
+                Modifier.padding(bottom = Spacing.s),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            OutlinedTextField(
+                state.name,
+                actions.onName,
+                Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.create_account_name)) },
+                supportingText = state.nameError?.let { { Text(stringResource(it.text())) } },
+                isError = state.nameError != null,
+                singleLine = true,
+                keyboardOptions =
+                    KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { actions.onContinue() }),
+            )
+            Button(
+                actions.onContinue,
+                Modifier.fillMaxWidth().padding(top = Spacing.s).testTag(NAME_STEP_CONTINUE_TAG),
+                enabled = !state.busy,
+            ) { Text(stringResource(R.string.gate_name_continue)) }
+        }
+    }
+}
+
+private fun NameError.text(): Int =
+    when (this) {
+        NameError.Empty -> R.string.create_account_name_empty
+        NameError.TooLong -> R.string.create_account_name_long
+    }
+
+@Preview(locale = "da")
+@PreviewLightDark
+@Composable
+private fun NameStepScreenPreview() {
+    TallyTheme {
+        NameStepScreen(NameStepUiState(name = "Sam Jensen", fromGoogle = true), NameStepActions({}, {}))
+    }
+}

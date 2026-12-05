@@ -16,6 +16,8 @@
     <string name="gate_update_button">Get the update</string>
     <string name="gate_update_note">Opens the releases page on GitHub.</string>
     <string name="gate_name_title">What should we call you?</string>
+    <string name="gate_name_body_google">We filled this in from your Google account. Your household sees this name, never your email.</string>
+    <string name="gate_name_continue">Continue</string>
     <string name="gate_notice_removed">You were removed from the household</string>
     <string name="gate_notice_deleted">Household deleted</string>
     <string name="gate_notice_ok">OK</string>
