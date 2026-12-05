@@ -100,6 +100,13 @@ class Nodes(unittest.TestCase):
         self.assertEqual(edges(svg_of(text)), [("A-01", "A-02")])
         self.assertIn("A-01: A-01 title (parked)", "\n".join(texts(svg_of(text)) + [g.findtext(NS + "title") or "" for g in found.values()]))
 
+    def test_a_burn_down_has_no_arrow_from_a_parked_task_but_a_direct_dependent_keeps_it(self):
+        # R1-01: the burn-down skips parked tasks (owner decision 7436163716), a task naming one in its own depends_on still waits
+        text = tasks_text(task("A-01", "A", "parked"), task("A-02", "A"), task("A-FU", "A"), task("B-01", "B", deps=["A-01"]),
+                          milestones=("A", "B"))
+        self.assertEqual(edges(svg_of(text)), [("A-01", "B-01"), ("A-02", "A-FU")])
+        self.assertEqual(nodes(svg_of(text))["A-FU"].get("data-state"), "blocked")
+
     def test_a_blocked_label_makes_a_ready_task_blocked(self):
         text = tasks_text(task("A-01", "A"), milestones=("A",))
         stuck = {"number": 5, "title": "A-01: stuck", "state": "open", "labels": ["blocked"], "created_at": "2026-11-20T00:00:00Z"}

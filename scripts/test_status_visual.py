@@ -346,6 +346,35 @@ class ParkedTasks(unittest.TestCase):
         self.assertNotIn("mk-parked", status_visual.render_svg(model()))
 
 
+def rows(*specs):
+    """The header of TASKS and one agent task per (id, milestone, status, deps) spec."""
+    return TASKS.split("[[task]]")[0] + "".join(
+        f'[[task]]\nid = "{i}"\ntitle = "t {i}"\nmilestone = "{m}"\nstatus = "{s}"\nassignee = "implementer"\n'
+        f'risk = "normal"\ndepends_on = {json.dumps(d)}\n\n' for i, m, s, d in specs)
+
+
+class CurrentMilestone(unittest.TestCase):
+    """A milestone whose only open tasks are parked is not the current one (R1-02, owner decision 7436163716)."""
+
+    def test_a_milestone_with_only_parked_tasks_left_is_skipped(self):
+        text = rows(("A-01", "A", "parked", []), ("A-02", "A", "done", []), ("A-FU", "A", "done", []),
+                    ("B-01", "B", "todo", ["milestone:A"]))
+        m = model(tasks=text)
+        self.assertEqual(m["current"], "B")
+        found = {t["id"]: t["state"] for ms in m["milestones"] for t in ms["tasks"]}
+        self.assertEqual((found["A-01"], found["B-01"]), ("parked", "ready"))
+        self.assertEqual([(x["id"], x["done"], x["total"]) for x in m["milestones"][:2]], [("A", 2, 3), ("B", 0, 1)])  # counts unchanged
+
+    def test_a_todo_task_beside_a_parked_one_keeps_the_milestone_current(self):
+        text = rows(("A-01", "A", "parked", []), ("A-02", "A", "todo", []), ("B-01", "B", "todo", []))
+        self.assertEqual(model(tasks=text)["current"], "A")
+
+    def test_no_milestone_is_current_when_everything_open_is_parked(self):
+        m = model(tasks=rows(("A-01", "A", "parked", []), ("B-01", "B", "done", [])))
+        self.assertIsNone(m["current"])
+        ET.fromstring(status_visual.render_svg(m))
+
+
 class RenderSvg(unittest.TestCase):
     def svg(self, **kw):
         return status_visual.render_svg(model(**kw))
