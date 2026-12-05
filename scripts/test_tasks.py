@@ -530,7 +530,7 @@ class SchemaDocTest(unittest.TestCase):
         self.assertRegex(self.TEXT, r"(?i)parked[^\n]*deferred by an owner decision[^\n]*not ready until the owner unparks")
 
     def test_the_docs_say_milestone_wide_dependencies_skip_parked_tasks_and_cite_the_decision(self):
-        self.assertRegex(self.TEXT, r"(?i)milestone-wide[^\n]*skip[^\n]*parked[^\n]*7436163716")
+        self.assertRegex(self.TEXT, r"(?is)milestone-wide[^\n]*skip[^\n]*parked[^\n]*7436163716")
 
 
 class CliTest(unittest.TestCase):
