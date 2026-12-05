@@ -15,11 +15,14 @@ Split decided (orchestrator, decision 7441881513 on #593): part A then part B, e
   commit that takes the UI files back to main's. New task M1-195 (home avatar letter) in docs/tasks.toml.
 
 ## Next (in order)
-1. Part A: draft PR, self-review verifier, review rounds; it does not mark M1-39.4 done.
+1. Part A: draft PR open, self-review done (its 4 minors and 4 nits fixed, 9203996 and the next commit); review
+   rounds next. It does not mark M1-39.4 done. Delete this file in A's final commit only if part B starts from a
+   fresh session's brief; otherwise keep it until B.
 2. Part B on the orchestrator's word, from main after A merges: from e3a7256 take `YourNameDialog.kt`,
    `YourNameScreenTest.kt`, `YourNameDialogScreenshotTest.kt`, and the AccountScreen, AccountScreenTest,
    AccountScreenScreenshotTest, MainActivity and strings (en, da) changes; put `YourNameActions` back (it was in
-   YourNameViewModel.kt). Push without PNGs; record goldens (`scripts/screenshots.sh record`) only after the
+   YourNameViewModel.kt). Keep the test-first order: the failing Compose tests (from 7e0ee82) in a commit before
+   the UI (from ce0535f). Push without PNGs; record goldens (`scripts/screenshots.sh record`) only after the
    `golden-update` label. B marks M1-39.4 done.
 
 ## Decisions made

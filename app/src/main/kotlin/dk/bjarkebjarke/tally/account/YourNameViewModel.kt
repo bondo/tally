@@ -44,11 +44,21 @@ class YourNameViewModel
             }
         }
 
-        /** The "Your name" row: the dialog opens with the saved name. */
-        fun edit() = state.update { it.copy(editing = NameEdit(it.saved.orEmpty())) }
+        /**
+         * The "Your name" row: the dialog opens with the saved name. Nothing opens before the name is read (the field
+         * would be empty), and an open dialog stays as it is.
+         */
+        fun edit() =
+            state.update {
+                if (it.saved == null || it.editing != null) it else it.copy(editing = NameEdit(it.saved))
+            }
 
+        /** The text typed; ignored while a rename runs, whose result closes the dialog with the name it sent. */
         fun nameChanged(name: String) =
-            state.update { it.copy(editing = it.editing?.copy(name = name, error = null, message = null)) }
+            state.update {
+                val open = it.editing?.takeUnless { edit -> edit.saving }
+                it.copy(editing = open?.copy(name = name, error = null, message = null) ?: it.editing)
+            }
 
         fun save() {
             val edit = state.value.editing?.takeUnless { it.saving } ?: return
@@ -66,8 +76,8 @@ class YourNameViewModel
         }
 
         /**
-         * "Cancel", Back or a tap outside: the dialog closes. A rename already running goes on (its write may be
-         * queued already), but its result no longer reaches a dialog.
+         * "Cancel", Back or a tap outside: the dialog closes and a running rename is cancelled, so its result reaches
+         * no dialog. A rename still reading from the server writes nothing; one whose batch is committed is still sent.
          */
         fun cancel() {
             renaming?.cancel()
