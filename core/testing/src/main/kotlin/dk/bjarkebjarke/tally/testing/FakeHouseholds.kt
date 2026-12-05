@@ -40,7 +40,7 @@ class FakeHouseholds(
     val looked = mutableListOf<String>()
     val joined = mutableListOf<String>()
 
-    /** While set, create and createInvite wait for it after recording the call (a double tap). */
+    /** While set, create, createInvite and join wait for it after recording the call (a double tap). */
     var gate: CompletableDeferred<Unit>? = null
 
     override suspend fun create(name: String): Membership {
@@ -65,7 +65,9 @@ class FakeHouseholds(
     override suspend fun join(code: String): Membership {
         joined += code
         gate?.await()
-        return joinResult
+        val result = joinResult
+        if (result is Membership.Member) membership?.let { it.user = it.user?.copy(householdId = result.householdId) }
+        return result
     }
 
     override suspend fun leave(householdId: String): Leaving = Leaving.Failed

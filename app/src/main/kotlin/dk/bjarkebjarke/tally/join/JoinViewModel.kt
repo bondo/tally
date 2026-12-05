@@ -71,7 +71,11 @@ class JoinViewModel
         }
 
         /** The screen closed: the next [open], even of the same code, reads again. */
-        fun close() = Unit
+        fun close() {
+            job?.cancel()
+            code = null
+            state.value = JoinUiState.Loading
+        }
 
         /** Reads the invite again (a connection came back, or the read failed). */
         fun retry() {
@@ -113,13 +117,15 @@ class JoinViewModel
             val current = state.value as? JoinUiState.Open
             if (code == null || current == null || current.joining) return
             state.value = current.copy(joining = true, message = null)
-            viewModelScope.launch {
-                state.value =
-                    when (val result = connectivity.whenOnline { households.join(code) }) {
-                        ConnectionResult.NeedsConnection -> current.copy(message = JoinMessage.NeedsConnection)
-                        is ConnectionResult.Done -> joined(result.value, current)
-                    }
-            }
+            job?.cancel()
+            job =
+                viewModelScope.launch {
+                    state.value =
+                        when (val result = connectivity.whenOnline { households.join(code) }) {
+                            ConnectionResult.NeedsConnection -> current.copy(message = JoinMessage.NeedsConnection)
+                            is ConnectionResult.Done -> joined(result.value, current)
+                        }
+                }
         }
 
         private fun joined(
