@@ -4,8 +4,10 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * The signed-in user's profile record (`users/{uid}`, P9), over Firestore in `:core:data` (M1-39.1).
- * [saveName] is createAccount's saveName step (AUTH-05, M1-15): it receives the name already validated and trimmed
- * ([dk.bjarkebjarke.tally.domain.Validation.normalizedName]), and only a new account runs it (R1-02).
+ * [saveName] receives the name already validated and trimmed
+ * ([dk.bjarkebjarke.tally.domain.Validation.normalizedName]). It is createAccount's saveName step (AUTH-05, M1-15),
+ * which only a new account runs (R1-02), and the name step's Continue (AUTH-12, M1-39.2) for a signed-in account with
+ * no saved name.
  */
 interface ProfileRepository {
     /**
