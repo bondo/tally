@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 205/223 (91%) | 18 |
+| M1 | Accounts and households | 206/223 (92%) | 17 |
 | M2 | Inventory lists | 0/3 (0%) | 3 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 205/223 done (91%), 18 open.
+**Progress:** 206/223 done (92%), 17 open.
 
 ### Tasks
 
@@ -254,9 +254,9 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-36 | Product docs&#58; start-up gates, M1 home, AUTH-06 wording, design status (owner answers Q1 A, Q2 … | done | M1-O7 | planner |  |
 | M1-37 | JVM modules&#58; check Java API use against minSdk 26 with api-versions.xml (issue 228) | done | M1-01 | implementer | [#288](https://github.com/bondo/tally/issues/288) |
 | M1-38 | Run the licensee and warnings gate self-tests only when their inputs change; licensee version as … | done | M1-01 | implementer |  |
-| M1-39 | Your name (AUTH-12)&#58; users/{uid}.name, name step at first Google sign-in and at start, edit in A… | blocked | M1-08, M1-10, M1-18, M1-17, M1-25, M1-125, M1-123, M1-62, M1-39.1, M1-39.2, M1-39.3, M1-39.4 | implementer |  |
+| M1-39 | Your name (AUTH-12)&#58; users/{uid}.name, name step at first Google sign-in and at start, edit in A… | ready | M1-08, M1-10, M1-18, M1-17, M1-25, M1-125, M1-123, M1-62, M1-39.1, M1-39.2, M1-39.3, M1-39.4 | implementer |  |
 | M1-39.1 | Your name 1&#58; users/{uid}.name over Firestore, saveName (queued, never throws) and the name gat… | done | M1-08, M1-136, M1-62 | implementer | [#594](https://github.com/bondo/tally/issues/594) |
-| M1-39.2 | Your name 2&#58; the name step (wireframe 42) at start and at the first Google sign-in, prefilled f… | ready | M1-39.1, M1-62, M1-17 | implementer |  |
+| M1-39.2 | Your name 2&#58; the name step (wireframe 42) at start and at the first Google sign-in, prefilled f… | done | M1-39.1, M1-62, M1-17 | implementer | [#619](https://github.com/bondo/tally/issues/619) |
 | M1-39.3 | Your name 3&#58; the rename batch, users/{uid}.name with the own member doc's displayName (need… | done | M1-39.1, M1-10, M1-18 | implementer | [#603](https://github.com/bondo/tally/issues/603) |
 | M1-39.4 | Your name 4&#58; Edit your name in Account (wireframe 43) | done | M1-39.3, M1-25, M1-123 | implementer | [#617](https://github.com/bondo/tally/issues/617) |
 | M1-195 | Home avatar letter from the saved name (AUTH-12) instead of the sign-in's displayName | ready | M1-39.4, M1-123 | implementer |  |
@@ -354,48 +354,45 @@ flowchart LR
     n3["M1-22.3 Account: Change password row and its … (ready)"]:::ready
     n4["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
     n5["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n6["M1-39 Your name (AUTH-12): users/{uid}.name… (blocked)"]:::blocked
-    n7["M1-39.2 Your name 2: the name step (wirefra… (ready)"]:::ready
-    n8["M1-195 Home avatar letter from the saved na… (ready)"]:::ready
-    n9["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
-    n10["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
-    n11["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n12["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
-    n13["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
-    n14["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
-    n15["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
-    n16["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n17["M1-O23 TalkBack on a device: what is heard af… (owner to-do)"]:::owner
-    n18["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n19["M6-O9 Register the Play app signing key's SHA… (owner to-do)"]:::ext
-    n18 --> n0
-    n19 --> n1
+    n6["M1-39 Your name (AUTH-12): users/{uid}.name… (ready)"]:::ready
+    n7["M1-195 Home avatar letter from the saved na… (ready)"]:::ready
+    n8["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
+    n9["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
+    n10["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n11["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
+    n12["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
+    n13["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
+    n14["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
+    n15["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n16["M1-O23 TalkBack on a device: what is heard af… (owner to-do)"]:::owner
+    n17["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n18["M6-O9 Register the Play app signing key's SHA… (owner to-do)"]:::ext
+    n17 --> n0
+    n18 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
-    n7 --> n6
+    n2 --> n8
+    n5 --> n8
+    n4 --> n8
+    n6 --> n8
     n2 --> n9
     n5 --> n9
     n4 --> n9
     n6 --> n9
+    n8 --> n9
+    n0 --> n10
+    n1 --> n10
     n2 --> n10
-    n5 --> n10
+    n3 --> n10
     n4 --> n10
+    n5 --> n10
     n6 --> n10
+    n7 --> n10
+    n8 --> n10
     n9 --> n10
-    n0 --> n11
-    n1 --> n11
-    n2 --> n11
-    n3 --> n11
-    n4 --> n11
-    n5 --> n11
-    n6 --> n11
-    n7 --> n11
-    n8 --> n11
-    n9 --> n11
-    n10 --> n11
-    n0 --> n13
-    n3 --> n17
+    n0 --> n12
+    n3 --> n16
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -565,9 +562,8 @@ flowchart LR
 - **task** M1-22: waits on M1-22.3
 - **task** M1-32: waits on M1-22
 - **task** M1-23: waits on M1-32
-- **task** M1-39: waits on M1-39.2
 - **task** M1-47: waits on M1-22, M1-23, M1-32 +1
 - **task** M1-48: waits on M1-22, M1-23, M1-32 +2
-- **task** M1-FU: waits on M1-155, M1-20.4.1, M1-22 +8
+- **task** M1-FU: waits on M1-155, M1-20.4.1, M1-22 +7
 - **task** M1-O5: waits on M1-155
 - **task** M1-O23: waits on M1-22.3
