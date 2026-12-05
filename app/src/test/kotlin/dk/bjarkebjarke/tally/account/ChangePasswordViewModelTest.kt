@@ -255,28 +255,21 @@ class ChangePasswordViewModelTest {
         viewModel.state() shouldBe ChangePasswordUiState(changed = true)
     }
 
-    /** M1-22.3: the screen left (Account shows again) empties the form, so typed passwords do not stay in memory. */
+    /** M1-22.3: leaving empties the form (the passwords leave memory); a running change keeps it until answered. */
     @Test
-    fun closingEmptiesTheFormItsErrorsAndShownPasswords() {
+    fun closingEmptiesTheFormUnlessAChangeRuns() {
         authentication.reauthenticateAnswer = PasswordAnswer.Refused
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
         val viewModel = viewModel()
         viewModel.toggleNewVisible()
         viewModel.changePassword()
         viewModel.closed()
-        viewModel.state() shouldBe ChangePasswordUiState()
-    }
-
-    /** Back while Firebase answers: the running change keeps its form until its answer. */
-    @Test
-    fun closingWhileAChangeRunsKeepsItsForm() {
-        val dispatcher = StandardTestDispatcher()
-        Dispatchers.setMain(dispatcher)
-        val viewModel = viewModel()
-        viewModel.changePassword()
-        viewModel.closed()
-        viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW, busy = true)
+        viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW, newVisible = true, busy = true)
         dispatcher.scheduler.advanceUntilIdle()
-        viewModel.state() shouldBe ChangePasswordUiState(changed = true)
+        viewModel.state().currentWrong shouldBe true
+        viewModel.closed()
+        viewModel.state() shouldBe ChangePasswordUiState()
     }
 
     private companion object {

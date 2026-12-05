@@ -54,13 +54,10 @@ class ChangePasswordScreenScreenshotTest(
                 "Failed" to TYPED.copy(error = ChangePasswordError.Failed),
             )
 
-        // Name, state, locale, dark, font scale: light and dark in en and da, and da light at 200 %.
         @JvmStatic
         @Parameters(name = "{0} {2} dark={3} font={4}")
         fun parameters(): List<Array<Any>> =
-            STATES.flatMap { (name, state) ->
-                VARIANTS.map { (locale, dark, font) -> arrayOf(name, state, locale, dark, font) }
-            }
+            STATES.flatMap { (name, state) -> VARIANTS.map { (l, d, f) -> arrayOf(name, state, l, d, f) } }
 
         private val VARIANTS =
             listOf(Triple("en", false, 1f), Triple("en", true, 1f), Triple("da", false, 1f), Triple("da", true, 1f)) +

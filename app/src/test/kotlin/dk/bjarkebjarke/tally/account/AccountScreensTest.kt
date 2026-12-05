@@ -1,7 +1,9 @@
 package dk.bjarkebjarke.tally.account
 
+import androidx.activity.BackEventCompat
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -35,7 +37,7 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = "en")
 class AccountScreensTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val connectivity = FakeConnectivity()
     private val passwords = FakePasswordAuthentication()
@@ -99,5 +101,22 @@ class AccountScreensTest {
         changePassword.changePassword()
         compose.onNodeWithText("Password changed").assertExists()
         changePassword.uiState.value shouldBe ChangePasswordUiState()
+    }
+
+    /** R1-01 on #624: a cancelled back swipe only peeks at Account; the form keeps what was typed until a real Back. */
+    @Test
+    fun aCancelledBackSwipeKeepsTheForm() {
+        openAccount()
+        compose.onNodeWithText("Change password").performClick()
+        typeAndChange("short")
+        val dispatcher = compose.activity.onBackPressedDispatcher
+        compose.runOnUiThread {
+            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
+            dispatcher.dispatchOnBackProgressed(BackEventCompat(90f, 0f, 0.3f, BackEventCompat.EDGE_LEFT))
+        }
+        compose.waitForIdle() // Account is drawn under the swipe
+        compose.runOnUiThread(dispatcher::dispatchOnBackCancelled)
+        compose.waitForIdle()
+        changePassword.uiState.value shouldBe ChangePasswordUiState("old password 1", "short")
     }
 }

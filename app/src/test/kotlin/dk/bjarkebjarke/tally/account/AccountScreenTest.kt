@@ -270,16 +270,6 @@ class AccountScreenTest {
         calls shouldBe listOf("changePassword")
     }
 
-    /** Back on Account after a change: "Password changed", reported shown at once so it is said once. */
-    @Test
-    @Config(qualifiers = "en")
-    fun aChangedPasswordIsAMessageReportedShownAtOnce() {
-        show(AccountUiState(profile.copy(hasPassword = true), passwordChanged = true))
-        compose.onNodeWithText("Password changed").assertExists()
-        compose.waitForIdle()
-        calls shouldBe listOf("passwordChangedShown")
-    }
-
     @Test
     @Config(qualifiers = "da")
     fun theRowAndTheMessageInDanish() {

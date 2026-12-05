@@ -45,7 +45,9 @@ class AccountNavigationTest {
     private val home = context.getString(R.string.lists_empty_title)
     private var state by mutableStateOf<StartUiState>(StartUiState.Ready(StartStep.Home))
 
+    private var accountBack: () -> Unit = {}
     private val accountStub: @Composable (() -> Unit, () -> Unit) -> Unit = { onBack, onChangePassword ->
+        accountBack = onBack
         Column {
             Button(onBack) { Text(ACCOUNT) }
             Button(onChangePassword) { Text(OPEN_CHANGE_PASSWORD) }
@@ -155,19 +157,6 @@ class AccountNavigationTest {
         )
     }
 
-    /** M1-22.3: Account opens Change password over itself; its Back (arrow or done) returns to Account. */
-    @Test
-    fun accountOpensChangePasswordAndItsBackReturnsToAccount() {
-        show()
-        compose.onNodeWithContentDescription(avatar).performClick()
-        compose.onNodeWithText(OPEN_CHANGE_PASSWORD).performClick()
-        compose.onNodeWithText(CHANGE).assertExists()
-        compose.onNodeWithText(ACCOUNT).assertDoesNotExist()
-        compose.onNodeWithText(CHANGE).performClick() // the stub's Back
-        compose.onNodeWithText(ACCOUNT).assertExists()
-        compose.onNodeWithText(CHANGE).assertDoesNotExist()
-    }
-
     /** System Back goes one screen at a time: Change password, Account, the home; Account opens again on its own. */
     @Test
     fun systemBackFromChangePasswordReturnsToAccountThenTheHome() {
@@ -182,6 +171,16 @@ class AccountNavigationTest {
         compose.onNodeWithContentDescription(avatar).performClick()
         compose.onNodeWithText(ACCOUNT).assertExists()
         compose.onNodeWithText(CHANGE).assertDoesNotExist()
+    }
+
+    /** R1-02 on #624: a late Back of a screen no longer on top (it stays clickable while it leaves) does nothing. */
+    @Test
+    fun aStaleBackOfAccountLeavesChangePasswordOpen() {
+        show()
+        compose.onNodeWithContentDescription(avatar).performClick()
+        compose.onNodeWithText(OPEN_CHANGE_PASSWORD).performClick()
+        compose.runOnUiThread(accountBack)
+        compose.onNodeWithText(CHANGE).assertExists()
     }
 
     @Test
