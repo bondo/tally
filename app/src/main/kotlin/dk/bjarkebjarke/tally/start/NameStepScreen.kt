@@ -16,8 +16,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -48,8 +48,9 @@ fun NameStepRoute(
     viewModel: NameStepViewModel,
     modifier: Modifier = Modifier,
 ) {
+    // Before the first frame (not in an effect after it): another account never sees the last one's name.
+    remember(viewModel) { viewModel.opened() }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.opened() }
     NameStepScreen(state, NameStepActions(viewModel::nameChanged, viewModel::save), modifier)
 }
 
