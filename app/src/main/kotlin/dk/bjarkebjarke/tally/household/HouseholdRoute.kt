@@ -37,7 +37,6 @@ fun HouseholdRoute(
                 viewModel.shared()
             },
             viewModel::retryInvites,
-            ManageActions(viewModel::ask, viewModel::confirm) { viewModel.ask(null) },
         ),
         modifier,
     )

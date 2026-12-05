@@ -1764,11 +1764,32 @@ notes = "Invite page and assetlinks.json on tally.bjarkebjarke.dk (OQ-21, decide
 id = "M1-21"
 title = "Leave, remove, transfer and delete household UI, household-deleted dialog (HH-05, HH-06)"
 milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-19", "M1-31", "M1-186", "M1-21.1", "M1-21.2"]
+notes = "Split (size, orchestrator #97): closes when M1-21.1 and M1-21.2 are both done"
+
+[[task]]
+id = "M1-21.1"
+title = "Household notice dialogs: removed and household-deleted dialogs to acknowledge (HH-06, P8)"
+milestone = "M1"
 status = "done"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M1-19", "M1-31", "M1-186"]
+depends_on = ["M1-19", "M1-186"]
 pr = 581
+notes = "Split from M1-21 (size). The removal and household-deleted notices as dialogs only their button closes, with the household name from the app's copy or the body without it, en and da"
+
+[[task]]
+id = "M1-21.2"
+title = "Leave, remove, transfer and delete household UI (HH-05, HH-06)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-21.1", "M1-31"]
+notes = "Split from M1-21 (size), about 440 lines. Restore from the revert of e510f78 and ab8d9fc in PR 581 (git fetch origin pull/581/head), adapt to main as merged: member menu (Make owner, Remove), Delete household for the owner, Leave for a member, confirmation dialogs (wireframes 35 to 37), view model ask/confirm, manage logic, messages, FakeHouseholds results, strings en and da"
 
 [[task]]
 id = "M1-22"

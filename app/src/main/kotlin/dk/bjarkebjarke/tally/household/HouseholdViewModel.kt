@@ -136,36 +136,6 @@ class HouseholdViewModel(
 
     fun shared() = state.update { it.copy(shareCode = null) }
 
-    /** Opens the confirmation of a leave, remove, transfer or delete (wireframes 35 to 37, leave); null cancels. */
-    fun ask(what: ManageConfirm?) =
-        state.update {
-            it.copy(
-                confirm = what,
-                message =
-                    if (what ==
-                        null
-                    ) {
-                        it.message
-                    } else {
-                        null
-                    },
-            )
-        }
-
-    /** The confirmed write (HH-05, PLAN 3.1): its result is a message, or the listeners and the user doc moving on. */
-    fun confirm() {
-        val current = state.value
-        val what = current.confirm
-        val householdId = current.householdId
-        if (what == null || householdId == null || current.busy) return
-        state.update { it.copy(confirm = null, busy = true, message = null) }
-        viewModelScope.launch {
-            val result = connectivity.whenOnline { households.manage(what, householdId) }
-            val message = if (result is ConnectionResult.Done) result.value else HouseholdMessage.NeedsConnection
-            state.update { it.copy(busy = false, message = message) }
-        }
-    }
-
     fun revoke(code: String) {
         state.update { it.copy(message = null) }
         viewModelScope.launch {
@@ -221,33 +191,6 @@ data class HouseholdUiState(
     val message: HouseholdMessage? = null,
     /** A new invite's code for the screen to share, then [HouseholdViewModel.shared]. */
     val shareCode: String? = null,
-    /** The leave, remove, transfer or delete the user was asked to confirm. */
-    val confirm: ManageConfirm? = null,
 )
 
-/** A write of HH-05 and HH-06 behind a confirmation; [name] is the member's display name. */
-sealed interface ManageConfirm {
-    data object Leave : ManageConfirm
-
-    data object Delete : ManageConfirm
-
-    data class Remove(
-        val uid: String,
-        val name: String,
-    ) : ManageConfirm
-
-    data class MakeOwner(
-        val uid: String,
-        val name: String,
-    ) : ManageConfirm
-}
-
-enum class HouseholdMessage {
-    NeedsConnection,
-    CreateFailed,
-    AlreadyInHousehold,
-    InviteFailed,
-    RevokeFailed,
-    TransferFirst,
-    ManageFailed,
-}
+enum class HouseholdMessage { NeedsConnection, CreateFailed, AlreadyInHousehold, InviteFailed, RevokeFailed }
