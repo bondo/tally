@@ -33,7 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** M1-22.4 (AUTH-11, OQ-26, SYNC-03, wireframe 32): the change password screen in English and Danish. */
+/** M1-22.4 (AUTH-11, OQ-26, wireframe 32): the change password screen in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
 class ChangePasswordScreenTest {
     @get:Rule
@@ -74,7 +74,10 @@ class ChangePasswordScreenTest {
         compose.onNodeWithText("At least 12 characters").assertExists()
         compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).assert(hasText("Change password")).assertHasClickAction()
         compose.onNodeWithContentDescription("Back").assertHasClickAction()
-        compose.onAllNodesWithContentDescription("Show password").assertCountEquals(2)
+        // Each show button names its field, so TalkBack does not hear two identical buttons.
+        compose.onNodeWithContentDescription("Show current password").assertHasClickAction()
+        compose.onNodeWithContentDescription("Show new password").assertHasClickAction()
+        compose.onAllNodesWithContentDescription("Show password").assertCountEquals(0)
     }
 
     @Test
@@ -91,7 +94,8 @@ class ChangePasswordScreenTest {
         compose.onNodeWithText("Mindst 12 tegn").assertExists()
         compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).assert(hasText("Skift adgangskode"))
         compose.onNodeWithContentDescription("Tilbage").assertHasClickAction()
-        compose.onAllNodesWithContentDescription("Vis adgangskode").assertCountEquals(2)
+        compose.onNodeWithContentDescription("Vis nuværende adgangskode").assertHasClickAction()
+        compose.onNodeWithContentDescription("Vis ny adgangskode").assertHasClickAction()
     }
 
     @Test
@@ -108,8 +112,10 @@ class ChangePasswordScreenTest {
         show(ChangePasswordUiState(currentPassword = "old secret", newPassword = "new secret", newVisible = true))
         compose.onAllNodes(hasSetTextAction())[0].assert(isPasswordField)
         compose.onAllNodes(hasSetTextAction())[1].assert(!isPasswordField)
-        compose.onAllNodesWithContentDescription("Hide password").assertCountEquals(1)
-        compose.onAllNodesWithContentDescription("Show password").assertCountEquals(1)
+        compose.onNodeWithContentDescription("Show current password").assertExists()
+        compose.onNodeWithContentDescription("Hide new password").assertExists()
+        compose.onAllNodesWithContentDescription("Hide current password").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Show new password").assertCountEquals(0)
     }
 
     @Test
@@ -119,9 +125,9 @@ class ChangePasswordScreenTest {
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("old")
         compose.onAllNodes(hasSetTextAction())[1].performTextInput("new")
         // The stateless field hands back its unchanged empty value when it loses focus; only typing is checked.
-        typed.filterNot { it.endsWith(":") } shouldBe listOf("current:old", "new:new")
-        compose.onAllNodesWithContentDescription("Show password")[1].performClick()
-        compose.onAllNodesWithContentDescription("Show password")[0].performClick()
+        typed.filter { it != "current:" && it != "new:" } shouldBe listOf("current:old", "new:new")
+        compose.onNodeWithContentDescription("Show new password").performClick()
+        compose.onNodeWithContentDescription("Show current password").performClick()
         toggled shouldBe listOf("new", "current")
         compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).performClick()
         change shouldBe 1
@@ -188,6 +194,29 @@ class ChangePasswordScreenTest {
         compose.waitForIdle()
         changed shouldBe 1
         viewModel.uiState.value shouldBe ChangePasswordUiState()
+        // The flag is spent: typing again recomposes the route without reporting the change a second time.
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("x")
+        compose.waitForIdle()
+        changed shouldBe 1
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theRouteReportsNothingWhenThePasswordIsNotChanged() {
+        val viewModel =
+            ChangePasswordViewModel(
+                PasswordAccount(FakeConnectivity(online = false), FakePasswordAuthentication()) { 0L },
+            )
+        var changed = 0
+        compose.setContent {
+            TallyTheme(false) { ChangePasswordRoute(viewModel, { back++ }, { changed++ }) }
+        }
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("old password 1")
+        compose.onAllNodes(hasSetTextAction())[1].performTextInput("a new password 2")
+        compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).performClick()
+        compose.waitForIdle()
+        viewModel.uiState.value.error shouldBe ChangePasswordError.NeedsConnection
+        changed shouldBe 0
     }
 
     private companion object {
