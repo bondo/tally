@@ -523,7 +523,6 @@ flowchart LR
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **PR to merge** [#595](https://github.com/bondo/tally/issues/595): M1-22&#58; change password, part 1 (M1-22.1)&#58; re-auth first, then the new password (AUTH-11), dom…
-- **PR to merge** [#600](https://github.com/bondo/tally/issues/600): M1-20&#58; status-sync, parent done after M1-20.3
 - **task** M1-155: waits on M3-O3
 - **task** M1-20.4.1: waits on M6-O1
 - **task** M1-32: waits on M1-22
