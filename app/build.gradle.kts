@@ -15,6 +15,53 @@ plugins {
     alias(libs.plugins.google.services)
 }
 
+// M6-01 (owner decision 7436548042): the Play workflow (M6-03) passes the CI run number as -Ptally.versionCode. Play takes
+// 1 to 2100000000; anything else fails the build here instead of at upload. Without the property it stays 1.
+val playMaxVersionCode = 2_100_000_000
+val appVersionCode =
+    providers.gradleProperty("tally.versionCode").orNull.let { raw ->
+        val code = raw?.takeIf { Regex("[1-9][0-9]{0,9}").matches(it) }?.toLong()
+        when {
+            raw == null -> 1
+
+            code != null && code <= playMaxVersionCode -> code.toInt()
+
+            else -> throw GradleException(
+                "-Ptally.versionCode=\"$raw\" is not a Play version code: give a whole number from 1 to " +
+                    "$playMaxVersionCode in plain digits (no sign, no leading zero), or leave the property out for 1.",
+            )
+        }
+    }
+
+// M6-01: release is signed with the Play upload key (M6-O6) only when both variables are set, as the Play workflow does
+// from its environment secrets; neither keeps release unsigned (M1-33's release-smoke job). An empty value counts as unset
+// (an absent GitHub secret reads as empty). The keystore lives outside the checkout, so it cannot be committed by accident.
+// Tested by scripts/test_release_build_gate.py with a throwaway key.
+val uploadKeystorePath = providers.environmentVariable("TALLY_UPLOAD_KEYSTORE").orNull?.takeIf { it.isNotEmpty() }
+val uploadKeystorePassword =
+    providers.environmentVariable("TALLY_UPLOAD_KEYSTORE_PASSWORD").orNull?.takeIf { it.isNotEmpty() }
+val uploadKeystore =
+    uploadKeystorePath?.let { path ->
+        val checkout = isolated.rootProject.projectDirectory.asFile.canonicalFile
+        val keystore = File(path)
+        val problem =
+            when {
+                !keystore.isAbsolute -> "is not an absolute path"
+                keystore.canonicalFile.startsWith(checkout) -> "is inside the checkout; keep it outside the checkout"
+                !keystore.isFile -> "is not a file"
+                else -> null
+            }
+        if (problem != null) throw GradleException("TALLY_UPLOAD_KEYSTORE=$path $problem (M6-01).")
+        keystore
+    }
+if ((uploadKeystore == null) != (uploadKeystorePassword == null)) {
+    val missing = if (uploadKeystore == null) "TALLY_UPLOAD_KEYSTORE" else "TALLY_UPLOAD_KEYSTORE_PASSWORD"
+    throw GradleException(
+        "$missing is not set: release signing with the upload key needs both TALLY_UPLOAD_KEYSTORE and " +
+            "TALLY_UPLOAD_KEYSTORE_PASSWORD, or neither for an unsigned release (M6-01).",
+    )
+}
+
 // M0.5-10: shipped dependencies must be on the owner's licence allowlist.
 apply(
     from =
@@ -29,7 +76,7 @@ android {
     defaultConfig {
         applicationId = "dk.bjarkebjarke.tally"
         targetSdk = 37
-        versionCode = 1
+        versionCode = appVersionCode
         versionName = "0.0.1"
         // M1-86 (owner decision 7110878938) made the Google sign-in switch; M1-154 (7272832415 item 3) turns it on in
         // v1. -Ptally.googleSignIn=false builds with it off (to look at the screens; the off state stays tested).
@@ -40,8 +87,22 @@ android {
         )
     }
 
+    signingConfigs {
+        if (uploadKeystore != null && uploadKeystorePassword != null) {
+            create("upload") {
+                storeFile = uploadKeystore
+                storeType = "pkcs12"
+                storePassword = uploadKeystorePassword
+                // The alias the owner's keytool command uses (M6-O6); one password for store and key.
+                keyAlias = "tally-upload"
+                keyPassword = uploadKeystorePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
