@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 189/210 (90%) | 21 |
+| M1 | Accounts and households | 190/210 (90%) | 20 |
 | M2 | Inventory lists | 0/3 (0%) | 3 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 189/210 done (90%), 21 open.
+**Progress:** 190/210 done (90%), 20 open.
 
 ### Tasks
 
@@ -214,7 +214,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-20.1 | Invite link and join, part 1&#58; InviteLink format and reader, PendingInvite, the https intent filter… | done | M1-19, M1-17 | implementer | [#578](https://github.com/bondo/tally/issues/578) |
 | M1-20.2 | Invite link and join, part 2&#58; JoinViewModel (HH-03 read, join, already in a household, offline, r… | done | M1-20.1 | implementer |  |
 | M1-20.3 | Invite link and join, part 3&#58; JoinScreen en/da, the join entry over the home in TallyApp, MainAct… | ready | M1-20.2 | implementer |  |
-| M1-20.4 | Invite page and deletion page under site/ (en/da), assetlinks.json once M6-O1 exists | ready | M1-20.1, M1-171 | implementer |  |
+| M1-20.4 | Invite page and deletion page under site/ (en/da), assetlinks.json once M6-O1 exists | in progress | M1-20.1, M1-171 | implementer | [#589](https://github.com/bondo/tally/issues/589) |
 | M1-21 | Leave, remove, transfer and delete household UI, household-deleted dialog (HH-05, HH-06) | blocked | M1-19, M1-31, M1-186, M1-21.1, M1-21.2, M1-21.3 | implementer |  |
 | M1-21.1 | Household notice dialogs&#58; removed and household-deleted dialogs to acknowledge (HH-06, P8) | done | M1-19, M1-186 | implementer | [#581](https://github.com/bondo/tally/issues/581) |
 | M1-21.2 | Household member menu&#58; make owner and remove a member, with confirmations (HH-04, HH-06) | done | M1-21.1, M1-31 | implementer |  |
@@ -306,7 +306,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O18 | Owner&#58; remove LISTICLES_TASK from the Tally tooling environment; drop the listicles2 path in th… | done | M1-94 | owner |  |
 | M1-96 | Tooling&#58; Nix dev shell with the pinned firebase-tools for the rules deploy (M1-O6) | done | none | implementer | [#394](https://github.com/bondo/tally/issues/394) |
 | M1-122 | Crashlytics opt-in (split from M1-25)&#58; Send crash reports switch, manifest flag off, no Analyti… | done | M1-25, M1-125 | implementer |  |
-| M1-123 | Account navigation (part B of M1-25)&#58; home top-bar avatar opens Account over the home, wiring i… | ready | M1-25, M1-125 | implementer |  |
+| M1-123 | Account navigation (part B of M1-25)&#58; home top-bar avatar opens Account over the home, wiring i… | in progress | M1-25, M1-125 | implementer | [#588](https://github.com/bondo/tally/issues/588) |
 | M1-125 | Account screen UI (part of M1-25)&#58; AccountScreen with the sign-out question (wireframes 18, 39,… | done | M1-25 | implementer |  |
 | M1-O19 | Owner&#58; set up the keyless rules deploy (service account, Workload Identity Federation, firebase-p… | done | M1-O1 | owner |  |
 | M1-127 | Tooling&#58; CI workflow that deploys firestore.rules from main after a merge that changes it, key… | done | M1-O19, M1-133 | implementer |  |
@@ -314,7 +314,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-138 | Java API level check&#58; also look up classes named only in annotations on record components (follo… | ready | M1-61 | implementer |  |
 | M1-137 | Tooling&#58; CI shows the failing unit or screenshot test names (or uploads the JUnit reports) | done | none | implementer |  |
 | M1-174 | Tooling&#58; the CI workflow runs scripts/test_verify_steps.py (the verify.sh step runner tests, M1-… | done | M1-167 | implementer |  |
-| M1-178 | Orchestration&#58; ORCHESTRATION 7.6 item 2(e) and accident_check.py judge foreign commits on every … | ready | M1-157 | implementer |  |
+| M1-178 | Orchestration&#58; ORCHESTRATION 7.6 item 2(e) and accident_check.py judge foreign commits on every … | done | M1-157 | implementer |  |
 | M1-177 | Tooling&#58; accident_check.py judges the 7.6 item 2 accident cases (a) to (e) and the open PRs' state… | done | M1-156, M1-169 | implementer |  |
 | M1-181 | Tooling&#58; test_verify_steps.py treats a pid reaped between the /proc exists check and the stat read… | done | M1-174 | implementer |  |
 | M1-183 | Process&#58; write down batch approvals, one approver session per wake for all READY owner-only PRs… | done | none | implementer |  |
@@ -338,7 +338,7 @@ flowchart LR
     n0["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
     n1["M1-20 Invite link and join screen (HH-03), in… (blocked)"]:::blocked
     n2["M1-20.3 Invite link and join, part 3: JoinScree… (ready)"]:::ready
-    n3["M1-20.4 Invite page and deletion page under sit… (ready)"]:::ready
+    n3["M1-20.4 Invite page and deletion page under sit… (in progress)"]:::progress
     n4["M1-21 Leave, remove, transfer and delete hou… (blocked)"]:::blocked
     n5["M1-21.3 Household leave and delete household, … (ready)"]:::ready
     n6["M1-22 Account: change password with recent … (blocked)"]:::blocked
@@ -352,12 +352,11 @@ flowchart LR
     n14["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
     n15["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
     n16["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
-    n17["M1-123 Account navigation (part B of M1-25): … (ready)"]:::ready
+    n17["M1-123 Account navigation (part B of M1-25): … (in progress)"]:::progress
     n18["M1-138 Java API level check: also look up clas… (ready)"]:::ready
-    n19["M1-178 Orchestration: ORCHESTRATION 7.6 item … (ready)"]:::ready
-    n20["M1-193.1 Process: remove the retired merge age… (in progress)"]:::progress
-    n21["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n21 --> n0
+    n19["M1-193.1 Process: remove the retired merge age… (in progress)"]:::progress
+    n20["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n20 --> n0
     n2 --> n1
     n3 --> n1
     n5 --> n4
@@ -396,7 +395,6 @@ flowchart LR
     n17 --> n12
     n18 --> n12
     n19 --> n12
-    n20 --> n12
     n0 --> n14
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
@@ -532,5 +530,5 @@ flowchart LR
 - **task** M1-39: waits on M1-123
 - **task** M1-47: waits on M1-20, M1-21, M1-22 +4
 - **task** M1-48: waits on M1-20, M1-21, M1-22 +5
-- **task** M1-FU: waits on M1-155, M1-20, M1-20.3 +13
+- **task** M1-FU: waits on M1-155, M1-20, M1-20.3 +12
 - **task** M1-O5: waits on M1-155
