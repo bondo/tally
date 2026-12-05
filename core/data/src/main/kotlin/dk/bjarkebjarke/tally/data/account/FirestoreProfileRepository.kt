@@ -10,11 +10,13 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.HOUSEHOLD_ID
 import dk.bjarkebjarke.tally.data.household.memberPath
 import dk.bjarkebjarke.tally.data.household.started
+import dk.bjarkebjarke.tally.data.household.usersDoc
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -23,6 +25,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * in, on [session]'s instance. [saveName] reads the doc from the phone's cache only and queues one set it never waits
  * for, so it returns offline too and never throws (the interface's rule, R2-01 of M1-136); a write the rules refuse is
  * undone on the phone and leaves the name step in place. [rename] needs a connection and waits for the server.
+ * [savedName] follows the doc (M1-39.4).
  */
 class FirestoreProfileRepository(
     private val session: FirestoreSession,
@@ -77,7 +80,11 @@ class FirestoreProfileRepository(
         }
     }
 
-    override fun savedName(): Flow<String?> = flowOf(null)
+    /** The name gate's listener (`usersDoc`) on the users doc, as its name; a doc with no name gives null. */
+    override fun savedName(): Flow<String?> =
+        usersDoc(session, auth) { _, doc -> doc.getString(NAME).orEmpty() }
+            .map { it?.ifEmpty { null } }
+            .distinctUntilChanged()
 
     /** [uid]'s member doc in [householdId], read from the server; null when there is none (removed, or cleaned up). */
     private suspend fun ownMember(
