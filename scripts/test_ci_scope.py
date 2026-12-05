@@ -155,10 +155,12 @@ class Selftests(unittest.TestCase):
         self.assertEqual(
             ci_scope.SELFTESTS,
             ("scripts/test_warnings_gate.py", "scripts/test_jdk_release_gate.py", "scripts/test_java_api_level_gate.py",
-             "scripts/test_google_services_release_gate.py", "scripts/test_test_settings_gate.py", "scripts/test_spotless_gate.py"),
+             "scripts/test_google_services_release_gate.py", "scripts/test_test_settings_gate.py", "scripts/test_spotless_gate.py",
+             "scripts/test_release_build_gate.py"),
         )
         for p in ci_scope.SELFTESTS:
             self.assertTrue((ROOT / p).is_file(), p)
+            self.assertEqual(ci_scope.gradle_selftests([p]), "run", p)  # a changed self-test runs the self-tests
 
 
 def ci_text():
@@ -636,7 +638,8 @@ GATE_STEPS = ("step warnings-gate-tests python3 -I scripts/test_warnings_gate.py
               "step java-api-level-gate-tests python3 -I scripts/test_java_api_level_gate.py",
               "step google-services-release-gate-tests python3 -I scripts/test_google_services_release_gate.py",
               "step test-settings-gate-tests python3 -I scripts/test_test_settings_gate.py",
-              "step spotless-gate-tests python3 -I scripts/test_spotless_gate.py")
+              "step spotless-gate-tests python3 -I scripts/test_spotless_gate.py",
+              "step release-build-gate-tests python3 -I scripts/test_release_build_gate.py")
 
 
 def gate_block(verify):
@@ -664,13 +667,14 @@ def verify_gate_problems(verify):
         return ["verify.sh has no top-level ci_scope.py local-scope block"]
     problems = []
     run_all = ["RAN warnings-gate-tests", "RAN jdk-release-gate-tests", "RAN java-api-level-gate-tests", "RAN google-services-release-gate-tests",
-               "RAN test-settings-gate-tests", "RAN spotless-gate-tests",
+               "RAN test-settings-gate-tests", "RAN spotless-gate-tests", "RAN release-build-gate-tests",
                "EXCLUDE ", "SKIPPED 0"]
     for stdout, code in (("run", 0), ("", 0), ("skip\nskip", 0), ("skip ", 0), ("Skip", 0), ("skip", 1), ("", 1)):
         if run_gate_block(block, stdout, code) != run_all:
             problems.append(f"does not run the self-tests for scope output {stdout!r}, exit {code}")
     if run_gate_block(block, "skip") != ["skip  warnings-gate-tests, jdk-release-gate-tests, java-api-level-gate-tests, "
-                                         "google-services-release-gate-tests, test-settings-gate-tests, spotless-gate-tests, testLicenseeGate "
+                                         "google-services-release-gate-tests, test-settings-gate-tests, spotless-gate-tests, release-build-gate-tests, "
+                                         "testLicenseeGate "
                                          "(no gate input changed since the merge base with origin/main; scripts/ci_scope.py)",
                                          "EXCLUDE -x testLicenseeGate", "SKIPPED 1"]:
         problems.append("does not skip the self-tests and testLicenseeGate for `skip`")
