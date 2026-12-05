@@ -47,6 +47,8 @@ fun TallyApp(
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
     household: @Composable (onBack: () -> Unit) -> Unit = {},
+    account: (@Composable (onBack: () -> Unit) -> Unit)? = null,
+    avatarInitial: () -> String = { "" },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TallyApp(
@@ -55,6 +57,8 @@ fun TallyApp(
         signIn = signIn,
         verifyEmail = verifyEmail,
         household = household,
+        account = account,
+        avatarInitial = avatarInitial,
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
     )
 }
@@ -62,7 +66,9 @@ fun TallyApp(
 /**
  * The stateless root: one Navigation 3 [NavDisplay] whose back stack is the step the start-up gates chose (P10). A
  * changed step replaces the stack, so Back never returns to a passed gate; with one entry, system Back leaves the app.
- * The home pushes the household screen ([household], M1-19.3), and its Back pops to the home.
+ * The home pushes the household screen ([household], M1-19.3) or Account ([account], M1-123, opened by the avatar
+ * that shows [avatarInitial]; without [account] there is no avatar), and their Back pops to the home. Behind a
+ * household notice the home shows the avatar too, inert like its household icon, so the top bar does not change on OK.
  */
 @Composable
 fun TallyApp(
@@ -72,6 +78,8 @@ fun TallyApp(
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
     household: @Composable (onBack: () -> Unit) -> Unit = {},
+    account: (@Composable (onBack: () -> Unit) -> Unit)? = null,
+    avatarInitial: () -> String = { "" },
     onAcknowledgeNotice: () -> Unit = {},
 ) {
     TallyTheme(darkTheme) {
@@ -79,11 +87,20 @@ fun TallyApp(
             if (state is StartUiState.Ready) {
                 // Saved across a recreated activity (R1-05), reset by a new step; closing it twice is harmless (R1-04).
                 var householdOpen by rememberSaveable(state.route) { mutableStateOf(false) }
-                val onHome = householdOpen && state.route is StartStep.Home
-                val backStack: List<Any> = if (onHome) listOf(state.route, HouseholdKey) else listOf(state.route)
+                var accountOpen by rememberSaveable(state.route) { mutableStateOf(false) }
+                val onHome = state.route is StartStep.Home
+                val backStack: List<Any> =
+                    when {
+                        onHome && householdOpen -> listOf(state.route, HouseholdKey)
+                        onHome && accountOpen && account != null -> listOf(state.route, AccountKey)
+                        else -> listOf(state.route)
+                    }
                 NavDisplay(
                     backStack = backStack,
-                    onBack = { householdOpen = false },
+                    onBack = {
+                        householdOpen = false
+                        accountOpen = false
+                    },
                     entryProvider =
                         entryProvider {
                             entry<StartStep.Update> { UpdateScreen() }
@@ -91,11 +108,22 @@ fun TallyApp(
                             entry<StartStep.VerifyEmail> { verifyEmail() }
                             entry<StartStep.EnterName> { StepPlaceholder(R.string.gate_name_title) }
                             entry<StartStep.Notice> { key ->
-                                HomeScreen(onHousehold = {})
+                                HomeScreen(
+                                    onHousehold = {},
+                                    avatarInitial = avatarInitial(),
+                                    onAccount = account?.let { {} },
+                                )
                                 HouseholdNoticeDialog(key.notice, onAcknowledgeNotice)
                             }
-                            entry<StartStep.Home> { HomeScreen(onHousehold = { householdOpen = true }) }
+                            entry<StartStep.Home> {
+                                HomeScreen(
+                                    onHousehold = { householdOpen = true },
+                                    avatarInitial = avatarInitial(),
+                                    onAccount = account?.let { { accountOpen = true } },
+                                )
+                            }
                             entry<HouseholdKey> { household { householdOpen = false } }
+                            entry<AccountKey> { account?.invoke { accountOpen = false } }
                         },
                 )
             }
@@ -105,6 +133,9 @@ fun TallyApp(
 
 /** The household screen's place on the back stack above the home (M1-19.3). */
 private data object HouseholdKey
+
+/** The Account screen's place on the back stack above the home (M1-123). */
+private data object AccountKey
 
 /**
  * A gate step until its screen exists (M1-39 name): its title, and below it the step's [action].

@@ -16,9 +16,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * M1-03 goldens of the TallyApp screen (since M1-60 the root on the M1 home, Q1 A): light and dark in English and
- * Danish, and one Danish light golden at 200 % font scale (owner decision Q3 A). The device is small and fixed so the
- * PNGs stay small (the guard allows 300 KB).
+ * M1-03 goldens of the TallyApp screen (since M1-60 the root on the M1 home, Q1 A, with the Account avatar since
+ * M1-123): light and dark in English and Danish, and one Danish light golden at 200 % font scale (owner decision
+ * Q3 A). The device is small and fixed so the PNGs stay small (the guard allows 300 KB).
  * `scripts/screenshots.sh verify` compares against app/src/test/screenshots; a plain unit test run captures nothing.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -29,19 +29,31 @@ class TallyAppScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun englishLight() = capture("TallyApp_en_light.png") { TallyApp(HOME, darkTheme = false) }
+    fun englishLight() =
+        capture("TallyApp_en_light.png") {
+            TallyApp(HOME, darkTheme = false, avatarInitial = { "S" }, account = {})
+        }
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun englishDark() = capture("TallyApp_en_dark.png") { TallyApp(HOME, darkTheme = true) }
+    fun englishDark() =
+        capture("TallyApp_en_dark.png") {
+            TallyApp(HOME, darkTheme = true, avatarInitial = { "S" }, account = {})
+        }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun danishLight() = capture("TallyApp_da_light.png") { TallyApp(HOME, darkTheme = false) }
+    fun danishLight() =
+        capture("TallyApp_da_light.png") {
+            TallyApp(HOME, darkTheme = false, avatarInitial = { "S" }, account = {})
+        }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun danishDark() = capture("TallyApp_da_dark.png") { TallyApp(HOME, darkTheme = true) }
+    fun danishDark() =
+        capture("TallyApp_da_dark.png") {
+            TallyApp(HOME, darkTheme = true, avatarInitial = { "S" }, account = {})
+        }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
@@ -50,7 +62,7 @@ class TallyAppScreenshotTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(LocalDensity.current.density, fontScale = FONT_SCALE_200),
             ) {
-                TallyApp(HOME, darkTheme = false)
+                TallyApp(HOME, darkTheme = false, avatarInitial = { "S" }, account = {})
             }
         }
 

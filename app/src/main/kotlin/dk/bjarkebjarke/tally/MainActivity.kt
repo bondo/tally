@@ -10,6 +10,10 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import dk.bjarkebjarke.tally.account.AccountRoute
+import dk.bjarkebjarke.tally.account.AccountViewModel
+import dk.bjarkebjarke.tally.account.initialOf
+import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.household.HouseholdRoute
@@ -44,9 +48,13 @@ class MainActivity : ComponentActivity() {
     private val resetPasswordModel: ResetPasswordViewModel by viewModels()
     private val verifyEmailModel: VerifyEmailViewModel by viewModels()
     private val householdModel: HouseholdViewModel by viewModels()
+    private val accountModel: AccountViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
+
+    @Inject
+    lateinit var profiles: AccountProfiles
 
     @Inject
     lateinit var signedOutCleanup: SignedOutCleanup
@@ -90,6 +98,8 @@ class MainActivity : ComponentActivity() {
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
+                account = { onBack -> AccountRoute(accountModel, onBack) },
+                avatarInitial = { initialOf(profiles.current()) },
                 verifyEmail = {
                     VerifyEmailGateRoute(createAccountModel) { onSignedOut ->
                         VerifyEmailRoute(verifyEmailModel, onSignedOut = onSignedOut)
