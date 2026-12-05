@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -141,7 +142,12 @@ private fun Fields(
     edits: ChangePasswordEdits,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        Text(stringResource(R.string.change_password_note), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(R.string.change_password_note),
+            Modifier.padding(bottom = Spacing.s),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
         PasswordField(
             state.currentPassword,
             edits.onCurrent,
@@ -177,7 +183,11 @@ private data class Shown(
     val onToggle: () -> Unit,
 )
 
-/** A password field with its label and show/hide button; the [error] line replaces the [hint] under it. */
+/**
+ * A password field with its label and show/hide button; the [error] line replaces the [hint] under it. The field's
+ * error semantics is that line, so TalkBack says it rather than Material's "Invalid input". No live region: Material
+ * merges the line into the field's node, where Compose never reads one.
+ */
 @Composable
 private fun PasswordField(
     value: String,
@@ -189,10 +199,11 @@ private fun PasswordField(
     imeAction: ImeAction,
 ) {
     val supporting = error ?: hint
+    val errorText = error?.let { stringResource(it) }
     OutlinedTextField(
         value,
         onChange,
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().semantics { errorText?.let { error(it) } },
         label = { Text(stringResource(label)) },
         trailingIcon = {
             IconButton(shown.onToggle) {
