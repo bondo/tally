@@ -5,7 +5,8 @@ Run: python3 -I scripts/test_release_build_gate.py   (a slow Gradle self-test, s
     digits; anything else fails the build with a message naming the property. Without the property it stays 1.
 (b) Release is signed with the upload key only when both TALLY_UPLOAD_KEYSTORE (an absolute path to a PKCS12 file outside the
     checkout) and TALLY_UPLOAD_KEYSTORE_PASSWORD are set (non-empty), with the alias tally-upload from the build file; one of the
-    two alone fails the build without printing the password; neither keeps release unsigned (M1-33's release-smoke job checks the
+    two alone fails the build without printing the password; :app:checkUploadKey opens the key before any release work (a wrong
+    alias or password fails there, not after R8); neither keeps release unsigned (M1-33's release-smoke job checks the
     unsigned APK). :app:bundleRelease still refuses the demo-tally stand-in (M1-30). The key is a throwaway made here at run time.
 """
 
@@ -25,7 +26,7 @@ PASSWORD = "TALLY_UPLOAD_KEYSTORE_PASSWORD"
 ALIAS = "tally-upload"
 STAND_IN_FLAG = "-Ptally.allowStandInRelease=true"
 REFUSE = ":app:refuseGoogleServicesStandInRelease"
-VALIDATE = ":app:validateSigningRelease"
+CHECK_KEY = ":app:checkUploadKey"  # opens the key before any release work, where AGP's validateSigning only sees the file
 MANIFESTS = ROOT / "app/build/intermediates/merged_manifests/release"
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
@@ -137,22 +138,24 @@ class UploadSigning(unittest.TestCase):
 
     def test_neither_or_both_empty_keeps_release_unsigned(self):
         for env in (None, {KEYSTORE: "", PASSWORD: ""}):
-            self.assertNotIn(VALIDATE, planned(":app:bundleRelease", ":app:assembleRelease", env=env), env)
+            self.assertNotIn(CHECK_KEY, planned(":app:bundleRelease", ":app:assembleRelease", env=env), env)
 
     def test_with_both_set_release_is_signed_and_the_stand_in_is_still_refused(self):
         out = planned(":app:bundleRelease", ":app:assembleRelease", env=self.env())
-        self.assertIn(VALIDATE, out)
+        self.assertIn(CHECK_KEY, out)
         if not real_config():
             self.assertIn(REFUSE, out)
 
     def test_the_alias_is_tally_upload_and_the_password_must_open_the_key(self):
-        rc, out = gradle(VALIDATE, env=self.env())
+        rc, out = gradle(CHECK_KEY, env=self.env())
         self.assertEqual(rc, 0, out)
-        rc, out = gradle(VALIDATE, env=self.env(keystore=self.other_alias))
+        rc, out = gradle(CHECK_KEY, env=self.env(keystore=self.other_alias))
         self.assertNotEqual(rc, 0, out)
-        self.assertIn(ALIAS, out)
-        rc, out = gradle(VALIDATE, env=self.env(password="not-the-password"))
+        self.assertIn(f"no key with the alias {ALIAS}", out)
+        rc, out = gradle(CHECK_KEY, env=self.env(password="not-the-password"))
         self.assertNotEqual(rc, 0, out)
+        self.assertIn("cannot open", out)
+        self.assertNotIn("not-the-password", out)
 
     def test_the_bundle_is_signed_with_the_upload_key(self):
         bundle = ROOT / "app/build/outputs/bundle/release/app-release.aab"
