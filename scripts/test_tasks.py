@@ -175,8 +175,13 @@ class ValidateTest(unittest.TestCase):
     def test_done_task_cannot_depend_on_a_parked_agent_task_just_as_for_todo(self):
         msg = errors_of(task("M0-01", status="parked"), task("M0-02", status="done", deps=["M0-01"]))
         self.assertIn("M0-02: status done but depends on M0-01, which is still parked", msg)
-        self.assertIn("where M0-01 is still parked", errors_of(task("M0-01", status="parked"),
-                                                               task("M1-01", milestone="M1", status="done", deps=["milestone:M0"])))
+        # a milestone-wide dependency and a burn-down skip parked tasks (owner decision 7436163716); a todo one still counts
+        graph(task("M0-01", status="parked"), task("M1-01", milestone="M1", status="done", deps=["milestone:M0"]))
+        graph(task("M0-01", status="parked"), task("M0-02", status="done"), task("M0-FU", status="done"))
+        self.assertIn("where M0-02 is still todo", errors_of(task("M0-01", status="parked"), task("M0-02"),
+                                                             task("M1-01", milestone="M1", status="done", deps=["milestone:M0"])))
+        self.assertIn("M0-FU: status done but depends on M0-02, which is still todo",
+                      errors_of(task("M0-01", status="parked"), task("M0-02"), task("M0-FU", status="done")))
         # a parked task may itself depend on a todo task, and a parked owner task is allowed to stay as it is
         graph(task("M0-01"), task("M0-02", status="parked", deps=["M0-01"]))
 
@@ -311,10 +316,25 @@ class DeriveTest(unittest.TestCase):
         self.assertEqual(ready_ids(g, claimed=["M0-01"]), ["M0-03"])  # a claim does not make it anything but parked
         self.assertEqual(tasks.derive(g, claimed=["M0-01"])["M0-01"]["state"], "parked")
 
-    def test_a_milestone_dependency_is_unmet_while_one_of_its_tasks_is_parked(self):
-        g = graph(task("M0-01", status="done"), task("M0-02", status="parked"), task("M1-01", milestone="M1", deps=["milestone:M0"]))
+    def test_a_milestone_dependency_skips_parked_tasks_but_not_todo_ones(self):
+        # owner decision 7436163716 on #582: a parked task is deferred out of its milestone
+        dep = task("M1-01", milestone="M1", deps=["milestone:M0"])
+        g = graph(task("M0-01", status="done"), task("M0-02", status="parked"), dep)
+        self.assertEqual((ready_ids(g), tasks.derive(g)["M1-01"]["unmet"]), (["M1-01"], []))
+        g = graph(task("M0-01", status="done"), task("M0-02", status="parked"), task("M0-03"), dep)
         self.assertEqual(tasks.derive(g)["M1-01"]["unmet"], ["milestone:M0"])
-        self.assertEqual(ready_ids(g), [])
+        g = graph(task("M0-01", status="parked"), dep)  # all parked: the milestone still has a task, so it is not "unplanned"
+        self.assertEqual(tasks.derive(g)["M1-01"]["unmet"], [])
+
+    def test_a_direct_dependency_on_a_parked_task_stays_unmet(self):
+        g = graph(task("M0-01", status="parked"), task("M1-01", milestone="M1", deps=["M0-01", "milestone:M0"]))
+        self.assertEqual(tasks.derive(g)["M1-01"]["unmet"], ["M0-01"])
+
+    def test_a_burn_down_skips_parked_tasks_of_its_milestone_and_waits_for_the_rest(self):
+        g = graph(task("M0-01", status="parked"), task("M0-02", status="done"), task("M0-FU"))
+        self.assertEqual(ready_ids(g), ["M0-FU"])
+        g = graph(task("M0-01", status="parked"), task("M0-02"), task("M0-FU"))
+        self.assertEqual((ready_ids(g), tasks.derive(g)["M0-FU"]["unmet"]), (["M0-02"], ["M0-02"]))
 
     def test_milestone_dependency_waits_for_every_task_in_it(self):
         g = graph(task("M0-01", status="done"), task("M0-02"), task("M1-01", milestone="M1", deps=["milestone:M0"]))
@@ -508,6 +528,9 @@ class SchemaDocTest(unittest.TestCase):
 
     def test_one_line_says_a_parked_task_is_deferred_by_an_owner_decision_and_not_ready(self):
         self.assertRegex(self.TEXT, r"(?i)parked[^\n]*deferred by an owner decision[^\n]*not ready until the owner unparks")
+
+    def test_the_docs_say_milestone_wide_dependencies_skip_parked_tasks_and_cite_the_decision(self):
+        self.assertRegex(self.TEXT, r"(?i)milestone-wide[^\n]*skip[^\n]*parked[^\n]*7436163716")
 
 
 class CliTest(unittest.TestCase):
