@@ -21,6 +21,9 @@ production rules deploy. Fails closed: anything not listed here is a problem.
   * M1-171 (owner decision 7301712027 on #475): only PAGES may name id-token, and only its job PAGES_JOB may hold the key, while that job
     runs on ubuntu-latest with actions/deploy-pages, pinned, as its one step (no env, container or reusable workflow) and the file has
     no workflow-level env or defaults (they reach that step); the other rules above hold there too;
+  * M6-03 (owner decision 7436548042 on #582): PLAY may use the auth action and name id-token on its job PLAY_JOB only, while that job
+    equals check_play_internal.JOBS[PLAY_JOB] (its auth takes vars.PLAY_WIF_SERVICE_ACCOUNT) and the file has no workflow-level env or
+    defaults; the rest of the file is held to the rules above as if that job were not there;
   * timeouts are 1 to 60 minutes and runs never overlap;
   * verify.sh and the CI tasks job run this check, scripts/test_rules_deploy.py and scripts/test_rules_readback.py.
 SHA pins with version comments are check_ci_hardening.py's rule (every workflow); actionlint and zizmor run on it too.
@@ -32,10 +35,15 @@ from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_play_internal  # noqa: E402  # justified: must follow the sys.path insert above
+
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/rules-deploy.yml"
 PAGES = ".github/workflows/pages.yml"  # M1-171: may hold id-token: write, on the job PAGES_JOB only
 PAGES_JOB = "deploy"
+PLAY = ".github/workflows/play-internal.yml"  # M6-03: may authenticate, on the job PLAY_JOB only
+PLAY_JOB = "upload"
 PAGES_JOB_KEYS = {"name", "needs", "if", "runs-on", "timeout-minutes", "environment", "permissions", "steps"}
 IF = "github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork"
 ON = {"push": {"branches": ["main"], "paths": ["firebase/firestore.rules"]}}
@@ -163,7 +171,8 @@ def problems(root=ROOT):
         return [f"rules-deploy: unreadable: {e}"]
     for path in sorted((root / ".github/workflows").glob("*.y*ml")):
         job = PAGES_JOB if path.name == Path(PAGES).name else None
-        if path.name != Path(WORKFLOW).name and (other := other_problem(path.read_text(), id_token_job=job)):
+        check = play_problem if path.name == Path(PLAY).name else lambda text, job=job: other_problem(text, id_token_job=job)
+        if path.name != Path(WORKFLOW).name and (other := check(path.read_text())):
             out.append(f"{path.name}: {other}; only rules-deploy.yml may deploy, get an id-token or use google-github-actions/auth")
     return out
 
@@ -193,6 +202,21 @@ def _only_deploys_pages(job):
     steps = job.get("steps") if isinstance(job, dict) and set(job) <= PAGES_JOB_KEYS and job.get("runs-on") == "ubuntu-latest" else None
     one = steps[0] if isinstance(steps, list) and len(steps) == 1 and isinstance(steps[0], dict) else {}
     return set(one) <= {"id", "name", "uses"} and bool(re.fullmatch(r"actions/deploy-pages@[0-9a-f]{40}", str(one.get("uses"))))
+
+
+def play_problem(text):
+    """M6-03: other_problem for play-internal.yml without its job PLAY_JOB, which must be check_play_internal's frozen one."""
+    try:
+        w = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return "unreadable"
+    w = w if isinstance(w, dict) else {}
+    jobs = w.get("jobs") if isinstance(w.get("jobs"), dict) else {}
+    if check_play_internal.normalize(jobs.get(PLAY_JOB)) != check_play_internal.JOBS[PLAY_JOB]:
+        return f"job {PLAY_JOB} may hold id-token and use the auth action only while it equals check_play_internal.JOBS[{PLAY_JOB!r}]"
+    if set(w) - {"name", True, "permissions", "concurrency", "jobs"}:
+        return f"job {PLAY_JOB} holds id-token, so the file may have no workflow-level env or defaults"
+    return other_problem(yaml.safe_dump(dict(w, jobs={n: j for n, j in jobs.items() if n != PLAY_JOB})))
 
 
 def other_problem(text, id_token_job=None):
