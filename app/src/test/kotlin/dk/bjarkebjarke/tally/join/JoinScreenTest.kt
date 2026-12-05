@@ -71,7 +71,7 @@ class JoinScreenTest {
 
     @Test
     @Config(qualifiers = "da")
-    fun danishUnusableSaysSoAndAlreadyInAHouseholdSaysLeaveFirst() {
+    fun danishUnusableSaysSoWithoutJoin() {
         show(JoinUiState.Unusable)
         compose
             .onNodeWithText(
