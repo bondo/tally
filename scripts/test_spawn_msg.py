@@ -115,7 +115,7 @@ class ImplementerTest(Base):
         self.assertIn("Branch: m1/nine-9. You are its only writer.", out)
         self.assertIn("Inputs: the notes of the rows, handoff/m1-nine-9.md if present.", out)
         self.assertIn(f"Orchestrator session: {ORCH}.", out)
-        self.assertIn("comment on PR #7. Your last action: send_message to " + ORCH, out)
+        self.assertIn("as a comment on PR #7; the orchestrator collects it at its check-ins", out)
         self.assertIn("never your task: none\n", out)
         self.assertNotRegex(out, r"[{}]")
 
@@ -182,7 +182,7 @@ class BranchModeTest(Base):
         self.assertIn(f"Role: agents/prompts/implementer.md. Repo bondo/tally, PR {self.NONE_YET}, batch M1-9.", out)
         self.assertIn('Tasks: M1-9 "Tooling: the nine" (docs/tasks.toml). Branch: m1/new-thing-201. You are its only writer.', out)
         self.assertIn("Inputs: the notes, handoff/m1-new-thing-201.md if present.", out)
-        self.assertIn("as a comment on the PR. Your last action: send_message to " + ORCH, out)
+        self.assertIn("as a comment on the PR; the orchestrator collects it at its check-ins", out)
         self.assertIn("never your task: none\n", out)
         self.assertNotRegex(out, r"[{}]")
         self.assertNotIn("PR #", out)
@@ -190,7 +190,7 @@ class BranchModeTest(Base):
     def test_same_template_as_the_pr_mode_apart_from_the_pr_words(self):
         _, with_pr, _ = self.spawn(*ARGS)
         _, no_pr, _ = self.spawn_branch("--branch", "m1/nine-9", *ARGS)
-        said = no_pr.replace(f"PR {self.NONE_YET}", "PR #7").replace("comment on the PR.", "comment on PR #7.")
+        said = no_pr.replace(f"PR {self.NONE_YET}", "PR #7").replace("comment on the PR;", "comment on PR #7;")
         self.assertEqual(said, with_pr)
 
     def test_a_new_task_row_takes_its_explicit_title(self):
@@ -264,6 +264,68 @@ class BranchModeTest(Base):
         (self.dir / "pr.json").write_text("not json", encoding="utf-8")
         code, _, err = self.spawn_branch("--branch", "m1/new-201", *ARGS)
         self.assertEqual((code, err), (0, ""))
+
+
+REAL_DOC = Path(__file__).resolve().parent.parent / "docs" / "ORCHESTRATION.md"
+ONLY_WHEN = r"only when the result is blocking \(status blocked or failed\) or needs the owner \(needs_owner is not \"none\"\)"
+
+
+class ResultDeliveryTest(Base):
+    """Owner decision 7457791636 item 1 on #640: a worker posts the full WORKER-RESULT on the PR and messages the orchestrator only when the result is
+    blocking or needs the owner. The real section 8.2 and 8.3 blocks are read (the script copies no template text)."""
+
+    def implementer(self):
+        return self.spawn(*ARGS)[1]
+
+    def reviewer(self):
+        write_review_dir(self.dir)
+        return run("reviewer", "--offline", str(self.dir), "--orchestrator", ORCH)[1]
+
+    def test_the_implementer_posts_the_full_result_and_messages_only_when_blocking(self):
+        out = self.implementer()
+        self.assertIn("post the full WORKER-RESULT block", out)
+        self.assertIn("7457791636", out)
+        self.assertRegex(out, ONLY_WHEN)
+        self.assertRegex(out, r"otherwise send no message")
+
+    def test_the_reviewer_posts_the_full_result_and_messages_only_when_blocking(self):
+        out = self.reviewer()
+        self.assertIn("post the full WORKER-RESULT block", out)
+        self.assertIn("7457791636", out)
+        self.assertRegex(out, ONLY_WHEN)
+        self.assertRegex(out, r"otherwise send no message")
+
+    def test_neither_message_still_orders_an_unconditional_last_message(self):
+        for out in (self.implementer(), self.reviewer()):
+            self.assertNotIn("Your last action: send_message to " + ORCH + " with the compact one-line WORKER-RESULT.", out)
+            self.assertNotRegex(out, r"last action: send_message")
+
+    def test_the_orchestrator_session_is_still_named_for_a_blocking_result(self):
+        for out in (self.implementer(), self.reviewer()):
+            self.assertRegex(out, r"(?i)send_message to " + ORCH + r" with the compact one-line WORKER-RESULT")
+
+    def test_a_template_that_lost_the_condition_is_not_accepted_by_these_checks(self):
+        old = "Your last action: send_message to {orchestrator_session} with the compact one-line WORKER-RESULT."
+        doc = REAL_DOC.read_text(encoding="utf-8")
+        self.assertNotIn(old, doc.partition("### 8.2")[2].partition("### 8.4")[0])
+        stale = self.dir / "old.md"
+        stale.write_text(doc.replace("### 8.2 Implementer\n\n```\n", "### 8.2 Implementer\n\n```\n" + old + "\n", 1), encoding="utf-8")
+        out = self.spawn(*ARGS, "--doc", str(stale))[1]
+        self.assertRegex(out, r"last action: send_message")
+        self.assertNotRegex(out, ONLY_WHEN)
+
+    def test_the_approver_message_is_not_changed_by_this_decision(self):
+        write_review_dir(self.dir)
+        out = run("approver", "--offline", str(self.dir), "--orchestrator", ORCH)[1]
+        self.assertRegex(out, r"Your last action: send_message to " + ORCH)
+
+    def test_section_7_3_and_the_docstring_cite_the_decision(self):
+        doc = REAL_DOC.read_text(encoding="utf-8")
+        s73 = doc.partition("### 7.3 Results")[2].partition("### 7.4")[0]
+        self.assertIn("7457791636", s73)
+        self.assertRegex(s73, r"only (?:when|a)[^.]{0,80}blocking")
+        head = (Path(spawn_msg.__file__)).read_text(encoding="utf-8").partition("from __future__")[0]
+        self.assertIn("7457791636", head)
 
 
 class ReviewerTest(Base):
