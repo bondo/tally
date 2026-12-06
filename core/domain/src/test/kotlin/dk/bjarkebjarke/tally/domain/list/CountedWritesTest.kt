@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ItemRemoved
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ListFull
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Rejected
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Stale
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Superseded
 import dk.bjarkebjarke.tally.domain.list.ItemChange.Create
 import dk.bjarkebjarke.tally.domain.list.ItemChange.Delete
 import dk.bjarkebjarke.tally.domain.list.ItemChange.Edit
@@ -65,17 +66,19 @@ class CountedWritesTest :
                 Arb.int(-1..1),
                 Arb.boolean().orNull(),
                 Arb.int(0..2100),
-            ) { change, delta, have, count ->
+                Arb.boolean(),
+            ) { change, delta, have, count, since ->
                 val batch = ItemBatch(change, ItemWrite.Update, 0, delta)
-                CountedWrites.classify(batch, ServerView.Unreadable) shouldBe AccessLost
-                CountedWrites.classify(batch, ServerView.Readable(count, have)) shouldNotBe AccessLost
+                CountedWrites.classify(batch, ServerView.Unreadable, since) shouldBe AccessLost
+                CountedWrites.classify(batch, ServerView.Readable(count, have), since) shouldNotBe AccessLost
             }
         }
 
         // Benign: a double tick, untick, delete or Undo. Removed: PLAN 3.2's "this item was removed". Stale: a delete
-        // planned before another phone's tick or untick. Rejected: the counts do not explain it, so it is never resent.
+        // planned before another phone's tick or untick. Rejected: the counts do not explain it (resent once, then
+        // dropped). Superseded: this phone changed the item again since, so only ListFull is still shown.
         test("a denial on a readable list, by the batch's view and the server's item and count") {
-            checkAll(Arb.boolean()) { h ->
+            checkAll(Arb.boolean(), Arb.boolean()) { h, since ->
                 val cases =
                     listOf(
                         Triple(SetHave("i", h) to !h, ServerView.Readable(5, h), Benign),
@@ -93,7 +96,10 @@ class CountedWritesTest :
                     )
                 for ((planned, view, kind) in cases) {
                     val batch = CountedWrites.batch(planned.first, planned.second)!!
-                    withClue("$batch on $view") { CountedWrites.classify(batch, view) shouldBe kind }
+                    withClue("$batch on $view, changed since: $since") {
+                        CountedWrites.classify(batch, view, since) shouldBe
+                            if (since && kind != ListFull) Superseded else kind
+                    }
                 }
             }
         }

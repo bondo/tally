@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ItemRemoved
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ListFull
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Rejected
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Stale
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Superseded
 import dk.bjarkebjarke.tally.domain.list.ItemChange.Create
 import dk.bjarkebjarke.tally.domain.list.ItemChange.Delete
 import dk.bjarkebjarke.tally.domain.list.ItemChange.Edit
@@ -18,6 +19,7 @@ import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.property.Arb
+import io.kotest.property.arbitrary.boolean
 import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
 import kotlin.random.Random
@@ -98,7 +100,7 @@ private class Server(
             ListFull -> now == null && batch.write == ItemWrite.Create && itemCount >= CAP
             Stale -> batch.write == ItemWrite.Delete && now == (batch.haveCountDelta == 0)
             Rejected -> false
-            AccessLost -> true
+            AccessLost, Superseded -> true
         }
     }
 
@@ -210,17 +212,20 @@ private class Simulation(
             step shouldBeLessThan MAX_STEPS
             val replica = online.filter { it.queue.isNotEmpty() }.random(rnd)
             val batch = replica.id to replica.queue.removeFirst()
-            // A stale delete is sent again unless the phone has a later change of that item queued (that one wins).
-            val retry = (if (server.commit(batch.first, batch.second)) null else deny(batch)) ?: continue
-            if (replica.queue.none { it.change.itemId == retry.change.itemId }) replica.queue.addLast(retry)
+            // A later queued change of the item is a change since the denied batch: that one wins (Superseded).
+            val since = replica.queue.any { it.change.itemId == batch.second.change.itemId }
+            (if (server.commit(batch.first, batch.second)) null else deny(batch, since))?.let(replica.queue::addLast)
         }
     }
 
     /** Checks one denial against the server state it was classified on; returns the stale batch planned again. */
-    private fun deny(batch: Pair<Int, ItemBatch>): ItemBatch? {
+    private fun deny(
+        batch: Pair<Int, ItemBatch>,
+        since: Boolean,
+    ): ItemBatch? {
         val change = batch.second.change
         val now = server.items[change.itemId]
-        val kind = CountedWrites.classify(batch.second, server.view(batch))
+        val kind = CountedWrites.classify(batch.second, server.view(batch), since)
         denials += change to kind
         kinds += kind
         withClue("replica ${batch.first}, $change, server have $now, itemCount ${server.itemCount}: $kind") {
@@ -266,5 +271,21 @@ class SyncSimulationTest :
             val failure =
                 shouldThrow<AssertionError> { checkAll(RUNS, Arb.long()) { Simulation(it, checksHave = false).run() } }
             failure.message shouldContain "server after round"
+        }
+
+        // The SDK sends a phone's batches without waiting for the answers, so the read after a denial can already show
+        // the phone's own later change: offline, A flips x and flips it back while B flips it; a resend would revert A.
+        test("a denied batch is not resent over the same phone's later change of the item") {
+            checkAll(Arb.boolean()) { h ->
+                val server = Server(mapOf("x" to !h), replicas = 2)
+                val first = CountedWrites.batch(SetHave("x", h), !h)!!
+                server.commit(1, first) shouldBe true
+                server.commit(0, first) shouldBe false
+                server.commit(0, CountedWrites.batch(SetHave("x", !h), h)!!) shouldBe true
+                val kind = CountedWrites.classify(first, server.view(0 to first), changedSince = true)
+                val resend = CountedWrites.batch(first.change, server.items["x"])!!
+                if (kind == Stale || kind == Rejected) server.commit(0, resend)
+                withClue(kind) { server.items["x"] shouldBe !h }
+            }
         }
     })

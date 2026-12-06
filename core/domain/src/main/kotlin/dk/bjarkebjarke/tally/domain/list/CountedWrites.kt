@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ItemRemoved
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ListFull
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Rejected
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Stale
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Superseded
 
 /** One change of one item (M2.md L2). Each is its own batch: one counted item per batch. */
 sealed interface ItemChange {
@@ -97,6 +98,13 @@ enum class DeniedWrite {
      */
     Rejected,
 
+    /**
+     * This client changed the item again after the denied batch (queued, sent or answered: the SDK sends a phone's
+     * batches without waiting for the answers, so the read can show that change). It says what the client wants now:
+     * no resend and no message. Never for [ListFull] or [AccessLost], which are still shown.
+     */
+    Superseded,
+
     /** The list cannot be read any more: SYNC-02's message. Never for a list the client can still read. */
     AccessLost,
 }
@@ -127,12 +135,24 @@ object CountedWrites {
         }
     }
 
-    /** Why [batch] was denied, from the [server] state read after the denial (see [ServerView]). */
+    /**
+     * Why [batch] was denied, from the [server] state read after the denial (see [ServerView]); [changedSince]: this
+     * client made a change of the same item after [batch] (M2-20 keeps a per-item change counter).
+     */
     fun classify(
         batch: ItemBatch,
         server: ServerView,
+        changedSince: Boolean,
     ): DeniedWrite {
         if (server !is ServerView.Readable) return AccessLost
+        val kind = byCounts(batch, server)
+        return if (changedSince && kind == Benign && batch.write == ItemWrite.Create) Superseded else kind
+    }
+
+    private fun byCounts(
+        batch: ItemBatch,
+        server: ServerView.Readable,
+    ): DeniedWrite {
         val change = batch.change
         val have = server.have
         return when {
