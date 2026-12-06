@@ -213,6 +213,14 @@ class BranchModeTest(Base):
             self.assertEqual((code, out), (1, ""), extra)
             self.assertIn("PROBLEM", err)
 
+    def test_the_foreign_commit_check_works_before_a_pr_exists(self):
+        """R1-01: the block must not send a branch without a PR to an API commit list that does not exist yet."""
+        cmd = 'git log origin/main..origin/m1/nine-9 --format="%ae %ce"'
+        for out in (self.spawn_branch("--branch", "m1/nine-9", *ARGS)[1], self.spawn(*ARGS)[1]):
+            self.assertIn(cmd, out)
+            self.assertIn("the PR commit list once a PR exists", out)
+            self.assertIn("if any, stop and report", out)
+
     def test_an_existing_row_title_still_comes_from_tasks_toml(self):
         _, out, _ = self.spawn_branch("--branch", "m1/new-201", *ARGS)
         self.assertIn('M1-9 "Tooling: the nine"', out)
