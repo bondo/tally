@@ -18,6 +18,7 @@ object Export {
     private const val HEX_RADIX = 16
     private const val UNICODE_ESCAPE_DIGITS = 4
     private const val CSV_SPECIAL = ",\"\n\r"
+    private const val FORMULA_STARTS = "=+-@\t\r"
     private const val CSV_HEADER = "list,type,item,have,releaseYear,reReleaseYear"
 
     fun toJson(
@@ -87,11 +88,13 @@ object Export {
         append('"')
     }
 
-    /** RFC 4180: a field with a comma, a quote or a line break is quoted, quotes doubled. */
-    private fun csvField(text: String): String =
-        if (text.any { it in CSV_SPECIAL }) {
-            "\"" + text.replace("\"", "\"\"") + "\""
-        } else {
-            text
-        }
+    /**
+     * RFC 4180: a field with a comma, a quote or a line break is quoted, quotes doubled. A name starting with a
+     * formula character gets a leading quote so spreadsheet apps show text (OWASP, CWE-1236): another member of
+     * a shared list writes these names.
+     */
+    private fun csvField(text: String): String {
+        val safe = if (text.isNotEmpty() && text[0] in FORMULA_STARTS) "'$text" else text
+        return if (safe.any { it in CSV_SPECIAL }) "\"" + safe.replace("\"", "\"\"") + "\"" else safe
+    }
 }
