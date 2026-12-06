@@ -422,7 +422,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-O1 | Answer the M2 planning questions Q1-Q3 (docs/milestones/M2.md section 3) | owner to-do | none | owner |  |
 | M2-O2 | R10 device notes for M2 (docs/reviews/README.md 3.5) | owner to-do | M2-29, M2-30, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28 | owner |  |
 | M2-03 | PLAN amendments from the M2 plan&#58; lists data model, names, counters, caps, two-phase delete,… | in progress | none | implementer | [#646](https://github.com/bondo/tally/issues/646) |
-| M2-04 | Domain&#58; list and item models and validation (list name 1-80, item name 1-200, years 1900 to c… | ready | none | implementer |  |
+| M2-04 | Domain&#58; list and item models and validation (list name 1-80, item name 1-200, years 1900 to c… | in progress | none | implementer | [#655](https://github.com/bondo/tally/issues/655) |
 | M2-05 | Domain&#58; item order per type, show only missing, progress, duplicate-name hint, overview order | blocked | M2-04 | implementer |  |
 | M2-06 | Domain&#58; counted item writes and the multi-replica sync simulation (#207, #39) | blocked | M2-04 | implementer |  |
 | M2-07 | Rules&#58; create list, the creator's read, query and rename (lists 1) | blocked | M2-03 | implementer |  |
@@ -470,7 +470,7 @@ flowchart LR
     n0["M2-O1 Answer the M2 planning questions Q1-Q… (owner to-do)"]:::owner
     n1["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n2["M2-03 PLAN amendments from the M2 plan: l… (in progress)"]:::progress
-    n3["M2-04 Domain: list and item models and val… (ready)"]:::ready
+    n3["M2-04 Domain: list and item models and val… (in progress)"]:::progress
     n4["M2-05 Domain: item order per type, show on… (blocked)"]:::blocked
     n5["M2-06 Domain: counted item writes and the … (blocked)"]:::blocked
     n6["M2-07 Rules: create list, the creator's read,… (blocked)"]:::blocked
@@ -710,7 +710,7 @@ Play internal track on each merge to main, then a signed APK on tag as a GitHub 
 | M6-02 | scripts/play_upload.py&#58; upload an AAB to the Play internal track through the Play Developer API | done | none | implementer |  |
 | M6-05 | scripts/play_gate.py&#58; the Play workflow's off switch (build and upload decisions, the notice na… | done | none | implementer |  |
 | M6-05.1 | M6-FU batch 1&#58; follow-ups #611 (play_gate.py unopenable runner file), #614 (static job headroom,… | done | none | implementer | [#644](https://github.com/bondo/tally/issues/644) |
-| M6-05.1.1 | ruff format, chunk 1&#58; the 17 small files in scripts/hooks (issue 40; 383 changed lines) | ready | none | implementer |  |
+| M6-05.1.1 | ruff format, chunk 1&#58; the 17 small files in scripts/hooks (issue 40; 383 changed lines) | in progress | none | implementer | [#656](https://github.com/bondo/tally/issues/656) |
 | M6-05.1.2 | mypy --strict, step 1&#58; the twelve modules with the fewest errors, one per-module section each… | ready | none | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.2, M6-03 | implementer |  |
@@ -721,7 +721,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M6-05.1.1 ruff format, chunk 1: the 17 small fi… (ready)"]:::ready
+    n0["M6-05.1.1 ruff format, chunk 1: the 17 small fi… (in progress)"]:::progress
     n1["M6-05.1.2 mypy --strict, step 1: the twelve mo… (ready)"]:::ready
     n2["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n0 --> n2
@@ -745,7 +745,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | Task | Title | Status | Depends on | Who | PR |
 |---|---|---|---|---|---|
 | MO-O1 | Enable the Play Integrity API for the Firebase project in the Google Cloud console | done | M1-O1, M1-26 | owner |  |
-| MO-O2 | Approve the privacy text (OQ-30) before anyone but the owner installs the app | owner to-do | M1-28, M1-150, MO-01, M2-37 | owner |  |
+| MO-O2 | Approve the privacy text (OQ-30) before anyone but the owner installs the app | owner to-do | M1-28, M1-150, MO-01, M2-37 | owner | [#654](https://github.com/bondo/tally/issues/654) |
 | MO-O3 | Check once in the real project what the email and password emulator tests recorded (M1-121) | owner to-do | M1-O1, M1-121, M1-129, M1-17 | owner |  |
 | MO-O4 | Check once in the real project, with Google sign-in on, what the Google emulator tests recorded … | owner to-do | M3-O1, M3-O2, M1-153, M1-154, M1-130 | owner |  |
 | MO-O5 | Check once with a real Google sign-in which fields the Firebase Auth record keeps (privacy Q5) | owner to-do | M1-O1, M3-O2, M3-O1, M1-66, M1-16, M1-153, M1-154 | owner |  |
