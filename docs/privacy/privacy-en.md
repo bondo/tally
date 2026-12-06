@@ -47,8 +47,8 @@ Tally has no ads and **no analytics**: the app does not measure how you use it.
   email address.
 - **Google** runs the services above on behalf of Tally (as a "processor"): it stores and processes email
   addresses, passwords and list data so the app can work. The app sends your data to no other service.
-- **The web host of `tally.bjarkebjarke.dk`** (`[host, once decided]`): invite links and the deletion page (section
-  7) are web pages there. When you open one in a browser, the host sees the page address (for an invite, that
+- **GitHub Pages**, the web host of `tally.bjarkebjarke.dk`: invite links, the deletion page and this privacy text
+  (section 7 describes deletion) are web pages there. When you open one in a browser, the host sees the page address (for an invite, that
   includes the invite code) and your IP address.
 - **The person responsible** (section 1): if you write to the contact (section 9) or ask for deletion without the
   app (section 7), they receive your email address and what you write.
@@ -118,4 +118,4 @@ Why Tally handles your data: to provide the app you asked for (a contract), and,
 
 Questions about your data or this text: `tally@bjarkebjarke.dk`.
 
-_Draft of `[date]`._
+_Approved 2026-12-06._
