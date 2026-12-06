@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.signin
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
@@ -261,6 +262,41 @@ class EmailSignInScreenTest {
     fun noLiveRegionWithoutAnError() {
         show()
         compose.onAllNodes(hasLiveRegion).assertCountEquals(0)
+    }
+
+    private fun SemanticsNodeInteraction.errorText(): String? =
+        fetchSemanticsNode().config.getOrNull(SemanticsProperties.Error)
+
+    // M1-197: TalkBack says the field's error semantics, so it carries the visible message, not "Invalid input".
+    @Test
+    @Config(qualifiers = "en")
+    fun theWrongPasswordFieldsErrorSemanticsCarriesTheVisibleMessage() {
+        show(EmailSignInUiState(error = EmailSignInError.WrongEmailOrPassword), googleEnabled = false)
+        val fields = compose.onAllNodes(hasSetTextAction())
+        fields[0].errorText() shouldBe null
+        fields[1].errorText() shouldBe "Wrong email or password."
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theGoogleHintIsInTheErrorSemanticsToo() {
+        show(EmailSignInUiState(error = EmailSignInError.WrongEmailOrPassword), googleEnabled = true)
+        compose.onAllNodes(hasSetTextAction())[1].errorText() shouldBe
+            "Wrong email or password. If you signed up with Google, use Continue with Google."
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun noErrorLeavesTheFieldsWithoutErrorSemantics() {
+        show()
+        compose.onAllNodes(hasSetTextAction())[1].errorText() shouldBe null
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aConnectionErrorLeavesTheFieldsWithoutErrorSemantics() {
+        show(EmailSignInUiState(error = EmailSignInError.NeedsConnection))
+        compose.onAllNodes(hasSetTextAction())[1].errorText() shouldBe null
     }
 
     private companion object {
