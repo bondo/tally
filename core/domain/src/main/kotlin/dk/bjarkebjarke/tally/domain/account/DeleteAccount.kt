@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.domain.account
 
+import dk.bjarkebjarke.tally.domain.account.DeleteAccountResult.Failed
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
@@ -46,10 +47,10 @@ class DeleteAccount(
         val before =
             when {
                 !connectivity.isOnline() -> DeleteAccountResult.NeedsConnection
-                uid == null -> DeleteAccountResult.Failed
+                uid == null -> Failed
                 else -> reauthentication.signIn(signIn)
             }
-        if (before != null || uid == null) return DeleteAccountRun(before ?: DeleteAccountResult.Failed, wrote = false)
+        if (before != null || uid == null) return DeleteAccountRun(before ?: Failed, wrote = false)
         val run = Run(uid)
         val result = run.leftHousehold() ?: run.gone()
         return DeleteAccountRun(result, run.wrote)
@@ -70,55 +71,42 @@ class DeleteAccount(
         /** Null once the server says [uid] has no household; otherwise how the deletion ends, after [tries] steps. */
         suspend fun leftHousehold(tries: Int = WRITE_ATTEMPTS): DeleteAccountResult? =
             when (val facts = start.read(uid)) {
-                null -> {
-                    DeleteAccountResult.Failed
-                }
-
-                HouseholdFacts.NoHousehold -> {
-                    null
-                }
-
-                is HouseholdFacts.InHousehold -> {
-                    step(facts) ?: if (tries > 1) leftHousehold(tries - 1) else DeleteAccountResult.Failed
-                }
+                null -> Failed
+                HouseholdFacts.NoHousehold -> null
+                is HouseholdFacts.InHousehold -> step(facts) ?: if (tries > 1) leftHousehold(tries - 1) else Failed
             }
 
         /** `users/{uid}`, then the Auth user, then the sign-out steps 2-6; with no household left. */
         suspend fun gone(): DeleteAccountResult =
             if (!write { deletion.deleteUserDoc(uid) }) {
-                DeleteAccountResult.Failed
+                Failed
             } else {
                 when (write { deletion.deleteAuthUser() }) {
                     DeletionAnswer.Done -> DeleteAccountResult.Deleted.also { signOut.discardingUnsentChanges() }
                     DeletionAnswer.RecentSignInRequired -> DeleteAccountResult.SignInAgain
                     DeletionAnswer.NoConnection -> DeleteAccountResult.NeedsConnection
-                    else -> DeleteAccountResult.Failed
+                    else -> Failed
                 }
             }
 
         /** One step out of the household in [facts]: null to read again, or how the deletion ends. */
         private suspend fun step(facts: HouseholdFacts.InHousehold): DeleteAccountResult? {
             val id = facts.householdId
-            val failed = DeleteAccountResult.Failed
             val live = facts.household as? HouseholdDoc.Live
             return when {
-                live == null -> {
-                    failed.takeUnless { settled(selfHealStep(uid, facts, copy = null)) }
-                }
-
-                live.ownerUid != uid -> {
-                    failed.takeIf { write { households.leave(id) } == Leaving.Failed }
-                }
-
-                else -> {
-                    when (deletion.hasOtherMembers(uid, id)) {
-                        false -> failed.takeIf { write { households.deleteHousehold(id) } == Deletion.Failed }
-                        true -> DeleteAccountResult.TransferFirst
-                        null -> failed
-                    }
-                }
+                live == null -> Failed.takeUnless { settled(selfHealStep(uid, facts, copy = null)) }
+                live.ownerUid != uid -> Failed.takeIf { write { households.leave(id) } == Leaving.Failed }
+                else -> owned(id)
             }
         }
+
+        /** [uid] owns the live household [id]: the last member deletes it; one with other members transfers first. */
+        private suspend fun owned(id: String): DeleteAccountResult? =
+            when (deletion.hasOtherMembers(uid, id)) {
+                false -> Failed.takeIf { write { households.deleteHousehold(id) } == Deletion.Failed }
+                true -> DeleteAccountResult.TransferFirst
+                null -> Failed
+            }
 
         /** A tombstone's or a removal's writes as the self-heal does them: P6 or the owner's cleanup, the clear. */
         private suspend fun settled(step: SelfHealStep): Boolean {
