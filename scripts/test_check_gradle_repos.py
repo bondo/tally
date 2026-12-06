@@ -1046,6 +1046,176 @@ class NestedBuilds(unittest.TestCase):
         self.assertEqual(len(c.check_fixture_metadata(None, "1.2")), 1)
         self.assertEqual(len(c.check_fixture_metadata("<oops", "1.2")), 1)
 
+    def test_a_groovy_settings_file_next_to_the_kotlin_one_is_flagged(self):
+        (self.root / "settings.gradle").write_text('dependencyResolutionManagement { repositories { google(); mavenCentral() } }\n', encoding="utf-8")
+        self.assert_fails("gradle-repos: settings.gradle exists: Gradle selects it instead of settings.gradle.kts")
+
+    def test_a_groovy_settings_file_next_to_a_nested_kotlin_one_is_flagged(self):
+        for rel in (BUILD_LOGIC, FIXTURE / "settings.gradle.kts"):
+            with self.subTest(rel=rel.as_posix()):
+                groovy = self.root / rel.with_name("settings.gradle")
+                groovy.write_text("rootProject.name = 'x'\n", encoding="utf-8")
+                self.addCleanup(groovy.unlink)
+                self.assert_fails(f"gradle-repos: {rel.with_name('settings.gradle').as_posix()} exists: Gradle selects it instead of settings.gradle.kts")
+                groovy.unlink()
+                self.assertEqual(self.run_main(), (0, ""))
+
+    def test_a_settings_gradle_directory_is_flagged_too(self):
+        (self.root / "settings.gradle").mkdir()
+        self.assert_fails("gradle-repos: settings.gradle exists")
+
+    def test_apply_from_in_a_nested_settings_file_names_the_file(self):
+        self.edit(BUILD_LOGIC, "pluginManagement {", 'apply(from = "repos.settings.gradle")\npluginManagement {')
+        self.assert_fails("gradle-repos: build-logic/settings.gradle.kts: apply(from = ...) applies a script this check does not read")
+
+    def test_apply_from_in_the_root_settings_fails_the_run(self):
+        path = self.root / "settings.gradle.kts"
+        path.write_text(path.read_text(encoding="utf-8") + 'apply(from = "repos.settings.gradle")\n', encoding="utf-8")
+        self.assert_fails("gradle-repos: settings.gradle.kts: apply(from = ...) applies a script this check does not read")
+
+
+GOOGLE_URL = "https://dl.google.com/dl/android/maven2/"
+CENTRAL_URL = "https://repo.maven.apache.org/maven2/"
+
+
+class UrlRepositories(unittest.TestCase):
+    """Issue 271: Google's Maven repository declared by URL needs the same content filter as google(); Maven Central by URL counts for the order rule."""
+
+    def dep(self, repos):
+        return c.check_settings(dep_text(repos))
+
+    def test_google_urls_without_a_filter_are_flagged(self):
+        for decl in (
+            f'maven("{GOOGLE_URL}")',
+            'maven("https://dl.google.com/dl/android/maven2")',
+            'maven("https://dl.google.com/android/maven2/")',
+            'maven("https://maven.google.com")',
+            'maven("https://maven.google.com/")',
+            'maven("http://maven.google.com/")',
+            'maven("HTTPS://MAVEN.GOOGLE.COM/")',
+            f'maven(url = "{GOOGLE_URL}")',
+            f'maven(uri("{GOOGLE_URL}"))',
+            f'maven(url = uri("{GOOGLE_URL}"))',
+            f'maven {{ url = uri("{GOOGLE_URL}") }}',
+            f'maven {{ url = "{GOOGLE_URL}" }}',
+            f'maven {{ setUrl("{GOOGLE_URL}") }}',
+            f'maven {{ name = "g"; setUrl(uri("{GOOGLE_URL}")) }}',
+            f'maven("{GOOGLE_URL}") {{ name = "g" }}',
+            f'maven("{GOOGLE_URL}") {{ content {{ excludeGroup("x") }} }}',
+            f'maven("{GOOGLE_URL}") {{ content {{ }} }}',
+            f'maven {{ url = uri("{GOOGLE_URL}")\n content {{ excludeGroup("x") }} }}',
+            f'maven("""{GOOGLE_URL}""")',
+            f'maven {{ url = uri("""{GOOGLE_URL}""") }}',
+        ):
+            with self.subTest(decl=decl):
+                self.assertEqual(self.dep(GOOGLE + decl + "\n" + TAIL), UNFILTERED)
+
+    def test_google_url_in_plugin_management_and_outside_the_blocks_is_flagged(self):
+        plugin = settings(plugin_repos=GOOD_REPOS + f'maven("{GOOGLE_URL}")\n')
+        self.assertEqual(c.check_settings(plugin), PLUGIN_UNFILTERED)
+        self.assertEqual(c.check_settings(settings() + f'repositories.maven("{GOOGLE_URL}")\n'), OUTSIDE)
+        self.assertEqual(c.check_settings(settings() + f'val g = maven("{GOOGLE_URL}")\n'), OUTSIDE)
+
+    def test_google_url_with_a_content_filter_passes(self):
+        for decl in (
+            f'maven("{GOOGLE_URL}") {{ content {{ includeGroupAndSubgroups("androidx") }} }}',
+            f'maven(url = "{GOOGLE_URL}") {{ content {{ includeGroup("com.google.android") }} }}',
+            f'maven {{ url = uri("{GOOGLE_URL}")\n content {{ includeGroupByRegex("androidx.*") }} }}',
+            f'maven {{ content {{ includeGroup("x") }}\n setUrl("{GOOGLE_URL}") }}',
+            'maven("https://maven.google.com") { content { includeGroup("x") } }',
+        ):
+            with self.subTest(decl=decl):
+                self.assertEqual(self.dep(GOOGLE + decl + "\n" + TAIL), [])
+
+    def test_a_filter_on_another_repository_does_not_cover_the_google_url(self):
+        for decl in (
+            f'maven("{GOOGLE_URL}")\nmaven("https://example.org/m") {{ content {{ includeGroup("x") }} }}',
+            f'maven("{GOOGLE_URL}")\nmaven {{ url = uri("https://example.org/m")\n content {{ includeGroup("x") }} }}',
+            f'maven {{ url = uri("{GOOGLE_URL}") }}\nmaven {{ content {{ includeGroup("x") }} }}',
+        ):
+            with self.subTest(decl=decl):
+                self.assertEqual(self.dep(GOOGLE + decl + "\n" + TAIL), UNFILTERED)
+
+    def test_google_url_that_is_not_a_declaration_or_not_code_is_ignored(self):
+        for text in (
+            f'// maven("{GOOGLE_URL}")\n',
+            f'/* maven {{ url = uri("{GOOGLE_URL}") }} */\n',
+            f'val s = "maven(\\"{GOOGLE_URL}\\")"\n',
+            f'val url = "{GOOGLE_URL}"\n',
+            f'maven("https://example.org/{GOOGLE_URL}")\n',
+            'maven("https://maven.google.com.example.org/")\n',
+            f'println("{GOOGLE_URL}")\n',
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.dep(GOOGLE + text + TAIL), [])
+
+    def test_central_urls_before_the_mirror_break_the_order(self):
+        for decl in (
+            f'maven("{CENTRAL_URL}")',
+            'maven("https://repo.maven.apache.org/maven2")',
+            'maven("https://repo1.maven.org/maven2/")',
+            'maven("http://repo1.maven.org/maven2/")',
+            f'maven(url = "{CENTRAL_URL}")',
+            f'maven(uri("{CENTRAL_URL}"))',
+            f'maven {{ url = uri("{CENTRAL_URL}") }}',
+            f'maven {{ setUrl("{CENTRAL_URL}") }}',
+            f'maven("""{CENTRAL_URL}""")',
+        ):
+            with self.subTest(decl=decl):
+                self.assertEqual(self.dep(GOOGLE + decl + "\n" + TAIL), BEFORE)
+                plugin = c.check_settings(settings(plugin_repos=GOOGLE + decl + "\n" + TAIL))
+                self.assertEqual(plugin, ["pluginManagement: Maven Central mirror must come before mavenCentral()"])
+
+    def test_central_urls_after_the_mirror_or_not_declared_are_fine(self):
+        for decl in (f'maven("{CENTRAL_URL}")\n', f'maven {{ url = uri("{CENTRAL_URL}") }}\n'):
+            with self.subTest(decl=decl):
+                self.assertEqual(self.dep(GOOGLE + TAIL + decl), [])
+        for text in (f'// maven("{CENTRAL_URL}")\n', f'val s = "{CENTRAL_URL}"\n', 'maven("https://repo.maven.apache.org.example.org/maven2/")\n'):
+            with self.subTest(text=text):
+                self.assertEqual(self.dep(GOOGLE + text + TAIL), [])
+
+
+class ScriptsNotRead(unittest.TestCase):
+    """Issue 272: settings scripts the check does not read (apply(from = ...)) can add repositories, so they fail closed."""
+
+    APPLIED = ["settings.gradle.kts: apply(from = ...) applies a script this check does not read, so its repositories cannot be checked"]
+
+    def test_apply_from_is_flagged(self):
+        for stmt in (
+            'apply(from = "repos.settings.gradle")',
+            'apply(from = file("repos.settings.gradle.kts"))',
+            'apply (from = "repos.gradle")',
+            'settings.apply(from = "repos.gradle")',
+            'gradle.apply(from = "repos.gradle")',
+            'apply(to = settings, from = "repos.gradle")',
+            'apply(mapOf("from" to "repos.gradle"))',
+            'apply { from("repos.gradle") }',
+            'apply {\n    from(file("repos.gradle"))\n}',
+            'apply(plugin = "x", from = "repos.gradle")',
+        ):
+            with self.subTest(stmt=stmt):
+                self.assertEqual(c.check_settings(settings() + stmt + "\n"), self.APPLIED)
+                self.assertEqual(c.check_settings(f"{stmt}\n" + settings()), self.APPLIED)
+
+    def test_apply_from_inside_a_block_is_flagged(self):
+        self.assertEqual(c.check_settings(with_extra('apply(from = "repos.gradle")')), self.APPLIED)
+
+    def test_apply_that_cannot_add_a_script_is_fine(self):
+        for stmt in (
+            'apply(plugin = "com.example.plugin")',
+            'apply(plugin = libs.plugins.x.get().pluginId)',
+            "apply<FooPlugin>()",
+            'rootProject.name = "x"\nrootProject.apply { name = "y" }',
+            '// apply(from = "repos.gradle")',
+            '/* apply { from("repos.gradle") } */',
+            'val s = "apply(from = \\"repos.gradle\\")"',
+            'val s = """apply(from = "repos.gradle")"""',
+            'val reapply = 1\nreapply(from = "x")',
+            'val applied = from',
+        ):
+            with self.subTest(stmt=stmt):
+                self.assertEqual(c.check_settings(settings() + stmt + "\n"), [])
+
 
 class Repo(unittest.TestCase):
     def test_repo_config_passes(self):
