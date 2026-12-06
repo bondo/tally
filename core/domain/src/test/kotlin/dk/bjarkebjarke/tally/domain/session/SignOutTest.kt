@@ -149,12 +149,16 @@ class SignOutTest :
             }
         }
 
-        test("a copy that cannot be cleared keeps the session and the credential state") {
+        test(
+            "a copy that cannot be cleared keeps the session and the credential state, unless the account was deleted",
+        ) {
             runTest {
                 val phone = Phone(backgroundScope)
                 phone.userData.clearFails = true
                 phone.signOut() shouldBe SignOutResult.Failed
                 phone.steps shouldBe listOf(WAIT, "clear", "cleared")
+                phone.signOut.discardingUnsentChanges(accountDeleted = true) shouldBe SignOutResult.Failed
+                phone.steps.takeLast(4) shouldBe listOf("clear", "cleared", "signOut", "clearCredentialState")
             }
         }
 

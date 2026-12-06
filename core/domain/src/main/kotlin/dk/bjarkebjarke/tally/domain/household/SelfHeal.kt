@@ -150,7 +150,8 @@ fun selfHealStep(
  * leftover removed markers runs within the collection, before its first value: one more server list on each owner's
  * start, and up to [timeoutMs] more; one that failed or took longer runs again at the next collection. So does the
  * tombstone owner's cleanup, then the clear and the copy's deletion, with no notice: a cleanup or clear that failed or
- * took longer keeps `householdId` and the copy, and the next collection resumes it.
+ * took longer keeps `householdId` and the copy, and the next collection resumes it. A self-heal that reads no household
+ * deletes the copy (#542): a clear the server applied after [timeoutMs] kept it, as no write here can know it landed.
  */
 class SelfHealNotices(
     private val start: HouseholdStart,
@@ -211,7 +212,10 @@ class SelfHealNotices(
     private suspend fun heal(uid: String) {
         if (healed == uid || held.value?.uid == uid) return
         val facts = withTimeoutOrNull(timeoutMs) { start.read(uid) } ?: return
-        val step = selfHealStep(uid, facts, names.copy())
+        val copy = names.copy()
+        // #542: a clear whose answer came after the time limit left the copy, and nothing else ends it.
+        if (facts == HouseholdFacts.NoHousehold && copy != null) names.delete()
+        val step = selfHealStep(uid, facts, copy)
         held.value = step.notice?.let { Held(uid, it, step) }
         healed = if (step.notice == null && writtenAtOnce(uid, step)) uid else null
     }

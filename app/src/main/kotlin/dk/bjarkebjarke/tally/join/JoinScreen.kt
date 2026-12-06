@@ -12,7 +12,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -36,10 +37,10 @@ fun JoinRoute(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(code) { viewModel.open(code) }
+    SideEffect(code) { viewModel.open(code) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val close by rememberUpdatedState(onClose)
-    if (state is JoinUiState.Joined) LaunchedEffect(Unit) { close() }
+    if (state is JoinUiState.Joined) SideEffect(Unit) { close() }
     JoinScreen(state, JoinActions(viewModel::confirm, viewModel::retry, onClose), modifier)
 }
 
@@ -97,7 +98,9 @@ fun JoinScreen(
     }
 }
 
-private val title @Composable get() = MaterialTheme.typography.headlineSmall
+private val title
+    @Composable @ReadOnlyComposable
+    get() = MaterialTheme.typography.headlineSmall
 
 @Composable
 private fun Stop(
