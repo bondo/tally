@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.testing
 
 import dk.bjarkebjarke.tally.domain.session.Authentication
+import dk.bjarkebjarke.tally.domain.session.ClearBeforeSignIn
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
 import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
@@ -11,6 +12,9 @@ import kotlinx.coroutines.delay
 
 // Fakes of the M1-14 sign-in and sign-out steps. Each one appends its calls to `steps`; share one list between them to
 // check the order of the steps across fakes.
+
+/** No clear failed while signed out (#405): every sign-in goes ahead. */
+val NothingToClear = ClearBeforeSignIn { true }
 
 /** A [GoogleCredentials] whose account picker answers [answer]. */
 class FakeGoogleCredentials(

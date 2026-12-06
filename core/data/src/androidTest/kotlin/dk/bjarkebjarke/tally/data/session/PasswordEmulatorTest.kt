@@ -48,7 +48,8 @@ class PasswordEmulatorTest {
             FirebaseAuth.getInstance(FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext))
         auth.signOut()
         password = FirebasePasswordAuthentication(auth)
-        account = PasswordAccount(connectivity = { true }, authentication = password, nowMs = { 0L })
+        account =
+            PasswordAccount(connectivity = { true }, authentication = password, clearFirst = { true }, nowMs = { 0L })
         FirebaseEmulator.emailPrivacy(on = true)
     }
 

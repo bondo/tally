@@ -1019,7 +1019,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-27", "M1-88"]
-notes = "Split from M1-27. A MinVersionRemote in :core:data reading config/app.minVersionCode with get() (a missing document or field is Result.success(null); any failure is Result.failure, never a throw), emulator test against the project rules (signed out read allowed), and the GateModule binding in :app replacing the stand-in Result.success(null). Needs :app on :core:data (M1-66, licensee) and the app's one FirestoreSession in the Hilt graph (M1-88). The read is signed out, before sign-in, through that FirestoreSession, whose instance a clear terminates: M1-89 starts its signed-out cleanup only once the start-up root is ready, so a start's clear never cuts that read (PR 398, R1-01). Only that first read is ordered: a later read (back in the app after 5 s or more) can meet the clear of Firebase's own sign-out, and the root then keeps its screen for up to the gate's 5 s limit (PR 398, S2-01; a follow-up decides the fix)"
+notes = "Split from M1-27. A MinVersionRemote in :core:data reading config/app.minVersionCode with get() (a missing document or field is Result.success(null); any failure is Result.failure, never a throw), emulator test against the project rules (signed out read allowed), and the GateModule binding in :app replacing the stand-in Result.success(null). Needs :app on :core:data (M1-66, licensee) and the app's one FirestoreSession in the Hilt graph (M1-88). The read is signed out, before sign-in, through that FirestoreSession, whose instance a clear terminates: M1-89 starts its signed-out cleanup only once the start-up root is ready, so a start's clear never cuts that read (PR 398, R1-01). Only that first read is ordered: a later read (back in the app after 5 s or more) can meet the clear of Firebase's own sign-out, and the root then keeps its screen for up to the gate's 5 s limit (PR 398, S2-01). Fixed by M1-89.1 (#407): the read runs once more on the new instance once the clear has ended"
 pr = 391
 
 [[task]]
@@ -1087,6 +1087,17 @@ risk = "high"
 depends_on = ["M1-88"]
 pr = 398
 notes = "Split from M1-66 (PR 368). Burns down #357 (PR 348 S1-01, owner-ok): clear the local data on every change to signed out, also one Firebase starts by itself after a refused token refresh (until then the copy stays, and the next account that signs in on that phone shares Firestore's cache), with an Auth emulator test (disable or delete the user, then the cache is gone); then drop the M1-89 to-confirm marker in docs/privacy section 2 (en and da)"
+
+[[task]]
+id = "M1-89.1"
+title = "M1-FU batch 2: sign-out and clear retries (#405, #407, #542)"
+milestone = "M1"
+status = "done"
+pr = 637
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "M1-FU batch 2 (M1-FU.2) for the M1-FU burn-down (the id M1-FU.2 does not pass tasks.py validate, so it is derived from M1-89, where #405 and #407 came from); the burn-down starts early (owner decision 7454123724 on #593). Risk high as M1-89, whose code it changes (and that of M1-14, M1-15, M1-102 and M1-187): the issues' area is general, but area is not risk (R1-01 of PR 637). #405: a sign-in after a failed signed-out clear clears first and fails while it cannot (SignedOutCleanup remembers the failure; GoogleSignIn and PasswordAccount ask ClearBeforeSignIn). #407: the update gate's config/app read, cut by a clear, reads once more on the new instance (readAgainIfCut, FirestoreSession.holds). #542 (from M1-187): a start whose self-heal reads no householdId deletes a leftover household-name copy; PLAN 3.1 HH-06 household name names it"
 
 [[task]]
 id = "M1-15"

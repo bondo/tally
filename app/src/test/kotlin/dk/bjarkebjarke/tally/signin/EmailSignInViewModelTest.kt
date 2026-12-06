@@ -4,6 +4,7 @@ import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,14 +29,16 @@ class EmailSignInViewModelTest {
     fun resetDispatcher() = Dispatchers.resetMain()
 
     private fun viewModel() =
-        EmailSignInViewModel(PasswordAccount(connectivity, authentication) { 0L }).also {
+        EmailSignInViewModel(PasswordAccount(connectivity, authentication, NothingToClear) { 0L }).also {
             it.emailChanged(" sam@example.com ")
             it.passwordChanged("hunter2")
         }
 
     @Test
     fun startsEmptyWithTheWordsHidden() {
-        EmailSignInViewModel(PasswordAccount(connectivity, authentication) { 0L }).uiState.value shouldBe
+        EmailSignInViewModel(
+            PasswordAccount(connectivity, authentication, NothingToClear) { 0L },
+        ).uiState.value shouldBe
             EmailSignInUiState()
     }
 
@@ -65,6 +68,16 @@ class EmailSignInViewModelTest {
         viewModel.passwordChanged("")
         viewModel.signIn()
         viewModel.uiState.value.error shouldBe EmailSignInError.WrongEmailOrPassword
+        authentication.emails shouldBe emptyList()
+    }
+
+    @Test
+    fun aCopyAFailedClearLeftFailsTheSignInWithoutAskingFirebase() {
+        val viewModel = EmailSignInViewModel(PasswordAccount(connectivity, authentication, { false }) { 0L })
+        viewModel.emailChanged("sam@example.com")
+        viewModel.passwordChanged("hunter2")
+        viewModel.signIn()
+        viewModel.uiState.value.error shouldBe EmailSignInError.Failed
         authentication.emails shouldBe emptyList()
     }
 
