@@ -54,7 +54,11 @@ data class ItemBatch(
     val countedItem: String? get() = if (writesList) change.itemId else null
 }
 
-/** What the server shows a client after one of its batches was denied (the listener's server state). */
+/**
+ * The server's state read after a denial: the list and the item read from the server (`Source.SERVER`), without the
+ * client's pending writes. Not the listener's cache: the watch stream can lag the write stream, so the cache can
+ * predate the write that caused the denial, and a stale delete would then look [DeniedWrite.Rejected].
+ */
 sealed interface ServerView {
     /** The list is gone or no longer readable (stop sharing, removal, household deleted: SYNC-02). */
     data object Unreadable : ServerView
@@ -71,7 +75,10 @@ enum class DeniedWrite {
     /** The server already holds what the batch wanted (a double tick, untick, delete or Undo): show nothing. */
     Benign,
 
-    /** A tick or edit of an item deleted meanwhile: "this item was removed" (PLAN 3.2). */
+    /**
+     * A tick or edit of an item deleted meanwhile: "this item was removed" (PLAN 3.2). Not shown for an item whose own
+     * create from this client was denied (M2-20).
+     */
     ItemRemoved,
 
     /** An add or Undo past the 2,000 items of L8: the list is full. */
@@ -84,8 +91,9 @@ enum class DeniedWrite {
     Stale,
 
     /**
-     * The counts do not explain the denial (such as a list being deleted, L4, or an Undo naming an adder the rules no
-     * longer accept, L5): do not send it again; the listener shows the server's state.
+     * The counts do not explain the denial (a list being deleted, L4; an Undo naming an adder the rules no longer
+     * accept, L5; a state that changed back before the read). Plan it once more on the server state and send it, an
+     * Undo with `createdBy` null (L5); if that is denied again, drop it: the listener shows the server's state.
      */
     Rejected,
 
@@ -119,7 +127,7 @@ object CountedWrites {
         }
     }
 
-    /** Why [batch] was denied, from the [server] state after the denial. */
+    /** Why [batch] was denied, from the [server] state read after the denial (see [ServerView]). */
     fun classify(
         batch: ItemBatch,
         server: ServerView,

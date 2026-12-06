@@ -2939,7 +2939,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-19", "M2-12"]
-notes = "area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write on a readable list is benign (M2-06). Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
+notes = "area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write is classified by M2-06's DeniedWrite on a server read made after the denial, never the listener's cache (Stale is planned again and resent; Rejected is resent once, an Undo with createdBy null, then dropped); queued changes of an item whose own create was denied (ListFull) are dropped without 'this item was removed' (S1-02 on #667). Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
 
 [[task]]
 id = "M2-21"
