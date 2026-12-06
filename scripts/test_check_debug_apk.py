@@ -435,7 +435,7 @@ class Wiring(unittest.TestCase):
         ):
             with self.subTest(f"play-internal.yml: {name}"):
                 self.assertEqual(flagged("play-internal.yml", env, extra), [c.workflow_problem("play-internal.yml")])
-        for real in (ROOT / ".github/workflows").iterdir():
+        for real in sorted((ROOT / ".github/workflows").iterdir()):  # sorted: the outcome must not hang on directory order
             with self.subTest(f"the real {real.name}"):
                 shutil.copy(real, workflows / real.name)
                 self.assertEqual(c.problems(self.root), [])
