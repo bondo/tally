@@ -29,5 +29,14 @@ class DeletionMarkerLocalUserData(
     private val userData: LocalUserData,
     private val marker: DeletionMarker,
 ) : LocalUserData by userData {
-    override suspend fun clear(): Boolean = userData.clear() && marker.uid() == null
+    /**
+     * Clears the phone's data, then deletes the marker, also after a failed clear; false when either failed. Once
+     * begun it finishes, also for a cancelled caller.
+     */
+    override suspend fun clear(): Boolean =
+        withContext(NonCancellable) {
+            val cleared = userData.clear()
+            val deleted = marker.delete()
+            cleared && deleted
+        }
 }

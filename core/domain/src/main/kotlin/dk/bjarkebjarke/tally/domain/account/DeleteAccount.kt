@@ -58,13 +58,42 @@ class DeleteAccount(
                 else -> reauthentication.signIn(signIn)
             }
         if (before != null || uid == null) return DeleteAccountRun(before ?: Failed, wrote = false)
-        val run = Run(uid)
-        val result = run.leftHousehold() ?: run.gone()
-        return DeleteAccountRun(result, run.wrote)
+        val marked = phone.marker.uid() == uid
+        val saved = marked || phone.marker.save(uid)
+        return if (saved) run(uid, marked) else DeleteAccountRun(Failed, wrote = false)
     }
 
-    /** M1-32.4: at the start, the deletion of the signed-in user that a marker says may have written; null for none. */
-    suspend fun resume(): DeleteAccountRun? = phone.marker.uid()?.let { null }
+    /**
+     * M1-32.4, at the start before the gates: the deletion of the signed-in user that the marker says may have
+     * written, from where it stopped, without asking for the sign-in (when Firebase wants one, SignInAgain: the user
+     * signs in again and [invoke] goes on). Null when nobody is signed in or the marker is of no one or another uid:
+     * nothing to finish. Offline it needs a connection, with nothing written and the marker kept.
+     */
+    suspend fun resume(): DeleteAccountRun? {
+        val uid = start.signedInUid()
+        return when {
+            uid == null || phone.marker.uid() != uid -> null
+            !connectivity.isOnline() -> DeleteAccountRun(DeleteAccountResult.NeedsConnection, wrote = false)
+            else -> run(uid, marked = true)
+        }
+    }
+
+    /**
+     * The steps after the recent sign-in for [uid], whose marker is saved. The marker goes once nothing is left to
+     * finish: Transfer first (the user transfers first, also after a write: a member made the caller owner during their
+     * leave), and a run that wrote nothing unless the marker was there before ([marked]: an earlier run wrote), so the
+     * next start never deletes without asking. Deleted leaves it to the sign-out steps ([DeletionMarkerLocalUserData]).
+     * A failed delete keeps it: the next start then resumes a deletion the user asked for.
+     */
+    private suspend fun run(
+        uid: String,
+        marked: Boolean,
+    ): DeleteAccountRun {
+        val run = Run(uid)
+        val result = run.leftHousehold() ?: run.gone()
+        if (result == DeleteAccountResult.TransferFirst || (!run.wrote && !marked)) phone.marker.delete()
+        return DeleteAccountRun(result, run.wrote)
+    }
 
     /** One run's steps after the recent sign-in, for [uid]; [wrote] once it sent a write. */
     private inner class Run(

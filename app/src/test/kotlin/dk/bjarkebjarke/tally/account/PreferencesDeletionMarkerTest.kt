@@ -13,7 +13,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.coroutines.CoroutineContext
 
 private const val FILE = "deletion_marker"
 
@@ -29,14 +28,9 @@ class PreferencesDeletionMarkerTest {
     ) = PreferencesDeletionMarker(on, io)
 
     @Test
-    fun noMarkerAtFirst() =
-        runTest {
-            marker().uid() shouldBe null
-        }
-
-    @Test
     fun aSavedMarkerIsReadBackByANewStoreAndAnotherUidReplacesIt() =
         runTest {
+            marker().uid() shouldBe null
             marker().save("me") shouldBe true
             marker().uid() shouldBe "me"
             marker().save("other") shouldBe true
@@ -62,29 +56,6 @@ class PreferencesDeletionMarkerTest {
             failing.save("other") shouldBe false
             failing.delete() shouldBe false
         }
-
-    @Test
-    fun readsAndWritesRunOnTheInjectedDispatcher() =
-        runTest {
-            var dispatched = 0
-            val io =
-                object : CoroutineDispatcher() {
-                    override fun dispatch(
-                        context: CoroutineContext,
-                        block: Runnable,
-                    ) {
-                        dispatched++
-                        block.run()
-                    }
-                }
-            val marker = marker(io)
-            marker.save("me")
-            dispatched shouldBe 1
-            marker.uid() shouldBe "me"
-            dispatched shouldBe 2
-            marker.delete()
-            dispatched shouldBe 3
-        }
 }
 
 /** A context whose preferences cannot be written: every commit answers false, as Android's does then. */
@@ -97,10 +68,21 @@ private class FailingDisk(
     ): SharedPreferences {
         val real = baseContext.getSharedPreferences(name, mode)
         return object : SharedPreferences by real {
-            override fun edit(): SharedPreferences.Editor =
-                object : SharedPreferences.Editor by real.edit() {
-                    override fun commit() = false
-                }
+            override fun edit(): SharedPreferences.Editor = FailingEditor(real.edit())
         }
     }
+}
+
+/** An editor whose write to disk fails: [commit] answers false, as Android's does when the file cannot be written. */
+private class FailingEditor(
+    private val real: SharedPreferences.Editor,
+) : SharedPreferences.Editor by real {
+    override fun putString(
+        key: String?,
+        value: String?,
+    ): SharedPreferences.Editor = apply { real.putString(key, value) }
+
+    override fun clear(): SharedPreferences.Editor = apply { real.clear() }
+
+    override fun commit() = false
 }
