@@ -9,6 +9,8 @@ missing names is checked against an oracle written here, for both events; then t
 decision and without echoing what they were given.
 """
 
+import functools
+import io
 import itertools
 import os
 import re
@@ -18,6 +20,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
@@ -290,7 +293,35 @@ class BadInput(unittest.TestCase):
                 self.assertIn(broken, p.stdout)
                 self.assertNotIn(tmp, p.stdout)  # the path is a value too
                 self.assertNotIn("Traceback", p.stderr)
+                self.assertEqual(len(p.stdout.splitlines()), 1, p.stdout)  # the error line alone, no notice after it
                 self.assertEqual(Path(files["GITHUB_OUTPUT"]).read_text() if Path(files["GITHUB_OUTPUT"]).is_file() else "", "")
+
+    def test_a_failing_write_or_close_is_an_error_annotation_not_a_traceback(self):
+        # Issue 611 (self-review): both files open, then the write or the close fails (a full disk): the same ::error:: line, exit 1.
+        class Broken:
+            def __init__(self, fail_on: str):
+                self.fail_on = fail_on
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                if self.fail_on == "close":
+                    raise OSError("No space left on device: /secret/path")
+
+            def write(self, text):
+                if self.fail_on == "write":
+                    raise OSError("No space left on device: /secret/path")
+
+        for fail_on in ("write", "close"):
+            with self.subTest(fail_on=fail_on), mock.patch.object(g, "open", functools.partial(lambda mode, *a, **k: Broken(mode), fail_on), create=True):
+                env = {**presence_env(set(ALL)), "GITHUB_OUTPUT": "/runner/out", "GITHUB_STEP_SUMMARY": "/runner/sum", "GITHUB_EVENT_NAME": "push"}
+                buf = io.StringIO()
+                self.assertEqual(g.run(env, buf), 1)
+                self.assertTrue(buf.getvalue().startswith("::error title=Play gate::"), buf.getvalue())
+                self.assertEqual(len(buf.getvalue().splitlines()), 1, buf.getvalue())
+                self.assertNotIn("/secret/path", buf.getvalue())
+                self.assertNotIn("/runner", buf.getvalue())
 
     def test_arguments_are_refused(self):
         env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), **presence_env(set(ALL))}
