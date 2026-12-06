@@ -5,7 +5,7 @@ It sits at the end of `milestones` in `docs/tasks.toml`.
 
 **Why:** an owner to-do can wait for days. While such a row sat in M1, M3 or M6, `milestone:M1` could not finish and
 planning M2 had to wait for it. With the rows in MO, the feature milestones hold only work agents can do, so they can
-finish and the next one can start (owner decisions 7453683649 and 7453732821 on #593, which amends 7453646656 and 7453683649).
+finish and the next one can start (owner decision 7453732821 on #593, which amends 7453683649 (itself amending 7453646656)).
 
 **What moves here:**
 * every open owner task (`assignee = "owner"`, status `todo`) becomes `MO-O<n>`, in its old relative order;
