@@ -106,18 +106,22 @@ def run(env: Mapping[str, str], out: TextIO) -> int:
     except GateError as e:
         print(f"::error title=Play gate::{e}", file=out)
         return 1
-    # Both files open before either is written. Issue 611: one that cannot be opened (a directory, no permission) is the ::error:: line
-    # naming the variable, like every other bad input, never a traceback; the path is not echoed.
-    with ExitStack() as files:
-        opened = {}
-        for var, path in (("GITHUB_OUTPUT", output), ("GITHUB_STEP_SUMMARY", summary)):
-            try:
-                opened[var] = files.enter_context(open(path, "a", encoding="utf-8"))
-            except OSError:
-                print(f"::error title=Play gate::{var} cannot be opened for writing", file=out)
-                return 1
-        opened["GITHUB_OUTPUT"].write(f"build={str(d.build).lower()}\nupload={str(d.upload).lower()}\n")
-        opened["GITHUB_STEP_SUMMARY"].write(d.message + "\n")
+    # Both files open before either is written. Issue 611: one that cannot be opened (a directory, no permission), written or closed
+    # (a full disk) is the ::error:: line, like every other bad input, never a traceback; the path and the system's text are not echoed.
+    try:
+        with ExitStack() as files:
+            opened: dict[str, TextIO] = {}
+            for var, path in (("GITHUB_OUTPUT", output), ("GITHUB_STEP_SUMMARY", summary)):
+                try:
+                    opened[var] = files.enter_context(open(path, "a", encoding="utf-8"))
+                except OSError:
+                    print(f"::error title=Play gate::{var} cannot be opened for writing", file=out)
+                    return 1
+            opened["GITHUB_OUTPUT"].write(f"build={str(d.build).lower()}\nupload={str(d.upload).lower()}\n")
+            opened["GITHUB_STEP_SUMMARY"].write(d.message + "\n")
+    except OSError:
+        print("::error title=Play gate::GITHUB_OUTPUT or GITHUB_STEP_SUMMARY cannot be written", file=out)
+        return 1
     if d.notice:
         print(f"::notice title={TITLE}::{d.message}", file=out)
     return 0
