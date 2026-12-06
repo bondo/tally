@@ -1,5 +1,7 @@
 # MO: owner backlog
 
+Status: working draft (owner decision 7453732821, 2026-12-06); not owner-approved (see issue #593).
+
 Milestone `MO` ("Owner backlog") holds the owner to-dos that are still open and the agent tasks that wait on one of them.
 It sits at the end of `milestones` in `docs/tasks.toml`.
 
