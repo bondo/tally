@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
+import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,7 +34,11 @@ class CreateAccountViewModelTest {
     fun resetDispatcher() = Dispatchers.resetMain()
 
     private fun empty(savedState: SavedStateHandle = SavedStateHandle()) =
-        CreateAccountViewModel(PasswordAccount(connectivity, authentication) { 0L }, profiles, savedState)
+        CreateAccountViewModel(
+            PasswordAccount(connectivity, authentication, NothingToClear) { 0L },
+            profiles,
+            savedState,
+        )
 
     private fun filled() =
         empty().also {
