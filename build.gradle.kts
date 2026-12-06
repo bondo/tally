@@ -467,6 +467,8 @@ val detektFixtureCases =
                 "GlobalCoroutineUsage",
                 "Material2",
                 "LongParameterList",
+                "MagicNumber",
+                "UnusedPrivateMember",
             ),
         "violating-typed" to listOf("InjectDispatcher"),
         "clean" to emptyList(),
