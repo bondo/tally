@@ -24,7 +24,6 @@ import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
 import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
-import dk.bjarkebjarke.tally.domain.account.DeletionPhone
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.config.MinVersionStore
@@ -313,8 +312,7 @@ class AppGraphTest {
     @Test
     fun theDeletionAndTheSignOutShareOneMarker() {
         hilt.inject()
-        val phone = field<DeletionPhone>(deleteAccount, "phone")
-        val marker = phone.marker.shouldBeInstanceOf<PreferencesDeletionMarker>()
+        val marker = field<DeletionMarker>(deleteAccount, "marker").shouldBeInstanceOf<PreferencesDeletionMarker>()
         field<DeletionMarker>(userData, "marker") shouldBeSameInstanceAs marker
     }
 

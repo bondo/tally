@@ -49,8 +49,11 @@ class DeleteAccount(
     private val households: Households,
     private val deletion: AccountDeletion,
     private val reauthentication: Reauthentication,
-    private val phone: DeletionPhone,
+    phone: DeletionPhone,
 ) {
+    private val signOut = phone.signOut
+    private val marker = phone.marker
+
     /** Before the confirm (wireframe 19): an owner with other members transfers first (wireframe 38). */
     suspend fun check(): DeleteAccountCheck {
         if (!connectivity.isOnline()) return DeleteAccountCheck.NeedsConnection
@@ -84,8 +87,8 @@ class DeleteAccount(
                 else -> reauthentication.signIn(signIn)
             }
         if (before != null || uid == null) return DeleteAccountRun(before ?: Failed, wrote = false)
-        val marked = phone.marker.uid() == uid
-        val saved = marked || phone.marker.save(uid)
+        val marked = marker.uid() == uid
+        val saved = marked || marker.save(uid)
         return if (saved) run(uid, marked) else DeleteAccountRun(Failed, wrote = false)
     }
 
@@ -98,7 +101,7 @@ class DeleteAccount(
     suspend fun resume(): DeleteAccountRun? {
         val uid = start.signedInUid()
         return when {
-            uid == null || phone.marker.uid() != uid -> null
+            uid == null || marker.uid() != uid -> null
             !connectivity.isOnline() -> DeleteAccountRun(DeleteAccountResult.NeedsConnection, wrote = false)
             else -> run(uid, marked = true)
         }
@@ -117,7 +120,7 @@ class DeleteAccount(
     ): DeleteAccountRun {
         val run = Run(uid)
         val result = run.leftHousehold() ?: run.gone()
-        if (result == DeleteAccountResult.TransferFirst || (!run.wrote && !marked)) phone.marker.delete()
+        if (result == DeleteAccountResult.TransferFirst || (!run.wrote && !marked)) marker.delete()
         return DeleteAccountRun(result, run.wrote)
     }
 
@@ -148,25 +151,13 @@ class DeleteAccount(
             } else {
                 when (write { deletion.deleteAuthUser() }) {
                     // Firebase signed out with the Auth user; SignedOutCleanup retries a failed clear (only the clear).
-                    DeletionAnswer.Done -> {
-                        DeleteAccountResult.Deleted.also {
-                            phone.signOut.discardingUnsentChanges(
-                                true,
-                            )
-                        }
-                    }
+                    DeletionAnswer.Done -> DeleteAccountResult.Deleted.also { signOut.discardingUnsentChanges(true) }
 
-                    DeletionAnswer.RecentSignInRequired -> {
-                        DeleteAccountResult.SignInAgain
-                    }
+                    DeletionAnswer.RecentSignInRequired -> DeleteAccountResult.SignInAgain
 
-                    DeletionAnswer.NoConnection -> {
-                        DeleteAccountResult.NeedsConnection
-                    }
+                    DeletionAnswer.NoConnection -> DeleteAccountResult.NeedsConnection
 
-                    else -> {
-                        Failed
-                    }
+                    else -> Failed
                 }
             }
 
