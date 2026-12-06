@@ -36,15 +36,17 @@ INCLUDE = re.compile(r"\binclude\w*\s*\(")
 MIRROR_LITERAL = re.compile(r"\"+" + re.escape(MIRROR) + r"\"+")  # plain or raw string
 # What may precede the mirror literal for it to declare a repository: maven("<url>"), maven(url = "<url>"), maven(uri("<url>")), or,
 # inside a `maven { }` block, a statement url = [uri(]"<url>") or setUrl([uri(]"<url>"). A val or any other call holding the URL does not.
-CALL_HEAD = re.compile(r"\bmaven\s*\(\s*(?:url\s*=\s*)?(?:uri\s*\(\s*)?$")
-URL_HEAD = re.compile(r"(?:^|[{;.\n])[ \t]*(?:url\s*=|setUrl\s*\()\s*(?:uri\s*\(\s*)?$")
+# uri( is the Gradle helper; URI(, java.net.URI( and URI.create( build the java.net.URI the url setter takes (case matters, so a `Uri` is none).
+URI_CALL = r"(?:uri|(?:java\s*\.\s*net\s*\.\s*)?URI(?:\s*\.\s*create)?)\s*\(\s*"
+CALL_HEAD = re.compile(r"\bmaven\s*\(\s*(?:url\s*=\s*)?(?:" + URI_CALL + r")?$")
+URL_HEAD = re.compile(r"(?:^|[{;.\n])[ \t]*(?:url\s*=|setUrl\s*\()\s*(?:" + URI_CALL + r")?$")
 OWN = r"(?<![\w.)\]])(?:this\s*\.\s*)?repositories"  # the enclosing block's own repositories, not another object's
 ONLY_GOOGLE = re.compile(r"\s*google\s*\(\s*\)\s*;?\s*")
 # Repository URLs declared as a string literal (plain or raw), https or http, host case-insensitive, trailing slash optional.
 GOOGLE_URL = r"https?://(?:dl\.google\.com/(?:dl/)?android/maven2|maven\.google\.com)/?"
 CENTRAL_URL = r"https?://(?:repo\.maven\.apache\.org|repo1\.maven\.org)/maven2/?"
 CALL_LAMBDA = re.compile(r"\s*\)(?:\s*\))?\s*\{")  # the `) {` after maven("<url>") or maven(uri("<url>")): a trailing lambda follows
-APPLY = re.compile(r"(?<![\w`])apply\s*([({])")
+APPLY = re.compile(r"(?<!\w)`?apply`?\s*([({])")  # a backtick apply is the same function
 
 
 class Unparsable(Exception):
@@ -364,7 +366,8 @@ def check_settings(text, blocks=BLOCKS):
     where = " and ".join(blocks)
     if None in unfiltered:
         problems.append(f"settings.gradle.kts: google() outside {where} needs a content filter")
-    if any(not any(a <= m.start() < b for a, b in inside) for m in re.finditer(r"(?<!\w)mavenCentral\b", blanked)):
+    central = [m.start() for m in re.finditer(r"(?<!\w)mavenCentral\b", blanked)] + [s for s, _, _ in _declared_urls(blanked, kept, CENTRAL_URL)]
+    if any(not any(a <= s < b for a, b in inside) for s in central):
         problems.append(f"settings.gradle.kts: mavenCentral() outside {where} cannot be ordered after the mirror")
     if _applies_script(blanked):
         problems.append("settings.gradle.kts: apply(from = ...) applies a script this check does not read, so its repositories cannot be checked")
@@ -372,11 +375,12 @@ def check_settings(text, blocks=BLOCKS):
 
 
 def _applies_script(blanked):
-    """True if the code may apply another script: apply(from = ...), apply(mapOf("from" to ...)), apply { from(...) }.
+    """True if the code may apply another script: apply(from = ...), apply(mapOf("from" to ...)), apply { ...from(...)... }.
     Only apply(plugin = ...) without a `from` is let through; an unbalanced call counts, so this fails closed."""
     for m in APPLY.finditer(blanked):
         if m.group(1) == "{":
-            if re.match(r"\s*from\b", blanked[m.end() :]):
+            body = _body(blanked, m.end() - 1)  # any from(...) in the block, not only the first statement (this.from, inside run { })
+            if body is None or re.search(r"\bfrom\s*\(", body) is not None:
                 return True
             continue
         depth, i = 1, m.end()
