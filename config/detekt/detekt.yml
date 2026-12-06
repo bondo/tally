@@ -1,5 +1,6 @@
+# TEMPORARY (wip branch only): detekt 2 has no build section; kept so the push guard passes, ignored by config.excludes below.
 build:
-  maxIssues: 0  # TEMPORARY (wip branch only): detekt 2 has no build section; kept so the push guard passes, ignored by config.excludes below
+  maxIssues: 0
 config:
   warningsAsErrors: true
   excludes: ['build.*']  # justified: temporary wip branch only, detekt 2 has no build section
