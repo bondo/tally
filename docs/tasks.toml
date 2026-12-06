@@ -2413,36 +2413,6 @@ pr = 355
 notes = "Tooling env (.github, scripts/), owner merge. Tested in M1-44: scripts/requirements-lint.in (top level) compiled with pip-compile --generate-hashes --allow-unsafe --strip-extras on the Python CI pins (3.13; 284-line lock from a 3.12 trial: ruff, mypy, types-PyYAML and ast-serialize, librt, mypy-extensions, pathspec, typing-extensions); CI installs with pip install --require-hashes; lint_python.sh must read the version from the hashed format (sed on the ruff==X line); test_lint_python.py's pin regex and CODEOWNERS (.in) change with it; add the lock rules to scripts/check_ci_hardening.py test-first (every entry pinned with == and at least one sha256 hash, the only pip install is the hashed one). scripts/requirements-ci.txt (PyYAML, M1-44) can be hashed the same way. Check that Dependabot (pip, /scripts) still updates the .in and recompiles the .txt"
 
 [[task]]
-id = "M1-74.1"
-title = "ruff format for the Python tooling: reformat scripts/ and scripts/hooks/ (issue 40, first part)"
-milestone = "M1"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Split from M6-05.1 (the first M6-FU batch): issue 40 asks for ruff format and mypy --strict, test-first. `ruff format --check` on ruff.toml (line-length 160) would reformat 118 of 143 files (about 16500 changed lines: 39 of 43 in scripts/hooks, 79 of 100 in scripts/), far above 400 counted lines, and a check that skips the unformatted files would be a baseline (CLAUDE.md). So this row only reformats, mechanical and format-only, in chunks of at most about 400 counted lines (scripts/hooks first, then scripts/ by name), no behaviour change; the check is M1-74.2. needs_owner on the M6-05.1 PR: may a format-only chunk go above 400 counted lines?"
-
-[[task]]
-id = "M1-74.2"
-title = "ruff format --check for the Python tooling in lint_python.sh, verify.sh and CI (issue 40, second part)"
-milestone = "M1"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-74.1"]
-notes = "After every file is formatted: `ruff format --check` in scripts/lint_python.sh (same pinned ruff, the existing python-lint step and CI job; tests in scripts/test_lint_python.py with an unformatted file as the negative case), test-first, no baseline or per-file exclude. Tooling env (.github, scripts/), owner merge"
-
-[[task]]
-id = "M1-74.3"
-title = "mypy --strict for the Python tooling, in steps (issue 40, third part)"
-milestone = "M1"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-74.2"]
-notes = "`mypy --strict` over scripts/ reports about 18000 errors in 137 files (almost all missing annotations in the test files), so it is done per module in steps of at most about 400 counted lines, each step turning strict on for the modules it annotated through a per-module section in mypy.ini (owner-controlled, see CODEOWNERS) with a test that the section is there; the last step sets strict = True globally and drops the sections. No `# type: ignore` without a `// justified`-style reason. Tooling env (.github, scripts/), owner merge"
-
-[[task]]
 id = "M1-45"
 title = "merge_ready.py nits still open after PRs 248 and 245 (issue 148)"
 milestone = "M1"
@@ -2852,9 +2822,29 @@ milestone = "M6"
 status = "done"
 pr = 644
 assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "Batch row for the M6-FU burn-down, derived from M6-05 (the id M6-FU.1 does not pass tasks.py validate); risk high because it changes scripts/play_gate.py, the release area. #611: scripts/play_gate.py prints the ::error title=Play gate:: line, naming GITHUB_OUTPUT or GITHUB_STEP_SUMMARY, when a runner file cannot be opened, and a generic one when a write or close fails (tests: both files as a directory; a failing write and close). #614: nothing to change, resolved by M1-198 (PR #629: the Gradle gate self-tests, about 25 min, run in the selftests job; on main run 47635176307 static took 355 s of its 30 minutes and selftests 900 s of 45). #40 (ruff format and mypy --strict, in M6 per docs/milestones/M1.md section 7 row C): too big for one PR (ruff format alone is about 16800 changed lines, mypy --strict about 18000 errors), so each PR gets its own row: M6-05.1.1 (the first ruff format chunk) and M6-05.1.2 (the first mypy --strict step); every later chunk or step is added as a derived row by the PR before it, and the PR that formats the last file adds the row that wires `ruff format --check`. Tooling env (TALLY_TASK=tooling)"
+
+[[task]]
+id = "M6-05.1.1"
+title = "ruff format, chunk 1: the 17 small files in scripts/hooks (issue 40; 383 changed lines)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Batch row for the M6-FU burn-down, derived from M6-05 (the id M6-FU.1 does not pass tasks.py validate). #611: scripts/play_gate.py prints the ::error title=Play gate:: line naming GITHUB_OUTPUT or GITHUB_STEP_SUMMARY when a runner file cannot be opened, with a test per file. #614: nothing to change, resolved by M1-198 (PR #629: the Gradle gate self-tests, about 25 min, run in the selftests job; on main run 47635176307 static took 355 s of its 30 minutes and selftests 900 s of 45). #40: too big for one PR (ruff format alone is about 16500 changed lines), split into M1-74.1 to M1-74.3. Tooling env (TALLY_TASK=tooling)"
+notes = "Tooling env (scripts/hooks is a process path), owner merge. Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/hooks/{test_tasks_wiring,stop_verify_guard,test_run_hook_tests,prepush_scope,test_guard_hardening3,context_guard,test_gitenv_isolation,gitenv,golden_label,test_wiring,test_guards_mentions,run_hook_tests,test_prepush_hook,test_guard_linter_dir,test_install_linters,test_guard_wrapper_forms,test_mark_ready}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still about 383 changed lines and the hook tests still pass. This PR adds the next chunk's row as M6-05.1.1.1 (tasks.py next-id M6-05.1.1), sized at about 400 changed lines or less. Six files are above 400 changed lines alone and cannot be split by file: scripts/prompt_rules.py (2505), test_prompt_rules.py (1817), hooks/test_guards_sh.py (1306), hooks/test_guards_cli_flags.py (796), hooks/test_guards_runner_options.py (747), test_merge_ready.py (734); they wait for an owner decision on a format-only exception (needs_owner on PR 644)"
+
+[[task]]
+id = "M6-05.1.2"
+title = "mypy --strict, step 1: the twelve modules with the fewest errors, one per-module section each (issue 40; about 110 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Tooling env (mypy.ini is owner-controlled, see CODEOWNERS; scripts/hooks is a process path), owner merge. Annotate scripts/hooks/gitenv.py, hooks/test_gitenv_hostile_config.py, rules_readback.py, hooks/session_end_metrics.py, orchestrator_skill.py, status_fetch.py, tasks.py, check_gradle_wrapper.py, failing_tests.py, hooks/test_guard_actionlint.py, state_body.py and test_spotless_gate.py until `mypy --strict` is clean on them (about 110 errors today), and turn strict on for exactly them with per-module sections in mypy.ini (test first: a test that the sections are there and that an unannotated function in one of them fails scripts/lint_python.sh). Add each strict module's `# type: ignore[code]  # justified: <reason>` only with a real reason. This PR adds the next step's row as M6-05.1.2.1 (tasks.py next-id M6-05.1.2), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections"
 
 [[task]]
 id = "M6-03"
