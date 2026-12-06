@@ -39,13 +39,12 @@ internal fun Project.registerModuleChecks(
     // A JVM module that may reach the app; lint's NewApi covers the Android modules, and test support never ships.
     val apiLevel = if (jdkRelease) listOf(registerJavaApiLevelCheck()) else emptyList()
     // M1-200: since detekt 2 many rules run only with type resolution; check_build_guards.py keeps these names here.
-    // Only the JVM modules have the detekt plugin (the Android modules: docs/adr/0001-detekt-version.md).
-    val hasDetekt = pluginManager.hasPlugin("dev.detekt")
-    val typeResolvedDetekt = if (hasDetekt) listOf("detektMain", "detektTest") else emptyList()
+    val typed = if (pluginManager.hasPlugin("dev.detekt")) listOf("detektMain", "detektTest") else emptyList()
+    val androidTest = if (pluginManager.hasPlugin("com.android.base")) listOf("detektDebugAndroidTest") else emptyList()
     tasks.register("tallyChecks") {
         group = "verification"
         description = "Runs this module's own checks (the root's detekt runs it for every module)."
-        dependsOn(warnings, release, "checkTestSettings", apiLevel, typeResolvedDetekt)
+        dependsOn(warnings, release, "checkTestSettings", apiLevel, typed, androidTest)
     }
 }
 

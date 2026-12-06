@@ -13,8 +13,6 @@ style:
     excludes: ['**/test/**', '**/androidTest/**']  # justified: test literals are not magic numbers
   UnusedPrivateFunction:
     ignoreAnnotated: ['Preview']
-  UnusedPrivateProperty:
-    ignoreAnnotated: ['Preview']
 coroutines:
   GlobalCoroutineUsage:
     active: true

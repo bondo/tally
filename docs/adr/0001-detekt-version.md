@@ -26,8 +26,12 @@ rule, the clean ones nothing. The rules that need types have typed fixtures (`vi
 latter has the Compose runtime on its classpath). `scripts/check_build_guards.py` keeps `tallyChecks` of each JVM module
 dependent on `detektMain` and `detektTest`.
 
-## Known gap
-`:app` and `:core:data` had only the root's source-only detekt. Owner decision 7454621469 on #593: no rule is lost, so the
-type-resolved tasks (`detektMain`, `detektTest`, `detektDebugAndroidTest`) are turned on for them once their findings are
-fixed (M1-202, a trial run raised 28 on `:app`). Until then the Kotlin compiler warnings and Android Lint are what
-cover those rules on Compose, ViewModel and data code.
+## Coverage
+Every module has the type-resolved tasks: `tallyChecks` depends on `detektMain` and `detektTest` (all modules) and
+`detektDebugAndroidTest` (`:app`, `:core:data`), so the root `detekt` runs them (owner decision 7454621469: no rule lost).
+The findings the type-resolved run raised on `:app` and `:core:data` were fixed first (M1-202). Known limits:
+- `detekt` logs "6 compiler errors found during analysis" for the Android modules (generated sources are not on the analysis
+  classpath), which the tool says affects accuracy.
+- The exemption `LongParameterList: ignoreAnnotated: ['Composable']` has no typed fixture (a typed fixture needs the Compose
+  runtime on its classpath, which the detekt guard in `scripts/guards.sh` counts as a new leniency); the stateless
+  composables in `:app` exercise it.

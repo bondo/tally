@@ -924,7 +924,7 @@ def aggregation_problems(root):
 
 
 MODULE_CHECKS = "build-logic/src/main/kotlin/ModuleChecks.kt"
-TYPE_RESOLVED_DETEKT = ("detektMain", "detektTest")
+TYPE_RESOLVED_DETEKT = ("detektMain", "detektTest", "detektDebugAndroidTest")
 
 
 def detekt_type_resolution_problems(root):

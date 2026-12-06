@@ -431,10 +431,7 @@ val testLicenseeGate =
 // Type-resolved fixtures (InjectDispatcher needs types) get kotlinx-coroutines on the detekt classpath.
 val detektFixtureClasspath by configurations.creating { isCanBeConsumed = false }
 
-dependencies {
-    detektFixtureClasspath(libs.kotlinx.coroutines.core)
-    detektFixtureClasspath(libs.compose.runtime.desktop)
-}
+dependencies { detektFixtureClasspath(libs.kotlinx.coroutines.core) }
 
 fun registerFixtureDetekt(
     taskName: String,
@@ -472,7 +469,12 @@ val detektFixtureCases =
             ),
         // Since detekt 2 these rules run only with type resolution (a source-only run skips them).
         "violating-typed" to
-            listOf("InjectDispatcher", "LongParameterList", "UnusedPrivateFunction", "UnusedPrivateProperty"),
+            listOf(
+                "InjectDispatcher",
+                "LongParameterList",
+                "UnusedPrivateFunction",
+                "UnusedPrivateProperty",
+            ),
         "clean" to emptyList(),
         "clean-typed" to emptyList(),
     )

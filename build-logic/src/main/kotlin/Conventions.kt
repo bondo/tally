@@ -7,6 +7,7 @@ import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.junitplatform.JUnitPlatformOptions
 import org.gradle.kotlin.dsl.apply
+import org.gradle.kotlin.dsl.assign
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.withType
@@ -107,7 +108,7 @@ internal fun Project.configureJvmModule(jdkRelease: Boolean) {
     extensions.configure<dev.detekt.gradle.extensions.DetektExtension> {
         // Type-resolved tasks (detektMain, detektTest); the root task covers all sources without types. Since
         // detekt 2 many rules (LongParameterList, UnusedPrivate*, ...) run only with type resolution.
-        buildUponDefaultConfig.set(true)
+        buildUponDefaultConfig = true
         config.setFrom(isolated.rootProject.projectDirectory.file("config/detekt/detekt.yml"))
     }
     val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
@@ -131,6 +132,14 @@ internal fun Project.configureAndroidModule(pluginId: String) {
         compileOptions.sourceCompatibility = JavaVersion.VERSION_17
         compileOptions.targetCompatibility = JavaVersion.VERSION_17
     }
+    pluginManager.apply("dev.detekt")
+    extensions.configure<dev.detekt.gradle.extensions.DetektExtension> {
+        // Type-resolved tasks for the Android module too (detektMain, detektTest, detektDebugAndroidTest).
+        buildUponDefaultConfig = true
+        config.setFrom(isolated.rootProject.projectDirectory.file("config/detekt/detekt.yml"))
+    }
+    val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
+    dependencies.add("detektPlugins", libs.findLibrary("compose-rules-detekt").get())
     configureKotlinModule(extensions.getByType<KotlinAndroidProjectExtension>().compilerOptions)
     if (pluginId == "com.android.application") registerJavaApiLevelInputs()
 }
