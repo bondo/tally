@@ -3374,6 +3374,16 @@ notes = "Found by M1-22.5 (#620): those screens set isError on a text field with
 
 # slot 8
 [[task]]
+id = "M1-198"
+title = "Tooling: the Gradle gate self-tests get their own CI job (selftests), so the static job's 30 minutes are left to spotless, detekt and lint"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7452274390 item 1 on #593: the static job (timeout 30 min) was cancelled on PRs because `python3 -I scripts/ci_scope.py selftests` (about 25 min) ran there before spotless, detekt and lint. Done: a new ci.yml job `selftests` (timeout 45 min) runs it with the static job's setup steps (pinned checkout with fetch-depth 2 and persist-credentials false, setup-python, the hashed PyYAML install, setup-java, setup-gradle) and no if; the same ci_scope.py scoping; static keeps the Gradle checks and gradle-exclude. scripts/test_ci_scope.py holds the new job's run step, checkout and setup equal to static's and flags the step in any other job; the required-check lists (test_firebase_ts.py, docs/BRANCH-PROTECTION.md, docs/PLAN.md) and the hardening tests name it. Owner step after the merge: add the required check `selftests` (source GitHub Actions) to the main ruleset. Tooling env, owner merge (.github/)"
+
+[[task]]
 id = "M1-188"
 title = "Process: the approver takes every owner-only PR merge (owner decision 7379631488 on #520)"
 milestone = "M1"

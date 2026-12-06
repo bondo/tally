@@ -484,6 +484,9 @@ enforce the rules rather than goodwill.
      evaluates detekt 2.x, which supports Kotlin 2.4 and type resolution
      (`detektMain`/`detektTest`). If it isn't stable enough, M0 stays on 1.23
      without type resolution and records that gap in an ADR.
+   * `selftests`: the Gradle gate self-tests (`scripts/ci_scope.py selftests`: warnings-as-errors, JDK release and the other
+     gates' fixture builds), only when the PR can affect them, always on `main`; its own job since M1-198, so `static` keeps its
+     30 minutes for the Gradle checks
    * Danish and English plural strings use `<plurals>`, with a unit test per locale
      for 0, 1 and many.
    * `unit`: JVM tests + Kover verify + PIT on `core/domain`
@@ -528,7 +531,7 @@ enforce the rules rather than goodwill.
    reference images. CODEOWNERS marks these files and requests the owner's review; it is
    not an enforced approval (see item 6). Labels that agents could set themselves are not
    trusted on their own; the review is the reviewer rounds and the merge under the owner's authorization.
-6. **Branch protection** on `main`: PR required, all 12 checks green (`wrapper`, `static`, `unit`, `firebase`, `ui`,
+6. **Branch protection** on `main`: PR required, all 13 checks green (`wrapper`, `static`, `selftests`, `unit`, `firebase`, `ui`,
    `screenshots`, `release-smoke`, `guards`, `secrets`, `tasks`, `python-lint`, `workflow-lint`; source: GitHub Actions),
    **squash merge only**, no force-push, no deletion, branch up to date. **0 required
    approvals and Code Owners review off**: agents act as the owner's GitHub identity and
