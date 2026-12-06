@@ -159,6 +159,14 @@ object FirebaseEmulator {
         return answer.optJSONArray("users") ?: JSONArray()
     }
 
+    /** Whether the Auth emulator still holds the account [uid], as an administrator sees it. */
+    fun accountExists(uid: String): Boolean {
+        val url = URL("http://$HOST:$AUTH_PORT/identitytoolkit.googleapis.com/v1/projects/$PROJECT_ID/accounts:lookup")
+        val body = JSONObject().put("localId", JSONArray().put(uid))
+        val answer = JSONObject(send("POST", url, body, "Looking up the account", authorization = "Bearer owner"))
+        return (answer.optJSONArray("users")?.length() ?: 0) > 0
+    }
+
     private fun identityToolkit(method: String) =
         URL("http://$HOST:$AUTH_PORT/identitytoolkit.googleapis.com/v1/$method?key=$API_KEY")
 
