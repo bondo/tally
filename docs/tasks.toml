@@ -2809,7 +2809,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-03"]
-notes = "area:security-rules. Tests first in firebase/test. Allow: create with counts 0 and the L3 keys, an auto-id, kind PLAIN or COLLECTION, name 1-80 (exactly 80, non-BMP), the creator's get, the query createdBy == uid, a rename. Deny (done-when): another user's get of a private list, the query without the createdBy filter, a create with sharedWith set, a count above 0, an unknown key, createdBy another uid, kind changed, 81 code points, blank names, an unverified token (verifiedOnly), a rename plus another shape's key, an update without updatedAt == request.time, an added updatedBy key, a creator's change of createdBy or createdAt (PLAN 3.1 Update list). ADR 0002 (e) rows"
+notes = "area:security-rules. Tests first in firebase/test. Allow: create with counts 0 and the L3 keys, an auto-id, kind PLAIN or COLLECTION, name 1-80 (exactly 80, non-BMP), the creator's get, the query createdBy == uid, a rename. Deny (done-when): another user's get of a private list, the query without the createdBy filter, a create with sharedWith set, a count above 0, an unknown key, createdBy another uid, kind changed, 81 code points, blank names, an unverified token (verifiedOnly), another user's rename of a private list, a rename plus another shape's key, an update without updatedAt == request.time, an added updatedBy key, a creator's change of createdBy or createdAt (PLAN 3.1 Update list). ADR 0002 (e) rows"
 
 [[task]]
 id = "M2-08"
@@ -2819,7 +2819,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-07"]
-notes = "area:security-rules. VIS-01..04: the creator shares (null -> own household, M(uid), LIVE) and stops sharing (-> null, always); a member of sharedWith reads, queries (sharedWith == hid) and renames; deny a member's stop-share, any change of createdBy, sharedWith or kind by a member, a non-member's read and query, a removed member, a list shared with another household, a read under a tombstone, a member's rename plus a sharedWith change, and the end-to-end case (tombstone deleted with rules off, id re-created, read a list still shared: deny). Moves spike block (d) into firestore.rules and deletes spike.rules and its insertion (ADR 0002 decision)"
+notes = "area:security-rules. VIS-01..04: the creator shares (null -> own household, M(uid), LIVE) and stops sharing (-> null, always); a member of sharedWith reads, queries (sharedWith == hid) and renames; deny a member's stop-share, any change of createdBy, sharedWith or kind by a member, a non-member's read and query, a removed member, a list shared with another household, a read under a tombstone, a member's rename plus a sharedWith change, a rename by a non-member and by a removed member, a tombstone member (member doc still there after the soft delete, seeded with rules off, a batch allowed under a live household, so only LIVE denies it): their rename and a creator's share into that household, and the end-to-end case (tombstone deleted with rules off, id re-created, read a list still shared: deny). Moves spike block (d) into firestore.rules and deletes spike.rules and its insertion (ADR 0002 decision)"
 
 [[task]]
 id = "M2-09"
@@ -2829,7 +2829,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-08"]
-notes = "area:security-rules. The item match is never a bare /lists/{lid}/{document=**}: deny test, a list-doc write (createdBy, sharedWith, kind) that only an item rule would allow (#199 trap). Same people as Update list; keys hasOnly/hasAll; name 1-200; years only in COLLECTION lists, whole numbers 1900 to request.time.year() + 50; createdAt <= request.time on create, updatedAt == request.time, updatedBy == uid; createdBy and createdAt never change. Deny: years on a plain list, 1899, a future createdAt, a non-member, an unverified token"
+notes = "area:security-rules. The item match is never a bare /lists/{lid}/{document=**}: deny test, a list-doc write (createdBy, sharedWith, kind) that only an item rule would allow (#199 trap). Same people as Update list; keys hasOnly/hasAll; name 1-200; years only in COLLECTION lists, whole numbers 1900 to request.time.year() + 50; createdAt <= request.time on create, updatedAt == request.time, updatedBy == uid; createdBy and createdAt never change. Deny: years on a plain list, 1899, a future createdAt, a non-member, an unverified token, a tombstone member (member doc still there after the soft delete, seeded with rules off, a batch allowed under a live household, so only LIVE denies it): their item create, update and delete (PLAN 3.1 Update list)"
 
 [[task]]
 id = "M2-10"
@@ -2849,7 +2849,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-10"]
-notes = "M2.md L4, area:security-rules. Allow: setting deleting: true (only it and updatedAt), item deletes without counters while it is set (also of an item already gone: the rule has the caller check of Update list and reads the list, never the item), the list delete while it is set. Deny: the list delete without the flag, the flag back to false, a non-member's item delete and list delete while it is set, an item create or update while it is set, a counted write while it is set, the flag set by a non-member. Closes #208"
+notes = "M2.md L4, area:security-rules. Allow: setting deleting: true (only it and updatedAt), item deletes without counters while it is set (also of an item already gone: the rule has the caller check of Update list and reads the list, never the item), the list delete while it is set. Deny: the list delete without the flag, the flag back to false, a non-member's item delete and list delete while it is set, an item create or update while it is set, a counted write while it is set, the flag set by a non-member, a tombstone member's flag, flagged item delete and list delete (seeded with rules off, so only LIVE denies them). Closes #208"
 
 [[task]]
 id = "M2-12"
@@ -2949,7 +2949,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-20", "M2-11"]
-notes = "area:sync-merge. Share and stop sharing need a connection (SYNC-03, the M1 helper). Delete: the flag, server reads of the items in pages of 5, then the list; a list seen with deleting: true is finished by any reader at its next app start (resume; PLAN 3.1 Delete list): a denied step re-reads the list; a denied re-read (gone or no longer readable, which the client cannot tell apart) counts as finished with no SYNC-02 message, and only a re-read that returns the list still flagged re-queries and retries. The flagging client carries on with its own pass when the connection returns. Emulator tests: two clients finishing one delete, client 2 reading its page before client 1 deletes the list (both end with list and items gone, neither reports access lost, no retry loop); a crash after the flag and after a page, run again, list and items gone; an add on another client after the flag is denied; offline (M2.md L4): disableNetwork, delete (the flag is written and the list hidden at once), enableNetwork, then list and items are gone"
+notes = "area:sync-merge. Share and stop sharing need a connection (SYNC-03, the M1 helper). Delete: the flag, server reads of the items in pages of 5 only after the flag write is acknowledged (await its task; after a restart, waitForPendingWrites(); a Source.SERVER get of the list shows pending writes, so it is no check), then the list; a list seen with deleting: true is finished by any reader at its next app start (resume; PLAN 3.1 Delete list): a denied step re-reads the list; a denied re-read (gone or no longer readable, which the client cannot tell apart) counts as finished with no SYNC-02 message, and only a re-read that returns the list still flagged re-queries and retries. The flagging client carries on with its own pass when the connection returns. Emulator tests: two clients finishing one delete, client 2 reading its page before client 1 deletes the list (both end with list and items gone, neither reports access lost, no retry loop); a crash after the flag and after a page, run again, list and items gone; an add on another client after the flag is denied; offline (M2.md L4): disableNetwork, delete (the flag is written and the list hidden at once), enableNetwork, then list and items are gone"
 
 [[task]]
 id = "M2-22"
