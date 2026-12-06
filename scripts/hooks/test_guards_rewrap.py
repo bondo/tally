@@ -243,6 +243,17 @@ class RoundFourBypassesStillFail(Case):
         self.rewrite("scripts/tool.py", "msg = f'{fail_under}'\n", 'msg = f"{fail_under}"\n')
 
 
+class RoundFiveBypassesStillFail(Case):
+    """Round 5 of PR 661 (R5-01): a `[` after a soft keyword used as a name (`match`, `case`, `_`, `type`) is a subscript, so the
+    comma ruff format never adds to an index stays. Each case disables the setting and the base refuses it."""
+
+    def test_an_index_after_a_soft_keyword_name_keeps_its_comma(self):
+        self.rewrite("scripts/tool.py", "limit = match[fail_under]\n", "limit = match[\n    fail_under,\n]\n", REMOVED)
+        self.rewrite("scripts/hooks/test_x.py", 'self.assertEqual(case["fail_under"], 80)\n', 'self.assertEqual(case[\n    "fail_under",\n], 80)\n', REMOVED)
+        self.rewrite("scripts/tool2.py", "threshold = _[key]\n", "threshold = _[\n    key,\n]\n", REMOVED)
+        self.rewrite("scripts/tool3.py", "limit = type[fail_under]\n", "limit = type[\n    fail_under,\n]\n", REMOVED)
+
+
 class WholeFileReformatPasses(Case):
     def test_two_separate_rewraps_in_one_file_pass(self):
         mid = "".join(f"value_{i} = compute_something({i})\n" for i in range(8))
