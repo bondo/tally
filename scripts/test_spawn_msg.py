@@ -91,6 +91,12 @@ def run(*argv):
     return code, out.getvalue(), err.getvalue()
 
 
+# M1-207: a routine result sends no message (owner decision 7457791636 item 1); the line stands alone so a worker cannot read it as part of another sentence.
+ROUTINE_LINE = "A routine result (status done, needs_owner none) sends no message: post the WORKER-RESULT on the PR and stop."
+BLOCKING_LINE = ('Only a blocking result (status blocked or failed) or one that needs the owner (needs_owner is not "none") ends with '
+                 "a send_message with the compact one-line WORKER-RESULT, as your last action, to ")
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -114,7 +120,10 @@ class ImplementerTest(Base):
         self.assertIn("Branch: m1/nine-9. You are its only writer.", out)
         self.assertIn("Inputs: the notes of the rows, handoff/m1-nine-9.md if present.", out)
         self.assertIn(f"Orchestrator session: {ORCH}.", out)
-        self.assertIn("comment on PR #7. Your last action: send_message to " + ORCH, out)
+        self.assertIn("as a comment on PR #7; the orchestrator collects it at its check-ins (owner decision 7457791636 item 1).", out)
+        self.assertIn(ROUTINE_LINE, out.splitlines())
+        self.assertIn(BLOCKING_LINE + ORCH, out)
+        self.assertNotIn("Your last action: send_message", out)
         self.assertIn("never your task: none\n", out)
         self.assertNotRegex(out, r"[{}]")
 
@@ -174,6 +183,9 @@ class ReviewerTest(Base):
         self.assertIn(f"Role: agents/prompts/reviewer.md. PR #7, round 1, whole diff {BASE}..{HEAD}, focus since {BASE}.", out)
         self.assertIn("Open findings to re-check: none. Tasks this PR claims to finish: M1-9.", out)
         self.assertIn(f"Orchestrator session: {ORCH}.", out)
+        self.assertIn(ROUTINE_LINE, out.splitlines())
+        self.assertIn(BLOCKING_LINE + ORCH, out)
+        self.assertNotIn("Your last action: send_message", out)
         self.assertNotIn("Task rows:", out)
         self.assertNotRegex(out, r"[{}]")
 
