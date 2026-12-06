@@ -7,6 +7,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.data.account.FirestoreNameState
 import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.config.FirestoreMinVersionRemote
@@ -20,7 +21,6 @@ import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.update.PreferencesMinVersionStore
-import kotlinx.coroutines.Dispatchers
 
 /**
  * The start-up gates (P10): the update gate (M1-27, M1-82), the name gate and the name's repository (M1-39.1, M1-39.2)
@@ -36,7 +36,8 @@ object GateModule {
     @Provides
     fun minVersionStore(
         @ApplicationContext context: Context,
-    ): MinVersionStore = PreferencesMinVersionStore(context, Dispatchers.IO)
+        dispatchers: AppDispatchers,
+    ): MinVersionStore = PreferencesMinVersionStore(context, dispatchers.io)
 
     @Provides
     fun updateGate(
