@@ -3252,13 +3252,33 @@ notes = "Batch row for the M6-FU burn-down, derived from M6-05 (the id M6-FU.1 d
 
 [[task]]
 id = "M6-05.1.1"
-title = "ruff format, chunk 1: the 17 small files in scripts/hooks (issue 40; 383 changed lines)"
+title = "ruff format, chunk 1: the 16 small files in scripts/hooks (issue 40; about 370 changed lines)"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Tooling env (scripts/hooks is a process path), owner merge. Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/hooks/{test_tasks_wiring,stop_verify_guard,test_run_hook_tests,prepush_scope,test_guard_hardening3,context_guard,test_gitenv_isolation,gitenv,golden_label,test_wiring,run_hook_tests,test_prepush_hook,test_guard_linter_dir,test_install_linters,test_guard_wrapper_forms,test_mark_ready}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still about 383 changed lines and the hook tests still pass. This PR adds the next chunk's row as M6-05.1.1.1 (tasks.py next-id M6-05.1.1), sized at about 400 changed lines or less. Six files are above 400 changed lines alone and cannot be split by file: scripts/prompt_rules.py (2505), test_prompt_rules.py (1817), hooks/test_guards_sh.py (1306), hooks/test_guards_cli_flags.py (796), hooks/test_guards_runner_options.py (747), test_merge_ready.py (734); they wait for an owner decision on a format-only exception (needs_owner on PR 644). test_guards_mentions.py was left out of this chunk: formatted, its fixture lines are read by scripts/guards.sh as removed check settings (M6-05.1.1.2)"
+
+[[task]]
+id = "M6-05.1.1.1"
+title = "ruff format, chunk 2: the 34 smallest unformatted files in scripts (issue 40; 406 changed lines)"
 milestone = "M6"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = []
-notes = "Tooling env (scripts/hooks is a process path), owner merge. Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/hooks/{test_tasks_wiring,stop_verify_guard,test_run_hook_tests,prepush_scope,test_guard_hardening3,context_guard,test_gitenv_isolation,gitenv,golden_label,test_wiring,test_guards_mentions,run_hook_tests,test_prepush_hook,test_guard_linter_dir,test_install_linters,test_guard_wrapper_forms,test_mark_ready}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still about 383 changed lines and the hook tests still pass. This PR adds the next chunk's row as M6-05.1.1.1 (tasks.py next-id M6-05.1.1), sized at about 400 changed lines or less. Six files are above 400 changed lines alone and cannot be split by file: scripts/prompt_rules.py (2505), test_prompt_rules.py (1817), hooks/test_guards_sh.py (1306), hooks/test_guards_cli_flags.py (796), hooks/test_guards_runner_options.py (747), test_merge_ready.py (734); they wait for an owner decision on a format-only exception (needs_owner on PR 644)"
+depends_on = ["M6-05.1.1"]
+notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{test_check_play_internal,check_java_api_level,test_coverage_impact,test_check_release_smoke,test_check_gradle_wrapper,test_check_test_results,wireframes_safety,check_ui_emulators,docs_check,test_lint_python,test_warnings_gate,check_ci_hardening,check_nix_shell,status_publish,test_check_ci_hardening,test_docs_check,test_issue_forms,check_pages_deploy,check_rules_deploy,test_collab_inbox,test_dependency_floors,test_check_ui_emulators,test_java_api_level_gate,coverage_impact,test_status_workflow,test_wireframes_safety,check_debug_apk,test_release_build_gate,test_orchestrator_skill,test_owner_drift_check,play_upload,test_check_debug_apk,test_check_nix_shell,accident_check}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still about 406 changed lines and the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1 (tasks.py next-id M6-05.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`."
+
+[[task]]
+id = "M6-05.1.1.2"
+title = "ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture lines (issue 40; 23 changed lines)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.1"]
+notes = "Tooling env (scripts/guards.sh and scripts/hooks are process paths), owner merge. Found in M6-05.1.1 (PR 656): `ruff format` changes two lines of test_guards_mentions.py (a string's quotes, and a joined `BUILD_GUARDS_526 = \"# failOnNoDiscoveredTests ...\"` line), and scripts/guards.sh then refuses the diff as `removed check setting` (the fixture text is a deliberate mention of a check setting). Needs an owner decision: make the guard treat a pure re-quote or re-flow of the same line as unchanged, or format the file with the fixture text moved out of the guard's view. Not to be worked around with a suppression or by editing the guard in a format PR"
 
 [[task]]
 id = "M6-05.1.2"
