@@ -2914,7 +2914,7 @@ class Detekt2MaxIssues(GuardsCase):
 
     def setUp(self):
         super().setUp()
-        for rel, text in ((self.CAT, self.CAT1), (self.CFG, self.CFG1), (self.GRADLE, self.GRADLE1)):
+        for rel, text in ((self.CAT, self.CAT1), (self.CFG, self.CFG1), (self.GRADLE, self.GRADLE1), ("scripts/verify.sh", "step detekt gradle detekt\n")):
             self.repo.write(rel, text)
         self.repo.commit()
         self.repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
@@ -2941,7 +2941,7 @@ class Detekt2MaxIssues(GuardsCase):
         self.assertIn(self.ACCEPTED, out)
 
     def test_inline_plugin_version_and_moved_or_stricter_settings_pass(self):
-        cat = '[plugins]\ndetekt = { id = "dev.detekt", version = "2.0.0" }  # detekt 2\n'
+        cat = self.CAT2.replace('detekt = { id = "dev.detekt", version.ref = "detekt" }', '# detekt 2\ndetekt = { id = "dev.detekt", version = "2.0.0" }')
         block = self.BLOCK.replace("    allRules = false\n", "").replace("detekt {\n", "detekt {\n  allRules = false\n")
         block = block.replace("}\n", "    failOnSeverity = FailOnSeverity.Info\n}\n")
         self.migrate(cat=cat, gradle="import dev.detekt.gradle.Detekt\n" + block, extra={"app/src/main/kotlin/A.kt": "val m = Modifier.alignByBaseline()\n"})
@@ -3076,6 +3076,181 @@ class Detekt2MaxIssues(GuardsCase):
         rc, out = self.repo.guards()
         self.assertEqual(rc, 0, out)
         self.assertIn(self.ACCEPTED, out)
+
+    def refusedWith(self, *needles, **kw):
+        self.repo.git("reset", "-q", "--hard", "origin/main")
+        self.migrate(**kw)
+        rc, out = self.repo.guards()
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("guard: note: maxIssues: 0 may go only with the detekt 2 config: ", out)
+        self.assertNotIn(self.ACCEPTED, out)
+        for needle in needles:
+            self.assertIn(needle, out)
+
+    def test_round_2_disabled_tasks_redirects_and_reindents_are_refused(self):
+        """PR 638 round 2: a disabled or skipped detekt task (R2-02), a config redirect not on one line (R2-03), a YAML re-indent that
+        moves `active: true` off its rule (R2-04). Build files allow only the known detekt 1 -> 2 edits now, so each is refused."""
+        def block(*lines):
+            return self.GRADLE2.replace("}\n", "".join("    " + line + "\n" for line in lines) + "}\n")
+        lenient = {"gradle/lenient.yml": "naming:\n  FunctionNaming:\n    functionPattern: '.*'\n"}
+        for kw, line in (
+            ({"extra": {"build-logic/src/main/kotlin/D.kt": "fun f(p: Project) { p.tasks.withType<Detekt>().configureEach { enabled = false } }\n"}},
+             "enabled = false"),
+            ({"gradle": self.GRADLE2 + 'tasks.withType<Detekt>().configureEach { enabled = System.getenv("CI") == null }\n'}, "enabled = System"),
+            ({"gradle": self.GRADLE2 + 'tasks.withType<Detekt>().configureEach { onlyIf { System.getenv("CI") == null } }\n'}, "onlyIf"),
+            ({"gradle": self.GRADLE2 + 'tasks.named("check") { setDependsOn(dependsOn.filterNot { it.toString().contains("etekt") }) }\n'},
+             "setDependsOn"),
+            ({"extra": {"scripts/verify.sh": "step detekt gradle help\n"}}, "removed detekt strictness: step detekt gradle detekt"),
+            ({"gradle": block('config.apply { setFrom("gradle/lenient.yml") }'), "extra": lenient}, 'config.apply { setFrom("gradle/lenient.yml") }'),
+            ({"gradle": block('with(config) { from("gradle/lenient.yml") }'), "extra": lenient}, 'with(config) { from("gradle/lenient.yml") }'),
+            ({"gradle": block("config", '.setFrom("gradle/lenient.yml")'), "extra": lenient}, '.setFrom("gradle/lenient.yml")'),
+            ({"extra": lenient}, "functionPattern: '.*'"),
+            ({"cfg": self.CFG2.replace("    active: true\n", "  active: true\n")}, "removed detekt strictness: active: true (at style>MagicNumber"),
+            ({"cfg": self.CFG2 + "style2: &x\n  MagicNumber:\n    active: false\n"}, "style2: &x"),
+        ):
+            with self.subTest(line=line):
+                self.refusedWith(line, **kw)
+
+    # The real shapes M1-200 starts from (build.gradle.kts, build-logic, the catalog, the config; #639's plan), abridged.
+    REAL_CAT = ('[versions]\ndetekt = "1.23.8"\ncomposeRulesDetekt = "0.4.28"\n\n[libraries]\n'
+                'compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version.ref = "composeRulesDetekt" }\n'
+                'detekt-gradle-plugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }\n\n'
+                '[plugins]\ndetekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }\n')
+    REAL_GRADLE = """import io.gitlab.arturbosch.detekt.Detekt
+
+detekt {
+    buildUponDefaultConfig = true
+    allRules = false
+    config.setFrom("config/detekt/detekt.yml")
+    // No baseline: findings must be fixed, not recorded. scripts/guards.sh enforces this.
+}
+
+tasks.withType<Detekt>().configureEach {
+    jvmTarget = "17"
+    reports {
+        html.required.set(true)
+        txt.required.set(false)
+        sarif.required.set(false)
+        md.required.set(false)
+        xml.required.set(false)
+    }
+}
+
+dependencies {
+    detektPlugins(libs.compose.rules.detekt)
+}
+
+fun registerFixtureDetekt(dirName: String) =
+    tasks.register<Detekt>("detektFixture$dirName") {
+        config.setFrom("config/detekt/detekt.yml")
+        reports {
+            xml.required.set(true)
+            xml.outputLocation.set(layout.buildDirectory.file("reports/detekt-fixtures/$dirName.xml"))
+        }
+    }
+
+val detektFixtureCases =
+    mapOf(
+        "violating" to
+            listOf(
+                "LongParameterList",
+            ),
+    )
+"""
+    REAL_CONV = """internal fun Project.configureJvmModule() {
+    pluginManager.apply("io.gitlab.arturbosch.detekt")
+    extensions.configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
+        buildUponDefaultConfig = true
+        config.setFrom(isolated.rootProject.projectDirectory.file("config/detekt/detekt.yml"))
+    }
+}
+"""
+    REAL_CHECKS = """fun Project.registerTallyChecks() {
+    tasks.register("tallyChecks") {
+        dependsOn(warnings, release, "checkTestSettings", apiLevel)
+    }
+}
+"""
+    REAL_CFG = """build:
+  maxIssues: 0
+config:
+  warningsAsErrors: true
+style:
+  MagicNumber:
+    excludes: ['**/test/**', '**/androidTest/**']  # justified: test literals are not magic numbers
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview']
+coroutines:
+  InjectDispatcher:
+    active: true
+"""
+    REAL_META = """<component group="io.gitlab.arturbosch.detekt" name="detekt-api" version="1.23.8">
+   <artifact name="detekt-api-1.23.8.jar">
+   </artifact>
+</component>
+"""
+
+    def real_base(self):
+        self.repo.git("reset", "-q", "--hard", "origin/main")
+        for rel, text in ((self.CAT, self.REAL_CAT), (self.GRADLE, self.REAL_GRADLE), ("build-logic/src/main/kotlin/Conventions.kt", self.REAL_CONV),
+                          ("build-logic/src/main/kotlin/ModuleChecks.kt", self.REAL_CHECKS), (self.CFG, self.REAL_CFG),
+                          ("gradle/verification-metadata.xml", self.REAL_META)):
+            self.repo.write(rel, text, raw=True)
+        self.repo.git("add", "-A")
+        self.repo.git("commit", "-q", "--allow-empty", "-m", "real base")
+        self.repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def real_migration(self, change=None):
+        """#639's plan: catalog bump, renamed import, plugin id and extension, report API (xml -> checkstyle, md -> markdown, txt gone),
+        UnusedPrivateMember split, the type-resolved tasks in tallyChecks, two more expected rules in the fixture gate, build: dropped."""
+        files = {
+            self.CAT: self.REAL_CAT.replace('"1.23.8"', '"2.0.0-alpha.6"').replace('"0.4.28"', '"0.6.8"').replace("io.gitlab.arturbosch.detekt", "dev.detekt"),
+            self.GRADLE: self.REAL_GRADLE.replace("import io.gitlab.arturbosch.detekt.Detekt", "import dev.detekt.gradle.Detekt")
+            .replace("        txt.required.set(false)\n", "").replace("md.required", "markdown.required").replace("xml.", "checkstyle.")
+            .replace('                "LongParameterList",\n', '                "LongParameterList",\n                "MagicNumber",\n'
+                     '                "UnusedPrivateFunction",\n                "UnusedPrivateProperty",\n'),
+            "build-logic/src/main/kotlin/Conventions.kt": self.REAL_CONV.replace('apply("io.gitlab.arturbosch.detekt")', 'apply("dev.detekt")')
+            .replace("io.gitlab.arturbosch.detekt.extensions.DetektExtension", "dev.detekt.gradle.extensions.DetektExtension"),
+            "build-logic/src/main/kotlin/ModuleChecks.kt": self.REAL_CHECKS.replace("apiLevel)", 'apiLevel, "detektMain", "detektTest")'),
+            self.CFG: self.REAL_CFG.replace("build:\n  maxIssues: 0\n", "").replace(
+                "  UnusedPrivateMember:\n    ignoreAnnotated: ['Preview']\n",
+                "  UnusedPrivateFunction:\n    ignoreAnnotated: ['Preview']\n  UnusedPrivateProperty:\n    ignoreAnnotated: ['Preview']\n"),
+            "gradle/verification-metadata.xml": self.REAL_META.replace("io.gitlab.arturbosch.detekt", "dev.detekt").replace("1.23.8", "2.0.0-alpha.6"),
+            "config/detekt/fixtures/clean-typed/fixture/Preview.kt": "package fixture\n",
+            "scripts/test_x.py": "def test_detekt_main():\n    pass\n",
+        }
+        for rel, (old, new) in (change or {}).items():
+            self.assertIn(old, files[rel])
+            files[rel] = files[rel].replace(old, new)
+        for rel, text in files.items():
+            self.repo.write(rel, text, raw=True)
+        self.repo.commit()
+        return self.repo.guards()
+
+    def test_the_real_detekt_2_migration_passes(self):
+        """PR 638 round 2 (R2-01): the migration M1-200 has to make passes."""
+        self.real_base()
+        rc, out = self.real_migration()
+        self.assertEqual(rc, 0, out)
+        self.assertIn(self.ACCEPTED, out)
+
+    def test_the_real_migration_with_one_weaker_edit_is_refused(self):
+        for rel, old, new, needle in (
+            ("build-logic/src/main/kotlin/ModuleChecks.kt", ", apiLevel, ", ", ", "removed detekt strictness: dependsOn(warnings"),
+            (self.GRADLE, '                "LongParameterList",\n', "", 'removed detekt strictness: "LongParameterList",'),
+            (self.GRADLE, "        html.required.set(true)\n", "        html.required.set(false)\n", "html.required.set(false)"),
+            (self.GRADLE, "    jvmTarget = \"17\"\n", "    jvmTarget = \"17\"\n    ignoreFailures = true  // justified: fixture keeps rule two quiet\n",
+             "ignoreFailures = true"),
+            (self.CFG, "  UnusedPrivateProperty:\n    ignoreAnnotated: ['Preview']\n", "  UnusedPrivateProperty:\n    ignoreAnnotated: ['Preview', 'Composable']\n",
+             "ignoreAnnotated: ['Preview', 'Composable'] (at style>UnusedPrivateProperty"),
+            (self.CFG, "coroutines:\n  InjectDispatcher:\n    active: true\n", "", "removed detekt strictness: active: true (at coroutines>InjectDispatcher"),
+        ):
+            with self.subTest(needle=needle):
+                self.real_base()
+                rc, out = self.real_migration({rel: (old, new)})
+                self.assertNotEqual(rc, 0, out)
+                self.assertNotIn(self.ACCEPTED, out)
+                self.assertIn(needle, out)
 
     def test_other_check_settings_stay_refused_under_detekt_2(self):
         self.migrate(cfg="style:\n  MagicNumber:\n    active: true\n")
