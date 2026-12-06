@@ -37,18 +37,23 @@ object Validation {
         if (codePoints(raw) < MIN_PASSWORD_CODE_POINTS) PasswordError.TooShort else null
 
     /** 1 to 50 code points once the blank code points at either end are removed ([normalizedName]). */
-    fun name(raw: String): NameError? {
+    fun name(raw: String): NameError? = checkName(raw, MAX_NAME_CODE_POINTS)
+
+    internal fun checkName(
+        raw: String,
+        max: Int,
+    ): NameError? {
         val count = codePoints(normalizedName(raw))
         return when {
             count == 0 -> NameError.Empty
-            count > MAX_NAME_CODE_POINTS -> NameError.TooLong
+            count > max -> NameError.TooLong
             else -> null
         }
     }
 
     /**
      * The value to save: [raw] without the blank code points at either end, exactly what [name] validated, so the
-     * stored name is never blank and never exceeds 50 code points.
+     * stored name is never blank and never exceeds the checked maximum.
      */
     fun normalizedName(raw: String): String = raw.trim { isBlank(it.code) }
 
