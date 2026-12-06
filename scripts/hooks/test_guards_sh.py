@@ -3082,7 +3082,9 @@ class Detekt2MaxIssues(GuardsCase):
         rc, out = self.repo.guards()
         self.assertNotEqual(rc, 0, out)
         self.assertIn("guard: removed check setting: warningsAsErrors: true", out)
-        self.assertIn(self.ACCEPTED, out)
+        # PR 638 round 1 (R1-02): another removed strictness line also refuses the maxIssues exception.
+        self.assertIn("may go only with the detekt 2 config: removed detekt strictness: warningsAsErrors: true", out)
+        self.assertNotIn(self.ACCEPTED, out)
         self.repo.git("reset", "-q", "--hard", "origin/main")
         for rel, base, line in (
             ("config/other/detekt.yml", "build:\n  maxIssues: 0\n", "maxIssues: 0"),
