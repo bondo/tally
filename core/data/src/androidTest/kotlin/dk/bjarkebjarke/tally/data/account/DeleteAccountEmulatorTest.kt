@@ -47,9 +47,13 @@ import org.junit.runner.RunWith
 class DeleteAccountEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val picker = Picker()
-    private val scope = applicationScope()
+    private val scope = testScope()
     private val deletion by lazy { FirebaseAccountDeletion(on.auth, on.session) }
     private val marker = Marker()
+
+    /** The dispatcher is a parameter (detekt InjectDispatcher), as in AppDispatchers; the default is the real one. */
+    private fun testScope(dispatcher: CoroutineDispatcher = Dispatchers.Default) =
+        CoroutineScope(SupervisorJob() + dispatcher)
 
     @Before
     fun setUp() = on.setUp()
@@ -283,7 +287,3 @@ class DeleteAccountEmulatorTest {
         const val NOTHING_QUEUED_MS = 3_000L
     }
 }
-
-/** SignOut's application scope, on the injected [dispatcher] (InjectDispatcher). */
-private fun applicationScope(dispatcher: CoroutineDispatcher = Dispatchers.Default) =
-    CoroutineScope(SupervisorJob() + dispatcher)
