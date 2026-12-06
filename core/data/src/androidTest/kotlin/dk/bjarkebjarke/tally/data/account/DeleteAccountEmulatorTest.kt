@@ -1,0 +1,275 @@
+package dk.bjarkebjarke.tally.data.account
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
+import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.account.DeleteAccount
+import dk.bjarkebjarke.tally.domain.account.DeleteAccountResult
+import dk.bjarkebjarke.tally.domain.account.DeleteAccountRun
+import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import dk.bjarkebjarke.tally.domain.account.Reauthentication
+import dk.bjarkebjarke.tally.domain.account.RecentSignIn
+import dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData
+import dk.bjarkebjarke.tally.domain.household.Membership
+import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
+import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
+import dk.bjarkebjarke.tally.domain.session.SignOut
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * M1-32.3 against the Auth and Firestore emulators (`ui` job) with the project's rules: Delete account (AUTH-04, PLAN
+ * 3.1 Account deletion) as [DeleteAccount] runs it over [FirebaseAccountDeletion] and the household classes, with the
+ * users and helpers of [HouseholdsEmulatorTest] as the fixture. The recent sign-in is the Google picker's fake token of
+ * the signed-in account (the emulator takes any). What is gone is read with the rules off, once nobody is signed in.
+ */
+@RunWith(AndroidJUnit4::class)
+class DeleteAccountEmulatorTest {
+    private val on = HouseholdsEmulatorTest()
+    private val picker = Picker()
+    private val scope = testScope()
+    private val deletion by lazy { FirebaseAccountDeletion(on.auth, on.session) }
+
+    /** The dispatcher is a parameter (detekt InjectDispatcher), as in AppDispatchers; the default is the real one. */
+    private fun testScope(dispatcher: CoroutineDispatcher = Dispatchers.Default) =
+        CoroutineScope(SupervisorJob() + dispatcher)
+
+    @Before
+    fun setUp() = on.setUp()
+
+    @After
+    fun tearDown() {
+        scope.cancel()
+        on.tearDown()
+    }
+
+    private fun fixture(block: suspend HouseholdsEmulatorTest.() -> Unit) = on.emulatorTest { on.block() }
+
+    @Test
+    fun aMemberALastMemberAndNoHouseholdEndWithNoMemberDocNoUsersDocAndNoAuthUser() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            val code = checkNotNull(households.createInvite(home))
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(code))
+            val bobsInvite = checkNotNull(households.createInvite(home))
+            val dan = signIn("Dan") // no household
+            val eve = signIn("Eve")
+            val eves = member(households.create("Eves")) // the last member of it
+
+            signIn("Dan")
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Dan"))
+            assertGone(dan)
+
+            signIn("Bob") // a plain member leaves, with their invites
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Bob"))
+            assertGone(bob, paths = listOf("households/$home/members/$bob", "invites/$bobsInvite"))
+            signIn("Ann")
+            assertEquals(mapOf(ann to listOf("owner", "Ann")), members(home))
+            assertEquals(false, read("households/$home")["deleted"])
+
+            signIn("Eve") // the last member: the household is deleted, its cleanup and the clear first
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Eve"))
+            assertGone(eve, paths = listOf("households/$eves/members/$eve"))
+            assertEquals(
+                listOf(true, ""),
+                withoutRules { listOf("deleted", "name").map { read("households/$eves")[it] } },
+            )
+        }
+
+    @Test
+    fun anOwnerWithOtherMembersDeletesNothingAndTheAccountStaysWhole() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            val code = checkNotNull(households.createInvite(home))
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(code))
+            signIn("Ann")
+
+            assertEquals(DeleteAccountRun(DeleteAccountResult.TransferFirst, false), deleteAccount("Ann"))
+
+            assertTrue(FirebaseEmulator.accountExists(ann))
+            assertEquals(ann, auth.currentUser?.uid)
+            assertEquals(home, read("users/$ann")["householdId"])
+            assertEquals(mapOf(ann to listOf("owner", "Ann"), bob to listOf("member", "Bob")), members(home))
+            assertEquals(false, read("households/$home")["deleted"])
+        }
+
+    /** P7 (PLAN 3.1): the soft delete went out and the process ended; run again, no member doc remains. */
+    @Test
+    fun aCrashAfterTheSoftDeleteRunAgainLeavesNoMemberDocAndNoAccount() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            softDelete(home)
+            assertTrue(read("households/$home/members/$ann").exists())
+
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Ann"))
+
+            assertGone(ann, paths = listOf("households/$home/members/$ann"))
+            assertEquals(true, withoutRules { read("households/$home")["deleted"] })
+        }
+
+    /** P7: the users doc went, the process ended before the Auth user; run again, the doc's delete is a no-op. */
+    @Test
+    fun aCrashAfterTheUsersDocDeleteRunAgainDeletesTheAuthUser() =
+        fixture {
+            val cat = signIn("Cat")
+            assertTrue(deletion.deleteUserDoc(cat))
+            assertFalse(read("users/$cat").exists())
+
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Cat"))
+
+            assertGone(cat)
+        }
+
+    @Test
+    fun anotherGoogleAccountIsWrongAccountAndNothingIsWritten() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            signIn("Dan") // an account of its own, whose token the picker then offers
+            signIn("Ann")
+            picker.answer = GoogleIdToken.Picked(googleToken("Dan"))
+
+            assertEquals(DeleteAccountRun(DeleteAccountResult.WrongAccount, false), deleteAccount("Ann", pick = false))
+
+            assertEquals(ann, auth.currentUser?.uid)
+            assertTrue(FirebaseEmulator.accountExists(ann))
+            assertEquals(home, read("users/$ann")["householdId"])
+            assertTrue(read("households/$home/members/$ann").exists())
+        }
+
+    @Test
+    fun theFirebaseCallsAnswerPerTheirContract() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            val code = checkNotNull(households.createInvite(home))
+            assertEquals(false, deletion.hasOtherMembers(ann, home))
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(code))
+            assertEquals(true, deletion.hasOtherMembers(ann, home)) // Bob is a member besides Ann
+            signIn("Dan")
+            assertNull(deletion.hasOtherMembers(ann, home)) // not a member: the list is refused
+
+            signIn("Ann")
+            assertEquals(true, deletion.hasOtherMembers(ann, home))
+            assertFalse(deletion.deleteUserDoc(ann)) // householdId still set: the rules deny it
+            assertFalse(deletion.deleteUserDoc(bob)) // not the signed-in user's
+            assertEquals(home, read("users/$ann")["householdId"])
+            assertEquals(DeletionAnswer.Failed, deletion.reauthenticateWithGoogle(""))
+            assertEquals(DeletionAnswer.Refused, deletion.reauthenticateWithGoogle(googleToken("Bob")))
+            assertEquals(ann, auth.currentUser?.uid)
+            assertEquals(DeletionAnswer.Done, deletion.reauthenticateWithGoogle(googleToken("Ann")))
+
+            auth.signOut()
+            assertEquals(DeletionAnswer.Failed, deletion.deleteAuthUser())
+            assertFalse(deletion.deleteUserDoc(ann))
+            assertNull(deletion.hasOtherMembers(ann, home))
+        }
+
+    /**
+     * R1-01, R2-01: with no connection a plain delete would queue and its await would hang; the transaction fails and
+     * queues nothing. The connection is lost for real (a Firestore that reaches no server): `disableNetwork()` leaves
+     * a transaction's commit a path to the emulator. A terminated instance (a sign-out's clear()) throws nothing.
+     */
+    @Test
+    fun withNoConnectionOrOnATerminatedInstanceTheUsersDocDeleteAndTheMembersReadFailAndQueueNothing() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            val cat = signIn("Cat") // no household: the rules allow the delete
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val offline = FirebaseEmulator.unreachableFirestore(context)
+            val cut = FirebaseAccountDeletion(auth, FirestoreSession { offline })
+
+            assertFalse(cut.deleteUserDoc(cat))
+            assertNull(cut.hasOtherMembers(ann, home))
+            // A queued plain delete would never finish here: the wait ends at its bound as null (await() is null).
+            val drained = withTimeoutOrNull(NOTHING_QUEUED_MS) { offline.waitForPendingWrites().await().let { true } }
+            assertEquals(true, drained)
+            assertTrue(read("users/$cat").exists()) // only shows the doc is untouched; the emulator is not reached
+
+            session.firestore().terminate().await()
+            assertFalse(deletion.deleteUserDoc(cat))
+            assertNull(deletion.hasOtherMembers(cat, home))
+        }
+
+    private suspend fun HouseholdsEmulatorTest.deleteAccount(
+        name: String,
+        pick: Boolean = true,
+    ): DeleteAccountRun {
+        if (pick) picker.answer = GoogleIdToken.Picked(googleToken(name))
+        val signOut =
+            SignOut(
+                connectivity = { true },
+                userData = HouseholdLocalUserData(session, SelfHealNotices(start, names)),
+                authentication = FirebaseAuthentication(auth),
+                credentials = picker,
+                externalScope = scope,
+            )
+        return DeleteAccount(
+            connectivity = { true },
+            start = start,
+            households = households,
+            deletion = deletion,
+            reauthentication = Reauthentication(FirebasePasswordAuthentication(auth), picker, deletion),
+            signOut = signOut,
+        )(RecentSignIn.Google)
+    }
+
+    /** Signed out; the Auth user and users doc of [uid] and each of [paths] are gone, read with the rules off. */
+    private suspend fun HouseholdsEmulatorTest.assertGone(
+        uid: String,
+        paths: List<String> = emptyList(),
+    ) {
+        assertNull(auth.currentUser)
+        assertFalse(uid, FirebaseEmulator.accountExists(uid))
+        withoutRules {
+            for (path in listOf("users/$uid") + paths) assertFalse(path, read(path).exists())
+        }
+    }
+
+    /** [read] with allow-all rules, which a test of what is gone needs once nobody is signed in. */
+    private suspend fun <T> withoutRules(read: suspend () -> T): T {
+        FirebaseEmulator.loadAllowAllRules()
+        try {
+            return read()
+        } finally {
+            FirebaseEmulator.restoreProjectRules()
+        }
+    }
+
+    private class Picker : GoogleCredentials {
+        var answer: GoogleIdToken = GoogleIdToken.Cancelled
+
+        override suspend fun idToken() = answer
+
+        override suspend fun clearCredentialState() = Unit
+    }
+
+    private companion object {
+        const val NOTHING_QUEUED_MS = 3_000L
+    }
+}

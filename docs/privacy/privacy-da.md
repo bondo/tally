@@ -1,14 +1,12 @@
 # Privatliv i Tally
 
-Status: working draft 2026-11-21; not owner-approved (see issue #15)
-
-> **Udkast, som ejeren skal godkende (opgave MO-O2, OQ-30).** Ikke godkendt, ikke juridisk rådgivning og ingen
-> påstand om, at appen overholder nogen lov. Tekst i `[firkantede parenteser]` er pladsholdere, som ejeren udfylder.
-> Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
+> Godkendt af ejeren (opgave MO-O2, OQ-30). Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
+> Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet. Den engelske tekst er `privacy-en.md`; de har de
+> samme afsnit.
 
 ## 1. Hvem står bag
 
-Tally er en lille app til fælles lister i husstanden, lavet af `[navn på den ansvarlige]`. Det er den person, der
+Tally er en lille app til fælles lister i husstanden, lavet af Bjarke Andersen. Det er den person, der
 bestemmer, hvilke data appen indsamler, og som har ansvaret for dem. Spørgsmål sendes til kontakten i afsnit 9.
 
 ## 2. Hvad Tally gemmer om dig
@@ -51,8 +49,8 @@ Tally har ingen reklamer og **ingen analyseværktøjer**: appen måler ikke, hvo
 - **Din husstand** ser de lister, du deler med den, dit navn og om du er ejer. Den ser aldrig din e-mailadresse.
 - **Google** driver tjenesterne ovenfor på vegne af Tally (som "databehandler"): Google gemmer og behandler
   e-mailadresser, adgangskoder og listedata, så appen kan fungere. Appen sender ikke dine data til andre tjenester.
-- **Den, der hoster `tally.bjarkebjarke.dk`** (`[udbyder, når den er valgt]`): invitationslinks og siden til
-  sletning (afsnit 7) er websider der. Når du åbner en af dem i en browser, ser udbyderen sidens adresse (for en
+- **GitHub Pages**, der hoster `tally.bjarkebjarke.dk`: invitationslinks, siden til sletning og denne
+  privatlivstekst (afsnit 7 beskriver sletning) er websider der. Når du åbner en af dem i en browser, ser udbyderen sidens adresse (for en
   invitation også invitationskoden) og din IP-adresse.
 - **Den ansvarlige** (afsnit 1): hvis du skriver til kontakten (afsnit 9) eller beder om sletning uden appen
   (afsnit 7), får den ansvarlige din e-mailadresse og det, du skriver.
@@ -122,4 +120,4 @@ samtykke (afbryderen "Send nedbrudsrapporter" under Konto, afsnit 5).
 
 Spørgsmål om dine data eller denne tekst: `tally@bjarkebjarke.dk`.
 
-_Udkast pr. `[dato]`._
+_Godkendt 2026-12-06._

@@ -26,6 +26,8 @@ object FirebaseEmulator {
     private const val API_KEY = "fake-api-key"
 
     private const val APP_NAME = "emulators"
+    private const val UNREACHABLE_APP_NAME = "unreachable"
+    private const val UNREACHABLE_PORT = 1
     private const val CONNECT_TIMEOUT_MS = 2_000
     private const val RULES_FILE = "firestore.rules"
     private const val ALLOW_ALL_RULES =
@@ -89,6 +91,27 @@ object FirebaseEmulator {
         if (instance !== configuredFirestore) {
             instance.useEmulator(HOST, FIRESTORE_PORT)
             configuredFirestore = instance
+        }
+        return instance
+    }
+
+    private var configuredUnreachable: FirebaseFirestore? = null
+
+    /**
+     * A Firestore that cannot reach its server, as a phone with no connection: its own app, pointed at a port nothing
+     * listens on. `disableNetwork()` is not that: it stops the listen and write streams only, and a transaction's
+     * commit is a call of its own that still reaches the emulator.
+     */
+    @Synchronized
+    fun unreachableFirestore(context: Context): FirebaseFirestore {
+        val existing = FirebaseApp.getApps(context).firstOrNull { it.name == UNREACHABLE_APP_NAME }
+        val app =
+            existing
+                ?: FirebaseApp.initializeApp(context, app(context).options, UNREACHABLE_APP_NAME)
+        val instance = FirebaseFirestore.getInstance(app)
+        if (instance !== configuredUnreachable) {
+            instance.useEmulator(HOST, UNREACHABLE_PORT)
+            configuredUnreachable = instance
         }
         return instance
     }
@@ -157,6 +180,14 @@ object FirebaseEmulator {
         val body = JSONObject().put("email", JSONArray().put(email))
         val answer = JSONObject(send("POST", url, body, "Looking up the account", authorization = "Bearer owner"))
         return answer.optJSONArray("users") ?: JSONArray()
+    }
+
+    /** Whether the Auth emulator still holds the account [uid], as an administrator sees it. */
+    fun accountExists(uid: String): Boolean {
+        val url = URL("http://$HOST:$AUTH_PORT/identitytoolkit.googleapis.com/v1/projects/$PROJECT_ID/accounts:lookup")
+        val body = JSONObject().put("localId", JSONArray().put(uid))
+        val answer = JSONObject(send("POST", url, body, "Looking up the account", authorization = "Bearer owner"))
+        return (answer.optJSONArray("users")?.length() ?: 0) > 0
     }
 
     private fun identityToolkit(method: String) =

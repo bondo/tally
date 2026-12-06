@@ -8,6 +8,7 @@ import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.internal.GeneratedComponentManager
 import dagger.hilt.internal.GeneratedComponentManagerHolder
 import dk.bjarkebjarke.tally.connectivity.AndroidConnectivity
+import dk.bjarkebjarke.tally.data.account.FirebaseAccountDeletion
 import dk.bjarkebjarke.tally.data.account.FirestoreNameState
 import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
@@ -18,7 +19,10 @@ import dk.bjarkebjarke.tally.data.session.CredentialManagerGoogleCredentials
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.account.AccountDeletion
+import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
+import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.config.MinVersionStore
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
@@ -137,6 +141,12 @@ class AppGraphTest {
 
     @Inject
     lateinit var signOut: SignOut
+
+    @Inject
+    lateinit var accountDeletion: AccountDeletion
+
+    @Inject
+    lateinit var deleteAccount: DeleteAccount
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -274,6 +284,24 @@ class AppGraphTest {
         userData.shouldBeInstanceOf<HouseholdLocalUserData>()
         field<LocalUserData>(userData, "firestore") shouldBeSameInstanceAs firestoreSession
         field<SelfHealNotices>(userData, "notices") shouldBeSameInstanceAs notices
+    }
+
+    /** M1-32.3: Delete account is built from the app's Firebase classes, over its one Firestore session and picker. */
+    @Test
+    fun deleteAccountIsBuiltFromTheAppsFirebaseClasses() {
+        hilt.inject()
+        accountDeletion.shouldBeInstanceOf<FirebaseAccountDeletion>()
+        field<FirestoreSession>(accountDeletion, "session") shouldBeSameInstanceAs firestoreSession
+        field<HouseholdStart>(deleteAccount, "start").shouldBeInstanceOf<FirestoreHouseholdStart>()
+        field<Households>(deleteAccount, "households").shouldBeInstanceOf<FirestoreHouseholds>()
+        field<AccountDeletion>(deleteAccount, "deletion").shouldBeInstanceOf<FirebaseAccountDeletion>()
+        val reauthentication = field<Reauthentication>(deleteAccount, "reauthentication")
+        field<PasswordAuthentication>(
+            reauthentication,
+            "passwords",
+        ).shouldBeInstanceOf<FirebasePasswordAuthentication>()
+        field<GoogleCredentials>(reauthentication, "credentials") shouldBeSameInstanceAs credentials
+        field<AccountDeletion>(reauthentication, "deletion").shouldBeInstanceOf<FirebaseAccountDeletion>()
     }
 
     /** M1-88: the graph builds [googleSignIn] and [signOut] too; SignInAndSignOutWiringTest checks what they use. */
