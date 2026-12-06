@@ -89,7 +89,7 @@ class WiringTests(unittest.TestCase):
         for n in (5, 12):
             with self.subTest(step=n):
                 self.assertIn(SWEEP, card_step(n))
-        self.assertRegex(card_step(5), r"not (?:raw )?`?get_session`? in your own context")
+        self.assertRegex(" ".join(card_step(5).split()), r"never raw `get_session` calls in your own context")
 
     def test_orchestration_names_the_sweep_where_it_reads_sessions(self):
         doc = read("docs/ORCHESTRATION.md")

@@ -35,9 +35,10 @@ you do not remember.
    apply --issue N EDIT` (`--dry-run` first when unsure); by hand only for prose or an edit `apply` cannot express (orchestrator-state.md).
 4. Ready query (§4.3), the only way to pick work (`python3 -I scripts/orch_wake.py` gives the step 3 `validate`, the step 4 `ready` and `review` lists and the §7.6 item 1 inbox as one digest; `drift` and the comments since the handover stay as written): run it from the tasks ref, then `review` and `drift` (§4.4 for
    how a status changes).
-5. Collect results, cheapest first (§7.3): PR comments, `get_session`, `list_events` with `kinds:
-   ["result"]`; targeted `list_events` only when those do not explain a stall, a block or red CI.
-   Never read whole transcripts.
+5. Collect results, cheapest first (§7.3): PR comments, then one session sweep (`agents/prompts/session-sweep.md`, a haiku
+   subagent from your Agent tool, one line per session) for the session state, never raw `get_session` calls in your own
+   context; `list_events` with `kinds: ["result"]`; targeted `list_events` only when those do not explain a stall, a block
+   or red CI. Never read whole transcripts.
 6. Stalls and failures (§7.4): diagnose at once, one `send_message` nudge, respawn from `handoff/<branch>.md`. A
    limit failure is not a stall (§7.7.3). After two failed or stalled sessions in a row read both, log an
    incident and retry once with a changed brief; ask the owner after a third failure (§1.1).
@@ -64,7 +65,8 @@ you do not remember.
     else the owner's batch approval. Check `veto #N` on the state issue before the merge request.
     Subscribe to PR activity only once a PR is ready, never while it is a draft; read drafts' CI and comments
     at every check-in (7289078829 item 1).
-12. Archive and metrics (§7.4, §6.1, §6.2): write each session's `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), then `archive_session`;
+12. Archive and metrics (§7.4, §6.1, §6.2): archive through the session sweep (`agents/prompts/session-sweep.md`, mode archive: it writes each
+    `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), posts them in one comment, then `archive_session`);
     keep an implementer until its PR merges. The weekly digest (R3), the review ledger and the R10 notes are in
     `orchestrator.md` and `docs/reviews/README.md` section 3.
 13. Write the state (§3, §3.3): edit the JSON block (`sessions` with their task ids, `branches`, `triggers`,
@@ -129,8 +131,8 @@ you do not remember.
   lock and never push.
 - Write a multi-line comment body to a file and post it with `-F body=@file`; a worker prompt says PR bodies
   only through the GitHub MCP tools (§7.8).
-- A worker's last action is a `send_message` with the one-line WORKER-RESULT; the full block is its PR comment
-  (§7.3). Ignore a findings comment that still starts with `ROUND IN PROGRESS`.
+- A routine result (status done, needs_owner none) sends no message: the worker posts the full WORKER-RESULT block as its PR
+  comment and stops; only a blocked, failed or needs-owner result ends with a `send_message` (§7.3). Ignore a findings comment that still starts with `ROUND IN PROGRESS`.
 
 ## Section pointers
 
