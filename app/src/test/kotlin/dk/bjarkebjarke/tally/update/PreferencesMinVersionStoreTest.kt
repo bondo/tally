@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -12,11 +14,13 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.coroutines.CoroutineContext
 
 /** M1-27: the last minimum read survives a restart, so an offline start can still use it. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class PreferencesMinVersionStoreTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    private fun store(io: CoroutineDispatcher = Dispatchers.Unconfined) = PreferencesMinVersionStore(context, io)
+    private fun TestScope.store(io: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)) =
+        PreferencesMinVersionStore(context, io)
 
     @Test
     fun nothingRememberedAtFirst() =

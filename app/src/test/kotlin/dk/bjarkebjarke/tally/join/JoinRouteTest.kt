@@ -3,6 +3,8 @@ package dk.bjarkebjarke.tally.join
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
@@ -34,6 +36,7 @@ class JoinRouteTest {
     private val households = FakeHouseholds(FakeCurrentMembership())
     private val viewModel by lazy { JoinViewModel(FakeCurrentMembership(), households, FakeConnectivity()) }
     private var code by mutableStateOf(CODE)
+    private var tag by mutableStateOf("join")
     private var closed = 0
 
     @Before
@@ -42,7 +45,8 @@ class JoinRouteTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun show() = compose.setContent { TallyTheme(false) { JoinRoute(viewModel, code, { closed++ }) } }
+    private fun show() =
+        compose.setContent { TallyTheme(false) { JoinRoute(viewModel, code, { closed++ }, Modifier.testTag(tag)) } }
 
     @Test
     fun theInviteOfTheCodeIsReadAndANewCodeIsReadToo() {
@@ -60,6 +64,9 @@ class JoinRouteTest {
         compose.waitForIdle()
         closed shouldBe 0
         viewModel.confirm()
+        compose.waitForIdle()
+        closed shouldBe 1
+        tag = "joined" // the joined route composes again, and closes nothing more
         compose.waitForIdle()
         closed shouldBe 1
     }
