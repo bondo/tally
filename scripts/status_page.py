@@ -19,7 +19,7 @@ MAX_DEPS_CELL = 2000  # ids are short; a burn-down task lists a whole milestone 
 MAX_GRAPH_TITLE = 40
 WWW = re.compile(r"(?i)\b(www)\.")  # "www.host" autolinks without a scheme
 REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
-WORDS = {"done": "done", "dropped": "dropped", "ready": "ready", "review": "in progress", "blocked": "blocked", "owner": "owner to-do"}
+WORDS = {"done": "done", "dropped": "dropped", "ready": "ready", "review": "in progress", "blocked": "blocked", "owner": "owner to-do", "parked": "parked"}
 CELL_ESCAPES = {"&": "&amp;", "<": "&lt;", ">": "&gt;", "|": "&#124;", "`": "&#96;", "[": "&#91;", "]": "&#93;", "\\": "&#92;",
                 ":": "&#58;", "@": "&#64;"}  # no "scheme:" or "user@host" for GFM to autolink
 LABEL_ESCAPES = {'"': "#quot;", "<": "#lt;", ">": "#gt;", "`": "#96;", "[": "#91;", "]": "#93;", "|": "#124;", "\\": "#92;",
@@ -29,9 +29,10 @@ CLASS_DEFS = (
     "classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328",
     "classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328",
     "classDef owner fill:#ffebe9,stroke:#cf222e,color:#1f2328,stroke-dasharray:4 3",
+    "classDef parked fill:#f6f8fa,stroke:#59636e,color:#1f2328,stroke-dasharray:1 3",
     "classDef ext fill:#eaeef2,stroke:#59636e,color:#1f2328,stroke-dasharray:2 2",
 )
-NODE_CLASS = {"ready": "ready", "review": "progress", "blocked": "blocked", "owner": "owner"}
+NODE_CLASS = {"ready": "ready", "review": "progress", "blocked": "blocked", "owner": "owner", "parked": "parked"}
 
 
 class PageError(Exception):
@@ -115,7 +116,7 @@ def render_page(model, repo=None):
            "Milestones, their tasks, what each open task waits on, and every blocker, generated from `docs/tasks.toml` and the open "
            "PRs and issues. The picture on the front page (`status.svg`) shows the same state. Status words: **done**, **ready** (all "
            "dependencies met), **in progress** (an open PR names the task), **blocked** (unmet dependencies or a `blocked` label), "
-           "**owner to-do** (needs the owner).", "", "## Overview", "",
+           "**owner to-do** (needs the owner), **parked** (deferred by an owner decision, not ready).", "", "## Overview", "",
            "| Milestone | Name | Done | Open |", "|---|---|---|---|"]
     for m in model["milestones"]:
         progress = "not planned yet" if m["planned"] else f"{m['done']}/{m['total']} ({m['pct']}%)"

@@ -1,0 +1,45 @@
+package dk.bjarkebjarke.tally.account
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
+
+/**
+ * Account and Change password as the app hosts them (M1-22.3): a change, also one answered after Back, is told on
+ * Account; once Account is on top (RESUMED, not drawn under a back swipe) the form is emptied unless a change runs.
+ */
+class AccountScreens(
+    private val account: AccountViewModel,
+    private val yourName: YourNameViewModel,
+    private val changePassword: ChangePasswordViewModel,
+) {
+    @Composable
+    internal fun Account(
+        onBack: () -> Unit,
+        onChangePassword: () -> Unit,
+    ) {
+        val form = changePassword.uiState.collectAsStateWithLifecycle().value
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        val onTop = lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
+        SideEffect(form.changed, form.busy, onTop) {
+            if (form.changed) changed()
+            if (onTop) changePassword.closed()
+        }
+        AccountRoute(account, yourName, onBack, onChangePassword)
+    }
+
+    @Composable
+    internal fun ChangePassword(onClose: () -> Unit) =
+        ChangePasswordRoute(changePassword, onClose, {
+            changed()
+            onClose()
+        })
+
+    private fun changed() {
+        changePassword.changedShown()
+        account.passwordChanged()
+    }
+}

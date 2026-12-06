@@ -622,8 +622,8 @@ class M015Tests(unittest.TestCase):
             ("resolve, resolves or resolved directly before an issue number", "resolve, resolves or resolved before an issue number"),
             ('write "gated on #n", "see #n" or "mark #n done"', "write nothing"),
             ("scan the body for them first", "skip the scan"),
-            ("before you send it (to the merge agent, or as a batch-approval request for an owner-only pr (the approver, or the owner for the "
-             "retained list, 7379631488))", "after the owner merged"),
+            ("before you merge, or send the batch-approval request for an owner-only pr (the approver, or the owner for the "
+             "retained list, 7379631488)", "after the owner merged"),
         ):
             self.assert_fails("orchestrator", "orch-merge-request", old, new)
         # each closing word is pinned, so one dropped from the list fails the rule
@@ -1206,8 +1206,9 @@ class Pr3RuleTests(unittest.TestCase):
 
     def test_the_implementer_prompt_names_the_model_split_and_rejects_the_all_opus_line(self):  # owner decision 7032210967
         norm = prompt_rules.normalize(real("implementer")).lower()
-        for needle in ("model and effort come from `agents/roles.yaml`", "opus, high effort for", "sonnet, medium effort otherwise, high for tooling",
-                       "design or architecture", "guard/hook/command-parsing tooling", "a new implementer for a pr with 3+ review rounds"):  # R1-07
+        for needle in ("model and effort come from `agents/roles.yaml`", "sonnet, medium effort by default, high for tooling",  # 7457791636 item 2
+                       "opus, high effort only for a risk:high task in the security-rules, sync-merge or release area",
+                       "guard/hook/command-parsing tooling", "after a failed review round"):  # R1-07
             self.assertIn(needle, norm)
         old = ("You are an IMPLEMENTER for Tally. Opus, high effort (max for risk:high PRs per `agents/roles.yaml`; "
                "you do not raise your own effort), fresh session, one PR, kept across its review rounds.")
@@ -1421,10 +1422,10 @@ class M026Tests(unittest.TestCase):
 class Pr4RuleTests(unittest.TestCase):
     """Agent Usage Redesign PR 4 (rev 46, step 5): the orchestrator prompt and ORCHESTRATION.md follow the owner decisions on #15."""
 
-    ORCH_PROMPT_RULES = ("orch-model", "orch-transcripts", "orch-throttle", "orch-spawn-checks", "orch-merge-agent", "orch-archive")
+    ORCH_PROMPT_RULES = ("orch-model", "orch-transcripts", "orch-throttle", "orch-spawn-checks", "orch-merges", "orch-archive")
     ORCH_DOC_RULES = (
         "orch-autonomy", "orch-handover", "orch-parallel", "orch-review-rounds", "orch-cap-and-minors",
-        "orch-spawn-checks", "orch-results-and-failures", "orch-archive", "orch-merge-agent", "orch-throttle",
+        "orch-spawn-checks", "orch-results-and-failures", "orch-archive", "orch-merges", "orch-throttle",
         "orch-spawn-templates", "orch-design-rounds",
     )
     # (file, rule id, the old wording that must now be rejected)
@@ -1555,7 +1556,7 @@ class Pr4RuleTests(unittest.TestCase):
                 with self.subTest(where=where, phrase=phrase):
                     cut = text.replace(m.group(0), m.group(0).replace(phrase, "", 1), 1)
                     found = (prompt_rules.check_text("orchestrator", cut) if "prompts" in where else prompt_rules.check_doc_text(where, cut))
-                    self.assertIn("orch-merge-agent", ids(found))
+                    self.assertIn("orch-merges", ids(found))
 
 
 class Issue69UsageEdgeTests(unittest.TestCase):
@@ -1663,7 +1664,7 @@ class Issue69UsageEdgeTests(unittest.TestCase):
         self.assertNotIn(self.FINDINGS_RULE, ids(prompt_rules.check_text("escalation-reviewer", "")))
 
 class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
-    """Owner decisions on #15, comments 7000637274 and 7001335975: handover at about 50% of a 1M window, lineage depth 6 means
+    """Owner decisions on #15, comments 7000637274 and 7001335975: handover at about 30% of its context window (7457791636), lineage depth 6 means
     the owner starts the next orchestrator, orchestrator effort medium, and the handover-only recipes written into the repo."""
 
     ORCH_MD = PROMPTS / "orchestrator.md"
@@ -1681,7 +1682,7 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
 
     def test_roles_yaml_has_the_orchestrator_handover_values_and_keeps_the_hook_values(self):
         big, small = self.context_value("orchestrator_handover_at_percent_1m"), self.context_value("orchestrator_handover_at_percent_200k")
-        self.assertEqual(big, 50)  # owner decision 7269544123 (on #431; it replaces 30, 7254118509 item 2)
+        self.assertEqual(big, 30)  # owner decision 7457791636 (on #640; it replaces the 50 of 7269544123)
         self.assertLess(small, big)  # a 200k window hands over earlier, as the hook stages do
         # the context-guard hook stages are for every session and are not part of this decision
         self.assertEqual((self.context_value("step_boundary_after_percent_1m"), self.context_value("handoff_at_percent_1m")), (60, 70))  # #554
@@ -1694,7 +1695,7 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
         self.assertNotIn("80%", block)
 
     def test_orchestrator_prompt_and_orchestration_section_5_carry_the_roles_yaml_threshold(self):
-        phrase = (f"at about {self.context_value('orchestrator_handover_at_percent_1m')}% of a 1m window "
+        phrase = (f"at about {self.context_value('orchestrator_handover_at_percent_1m')}% of its context window "
                   f"({self.context_value('orchestrator_handover_at_percent_200k')}% of a 200k window (owner decision 7158603054")
         for path in (self.ORCH_MD, self.ORCH_DOC):
             with self.subTest(path=path.name):
@@ -1705,7 +1706,7 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
     def test_the_bootstrap_prompt_states_threshold_and_depth_rule(self):
         boot = self.norm(self.ORCH_DOC).split("### 8.1 orchestrator bootstrap", 1)[1].split("### 8.2", 1)[0]
         big, small = self.context_value("orchestrator_handover_at_percent_1m"), self.context_value("orchestrator_handover_at_percent_200k")
-        self.assertIn(f"hand over at about {big}% of a 1m window ({small}% of a 200k window (owner decision 7158603054", boot)
+        self.assertIn(f"hand over at about {big}% of your context window ({small}% of a 200k window (owner decision 7158603054", boot)
         self.assertRegex(boot, r"lineage depth (?:is )?6 or more.{0,80}the owner starts the next orchestrator")
 
     def test_orchestrator_prompt_states_the_depth_6_owner_start_rule_and_no_depth_7(self):
@@ -1756,8 +1757,8 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
         for name, text in (("5.1", s51), ("5.2", s52), ("7.5", s75), ("7.6", s76), ("7.1", spawn)):
             with self.subTest(place=name):
                 self.assertIn("7289078829", text)
-        self.assertRegex(s51, r"every ready pr you are subscribed to")
-        self.assertRegex(s75, r"only now, not while it is a draft")
+        self.assertRegex(s51, r"every pr you are subscribed to")
+        self.assertRegex(s75, r"only when its merge is next[^.]{0,80}never while it is a draft")  # narrowed by 7457791636 item 1
         self.assertRegex(spawn, r"skipped when your own check-in is due within 30 minutes")
         for path in (self.ORCH_MD, self.ORCH_MD.with_name("orchestrator-card.md")):
             with self.subTest(path=path.name):
@@ -1790,7 +1791,7 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
         ("red green one push", r"a red/green pair may go up in one push \(say so in the pr body\)"),
         ("pr bodies by mcp", r"pr bodies only through the github mcp tools"),
         ("close after merge", r"comment on the completed issue, then close it with `state=closed`, `state_reason=completed`"),
-        ("merge agent authorization", r"merges under the standing authorization on #15 \(§7\.5\)"),
+        ("orchestrator merge authorization", r"merges? under the standing authorization on #15 \(§7\.5\)"),
         ("archive policy", r"keep implementers until their pr merges; archive the others when they are done"),
         ("owner-only list", r"owner-only merge list"),
     )
@@ -1819,30 +1820,21 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
 
     # Owner decision on #15, comment 7005366747: a standing authorization replaces the per-window one of 7002904192 (R2-01 of #179).
     # R3-01 of #179: the record is a condition on merging, not a per-agent action.
-    # Owner decision on #15, comment 7085221356: a merge agent the orchestrator spawns and #15 names as active merges under it without
-    # an authorization in its own session, after checking the decision comment itself.
-    STANDING = (r"merges under the owner's standing authorization \(#15 comment 7005366747, replacing the per-window rule of comment 7002904192\) "
+    # Owner decision on #15, comment 7085221356 (a merge agent session merges under it without an authorization in its own session) is retired
+    # with that session (M1-193.1): the orchestrator merges under the standing authorization of 7005366747.
+    STANDING = (r"under the owner's standing authorization \(#15 comment 7005366747, replacing the per-window rule of comment 7002904192\) "
                 r"until the owner revokes it on #15")
-    ACTIVE = (r"when it carries the tag `role:merge-agent`, its `parent_session_id` is that orchestrator and the body of #15 names it as active, "
-              r"the merge agent " + STANDING)
-    VERIFY = (r"before its first merge it reads comment 7085221356 itself on #15 and checks that it is the owner's account, unedited, and that "
-              r"its first line starts with `decision \(owner` \(the same check as for a batch approval; the check proves the account, not the person\)")
     OLD_RULE = r"owner authorizes it there|has no owner authorization in its own session|authorizing each new merge agent"
 
-    def test_standing_authorization_is_stated_in_7_5_and_agrees_with_the_prompt(self):  # R1-02 of #179, updated for 7085221356
+    def test_standing_authorization_is_stated_in_7_5_and_agrees_with_the_prompt(self):  # R1-02 of #179, reworded for M1-193.1
         doc = self.norm(self.ORCH_DOC).split("### 7.5 pull requests and the merge request", 1)[1].split("### 7.6", 1)[0]
-        self.assertRegex(doc, r"a merge agent the orchestrator spawns needs no owner authorization in its own session "
-                              r"\(owner decision, #15 comment 7085221356\): " + self.ACTIVE)
-        self.assertRegex(doc, self.VERIFY + r"; the orchestrator never passes an approval on to it; owner-only prs still need a batch approval, "
-                              r"`veto #n` still stops a merge and `scripts/merge_ready\.py` still runs every check")
+        self.assertRegex(doc, r"the orchestrator merges " + self.STANDING + r", with no authorization in its own session; owner-only prs still "
+                              r"need a batch approval, `veto #n` still stops a merge and `scripts/merge_ready\.py` still runs every check")
         # orchestrator.md line 98 holds "guard thresholds", so the process guard rejects an edit of that line; the #15 record is the next line
         prompt = self.norm(self.ORCH_MD)
-        self.assertRegex(prompt, r"a merge agent you spawn needs no owner authorization in its own session \(#15 comment 7085221356\): "
-                                 r"it carries the tag `role:merge-agent`, its `parent_session_id` is you and the body of #15 names it as active; "
-                                 + self.VERIFY + r"; you never pass an approval on to it\.")
-        self.assertRegex(prompt, r"the merge agent " + self.STANDING)
-        for text in (doc, prompt):  # the per-window form and the per-session one are gone
-            self.assertNotRegex(text, r"one authorization covers exactly the time window|records a new authorization|" + self.OLD_RULE)
+        self.assertRegex(prompt, r"you merge " + self.STANDING)
+        for text in (doc, prompt):  # the per-window form, the per-session one and the merge agent's own check are gone
+            self.assertNotRegex(text, r"one authorization covers exactly the time window|records a new authorization|7085221356|" + self.OLD_RULE)
         self.assertNotRegex(self.norm(self.ORCH_DOC), self.OLD_RULE)
 
     def test_the_old_per_session_rule_is_gone_from_every_process_file(self):  # 7085221356
@@ -1853,20 +1845,16 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
             with self.subTest(path=path.name):
                 self.assertNotRegex(self.norm(path), self.OLD_RULE)
 
-    def test_the_other_places_state_the_new_rule(self):  # 7085221356: 1.1, 2.1 tags, roles.yaml
+    def test_the_other_places_state_the_new_rule(self):  # M1-193.1: 1.1, 2.1 tags, 3.1 sessions, roles.yaml
         doc = self.norm(self.ORCH_DOC)
         s11 = doc.split("### 1.1 autonomy and limits", 1)[1].split("**stop condition:**", 1)[0]
-        self.assertRegex(s11, r"the merge agent is described in §7\.5; once the body of #15 names it as active it merges under the owner's "
-                              r"standing authorization, with no authorization in its own session \(owner decision, #15 comment 7085221356\)")
-        self.assertRegex(s11, r"the one standing exception: a merge agent merges under the standing authorization 7005366747 by the owner's "
-                              r"decision 7085221356, which it reads and verifies itself on #15 \(§7\.5\); nothing is relayed")
-        self.assertRegex(doc, r"role:<role>\s+orchestrator \| implementer \| merge-agent \|")
-        self.assertRegex(doc, r"\*\*sessions\*\*: one row per live worker: id, role, tags, branch,.*a `merge-agent` row whose status is not "
-                              r"`archived` or `failed` is what names it as active \(§7\.5\)")
-        roles = self.ROLES_YAML.read_text(encoding="utf-8").split("  merge-agent:", 1)[1].split("\n  # ", 1)[0]
-        self.assertIn("merges under the standing authorization 7005366747 once #15 names it as active (tag role:merge-agent, parent "
-                      "session the orchestrator; 7085221356) and for owner-only PRs under a batch approval 7007421567; "
-                      "it verifies 7085221356 itself before its first merge", roles)
+        self.assertRegex(s11, r"mark a pr ready and merge it itself \(a pr in the security-rules, sync-merge or release area only after the "
+                              r"independent second-reviewer pass; §7\.5\), under the owner's standing authorization \(#15 comment 7005366747; "
+                              r"owner decision 7412178313 item 1 on #545\)")
+        self.assertRegex(s11, r"the one standing authorization is 7005366747 \(§7\.5\), under which the orchestrator merges; nothing is relayed")
+        self.assertRegex(doc, r"role:<role>\s+orchestrator \| implementer \| reviewer \|")
+        self.assertNotIn("merge-agent", doc)
+        self.assertNotIn("merge-agent", self.ROLES_YAML.read_text(encoding="utf-8"))
 
     def test_the_merge_agent_rule_flags_each_old_sentence_in_both_files(self):  # R1-01 of #322: the gate itself, not a copy of its regex
         prompt, doc = self.ORCH_MD.read_text(encoding="utf-8"), self.ORCH_DOC.read_text(encoding="utf-8")
@@ -1874,13 +1862,13 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
         def ids(problems):
             return {p.split(":", 1)[0] for p in problems}
 
-        self.assertNotIn("orch-merge-agent", ids(prompt_rules.check_text("orchestrator", prompt)))
-        self.assertNotIn("orch-merge-agent", ids(prompt_rules.check_doc_text("docs/ORCHESTRATION.md", doc)))
+        self.assertNotIn("orch-merges", ids(prompt_rules.check_text("orchestrator", prompt)))
+        self.assertNotIn("orch-merges", ids(prompt_rules.check_doc_text("docs/ORCHESTRATION.md", doc)))
         self.assertTrue(prompt_rules.OLD_MERGE_AGENT_AUTH)
         for old in prompt_rules.OLD_MERGE_AGENT_AUTH:  # every entry is plain text, so it is also the sample that must be flagged
             with self.subTest(old=old):
-                self.assertIn("orch-merge-agent", ids(prompt_rules.check_text("orchestrator", prompt + "\n" + old)))
-                self.assertIn("orch-merge-agent", ids(prompt_rules.check_doc_text("docs/ORCHESTRATION.md", doc + "\n" + old)))
+                self.assertIn("orch-merges", ids(prompt_rules.check_text("orchestrator", prompt + "\n" + old)))
+                self.assertIn("orch-merges", ids(prompt_rules.check_doc_text("docs/ORCHESTRATION.md", doc + "\n" + old)))
 
     @classmethod
     def norm_text(cls, text):
@@ -2613,22 +2601,22 @@ class TokenRulesAndOwnerMergeTests(unittest.TestCase):
 
     def test_each_owner_merge_exception_is_needed(self):
         for old, new in (
-            ("owner-only prs wait for the owner's batch approval (below), every other one goes to the merge agent",
+            ("owner-only prs wait for the owner's batch approval (below), the orchestrator merges every other one",
              "every ready pr goes to the owner"),
-            ("to the merge agent, or as a batch-approval request for an owner-only pr (the approver, or the owner for the retained list, "
-             "7379631488)) the orchestrator checks", "to the owner) the orchestrator checks"),
-            ("then the merge agent merges it: a `general` pr under the standing authorization, an owner-only pr as kind `owner-batch` once the "
+            ("(its own merge, or the batch-approval request for an owner-only pr (the approver, or the owner for the retained list, "
+             "7379631488)) the orchestrator checks", "(to the owner) the orchestrator checks"),
+            ("then the orchestrator merges it: a `general` pr under the standing authorization, an owner-only pr as kind `owner-batch` once the "
              "owner's batch approval lists it (§7.5)", "then the owner merges it"),
-            ("by the merge agent itself with `scripts/update-branch.sh` (above) when it is in the merge agent's batch; otherwise",
-             "by the owner; otherwise"),
+            ("by the **orchestrator**, with `scripts/update-branch.sh` (above) or with `update_pull_request_branch`",
+             "by the owner, with `update_pull_request_branch`"),
         ):
             with self.subTest(old=old):
                 self.assertIn("orch-owner-merge-exceptions", self.doc_replace("docs/ORCHESTRATION.md", old, new))
         self.assertIn("orch-owner-merge-exceptions", self.role_replace(
-            "orchestrator", "(the merge agent merges them as `owner-batch` once approved, and every other ready pr, §7.5)", "(never the merge agent)"))
+            "orchestrator", "(you merge them as `owner-batch` once approved, and every other ready pr, §7.5)", "(never the owner)"))
         self.assertIn("orch-merge-request", self.role_replace(
-            "orchestrator", "before you send it (to the merge agent, or as a batch-approval request for an owner-only pr (the approver, or the "
-            "owner for the retained list, 7379631488)), check that", "after the owner merged, check that"))
+            "orchestrator", "before you merge, or send the batch-approval request for an owner-only pr (the approver, or the "
+            "owner for the retained list, 7379631488), check that", "after the owner merged, check that"))
 
     # Issue 218: the manual dispatcher line stays until detekt 2.0 is stable.
     def test_the_dispatcher_review_line_needs_its_scope_and_its_severity(self):
@@ -2670,7 +2658,7 @@ class DelegatedDecisionsTests(unittest.TestCase):
         ("the orchestrator spawns one fresh approver session per wake for all READY owner-only PRs in its scope (`agents/prompts/approver.md`",
          "the orchestrator asks the owner per PR"),
         ("and posts the anchored `batch approval: #A@sha, #B@sha` decision record on #15 with its session id", "and comments on the PR"),
-        ("the merge agent merges each listed PR as `owner-batch`", "the merge agent waits for the owner"),
+        ("the orchestrator merges each listed PR as `owner-batch`", "the orchestrator waits for the owner"),
         ("the owner keeps a veto: a `veto #N` comment on #15 before the merge stops it", "the owner has no say"),
         ("after round 4 (or a later capped round) the escalation reviewer's ruling (`fix`, `split`, or what would have been `owner`) is final, "
          "and the orchestrator follows it without asking", "the escalation reviewer's ruling goes to the owner"),
@@ -2768,14 +2756,14 @@ class DelegatedDecisionsTests(unittest.TestCase):
             ("It checks `REVIEW.md`, the clean final round, CI, that no closing keyword precedes an issue number, the PR's changed paths against the "
              "owner-retained list (§1.1) and the owner's veto", "It checks CI"),
             ("it never merges, edits or pushes", "it may merge"),
-            ("The merge agent merges each listed PR as `owner-batch` with `--approval <comment-id>`", "The orchestrator merges the PR"),
-            ("the merge agent right before it runs `scripts/merge_ready.py`", "the merge agent after the merge"),
+            ("The orchestrator merges each listed PR as `owner-batch` with `--approval <comment-id>`", "The owner merges the PR"),
+            ("right before it runs `scripts/merge_ready.py`, and does not merge or request the merge of a vetoed PR", "after the merge"),
             ("is refused by the approver and waits for the owner's own batch approval", "is approved as well"),
         ):
             with self.subTest(old=old[:50]):
                 self.assertIn("orch-delegated-decisions", self.doc_replace("docs/ORCHESTRATION.md", old, new))
         self.assertIn("delegated-decisions", self.role_replace(
-            "orchestrator", "check for a `veto #N` comment on #15 before you send the merge request", "ignore vetoes"))
+            "orchestrator", "check for a `veto #N` comment on #15 before you merge and again right before you run", "ignore vetoes"))
 
     def test_the_cap_and_ruling_sections_carry_the_decision(self):
         for old, new in (
@@ -3156,7 +3144,7 @@ class GoldenUpdateDelegationTests(unittest.TestCase):
         "add the `golden-update` label to a PR " + CHECKED,
         "a one-line note on #15 naming the PR, the head SHA and the round",
         "Only the orchestrator adds `golden-update`, and only as in the bullet above; no other agent role (implementer, reviewer, second reviewer, "
-        "escalation reviewer, approver, merge agent) and no collaborator adds it; the collaborator Tier 0 label list is unchanged",
+        "escalation reviewer, approver) and no collaborator adds it; the collaborator Tier 0 label list is unchanged",
         "(for `golden-update`, the orchestrator's one-line note naming the PR, the head SHA and the round)",
     )
     PROMPT_PHRASES = (
@@ -3410,7 +3398,7 @@ class HandoverMessageTests(unittest.TestCase):
 
 
 class TokenSavingsTests(unittest.TestCase):
-    """Owner decision 7153510972 (state issue #399), items 1-5 and the doc of item 6: effort, implementer context, PR size, re-check, merge agent.
+    """Owner decision 7153510972 (state issue #399), items 1-5 and the doc of item 6: effort, implementer context, PR size, re-check.
 
     Each phrase must be in the real file and pinned by a `token-savings-*` rule (deleting it fails the checker); the replaced wording must be rejected.
     """
@@ -3422,14 +3410,13 @@ class TokenSavingsTests(unittest.TestCase):
         (ROLES_YAML, "a risk:high implementer runs at high effort, not max"),
         (ROLES_YAML, "for security-rules, sync-merge and release prs"),
         (ROLES_YAML, "up to about 150 changed lines when they touch only tests or docs"),
-        (ROLES_YAML, "a fresh merge agent once a day, at the first merge request after 00:00 utc"),
         (ROLES_YAML, P200),
         (ROLES_YAML, "the first reviewer (the primary reviewer, not the second reviewer) in every round (owner decision 7158603054 item 1)"),
         (ROLES_YAML, "orchestrator_handover_at_percent_200k: 25"),
         (ORCH, "the first reviewer is the primary reviewer in every round (owner decision 7158603054, item 1)"),
         (M1, "max only for the first reviewer of an `area:security-rules` or `area:sync-merge` pr"),
         (ROLES_YAML, "implementer_handoff_at_percent: 30"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
         (ORCH, "opus / high (max for the first reviewer of a pr labelled `area:security-rules` or `area:sync-merge`)"),
         (ORCH, "the implementer runs at high effort, not max"),
         (ORCH, "a pr in the security-rules, sync-merge or release area also needs a clean independent second-reviewer pass"),
@@ -3438,30 +3425,22 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "an implementer hands off at about 30% context"),
         (ORCH, "a fix round goes to a fresh implementer"),
         (ORCH, "a pr above 500 counted lines is split before its first review round"),
-        (ORCH, "a fresh merge agent once a day, at the first merge request after 00:00 utc (checked at each check-in)"),
-        (ORCH, "spawn it in three steps: (1) `create_session` with the template below and `merge requests: wait for the first merge request`"),
-        (ORCH, "(3) send the first merge request with `send_message`, only after that update"),
-        (ORCH, "a `merge-agent` row that is not archived or failed"),
-        (ORCH, "if the body does not name you as active, do not merge; send_message the orchestrator and wait"),
-        (ORCH, "sets the old merge-agent row to archived (once it has no merge in flight) and adds the new agent's row"),
-        (ORCH, "the merge-agent row's `spawned-at` records the rotation time"),
-        (ORCH, "check that the state issue body names you as active before your first merge"),
-        (ORCH, "trigger: about 50% of a 1m window (" + P200),
-        (ORCH, "hand over at about 50% of a 1m window (" + P200),
-        (ORCH, "### 8.6 merge agent"),
-        (ORCH, "tags `role:merge-agent`, `tally:process`"),
+        (ORCH, "trigger: about 30% of its context window (" + P200),
+        (ORCH, "hand over at about 30% of your context window (" + P200),
         ("implementer", "hand off at about 30% context"),
         ("implementer", "a pr above 500 counted lines is split before its first review round"),
         ("reviewer", "max for the first reviewer of a pr labelled `area:security-rules` or `area:sync-merge`, in every round"),
         ("second-reviewer", "opus, high effort, per `agents/roles.yaml`"),
         ("planner", "plan prs at about 400 counted lines; a pr above 500 is split before its first review round"),
-        ("orchestrator", "at about 50% of a 1m window (" + P200),
-        ("orchestrator", "a fresh merge agent once a day, at the first merge request after 00:00 utc"),
-        ("orchestrator", "sets the old merge-agent row to archived (once it has no merge in flight) and adds the new agent's row"),
+        ("orchestrator", "at about 30% of its context window (" + P200),
         ("orchestrator", "up to about 150 changed lines when they touch only tests or docs"),
         ("orchestrator", "a fresh implementer from `handoff/<branch>.md` when the running one is above 30% context"),
     )
     STALE = (
+        (ORCH, "A `merge-agent` row that is not archived or failed names it as active."),
+        (ORCH, "Check that the state issue body names you as active before your first merge."),
+        (ORCH, "The merge-agent row's `spawned-at` records the rotation time."),
+        (ORCH, "Spawn it in three steps: (1) `create_session` with the template below and `Merge requests: wait for the first merge request`."),
         (ORCH, "Opus / high (max for `risk:high`) or Sonnet"),
         (ORCH, "they still get max effort, a second reviewer every round"),
         (ORCH, "a second reviewer runs at max effort for `risk:high` and `area:security-rules` PRs"),
@@ -3490,8 +3469,8 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "trigger: about 35% of a 1M window (" + P200),
         (ORCH, "Hand over at about 35% of a 1M window (" + P200),
         ("orchestrator", "at about 35% of a 1M window (" + P200),
-        # Owner decision 7254118509 item 2 (2026-11-29, #431): 30% of a 1M window replaces 50%.
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
+        # Owner decision 7269544123 (the 50% of a 1M window, replaced by 7457791636) and the 30% of a 1M window of 7254118509 item 2.
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
         (ORCH, "trigger: about 30% of a 1M window (" + P200),
         (ORCH, "Hand over at about 30% of a 1M window (" + P200),
         ("orchestrator", "at about 30% of a 1M window (" + P200),
@@ -3607,7 +3586,7 @@ class Decisions7254118509Tests(unittest.TestCase):
     """Owner decision 7254118509 items 1, 3 and 4 (state issue #431, 2026-11-29): the orchestrator check-in is 3 h idle and 45 min in flight, the
     reviewer spawn message carries the task-row checklist, and an approver for a PR whose only owner-only path is docs/tasks.toml runs
     Sonnet / medium. Each phrase must be in the real file and pinned by a `decisions-7254` rule (deleting it fails the checker); the replaced
-    wording must be rejected. Its item 2 (the 30% handover) is replaced by 7269544123 (Decisions7269544123Tests)."""
+    wording must be rejected. Its item 2 (the 30% handover) is replaced by 7269544123 (Decisions7457791636Tests)."""
 
     ORCH, APPROVER, ROLES_YAML = "docs/ORCHESTRATION.md", "approver", "agents/roles.yaml"
     CADENCE = ("3 hours while nothing is in flight (no running worker, reviewer, approver or merge) and 45 minutes while work is in flight "
@@ -3712,8 +3691,8 @@ class Decisions7368963250Tests(unittest.TestCase):
         (ORCH, "the orchestrator spawns one fresh approver session per wake for all ready owner-only prs in its scope (`agents/prompts/approver.md`; "
                "owner decision 7368963250 item 2 on #520; a security-rules, sync-merge or release pr keeps one approver each), which checks each pr "
                "against review.md, the round history, the deferral records and ci and posts the anchored `batch approval: #a@sha, #b@sha` decision "
-               "record on #15 with its session id (a refused pr is left out of the list and gets its own `approval refused` comment); the merge "
-               "agent merges each listed pr as `owner-batch`"),
+               "record on #15 with its session id (a refused pr is left out of the list and gets its own `approval refused` comment); the "
+               "orchestrator merges each listed pr as `owner-batch`"),
         (ORCH, "| one wake (all ready owner-only prs in its scope; one pr for a security-rules, sync-merge or release pr, 7368963250 item 2); "
                "fresh session started by the orchestrator (§7.5)"),
         (ORCH, "under owner decision 7368963250 item 2 (#520), the orchestrator spawns one fresh approver session per wake for all ready owner-only "
@@ -3724,7 +3703,7 @@ class Decisions7368963250Tests(unittest.TestCase):
         (ORCH, "it then posts one `batch approval: #a@sha, #b@sha (approver session <id>)` first line on #15 listing the prs it approves; a pr it "
                "refuses is left out of the list and gets its own `approval refused` comment on the pr (when it refuses every pr it posts no "
                "record), and it posts a worker-result on each pr"),
-        (ORCH, "the merge agent merges each listed pr as `owner-batch` with `--approval <comment-id>`, in list order"),
+        (ORCH, "the orchestrator merges each listed pr as `owner-batch` with `--approval <comment-id>`, in list order"),
         (ORCH, "| one anchored `batch approval:` record on #15 listing the prs it approves, an `approval refused` comment on each refused pr, "
                "and a worker-result on each pr |"),
         ("orchestrator", "(owner decision 7254118509 item 4); in a batch (7368963250 item 2) sonnet / medium only when that holds for every pr in it"),
@@ -3802,7 +3781,7 @@ class Decisions7368963250Tests(unittest.TestCase):
 class Decisions7377322851Tests(unittest.TestCase):
     """Owner decisions 7377322851, 7377376183 and 7378458193 item 2 (issue #520, 2026-12-03; M1-185): when the owner approves merges in the
     orchestrator's session, the orchestrator posts the `batch approval:` record itself, naming the exact heads and, in a note, where the approval
-    was given; it is not a relayed approval, and the merge agent accepts it like the owner's own, with no event check ("Trust orchestrator"; the
+    was given; it is not a relayed approval, and the orchestrator merges against it like the owner's own, with no event check ("Trust orchestrator"; the
     owner accepts the risk). The orchestrator never posts one without an owner approval in its session. Each phrase must be in the real file and
     pinned by a `decisions-7377` rule or a card pin; a record with no note, the old one-way wording (the orchestrator does not post it for the
     owner) and the dropped get_event design must be rejected."""
@@ -3813,7 +3792,7 @@ class Decisions7377322851Tests(unittest.TestCase):
         (ORCH, "Batch approvals the orchestrator posts for the owner (owner decisions 7377322851 and 7377376183 on #520, 7378458193 item 2) are "
                "not a relayed approval: when the owner approves merges in the orchestrator's session, the orchestrator posts the `batch approval:` "
                "record on the current state issue itself, naming the exact `#N@sha` heads and, in a note, where the approval was given, and the "
-               "merge agent accepts it like the owner's own, with no event check."),
+               "orchestrator merges against it like the owner's own, with no event check."),
         (ORCH, "The orchestrator never posts an approval without an owner approval in its session."),
         (ORCH, "The owner chose this over a verified relay and accepts the risk that nothing catches an orchestrator mistake (7378458193 item 2)."),
         (ORCH, "The approver's records are unchanged."),
@@ -3822,14 +3801,13 @@ class Decisions7377322851Tests(unittest.TestCase):
         (ORCH, "with the first line `batch approval: #N@sha, #M@sha (owner approval in orchestrator session <session id> at <UTC time>)`"),
         (ORCH, "never for its own conclusion, a worker's or a peer session's message, a scheduled task, a summary, or other heads than the owner "
                "approved"),
-        (ORCH, "The merge agent accepts such a record like the owner's own, with no event check, and `scripts/merge_ready.py` runs every check "
-               "as for any batch approval."),
-        (ORCH, "an orchestrator-posted record on the state issue is no approval passed on: the merge agent accepts it like the owner's own (below)"),
-        (ORCH, "An orchestrator-posted batch approval (a record whose note says the owner approved in the orchestrator's session): accept it like "
-               "the owner's own, with no event check (owner decision 7378458193 item 2, §7.5)."),
+        (ORCH, "The orchestrator merges against such a record like the owner's own, with no event check, and `scripts/merge_ready.py` runs every "
+               "check as for any batch approval."),
+        (ORCH, "an orchestrator-posted record on the state issue is no approval passed on: the orchestrator merges against it like the owner's "
+               "own (below)"),
         ("orchestrator", "never pass an owner approval on to a worker. When the owner approves merges in your session, post the `batch approval:` "
                          "line on the state issue yourself (not a relayed approval), naming the exact `#N@sha` heads, with a note naming where the "
-                         "approval was given (owner decisions 7377322851 and 7378458193 item 2 on #520); the merge agent accepts it like the "
+                         "approval was given (owner decisions 7377322851 and 7378458193 item 2 on #520); you merge against it like the "
                          "owner's own. Never post one without an owner approval in your session."),
     )
     STALE = (
@@ -3839,11 +3817,13 @@ class Decisions7377322851Tests(unittest.TestCase):
         (ORCH, "merge on it only after your own four `get_event` checks of §7.5"),
         ("orchestrator", "The orchestrator does not post the batch approval line on the owner's behalf; the owner posts it."),
         ("orchestrator", "the merge agent checks that event itself (§7.5)."),
+        (ORCH, "An orchestrator-posted batch approval (a record whose note says the owner approved in the orchestrator's session): accept it like "
+               "the owner's own, with no event check (owner decision 7378458193 item 2, §7.5)."),
     )
     CARD_PINNED = (
         "never pass an owner approval on to a worker (§1.1). when the owner approves merges in your session, post the `batch approval:` line on "
         "the state issue yourself (not a relayed approval), with a note naming where the approval was given (7377322851, 7378458193 item 2); "
-        "the merge agent accepts it like the owner's own (§7.5)",
+        "you merge against it like the owner's own (§7.5)",
         "never post one without an owner approval in your session",
     )
     CARD_STALE = (
@@ -3932,31 +3912,56 @@ class Decisions7377322851Tests(unittest.TestCase):
                 self.assertTrue(self.card_problems(re.sub(re.escape(phrase), " ", norm)))
 
 
-class Decisions7269544123Tests(unittest.TestCase):
-    """Owner decision 7269544123 (state issue #431, 2026-11-30): the orchestrator hands over at about 50% of a 1M window (it replaces the 30% of
-    7254118509 item 2, from orchestrator #74 on); the 200k rule of 7158603054 item 2 is unchanged. Each phrase must be in the real file and
-    pinned by a `decisions-7269` rule (deleting it fails the checker); the replaced wording must be rejected."""
+class Decisions7412178313Tests(unittest.TestCase):
+    """Owner decision 7412178313 items 1 to 3 (state issue #545, 2026-12-04; M1-193): the orchestrator runs merge_ready.py itself from a clean
+    checkout of origin/main (no merge agent session) and posts the anchored record for low-risk owner-only PRs; the approver stays for process
+    files, security-rules, sync-merge and release PRs; the owner-retained list and `veto #N` are unchanged. Each phrase must be in the real file
+    and pinned by a `decisions-7412` rule or a card pin; the orchestrator that never merges must be rejected."""
 
-    ORCH, ROLES_YAML = "docs/ORCHESTRATION.md", "agents/roles.yaml"
-    P200 = "25% of a 200k window (owner decision 7158603054 item 2)"
+    ORCH = "docs/ORCHESTRATION.md"
+    LOW = ("owner-only paths are only `docs/tasks.toml`, docs that are not process files, Dependabot bumps, or app code that is owner-only for "
+           "path reasons alone")
+    RECORD = "`batch approval: #N@sha (orchestrator session <session id>, low-risk approval, 7412178313 item 2)`"
     PINNED = (
-        (ORCH, "trigger: about 50% of a 1m window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 50% by owner decision "
-               "7269544123 on #431 (it replaces 30%, 7254118509 item 2), written here as the orchestrator's own practice)"),
-        (ORCH, "hand over at about 50% of a 1m window (" + P200 + "), §5 (owner decision 7269544123 for the 50%)"),
-        ("orchestrator", "at about 50% of a 1m window (" + P200 + ", `agents/roles.yaml` context; the 50% is owner decision 7269544123)"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
-        (ROLES_YAML, "owner decisions #15 comment 7001335975, 7239676323 item 5, 7254118509 item 2 and 7269544123 (#431)"),
-        (ROLES_YAML, "handoff at a batch boundary near 50% context"),
+        (ORCH, "(1) the orchestrator runs `python3 -I scripts/merge_ready.py [--wait] [--approval <id>] <N> <sha> <kind>` itself, in its own "
+               "session, with the same script and checks, from a clean checkout of `origin/main` (§7.5); there is no separate merge agent session."),
+        (ORCH, "It merges under the standing authorization (7005366747) and its conditions, and spawns, tags and rotates no session for merging."),
+        (ORCH, "(2) The orchestrator posts the anchored `batch approval:` record itself for an owner-only PR whose " + LOW + " (a low-risk PR)"),
+        (ORCH, "with the first line " + RECORD),
+        (ORCH, "A PR in the security-rules, sync-merge or release area is never low-risk."),
+        (ORCH, "The owner-retained list (above) is unchanged, and the owner keeps `veto #N`."),
+        (ORCH, "Its own low-risk record (7412178313 item 2) is not an owner approval and never carries the owner-approval note."),
+        (ORCH, "the PreToolUse guard denies the call unless `HEAD` is the commit of `refs/remotes/origin/main` and `git status --porcelain` is empty"),
+        (ORCH, "Retired by owner decision 7412178313 item 1 on #545: the orchestrator merges itself (§1.1, §7.5) and no merge agent session is "
+               "spawned."),
+        ("orchestrator", "There is no separate merge agent session; you merge under the standing authorization (7005366747)."),
+        ("orchestrator", "You merge only with `python3 -I scripts/merge_ready.py` (owner decision 7412178313 item 1, below)"),
+        ("orchestrator", "Before each call run `git fetch origin main` and `git checkout -q --detach origin/main`"),
+        ("orchestrator", "For an owner-only PR whose " + LOW + ", post the anchored record yourself, " + RECORD),
+        ("orchestrator", "every other owner-only PR in the approver's scope (process files, security-rules, sync-merge and release PRs, tooling, "
+                         "build, CI, gates, goldens) still goes to the approver"),
+        ("approver", "except the low-risk PRs the orchestrator approves itself (owner decision 7412178313 item 2 on #545)"),
+        ("approver", "You stay for process files, security-rules, sync-merge and release PRs and every other owner-only PR that is not low-risk "
+                     "(7412178313 item 3)"),
     )
     STALE = (
-        (ORCH, "Trigger: about 30% of a 1M window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 30% by owner decision "
-               "7254118509 on #431 item 2 (it replaces 50%, 7239676323 item 5)"),
-        (ORCH, "Hand over at about 30% of a 1M window (" + P200 + "), §5 (owner decision 7254118509 item 2 for the 30%)."),
-        ("orchestrator", "Handover (§5, two-phase), at about 30% of a 1M window (" + P200 + ", `agents/roles.yaml` context; the 30% is owner "
-                         "decision 7254118509 item 2)"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 35"),
-        (ROLES_YAML, "handoff at a batch boundary near 30% context"),
+        (ORCH, "| Commits, pushes, edits files, reviews code, reads whole transcripts, merges |"),
+        (ORCH, "| **Merge agent** | Sonnet / medium | Long-lived; started by the orchestrator, a fresh one once a day (§7.5) |"),
+        ("orchestrator", "You never merge, never edit code or write files in the repo."),
+        (ORCH, "Not used since owner decision 7412178313 item 1 on #545: the orchestrator merges itself (§1.1, §7.5) and spawns no merge agent."),
+        ("orchestrator", "There is no separate merge agent session: below, \"the merge agent\" is you, and the rules for spawning, rotating and "
+                         "tagging one and its check of 7085221356 are not used."),
+    )
+    CARD_PINNED = (
+        "merge it yourself with `python3 -i scripts/merge_ready.py` from a clean checkout of `origin/main` (7412178313 item 1)",
+        "your own low-risk `batch approval:` record (owner-only paths only `docs/tasks.toml`, docs that are not process files, dependabot bumps "
+        "or path-only app code; 7412178313 item 2)",
+        "you merge only with `python3 -i scripts/merge_ready.py`",
+    )
+    CARD_STALE = (
+        "- You never merge (the one exception: the server-side `update_pull_request_branch`, §7.5).",
+        "11. Ready and merge (§7.5): then the merge agent, or one approver session per wake.",
+        "- Without asking (§1.1): mark a PR ready and send it to the merge agent.",
     )
 
     def text(self, key):
@@ -3965,7 +3970,133 @@ class Decisions7269544123Tests(unittest.TestCase):
 
     def problems(self, key, text):
         found = prompt_rules.check_doc_text(key, text) if "/" in key else prompt_rules.check_text(key, text)
-        return [p for p in found if p.startswith("decisions-7269")]
+        return [p for p in found if p.startswith("decisions-7412")]
+
+    def card_problems(self, card):
+        doc = (ROOT / self.ORCH).read_text(encoding="utf-8")
+        return [p for p in prompt_rules.check_card_text(card, doc) if p.startswith("card-pin")]
+
+    def test_the_real_files_carry_every_phrase_and_pass(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase.lower(), prompt_rules.normalize(self.text(key)).lower())
+        for key in sorted({k for k, _ in self.PINNED}):
+            with self.subTest(key=key):
+                self.assertEqual(self.problems(key, self.text(key)), [])
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key))
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(key, cut))
+
+    def test_a_wider_low_risk_list_or_record_is_rejected(self):  # the list and the note are the decision's, word for word
+        for key in (self.ORCH, "orchestrator"):
+            for old, new in ((", or app code that is owner-only for path reasons alone", ", app code or tooling"),
+                             ("low-risk approval, 7412178313 item 2", "owner approval in orchestrator session")):
+                with self.subTest(key=key, new=new):
+                    norm = prompt_rules.normalize(self.text(key))
+                    text = norm.replace(old, new)
+                    self.assertNotEqual(text, norm)
+                    self.assertTrue(self.problems(key, text))
+
+    def test_the_old_wording_is_rejected(self):
+        for key, old in self.STALE:
+            with self.subTest(key=key, old=old[:60]):
+                self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
+        for old in self.CARD_STALE:
+            with self.subTest(old=old[:60]):
+                self.assertTrue(self.card_problems(self.text("orchestrator-card") + "\n" + old + "\n"))
+
+    def test_the_card_carries_and_pins_the_rule(self):
+        norm = prompt_rules.normalize(self.text("orchestrator-card")).lower()
+        self.assertEqual(self.card_problems(self.text("orchestrator-card")), [])
+        for phrase in self.CARD_PINNED:
+            with self.subTest(phrase=phrase[:60]):
+                self.assertIn(phrase, norm)
+                self.assertTrue(self.card_problems(re.sub(re.escape(phrase), " ", norm)))
+
+
+class Decisions7457791636Tests(unittest.TestCase):
+    """Owner decision 7457791636 (#640, 2026-12-06), items 1 to 3: the orchestrator hands over at about 30% of its context window (it replaces the 50% of
+    7269544123; the 200k rule of 7158603054 item 2 is unchanged), subscribes only to a PR whose merge is next, workers post the full WORKER-RESULT on the PR
+    and message only when blocking or needing the owner, implementers are Sonnet by default with explicit Opus exceptions, and delta re-checks use
+    `recheck-reviewer`. Each phrase must be in the real file and pinned by a `decisions-7457` rule (deleting it fails the checker); the replaced
+    wording must be rejected."""
+
+    ORCH, ROLES_YAML, CARD, PLAN = "docs/ORCHESTRATION.md", "agents/roles.yaml", "agents/prompts/orchestrator-card.md", "docs/PLAN.md"
+    P200 = "25% of a 200k window (owner decision 7158603054 item 2)"
+    BLOCKING = ("only when the result is blocking (status blocked or failed) or needs the owner (needs_owner is not \"none\")")
+    PINNED = (
+        (ORCH, "trigger: about 30% of its context window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 30% by owner decision "
+               "7457791636 on #640 (it replaces the 50% of 7269544123), written here as the orchestrator's own practice)"),
+        (ORCH, "hand over at about 30% of your context window (" + P200 + "), §5 (owner decision 7457791636 for the 30%)"),  # R1-05 of #649
+        ("orchestrator", "at about 30% of its context window (" + P200 + ", `agents/roles.yaml` context; the 30% is owner decision 7457791636, it replaces "
+                         "the 50% of 7269544123)"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
+        (ROLES_YAML, "7254118509 item 2, 7269544123 (#431) and 7457791636 item 1 (#640, 30%)"),
+        (ROLES_YAML, "handoff at a batch boundary near 30% context"),
+        # item 1: the result delivery and the subscription
+        (ORCH, "only when its merge is next (ready and first in the merge order), not on ready and never while it is a draft"),
+        (ORCH, "only when a pr's merge is next, not on ready and never while it is a draft"),
+        (ORCH, "send no message when it is routine. they `send_message` the spawning session a compact one-line worker-result"),
+        (ORCH, "finish: post the full worker-result block (docs/orchestration.md §7.3) as a comment on {pr #n or the pr}; the orchestrator collects it at "
+               "its check-ins (owner decision 7457791636 item 1). send_message to {orchestrator_session} with the compact one-line worker-result " + BLOCKING),
+        (ORCH, "then the full worker-result block (docs/orchestration.md §7.3; owner decision 7457791636 item 1). orchestrator session: "
+               "{orchestrator_session}. send_message to {orchestrator_session} with the compact one-line worker-result " + BLOCKING),
+        ("orchestrator", "subscribe only when a pr's merge is next (ready and first in the merge order, §7.5), not on ready and never while it is a draft"),
+        ("orchestrator", "workers post the full worker-result on the pr and message you only when it is blocking or needs the owner (§7.3)"),
+        (CARD, "only when a pr's merge is next (ready and first in the merge order), not on ready and never while it is a draft"),
+        (CARD, "a worker posts the full worker-result as its pr comment and `send_message`s you only when it is blocking or needs the owner "
+               "(7457791636 item 1, §7.3)"),
+        # items 2 and 3: the implementer default and the delta re-check
+        (ORCH, "use `implementer-sonnet` (sonnet, medium) by default, and `implementer` (opus, high) only for the cases in its `use_when` list: a "
+               "`risk:high` task in the security-rules, sync-merge or release area, and guard, hook or command-parsing tooling (or other tooling) after "
+               "a failed review round"),
+        (ROLES_YAML, "a risk:high task in the security-rules, sync-merge or release area (owner decision 7457791636 item 2)"),
+        (ROLES_YAML, "the default (owner decision 7457791636 item 2): everything the `implementer` list does not name"),
+        (ROLES_YAML, "every delta re-check round after such a commit uses this role (owner decision 7457791636 item 3)"),
+        # R1-01 to R1-03 of #649: every worker's closing message, guard tooling at high effort, PLAN 9.1 follows roles.yaml
+        ("approver", "send_message to the orchestrator session named in the spawn message with the compact one-line worker-result only when the "
+                     "result is blocking (status blocked or failed, or a pr refused) or needs the owner"),
+        (ROLES_YAML, "the task is tooling (scripts, ci checks, metrics), guard, hook and command-parsing tooling included "
+                     "(owner decision 7457791636 item 2)"),
+        (PLAN, "implementer split (owner decision, #15 comment 7032210967): sonnet is the default since owner decision 7457791636 item 2 on #640"),
+    )
+    STALE = (
+        (ORCH, "Trigger: about 50% of a 1M window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 50% by owner decision "
+               "7269544123 on #431 (it replaces 30%, 7254118509 item 2), written here as the orchestrator's own practice)"),
+        (ORCH, "Hand over at about 50% of a 1M window (" + P200 + "), §5 (owner decision 7269544123 for the 50%)"),
+        ("orchestrator", "at about 50% of a 1M window (" + P200 + ", `agents/roles.yaml` context; the 50% is owner decision 7269544123)"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 35"),
+        (ROLES_YAML, "handoff at a batch boundary near 50% context"),
+        (ORCH, "Hand over at about 30% of a 1M window (" + P200 + "), §5 (owner decision 7254118509 item 2 for the 30%)."),
+        (ORCH, "Every worker's **last action** is a `send_message` to its spawning session."),
+        (ORCH, "the orchestrator subscribes to the PR (`subscribe_pr_activity`) only now, not while it is a draft"),
+        (ORCH, "Use `implementer` (Opus) for the cases in its `use_when` list, `implementer-sonnet` otherwise"),
+        (ORCH, "A fix-round or respawned implementer for a PR with 3 or more review rounds is Opus."),
+        (CARD, "A worker's last action is a `send_message` with the one-line WORKER-RESULT."),
+        (CARD, "Subscribe to PR activity only once a PR is ready."),
+        ("orchestrator", "Subscribe only once a PR is ready."),
+        (ROLES_YAML, "use_when: - spikes - design or architecture tasks - risk:high tasks"),
+        (ROLES_YAML, "- the task is tooling (scripts, CI checks, metrics) that is not guard, hook or command-parsing tooling"),
+        (PLAN, "Implementer split (owner decision, #15 comment 7032210967): the Opus implementer takes spikes, design or architecture tasks,"),
+        ("approver", "Your last action: send_message to the orchestrator session named in the spawn message with the compact one-line WORKER-RESULT"),
+        (ORCH, "Orchestrator session: {orchestrator_session}. Your last action: send_message to {orchestrator_session} with the compact one-line "
+               "WORKER-RESULT (§7.3)."),
+        (ORCH, "Hand over at about 30% of its context window (" + P200 + "), §5 (owner decision 7457791636 for the 30%)"),
+    )
+
+    def text(self, key):
+        path = ROOT / key if "/" in key else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def problems(self, key, text):
+        found = prompt_rules.check_doc_text(key, text) if "/" in key else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("decisions-7457")]
 
     def test_the_real_files_carry_every_phrase(self):
         for key, phrase in self.PINNED:
@@ -4545,7 +4676,7 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "for a reached `seven_day` limit say so in the `paused` comment and ask the owner whether to wait",  # §7.7.1
         "when `used_tokens` reads 0 it is unknown: hand over at the first batch boundary after about 40 wakes or 20 spawned sessions",  # §5
         "if no batch boundary comes before the hard stage, at the next step boundary",
-        "the server-side `update_pull_request_branch` of the next ready pr outside the merge agent's batch",  # §1, §7.5
+        "(the one exception: the server-side `update_pull_request_branch` of the next ready pr, §7.5)",  # §1, §7.5
         "one approver session per wake for all ready owner-only prs in the approver's scope (§1.1; owner decision 7368963250 item 2; a "
         "security-rules, sync-merge or release pr keeps its own)",
     )
@@ -4673,6 +4804,125 @@ class SessionRowScriptDocTests(unittest.TestCase):
         self.assertIn("session-row", card)
         weak = card.replace("with `scripts/agent_metrics.py session-row`", "by hand")
         self.assertTrue(any("card-pin" in p for p in prompt_rules.check_card_text(weak, self.DOC.read_text(encoding="utf-8"))))
+
+
+class MergeAgentRetiredTests(unittest.TestCase):
+    """M1-193.1 (owner decision 7412178313 item 1 on #545): there is no merge agent session, the orchestrator merges. The text for the session (its
+    daily rotation, its state-body row, its tag, its own check of comment 7085221356, the §8.6 spawn message, the roles.yaml role) is gone and its
+    pins are stale wording: a file that says it again fails a `merge-retired` rule. Each new phrase must be in the real file and pinned."""
+
+    ORCH = "docs/ORCHESTRATION.md"
+    PINNED = (
+        (ORCH, "mark a PR READY and merge it itself (a PR in the security-rules, sync-merge or release area only after the independent "
+               "second-reviewer pass; §7.5), under the owner's standing authorization (#15 comment 7005366747; owner decision 7412178313 item 1 "
+               "on #545);"),
+        (ORCH, "there is no separate merge agent session. It merges under the standing authorization (7005366747) and its conditions, and "
+               "spawns, tags and rotates no session for merging."),
+        (ORCH, "The one standing authorization is 7005366747 (§7.5), under which the orchestrator merges; nothing is relayed."),
+        (ORCH, "and the orchestrator merges against it like the owner's own, with no event check."),
+        (ORCH, "owner-only PRs wait for the owner's batch approval (below), the orchestrator merges every other one."),
+        (ORCH, "it keeps itself and any session still running or with unpushed work"),
+        (ORCH, "* **Who merges what:** the orchestrator merges every READY PR that is not owner-only under the owner's standing authorization, "
+               "one at a time, and an owner-only PR only as kind `owner-batch`."),
+        (ORCH, "the orchestrator merges each listed PR as `owner-batch` with `--approval <comment-id>`, in list order"),
+        (ORCH, "* **Merge call (issue 136):** the orchestrator runs only `scripts/merge_ready.py <N> <sha> <kind>`"),
+        (ORCH, "The orchestrator updates a PR's branch itself with `scripts/update-branch.sh <N> <expected head sha>`"),
+        (ORCH, "then the orchestrator merges it: a `general` PR under the standing authorization"),
+        (ORCH, "### 8.6 Retired"),
+        ("orchestrator", "mark a PR ready and merge it (below)."),
+        ("orchestrator", "Who merges what (§7.5): you merge every READY PR except the owner-only ones, one at a time."),
+        ("orchestrator", "You update a PR's branch yourself with `scripts/update-branch.sh <N> <expected head sha>`"),
+        ("orchestrator", "keeps itself and any session still running or with unpushed work"),
+        ("orchestrator", "you merge against it like the owner's own"),
+        ("approver", "the orchestrator merges, and you only record or refuse."),
+        ("docs/PLAN.md", "the orchestrator squash-merges every READY PR that is not owner-only"),
+        ("docs/PLAN.md", "| **Merge agent** | The orchestrator's | The orchestrator's own session, no separate session (owner decision 7412178313 item 1)"),
+        ("REVIEW.md", "the orchestrator squash-merges it"),
+        ("docs/FOLLOW-UPS.md", "(the orchestrator merges it; an owner-only PR waits for the owner's approval"),
+    )
+    # Sentences the removed text said; each one, added to the real file, must fail a `merge-retired` rule.
+    STALE = (
+        "The merge agent merges every READY PR except the owner-only ones, one at a time.",
+        "Mark a PR ready and send it to the merge agent.",
+        "A merge agent you spawn needs no owner authorization in its own session (#15 comment 7085221356).",
+        "Before its first merge it reads comment 7085221356 itself on #15 and checks that it is the owner's account.",
+        "Start a fresh merge agent once a day, at the first merge request after 00:00 UTC.",
+        "It carries the tag `role:merge-agent` and the body of #15 names it as active.",
+        "A `merge-agent` row whose status is not `archived` or `failed` is what names it as active.",
+        "The merge agent updates a PR's branch itself with `scripts/update-branch.sh`.",
+        "The merge agent accepts such a record like the owner's own, with no event check.",
+        "### 8.6 Merge agent",
+        # R1-01 of #586: "merge agent session" and a bold heading were exempt as a whole, not only the allowed uses
+        "The orchestrator spawns a merge agent session for each merge request.",
+        "Start a fresh merge agent session every day after 00:00 UTC.",
+        "* **Merge agent lifetime:** the orchestrator rotates it daily.",
+        "* **Merge agent:** merges every READY PR.",
+    )
+    KEYS = (ORCH, "orchestrator", "approver", "docs/PLAN.md", "REVIEW.md", "docs/FOLLOW-UPS.md", "agents/roles.yaml")
+
+    def text(self, key):
+        path = ROOT / key if "/" in key or key.endswith(".md") else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def problems(self, key, text):
+        is_doc = "/" in key or key.endswith(".md")
+        found = prompt_rules.check_doc_text(key, text) if is_doc else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("merge-retired")]
+
+    def test_the_real_files_carry_every_phrase_and_pass(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase.lower(), prompt_rules.normalize(self.text(key)).lower())
+        for key in self.KEYS:
+            with self.subTest(key=key):
+                self.assertTrue(prompt_rules.normalize(self.text(key)))  # the rule exists below only if the file does
+                self.assertEqual(self.problems(key, self.text(key)), [])
+                self.assertTrue(self.rule_ids(key), f"no merge-retired rule for {key}")
+
+    def rule_ids(self, key):
+        is_doc = "/" in key or key.endswith(".md")
+        rules = prompt_rules.DOC_RULES if is_doc else prompt_rules.RULES
+        return [r.id for r in rules if r.id.startswith("merge-retired") and (r.path == key if is_doc else key in r.roles)]
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key))
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(key, cut))
+
+    def test_the_removed_wording_is_rejected_in_every_file(self):
+        for key in self.KEYS:
+            for old in self.STALE:
+                with self.subTest(key=key, old=old[:60]):
+                    self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
+
+    def test_the_role_table_rows_and_the_decision_wording_still_pass(self):  # negative cases: the three allowed uses of the words
+        for key, ok in ((self.ORCH, "| **Merge agent** | The orchestrator's | x |"), (self.ORCH, "There is no separate merge agent session."),
+                        ("docs/PLAN.md", "| **Merge agent** | The orchestrator's | x |")):
+            with self.subTest(key=key, ok=ok):
+                self.assertEqual(self.problems(key, self.text(key) + "\n\n" + ok + "\n"), [])
+
+    def test_the_roles_file_has_no_merge_agent_role(self):
+        self.assertNotIn("merge-agent:", self.text("agents/roles.yaml"))
+        self.assertTrue(self.problems("agents/roles.yaml", self.text("agents/roles.yaml") + "\n  merge-agent:\n    model: sonnet\n"))
+
+    def test_the_card_has_no_merge_agent(self):
+        card = (PROMPTS / "orchestrator-card.md").read_text(encoding="utf-8")
+        doc = (ROOT / self.ORCH).read_text(encoding="utf-8")
+        self.assertEqual([p for p in prompt_rules.check_card_text(card, doc) if p.startswith("card-pin")], [])
+        for phrase in ("(the one exception: the server-side `update_pull_request_branch` of the next ready PR, §7.5)",
+                       "you merge against it like the owner's own (§7.5)",
+                       "| Pull requests, READY, approver, merge request | §7.5 |",
+                       "| Spawn messages: bootstrap, implementer, reviewer, one-off, design reviewer | §8.1, §8.2, §8.3, §8.4, §8.5 |"):
+            with self.subTest(phrase=phrase[:60]):
+                self.assertIn(phrase.lower(), prompt_rules.normalize(card).lower())
+                weak = prompt_rules.normalize(card).replace(phrase, " ")
+                self.assertTrue([p for p in prompt_rules.check_card_text(weak, doc) if p.startswith("card-pin")])
+        for old in ("outside the merge agent's batch", "the merge agent accepts it like the owner's own (§7.5)", "design reviewer, merge agent"):
+            with self.subTest(old=old):
+                self.assertTrue([p for p in prompt_rules.check_card_text(card + "\n" + old + "\n", doc) if p.startswith("card-pin")])
 
 
 if __name__ == "__main__":

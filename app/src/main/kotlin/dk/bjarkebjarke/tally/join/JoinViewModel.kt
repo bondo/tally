@@ -1,0 +1,144 @@
+package dk.bjarkebjarke.tally.join
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dk.bjarkebjarke.tally.domain.connectivity.ConnectionResult
+import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
+import dk.bjarkebjarke.tally.domain.connectivity.whenOnline
+import dk.bjarkebjarke.tally.domain.household.CurrentMembership
+import dk.bjarkebjarke.tally.domain.household.Households
+import dk.bjarkebjarke.tally.domain.household.InviteLookup
+import dk.bjarkebjarke.tally.domain.household.Membership
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** What the join screen shows (HH-03). */
+sealed interface JoinUiState {
+    data object Loading : JoinUiState
+
+    /** The invite's own household name (P2); [message] is the last confirm's refusal that leaves the screen open. */
+    data class Open(
+        val householdName: String,
+        val joining: Boolean = false,
+        val message: JoinMessage? = null,
+    ) : JoinUiState
+
+    /** Expired, used, revoked or never made, or its household was deleted. */
+    data object Unusable : JoinUiState
+
+    /** One household per user: leave the current one first. */
+    data object AlreadyInHousehold : JoinUiState
+
+    /** The invite could not be read offline; [JoinViewModel.retry] reads it again. */
+    data object NeedsConnection : JoinUiState
+
+    data object Failed : JoinUiState
+
+    /** The caller is a member now: the screen closes. */
+    data object Joined : JoinUiState
+}
+
+enum class JoinMessage { NeedsConnection, Failed }
+
+/**
+ * The join screen for the invite code of an opened link (HH-03): reads the invite for its household name, then joins
+ * on confirm. Both need a connection (OQ-22), so they run through [Connectivity.whenOnline].
+ */
+@HiltViewModel
+class JoinViewModel
+    @Inject
+    constructor(
+        private val me: CurrentMembership,
+        private val households: Households,
+        private val connectivity: Connectivity,
+    ) : ViewModel() {
+        private val state = MutableStateFlow<JoinUiState>(JoinUiState.Loading)
+        val uiState: StateFlow<JoinUiState> = state.asStateFlow()
+        private var code: String? = null
+        private var job: Job? = null
+
+        /** Starts on [code]; the same code again changes nothing. */
+        fun open(code: String) {
+            if (code == this.code) return
+            this.code = code
+            retry()
+        }
+
+        /**
+         * The screen closed: the next [open], even of the same code, reads again. `onInviteClose` must call it,
+         * because the view model outlives the screen.
+         */
+        fun close() {
+            job?.cancel()
+            code = null
+            state.value = JoinUiState.Loading
+        }
+
+        /** Reads the invite again (a connection came back, or the read failed). */
+        fun retry() {
+            val code = code ?: return
+            job?.cancel()
+            state.value = JoinUiState.Loading
+            job = viewModelScope.launch { state.value = read(code) }
+        }
+
+        private suspend fun read(code: String): JoinUiState {
+            val user = me.current().first()
+            return when {
+                user == null -> {
+                    JoinUiState.Failed
+                }
+
+                user.householdId != null -> {
+                    JoinUiState.AlreadyInHousehold
+                }
+
+                else -> {
+                    when (val read = connectivity.whenOnline { households.invite(code) }) {
+                        ConnectionResult.NeedsConnection -> JoinUiState.NeedsConnection
+                        is ConnectionResult.Done -> read.value.toState()
+                    }
+                }
+            }
+        }
+
+        private fun InviteLookup.toState(): JoinUiState =
+            when (this) {
+                is InviteLookup.Open -> JoinUiState.Open(householdName)
+                InviteLookup.Unusable -> JoinUiState.Unusable
+                InviteLookup.Failed -> JoinUiState.Failed
+            }
+
+        fun confirm() {
+            val code = code
+            val current = state.value as? JoinUiState.Open
+            if (code == null || current == null || current.joining) return
+            state.value = current.copy(joining = true, message = null)
+            job?.cancel()
+            job =
+                viewModelScope.launch {
+                    state.value =
+                        when (val result = connectivity.whenOnline { households.join(code) }) {
+                            ConnectionResult.NeedsConnection -> current.copy(message = JoinMessage.NeedsConnection)
+                            is ConnectionResult.Done -> joined(result.value, current)
+                        }
+                }
+        }
+
+        private fun joined(
+            result: Membership,
+            open: JoinUiState.Open,
+        ): JoinUiState =
+            when (result) {
+                is Membership.Member -> JoinUiState.Joined
+                Membership.AlreadyInHousehold -> JoinUiState.AlreadyInHousehold
+                Membership.InviteUnusable -> JoinUiState.Unusable
+                Membership.Failed -> open.copy(message = JoinMessage.Failed)
+            }
+    }

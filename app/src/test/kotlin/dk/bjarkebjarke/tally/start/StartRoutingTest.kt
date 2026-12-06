@@ -28,7 +28,7 @@ import dk.bjarkebjarke.tally.testing.FakeUpdateGate
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.job
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -43,6 +44,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** M1-60 and M1-62: the start-up root routes over all gates of P10. The real [StartViewModel] runs against fakes. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class StartRoutingTest {
     @get:Rule
@@ -54,7 +56,7 @@ class StartRoutingTest {
     private val name = FakeNameState()
     private val notices = FakeHouseholdNotices()
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    private val applicationScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
     private val signIn = context.getString(R.string.app_tag)
     private val home = context.getString(R.string.lists_empty_title)
 
@@ -182,17 +184,16 @@ class StartRoutingTest {
         notices.notice = HouseholdNotice.Removed("Home")
         val viewModel = start()
         compose.onNodeWithText(text(R.string.gate_notice_removed)).assertExists()
-        compose.onNodeWithText(home).assertDoesNotExist()
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home")))
     }
 
-    /** M1-186: until M1-21's dialog, the notice step's button acknowledges the notice, and the start goes on. */
+    /** M1-186: the notice dialog's button acknowledges the notice, and the start goes on. */
     @Test
     fun theNoticeStepsButtonAcknowledgesTheNotice() {
         session.signedIn = true
         notices.notice = HouseholdNotice.HouseholdDeleted("Home")
         val viewModel = start()
-        compose.onNodeWithText(home).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.gate_notice_deleted)).assertExists()
         compose.onNodeWithText(text(R.string.gate_notice_ok)).assertHasClickAction().performClick()
         compose.waitForIdle()
         notices.notice shouldBe null

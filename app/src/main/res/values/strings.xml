@@ -16,9 +16,15 @@
     <string name="gate_update_button">Get the update</string>
     <string name="gate_update_note">Opens the releases page on GitHub.</string>
     <string name="gate_name_title">What should we call you?</string>
+    <string name="gate_name_body_google">We filled this in from your Google account. Your household sees this name, never your email.</string>
+    <string name="gate_name_continue">Continue</string>
     <string name="gate_notice_removed">You were removed from the household</string>
-    <string name="gate_notice_deleted">This household was deleted</string>
+    <string name="gate_notice_deleted">Household deleted</string>
     <string name="gate_notice_ok">OK</string>
+    <string name="notice_removed_body_named">You were removed from %1$s. The lists you created will stay with you and stay private. You will no longer see lists others shared.</string>
+    <string name="notice_removed_body">The lists you created will stay with you and stay private. You will no longer see lists others shared.</string>
+    <string name="notice_deleted_body_named">%1$s was deleted. The lists you had shared are private to you again, with all their items. You can share them again when you are in a household.</string>
+    <string name="notice_deleted_body">Your household was deleted. The lists you had shared are private to you again, with all their items. You can share them again when you are in a household.</string>
     <!-- AUTH-01, wireframe 01: the sign-in screen. -->
     <string name="signin_google">Continue with Google</string>
     <string name="signin_email">Use email and password</string>
@@ -67,7 +73,17 @@
     <string name="create_account_failed">Could not create the account. Try again.</string>
     <!-- AUTH-03, wireframes 18, 39, 45: the Account screen (M1-25). -->
     <string name="account_title">Account</string>
+    <string name="account_open">Account</string>
     <string name="account_back">Back</string>
+    <!-- AUTH-12, wireframe 43: "Your name" in Account (M1-39.4); its field errors are create account's. -->
+    <string name="account_your_name">Your name</string>
+    <string name="edit_name_title">Edit your name</string>
+    <string name="edit_name_save">Save</string>
+    <string name="edit_name_cancel">Cancel</string>
+    <string name="edit_name_failed">Could not save your name. Try again.</string>
+    <!-- AUTH-11, wireframe 18: the row for password accounts and the message after a change (M1-22.3). -->
+    <string name="account_change_password">Change password</string>
+    <string name="account_password_changed">Password changed</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_sign_out_body">Removes your lists from this phone</string>
     <string name="account_sign_out_failed">Could not sign out. Try again.</string>
@@ -75,7 +91,20 @@
     <string name="account_crash_body">Off until you turn it on. Helps fix crashes.</string>
     <string name="account_privacy">Privacy policy</string>
     <!-- Where the privacy text of this language is published (privacy Q10). -->
-    <string name="account_privacy_url">https://github.com/bondo/tally/blob/main/docs/privacy/privacy-en.md</string>
+    <string name="account_privacy_url">https://tally.bjarkebjarke.dk/privacy/en/</string>
+    <!-- AUTH-11, OQ-26, wireframe 32: change password (M1-22.4). -->
+    <string name="change_password_title">Change password</string>
+    <string name="change_password_note">To keep your account safe, sign in again with your current password first.</string>
+    <string name="change_password_current">Current password</string>
+    <string name="change_password_new">New password</string>
+    <string name="change_password_rule">At least 12 characters</string>
+    <string name="change_password_show_current">Show current password</string>
+    <string name="change_password_hide_current">Hide current password</string>
+    <string name="change_password_show_new">Show new password</string>
+    <string name="change_password_hide_new">Hide new password</string>
+    <string name="change_password_button">Change password</string>
+    <string name="change_password_wrong">Wrong password.</string>
+    <string name="change_password_failed">Could not change the password. Try again.</string>
     <string name="sign_out_question_title">Sign out?</string>
     <string name="sign_out_not_sent">Some changes have not been sent yet. If you sign out now, they will be lost.</string>
     <string name="sign_out_may_not_be_sent">Changes you made may not have been sent yet. If you sign out now, they may be lost.</string>
@@ -110,8 +139,38 @@
     <string name="household_revoke">Revoke</string>
     <string name="household_invite">Invite someone</string>
     <string name="household_share_text">Join my household on Tally: %1$s</string>
+    <string name="household_cancel">Cancel</string>
+    <string name="household_remove">Remove</string>
+    <string name="household_make_owner">Make owner</string>
+    <string name="household_member_menu">Options for %1$s</string>
+    <string name="household_menu_make_owner">Make household owner</string>
+    <string name="household_menu_remove">Remove from household</string>
+    <string name="household_remove_title">Remove %1$s?</string>
+    <string name="household_remove_body">%1$s will lose access to the lists others shared. The lists %1$s created will go with %1$s, so the other members will lose the lists %1$s shared.</string>
+    <string name="household_owner_title">Make %1$s household owner?</string>
+    <string name="household_owner_body">%1$s will become the household owner and you will become a plain member. Only the household owner can remove members, transfer ownership and delete the household.</string>
+    <string name="household_leave">Leave household</string>
+    <string name="household_delete">Delete household</string>
+    <string name="household_leave_title">Leave household?</string>
+    <string name="household_leave_action">Leave</string>
+    <string name="household_leave_body">You will leave %1$s. The lists you created will go with you and stay private. The other members will lose the lists you shared.</string>
+    <string name="household_delete_title">Delete household?</string>
+    <string name="household_delete_action">Delete</string>
+    <string name="household_delete_body">%1$s will be deleted for all members and cannot be restored. Shared lists will go back to the people who created them, private, with all their items.</string>
+    <string name="household_transfer_first">Transfer ownership before you leave the household</string>
+    <string name="household_manage_failed">That could not be done. Try again.</string>
     <string name="household_gone">This household is no longer available</string>
     <string name="household_failed">The household could not be read</string>
     <string name="household_invites_failed">The open invites could not be read</string>
     <string name="household_retry">Try again</string>
+    <string name="join_title">Join a household</string>
+    <string name="join_body">You are invited to join %1$s.</string>
+    <string name="join_confirm">Join</string>
+    <string name="join_not_now">Not now</string>
+    <string name="join_unusable">This invite has expired, been used or been withdrawn. Ask for a new link.</string>
+    <string name="join_already">You are already in a household. Leave it first to join another.</string>
+    <string name="join_needs_connection">Joining needs a connection</string>
+    <string name="join_failed">Could not join. Try again.</string>
+    <string name="join_read_failed">The invite could not be read</string>
+    <string name="join_close">Close</string>
 </resources>

@@ -11,12 +11,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -25,7 +30,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -45,11 +54,23 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 
 const val CREATE_HOUSEHOLD_BUTTON_TAG = "create_household_button"
 const val INVITE_BUTTON_TAG = "invite_button"
 const val RETRY_INVITES_BUTTON_TAG = "retry_invites_button"
+const val CONFIRM_MANAGE_BUTTON_TAG = "confirm_manage_button"
+const val LEAVE_HOUSEHOLD_BUTTON_TAG = "leave_household_button"
+const val DELETE_HOUSEHOLD_BUTTON_TAG = "delete_household_button"
+const val MEMBER_MENU_TAG_PREFIX = "member_menu_"
+
+/** What the remove and make owner controls do (HH-04, HH-06): ask, then confirm or cancel. */
+data class ManageActions(
+    val onAsk: (ManageConfirm) -> Unit = {},
+    val onConfirm: () -> Unit = {},
+    val onCancel: () -> Unit = {},
+)
 
 /** What the household screen's controls do. */
 data class HouseholdActions(
@@ -60,6 +81,7 @@ data class HouseholdActions(
     val onRevoke: (String) -> Unit,
     val onShare: (String) -> Unit,
     val onRetryInvites: () -> Unit,
+    val manage: ManageActions = ManageActions(),
 )
 
 /** Wireframe 14 (no household yet, HH-01) or wireframe 15 (members, invites, HH-02 and HH-04). */
@@ -70,7 +92,7 @@ fun HouseholdScreen(
     actions: HouseholdActions,
     modifier: Modifier = Modifier,
 ) {
-    state.shareCode?.let { code -> LaunchedEffect(code) { actions.onShare(code) } }
+    state.shareCode?.let { code -> SideEffect(code) { actions.onShare(code) } }
     Scaffold(
         modifier,
         topBar = {
@@ -101,6 +123,13 @@ fun HouseholdScreen(
                 else -> {
                     Members(state, actions)
                     state.message?.let { Message(it) }
+                    state.confirm?.let {
+                        ConfirmDialog(
+                            it,
+                            (state.household as? HouseholdState.Live)?.name.orEmpty(),
+                            actions.manage,
+                        )
+                    }
                 }
             }
         }
@@ -185,8 +214,9 @@ private fun Members(
             }
 
             is HouseholdState.Live -> {
-                MemberList(household, state)
+                MemberList(household, state, actions.manage)
                 Invites(state, actions)
+                LeaveOrDelete(household.ownerUid == state.myUid, !state.busy, actions.manage)
             }
         }
     }
@@ -196,6 +226,7 @@ private fun Members(
 private fun MemberList(
     household: HouseholdState.Live,
     state: HouseholdUiState,
+    manage: ManageActions,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
         Text(
@@ -209,21 +240,62 @@ private fun MemberList(
         )
         state.members.forEach { member ->
             val isOwner = member.uid == household.ownerUid
-            Column(Modifier.fillMaxWidth().padding(vertical = Spacing.xs)) {
-                Text(
-                    if (member.uid == state.myUid) {
-                        stringResource(R.string.household_member_you, member.displayName)
-                    } else {
-                        member.displayName
-                    },
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    stringResource(if (isOwner) R.string.household_role_owner else R.string.household_role_member),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (member.uid == state.myUid) {
+                            stringResource(R.string.household_member_you, member.displayName)
+                        } else {
+                            member.displayName
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        stringResource(if (isOwner) R.string.household_role_owner else R.string.household_role_member),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                if (household.ownerUid == state.myUid && !isOwner) MemberMenu(member, manage, !state.busy)
             }
+        }
+    }
+}
+
+/** The owner's menu on another member (wireframe 15): Make owner (wireframe 36) and Remove (wireframe 35). */
+@Composable
+private fun MemberMenu(
+    member: HouseholdMember,
+    manage: ManageActions,
+    enabled: Boolean,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }, Modifier.testTag(MEMBER_MENU_TAG_PREFIX + member.uid), enabled = enabled) {
+            Icon(
+                painterResource(R.drawable.ic_more_vert),
+                stringResource(R.string.household_member_menu, member.displayName),
+            )
+        }
+        DropdownMenu(open, { open = false }) {
+            DropdownMenuItem(
+                { Text(stringResource(R.string.household_menu_make_owner)) },
+                {
+                    open = false
+                    manage.onAsk(ManageConfirm.MakeOwner(member.uid, member.displayName))
+                },
+            )
+            DropdownMenuItem(
+                { Text(stringResource(R.string.household_menu_remove)) },
+                {
+                    open = false
+                    manage.onAsk(ManageConfirm.Remove(member.uid, member.displayName))
+                },
+                colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error),
+            )
         }
     }
 }
@@ -295,6 +367,8 @@ private fun HouseholdMessage.text(): Int =
         HouseholdMessage.AlreadyInHousehold -> R.string.household_already
         HouseholdMessage.InviteFailed -> R.string.household_invite_failed
         HouseholdMessage.RevokeFailed -> R.string.household_revoke_failed
+        HouseholdMessage.TransferFirst -> R.string.household_transfer_first
+        HouseholdMessage.ManageFailed -> R.string.household_manage_failed
     }
 
 private fun NameError.text(): Int =

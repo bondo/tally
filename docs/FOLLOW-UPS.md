@@ -73,7 +73,7 @@ Round flow with deferral:
 3. If every finding above `nit` was deferred and no commit followed the reviewed range, the PR is accepted
    **without another review round**: nothing unreviewed exists. The orchestrator sets the round's verdict to
    `ready_deferred` (round row, PR table) and posts `accepted: all findings above nit deferred (#a, #b)`; that is the
-   signal to mark the PR READY (the merge agent merges it; an owner-only PR waits for the owner's approval, `ORCHESTRATION.md` §7.5). An implementer deciding without an orchestrator posts the same `accepted:` comment on the PR, with the
+   signal to mark the PR READY (the orchestrator merges it; an owner-only PR waits for the owner's approval, `ORCHESTRATION.md` §7.5). An implementer deciding without an orchestrator posts the same `accepted:` comment on the PR, with the
    round row (verdict `ready_deferred`) as a `metrics:round` block inside it; it writes nothing to the state issue, and the
    next orchestrator copies the row into the log. If this happens in round 4, `ready_deferred` takes precedence over `cap_reached`. If any fix was committed, `reviewed_through`
    rules apply (`ORCHESTRATION.md` §7.2) and the next round runs as usual. Deferrals are re-checked when the
@@ -166,7 +166,7 @@ one), and the orchestrator closes the follow-up as completed after the merge (ow
 
 **Burn-down task `Mx-FU`** (in `docs/tasks.toml`, enforced by `tasks.py validate`): an implementer task that
 runs after all of the milestone's work: `tasks.py` treats it as depending on **every other non-owner task of its
-milestone** without a `depends_on` entry for each (owner decision 7242447401 item 2 on #399; the explicit list made every
+milestone** (parked ones excepted, owner decision 7436163716 on #582) without a `depends_on` entry for each (owner decision 7242447401 item 2 on #399; the explicit list made every
 PR that adds a task edit the same `Mx-FU` line, so parallel PRs conflicted there). Its own `depends_on` keeps only what is not
 implied (owner tasks, tasks of other milestones, `milestone:` entries); `validate` rejects an entry naming a non-owner task of its own
 milestone as redundant. Owner tasks are never implied. Done means every issue labelled `target:Mx` is closed or has been

@@ -34,6 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -104,7 +105,7 @@ class OverhangMarkTest {
         return (-1..1).flatMap { dy -> (-1..1).map { dx -> getPixel(cx + dx, cy + dy) } }
     }
 
-    private fun argb(value: Int) = "0x%08X".format(value)
+    private fun argb(value: Int) = "0x%08X".format(Locale.ROOT, value)
 
     private fun check(
         dark: Boolean,

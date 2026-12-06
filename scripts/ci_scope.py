@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """CI scope (issue 229, see 216): can this pull request affect the slow Gradle gate self-tests?
 
-Used by the static job (checkout of the PR merge commit, fetch-depth 2; the job may have no `if:`, see check_gradle_repos.py):
-    python3 -I scripts/ci_scope.py selftests [--scripts a.py b.py]   runs the Gradle gate self-tests, or none of them
-    python3 -I scripts/ci_scope.py gradle-exclude                    prints `-x testLicenseeGate` or nothing
+Used by CI (checkout of the PR merge commit, fetch-depth 2; the jobs may have no `if:`, see test_ci_scope.py):
+    python3 -I scripts/ci_scope.py selftests [--scripts a.py b.py]   the selftests job (M1-198): runs the Gradle gate self-tests, or none
+    python3 -I scripts/ci_scope.py gradle-exclude                    the static job: prints `-x testLicenseeGate` or nothing
 Used by verify.sh (issue 216, owner decision 7003898899):
     python3 -I scripts/ci_scope.py local-scope                       prints `skip` or `run`
     python3 -I scripts/ci_scope.py local-steps                       prints `skip <steps>` or `run` for hook-tests, prompt-rules-tests,
@@ -24,7 +24,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # The slow self-tests, about 20 cold Gradle builds each; the licensee gate's are excluded from detekt by gradle-exclude.
 SELFTESTS = ("scripts/test_warnings_gate.py", "scripts/test_jdk_release_gate.py", "scripts/test_java_api_level_gate.py",
-             "scripts/test_google_services_release_gate.py", "scripts/test_test_settings_gate.py", "scripts/test_spotless_gate.py")
+             "scripts/test_google_services_release_gate.py", "scripts/test_test_settings_gate.py", "scripts/test_spotless_gate.py",
+             "scripts/test_release_build_gate.py")
 # Anything that can change what the gate self-tests inspect or how the build is configured.
 RUN_SUFFIXES = (".gradle.kts", ".gradle", ".properties")
 RUN_PREFIXES = ("gradle/", "config/", "buildSrc/", "build-logic/", ".github/")
@@ -37,6 +38,7 @@ RUN_FILES = {
     "scripts/test_google_services_release_gate.py",
     "scripts/test_test_settings_gate.py",
     "scripts/test_spotless_gate.py",
+    "scripts/test_release_build_gate.py",
     "scripts/check_java_api_level.py",
     "scripts/ci_scope.py",
 }

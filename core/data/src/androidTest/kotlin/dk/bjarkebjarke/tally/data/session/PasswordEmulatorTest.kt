@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.domain.session.ChangePasswordResult
 import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
@@ -32,7 +33,7 @@ import java.util.UUID
 /**
  * M1-121: email and password (M1.md, M1-15), and M1-129 the email-verified gate, against the Auth emulator with email
  * enumeration protection on, as in the real project (M1-O1). What these record about Firebase is checked once in the
- * real project before the app relies on it: M1-O20 the password cases, M1-O22 those with Google (M1-130).
+ * real project before the app relies on it: MO-O3 the password cases, MO-O4 those with Google (M1-130).
  */
 @RunWith(AndroidJUnit4::class)
 class PasswordEmulatorTest {
@@ -47,7 +48,8 @@ class PasswordEmulatorTest {
             FirebaseAuth.getInstance(FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext))
         auth.signOut()
         password = FirebasePasswordAuthentication(auth)
-        account = PasswordAccount(connectivity = { true }, authentication = password, nowMs = { 0L })
+        account =
+            PasswordAccount(connectivity = { true }, authentication = password, clearFirst = { true }, nowMs = { 0L })
         FirebaseEmulator.emailPrivacy(on = true)
     }
 
@@ -264,6 +266,55 @@ class PasswordEmulatorTest {
             watching.cancel()
         }
 
+    /** AUTH-11: after signing in again, the same account signs in with the new password and no longer with the old. */
+    @Test
+    fun aChangedPasswordSignsInAndTheOldOneNoLongerDoes() =
+        emulatorTest {
+            val email = email("change")
+            auth.createUserWithEmailAndPassword(email, PASSWORD).await()
+            val uid = checkNotNull(auth.currentUser).uid
+            assertTrue(FirebaseAuthentication(auth).current().hasPassword)
+
+            assertEquals(ChangePasswordResult.Changed, account.changePassword(PASSWORD, OTHER_PASSWORD))
+
+            assertEquals(uid, auth.currentUser?.uid) // still signed in on this phone
+            auth.signOut()
+            assertEquals(PasswordSignInResult.WrongEmailOrPassword, account.signIn(email, PASSWORD))
+            assertEquals(PasswordSignInResult.SignedIn, account.signIn(email, OTHER_PASSWORD))
+            assertEquals(uid, auth.currentUser?.uid)
+        }
+
+    /** AUTH-11, M1.md: a wrong current password is refused before any write, so the old password still works. */
+    @Test
+    fun aWrongCurrentPasswordChangesNothing() =
+        emulatorTest {
+            val email = email("wrong")
+            auth.createUserWithEmailAndPassword(email, PASSWORD).await()
+            val uid = checkNotNull(auth.currentUser).uid
+
+            assertEquals(PasswordAnswer.Refused, password.reauthenticate(OTHER_PASSWORD))
+            assertEquals(ChangePasswordResult.WrongPassword, account.changePassword(OTHER_PASSWORD, THIRD_PASSWORD))
+
+            assertEquals(uid, auth.currentUser?.uid)
+            auth.signOut()
+            assertEquals(PasswordSignInResult.WrongEmailOrPassword, account.signIn(email, THIRD_PASSWORD))
+            assertEquals(PasswordSignInResult.SignedIn, account.signIn(email, PASSWORD))
+        }
+
+    /** Wireframe 18: a Google-only account has no password to change; with nobody signed in there is no account. */
+    @Test
+    fun onlyGoogleAndNobodySignedInHaveNoPasswordToChange() =
+        emulatorTest {
+            signInWithGoogle(email("google"))
+            assertFalse(FirebaseAuthentication(auth).current().hasPassword)
+            assertEquals(PasswordAnswer.Refused, password.reauthenticate(PASSWORD))
+
+            auth.signOut()
+            assertFalse(FirebaseAuthentication(auth).current().hasPassword)
+            assertEquals(PasswordAnswer.NotSignedIn, password.reauthenticate(PASSWORD))
+            assertEquals(PasswordAnswer.NotSignedIn, password.updatePassword(OTHER_PASSWORD))
+        }
+
     private suspend fun signInWithGoogle(email: String): String {
         auth.signInWithCredential(GoogleAuthProvider.getCredential(googleIdToken(email), null)).await()
         return checkNotNull(auth.currentUser).uid
@@ -300,6 +351,7 @@ class PasswordEmulatorTest {
         const val TEST_TIMEOUT_MS = 60_000L
         const val PASSWORD = "correct horse battery"
         const val OTHER_PASSWORD = "another horse battery"
+        const val THIRD_PASSWORD = "a third horse battery"
         const val VERIFY = "VERIFY_EMAIL"
         const val RESET = "PASSWORD_RESET"
     }

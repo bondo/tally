@@ -5,22 +5,28 @@ import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 /**
  * "Continue with Google" (AUTH-01): the system account picker through [GoogleCredentials], then Firebase sign-in with
  * the picked account's ID token. Offline the picker is not shown, because the first sign-in needs a connection; a
- * closed picker is no error.
+ * closed picker is no error. Nor is it while a copy that a failed clear left cannot be deleted ([clearFirst], #405).
  */
 class GoogleSignIn(
     private val connectivity: Connectivity,
     private val credentials: GoogleCredentials,
     private val authentication: Authentication,
+    private val clearFirst: ClearBeforeSignIn,
 ) {
-    suspend operator fun invoke(): GoogleSignInResult {
-        if (!connectivity.isOnline()) return GoogleSignInResult.NeedsConnection
-        return when (val answer = credentials.idToken()) {
+    suspend operator fun invoke(): GoogleSignInResult =
+        when {
+            !connectivity.isOnline() -> GoogleSignInResult.NeedsConnection
+            !clearFirst.cleared() -> GoogleSignInResult.Failed
+            else -> picked(credentials.idToken())
+        }
+
+    private suspend fun picked(answer: GoogleIdToken): GoogleSignInResult =
+        when (answer) {
             is GoogleIdToken.Picked -> authentication.signInWithGoogle(answer.token)
             GoogleIdToken.Cancelled -> GoogleSignInResult.Cancelled
             GoogleIdToken.NoAccount -> GoogleSignInResult.NoAccount
             GoogleIdToken.Failed -> GoogleSignInResult.Failed
         }
-    }
 }
 
 /**

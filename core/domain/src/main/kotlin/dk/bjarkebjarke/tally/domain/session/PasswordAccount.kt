@@ -4,19 +4,22 @@ import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 
 /**
- * Email and password sign-in (AUTH-05..08; M1.md, M1-15). No answer tells whether an email has an account or by which
- * method (AUTH-10). Each action checks its input, then the connection (SYNC-03), then asks Firebase; every email goes
- * out in the app's language, set right before it, as the user can change it in between (OQ-29).
+ * Email and password sign-in (AUTH-05..08; M1.md, M1-15) and changing the password (AUTH-11, M1-22.1). No answer
+ * tells whether an email has an account or by which method (AUTH-10). Each action checks its input, then the
+ * connection (SYNC-03), then asks Firebase; every email goes out in the app's language, set right before it, as the
+ * user can change it in between (OQ-29).
  *
  * Send again is "Try again later", without asking Firebase, within [RESEND_COOLDOWN_MS] of the last email and after
  * [MAX_EMAILS_PER_WINDOW] in [EMAIL_WINDOW_MS], the sign-up's email included (AUTH-06). The sign-up counts for an email
  * that had an account too, which got none, so both get the same answers (AUTH-10, R1-01). Firebase states no per-user
  * limit (docs/auth/limits: per project only), so the app keeps its own, meant to be stricter. [nowMs] is a monotonic
  * clock in milliseconds; the count lives in this instance, so the app keeps one for both screens (M1-121: a singleton).
+ * Create account and sign in fail without asking Firebase while a copy a failed clear left cannot be deleted (#405).
  */
 class PasswordAccount(
     private val connectivity: Connectivity,
     private val authentication: PasswordAuthentication,
+    private val clearFirst: ClearBeforeSignIn,
     private val nowMs: () -> Long,
 ) {
     /** When the sign-up's email and each Send again went out (or, with nobody signed in, would have), oldest first. */
@@ -36,6 +39,7 @@ class PasswordAccount(
             Validation.email(email) != null -> SignUpResult.InvalidEmail
             Validation.password(password) != null -> SignUpResult.PasswordTooShort
             !connectivity.isOnline() -> SignUpResult.NeedsConnection
+            !clearFirst.cleared() -> SignUpResult.Failed
             else -> created(authentication.createUser(Validation.normalizedEmail(email), password), saveName)
         }
 
@@ -48,6 +52,7 @@ class PasswordAccount(
         return when {
             address.isEmpty() || password.isEmpty() -> PasswordSignInResult.WrongEmailOrPassword
             !connectivity.isOnline() -> PasswordSignInResult.NeedsConnection
+            !clearFirst.cleared() -> PasswordSignInResult.Failed
             else -> signedIn(authentication.signIn(address, password))
         }
     }
@@ -77,6 +82,39 @@ class PasswordAccount(
         when {
             !connectivity.isOnline() -> VerificationResult.NeedsConnection
             else -> verified(authentication.reloadEmailVerified())
+        }
+
+    /**
+     * "Change password" (AUTH-11): an empty current password is wrong and a new one under 12 code points too short
+     * (OQ-26), both exactly as typed, then the connection; then the user signs in again with the current password, the
+     * recent sign-in Firebase wants, and only after that is the new one set (M1.md), so a refused sign-in changes
+     * nothing. A wrong current password is one answer, however Firebase refused it.
+     */
+    suspend fun changePassword(
+        currentPassword: String,
+        newPassword: String,
+    ): ChangePasswordResult =
+        when {
+            currentPassword.isEmpty() -> {
+                ChangePasswordResult.WrongPassword
+            }
+
+            Validation.password(newPassword) != null -> {
+                ChangePasswordResult.PasswordTooShort
+            }
+
+            !connectivity.isOnline() -> {
+                ChangePasswordResult.NeedsConnection
+            }
+
+            else -> {
+                val signedInAgain = authentication.reauthenticate(currentPassword)
+                if (signedInAgain == PasswordAnswer.Done) {
+                    passwordUpdated(authentication.updatePassword(newPassword))
+                } else {
+                    notSignedInAgain(signedInAgain)
+                }
+            }
         }
 
     private suspend fun created(
@@ -161,6 +199,23 @@ private fun verificationSent(answer: PasswordAnswer): VerificationResult =
         else -> VerificationResult.Failed
     }
 
+private fun notSignedInAgain(answer: PasswordAnswer): ChangePasswordResult =
+    when (answer) {
+        PasswordAnswer.Refused -> ChangePasswordResult.WrongPassword
+        PasswordAnswer.TooManyAttempts -> ChangePasswordResult.TooManyAttempts
+        PasswordAnswer.NoConnection -> ChangePasswordResult.NeedsConnection
+        else -> ChangePasswordResult.Failed
+    }
+
+private fun passwordUpdated(answer: PasswordAnswer): ChangePasswordResult =
+    when (answer) {
+        PasswordAnswer.Done -> ChangePasswordResult.Changed
+        PasswordAnswer.WeakPassword -> ChangePasswordResult.PasswordTooShort
+        PasswordAnswer.TooManyAttempts -> ChangePasswordResult.TooManyAttempts
+        PasswordAnswer.NoConnection -> ChangePasswordResult.NeedsConnection
+        else -> ChangePasswordResult.Failed
+    }
+
 private fun verified(answer: PasswordAnswer): VerificationResult =
     when (answer) {
         PasswordAnswer.Done -> VerificationResult.Verified
@@ -180,8 +235,15 @@ enum class SignUpResult { CheckYourEmail, InvalidEmail, PasswordTooShort, TooMan
 /**
  * How a password sign-in ended (AUTH-07). [SignedIn]: the start gates open the lists, or the verify screen while the
  * email is not verified (P10). [WrongEmailOrPassword]: one message for every refused sign-in (OQ-34(c), AUTH-10).
+ * [Failed]: Firebase was not asked: a copy a failed clear left could not be deleted (#405); the user can try again.
  */
-enum class PasswordSignInResult { SignedIn, WrongEmailOrPassword, TooManyAttempts, NeedsConnection }
+enum class PasswordSignInResult {
+    SignedIn,
+    WrongEmailOrPassword,
+    TooManyAttempts,
+    NeedsConnection,
+    Failed,
+}
 
 /**
  * How "Reset password" ended (AUTH-08). [SentIfAccountExists]: "If an account exists for this email, we sent an email
@@ -194,3 +256,10 @@ enum class PasswordResetResult { SentIfAccountExists, InvalidEmail, TooManyAttem
  * (AUTH-06). [TryAgainLater]: Firebase takes no more emails or checks for now.
  */
 enum class VerificationResult { Verified, NotVerifiedYet, Sent, TryAgainLater, NeedsConnection, Failed }
+
+/**
+ * How "Change password" ended (AUTH-11). [Changed]: the new password works and the old one no longer does.
+ * [WrongPassword]: the current password was refused, so nothing changed. [PasswordTooShort]: the new one is under 12
+ * code points (OQ-26) or the project's password policy refused it. [Failed]: anything else; the user can try again.
+ */
+enum class ChangePasswordResult { Changed, WrongPassword, PasswordTooShort, TooManyAttempts, NeedsConnection, Failed }

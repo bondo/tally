@@ -7,6 +7,9 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dk.bjarkebjarke.tally.AppDispatchers
+import dk.bjarkebjarke.tally.data.account.FirestoreNameState
+import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.config.FirestoreMinVersionRemote
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
@@ -18,13 +21,10 @@ import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.update.PreferencesMinVersionStore
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOf
 
 /**
- * Stand-in bindings for the start-up gates (P10) until their tasks implement them: no update is required, the name is
- * saved, so every gate passes. Each task replaces its own provider: update M1-27 and M1-82 (done), name M1-39 (with
- * the ProfileRepository, M1-136), notices M1-186 (done). The email-verified gate is Firebase's (M1-129, SessionModule).
+ * The start-up gates (P10): the update gate (M1-27, M1-82), the name gate and the name's repository (M1-39.1, M1-39.2)
+ * and the notices (M1-186). The email-verified gate is Firebase's (M1-129, SessionModule).
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -36,7 +36,8 @@ object GateModule {
     @Provides
     fun minVersionStore(
         @ApplicationContext context: Context,
-    ): MinVersionStore = PreferencesMinVersionStore(context, Dispatchers.IO)
+        dispatchers: AppDispatchers,
+    ): MinVersionStore = PreferencesMinVersionStore(context, dispatchers.io)
 
     @Provides
     fun updateGate(
@@ -51,15 +52,13 @@ object GateModule {
         return MinVersionGate(remote, store, installed)
     }
 
+    /** M1-39.2: whether `users/{uid}.name` is saved, over Firestore, in place of the stand-in that said always. */
     @Provides
-    fun nameState(): NameState = NameState { flowOf(true) }
+    fun nameState(session: FirestoreSession): NameState = FirestoreNameState(session)
 
-    /** Saves nothing until M1-39 implements it; create account (M1-136) calls it as its saveName step. */
+    /** M1-39.1: `users/{uid}.name` over Firestore; create account (M1-136) calls it as its saveName step. */
     @Provides
-    fun profileRepository(): ProfileRepository =
-        object : ProfileRepository {
-            override suspend fun saveName(name: String) = Unit
-        }
+    fun profileRepository(session: FirestoreSession): ProfileRepository = FirestoreProfileRepository(session)
 
     /** M1-186: the start-up self-heal (HouseholdModule), in place of the stand-in that raised no notice. */
     @Provides

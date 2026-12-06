@@ -18,7 +18,8 @@ list the proxy refuses (HTTP 403) is a `NOTE:` while the repo is user-owned (7.6
 author_association).
 Files in DIR: state.md, tasks.toml, issues.json, prs.json, followups.json (search results, `gh api --paginate --slurp`),
 inbox-issues.json, inbox-comments.json, inbox-review-comments.json, inbox-reviews.json (lists of REST pages), and the seven files
-accident_check.py reads (its docstring; `_accident_files` says how each is fetched; merges and closes are those since `Inbox since:`);
+accident_check.py reads (its docstring; `_accident_files` says how each is fetched; merges and closes are those since `Inbox since:`; the agent
+branches of item 2(e) are the `branches` rows of state.md);
 optional: tasks.py (default: this checkout's), comments.txt (comment count, for `rotate:`), collaborators.json, fetched-at.txt.
 
 A missing, empty or unparsable file, and an API error body, is a problem, never "no items". Every problem prints
@@ -177,7 +178,7 @@ def fetch(dest, run, slug):
         call = [*paged, f"repos/{slug}/pulls/{number}/reviews"]
         reviews.extend(_pages(_need(run, call), " ".join(call)))
     (dest / "inbox-reviews.json").write_text(json.dumps(reviews), encoding="utf-8")
-    _accident_files(dest, run, slug, since, numbers, paged)
+    _accident_files(dest, run, slug, since, numbers, paged, accident_check.listed_branches(block))
     return _collaborators(dest, run, slug, paged)
 
 
@@ -211,9 +212,9 @@ def _branch_status(run, repo, ref):
     return 200
 
 
-def _accident_files(dest, run, slug, since, numbers, paged):
+def _accident_files(dest, run, slug, since, numbers, paged, agent_branches):
     """Write the files accident_check.py reads (its docstring): whole PR and issue objects, never the list forms, which lack merged_by,
-    closed_by and mergeable_state."""
+    closed_by and mergeable_state. The commit list is fetched for the PRs whose head branch the state body lists (7.6 item 2(e))."""
     def get(path, *extra):
         call = ["gh", "api", *extra, path]
         return _pages(_need(run, call), " ".join(call))
@@ -238,7 +239,7 @@ def _accident_files(dest, run, slug, since, numbers, paged):
     for pr in prs:
         n, head = pr["number"], pr["head"]
         checks[str(n)] = [r for page in get(f"repos/{slug}/commits/{head['sha']}/check-runs", *PAGED) for r in page["check_runs"]]
-        if head["ref"].startswith(accident_check.AGENT_BRANCH):
+        if accident_check.agent_pr(pr, agent_branches):
             commits[str(n)] = _flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED))
         branches[str(n)] = _branch_status(run, (head.get("repo") or {}).get("full_name"), head["ref"])
     save("pr-checks.json", checks)
@@ -319,20 +320,22 @@ def run_tasks(dest, script, command, notes):
     return out, None
 
 
-def accident_part(texts, since, problems, sections):
-    """The 7.6 item 2 accident check and the open PRs' states of the usable files in `texts`: the hits; problems and sections are added to.
+def accident_part(texts, since, problems, sections, state):
+    """The 7.6 item 2 accident check and the open PRs' states of the usable files in `texts` and the agent branches the state body
+    `state` lists (item 2(e)): the hits; problems and sections are added to.
     A part whose input is unusable is not run (its file is a problem already), the others are."""
     if since is None:
         problems.append("accident check not run: the state body has no usable `Inbox since:`")
         sections.append("## Open PRs\nnot read (see the problems above)\n\n## Accident check\nnot run (see the problems above)")
         return []
     raw = {n[:-5]: json.loads(texts[n]) for n in ACCIDENT_FILES if n in texts}
+    raw["agent-branches"] = accident_check.listed_branches(state)
     inputs, shape = accident_check.usable(raw)
     hits, found = accident_check.check(inputs, since)
     lines, state_problems = accident_check.states(inputs)
     problems += shape + found + state_problems
     sections.append("## Open PRs\n" + ("\n".join(lines) if lines else "none" if "open-prs" in inputs else "not read (see the problems above)"))
-    whole = len(inputs) == len(ACCIDENT_FILES) and not (shape or found)  # a dropped entry was not judged either
+    whole = len(inputs) == len(accident_check.SHAPES) and not (shape or found)  # a dropped entry was not judged either
     verdict = f"{len(hits)} hit(s), printed first as ACCIDENT lines" if hits else "clean (7.6 item 2 (a) to (e))"
     sections.append("## Accident check\n" + (verdict if whole else f"not fully run: an input could not be judged (see the problems above); {verdict}"))
     return hits
@@ -402,7 +405,7 @@ def digest(dest, fetch_notes=()):
             problems.append(f"collab_inbox.py failed: {_why(err, code)}")
             sections.append("## Inbox\nnot read (collab_inbox.py failed, see the problems above)")
 
-    hits = accident_part(texts, since, problems, sections)
+    hits = accident_part(texts, since, problems, sections, data)
 
     ref = (data or {}).get("tasks_ref", "?")
     lines = [f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}, tasks ref {ref}", ""]

@@ -34,7 +34,13 @@ class FakeHouseholds(
     var createResult: Membership = Membership.Member("h1")
     var inviteResult: String? = "h1_secret"
 
-    /** While set, create and createInvite wait for it after recording the call (a double tap). */
+    /** HH-03: what [invite] and [join] answer, and the codes they were asked about. */
+    var lookup: InviteLookup = InviteLookup.Open("Vestergade 12")
+    var joinResult: Membership = Membership.Member("h1")
+    val looked = mutableListOf<String>()
+    val joined = mutableListOf<String>()
+
+    /** While set, create, createInvite and join wait for it after recording the call (a double tap). */
     var gate: CompletableDeferred<Unit>? = null
 
     override suspend fun create(name: String): Membership {
@@ -51,23 +57,57 @@ class FakeHouseholds(
         return inviteResult
     }
 
-    override suspend fun invite(code: String): InviteLookup = InviteLookup.Failed
+    override suspend fun invite(code: String): InviteLookup {
+        looked += code
+        return lookup
+    }
 
-    override suspend fun join(code: String): Membership = Membership.Failed
+    override suspend fun join(code: String): Membership {
+        joined += code
+        gate?.await()
+        val result = joinResult
+        if (result is Membership.Member) membership?.let { it.user = it.user?.copy(householdId = result.householdId) }
+        return result
+    }
 
-    override suspend fun leave(householdId: String): Leaving = Leaving.Failed
+    /** Each manage call is recorded and answers the result the test set (Failed by default). */
+    val calls = mutableListOf<String>()
+    var leaveResult: Leaving = Leaving.Failed
+    var deleteResult: Deletion = Deletion.Failed
+    var removeResult: Removal = Removal.Failed
+    var transferResult: Transfer = Transfer.Failed
 
     override suspend fun removeMember(
         householdId: String,
         target: String,
-    ): Removal = Removal.Failed
+    ): Removal {
+        calls += "remove $householdId $target"
+        gate?.await()
+        return removeResult
+    }
 
     override suspend fun transferOwnership(
         householdId: String,
         newOwner: String,
-    ): Transfer = Transfer.Failed
+    ): Transfer {
+        calls += "transfer $householdId $newOwner"
+        gate?.await()
+        return transferResult
+    }
 
-    override suspend fun deleteHousehold(householdId: String): Deletion = Deletion.Failed
+    override suspend fun leave(householdId: String): Leaving {
+        calls += "leave $householdId"
+        gate?.await()
+        if (leaveResult == Leaving.Left) membership?.let { it.user = it.user?.copy(householdId = null) }
+        return leaveResult
+    }
+
+    override suspend fun deleteHousehold(householdId: String): Deletion {
+        calls += "delete $householdId"
+        gate?.await()
+        if (deleteResult == Deletion.Deleted) membership?.let { it.user = it.user?.copy(householdId = null) }
+        return deleteResult
+    }
 }
 
 /** [HouseholdDetails] over state the test sets; [revoked] records the codes, [revokeResult] is the answer. */

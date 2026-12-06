@@ -8,6 +8,9 @@ import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.internal.GeneratedComponentManager
 import dagger.hilt.internal.GeneratedComponentManagerHolder
 import dk.bjarkebjarke.tally.connectivity.AndroidConnectivity
+import dk.bjarkebjarke.tally.data.account.FirebaseAccountDeletion
+import dk.bjarkebjarke.tally.data.account.FirestoreNameState
+import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdDetails
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdStart
@@ -16,6 +19,11 @@ import dk.bjarkebjarke.tally.data.session.CredentialManagerGoogleCredentials
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.account.AccountDeletion
+import dk.bjarkebjarke.tally.domain.account.DeleteAccount
+import dk.bjarkebjarke.tally.domain.account.ProfileRepository
+import dk.bjarkebjarke.tally.domain.account.Reauthentication
+import dk.bjarkebjarke.tally.domain.config.MinVersionStore
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
@@ -44,6 +52,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -60,6 +69,7 @@ import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
 import javax.inject.Inject
 import javax.inject.Provider
+import kotlin.coroutines.ContinuationInterceptor
 
 /** M1-30: the app is a Hilt app, its activity is an entry point, and the graph binds the app's own implementations. */
 @HiltAndroidTest
@@ -86,6 +96,9 @@ class AppGraphTest {
 
     @Inject
     lateinit var notices: HouseholdNotices
+
+    @Inject
+    lateinit var profiles: ProfileRepository
 
     @Inject
     lateinit var noticesProvider: Provider<HouseholdNotices>
@@ -130,11 +143,20 @@ class AppGraphTest {
     lateinit var signOut: SignOut
 
     @Inject
+    lateinit var accountDeletion: AccountDeletion
+
+    @Inject
+    lateinit var deleteAccount: DeleteAccount
+
+    @Inject
     lateinit var startedActivity: StartedActivity
 
     @Inject
     @ApplicationScope
     lateinit var scope: CoroutineScope
+
+    @Inject
+    lateinit var minVersionStore: MinVersionStore
 
     /** TallyApplication initialises Firebase in the app; the Hilt test application does not. */
     @Before
@@ -142,14 +164,35 @@ class AppGraphTest {
         FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
     }
 
-    /** M1-62: until the gate tasks bind real sources, every gate passes (M1-27, M1-39). */
+    /** M1-62: with no minimum read, the update gate passes (the name gate is Firestore's since M1-39.2, below). */
     @Test
-    fun gateStandInsAllPass() {
+    fun theUpdateGatePassesWithNoMinimumRead() {
         hilt.inject()
-        runBlocking {
-            update.updateRequired().first() shouldBe false
-            name.saved().first() shouldBe true
-        }
+        runBlocking { update.updateRequired().first() shouldBe false }
+    }
+
+    /**
+     * M1-39.1: create account's saveName step writes `users/{uid}.name` over Firestore, on the app's one
+     * [FirestoreSession] and the same Auth session as the sign-in, in place of the stand-in that saved nothing.
+     */
+    @Test
+    fun theNameIsSavedOverFirestoreOnTheAppSession() {
+        hilt.inject()
+        profiles.shouldBeInstanceOf<FirestoreProfileRepository>()
+        field<FirestoreSession>(profiles, "session") shouldBeSameInstanceAs firestoreSession
+        field<Any>(profiles, "auth") shouldBeSameInstanceAs field<Any>(session, "auth")
+    }
+
+    /**
+     * M1-39.2: the name gate follows `users/{uid}.name` over Firestore (M1-39.1's state), on the app's one
+     * [FirestoreSession] and the sign-in's Auth session, in place of the stand-in that counted every name as saved.
+     */
+    @Test
+    fun theNameGateFollowsTheUsersDocOnTheAppSession() {
+        hilt.inject()
+        name.shouldBeInstanceOf<FirestoreNameState>()
+        field<FirestoreSession>(name, "session") shouldBeSameInstanceAs firestoreSession
+        field<Any>(name, "auth") shouldBeSameInstanceAs field<Any>(session, "auth")
     }
 
     /**
@@ -243,6 +286,24 @@ class AppGraphTest {
         field<SelfHealNotices>(userData, "notices") shouldBeSameInstanceAs notices
     }
 
+    /** M1-32.3: Delete account is built from the app's Firebase classes, over its one Firestore session and picker. */
+    @Test
+    fun deleteAccountIsBuiltFromTheAppsFirebaseClasses() {
+        hilt.inject()
+        accountDeletion.shouldBeInstanceOf<FirebaseAccountDeletion>()
+        field<FirestoreSession>(accountDeletion, "session") shouldBeSameInstanceAs firestoreSession
+        field<HouseholdStart>(deleteAccount, "start").shouldBeInstanceOf<FirestoreHouseholdStart>()
+        field<Households>(deleteAccount, "households").shouldBeInstanceOf<FirestoreHouseholds>()
+        field<AccountDeletion>(deleteAccount, "deletion").shouldBeInstanceOf<FirebaseAccountDeletion>()
+        val reauthentication = field<Reauthentication>(deleteAccount, "reauthentication")
+        field<PasswordAuthentication>(
+            reauthentication,
+            "passwords",
+        ).shouldBeInstanceOf<FirebasePasswordAuthentication>()
+        field<GoogleCredentials>(reauthentication, "credentials") shouldBeSameInstanceAs credentials
+        field<AccountDeletion>(reauthentication, "deletion").shouldBeInstanceOf<FirebaseAccountDeletion>()
+    }
+
     /** M1-88: the graph builds [googleSignIn] and [signOut] too; SignInAndSignOutWiringTest checks what they use. */
     @Test
     fun theCredentialsComeFromCredentialManager() {
@@ -289,6 +350,18 @@ class AppGraphTest {
         val failed = scope.async { error("a failed sign-out step") }
         runBlocking { failed.join() }
         scope.isActive shouldBe true
+    }
+
+    /**
+     * M1-202: the application scope runs on Default, and both preference files are read and written on IO, as before
+     * the dispatchers were injected (detekt InjectDispatcher). By name, so this test names no dispatcher itself.
+     */
+    @Test
+    fun theScopeRunsOnDefaultAndThePreferenceFilesOnIo() {
+        hilt.inject()
+        scope.coroutineContext[ContinuationInterceptor].toString() shouldBe "Dispatchers.Default"
+        field<CoroutineDispatcher>(nameStore, "io").toString() shouldBe "Dispatchers.IO"
+        field<CoroutineDispatcher>(minVersionStore, "io").toString() shouldBe "Dispatchers.IO"
     }
 }
 

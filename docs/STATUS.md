@@ -40,13 +40,13 @@ It is written next to the SVG by `status_visual.py render` (`--graph` overrides 
   milestone's tasks are done, like "M1 Accounts and households: 35/78 done, 43 open". Milestones that are all done, or not planned
   yet, have no band and are named in a line under the title.
 - **Colour and shape** are the derived state, the same markers as the status picture: green circle = ready, blue triangle = in
-  progress (an open PR names the task), yellow square = blocked (unmet dependencies or a `blocked` label), red diamond = owner to-do.
+  progress (an open PR names the task), yellow square = blocked (unmet dependencies or a `blocked` label), red diamond = owner to-do, grey bar = parked (deferred by an owner decision).
   There is no separate "claimed" state: no data source tells the renderer about a claim, so a claimed task shows as ready.
 - **Arrows** go from a dependency to the task that depends on it, between open tasks only. Transitive arrows are removed (the
   transitive reduction): A to C is not drawn when A to B to C exists, so what you see is the shortest set of arrows with the same
   meaning. The legend says so and counts what is hidden.
-- **Not drawn**: a dependency on a done or dropped task (no node to point from), and a `milestone:Mx` dependency ("all of Mx", which
-  has no single node). The legend counts both (like "80 dependencies on done or dropped tasks, 2 on whole milestones").
+- **Not drawn**: a dependency on a done or dropped task (no node to point from), a `milestone:Mx` dependency ("all of Mx", which
+  has no single node), and a parked task's arrow into its milestone's burn-down (the burn-down skips parked tasks). The legend counts the first two (like "80 dependencies on done or dropped tasks, 2 on whole milestones").
 - **Layout** is a deterministic layered layout in plain Python (no layout tool, no network): a task's column is the length of its
   longest chain of open dependencies, so arrows run left to right. Inside a column the boxes are ordered by a few barycentre
   sweeps (task M1-75), so connected tasks sit near each other; the order with the fewest crossings (counted as straight lines between the boxes' column and row, not on the routed arrows)
@@ -84,7 +84,7 @@ Inside a card, finished tasks (done or dropped) collapse into "N done". Open tas
 most 12 per card ("+N more open tasks" after that), each with a marker shape and a status word, so colour is never the
 only signal. Markers: circle = ready (all dependencies met), triangle = in progress (an open PR, draft or not, is titled
 `<task id>: ...`), square = blocked (unmet dependencies, or an open `blocked`-labelled issue or PR titled the same way),
-diamond = owner to-do (it may also wait on other tasks), tick = N done.
+diamond = owner to-do (it may also wait on other tasks), grey bar = parked (deferred by an owner decision), tick = N done.
 
 Under an open task a line says what it waits on: unmet `depends_on` ids, `(owner)` after an owner-only task, "all of Mx"
 for a `milestone:Mx` dependency, and "blocked by #N" for a labelled issue or PR. Lines about owner-only or labelled

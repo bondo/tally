@@ -1,40 +1,30 @@
 package dk.bjarkebjarke.tally
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
-import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.home.HomeScreen
+import dk.bjarkebjarke.tally.household.HouseholdNoticeDialog
 import dk.bjarkebjarke.tally.signin.NoVerifyEmailActions
 import dk.bjarkebjarke.tally.signin.SignInScreen
 import dk.bjarkebjarke.tally.signin.SignInUiState
 import dk.bjarkebjarke.tally.signin.VerifyEmailScreen
 import dk.bjarkebjarke.tally.signin.VerifyEmailUiState
+import dk.bjarkebjarke.tally.start.NameStepActions
+import dk.bjarkebjarke.tally.start.NameStepScreen
+import dk.bjarkebjarke.tally.start.NameStepUiState
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import dk.bjarkebjarke.tally.update.UpdateScreen
@@ -46,7 +36,14 @@ fun TallyApp(
     modifier: Modifier = Modifier,
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
+    enterName: @Composable () -> Unit = { NameStepScreen(NameStepUiState(), NameStepActions({}, {})) },
     household: @Composable (onBack: () -> Unit) -> Unit = {},
+    pendingInvite: String? = null,
+    join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
+    onInviteClose: () -> Unit = {},
+    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit) -> Unit)? = null,
+    changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
+    avatarInitial: () -> String = { "" },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TallyApp(
@@ -54,7 +51,14 @@ fun TallyApp(
         modifier,
         signIn = signIn,
         verifyEmail = verifyEmail,
+        enterName = enterName,
         household = household,
+        pendingInvite = pendingInvite,
+        join = join,
+        onInviteClose = onInviteClose,
+        account = account,
+        changePassword = changePassword,
+        avatarInitial = avatarInitial,
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
     )
 }
@@ -62,7 +66,13 @@ fun TallyApp(
 /**
  * The stateless root: one Navigation 3 [NavDisplay] whose back stack is the step the start-up gates chose (P10). A
  * changed step replaces the stack, so Back never returns to a passed gate; with one entry, system Back leaves the app.
- * The home pushes the household screen ([household], M1-19.3), and its Back pops to the home.
+ * The home pushes the household screen ([household], M1-19.3) or Account ([account], M1-123, opened by the avatar
+ * that shows [avatarInitial]; without [account] there is no avatar), and their Back pops to the home. Account pushes
+ * [changePassword] (M1-22.3), whose Back returns to Account. Behind a household notice the home shows the avatar too,
+ * inert like its household icon, so the top bar does not change on OK.
+ * A [pendingInvite] (the code of an opened invite link, M1-20) puts the join screen ([join]) over the home, and only
+ * over the home: the sign-in, verification and name gates come first and the code waits; closing it is [onInviteClose].
+ * The name step ([enterName], M1-39.2) has no back arrow: system Back on it leaves the app.
  */
 @Composable
 fun TallyApp(
@@ -71,32 +81,63 @@ fun TallyApp(
     darkTheme: Boolean = isSystemInDarkTheme(),
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
+    enterName: @Composable () -> Unit = { NameStepScreen(NameStepUiState(), NameStepActions({}, {})) },
     household: @Composable (onBack: () -> Unit) -> Unit = {},
+    pendingInvite: String? = null,
+    join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
+    onInviteClose: () -> Unit = {},
+    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit) -> Unit)? = null,
+    changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
+    avatarInitial: () -> String = { "" },
     onAcknowledgeNotice: () -> Unit = {},
 ) {
     TallyTheme(darkTheme) {
         Surface(modifier.fillMaxSize()) {
             if (state is StartUiState.Ready) {
                 // Saved across a recreated activity (R1-05), reset by a new step; closing it twice is harmless (R1-04).
-                var householdOpen by rememberSaveable(state.route) { mutableStateOf(false) }
-                val onHome = householdOpen && state.route is StartStep.Home
-                val backStack: List<Any> = if (onHome) listOf(state.route, HouseholdKey) else listOf(state.route)
+                var opened by rememberSaveable(state.route) { mutableStateOf(Opened.None) }
+
+                fun close(screen: Opened) {
+                    if (opened == screen) opened = screen.back
+                }
+                val onHome = state.route is StartStep.Home
+                val invite = pendingInvite?.takeIf { onHome }
+                val backStack: List<Any> =
+                    buildList {
+                        add(state.route)
+                        if (onHome && (account != null || opened == Opened.Household)) addAll(opened.keys)
+                        if (invite != null) add(JoinKey(invite))
+                    }
                 NavDisplay(
                     backStack = backStack,
-                    onBack = { householdOpen = false },
+                    onBack = { if (invite != null) onInviteClose() else close(opened) },
                     entryProvider =
                         entryProvider {
                             entry<StartStep.Update> { UpdateScreen() }
                             entry<StartStep.SignIn> { signIn() }
                             entry<StartStep.VerifyEmail> { verifyEmail() }
-                            entry<StartStep.EnterName> { StepPlaceholder(R.string.gate_name_title) }
+                            entry<StartStep.EnterName> { enterName() }
                             entry<StartStep.Notice> { key ->
-                                StepPlaceholder(noticeTitle(key.notice)) {
-                                    Button(onAcknowledgeNotice) { Text(stringResource(R.string.gate_notice_ok)) }
-                                }
+                                HomeScreen(
+                                    onHousehold = {},
+                                    avatarInitial = avatarInitial(),
+                                    onAccount = account?.let { {} },
+                                )
+                                HouseholdNoticeDialog(key.notice, onAcknowledgeNotice)
                             }
-                            entry<StartStep.Home> { HomeScreen(onHousehold = { householdOpen = true }) }
-                            entry<HouseholdKey> { household { householdOpen = false } }
+                            entry<StartStep.Home> {
+                                HomeScreen(
+                                    onHousehold = { opened = Opened.Household },
+                                    avatarInitial = avatarInitial(),
+                                    onAccount = account?.let { { opened = Opened.Account } },
+                                )
+                            }
+                            entry<HouseholdKey> { household { close(Opened.Household) } }
+                            entry<JoinKey> { key -> join(key.code, onInviteClose) }
+                            entry<AccountKey> {
+                                account?.invoke({ close(Opened.Account) }) { opened = Opened.ChangePassword }
+                            }
+                            entry<ChangePasswordKey> { changePassword { close(Opened.ChangePassword) } }
                         },
                 )
             }
@@ -107,36 +148,28 @@ fun TallyApp(
 /** The household screen's place on the back stack above the home (M1-19.3). */
 private data object HouseholdKey
 
-@StringRes
-private fun noticeTitle(notice: HouseholdNotice): Int =
-    when (notice) {
-        is HouseholdNotice.Removed -> R.string.gate_notice_removed
-        is HouseholdNotice.HouseholdDeleted -> R.string.gate_notice_deleted
-    }
+/** The join screen's place on the back stack above the home (M1-20): one entry per invite code. */
+private data class JoinKey(
+    val code: String,
+)
 
-/**
- * A gate step until its screen exists (M1-39 name, M1-21 notices): its title, and below it the step's [action] (the
- * notice step's acknowledge, M1-186).
- */
-@Composable
-private fun StepPlaceholder(
-    @StringRes title: Int,
-    modifier: Modifier = Modifier,
-    action: @Composable () -> Unit = {},
+/** The Account screen's place on the back stack above the home (M1-123). */
+private data object AccountKey
+
+/** The change password screen's place on the back stack above Account (M1-22.3). */
+private data object ChangePasswordKey
+
+/** What is open over the home ([keys] on the back stack) and what Back returns to: Account under Change password. */
+private enum class Opened(
+    val keys: List<Any>,
 ) {
-    Column(
-        modifier.fillMaxSize().safeDrawingPadding().padding(Sizes.screenGutter),
-        verticalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            stringResource(title),
-            Modifier.semantics { heading() },
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        action()
-    }
+    None(emptyList()),
+    Household(listOf(HouseholdKey)),
+    Account(listOf(AccountKey)),
+    ChangePassword(listOf(AccountKey, ChangePasswordKey)),
+    ;
+
+    val back: Opened get() = if (this == ChangePassword) Account else None
 }
 
 @Preview(locale = "da")

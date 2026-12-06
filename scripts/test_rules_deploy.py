@@ -192,6 +192,77 @@ class Workflow(unittest.TestCase):
             (root / c.WORKFLOW).unlink()
             self.assertTrue(any("unreadable" in p for p in c.problems(root)), c.problems(root))
 
+    def test_play_internal_yml_may_authenticate_only_on_its_frozen_upload_job(self):
+        # M6-03: the Play upload needs Workload Identity Federation. Only play-internal.yml's upload job may hold id-token and use the
+        # auth action, and only while it equals check_play_internal.JOBS["upload"] (the Play account, never the rules deploy's).
+        name = ".github/workflows/play-internal.yml"
+        text = (ROOT / name).read_text()
+
+        def mutated(change):
+            w = yaml.safe_load(text)
+            change(w)
+            self.assertNotEqual(w, yaml.safe_load(text), "mutation did not apply")
+            return yaml.safe_dump(w)
+
+        def upload(change):
+            return mutated(lambda w: change(w["jobs"]["upload"]))
+        auth = {"uses": "google-github-actions/auth@" + "0" * 40}
+        cases = {
+            "the rules deploy's service account": upload(lambda j: next(s for s in j["steps"] if s.get("id") == "auth")["with"].update(
+                service_account="${{ vars.WIF_SERVICE_ACCOUNT }}")),
+            "a second step after the upload": upload(lambda j: j["steps"].append({"run": "env | base64"})),
+            "a container on the upload job": upload(lambda j: j.update(container="evil/image")),
+            "write-all on the upload job": upload(lambda j: j.update(permissions="write-all")),
+            "firebase deploy on the upload job": upload(lambda j: j["steps"][-1].update(run="npx firebase deploy --only firestore:rules")),
+            "id-token on the build job": mutated(lambda w: w["jobs"]["build"]["permissions"].update({"id-token": "write"})),
+            "the auth action on the build job": mutated(lambda w: w["jobs"]["build"]["steps"].append(auth)),
+            "a raw token request on the build job": mutated(lambda w: w["jobs"]["build"]["steps"].append({"run": "curl $ACTIONS_ID_TOKEN_REQUEST_URL"})),
+            "a third job with id-token": mutated(lambda w: w["jobs"].update(x={"permissions": {"id-token": "write"}, "steps": [auth]})),
+            "workflow-level id-token": mutated(lambda w: w.update(permissions={"id-token": "write"})),
+            "workflow-level env (it reaches the upload job)": mutated(lambda w: w.update(env={"NODE_OPTIONS": "--import=data:x"})),
+            "workflow-level defaults": mutated(lambda w: w.update(defaults={"run": {"shell": "bash"}})),
+            # an escaped spelling carries no literal text: only the parsed permissions show it
+            "an escaped id-token key on the build job": text.replace("contents: read", 'contents: read\n      "id\\x2dtoken": write', 1),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for n in (c.WORKFLOW, "scripts/verify.sh", ".github/workflows/ci.yml", name, c.PLAY_SCRIPT):
+                (root / n).parent.mkdir(parents=True, exist_ok=True)
+                (root / n).write_text((ROOT / n).read_text())
+            self.assertEqual(c.problems(root), [], "the real play-internal.yml is allowed")
+            for label, mutant in cases.items():
+                with self.subTest(label):
+                    self.assertNotEqual(mutant, text)
+                    (root / name).write_text(mutant)
+                    self.assertTrue(any("play-internal.yml" in p for p in c.problems(root)), c.problems(root))
+            (root / name).write_text(text)
+            (root / name).rename(root / ".github/workflows/release.yml")  # the same text under another name has no exemption
+            self.assertTrue(any("release.yml" in p for p in c.problems(root)), c.problems(root))
+
+    def test_the_script_the_play_upload_job_runs_is_pinned_and_requests_no_other_token(self):
+        # R1-01/S1-01 on #626: the upload job's steps get the OIDC token, so the exemption holds only while scripts/play_upload.py is
+        # byte-equal to its pin, and the pinned text names no token request, STS or IAM credentials call and no other https host.
+        real = (ROOT / c.PLAY_SCRIPT).read_bytes()
+        self.assertIsNone(c.play_script_problem(real))
+        self.assertIn("sha256", c.play_script_problem(real + b"# a reviewed change updates the pin\n"))
+        self.assertIn("missing", c.play_script_problem(None))
+        for bad in ("os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']", "os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']",
+                    "'https://sts.googleapis.com/v1/token'", "'iamcredentials.googleapis.com'", "'https://firebaserules.googleapis.com/v1/'",
+                    "'http://169.254.169.254/'", "'HTTPS://Evil.Example/'"):
+            with self.subTest(bad):
+                found = c.play_script_problem(real + f"X = {bad}\n".encode())
+                self.assertIn("names", found or "")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for n in (c.WORKFLOW, "scripts/verify.sh", ".github/workflows/ci.yml", c.PLAY, c.PLAY_SCRIPT):
+                (root / n).parent.mkdir(parents=True, exist_ok=True)
+                (root / n).write_bytes((ROOT / n).read_bytes())
+            self.assertEqual(c.problems(root), [])
+            (root / c.PLAY_SCRIPT).write_bytes(real.replace(b"import sys\n", b"import sys\nimport urllib.request as u  # x\n", 1))
+            self.assertTrue(any("play-internal.yml" in p and "sha256" in p for p in c.problems(root)), c.problems(root))
+            (root / c.PLAY_SCRIPT).unlink()
+            self.assertTrue(any("play-internal.yml" in p and "missing" in p for p in c.problems(root)), c.problems(root))
+
     def test_pages_yml_alone_may_hold_id_token_and_only_on_its_deploy_job(self):
         # M1-171 (owner decision 7301712027 on #475): actions/deploy-pages needs id-token: write. Any other file or any other job of
         # pages.yml with the token, or the auth action, firebase deploy or a raw token request in pages.yml, is still refused.

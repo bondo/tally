@@ -192,7 +192,7 @@ class Wiring(unittest.TestCase):
         self.assertEqual(got, ["ci.yml screenshot-diffs upload must have path: app/build/outputs/roborazzi"])
 
     def test_the_upload_action_must_be_pinned_to_a_commit(self):
-        pinned = "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
+        pinned = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
         old = f"if: failure()\n        uses: {pinned}"
         got = self.mutated(".github/workflows/ci.yml", old, "if: failure()\n        uses: actions/upload-artifact@v7", last=True)
         self.assertEqual(got, ["ci.yml upload-artifact must be pinned to a 40-character commit SHA"])
@@ -366,7 +366,8 @@ class Build(unittest.TestCase):
         # M1-04 R1-02: ThemeTokensTest reads design/tokens.json. As an @InputFile argument provider the content is the cache key and
         # the checkout path is not; a plain systemProperty puts the absolute path into the key and tracks nothing by itself.
         self.assertEqual(c.build_problems(ROOT), [])
-        got = self.mutated("app/build.gradle.kts", "@get:InputFile", "@get:Internal")
+        tokens = "@get:InputFile @get:PathSensitive(PathSensitivity.NONE) val tokensFile"  # TokensArgs', not the file's first one
+        got = self.mutated("app/build.gradle.kts", tokens, tokens.replace("@get:InputFile", "@get:Internal"))
         self.assertEqual(got, [c.TOKENS_PROBLEM])
 
     def test_a_plain_system_property_for_the_tokens_file_is_reported(self):

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""The implementer, reviewer and approver spawn messages, filled from PR data (M1-161, M1-179, M1-180; owner decision 7269669470 group 3 on #431).
+"""The implementer, reviewer and approver spawn messages, filled from PR data (M1-161, M1-179, M1-180; owner decision 7269669470 group 3 on #431);
+the implementer message also for a new branch with no PR yet (M1-201; owner decision 7453628849 item 2 on #593).
+The implementer and reviewer messages tell the worker to post the full WORKER-RESULT on the PR and to send_message the orchestrator only when the
+result is blocking or needs the owner (owner decision 7457791636 item 1 on #640); that text is in the §8.2 and §8.3 blocks, not here.
 
 The template text lives in ONE place: the fenced blocks under `### 8.2` (implementer), `### 8.3` (reviewer)
 and `### 8.7` (approver) of docs/ORCHESTRATION.md. This script only reads it and fills its
@@ -11,12 +14,18 @@ Usage:
   python3 -I scripts/spawn_msg.py reviewer --orchestrator SESSION (--pr N | --offline DIR)   (DIR also holds compare.json, comments.json, files.json)
   python3 -I scripts/spawn_msg.py approver --orchestrator SESSION (--pr N | --offline DIR) [--state-issue N]   (pr.json and comments.json only)
   python3 -I scripts/spawn_msg.py implementer --orchestrator SESSION (--pr N | --offline DIR) --task ID [--task ID ...] --inputs TEXT [options]
+  python3 -I scripts/spawn_msg.py implementer --orchestrator SESSION --branch B --task ID [--task ID ...] [--title TEXT] --inputs TEXT [options]
   --pr N          fetch the PR's data with `gh api` (REST only, paged with per_page and page; a failed or empty answer is an error) into a temp dir
   --offline DIR   saved `gh api repos/O/R/pulls/N` JSON in DIR/pr.json (no network)
   --state-issue N approver: the current state issue (default merge_ready.STATE_ISSUE)
   --orchestrator  the orchestrator's session id (the message tells the worker where to report)
   --task ID       implementer: a task id of the PR (repeatable, required); its title comes from --tasks-toml (default docs/tasks.toml; the orchestrator
                   passes the copy from the tasks ref, 4.3)
+  --branch B      implementer, instead of --pr and --offline (mutually exclusive; reviewer and approver refuse it): the branch has no PR yet, so no PR data is
+                  read; B is checked like a PR's branch (letters, digits and `._/-`); the PR is written "none yet",
+                  the worker opens a draft PR on its first push
+  --title TEXT    implementer with --branch: the title of a task id that is not a row of --tasks-toml yet (a new row), with exactly one --task; an
+                  existing row's title always comes from the file, so a title for one is an error
   --inputs TEXT   implementer: the `Inputs:` text (required, at most 500 characters, never cut);  --batch NAME: default the task ids joined with `+`
   --collab FILE   more collaborator text (data, always quoted in a fence, 7.6)
   --doc FILE      the file that holds section 8 (default docs/ORCHESTRATION.md; tests)
@@ -49,6 +58,7 @@ SECTION = {"implementer": "8.2", "reviewer": "8.3", "approver": "8.7"}
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 RANGE_HEAD_RE = re.compile(r"\s*([0-9a-f]{7,40})\b")  # a round's reviewed_range end: short SHAs and trailing text occur
 SAFE_RE = re.compile(r"[A-Za-z0-9._/-]{1,200}")
+NO_PR = "none yet \u2014 open a draft PR from your branch on your first push"  # the PR words of the implementer message of a branch without a PR
 SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,100}")
 TASK_ID_RE = re.compile(r"[A-Za-z0-9.-]{1,30}")
 MAX_INPUTS = 500  # characters; a longer --inputs is an error, never cut (the message would be half-filled)
@@ -245,6 +255,8 @@ def collaborator_text(pr, collab):
 
 
 def build(role, dest, a):
+    if a.branch is not None:
+        return implementer(a, None, {}, a.branch)
     pr = read_json(dest, "pr.json")
     number = field(pr, "number", "pr.json", kind=int)
     branch = field(pr, "head.ref", "pr.json", SAFE_RE)
@@ -270,6 +282,11 @@ def build(role, dest, a):
         if more:
             values["task rows"] = ""
         return values
+    return implementer(a, number, pr, branch)
+
+
+def implementer(a, number, pr, branch):
+    """The values of the implementer block; number is None for a branch without a PR (--branch: pr is then {})."""
     if not a.task or not a.inputs:
         raise Problem("implementer needs --task and --inputs")
     inputs = one_line(a.inputs)
@@ -279,10 +296,18 @@ def build(role, dest, a):
         titles = {t["id"]: t["title"] for t in tomllib.loads(Path(a.tasks_toml).read_text(encoding="utf-8")).get("task", [])}
     except (OSError, tomllib.TOMLDecodeError, KeyError, TypeError, AttributeError) as e:
         raise Problem(f"--tasks-toml {a.tasks_toml}: unreadable ({type(e).__name__})") from None
+    title = one_line(a.title) if a.title is not None else None
+    if title is not None and (len(a.task) != 1 or not title or a.task[0] in titles):
+        raise Problem("--title: needs exactly one --task that is not a row of the tasks file yet, and a non-empty title")
     for tid in a.task:
-        if not TASK_ID_RE.fullmatch(tid) or tid not in titles:
-            raise Problem(f"--task {tid}: not a row of {a.tasks_toml}")
-    return {"pr": str(number), "branch": branch, "branch_slug": branch.replace("/", "-"), "orchestrator_session": a.orchestrator,
+        if not TASK_ID_RE.fullmatch(tid):
+            raise Problem(f"--task {tid}: not a task id")
+        if tid not in titles:
+            if title is None:
+                raise Problem(f"--task {tid}: not a row of {a.tasks_toml}" + (" (a new task row needs --title)" if number is None else ""))
+            titles[tid] = title
+    return {"#N or none yet": f"#{number}" if number is not None else NO_PR, "PR #N or the PR": f"PR #{number}" if number is not None else "the PR",
+            "branch": branch, "branch_slug": branch.replace("/", "-"), "orchestrator_session": a.orchestrator,
             "batch": a.batch or "+".join(a.task),
             "task ids with titles": "; ".join(f'{t} "{one_line(titles[t])}"' for t in a.task),
             "Mx.md section / steps": inputs,
@@ -320,6 +345,8 @@ def main(argv=None):
     ap.add_argument("role", choices=sorted(SECTION))
     ap.add_argument("--orchestrator", required=True, metavar="SESSION")
     ap.add_argument("--pr", type=int)
+    ap.add_argument("--branch", metavar="B")
+    ap.add_argument("--title")
     ap.add_argument("--offline", metavar="DIR")
     ap.add_argument("--state-issue", type=int, default=merge_ready.STATE_ISSUE)
     ap.add_argument("--task", action="append")
@@ -339,8 +366,17 @@ def main(argv=None):
                 raise Problem(f"--collab: cannot read ({e.strerror or e})") from None
             if not a.collab.strip():
                 raise Problem("--collab: empty file")
+        if a.branch is not None:
+            if a.role != "implementer" or a.pr is not None or a.offline is not None:
+                ap.error("--branch is for the implementer only and excludes --pr and --offline")
+            if not SAFE_RE.fullmatch(a.branch):
+                raise Problem("--branch: not a branch name (letters, digits and . _ / - only, 1 to 200 characters)")
+        elif a.title is not None:
+            ap.error("--title is only for --branch")
         with contextlib.ExitStack() as stack:
-            if a.offline is not None:
+            if a.branch is not None:
+                dest = None
+            elif a.offline is not None:
                 dest = Path(a.offline)
                 if not dest.is_dir():
                     ap.error(f"--offline {a.offline}: not a directory")

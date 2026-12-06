@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -26,11 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -48,18 +48,21 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
-import kotlinx.coroutines.launch
 
 /** The Account screen: [viewModel]'s state on the stateless [AccountScreen]. */
 @Composable
 fun AccountRoute(
     viewModel: AccountViewModel,
+    yourName: YourNameViewModel,
     onBack: () -> Unit,
+    onChangePassword: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    // The view model outlives a sign-out in this activity: read the account again at every opening.
-    LaunchedEffect(viewModel) { viewModel.opened() }
+    val name by yourName.uiState.collectAsStateWithLifecycle()
+    // The view model outlives a sign-out in this activity: read the account again at every opening (the host keeps
+    // one view model for the route, so no key but the opening is needed).
+    SideEffect(Unit) { viewModel.opened() }
     val actions =
         AccountActions(
             onBack,
@@ -68,32 +71,30 @@ fun AccountRoute(
             viewModel::cancelSignOut,
             viewModel::failureShown,
             viewModel::setCrashReports,
+            onChangePassword,
+            viewModel::passwordChangedShown,
         )
-    AccountScreen(state, actions, modifier)
+    val nameActions = YourNameActions(yourName::edit, yourName::nameChanged, yourName::save, yourName::cancel)
+    AccountScreen(state, actions, name, nameActions, modifier)
 }
 
 /**
- * Wireframe 18: who is signed in, "Sign out" and the privacy
- * link (privacy Q10). M1-19, M1-22, M1-23, M1-32 and M1-39 add their rows. The sign-out question is wireframe 39 or 45;
- * a failed sign-out is a snackbar, reported shown at once.
+ * Wireframe 18: who is signed in, "Your name" (wireframe 43, M1-39.4), "Change password" for a password account
+ * (M1-22.3), "Sign out" and the privacy link (privacy Q10). M1-19, M1-23 and M1-32 add their rows. The sign-out
+ * question is wireframe 39 or 45; a failed sign-out and "Password changed" are snackbars, reported shown at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountScreen(
     state: AccountUiState,
     actions: AccountActions,
+    name: YourNameUiState,
+    nameActions: YourNameActions,
     modifier: Modifier = Modifier,
 ) {
     val snackbar = remember { SnackbarHostState() }
-    val failure = if (state.failed) stringResource(R.string.account_sign_out_failed) else null
-    val scope = rememberCoroutineScope()
-    val onFailureShown by rememberUpdatedState(actions.onFailureShown)
-    LaunchedEffect(failure) {
-        if (failure != null) {
-            scope.launch { snackbar.showSnackbar(failure) }
-            onFailureShown()
-        }
-    }
+    SnackbarMessage(snackbar, state.failed, R.string.account_sign_out_failed, actions.onFailureShown)
+    SnackbarMessage(snackbar, state.passwordChanged, R.string.account_password_changed, actions.onPasswordChangedShown)
     val uriHandler = LocalUriHandler.current
     val privacyUrl = stringResource(R.string.account_privacy_url)
     Scaffold(
@@ -110,9 +111,23 @@ fun AccountScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        Column(Modifier.padding(padding)) {
-            ProfileHeader(state.profile)
+        // At a large font size the rows do not fit on a small phone, so they scroll.
+        Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
+            // The saved name (AUTH-12) once it is read, else the sign-in's, so a rename shows here too.
+            ProfileHeader(state.profile.copy(name = name.saved ?: state.profile.name))
             HorizontalDivider()
+            YourNameRow(name.saved, nameActions.onEdit)
+            if (state.profile.hasPassword) {
+                RowText(
+                    R.string.account_change_password,
+                    null,
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button, onClick = actions.onChangePassword)
+                        .heightIn(min = Sizes.listRowMin)
+                        .padding(horizontal = Sizes.screenGutter, vertical = Spacing.s),
+                )
+            }
             RowText(
                 R.string.account_sign_out,
                 R.string.account_sign_out_body,
@@ -135,6 +150,7 @@ fun AccountScreen(
         }
     }
     state.question?.let { SignOutQuestionDialog(it, actions) }
+    name.editing?.let { YourNameDialog(it, nameActions) }
 }
 
 /** No browser (or a restricted profile) makes the handler throw; the screen stays as it is. */
@@ -198,6 +214,15 @@ private fun ProfileHeader(profile: AccountProfile) {
 fun initialOf(profile: AccountProfile): String =
     (profile.name ?: profile.email)?.firstOrNull { it.isLetterOrDigit() }?.uppercase().orEmpty()
 
+/**
+ * The home avatar's letter (AUTH-12, M1-195): the first letter of the [saved] name once it is read, so it follows a
+ * rename (wireframe 43); until then, or when the saved name has no letter, [initialOf] the sign-in's profile.
+ */
+fun avatarInitialOf(
+    saved: String?,
+    profile: AccountProfile,
+): String = saved?.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: initialOf(profile)
+
 @Composable
 private fun RowText(
     title: Int,
@@ -249,8 +274,10 @@ private fun SignOutQuestionDialog(
 private fun AccountScreenPreview() {
     TallyTheme {
         AccountScreen(
-            AccountUiState(AccountProfile("Sam Jensen", "sam@example.com")),
+            AccountUiState(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
             AccountActions({}, {}, {}, {}, {}, {}),
+            YourNameUiState("Sam Jensen"),
+            YourNameActions({}, {}, {}, {}),
         )
     }
 }

@@ -72,8 +72,9 @@ WRAPPER_PREFIX = re.compile(r"(^|/)(" + "|".join(map(re.escape, PINNED_WRAPPERS)
 # command that runs a merge_ready.py is allowed only as the whole command, exactly MERGE_READY_WHOLE, from the project root, while
 # scripts/merge_ready.py and scripts/repo_slug.py (which it imports) are regular files with these SHA-256 pins and nothing in scripts/ can be imported
 # in place of a standard library module or repo_slug.py (merge_ready.py puts scripts/ first on sys.path; see merge_ready_shadow). A legitimate edit
-# of either file updates its pin in the same reviewed tooling PR (test_guard_merge_ready.py fails until it does).
-MERGE_READY_SHA256 = "22b563f3f48c220660c3747427edb66fc3a7288cfea0d49972596af40d1d140f"
+# of either file updates its pin in the same reviewed tooling PR (test_guard_merge_ready.py fails until it does). Owner decision 7412178313 item 1
+# on #545: the orchestrator runs the call itself, so the checkout must also be a clean one of origin/main (merge_ready_checkout_problem).
+MERGE_READY_SHA256 = "7aa063dc541131fbc2ce68089b72629d9d1cb12b811c5ee4818664889b5d2f70"
 REPO_SLUG_SHA256 = "65666ea6c13c20c0f2530c60357913e0cd2c4a71e877d0b9890566774d3f9ead"
 MERGE_READY_PINS = {"merge_ready.py": MERGE_READY_SHA256, "repo_slug.py": REPO_SLUG_SHA256}
 MERGE_KINDS = ("working-draft-docs", "tasks-sync", "dependabot", "general")  # merge_ready.KINDS without owner-batch, which takes --approval
@@ -1182,6 +1183,19 @@ def merge_ready_is_pinned(root):
     return True
 
 
+def merge_ready_checkout_problem(root):
+    """Why root is not a clean checkout of origin/main, or None (owner decision 7412178313 item 1 on #545: the orchestrator runs merge_ready.py
+    itself, from a clean checkout of origin/main): HEAD is the commit of refs/remotes/origin/main (a branch or a detached HEAD) and
+    `git status --porcelain` is empty, untracked files included. Whether the ref is fresh is the caller's `git fetch origin main`."""
+    main = git_out(root, "rev-parse", "--verify", "-q", "refs/remotes/origin/main^{commit}")
+    if not main or git_out(root, "rev-parse", "--verify", "-q", "HEAD^{commit}") != main:
+        return ("HEAD is not the commit of refs/remotes/origin/main; run `git fetch origin main`, then `git checkout -q --detach origin/main` "
+                "(as their own commands)")
+    if dirty(root):
+        return "the checkout is not clean (`git status --porcelain` is not empty); keep files such as comment bodies outside it"
+    return None
+
+
 def check_merge_ready(cmd, assigns, words, wrappers, state):
     """The exact merge agent call only (owner request, 2026-11-24), as the whole command, from the project root, with the pinned files. Raw words
     are judged, so $(...), backticks, $VAR, globs and braces never match."""
@@ -1205,6 +1219,9 @@ def check_merge_ready(cmd, assigns, words, wrappers, state):
     if shadow:
         deny(f"scripts/{shadow} could be imported in place of a standard library module or the pinned repo_slug.py (merge_ready.py puts scripts/ "
              "first on sys.path); remove it (a stale cache file: remove scripts/__pycache__)")
+    problem = merge_ready_checkout_problem(here)
+    if problem:
+        deny(f"run merge_ready.py only from a clean checkout of origin/main (owner decision 7412178313 item 1): {problem}")
 
 
 def split_value(v, ifs):

@@ -16,9 +16,15 @@
     <string name="gate_update_button">Hent opdateringen</string>
     <string name="gate_update_note">Åbner siden med udgivelser på GitHub.</string>
     <string name="gate_name_title">Hvad skal vi kalde dig?</string>
+    <string name="gate_name_body_google">Vi har udfyldt det fra din Google-konto. Din husstand ser dette navn, aldrig din e-mail.</string>
+    <string name="gate_name_continue">Fortsæt</string>
     <string name="gate_notice_removed">Du er fjernet fra husstanden</string>
-    <string name="gate_notice_deleted">Denne husstand er slettet</string>
+    <string name="gate_notice_deleted">Husstanden er slettet</string>
     <string name="gate_notice_ok">OK</string>
+    <string name="notice_removed_body_named">Du er fjernet fra %1$s. De lister, du har oprettet, er stadig dine og private. Du kan ikke længere se lister, andre har delt.</string>
+    <string name="notice_removed_body">De lister, du har oprettet, er stadig dine og private. Du kan ikke længere se lister, andre har delt.</string>
+    <string name="notice_deleted_body_named">%1$s er slettet. De lister, du havde delt, er private for dig igen med alle deres ting. Du kan dele dem igen, når du er i en husstand.</string>
+    <string name="notice_deleted_body">Din husstand er slettet. De lister, du havde delt, er private for dig igen med alle deres ting. Du kan dele dem igen, når du er i en husstand.</string>
     <!-- AUTH-01, wireframe 01: the sign-in screen. -->
     <string name="signin_google">Fortsæt med Google</string>
     <string name="signin_email">Brug e-mail og adgangskode</string>
@@ -67,14 +73,37 @@
     <string name="create_account_failed">Kunne ikke oprette kontoen. Prøv igen.</string>
     <!-- AUTH-03, wireframes 18, 39, 45: Konto-skærmen (M1-25). -->
     <string name="account_title">Konto</string>
+    <string name="account_open">Konto</string>
     <string name="account_back">Tilbage</string>
+    <!-- AUTH-12, wireframe 43: "Your name" in Account (M1-39.4); its field errors are create account's. -->
+    <string name="account_your_name">Dit navn</string>
+    <string name="edit_name_title">Rediger dit navn</string>
+    <string name="edit_name_save">Gem</string>
+    <string name="edit_name_cancel">Annuller</string>
+    <string name="edit_name_failed">Kunne ikke gemme dit navn. Prøv igen.</string>
+    <!-- AUTH-11, wireframe 18: rækken for adgangskodekonti og beskeden efter et skift (M1-22.3). -->
+    <string name="account_change_password">Skift adgangskode</string>
+    <string name="account_password_changed">Adgangskoden er skiftet</string>
     <string name="account_sign_out">Log ud</string>
     <string name="account_sign_out_body">Fjerner dine lister fra denne telefon</string>
     <string name="account_sign_out_failed">Kunne ikke logge ud. Prøv igen.</string>
     <string name="account_crash_title">Send nedbrudsrapporter</string>
     <string name="account_crash_body">Slået fra, indtil du slår det til. Hjælper med at rette nedbrud.</string>
     <string name="account_privacy">Privatlivspolitik</string>
-    <string name="account_privacy_url">https://github.com/bondo/tally/blob/main/docs/privacy/privacy-da.md</string>
+    <string name="account_privacy_url">https://tally.bjarkebjarke.dk/privacy/da/</string>
+    <!-- AUTH-11, OQ-26, wireframe 32: skift adgangskode (M1-22.4). -->
+    <string name="change_password_title">Skift adgangskode</string>
+    <string name="change_password_note">For at beskytte din konto skal du først logge ind igen med din nuværende adgangskode.</string>
+    <string name="change_password_current">Nuværende adgangskode</string>
+    <string name="change_password_new">Ny adgangskode</string>
+    <string name="change_password_rule">Mindst 12 tegn</string>
+    <string name="change_password_show_current">Vis nuværende adgangskode</string>
+    <string name="change_password_hide_current">Skjul nuværende adgangskode</string>
+    <string name="change_password_show_new">Vis ny adgangskode</string>
+    <string name="change_password_hide_new">Skjul ny adgangskode</string>
+    <string name="change_password_button">Skift adgangskode</string>
+    <string name="change_password_wrong">Forkert adgangskode.</string>
+    <string name="change_password_failed">Kunne ikke ændre adgangskoden. Prøv igen.</string>
     <string name="sign_out_question_title">Log ud?</string>
     <string name="sign_out_not_sent">Nogle ændringer er ikke sendt endnu. Hvis du logger ud nu, går de tabt.</string>
     <string name="sign_out_may_not_be_sent">Ændringer, du har lavet, er måske ikke sendt endnu. Hvis du logger ud nu, kan de gå tabt.</string>
@@ -109,8 +138,38 @@
     <string name="household_revoke">Tilbagekald</string>
     <string name="household_invite">Inviter nogen</string>
     <string name="household_share_text">Bliv medlem af min husstand i Tally: %1$s</string>
+    <string name="household_cancel">Annuller</string>
+    <string name="household_remove">Fjern</string>
+    <string name="household_make_owner">Gør til ejer</string>
+    <string name="household_member_menu">Valg for %1$s</string>
+    <string name="household_menu_make_owner">Gør til husstandens ejer</string>
+    <string name="household_menu_remove">Fjern fra husstanden</string>
+    <string name="household_remove_title">Fjern %1$s?</string>
+    <string name="household_remove_body">%1$s mister adgang til de lister, andre har delt. De lister, %1$s har oprettet, følger med %1$s, så de andre medlemmer mister de lister, %1$s har delt.</string>
+    <string name="household_owner_title">Gør %1$s til husstandens ejer?</string>
+    <string name="household_owner_body">%1$s bliver husstandens ejer, og du bliver almindeligt medlem. Kun husstandens ejer kan fjerne medlemmer, overdrage ejerskab og slette husstanden.</string>
+    <string name="household_leave">Forlad husstanden</string>
+    <string name="household_delete">Slet husstand</string>
+    <string name="household_leave_title">Forlad husstanden?</string>
+    <string name="household_leave_action">Forlad</string>
+    <string name="household_leave_body">Du forlader %1$s. De lister, du har oprettet, følger med dig og er private. De andre medlemmer mister de lister, du har delt.</string>
+    <string name="household_delete_title">Slet husstanden?</string>
+    <string name="household_delete_action">Slet</string>
+    <string name="household_delete_body">%1$s slettes for alle medlemmer og kan ikke gendannes. Delte lister går tilbage til dem, der har oprettet dem, som private lister med alle deres ting.</string>
+    <string name="household_transfer_first">Overdrag ejerskab, før du forlader husstanden</string>
+    <string name="household_manage_failed">Det kunne ikke gøres. Prøv igen.</string>
     <string name="household_gone">Denne husstand findes ikke længere</string>
     <string name="household_failed">Husstanden kunne ikke læses</string>
     <string name="household_invites_failed">De åbne invitationer kunne ikke læses</string>
     <string name="household_retry">Prøv igen</string>
+    <string name="join_title">Deltag i en husstand</string>
+    <string name="join_body">Du er inviteret til at deltage i %1$s.</string>
+    <string name="join_confirm">Deltag</string>
+    <string name="join_not_now">Ikke nu</string>
+    <string name="join_unusable">Invitationen er udløbet, brugt eller trukket tilbage. Bed om et nyt link.</string>
+    <string name="join_already">Du er allerede med i en husstand. Forlad den først for at deltage i en anden.</string>
+    <string name="join_needs_connection">Du skal have forbindelse for at deltage</string>
+    <string name="join_failed">Du kunne ikke tilmeldes. Prøv igen.</string>
+    <string name="join_read_failed">Invitationen kunne ikke læses</string>
+    <string name="join_close">Luk</string>
 </resources>

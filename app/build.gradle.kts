@@ -3,6 +3,9 @@ import com.google.gms.googleservices.GoogleServicesTask
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.process.CommandLineArgumentProvider
+import java.io.IOException
+import java.security.GeneralSecurityException
+import java.security.KeyStore
 
 plugins {
     alias(libs.plugins.tally.android.application)
@@ -13,6 +16,91 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.google.services)
+}
+
+// M6-01 (owner decision 7436548042): the Play workflow (M6-03) passes the CI run number as -Ptally.versionCode. Play takes
+// 1 to 2100000000; anything else fails the build here instead of at upload. Without the property it stays 1.
+val playMaxVersionCode = 2_100_000_000
+val appVersionCode =
+    providers.gradleProperty("tally.versionCode").orNull.let { raw ->
+        val code = raw?.takeIf { Regex("[1-9][0-9]{0,9}").matches(it) }?.toLong()
+        when {
+            raw == null -> 1
+
+            code != null && code <= playMaxVersionCode -> code.toInt()
+
+            else -> throw GradleException(
+                "-Ptally.versionCode=\"$raw\" is not a Play version code: give a whole number from 1 to " +
+                    "$playMaxVersionCode in plain digits (no sign, no leading zero), or leave the property out for 1.",
+            )
+        }
+    }
+
+// M6-01: release is signed with the Play upload key (MO-O10) only when both variables are set, as the Play workflow does
+// from its environment secrets; neither keeps release unsigned (M1-33's release-smoke job). An empty value counts as unset
+// (an absent GitHub secret reads as empty). The keystore lives outside the checkout, so it cannot be committed by accident.
+// Tested by scripts/test_release_build_gate.py with a throwaway key.
+// The alias the owner's keytool command uses (MO-O10); one password for store and key.
+val uploadKeyAlias = "tally-upload"
+val uploadKeystorePath = providers.environmentVariable("TALLY_UPLOAD_KEYSTORE").orNull?.takeIf { it.isNotEmpty() }
+val uploadKeystorePassword =
+    providers.environmentVariable("TALLY_UPLOAD_KEYSTORE_PASSWORD").orNull?.takeIf { it.isNotEmpty() }
+val uploadKeystore =
+    uploadKeystorePath?.let { path ->
+        val checkout = isolated.rootProject.projectDirectory.asFile.canonicalFile
+        val keystore = File(path)
+        val problem =
+            when {
+                !keystore.isAbsolute -> "is not an absolute path"
+                keystore.canonicalFile.startsWith(checkout) -> "is inside the checkout; keep it outside the checkout"
+                !keystore.isFile -> "is not a file"
+                else -> null
+            }
+        if (problem != null) throw GradleException("TALLY_UPLOAD_KEYSTORE=$path $problem (M6-01).")
+        keystore
+    }
+if ((uploadKeystore == null) != (uploadKeystorePassword == null)) {
+    val missing = if (uploadKeystore == null) "TALLY_UPLOAD_KEYSTORE" else "TALLY_UPLOAD_KEYSTORE_PASSWORD"
+    throw GradleException(
+        "$missing is not set: release signing with the upload key needs both TALLY_UPLOAD_KEYSTORE and " +
+            "TALLY_UPLOAD_KEYSTORE_PASSWORD, or neither for an unsigned release (M6-01).",
+    )
+}
+
+// AGP's validateSigningRelease only checks that the keystore exists: a wrong alias or password would fail at the very end,
+// after R8. This opens the key first, before any release work, and never prints the password.
+abstract class CheckUploadKey : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val keystore: RegularFileProperty
+
+    // Internal: never in a cache key; the configuration cache stores it encrypted, as it does AGP's own signing config.
+    @get:Internal abstract val password: Property<String>
+
+    @get:Input abstract val alias: Property<String>
+
+    @TaskAction
+    fun check() {
+        val file = keystore.get().asFile
+        val secret = password.get().toCharArray()
+        val store = KeyStore.getInstance("PKCS12")
+        try {
+            file.inputStream().use { store.load(it, secret) }
+        } catch (e: IOException) {
+            throw GradleException(
+                "TALLY_UPLOAD_KEYSTORE: cannot open $file with TALLY_UPLOAD_KEYSTORE_PASSWORD (M6-01).",
+                e,
+            )
+        }
+        if (!store.isKeyEntry(alias.get())) {
+            throw GradleException("TALLY_UPLOAD_KEYSTORE: $file has no key with the alias ${alias.get()} (MO-O10).")
+        }
+        try {
+            checkNotNull(store.getKey(alias.get(), secret))
+        } catch (e: GeneralSecurityException) {
+            throw GradleException("TALLY_UPLOAD_KEYSTORE: cannot open the key ${alias.get()} in $file (M6-01).", e)
+        }
+    }
 }
 
 // M0.5-10: shipped dependencies must be on the owner's licence allowlist.
@@ -29,7 +117,7 @@ android {
     defaultConfig {
         applicationId = "dk.bjarkebjarke.tally"
         targetSdk = 37
-        versionCode = 1
+        versionCode = appVersionCode
         versionName = "0.0.1"
         // M1-86 (owner decision 7110878938) made the Google sign-in switch; M1-154 (7272832415 item 3) turns it on in
         // v1. -Ptally.googleSignIn=false builds with it off (to look at the screens; the off state stays tested).
@@ -40,8 +128,21 @@ android {
         )
     }
 
+    signingConfigs {
+        if (uploadKeystore != null && uploadKeystorePassword != null) {
+            create("upload") {
+                storeFile = uploadKeystore
+                storeType = "pkcs12"
+                storePassword = uploadKeystorePassword
+                keyAlias = uploadKeyAlias
+                keyPassword = uploadKeystorePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -192,6 +293,15 @@ val checkNoDebugAppCheckInRelease by tasks.registering(CheckNoDebugAppCheckInRel
 
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkNoDebugAppCheckInRelease) }
 
+if (uploadKeystore != null && uploadKeystorePassword != null) {
+    val checkUploadKey by tasks.registering(CheckUploadKey::class) {
+        keystore.set(uploadKeystore)
+        password.set(uploadKeystorePassword)
+        alias.set(uploadKeyAlias)
+    }
+    tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkUploadKey) }
+}
+
 // Issue 213: Robolectric downloads its android-all jar at test runtime unless it is told where the jar is, and the
 // test JVM blocks the network (core/testing). So Gradle resolves the jar (verified by gradle/verification-metadata.xml)
 // and copies it to a directory, and every test JVM runs Robolectric offline from there. A missing jar fails the test.
@@ -329,7 +439,7 @@ dependencies {
     implementation(libs.firebase.appcheck)
     // M1-122: Crashlytics only, off until the user opts in (privacy Q3); no Analytics.
     implementation(libs.firebase.crashlytics)
-    // M1-26 (R5): Play Integrity in release, the debug provider in debug builds; neither is enforced yet (M1-O4).
+    // M1-26 (R5): Play Integrity in release, the debug provider in debug builds; neither is enforced yet (MO-O1).
     releaseImplementation(libs.firebase.appcheck.playintegrity)
     debugImplementation(libs.firebase.appcheck.debug)
     implementation(libs.hilt.android)

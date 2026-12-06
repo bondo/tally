@@ -1,5 +1,6 @@
 """Pins .claude/settings.json permissions: exactly thirteen rules (owner approval of three checksum-pinned linters, issue #15, the
-scripts/mark-ready.sh and scripts/update-branch.sh wrappers, the merge agent's `python3 -I scripts/merge_ready.py` and the orchestrator's
+scripts/mark-ready.sh and scripts/update-branch.sh wrappers, the merge call `python3 -I scripts/merge_ready.py` (which the orchestrator runs itself
+since owner decision 7412178313 item 1 on #545; the rule names no role, so it needs no change) and the orchestrator's
 mcp__claude-code-remote__add_repo; owner request, 2026-11-24; plus the six scheduled-task tools,
 owner request on issue #399, 2026-11-25), and a documented-semantics model of rule matching (`*` spans
 spaces and slashes; compound commands need every part allowed). The wrappers (test_mark_ready.py,
@@ -14,8 +15,8 @@ import unittest
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 WRAPPER_RULE = "Bash(scripts/mark-ready.sh *)"
-UPDATE_RULE = "Bash(scripts/update-branch.sh *)"  # owner decision, #15 comment 7008033864: the merge agent may update PR branches
-# Owner request in the orchestrator chat, 2026-11-24: the merge agent's one merge call (narrowed by the PreToolUse guard, test_guard_merge_ready.py)
+UPDATE_RULE = "Bash(scripts/update-branch.sh *)"  # owner decision, #15 comment 7008033864: the orchestrator may update PR branches
+# Owner request in the orchestrator chat, 2026-11-24: the orchestrator's one merge call (narrowed by the PreToolUse guard, test_guard_merge_ready.py)
 # and the orchestrator's attach of this repository. An MCP rule names one tool and takes no argument pattern.
 MERGE_RULE = "Bash(python3 -I scripts/merge_ready.py *)"
 ADD_REPO_RULE = "mcp__claude-code-remote__add_repo"
@@ -223,7 +224,7 @@ class WrapperRule(unittest.TestCase):
         bullet = m.group(0)
         self.assertIn("scripts/mark-ready.sh", bullet)
         self.assertIn(WRAPPER_RULE, bullet)
-        self.assertRegex(bullet, r"(?i)merg\w* stays with the (merge agent|owner)")
+        self.assertRegex(bullet, r"(?i)merg\w* stays with the (orchestrator and the owner|owner)")
         self.assertRegex(bullet, r"(?i)orchestrator")
         self.assertIn("SHA-256", bullet)  # R3-01: the guard pins the wrapper's content
         self.assertRegex(bullet, r"first word")  # R3-02: say what the run check really covers
@@ -249,10 +250,11 @@ class WrapperResidualRisksAreDocumented(unittest.TestCase):
         self.assertIn("GH_HOST/GH_REPO cannot redirect the call", updating)
         self.assertNotIn("no environment redirect", updating)
 
-    def test_merge_agent_bullet_names_the_merge_ready_rule_and_its_limits(self):
-        bullet = self.bullet(r"Merge agent \(issue 136\):")
+    def test_merge_call_bullet_names_the_merge_ready_rule_and_its_limits(self):
+        bullet = self.bullet(r"Merge call \(issue 136\):")
         for needle in (MERGE_RULE, "whole command", "project root", "SHA-256", "`scripts/repo_slug.py`", "standard library", "`PATH`",
-                       "`-I`", "classifier", "not a guarantee", "pin"):
+                       "`-I`", "classifier", "not a guarantee", "pin", "`refs/remotes/origin/main`", "`git status --porcelain`",
+                       "7412178313 item 1"):
             self.assertIn(needle, bullet, needle)
 
     def test_add_repo_bullet_names_the_rule_and_its_limits(self):

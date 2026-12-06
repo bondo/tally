@@ -7,6 +7,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import io.kotest.matchers.shouldBe
@@ -41,24 +44,30 @@ class AccountScreenTest {
             }
         }
 
-    private fun show(state: AccountUiState = AccountUiState(profile)) =
-        compose.setContent {
-            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-                TallyTheme(false) {
-                    AccountScreen(
-                        state,
-                        AccountActions(
-                            onBack = { calls += "back" },
-                            onSignOut = { calls += "signOut" },
-                            onSignOutAnyway = { calls += "anyway" },
-                            onCancel = { calls += "cancel" },
-                            onFailureShown = { calls += "shown" },
-                            onCrashReports = { calls += "crash:$it" },
-                        ),
-                    )
-                }
+    private fun show(
+        state: AccountUiState = AccountUiState(profile),
+        name: YourNameUiState = YourNameUiState(),
+    ) = compose.setContent {
+        CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+            TallyTheme(false) {
+                AccountScreen(
+                    state,
+                    AccountActions(
+                        onBack = { calls += "back" },
+                        onSignOut = { calls += "signOut" },
+                        onSignOutAnyway = { calls += "anyway" },
+                        onCancel = { calls += "cancel" },
+                        onFailureShown = { calls += "shown" },
+                        onCrashReports = { calls += "crash:$it" },
+                        onChangePassword = { calls += "changePassword" },
+                        onPasswordChangedShown = { calls += "passwordChangedShown" },
+                    ),
+                    name,
+                    YourNameActions({}, {}, {}, {}),
+                )
             }
         }
+    }
 
     @Test
     @Config(qualifiers = "en")
@@ -69,6 +78,7 @@ class AccountScreenTest {
         compose.onNodeWithText("Sign out").assertExists()
         compose.onNodeWithText("Removes your lists from this phone").assertExists()
         compose.onNodeWithText("Privacy policy").assertExists()
+        compose.onNodeWithText("Change password").assertDoesNotExist() // M1-22.3: no password rows for Google only
     }
 
     @Test
@@ -94,7 +104,7 @@ class AccountScreenTest {
         compose.onNodeWithText("Sign out").performClick()
         compose.onNodeWithText("Privacy policy").performClick()
         calls shouldBe listOf("signOut")
-        opened shouldBe listOf("https://github.com/bondo/tally/blob/main/docs/privacy/privacy-en.md")
+        opened shouldBe listOf("https://tally.bjarkebjarke.dk/privacy/en/")
     }
 
     @Test
@@ -102,7 +112,20 @@ class AccountScreenTest {
     fun thePrivacyLinkOpensTheDanishText() {
         show()
         compose.onNodeWithText("Privatlivspolitik").performClick()
-        opened shouldBe listOf("https://github.com/bondo/tally/blob/main/docs/privacy/privacy-da.md")
+        opened shouldBe listOf("https://tally.bjarkebjarke.dk/privacy/da/")
+    }
+
+    /** R1-01 on #617: at 200 % on a 360x640dp phone the rows do not fit; the last one is reached by scrolling. */
+    @Test
+    @Config(qualifiers = "da-w360dp-h640dp-xhdpi", fontScale = 2f)
+    fun atTwiceTheFontSizeThePrivacyLinkIsReachedByScrolling() {
+        show(name = YourNameUiState("Sam Jensen"))
+        compose
+            .onNodeWithText("Privatlivspolitik")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        opened shouldBe listOf("https://tally.bjarkebjarke.dk/privacy/da/")
     }
 
     @Test
@@ -192,6 +215,18 @@ class AccountScreenTest {
     }
 
     @Test
+    fun theAvatarLetterFollowsTheSavedNameAfterARename() {
+        val auth = AccountProfile("Sam Jensen", "sam@example.com")
+        avatarInitialOf("Zoe", auth) shouldBe "Z" // renamed: the saved name, not the sign-in's
+        avatarInitialOf("  \"ørsted", auth) shouldBe "Ø"
+        avatarInitialOf(null, auth) shouldBe "S" // not read yet: the Auth profile
+        avatarInitialOf(null, AccountProfile(null, "zed@example.com")) shouldBe "Z"
+        avatarInitialOf("Zoe", AccountProfile(null, "sam@example.com")) shouldBe "Z" // a password account
+        avatarInitialOf("", auth) shouldBe "S" // a saved name without a letter falls back
+        avatarInitialOf(null, AccountProfile(null, null)) shouldBe ""
+    }
+
+    @Test
     @Config(qualifiers = "en")
     fun theCrashReportsSwitchIsOffAtFirstAndSaysSo() {
         show()
@@ -232,5 +267,26 @@ class AccountScreenTest {
         show()
         compose.onNodeWithText("Send nedbrudsrapporter").assertExists()
         compose.onNodeWithText("Slået fra, indtil du slår det til. Hjælper med at rette nedbrud.").assertExists()
+    }
+
+    /** M1-22.3 (AUTH-11, wireframe 18): a password account has "Change password", a button that opens the screen. */
+    @Test
+    @Config(qualifiers = "en")
+    fun aPasswordAccountHasTheChangePasswordRow() {
+        show(AccountUiState(profile.copy(hasPassword = true)))
+        compose
+            .onNodeWithText("Change password")
+            .assertHasClickAction()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performClick()
+        calls shouldBe listOf("changePassword")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theRowAndTheMessageInDanish() {
+        show(AccountUiState(profile.copy(hasPassword = true), passwordChanged = true))
+        compose.onNodeWithText("Skift adgangskode").assertHasClickAction()
+        compose.onNodeWithText("Adgangskoden er skiftet").assertExists()
     }
 }

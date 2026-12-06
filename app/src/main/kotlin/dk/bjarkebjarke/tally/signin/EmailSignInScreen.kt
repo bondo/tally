@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -137,6 +138,7 @@ fun EmailSignInScreen(
                 state.passwordVisible,
                 edits.onTogglePassword,
                 state.error == EmailSignInError.WrongEmailOrPassword,
+                state.error?.let { stringResource(it.text(googleEnabled)) },
             )
             ErrorLine(state.error, googleEnabled)
             Button(
@@ -149,7 +151,10 @@ fun EmailSignInScreen(
     }
 }
 
-/** A password field with the show/hide button (P12, #198 item 6); [isError] marks it, the line below says why. */
+/**
+ * A password field with the show/hide button (P12, #198 item 6); [isError] marks it and [errorText] is its error
+ * semantics (what TalkBack says, not Material's "Invalid input"), the line below shows the same text.
+ */
 @Composable
 internal fun PasswordField(
     value: String,
@@ -157,12 +162,13 @@ internal fun PasswordField(
     visible: Boolean,
     onToggle: () -> Unit,
     isError: Boolean,
+    errorText: String?,
     modifier: Modifier = Modifier,
 ) {
     OutlinedTextField(
         value,
         onChange,
-        modifier.fillMaxWidth(),
+        modifier.fillMaxWidth().semantics { if (isError && errorText != null) error(errorText) },
         label = { Text(stringResource(R.string.auth_password)) },
         trailingIcon = {
             IconButton(onToggle) {
@@ -255,6 +261,10 @@ private fun EmailSignInError.text(googleEnabled: Boolean): Int =
 
         EmailSignInError.TooManyAttempts -> {
             R.string.email_signin_too_many
+        }
+
+        EmailSignInError.Failed -> {
+            R.string.signin_failed
         }
     }
 

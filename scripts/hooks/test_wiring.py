@@ -164,7 +164,6 @@ NEW_ROLES = {
     "planner": ("opus", "high"),
     "implementer": ("opus", "high"),
     "implementer-sonnet": ("sonnet", "medium"),  # owner decision 7032210967 on #15: the Opus / Sonnet implementer split
-    "merge-agent": ("sonnet", "medium"),  # #15 comment 7011276600
     "approver": ("opus", "high"),  # owner decision 7075812943 on #15: approves owner-only tooling, build, CI and gate PRs (ORCHESTRATION 7.5)
     "approver-sonnet": ("sonnet", "medium"),  # owner decision 7254118509 item 4 on #431: a PR whose only owner-only path is docs/tasks.toml
     "reviewer": ("opus", "high"),
@@ -291,13 +290,17 @@ class RolesYaml(unittest.TestCase):
     def test_fallback_is_not_read_as_active_roles(self):
         self.assertEqual(roles()["implementer"], "high")  # the fallback implementer is medium
 
-    def test_the_implementer_split_names_every_opus_case(self):  # owner decision 7032210967 on #15
+    def test_the_implementer_split_names_every_opus_case(self):  # owner decisions 7032210967 on #15 and 7457791636 item 2 on #640 (Sonnet first)
         opus = " ".join(roles_file()["roles"]["implementer"]["use_when"]).lower()
-        for needle in ("spike", "design", "risk:high", "security rules", "sync", "guard", "3 or more review rounds"):
+        for needle in ("risk:high", "security-rules, sync-merge or release", "guard", "tooling", "failed review round", "7457791636"):
             self.assertIn(needle, opus, needle)
+        for gone in ("spike", "design or architecture", "3 or more review rounds"):  # Sonnet by default now
+            self.assertNotIn(gone, opus, gone)
         sonnet = roles_file()["roles"]["implementer-sonnet"]
+        self.assertIn("spikes", " ".join(sonnet["use_when"]).lower())
         self.assertTrue(any("tooling" in e for e in sonnet["high_effort_when"]))
-        self.assertNotIn("max_effort_when", sonnet)  # a risk:high PR goes to the Opus implementer
+        self.assertNotIn("max_effort_when", sonnet)  # never max; a risk:high task outside the three areas stays on Sonnet (7457791636 item 2)
+        self.assertFalse(any("not guard" in e for e in sonnet["high_effort_when"]))  # R1-02 of #649: guard tooling is not below other tooling
 
     def test_the_process_docs_state_the_implementer_split_and_the_merge_agent(self):
         for path in (("docs", "ORCHESTRATION.md"), ("docs", "PLAN.md")):

@@ -246,10 +246,138 @@ class RealSite(unittest.TestCase):
             self.assertEqual(html.count("<h1>"), 1)
         self.assertEqual(counts["en"], counts["da"], "the English and Danish texts keep the same sections")
 
-    def test_the_draft_notice_of_the_source_reaches_the_page(self):
-        # The text is published exactly as written (the app's privacy link moves here later); nothing is dropped or reworded.
-        self.assertIn("Draft for the owner to approve", self.page("privacy", "en", "index.html"))
-        self.assertIn("Udkast, som ejeren skal godkende", self.page("privacy", "da", "index.html"))
+    def test_the_approved_note_reaches_the_page_and_no_draft_wording_is_left(self):
+        # The text is published exactly as written; nothing is dropped or reworded.
+        en = self.page("privacy", "en", "index.html")
+        da = self.page("privacy", "da", "index.html")
+        self.assertIn("Approved by the owner", en)
+        self.assertIn("Godkendt af ejeren", da)
+        for text, phrases in (
+            (en, ("Draft for the owner to approve", "Draft of", "[host, once decided]")),
+            (da, ("Udkast, som ejeren skal godkende", "Udkast pr.", "[udbyder, når den er valgt]")),
+        ):
+            for phrase in phrases:
+                self.assertNotIn(phrase, text)
+
+    def test_the_privacy_pages_name_the_host_and_list_themselves_among_its_pages(self):
+        en_pattern = r"<strong>GitHub Pages</strong>[\s\S]*?invite links, the deletion page and this privacy text"
+        da_pattern = r"<strong>GitHub Pages</strong>[\s\S]*?invitationslinks, siden til sletning og denne privatlivstekst"
+        self.assertRegex(self.page("privacy", "en", "index.html"), en_pattern)
+        self.assertRegex(self.page("privacy", "da", "index.html"), da_pattern)
+
+
+class InviteAndDeletionPages(unittest.TestCase):
+    """M1-20.4: /invite/<code> must resolve on GitHub Pages (no wildcard paths), so the 404 page carries the invite text."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.out = Path(cls.tmp.name) / "site"
+        b.build(cls.out)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def page(self, *parts):
+        return self.out.joinpath(*parts).read_text(encoding="utf-8")
+
+    def both_languages(self, text):
+        self.assertIn('lang="en"', text)
+        self.assertIn('lang="da"', text)
+
+    def test_the_invite_page_and_the_404_fallback_are_published_in_both_languages(self):
+        files = tree(self.out)
+        for want in ("invite/index.html", "404.html", "delete-account/index.html"):
+            self.assertIn(want, files)
+        for name in (("invite", "index.html"), ("404.html",)):
+            with self.subTest(name):
+                text = self.page(*name)
+                self.both_languages(text)
+                self.assertIn("install Tally", text)
+                self.assertIn("installere Tally", text)
+
+    def test_the_404_fallback_uses_root_relative_links_only(self):
+        # /invite/<code> is served by 404.html at any depth, so a relative link would break there.
+        text = self.page("404.html")
+        hrefs = re.findall(r'href="([^"]*)"', text)
+        self.assertTrue(hrefs)
+        for h in hrefs:
+            self.assertTrue(h.startswith("/") or h.startswith("mailto:"), h)
+        self.assertNotRegex(text, r'href="\.')
+
+    def test_the_404_fallback_also_says_a_wrong_address_was_opened(self):
+        text = self.page("404.html")
+        self.assertIn("not found", text.lower())
+        self.assertIn("ikke fundet", text.lower())
+
+    def test_the_invite_page_does_not_claim_to_know_the_household(self):
+        # The page is one static file (no script, so it cannot read the code) and must not claim to know the household's name.
+        for name in (("invite", "index.html"), ("404.html",)):
+            self.assertNotIn("household name", self.page(*name).lower())
+
+    def test_the_deletion_page_explains_the_app_route_and_the_email_route_in_both_languages(self):
+        text = self.page("delete-account", "index.html")
+        self.both_languages(text)
+        self.assertIn("Delete account", text)
+        self.assertIn("Slet konto", text)
+        self.assertIn("mailto:tally@bjarkebjarke.dk", text)
+        self.assertIn('href="../privacy/en/"', text)
+        self.assertIn('href="../privacy/da/"', text)
+
+    def account_title(self, lang):
+        folder = "values" if lang == "en" else "values-da"
+        text = (ROOT / "app" / "src" / "main" / "res" / folder / "strings.xml").read_text(encoding="utf-8")
+        return re.search(r'<string name="account_title">([^<]+)</string>', text)[1]
+
+    @staticmethod
+    def names_account(page, lang, label):
+        """True when the page's `lang` section tells the reader to open **label** (the Account screen's title)."""
+        section = re.search(rf'<section lang="{lang}">(.*?)</section>', page, re.DOTALL)[1]
+        return f"<strong>{label}</strong>" in section
+
+    def test_the_deletion_page_names_the_account_screen_as_the_app_does(self):
+        # M1-32 (the in-app delete button) is not built yet; its own label must be tied to the page the same way when it is.
+        text = self.page("delete-account", "index.html")
+        for lang in ("en", "da"):
+            with self.subTest(lang):
+                self.assertTrue(self.names_account(text, lang, self.account_title(lang)))
+
+    def test_the_account_label_check_fails_for_a_different_label(self):
+        text = self.page("delete-account", "index.html")
+        self.assertFalse(self.names_account(text, "en", "Profile"))
+        self.assertFalse(self.names_account(text, "da", "Profil"))
+
+    def test_the_deletion_address_is_the_one_the_privacy_text_names(self):
+        for lang in ("en", "da"):
+            with self.subTest(lang):
+                source = (ROOT / "docs" / "privacy" / f"privacy-{lang}.md").read_text(encoding="utf-8")
+                self.assertIn("tally.bjarkebjarke.dk/delete-account/", source)
+                self.assertNotIn("address of the page, once decided", source)
+                self.assertNotIn("sidens adresse, når den er besluttet", " ".join(source.split()))
+                self.assertNotIn("deletion page is decided", " ".join(source.split()))
+                self.assertNotIn("siden til sletning er besluttet", " ".join(source.split()))
+
+    def test_the_no_assetlinks_test_names_the_row_that_replaces_it(self):
+        # R1-01: the absence test must be replaced by the row that adds the file; the row id keeps that from being lost.
+        tasks = (ROOT / "docs" / "tasks.toml").read_text(encoding="utf-8")
+        self.assertIn('id = "MO-02"', tasks)
+        self.assertRegex(tasks, r'(?s)id = "MO-02"(?:(?!\[\[task\]\]).)*depends_on = \[[^\]]*"MO-O13"')
+
+    def test_the_index_links_to_the_deletion_page(self):
+        index = self.page("index.html")
+        self.assertIn('href="delete-account/"', index)
+
+    def test_no_assetlinks_until_the_release_key_exists(self):
+        # MO-O13 (the Play app signing key, the first release key: owner decision 7436548042) is not done: a placeholder
+        # fingerprint would make Android verify the wrong key.
+        self.assertFalse((ROOT / "site" / ".well-known" / "assetlinks.json").exists())
+
+    def test_the_pages_are_script_free_and_external_free(self):
+        for rel in ("invite/index.html", "404.html", "delete-account/index.html"):
+            text = self.page(*rel.split("/"))
+            with self.subTest(rel):
+                self.assertIsNone(EXTERNAL.search(text), EXTERNAL.search(text))
 
 
 class Command(unittest.TestCase):

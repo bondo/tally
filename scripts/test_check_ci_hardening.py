@@ -96,7 +96,7 @@ class Rules(unittest.TestCase):
 
     def test_python_comes_from_setup_python_in_every_job_that_runs_it(self):
         ci = yaml.safe_load((ROOT / CI).read_text())
-        for job in ("static", "unit", "firebase", "guards", "tasks", "workflow-lint", "python-lint"):
+        for job in ("static", "selftests", "unit", "firebase", "guards", "tasks", "workflow-lint", "python-lint"):
             with self.subTest(job):
                 self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
                 self.setUp()
@@ -149,7 +149,7 @@ class Rules(unittest.TestCase):
     def test_python_jobs_install_pyyaml_right_after_setup_python(self):
         """R1-01: setup-python's interpreter has no PyYAML (the runner image's had), and most gate scripts import yaml."""
         ci = yaml.safe_load((ROOT / CI).read_text())
-        for job in ("static", "unit", "firebase", "guards", "tasks", "workflow-lint", "python-lint"):
+        for job in ("static", "selftests", "unit", "firebase", "guards", "tasks", "workflow-lint", "python-lint"):
             with self.subTest(job):
                 self.assertTrue(any(s.get("run") == INSTALL_CI for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
                 self.setUp()
@@ -304,7 +304,7 @@ class Rules(unittest.TestCase):
         self.assertIn('"checkJavaApiLevel"', checks)
         self.assertTrue({"testDebugUnitTest", "verifyRoborazziDebug", "checkJavaApiLevel"} <= set(c.GRADLE_PYTHON_TASKS))
         # M1-68 part B3: checkJavaApiLevel is in each JVM library module's tallyChecks, which the root's detekt runs.
-        self.assertIn('dependsOn(warnings, release, "checkTestSettings", apiLevel)', checks)
+        self.assertIn('dependsOn(warnings, release, "checkTestSettings", apiLevel, typed, androidTest)', checks)
         self.assertIn('tasks.named("detekt") { dependsOn(tallyModules.map { "$it:tallyChecks" }) }', root)
         self.assertTrue({"detekt", "tallyChecks"} <= set(c.GRADLE_PYTHON_TASKS))
 
@@ -402,8 +402,8 @@ class Rules(unittest.TestCase):
                     self.flagged(self.edit_yaml(CODEQL, lambda w, job=job, change=change: change(w["jobs"][job])), job, "permissions")
 
     def test_the_codeql_steps_share_one_pinned_version_and_the_jobs_have_a_timeout(self):
-        sha = "33d7b85da1a04171e211befe2c739303b9a4c066"
-        tail = " # v4.39.3\n        with:\n          category: /language:java-kotlin"
+        sha = "915412ff23e8b7659517e607487dbeae018f2934"
+        tail = " # v4.39.5\n        with:\n          category: /language:java-kotlin"
         self.flagged(self.edit(CODEQL, f"codeql-action/analyze@{sha}{tail}", f"codeql-action/analyze@{'a' * 40}{tail}"), "codeql-action", "one")
         self.setUp()
         self.flagged(self.edit(CODEQL, "    timeout-minutes: 45\n", ""), "analyze-java-kotlin", "timeout")

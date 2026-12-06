@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
+import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,7 +42,10 @@ class SignInRouteTest {
 
     private fun show(googleEnabled: Boolean) =
         compose.setContent {
-            val viewModel = SignInViewModel(GoogleSignIn(FakeConnectivity(), FakeGoogleCredentials(), authentication))
+            val viewModel =
+                SignInViewModel(
+                    GoogleSignIn(FakeConnectivity(), FakeGoogleCredentials(), authentication, NothingToClear),
+                )
             TallyTheme(false) { SignInRoute(viewModel, onEmail = { email++ }, googleEnabled = googleEnabled) }
         }
 

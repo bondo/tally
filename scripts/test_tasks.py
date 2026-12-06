@@ -4,6 +4,7 @@ import io
 import itertools
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -167,6 +168,23 @@ class ValidateTest(unittest.TestCase):
         msg = errors_of(task("M0-01"), task("M1-01", milestone="M1", status="done", deps=["milestone:M0"]))
         self.assertIn("still todo", msg)
 
+    def test_parked_is_a_valid_status_and_other_words_are_not(self):
+        self.assertEqual(graph(task("M0-01", status="parked")).by_id["M0-01"].status, "parked")
+        self.assertIn("status must be one of ('todo', 'done', 'dropped', 'parked')", errors_of(task("M0-01", status="paused")))
+
+    def test_done_task_cannot_depend_on_a_parked_agent_task_just_as_for_todo(self):
+        msg = errors_of(task("M0-01", status="parked"), task("M0-02", status="done", deps=["M0-01"]))
+        self.assertIn("M0-02: status done but depends on M0-01, which is still parked", msg)
+        # a milestone-wide dependency and a burn-down skip parked tasks (owner decision 7436163716); a todo one still counts
+        graph(task("M0-01", status="parked"), task("M1-01", milestone="M1", status="done", deps=["milestone:M0"]))
+        graph(task("M0-01", status="parked"), task("M0-02", status="done"), task("M0-FU", status="done"))
+        self.assertIn("where M0-02 is still todo", errors_of(task("M0-01", status="parked"), task("M0-02"),
+                                                             task("M1-01", milestone="M1", status="done", deps=["milestone:M0"])))
+        self.assertIn("M0-FU: status done but depends on M0-02, which is still todo",
+                      errors_of(task("M0-01", status="parked"), task("M0-02"), task("M0-FU", status="done")))
+        # a parked task may itself depend on a todo task, and a parked owner task is allowed to stay as it is
+        graph(task("M0-01"), task("M0-02", status="parked", deps=["M0-01"]))
+
     def test_rejects_missing_required_field(self):
         self.assertIn("missing ['risk']", errors_of(task("M0-01").replace('risk = "normal"\n', "")))
 
@@ -288,6 +306,35 @@ class DeriveTest(unittest.TestCase):
     def test_dropped_dependency_counts_as_satisfied_and_dropped_is_never_ready(self):
         g = graph(task("M0-01", status="dropped"), task("M0-02", deps=["M0-01"]))
         self.assertEqual(ready_ids(g), ["M0-02"])
+
+    def test_a_parked_task_is_never_ready_and_its_dependents_wait_for_it(self):
+        g = graph(task("M0-01", status="parked"), task("M0-02", deps=["M0-01"]), task("M0-03"))
+        self.assertEqual(ready_ids(g), ["M0-03"])
+        d = tasks.derive(g)
+        self.assertEqual((d["M0-01"]["state"], d["M0-01"]["unmet"]), ("parked", []))
+        self.assertEqual((d["M0-02"]["state"], d["M0-02"]["unmet"]), ("blocked", ["M0-01"]))
+        self.assertEqual(ready_ids(g, claimed=["M0-01"]), ["M0-03"])  # a claim does not make it anything but parked
+        self.assertEqual(tasks.derive(g, claimed=["M0-01"])["M0-01"]["state"], "parked")
+
+    def test_a_milestone_dependency_skips_parked_tasks_but_not_todo_ones(self):
+        # owner decision 7436163716 on #582: a parked task is deferred out of its milestone
+        dep = task("M1-01", milestone="M1", deps=["milestone:M0"])
+        g = graph(task("M0-01", status="done"), task("M0-02", status="parked"), dep)
+        self.assertEqual((ready_ids(g), tasks.derive(g)["M1-01"]["unmet"]), (["M1-01"], []))
+        g = graph(task("M0-01", status="done"), task("M0-02", status="parked"), task("M0-03"), dep)
+        self.assertEqual(tasks.derive(g)["M1-01"]["unmet"], ["milestone:M0"])
+        g = graph(task("M0-01", status="parked"), dep)  # all parked: the milestone still has a task, so it is not "unplanned"
+        self.assertEqual(tasks.derive(g)["M1-01"]["unmet"], [])
+
+    def test_a_direct_dependency_on_a_parked_task_stays_unmet(self):
+        g = graph(task("M0-01", status="parked"), task("M1-01", milestone="M1", deps=["M0-01", "milestone:M0"]))
+        self.assertEqual(tasks.derive(g)["M1-01"]["unmet"], ["M0-01"])
+
+    def test_a_burn_down_skips_parked_tasks_of_its_milestone_and_waits_for_the_rest(self):
+        g = graph(task("M0-01", status="parked"), task("M0-02", status="done"), task("M0-FU"))
+        self.assertEqual(ready_ids(g), ["M0-FU"])
+        g = graph(task("M0-01", status="parked"), task("M0-02"), task("M0-FU"))
+        self.assertEqual((ready_ids(g), tasks.derive(g)["M0-FU"]["unmet"]), (["M0-02"], ["M0-02"]))
 
     def test_milestone_dependency_waits_for_every_task_in_it(self):
         g = graph(task("M0-01", status="done"), task("M0-02"), task("M1-01", milestone="M1", deps=["milestone:M0"]))
@@ -469,6 +516,31 @@ class FollowUpTest(unittest.TestCase):
         self.assertEqual(notes, {"M0-FU": "open follow-ups: 1 (blocker 0, major 0, minor 1, nit 0)"})
 
 
+class SchemaDocTest(unittest.TestCase):
+    """ORCHESTRATION 4.2 lists the statuses the validator accepts, and says what parked means (M1-194)."""
+
+    TEXT = (Path(__file__).resolve().parent.parent / "docs" / "ORCHESTRATION.md").read_text(encoding="utf-8")
+
+    def test_the_schema_comment_lists_every_status_in_order(self):
+        m = re.search(r'(?m)^status = "todo"\s+# ((?:[a-z]+ \| )*[a-z]+)\b', self.TEXT)
+        self.assertIsNotNone(m)
+        self.assertEqual(tuple(m.group(1).split(" | ")), tasks.STATUSES)
+
+    def test_the_task_file_header_lists_every_status_and_says_milestone_dependencies_skip_parked(self):
+        head = (Path(__file__).resolve().parent.parent / "docs" / "tasks.toml").read_text(encoding="utf-8").split("\nmilestones = ")[0]
+        m = re.search(r"(?m)^# status:\s+((?:[a-z]+ \| )*[a-z]+)\b", head)
+        self.assertIsNotNone(m)
+        self.assertEqual(tuple(m.group(1).split(" | ")), tasks.STATUSES)
+        self.assertRegex(head, r"done, dropped or parked")
+        self.assertRegex(head, r"7436163716")
+
+    def test_one_line_says_a_parked_task_is_deferred_by_an_owner_decision_and_not_ready(self):
+        self.assertRegex(self.TEXT, r"(?i)parked[^\n]*deferred by an owner decision[^\n]*not ready until the owner unparks")
+
+    def test_the_docs_say_milestone_wide_dependencies_skip_parked_tasks_and_cite_the_decision(self):
+        self.assertRegex(self.TEXT, r"(?is)milestone-wide[^\n]*skip[^\n]*parked[^\n]*7436163716")
+
+
 class CliTest(unittest.TestCase):
     def run_cli(self, text, *args):
         with tempfile.TemporaryDirectory() as d:
@@ -488,6 +560,14 @@ class CliTest(unittest.TestCase):
         code, out, _ = self.run_cli(text, "--json", "--assignee", "agent", "ready")
         self.assertEqual(code, 0)
         self.assertEqual([r["id"] for r in json.loads(out)], ["M0-01"])
+
+    def test_status_shows_a_parked_task_as_parked_and_ready_leaves_it_out(self):
+        text = task("M0-01", status="parked") + task("M0-02", deps=["M0-01"]) + task("M0-03")
+        rows = {r.split()[0]: r for r in self.run_cli(text, "status")[1].splitlines()}
+        self.assertRegex(rows["M0-01"], r"^M0-01 +implementer +normal +parked +t M0-01$")  # not ready, not blocked, nothing it waits on
+        self.assertRegex(rows["M0-02"], r"blocked +t M0-02  \[waits on M0-01\]")
+        self.assertEqual([r["id"] for r in json.loads(self.run_cli(text, "--json", "ready")[1])], ["M0-03"])
+        self.assertNotIn("M0-01", self.run_cli(text, "ready")[1])
 
     def test_output_is_independent_of_input_order_and_hash_seed(self):
         text = "".join(task(f"M0-0{i}") for i in range(1, 5)) + task("M0-O1", assignee="owner", issue=3)

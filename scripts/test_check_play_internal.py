@@ -1,0 +1,216 @@
+"""Tests for M6-03 (owner decision 7436548042 on #582): the Play internal workflow .github/workflows/play-internal.yml, frozen by
+scripts/check_play_internal.py. The checker runs on the real workflow, then on copies with one defect each, which must each be
+flagged. Run: python3 -I scripts/test_check_play_internal.py"""
+
+import copy
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_play_internal as c  # noqa: E402  # justified: must follow the sys.path insert above
+import play_gate  # noqa: E402  # justified: must follow the sys.path insert above
+
+ROOT = Path(__file__).resolve().parent.parent
+BUILD_ON = "steps.gate.outputs.build == 'true'"
+
+
+def steps(w, job):
+    return w["jobs"][job]["steps"]
+
+
+def step(w, job, word):
+    """The step of `job` whose run, uses or id holds `word`."""
+    return next(s for s in steps(w, job) if word in str(s.get("run")) + str(s.get("uses")) + str(s.get("id")))
+
+
+class Workflow(unittest.TestCase):
+    def setUp(self):
+        self.wf = yaml.safe_load((ROOT / c.WORKFLOW).read_text())
+
+    def flagged(self, change, word):
+        w = copy.deepcopy(self.wf)
+        change(w)
+        self.assertNotEqual(w, self.wf, "mutation did not apply")
+        found = c.workflow_problems(w)
+        self.assertTrue(any(word in p for p in found), f"no problem mentions {word!r}: {found}")
+
+    def test_the_repository_is_clean(self):
+        self.assertEqual(c.problems(ROOT), [])
+
+    def test_only_a_push_to_main_and_a_manual_run_trigger_it(self):
+        def on(w):
+            return w[True]  # PyYAML reads the key `on` as True
+        for trigger in ("pull_request", "pull_request_target", "workflow_run", "schedule", "release", "workflow_call"):
+            with self.subTest(trigger):
+                self.flagged(lambda w, t=trigger: on(w).update({t: None}), "triggers")
+        self.flagged(lambda w: on(w)["push"].update(branches=["main", "dev"]), "triggers")
+        self.flagged(lambda w: on(w)["push"].update(tags=["v*"]), "triggers")
+        self.flagged(lambda w: on(w).pop("workflow_dispatch"), "triggers")
+        self.flagged(lambda w: on(w).update(workflow_dispatch={"inputs": {"code": {"type": "string"}}}), "triggers")
+
+    def test_only_main_outside_forks_builds_and_only_a_push_uploads(self):
+        self.flagged(lambda w: w["jobs"]["build"].update({"if": "!github.event.repository.fork"}), "JOBS['build']")
+        self.flagged(lambda w: w["jobs"]["build"].pop("if"), "JOBS['build']")
+        self.flagged(lambda w: w["jobs"]["build"].pop("outputs"), "JOBS['build']")
+        self.flagged(lambda w: w["jobs"]["upload"].update({"if": "needs.build.outputs.upload == 'true'"}), "JOBS['upload']")
+        self.flagged(lambda w: w["jobs"]["upload"].pop("needs"), "JOBS['upload']")
+        self.flagged(lambda w: w["jobs"].pop("upload"), "JOBS['upload']")
+
+    def test_permissions_are_empty_and_a_running_upload_is_never_cancelled(self):
+        self.flagged(lambda w: w.update(permissions={"contents": "read"}), "permissions")
+        self.flagged(lambda w: w["concurrency"].update({"cancel-in-progress": True}), "concurrency")
+        self.flagged(lambda w: w.update(env={"X": "1"}), "top-level keys")
+
+    def test_every_job_runs_in_the_play_internal_environment(self):
+        for job in ("build", "upload"):
+            with self.subTest(job):
+                self.flagged(lambda w, j=job: w["jobs"][j].pop("environment"), "environment")
+                self.flagged(lambda w, j=job: w["jobs"][j].update(environment="firebase-prod"), "environment")
+        self.flagged(lambda w: w["jobs"].update(x={"steps": []}), "job x: environment")
+
+    def test_id_token_is_the_upload_jobs_alone(self):
+        self.flagged(lambda w: w["jobs"]["build"]["permissions"].update({"id-token": "write"}), "only the upload job may hold id-token")
+        self.flagged(lambda w: w["jobs"]["build"].update(permissions="write-all"), "only the upload job may hold id-token")
+        self.flagged(lambda w: w.update(permissions={"id-token": "write"}), "never the workflow")
+        self.flagged(lambda w: w["jobs"].update(x={"environment": "play-internal", "permissions": {"id-token": "write"}}), "id-token")
+        self.flagged(lambda w: w["jobs"]["upload"]["permissions"].pop("id-token"), "JOBS['upload']")
+        self.flagged(lambda w: w["jobs"]["upload"].update(permissions="write-all"), "JOBS['upload']")
+
+    def test_exactly_the_three_secrets_by_name_and_only_in_gated_build_steps(self):
+        self.assertEqual(c.CONTEXT_NAMES, ("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON"))
+        keys = lambda w: step(w, "build", "base64 -d")  # noqa: E731  # justified: a short accessor reused by the cases below
+        self.flagged(lambda w: keys(w)["env"].update(X="${{ secrets.OTHER }}"), "exactly")
+        self.flagged(lambda w: keys(w)["env"].update(X="${{ toJSON(secrets) }}"), "exactly")
+        self.flagged(lambda w: keys(w)["env"].update(X="${{ secrets['GOOGLE_SERVICES_JSON'] }}"), "JOBS['build']")
+        self.flagged(lambda w: keys(w).pop("if"), "without the step-level if")
+        self.flagged(lambda w: keys(w).update({"if": "always()"}), "without the step-level if")
+        self.flagged(lambda w: step(w, "build", "bundleRelease").update({"if": BUILD_ON + " || true"}), "without the step-level if")
+        self.flagged(lambda w: steps(w, "build")[-1].update(env={"X": "${{ secrets.GOOGLE_SERVICES_JSON }}"}), "without the step-level if")
+        self.flagged(lambda w: w["jobs"]["build"].update(env={"X": "${{ secrets.GOOGLE_SERVICES_JSON }}"}), "outside the build job's steps")
+        self.flagged(lambda w: w["jobs"]["build"].update(secrets="inherit"), "outside the build job's steps")
+        self.flagged(lambda w: w["jobs"].update(x={"steps": [{"env": {"X": "${{ secrets.GOOGLE_SERVICES_JSON }}"}}]}), "outside the build job's steps")
+        self.flagged(lambda w: steps(w, "upload")[-1]["env"].update(X="${{ secrets.GOOGLE_SERVICES_JSON }}"), "outside the build job's steps")
+        self.flagged(lambda w: w.update(env={"X": "${{ secrets.PLAY_UPLOAD_KEYSTORE_B64 }}"}), "outside the build job's steps")
+
+    def test_the_gate_step_gets_every_name_as_presence_only(self):
+        self.assertEqual(set(c.GATE_ENV), {f"HAS_{n}" for n in play_gate.NAMES})
+        for name in play_gate.ENV_NAMES:
+            with self.subTest(name):
+                self.flagged(lambda w, n=name: step(w, "build", "gate")["env"].pop(n), "gate step")
+        gate = lambda w: step(w, "build", "gate")  # noqa: E731  # justified: a short accessor reused by the cases below
+        self.flagged(lambda w: gate(w)["env"].update(HAS_GOOGLE_SERVICES_JSON="${{ secrets.GOOGLE_SERVICES_JSON }}"), "presence only")
+        self.flagged(lambda w: gate(w)["env"].update(HAS_WIF_PROVIDER="${{ vars.WIF_PROVIDER }}"), "gate step")
+        self.flagged(lambda w: gate(w).update(run="true"), "gate step")
+        self.flagged(lambda w: steps(w, "build").append({"run": c.GATE_RUN}), "gate step")
+        self.flagged(lambda w: steps(w, "build").insert(3, steps(w, "build").pop(2)), "JOBS['build']")  # the gate after setup-java
+
+    def test_the_version_code_is_the_run_number(self):
+        bundle = lambda w: step(w, "build", "bundleRelease")  # noqa: E731  # justified: a short accessor reused by the cases below
+        for value in ("${{ github.run_id }}", "${{ github.run_attempt }}", "1"):
+            with self.subTest(value):
+                self.flagged(lambda w, v=value: bundle(w)["env"].update(VERSION_CODE=v), "version code")
+        self.flagged(lambda w: bundle(w).update(run=c.BUILD_RUN.replace('-Ptally.versionCode="$VERSION_CODE" ', "")), "version code")
+        self.flagged(lambda w: steps(w, "build").insert(-1, {"if": BUILD_ON, "run": "./gradlew :app:bundleRelease"}), "version code")
+        self.flagged(lambda w: steps(w, "upload").append({"run": "./gradlew :app:bundleRelease"}), "version code")
+
+    def test_the_keystore_lands_outside_the_checkout_and_is_always_deleted(self):
+        self.flagged(lambda w: step(w, "build", "base64 -d").update(run=c.STORE_RUN.replace("$RUNNER_TEMP", "app")), "JOBS['build']")
+        self.flagged(lambda w: steps(w, "build")[-1].update({"if": BUILD_ON}), "JOBS['build']")
+        self.flagged(lambda w: steps(w, "build")[-1].update(run="rm -f app/google-services.json"), "JOBS['build']")
+
+    def test_the_aab_is_a_one_day_artifact(self):
+        upload = lambda w: step(w, "build", "upload-artifact")  # noqa: E731  # justified: a short accessor reused by the cases below
+        self.flagged(lambda w: upload(w)["with"].update({"retention-days": 30}), "JOBS['build']")
+        self.flagged(lambda w: upload(w)["with"].update({"if-no-files-found": "warn"}), "JOBS['build']")
+
+    def test_no_name_holds_an_expression(self):
+        # Self-review: names are left out of the freeze and shown in the run UI, where a value derived from a secret is not masked.
+        artifact = lambda w: step(w, "build", "upload-artifact")  # noqa: E731  # justified: a short accessor reused by the cases below
+        self.flagged(lambda w: artifact(w).update(name="${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}"), "unmasked")
+        self.flagged(lambda w: artifact(w).update(name="${{ startsWith(secrets.GOOGLE_SERVICES_JSON, '{') }}"), "unmasked")
+        self.flagged(lambda w: step(w, "build", "gate").update(name="gate ${{ github.actor }}"), "unmasked")
+        self.flagged(lambda w: w["jobs"]["build"].update(name="${{ github.actor }}"), "unmasked")
+        self.flagged(lambda w: step(w, "upload", "auth").update(name="${{ steps.auth.outputs.access_token }}"), "unmasked")
+        self.flagged(lambda w: w.update(name="${{ github.actor }}"), "unmasked")
+
+    def test_the_upload_job_authenticates_keyless_as_the_play_account_only(self):
+        auth = lambda w: step(w, "upload", "auth")  # noqa: E731  # justified: a short accessor reused by the cases below
+        cases = {
+            "the firebase service account": lambda w: auth(w)["with"].update(service_account="${{ vars.WIF_SERVICE_ACCOUNT }}"),
+            "a stored key": lambda w: auth(w)["with"].update(credentials_json="${{ vars.KEY }}"),
+            "the cloud-platform scope": lambda w: auth(w)["with"].update(access_token_scopes="https://www.googleapis.com/auth/cloud-platform"),
+            "a credentials file": lambda w: auth(w)["with"].pop("create_credentials_file"),
+            "an unpinned action": lambda w: auth(w).update(uses="google-github-actions/auth@v3"),
+            "a second step": lambda w: steps(w, "upload").append({"run": "env"}),
+            "no checkout for the script": lambda w: steps(w, "upload").pop(0),
+            "another artifact": lambda w: step(w, "upload", "download-artifact")["with"].update(name="tally-play"),
+            "another script": lambda w: steps(w, "upload")[-1].update(run="python3 -I scripts/other.py"),
+        }
+        for label, change in cases.items():
+            with self.subTest(label):
+                self.flagged(change, "JOBS['upload']")
+
+    def test_a_rerun_of_the_upload_job_alone_downloads_the_builds_own_artifact(self):
+        # R1-02 on #626: "Re-run failed jobs" reruns the upload job alone, with a new run_attempt; the build job passes its name.
+        self.assertEqual(self.wf["jobs"]["build"]["outputs"]["artifact"], step(self.wf, "build", "upload-artifact")["with"]["name"])
+        self.assertEqual(step(self.wf, "upload", "download-artifact")["with"]["name"], "${{ needs.build.outputs.artifact }}")
+        download = lambda w: step(w, "upload", "download-artifact")  # noqa: E731  # justified: a short accessor reused by the cases below
+        self.flagged(lambda w: download(w)["with"].update(name=c.ARTIFACT), "JOBS['upload']")
+        self.flagged(lambda w: w["jobs"]["build"]["outputs"].pop("artifact"), "JOBS['build']")
+        self.flagged(lambda w: w["jobs"]["build"]["outputs"].update(artifact="tally-play-${{ github.run_number }}"), "JOBS['build']")
+
+    def test_a_pin_and_a_step_name_change_nothing(self):
+        w = copy.deepcopy(self.wf)
+        step(w, "build", "setup-java").update(uses="actions/setup-java@" + "a" * 40, name="renamed")
+        step(w, "upload", "auth").update(uses="google-github-actions/auth@" + "b" * 40, name="renamed")
+        self.assertEqual(c.workflow_problems(w), [])
+
+
+class Wiring(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        for n in (c.WORKFLOW, "scripts/verify.sh", ".github/workflows/ci.yml", "README.md"):
+            (self.root / n).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / n).write_text((ROOT / n).read_text())
+        self.addCleanup(self._tmp.cleanup)
+
+    def edit(self, name, old, new):
+        text = (self.root / name).read_text()
+        self.assertIn(old, text)
+        (self.root / name).write_text(text.replace(old, new))
+        return c.problems(self.root)
+
+    def test_the_copy_is_clean(self):
+        self.assertEqual(c.problems(self.root), [])
+
+    def test_verify_sh_and_the_tasks_job_run_the_check_and_its_tests(self):
+        for cmd in c.COMMANDS:
+            with self.subTest(cmd):
+                self.assertIn(f"verify.sh must run `{cmd}` as a step", self.edit("scripts/verify.sh", cmd, "true"))
+                self.edit("scripts/verify.sh", "true", cmd)
+                self.assertIn(f"ci.yml job tasks must run `{cmd}`", self.edit(".github/workflows/ci.yml", f"run: {cmd}\n", "run: true\n"))
+                self.edit(".github/workflows/ci.yml", "run: true\n", f"run: {cmd}\n")
+
+    def test_the_readme_section_names_every_owner_todo(self):
+        for todo in c.DOC_TODOS:
+            with self.subTest(todo):
+                found = self.edit("README.md", todo, "M6-OX")
+                self.assertTrue(any(todo in p for p in found), found)
+                (self.root / "README.md").write_text((ROOT / "README.md").read_text())
+        self.edit("README.md", c.DOC_HEADING + "\n", "## Something else\n")
+        self.assertEqual(len([p for p in c.problems(self.root) if "README" in p]), len(c.DOC_TODOS))
+
+    def test_an_unreadable_workflow_fails(self):
+        (self.root / c.WORKFLOW).unlink()
+        self.assertTrue(any("unreadable" in p for p in c.problems(self.root)))
+        (self.root / c.WORKFLOW).write_text("jobs: [")
+        self.assertTrue(any("unreadable" in p for p in c.problems(self.root)))
+
+
+if __name__ == "__main__":
+    unittest.main()

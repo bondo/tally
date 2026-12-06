@@ -1,14 +1,11 @@
 # Privacy in Tally
 
-Status: working draft 2026-11-21; not owner-approved (see issue #15)
-
-> **Draft for the owner to approve (task M1-O5, OQ-30).** Not approved, not legal advice, and not a claim that the
-> app meets any law. Text in `[square brackets]` is a placeholder the owner fills in. The Danish text is
-> `privacy-da.md`; both have the same sections.
+> Approved by the owner (task MO-O2, OQ-30). Not legal advice, and not a claim that the app meets any law. Text in
+> `[To confirm ...]` is still to be confirmed. The Danish text is `privacy-da.md`; both have the same sections.
 
 ## 1. Who is responsible
 
-Tally is a small app for shared household lists, made by `[name of the person responsible]`. That person decides
+Tally is a small app for shared household lists, made by Bjarke Andersen. That person decides
 what data the app collects and is responsible for it. Questions go to the contact in section 9.
 
 ## 2. What Tally stores about you
@@ -20,9 +17,9 @@ what data the app collects and is responsible for it. Questions go to the contac
   it);
 - if you sign in with Google: your Google account's identifier and the profile data Google shares at sign-in: your
   name, your email address and a link to your profile photo. The app does not show or use the photo.
-  `[To confirm (M3-O3) with a real Google sign-in: on the Firebase Auth emulator (M1-67) the sign-in record keeps all
+  `[To confirm (MO-O5) with a real Google sign-in: on the Firebase Auth emulator (M1-67) the sign-in record keeps all
   of these and, for every sign-in method, also when the account was created, when you last signed in and when your
-  sign-in was last renewed; M1-O5 decides whether this text names those times.]`
+  sign-in was last renewed; MO-O2 decides whether this text names those times.]`
 - if you turn on two-step verification: what is needed to check your authenticator app's codes;
 - technical data that Google logs when you sign in, such as your IP address and the type of device or browser.
 
@@ -50,12 +47,11 @@ Tally has no ads and **no analytics**: the app does not measure how you use it.
   email address.
 - **Google** runs the services above on behalf of Tally (as a "processor"): it stores and processes email
   addresses, passwords and list data so the app can work. The app sends your data to no other service.
-- **The web host of `tally.bjarkebjarke.dk`** (`[host, once decided]`): invite links and the deletion page (section
-  7) are web pages there. When you open one in a browser, the host sees the page address (for an invite, that
+- **GitHub Pages**, the web host of `tally.bjarkebjarke.dk`: invite links, the deletion page and this privacy text
+  (section 7 describes deletion) are web pages there. When you open one in a browser, the host sees the page address (for an invite, that
   includes the invite code) and your IP address.
 - **The person responsible** (section 1): if you write to the contact (section 9) or ask for deletion without the
-  app (section 7), they receive your email address and what you write. `[To confirm when the deletion page is
-  decided.]`
+  app (section 7), they receive your email address and what you write.
 
 ## 4. Where your data is
 
@@ -100,7 +96,7 @@ Firebase. Tally uses the result only for this check.
   household's name.]`
 
 **Without the app:** you can also ask for your account to be deleted on a web page at
-`tally.bjarkebjarke.dk` `[address of the page, once decided]`.
+`tally.bjarkebjarke.dk/delete-account/`.
 
 Google deletes the remaining sign-in data on its side within 180 days and logged IP addresses after a few weeks.
 
@@ -122,4 +118,4 @@ Why Tally handles your data: to provide the app you asked for (a contract), and,
 
 Questions about your data or this text: `tally@bjarkebjarke.dk`.
 
-_Draft of `[date]`._
+_Approved 2026-12-06._

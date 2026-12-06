@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -9,9 +10,20 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import dk.bjarkebjarke.tally.account.AccountScreens
+import dk.bjarkebjarke.tally.account.AccountViewModel
+import dk.bjarkebjarke.tally.account.ChangePasswordViewModel
+import dk.bjarkebjarke.tally.account.YourNameViewModel
+import dk.bjarkebjarke.tally.account.avatarInitialOf
+import dk.bjarkebjarke.tally.domain.account.AccountProfiles
+import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
+import dk.bjarkebjarke.tally.join.JoinRoute
+import dk.bjarkebjarke.tally.join.JoinViewModel
+import dk.bjarkebjarke.tally.join.PendingInvite
+import dk.bjarkebjarke.tally.join.closeInvite
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.CreateAccountRoute
 import dk.bjarkebjarke.tally.signin.CreateAccountViewModel
@@ -26,6 +38,8 @@ import dk.bjarkebjarke.tally.signin.SignInViewModel
 import dk.bjarkebjarke.tally.signin.VerifyEmailGateRoute
 import dk.bjarkebjarke.tally.signin.VerifyEmailRoute
 import dk.bjarkebjarke.tally.signin.VerifyEmailViewModel
+import dk.bjarkebjarke.tally.start.NameStepRoute
+import dk.bjarkebjarke.tally.start.NameStepViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import kotlinx.coroutines.flow.first
@@ -40,20 +54,50 @@ class MainActivity : ComponentActivity() {
     private val createAccountModel: CreateAccountViewModel by viewModels()
     private val resetPasswordModel: ResetPasswordViewModel by viewModels()
     private val verifyEmailModel: VerifyEmailViewModel by viewModels()
+    private val nameStepModel: NameStepViewModel by viewModels()
     private val householdModel: HouseholdViewModel by viewModels()
+    private val joinModel: JoinViewModel by viewModels()
+    private val accountModel: AccountViewModel by viewModels()
+    private val yourNameModel: YourNameViewModel by viewModels()
+    private val changePasswordModel: ChangePasswordViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
 
     @Inject
+    lateinit var profiles: AccountProfiles
+
+    @Inject
     lateinit var signedOutCleanup: SignedOutCleanup
+
+    @Inject
+    lateinit var pendingInvite: PendingInvite
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        pendingInvite.offer(intent.dataString)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        pendingInvite.code.value?.let { outState.putString(PENDING_INVITE_LINK, InviteLink.of(it)) }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // M1-20.1 (HH-03): an invite link that started the app. Not again after a recreation (rotation, theme):
+        // the intent is the same one, and the join may already have ended. What the activity saved comes back, so a
+        // pending code survives the process being killed. A code this process offered or cleared is not replaced by an
+        // older activity's bundle (a clear stays cleared).
+        if (savedInstanceState == null) {
+            pendingInvite.offer(intent?.dataString)
+        } else {
+            pendingInvite.restore(savedInstanceState.getString(PENDING_INVITE_LINK))
+        }
         // M1-89: once the start-up root is ready, the copy on the phone goes whenever nobody is signed in. Not before:
         // the update gate reads config/app (M1-82) through the Firestore instance that a clear terminates. Only that
         // first read is ordered: a later one (back in the app after 5 s or more) can meet the clear of Firebase's own
-        // sign-out, and the root keeps its screen for up to the gate's 5 s limit.
+        // sign-out, and then reads again on the new instance once that clear has ended (#407).
         lifecycleScope.launch {
             start.uiState.first { it is StartUiState.Ready }
             signedOutCleanup.start()
@@ -61,15 +105,25 @@ class MainActivity : ComponentActivity() {
         // M1-88: Credential Manager opens Google's account picker in this activity while it is started.
         lifecycle.addObserver(startedActivity)
         enableEdgeToEdge()
+        val accountScreens = AccountScreens(accountModel, yourNameModel, changePasswordModel)
         setContent {
+            val invite by pendingInvite.code.collectAsStateWithLifecycle()
+            val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
+                pendingInvite = invite,
+                join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
+                onInviteClose = { closeInvite(joinModel, pendingInvite) },
+                account = { onBack, onChangePassword -> accountScreens.Account(onBack, onChangePassword) },
+                changePassword = { onClose -> accountScreens.ChangePassword(onClose) },
+                avatarInitial = { avatarInitialOf(yourName.saved, profiles.current()) },
                 verifyEmail = {
                     VerifyEmailGateRoute(createAccountModel) { onSignedOut ->
                         VerifyEmailRoute(verifyEmailModel, onSignedOut = onSignedOut)
                     }
                 },
+                enterName = { NameStepRoute(nameStepModel) },
                 signIn = {
                     val created by createAccountModel.uiState.collectAsStateWithLifecycle()
                     SignInFlow(
@@ -96,3 +150,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+internal const val PENDING_INVITE_LINK = "pendingInviteLink"

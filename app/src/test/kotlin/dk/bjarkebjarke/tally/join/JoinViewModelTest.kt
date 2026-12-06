@@ -1,0 +1,171 @@
+package dk.bjarkebjarke.tally.join
+
+import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.household.InviteLookup
+import dk.bjarkebjarke.tally.domain.household.Membership
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
+import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
+import dk.bjarkebjarke.tally.testing.FakeHouseholds
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+
+private const val CODE = "Kq3ZtW9xLm2RbV7nPc4D_Zx8Qw1Er5Ty3Ui7Op9As2D"
+
+/** M1-20.2 (HH-03): what the join screen's view model shows and does, with fakes. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class JoinViewModelTest {
+    private val membership = FakeCurrentMembership()
+    private val households = FakeHouseholds(membership)
+    private val connectivity = FakeConnectivity()
+    private val viewModel by lazy { JoinViewModel(membership, households, connectivity) }
+    private val state get() = viewModel.uiState.value
+    private val open = JoinUiState.Open("Vestergade 12")
+
+    @Before
+    fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun resetDispatcher() = Dispatchers.resetMain()
+
+    @Test
+    fun showsTheInvitesOwnHouseholdName() {
+        viewModel.open(CODE)
+        state shouldBe open
+        households.looked shouldBe listOf(CODE)
+    }
+
+    @Test
+    fun anExpiredUsedOrRevokedInviteIsTheMessageAndJoinsNothing() {
+        households.lookup = InviteLookup.Unusable
+        viewModel.open(CODE)
+        state shouldBe JoinUiState.Unusable
+        viewModel.confirm()
+        households.joined shouldBe emptyList()
+    }
+
+    @Test
+    fun aUserAlreadyInAHouseholdIsToldToLeaveFirstWithoutReadingTheInvite() {
+        membership.user = CurrentUser("sam", "h9")
+        viewModel.open(CODE)
+        state shouldBe JoinUiState.AlreadyInHousehold
+        households.looked shouldBe emptyList()
+    }
+
+    @Test
+    fun noSignedInUserIsAFailureThatReadsNothing() {
+        membership.user = null
+        viewModel.open(CODE)
+        state shouldBe JoinUiState.Failed
+        households.looked shouldBe emptyList()
+    }
+
+    @Test
+    fun offlineTheReadNeedsAConnectionAndRetryReadsAgainOnceOnline() {
+        connectivity.online = false
+        viewModel.open(CODE)
+        state shouldBe JoinUiState.NeedsConnection
+        households.looked shouldBe emptyList()
+        connectivity.online = true
+        viewModel.retry()
+        state shouldBe open
+    }
+
+    @Test
+    fun aFailedReadCanBeRetried() {
+        households.lookup = InviteLookup.Failed
+        viewModel.open(CODE)
+        state shouldBe JoinUiState.Failed
+        households.lookup = InviteLookup.Open("Vestergade 12")
+        viewModel.retry()
+        state shouldBe open
+    }
+
+    @Test
+    fun openingTheSameCodeAgainDoesNotReadItAgainButANewCodeDoes() {
+        viewModel.open(CODE)
+        viewModel.open(CODE)
+        households.looked shouldBe listOf(CODE)
+        viewModel.open("other")
+        households.looked shouldBe listOf(CODE, "other")
+    }
+
+    @Test
+    fun confirmingJoinsWithTheCodeAndEndsTheScreen() {
+        viewModel.open(CODE)
+        viewModel.confirm()
+        households.joined shouldBe listOf(CODE)
+        state shouldBe JoinUiState.Joined
+    }
+
+    @Test
+    fun aSecondTapWhileJoiningJoinsOnce() {
+        val gate = CompletableDeferred<Unit>()
+        households.gate = gate
+        viewModel.open(CODE)
+        viewModel.confirm()
+        (state as JoinUiState.Open).joining shouldBe true
+        viewModel.confirm()
+        gate.complete(Unit)
+        households.joined shouldBe listOf(CODE)
+    }
+
+    @Test
+    fun offlineConfirmJoinsNothingAndSaysJoiningNeedsAConnection() {
+        viewModel.open(CODE)
+        connectivity.online = false
+        viewModel.confirm()
+        households.joined shouldBe emptyList()
+        state shouldBe open.copy(message = JoinMessage.NeedsConnection)
+    }
+
+    @Test
+    fun aRefusedOrFailedJoinShowsItsMessageAndKeepsTheScreenForANewTry() {
+        viewModel.open(CODE)
+        households.joinResult = Membership.Failed
+        viewModel.confirm()
+        state shouldBe open.copy(message = JoinMessage.Failed)
+        households.joinResult = Membership.InviteUnusable
+        viewModel.confirm()
+        state shouldBe JoinUiState.Unusable
+    }
+
+    @Test
+    fun aJoinRefusedForOneHouseholdPerUserShowsLeaveFirst() {
+        viewModel.open(CODE)
+        households.joinResult = Membership.AlreadyInHousehold
+        viewModel.confirm()
+        state shouldBe JoinUiState.AlreadyInHousehold
+    }
+
+    @Test
+    fun openingTheSameCodeAfterTheScreenClosedReadsTheInviteAgain() {
+        membership.user = CurrentUser("sam", "h9")
+        viewModel.open(CODE)
+        state shouldBe JoinUiState.AlreadyInHousehold
+        viewModel.close()
+        membership.user = CurrentUser("sam", null)
+        viewModel.open(CODE)
+        state shouldBe open
+    }
+
+    @Test
+    fun aLateJoinResultDoesNotOverwriteANewerOpen() {
+        val gate = CompletableDeferred<Unit>()
+        households.gate = gate
+        households.joinResult = Membership.Failed
+        viewModel.open(CODE)
+        viewModel.confirm()
+        households.lookup = InviteLookup.Open("Other")
+        viewModel.open("other")
+        gate.complete(Unit)
+        state shouldBe JoinUiState.Open("Other")
+    }
+}

@@ -29,7 +29,7 @@ CI = ".github/workflows/ci.yml"
 VERIFY = "scripts/verify.sh"
 README = "README.md"
 PUSH_MAIN = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
-PINNED_UPLOAD = "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
+PINNED_UPLOAD = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
 SECRET_NAMES = {"TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON"}
 CLEANUP_IF = f"always() && {PUSH_MAIN}"
 # `apksigner verify --print-certs` output, recorded on 2026-12-02 against a throwaway PKCS12 key (incident 7329212465 on #490): build
@@ -425,7 +425,20 @@ class Wiring(unittest.TestCase):
             self.assertEqual(flagged("apk.yaml", {"X": "${{ secrets.TALLY_TEST_KEYSTORE_B64 }}"}), [c.workflow_problem("apk.yaml")])
         with self.subTest("another secret, as status.yml has, is not this check's concern"):
             self.assertEqual(flagged("status.yml", {"GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"}), [])
-        for real in (ROOT / ".github/workflows").iterdir():
+        with self.subTest("play-internal.yml may name GOOGLE_SERVICES_JSON (M6-03; check_play_internal.py freezes where)"):
+            self.assertEqual(flagged("play-internal.yml", {"X": "${{ secrets.GOOGLE_SERVICES_JSON != '' }}"}), [])
+        for name, env, extra in (
+            ("the test keystore", {"X": "${{ secrets.TALLY_TEST_KEYSTORE_B64 }}"}, None),
+            ("the test key's password", {"X": "${{ secrets['TALLY_TEST_KEYSTORE_PASSWORD'] }}"}, None),
+            ("every secret as JSON", {"X": "${{ toJSON(secrets) }}"}, None),
+            ("secrets: inherit", {}, {"secrets": "inherit"}),
+        ):
+            with self.subTest(f"play-internal.yml: {name}"):
+                self.assertEqual(flagged("play-internal.yml", env, extra), [c.workflow_problem("play-internal.yml")])
+        for leftover in workflows.glob("*"):  # the synthetic files above (play-internal.yml with secrets: inherit is flagged)
+            if leftover.name != "ci.yml":
+                leftover.unlink()
+        for real in sorted((ROOT / ".github/workflows").iterdir()):  # sorted: the outcome must not hang on directory order
             with self.subTest(f"the real {real.name}"):
                 shutil.copy(real, workflows / real.name)
                 self.assertEqual(c.problems(self.root), [])
@@ -847,8 +860,8 @@ class Wiring(unittest.TestCase):
                 self.assertEqual(c.problems(self.root), [f"README.md section 'Debug APK' does not mention {phrase!r}"])
 
     def test_the_readme_says_the_main_push_apk_is_the_real_project_and_the_test_key(self):
-        # M1-153: the section names what the APK now carries and what that means before M1-O5; the stand-in claim is gone.
-        for phrase in ("real Firebase project", "stable test key", "own device", "M1-O5", "M3-O2"):
+        # M1-153: the section names what the APK now carries and what that means before MO-O2; the stand-in claim is gone.
+        for phrase in ("real Firebase project", "stable test key", "own device", "MO-O2", "M3-O2"):
             self.assertIn(phrase, c.DOC_PHRASES)
         got = self.edit_text(README, "Install it on your own device only", "It cannot reach the real Firebase project. Install it on your own device only")
         self.assertEqual(got, ["README.md section 'Debug APK' still says 'cannot reach the real Firebase project'"])
