@@ -402,8 +402,8 @@ class Rules(unittest.TestCase):
                     self.flagged(self.edit_yaml(CODEQL, lambda w, job=job, change=change: change(w["jobs"][job])), job, "permissions")
 
     def test_the_codeql_steps_share_one_pinned_version_and_the_jobs_have_a_timeout(self):
-        sha = "33d7b85da1a04171e211befe2c739303b9a4c066"
-        tail = " # v4.39.3\n        with:\n          category: /language:java-kotlin"
+        sha = "915412ff23e8b7659517e607487dbeae018f2934"
+        tail = " # v4.39.5\n        with:\n          category: /language:java-kotlin"
         self.flagged(self.edit(CODEQL, f"codeql-action/analyze@{sha}{tail}", f"codeql-action/analyze@{'a' * 40}{tail}"), "codeql-action", "one")
         self.setUp()
         self.flagged(self.edit(CODEQL, "    timeout-minutes: 45\n", ""), "analyze-java-kotlin", "timeout")
