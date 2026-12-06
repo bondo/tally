@@ -25,6 +25,15 @@ private class FakeAccountDeletion(
         tokens += idToken
         return answer
     }
+
+    override suspend fun hasOtherMembers(
+        uid: String,
+        householdId: String,
+    ) = error("not part of the re-auth")
+
+    override suspend fun deleteUserDoc(uid: String) = error("not part of the re-auth")
+
+    override suspend fun deleteAuthUser() = error("not part of the re-auth")
 }
 
 /** One phone's re-auth over fakes that share [steps]. */
