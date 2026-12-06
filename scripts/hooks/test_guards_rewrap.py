@@ -10,11 +10,13 @@ line, put in quotes, made a tuple or an assert tuple, a call dropped, a real rem
 Run: python3 -I -m unittest discover -s scripts/hooks
 """
 
-import pathlib
+import os
+import shutil
 import unittest
 
 import test_guards_sh as base
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 REMOVED = "guard: removed check setting:"
 
 # The two lines of PR 656 (ruff format on scripts/hooks/*.py) that the rule refused, verbatim: a literal joined out of its
@@ -31,7 +33,8 @@ class Case(base.DiffCase):
     def setUp(self):
         super().setUp()
         # guards.sh runs the reformat helper from the repo it checks; the fixture repo has only guards.sh
-        self.repo.write("scripts/hooks/guards_reformat.py", pathlib.Path(base.HERE, "guards_reformat.py").read_text(), raw=True)
+        os.makedirs(os.path.join(self.repo.dir, "scripts", "hooks"), exist_ok=True)
+        shutil.copy(os.path.join(HERE, "guards_reformat.py"), os.path.join(self.repo.dir, "scripts", "hooks"))
         self.repo.commit()
 
     def rewrite(self, rel, old, new, needle=None):
