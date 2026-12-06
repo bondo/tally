@@ -189,6 +189,52 @@ class RoundTwoBypassesStillFail(Case):
         self.rewrite("scripts/tool.py", "x = cov[fail_under]\n", "x = cov[\n    fail_under,\n]\n", REMOVED)
 
 
+class RoundThreeBypassesStillFail(Case):
+    """Round 3 of PR 661 (R3-01, R3-02): the compare reads the whole file, so text inside a multi-line string is a string, and a
+    comma that makes a tuple stays after a soft keyword, in an f-string field and after a closing brace."""
+
+    TEST = "scripts/hooks/test_x.py"
+    YAML = 'CFG = """\ncoverage:\n  - threshold: 80\n  fail_under: 80\n  gate: 1 # gate\n"""\n'
+
+    def test_blanks_in_yaml_inside_a_python_string_carry_meaning(self):
+        for rel, old, new in (
+            (self.TEST, "  - threshold: 80\n", "  -threshold: 80\n"),
+            (self.TEST, "  fail_under: 80\n", "  fail_under:80\n"),
+            (self.TEST, "  gate: 1 # gate\n", "  gate: 1# gate\n"),
+            ("scripts/tool.py", "  - threshold: 80\n", "  -threshold: 80\n"),
+        ):
+            with self.subTest(rel=rel, new=new):
+                self.rewrite(rel, self.YAML, self.YAML.replace(old, new), REMOVED)
+
+    def test_the_subject_of_a_match_made_a_tuple_fails(self):
+        old = "match (fail_under):\n    case 80:\n        ok()\n"
+        self.rewrite("scripts/tool.py", old, "match (\n    fail_under,\n):\n    case 80:\n        ok()\n", REMOVED)
+
+    def test_a_comma_in_an_fstring_field_stays(self):
+        self.rewrite(self.TEST, 'assert out == f"{fail_under}"\n', 'assert out == f"{\n    fail_under,\n}"\n', REMOVED)
+
+    def test_an_index_after_a_closing_brace_keeps_its_comma(self):
+        self.rewrite("scripts/tool.py", 'fail_under = {"ci": 80}[mode]\n', 'fail_under = {"ci": 80}[\n    mode,\n]\n', REMOVED)
+
+    def test_indenting_a_line_into_another_block_fails(self):
+        old = "if ready:\n    run()\nfail_under = 80\n"
+        self.rewrite("scripts/tool.py", old, "if ready:\n    run()\n    fail_under = 80\n", REMOVED)
+
+
+class WholeFileReformatPasses(Case):
+    def test_two_separate_rewraps_in_one_file_pass(self):
+        mid = "".join(f"value_{i} = compute_something({i})\n" for i in range(8))
+        old = "cfg = dict(fail_under=80, a=1)\n" + mid + "gate = dict(threshold=90, b=2)\n"
+        new = "cfg = dict(\n    fail_under=80,\n    a=1,\n)\n" + mid + "gate = dict(\n    threshold=90,\n    b=2,\n)\n"
+        self.rewrite("scripts/tool.py", old, new)
+
+    def test_a_rewrap_beside_a_real_removal_in_the_same_file_fails(self):
+        mid = "".join(f"value_{i} = compute_something({i})\n" for i in range(8))
+        old = "cfg = dict(fail_under=80, a=1)\n" + mid + "gate = dict(threshold=90, b=2)\n"
+        new = "cfg = dict(\n    fail_under=80,\n    a=1,\n)\n" + mid
+        self.rewrite("scripts/tool.py", old, new, REMOVED)
+
+
 class FormatterLayoutStillPasses(Case):
     TEST = "scripts/hooks/test_x.py"
 
