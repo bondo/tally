@@ -21,7 +21,7 @@ private val at = Instant.parse("2026-12-06T10:15:30Z")
 
 // Hostile text: commas, quotes, line breaks, backslashes, control characters, non-BMP characters (emoji, math letters).
 private val nasty =
-    listOf(",", "\"", "\n", "\r\n", "\r", "=", "+", "-", "@", "\\", "\t", "\u0001", "🎬", "𝔸", "å", " ", "x")
+    listOf(",", "\"", "\n", "\r\n", "\r", ";", "=", "+", "-", "@", "\\", "\t", "\u0001", "🎬", "𝔸", "å", " ", "x")
 private val text: Arb<String> =
     arbitrary { rs ->
         List(rs.random.nextInt(0, 8)) { nasty[rs.random.nextInt(nasty.size)] }.joinToString("")
@@ -65,7 +65,17 @@ private val listsArb = Arb.list(listArb, 0..4)
 /** OWASP: spreadsheet apps read a text cell starting with one of these as a formula, so it gets a leading quote. */
 private const val FORMULA_STARTS = "=+-@\t\r"
 
-private fun neutralised(text: String): String = if (text.isNotEmpty() && text[0] in FORMULA_STARTS) "'$text" else text
+/** The first character and every character right after a ';' (Danish Excel splits cells there) get the quote prefix. */
+private fun neutralised(text: String): String {
+    val out = StringBuilder()
+    var cellStart = true
+    for (c in text) {
+        if (cellStart && c in FORMULA_STARTS) out.append('\'')
+        out.append(c)
+        cellStart = c == ';'
+    }
+    return out.toString()
+}
 
 /** Minimal RFC 8259 reader, test only: proves the writer's output is valid JSON and round-trips. */
 private class JsonReader(
@@ -364,5 +374,34 @@ class ExportTest :
             val list = ExportedList(TallyList("l", ListKind.PLAIN, "L", "u", null, at, at, 1, 0), listOf(item))
             Export.toCsv(listOf(list)) shouldBe
                 "list,type,item,have,releaseYear,reReleaseYear\r\nL,plain,\"a\rb\",false,,\r\n"
+        }
+
+        // R2-01: Danish Excel opens a .csv with ';' as the separator, so a ';' inside a name starts a new cell.
+        test("csv: no cell, also when split on ';', starts with a formula character") {
+            checkAll(listsArb) { lists ->
+                for (row in parseCsv(Export.toCsv(lists)).drop(1)) {
+                    for (cell in listOf(row[0], row[2])) {
+                        cell.split(';').all { it.isEmpty() || it[0] !in FORMULA_STARTS } shouldBe true
+                    }
+                }
+            }
+        }
+
+        test("csv: exact text for a formula character after a semicolon, and negatives") {
+            val names = listOf("Dune;=1+1", "a;=1;@b", "a;\tb", "a;b", "a;", "a;'=x", "a=;b", ";=x")
+            val items = names.map { ListItem("i", it, false, null, null, "u", at, at, "u") }
+            val list = ExportedList(TallyList("l", ListKind.PLAIN, "L", "u", null, at, at, 8, 0), items)
+            Export.toCsv(listOf(list)) shouldBe
+                "list,type,item,have,releaseYear,reReleaseYear\r\n" +
+                listOf(
+                    "Dune;'=1+1",
+                    "a;'=1;'@b",
+                    "a;'\tb",
+                    "a;b",
+                    "a;",
+                    "a;'=x",
+                    "a=;b",
+                    ";'=x",
+                ).joinToString("") { "L,plain,$it,false,,\r\n" }
         }
     })
