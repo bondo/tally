@@ -55,7 +55,8 @@ class PureReformatPasses(Case):
         old = 'run("x", failOnNoDiscoveredTests=True, useJUnitPlatform=True, maxIssues=0)\n'
         new = 'run(\n    "x",\n    failOnNoDiscoveredTests=True,\n    useJUnitPlatform=True,\n    maxIssues=0,\n)\n'
         self.rewrite(self.TEST, old, new)
-        self.rewrite("scripts/tool.py", "coverage = dict(fail_under=80, show_missing=True)\n", "coverage = dict(\n    fail_under=80,\n    show_missing=True,\n)\n")
+        one = "coverage = dict(fail_under=80, show_missing=True)\n"
+        self.rewrite("scripts/tool.py", one, "coverage = dict(\n    fail_under=80,\n    show_missing=True,\n)\n")
 
 
 class RealChangesStillFail(Case):
