@@ -16,6 +16,8 @@
     <string name="gate_update_button">Hent opdateringen</string>
     <string name="gate_update_note">Åbner siden med udgivelser på GitHub.</string>
     <string name="gate_name_title">Hvad skal vi kalde dig?</string>
+    <string name="gate_name_body_google">Vi har udfyldt det fra din Google-konto. Din husstand ser dette navn, aldrig din e-mail.</string>
+    <string name="gate_name_continue">Fortsæt</string>
     <string name="gate_notice_removed">Du er fjernet fra husstanden</string>
     <string name="gate_notice_deleted">Husstanden er slettet</string>
     <string name="gate_notice_ok">OK</string>
@@ -73,6 +75,12 @@
     <string name="account_title">Konto</string>
     <string name="account_open">Konto</string>
     <string name="account_back">Tilbage</string>
+    <!-- AUTH-12, wireframe 43: "Your name" in Account (M1-39.4); its field errors are create account's. -->
+    <string name="account_your_name">Dit navn</string>
+    <string name="edit_name_title">Rediger dit navn</string>
+    <string name="edit_name_save">Gem</string>
+    <string name="edit_name_cancel">Annuller</string>
+    <string name="edit_name_failed">Kunne ikke gemme dit navn. Prøv igen.</string>
     <string name="account_sign_out">Log ud</string>
     <string name="account_sign_out_body">Fjerner dine lister fra denne telefon</string>
     <string name="account_sign_out_failed">Kunne ikke logge ud. Prøv igen.</string>
@@ -80,6 +88,19 @@
     <string name="account_crash_body">Slået fra, indtil du slår det til. Hjælper med at rette nedbrud.</string>
     <string name="account_privacy">Privatlivspolitik</string>
     <string name="account_privacy_url">https://github.com/bondo/tally/blob/main/docs/privacy/privacy-da.md</string>
+    <!-- AUTH-11, OQ-26, wireframe 32: skift adgangskode (M1-22.4). -->
+    <string name="change_password_title">Skift adgangskode</string>
+    <string name="change_password_note">For at beskytte din konto skal du først logge ind igen med din nuværende adgangskode.</string>
+    <string name="change_password_current">Nuværende adgangskode</string>
+    <string name="change_password_new">Ny adgangskode</string>
+    <string name="change_password_rule">Mindst 12 tegn</string>
+    <string name="change_password_show_current">Vis nuværende adgangskode</string>
+    <string name="change_password_hide_current">Skjul nuværende adgangskode</string>
+    <string name="change_password_show_new">Vis ny adgangskode</string>
+    <string name="change_password_hide_new">Skjul ny adgangskode</string>
+    <string name="change_password_button">Skift adgangskode</string>
+    <string name="change_password_wrong">Forkert adgangskode.</string>
+    <string name="change_password_failed">Kunne ikke ændre adgangskoden. Prøv igen.</string>
     <string name="sign_out_question_title">Log ud?</string>
     <string name="sign_out_not_sent">Nogle ændringer er ikke sendt endnu. Hvis du logger ud nu, går de tabt.</string>
     <string name="sign_out_may_not_be_sent">Ændringer, du har lavet, er måske ikke sendt endnu. Hvis du logger ud nu, kan de gå tabt.</string>

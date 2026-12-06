@@ -16,6 +16,8 @@
     <string name="gate_update_button">Get the update</string>
     <string name="gate_update_note">Opens the releases page on GitHub.</string>
     <string name="gate_name_title">What should we call you?</string>
+    <string name="gate_name_body_google">We filled this in from your Google account. Your household sees this name, never your email.</string>
+    <string name="gate_name_continue">Continue</string>
     <string name="gate_notice_removed">You were removed from the household</string>
     <string name="gate_notice_deleted">Household deleted</string>
     <string name="gate_notice_ok">OK</string>
@@ -73,6 +75,12 @@
     <string name="account_title">Account</string>
     <string name="account_open">Account</string>
     <string name="account_back">Back</string>
+    <!-- AUTH-12, wireframe 43: "Your name" in Account (M1-39.4); its field errors are create account's. -->
+    <string name="account_your_name">Your name</string>
+    <string name="edit_name_title">Edit your name</string>
+    <string name="edit_name_save">Save</string>
+    <string name="edit_name_cancel">Cancel</string>
+    <string name="edit_name_failed">Could not save your name. Try again.</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_sign_out_body">Removes your lists from this phone</string>
     <string name="account_sign_out_failed">Could not sign out. Try again.</string>
@@ -81,6 +89,19 @@
     <string name="account_privacy">Privacy policy</string>
     <!-- Where the privacy text of this language is published (privacy Q10). -->
     <string name="account_privacy_url">https://github.com/bondo/tally/blob/main/docs/privacy/privacy-en.md</string>
+    <!-- AUTH-11, OQ-26, wireframe 32: change password (M1-22.4). -->
+    <string name="change_password_title">Change password</string>
+    <string name="change_password_note">To keep your account safe, sign in again with your current password first.</string>
+    <string name="change_password_current">Current password</string>
+    <string name="change_password_new">New password</string>
+    <string name="change_password_rule">At least 12 characters</string>
+    <string name="change_password_show_current">Show current password</string>
+    <string name="change_password_hide_current">Hide current password</string>
+    <string name="change_password_show_new">Show new password</string>
+    <string name="change_password_hide_new">Hide new password</string>
+    <string name="change_password_button">Change password</string>
+    <string name="change_password_wrong">Wrong password.</string>
+    <string name="change_password_failed">Could not change the password. Try again.</string>
     <string name="sign_out_question_title">Sign out?</string>
     <string name="sign_out_not_sent">Some changes have not been sent yet. If you sign out now, they will be lost.</string>
     <string name="sign_out_may_not_be_sent">Changes you made may not have been sent yet. If you sign out now, they may be lost.</string>

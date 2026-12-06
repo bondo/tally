@@ -95,6 +95,14 @@ class YourNameViewModel
             }
     }
 
+/** What Account's "Your name" row and its dialog (wireframe 43) do; onName gets the text typed. */
+data class YourNameActions(
+    val onEdit: () -> Unit,
+    val onName: (String) -> Unit,
+    val onSave: () -> Unit,
+    val onCancel: () -> Unit,
+)
+
 /** The saved name on Account's "Your name" row, and the edit dialog while it is open. */
 data class YourNameUiState(
     val saved: String? = null,
