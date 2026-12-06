@@ -137,11 +137,8 @@ fun EmailSignInScreen(
                 edits.onPassword,
                 state.passwordVisible,
                 edits.onTogglePassword,
-                if (state.error == EmailSignInError.WrongEmailOrPassword) {
-                    stringResource(state.error.text(googleEnabled))
-                } else {
-                    null
-                },
+                state.error == EmailSignInError.WrongEmailOrPassword,
+                state.error?.let { stringResource(it.text(googleEnabled)) },
             )
             ErrorLine(state.error, googleEnabled)
             Button(
@@ -155,8 +152,8 @@ fun EmailSignInScreen(
 }
 
 /**
- * A password field with the show/hide button (P12, #198 item 6); [errorText] marks it and is its error semantics (what
- * TalkBack says, not Material's "Invalid input"), the line below shows the same text.
+ * A password field with the show/hide button (P12, #198 item 6); [isError] marks it and [errorText] is its error
+ * semantics (what TalkBack says, not Material's "Invalid input"), the line below shows the same text.
  */
 @Composable
 internal fun PasswordField(
@@ -164,13 +161,14 @@ internal fun PasswordField(
     onChange: (String) -> Unit,
     visible: Boolean,
     onToggle: () -> Unit,
+    isError: Boolean,
     errorText: String?,
     modifier: Modifier = Modifier,
 ) {
     OutlinedTextField(
         value,
         onChange,
-        modifier.fillMaxWidth().semantics { errorText?.let { error(it) } },
+        modifier.fillMaxWidth().semantics { if (isError && errorText != null) error(errorText) },
         label = { Text(stringResource(R.string.auth_password)) },
         trailingIcon = {
             IconButton(onToggle) {
@@ -180,7 +178,7 @@ internal fun PasswordField(
                 )
             }
         },
-        isError = errorText != null,
+        isError = isError,
         singleLine = true,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),

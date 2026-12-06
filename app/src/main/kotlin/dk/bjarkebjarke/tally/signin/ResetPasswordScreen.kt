@@ -93,20 +93,14 @@ fun ResetPasswordScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
             Text(stringResource(R.string.reset_intro), style = MaterialTheme.typography.bodyLarge)
-            val emailError =
-                if (state.error ==
-                    ResetPasswordError.InvalidEmail
-                ) {
-                    stringResource(R.string.reset_invalid_email)
-                } else {
-                    null
-                }
+            val invalidEmail = state.error == ResetPasswordError.InvalidEmail
+            val emailError = stringResource(R.string.reset_invalid_email)
             OutlinedTextField(
                 state.email,
                 edits.onEmail,
-                Modifier.fillMaxWidth().semantics { emailError?.let { error(it) } },
+                Modifier.fillMaxWidth().semantics { if (invalidEmail) error(emailError) },
                 label = { Text(stringResource(R.string.auth_email)) },
-                isError = emailError != null,
+                isError = state.error == ResetPasswordError.InvalidEmail,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
             )
