@@ -59,7 +59,8 @@ def _strip(text, blank_strings=False):
     String and char literal contents become spaces if blank_strings, one space per character; the code inside a `${ }`
     template stays (it runs). Strings are modelled in full: escapes, raw strings (a run of quotes ends one with its last
     three), and templates, whose code can hold strings, comments and braces of its own, so the scanner recurses.
-    Backtick identifiers are copied with their non-word characters replaced, so a quote or brace in one is not syntax.
+    A backtick identifier that is a plain name (`maven`, `from`) is copied as the name between two spaces, so every rule sees the
+    identifier it is; any other (`a b`) is copied with its non-word characters replaced, so a quote or brace in it is not syntax.
     Raises Unparsable on an unterminated string, raw string, template or backtick identifier, a newline in a plain string, a
     multi-dollar string ($$"...") and a backtick short template ("$`a`"). Block comments nest."""
     out, n = [], len(text)
@@ -141,7 +142,11 @@ def _strip(text, blank_strings=False):
                 end = text.find("`", i + 1)
                 if end < 0 or "\n" in text[i:end]:
                     raise Unparsable("unterminated backtick identifier")
-                out.append("`" + re.sub(r"\W", "_", text[i + 1 : end]) + "`")  # a quote or brace in the name is not syntax
+                name = text[i + 1 : end]
+                if re.fullmatch(r"[^\W\d]\w*", name):
+                    out.append(f" {name} ")  # `maven` is the identifier maven: every rule sees the plain name, same length
+                else:
+                    out.append("`" + re.sub(r"\W", "_", name) + "`")  # a quote or brace in the name is not syntax
                 i = end + 1
             elif text.startswith('"""', i):
                 i = raw_string(i)
