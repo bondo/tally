@@ -29,7 +29,7 @@
 <path d="M138 166 H155" class="edge s4 crit" data-from="M1-32" data-to="M1-23" marker-end="url(#ac4)"/>
 <path d="M378 166 H395" class="edge s5 crit" data-from="M1-47" data-to="M1-48" marker-end="url(#ac5)"/>
 <path d="M500 167 H504 V190 H521" class="edge s1 crit" data-from="M1-48" data-to="M1-FU" marker-end="url(#ac1)"/>
-<text x="34" y="140" class="fg h">M1 Accounts and households: 213/227 done, 14 open</text>
+<text x="34" y="140" class="fg h">M1 Accounts and households: 214/228 done, 14 open</text>
 <text x="34" y="398" class="fg h">M2 Inventory lists: 0/3 done, 3 open</text>
 <text x="34" y="470" class="fg h">M3 Packing rules (domain): 2/3 done, 1 open</text>
 <text x="34" y="542" class="fg h">M6 Release: 5/16 done, 11 open</text>
@@ -45,7 +45,7 @@
 <g data-id="M1-O20" data-state="owner"><title>M1-O20: Check once in the real project what the email and password emulator tests recorded (M1-121) (owner to-do)</title><rect x="34" y="184" width="104" height="24" rx="4" class="nd-owner"/><polygon points="39,196 44,191 49,196 44,201" class="bad mk-owner"/><text x="54" y="201" class="fg n">M1-O20</text></g>
 <g data-id="M1-O22" data-state="owner"><title>M1-O22: Check once in the real project, with Google sign-in on, what the Google emulator tests recorded … (owner to-do)</title><rect x="34" y="216" width="104" height="24" rx="4" class="nd-owner"/><polygon points="39,228 44,223 49,228 44,233" class="bad mk-owner"/><text x="54" y="233" class="fg n">M1-O22</text></g>
 <g data-id="M1-138" data-state="parked"><title>M1-138: Java API level check: also look up classes named only in annotations on record components (follo… (parked)</title><rect x="34" y="278" width="104" height="24" rx="4" class="nd-parked"/><rect x="39" y="289" width="10" height="3" class="muted mk-parked"/><text x="54" y="295" class="fg n">M1-138</text></g>
-<g data-id="M1-200" data-state="ready"><title>M1-200: Migrate detekt to 2.x so the compose-rules bump can land (ready)</title><rect x="34" y="248" width="104" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="260" r="4.5" class="ok mk-ready"/><text x="54" y="265" class="fg n">M1-200</text></g>
+<g data-id="M1-200" data-state="review"><title>M1-200: Migrate detekt to 2.x so the compose-rules bump can land (in progress)</title><rect x="34" y="248" width="104" height="24" rx="4" class="nd-review"/><polygon points="39,264 49,264 44,255" class="info mk-progress"/><text x="54" y="265" class="fg n">M1-200</text></g>
 <g data-id="M1-O23" data-state="parked"><title>M1-O23: TalkBack on a device: what is heard after Change password ends in a field error (M1-22.5) (parked)</title><rect x="34" y="308" width="104" height="24" rx="4" class="nd-parked"/><rect x="39" y="319" width="10" height="3" class="muted mk-parked"/><text x="54" y="325" class="fg n">M1-O23</text></g>
 <g data-id="M2-02" data-state="review"><title>M2-02: Brainstorm AI features Tally could add, possibly only for whitelisted or paying users: a proposal… (in progress)</title><rect x="34" y="412" width="104" height="24" rx="4" class="nd-review"/><polygon points="39,428 49,428 44,419" class="info mk-progress"/><text x="54" y="429" class="fg n">M2-02</text></g>
 <g data-id="M2-01" data-state="blocked"><title>M2-01: Plan M2: docs/milestones/M2.md and PR-sized tasks in this file (blocked)</title><rect x="156" y="412" width="104" height="24" rx="4" class="nd-blocked"/><rect x="162" y="420" width="8" height="8" class="warn mk-blocked"/><text x="176" y="429" class="fg n">M2-01</text></g>
@@ -84,5 +84,5 @@
 <text x="24" y="766" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="786" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="806" class="muted s">8 transitive arrows hidden.</text>
-<text x="24" y="826" class="muted s">Also not drawn: 301 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="826" class="muted s">Also not drawn: 302 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>
