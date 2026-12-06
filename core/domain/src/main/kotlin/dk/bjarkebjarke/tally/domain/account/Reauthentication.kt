@@ -6,8 +6,8 @@ import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 
 /**
- * The Firebase calls account deletion adds (AUTH-04, PLAN 3.1 Account deletion): M1-32.2 adds the deletion's own,
- * M1-32.3 implements them. An implementation throws nothing but `CancellationException`.
+ * The Firebase calls account deletion adds (AUTH-04, PLAN 3.1 Account deletion); M1-32.3 implements them. An
+ * implementation throws nothing but `CancellationException`.
  */
 interface AccountDeletion {
     /**
@@ -15,6 +15,18 @@ interface AccountDeletion {
      * [DeletionAnswer.Refused] for another Google account than the signed-in one.
      */
     suspend fun reauthenticateWithGoogle(idToken: String): DeletionAnswer
+
+    /** Whether [householdId] has a member besides [uid], read from the server; null when the read failed. */
+    suspend fun hasOtherMembers(
+        uid: String,
+        householdId: String,
+    ): Boolean?
+
+    /** Deletes [uid]'s `users/{uid}`, which the rules allow once its `householdId` is null; false when it failed. */
+    suspend fun deleteUserDoc(uid: String): Boolean
+
+    /** Deletes the signed-in Auth user, which signs it out on this phone too. */
+    suspend fun deleteAuthUser(): DeletionAnswer
 }
 
 /** What Firebase answered to a call of [AccountDeletion]; [RecentSignInRequired]: the last sign-in is not recent. */
@@ -35,10 +47,10 @@ sealed interface RecentSignIn {
 /**
  * How a deletion ended. [Reauthentication] ends it before the first write, with nothing written: [WrongPassword],
  * [WrongAccount] (another Google account), [Cancelled] (the picker closed), [TooManyAttempts], [NeedsConnection] and
- * [Failed] (anything else). M1-32.2 adds the deletion's own: [Deleted] (the account is gone and the phone signed out),
- * [TransferFirst] (the caller owns a household with other members; nothing written), [SignInAgain] (Firebase wants a
- * recent sign-in for the Auth user's delete), and [NeedsConnection] or [Failed] after a write, when a run again goes
- * on from where it stopped.
+ * [Failed] (anything else). [DeleteAccount] adds its own: [Deleted] (the account is gone and the phone signed out),
+ * [TransferFirst] (the caller owns a household with other members), [SignInAgain] (Firebase wants a recent sign-in
+ * for the Auth user's delete), and [NeedsConnection] or [Failed] later in the run. A run that ends in any but [Deleted]
+ * can be run again, and it goes on from where it stopped.
  */
 enum class DeleteAccountResult {
     Deleted,
