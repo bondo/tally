@@ -23,17 +23,14 @@ interface DeletionMarker {
 
 /**
  * The phone's [userData] and the [marker]: the sign-out steps, the signed-out cleanup and the clear after the Auth
- * user's delete delete the marker too (M1-32.4), so no deletion is resumed for a user who signed out.
+ * user's delete delete the marker too (M1-32.4), so no deletion is resumed for a user who signed out. A failed clear
+ * keeps it: a failed sign-out leaves the user signed in, whose deletion the next start still finishes; signed out,
+ * SignedOutCleanup clears again before the next sign-in (#405), and resume() ignores a marker of nobody signed in.
  */
 class DeletionMarkerLocalUserData(
     private val userData: LocalUserData,
     private val marker: DeletionMarker,
 ) : LocalUserData by userData {
-    /** Clears the phone's data, then deletes the marker even after a failed clear; false if either failed. */
-    override suspend fun clear(): Boolean =
-        withContext(NonCancellable) {
-            val cleared = userData.clear()
-            val deleted = marker.delete()
-            cleared && deleted
-        }
+    /** Clears the phone's data, then deletes the marker only once that worked; false if either failed. */
+    override suspend fun clear(): Boolean = withContext(NonCancellable) { userData.clear() && marker.delete() }
 }
