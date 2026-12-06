@@ -4,6 +4,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -14,7 +16,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * signs in on the phone.
  *
  * A signed-out start clears too: a copy that a stopped process left behind goes before anyone signs in. A clear that
- * fails is tried again only at the next signed-out state, so an account that signs in before then still finds the copy.
+ * fails is tried again at the next signed-out state and before the next sign-in ([cleared], #405): no account signs in
+ * on a copy that a failed clear left.
  * One clear at a time; when it ends, only the latest of the states that came meanwhile counts (conflated). Nothing is
  * written to the copy while a clear runs, so a session that came and went needs one more clear at most, and a sign-out
  * that a sign-in followed never reaches the live session's copy. A failing session counts as signed out, as at the
@@ -24,8 +27,10 @@ class SignedOutCleanup(
     private val session: SessionState,
     private val userData: LocalUserData,
     private val externalScope: CoroutineScope,
-) {
+) : ClearBeforeSignIn {
     private val started = AtomicBoolean(false)
+    private val clearing = Mutex() // one clear at a time, the watcher's or a sign-in's
+    private var failed = false // the last clear's answer; read and written under clearing
 
     /**
      * Watches in [externalScope], an application-wide scope, for the rest of the process. Only the first call starts
@@ -40,5 +45,22 @@ class SignedOutCleanup(
             .signedIn()
             .catch { emit(false) }
             .conflate()
-            .collect { signedIn -> if (!signedIn) userData.clear() }
+            .collect { signedIn -> if (!signedIn) clearing.withLock { clear() } }
+
+    /**
+     * #405: waits for a clear that runs; then true at once while no clear has failed since the last one that worked,
+     * else clears now.
+     */
+    override suspend fun cleared(): Boolean = clearing.withLock { !failed || clear() }
+
+    private suspend fun clear(): Boolean = userData.clear().also { failed = !it }
+}
+
+/**
+ * What every sign-in asks first (#405): whether the phone holds no copy of a signed-out account's data, because a clear
+ * failed after Firebase signed out by itself. False refuses the sign-in: the copy is still there, and the user can try
+ * again.
+ */
+fun interface ClearBeforeSignIn {
+    suspend fun cleared(): Boolean
 }

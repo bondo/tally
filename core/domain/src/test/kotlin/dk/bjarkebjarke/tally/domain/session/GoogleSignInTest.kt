@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.domain.session
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
+import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
@@ -16,7 +17,7 @@ class GoogleSignInTest :
             answer: GoogleIdToken,
             authentication: FakeAuthentication = FakeAuthentication(),
             online: Boolean = true,
-        ) = GoogleSignIn(FakeConnectivity(online), FakeGoogleCredentials(answer), authentication)
+        ) = GoogleSignIn(FakeConnectivity(online), FakeGoogleCredentials(answer), authentication, NothingToClear)
 
         test("the picked account's ID token goes to Firebase unchanged") {
             checkAll(Arb.string(1..200)) { token ->
@@ -46,10 +47,17 @@ class GoogleSignInTest :
         test("offline: needs a connection and the picker is not shown") {
             val credentials = FakeGoogleCredentials()
             val authentication = FakeAuthentication()
-            GoogleSignIn(FakeConnectivity(online = false), credentials, authentication)() shouldBe
+            GoogleSignIn(FakeConnectivity(online = false), credentials, authentication, NothingToClear)() shouldBe
                 GoogleSignInResult.NeedsConnection
             credentials.steps shouldBe emptyList()
             authentication.steps shouldBe emptyList()
+        }
+
+        test("#405: while a copy a failed clear left cannot be deleted, sign-in fails and the picker stays shut") {
+            val credentials = FakeGoogleCredentials()
+            val authentication = FakeAuthentication()
+            GoogleSignIn(FakeConnectivity(), credentials, authentication) { false }() shouldBe GoogleSignInResult.Failed
+            credentials.steps + authentication.steps shouldBe emptyList()
         }
 
         test("the ID token stays out of toString") {

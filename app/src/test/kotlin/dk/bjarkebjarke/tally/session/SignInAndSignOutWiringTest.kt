@@ -16,7 +16,9 @@ import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
 import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
+import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
+import dk.bjarkebjarke.tally.domain.session.PasswordSignInResult
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
@@ -116,6 +118,9 @@ class SignInAndSignOutWiringTest {
     lateinit var signOut: SignOut
 
     @Inject
+    lateinit var passwordAccount: PasswordAccount
+
+    @Inject
     @ApplicationScope
     lateinit var applicationScope: CoroutineScope
 
@@ -177,6 +182,25 @@ class SignInAndSignOutWiringTest {
         scope.children.count() shouldBe before + 1
         runBlocking { withTimeout(WAIT_MS) { while ("cleared" !in steps) delay(POLL_MS) } }
         steps shouldBe listOf("clear", "cleared")
+    }
+
+    /**
+     * #405: after a signed-out clear failed, the graph's Google and password sign-ins clear first, through the one
+     * cleanup, and fail while that clear fails too.
+     */
+    @Test
+    fun aFailedSignedOutClearMakesEverySignInClearFirst() {
+        hilt.inject()
+        localCopy.clearFails = true
+        cleanups.get().start()
+        runBlocking { withTimeout(WAIT_MS) { while ("cleared" !in steps) delay(POLL_MS) } }
+
+        runBlocking { googleSignIn() } shouldBe GoogleSignInResult.Failed
+        runBlocking { passwordAccount.signIn("sam@example.com", "hunter2") } shouldBe PasswordSignInResult.Failed
+        localCopy.clearFails = false
+        runBlocking { googleSignIn() } shouldBe GoogleSignInResult.SignedIn
+
+        steps shouldBe List(4) { listOf("clear", "cleared") }.flatten() + listOf("idToken", "signInWithGoogle")
     }
 }
 
