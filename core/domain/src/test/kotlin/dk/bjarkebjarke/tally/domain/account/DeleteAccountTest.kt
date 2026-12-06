@@ -216,6 +216,7 @@ class DeleteAccountTest :
             runTest {
                 val owner = DeletingPhone(Server(owner = ME), backgroundScope)
                 owner.delete.check() shouldBe DeleteAccountCheck.TransferFirst
+                owner.steps shouldBe emptyList()
                 owner.delete(PASSWORD) shouldBe nothingWritten(DeleteAccountResult.TransferFirst)
                 owner.steps shouldBe listOf("reauthenticate")
                 val offline = DeletingPhone(Server(), backgroundScope, online = false)
@@ -314,11 +315,16 @@ class DeleteAccountTest :
         test("the check confirms for everyone else; offline it needs a connection; a failed read fails") {
             runTest {
                 scenarios.forEach { (name, start) ->
-                    withClue(name) { DeletingPhone(start.first(), backgroundScope).delete.check() } shouldBe
-                        DeleteAccountCheck.Confirm
+                    val phone = DeletingPhone(start.first(), backgroundScope)
+                    withClue(name) {
+                        phone.delete.check() shouldBe DeleteAccountCheck.Confirm
+                        phone.steps shouldBe emptyList()
+                    }
                 }
-                DeletingPhone(Server(owner = ME), backgroundScope, online = false).delete.check() shouldBe
-                    DeleteAccountCheck.NeedsConnection
+                val offline = DeletingPhone(Server(owner = ME), backgroundScope, online = false)
+                offline.delete.check() shouldBe DeleteAccountCheck.NeedsConnection
+                offline.server.readCount shouldBe 0
+                offline.steps shouldBe emptyList()
                 DeletingPhone(Server().apply { reads = false }, backgroundScope).delete.check() shouldBe
                     DeleteAccountCheck.Failed
                 val unlisted = Server(owner = ME).apply { membersRead = false }
