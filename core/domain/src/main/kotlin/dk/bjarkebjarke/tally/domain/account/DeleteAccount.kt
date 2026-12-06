@@ -41,7 +41,8 @@ enum class DeleteAccountCheck { Confirm, TransferFirst, NeedsConnection, Failed 
  * Offline nothing is asked and nothing written (SYNC-03). An owner with other members transfers first (wireframe 38),
  * with nothing written unless another member made the caller owner during their leave; the membership of one who joins
  * between the read and the Delete household is deleted with it, as in Delete household. M2 adds the list steps: the
- * anonymising before the leave, the own lists after it.
+ * anonymising before the leave, the own lists after it. M1-32.4: the marker saved between the sign-in and the first
+ * write lets the next start go on ([resume]).
  */
 class DeleteAccount(
     private val connectivity: Connectivity,
@@ -77,7 +78,7 @@ class DeleteAccount(
             false
         }
 
-    /** The deletion after [signIn]; also the way to go on after a run that ended in anything but Deleted. */
+    /** The deletion after [signIn], then the marker's save; also how to go on after a run that did not end Deleted. */
     suspend operator fun invoke(signIn: RecentSignIn): DeleteAccountRun {
         val uid = start.signedInUid()
         val before =
@@ -108,10 +109,8 @@ class DeleteAccount(
     }
 
     /**
-     * The steps after the recent sign-in for [uid], whose marker is saved. The marker goes once nothing is left to
-     * finish: Transfer first (the user transfers first, also after a write: a member made the caller owner during their
-     * leave), and a run that wrote nothing unless the marker was there before ([marked]: an earlier run wrote), so the
-     * next start never deletes without asking. Deleted leaves it to the sign-out steps ([DeletionMarkerLocalUserData]).
+     * The steps after the recent sign-in for [uid], whose marker is saved. Transfer first deletes it (even after a
+     * write), as does a run that wrote nothing unless an earlier run did ([marked]); after Deleted the sign-out does.
      * A failed delete keeps it: the next start then resumes a deletion the user asked for.
      */
     private suspend fun run(

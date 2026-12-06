@@ -75,10 +75,7 @@ object SessionModule {
     @Singleton
     fun firestoreSession(): FirestoreSession = FirestoreSession()
 
-    /**
-     * M1-186: the sign-out's clear also deletes the household-name copy and forgets the self-heal's notice; M1-32.4:
-     * and then deletes the account deletion's marker.
-     */
+    /** M1-186: the sign-out's clear also deletes the household-name copy and the notice; M1-32.4: then the marker. */
     @Provides
     fun localUserData(
         session: FirestoreSession,

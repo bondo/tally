@@ -31,10 +31,7 @@ class DeleteAccountHousehold
         val households: Households,
     )
 
-/**
- * Delete account (AUTH-04) over the graph: household reads and writes, the Firebase calls (M1-32.3), sign-out, and the
- * marker the next start resumes from (M1-32.4).
- */
+/** Delete account (AUTH-04) over the graph: household reads and writes, the Firebase calls (M1-32.3), sign-out. */
 @Module
 @InstallIn(SingletonComponent::class)
 object DeleteAccountModule {

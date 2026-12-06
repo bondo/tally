@@ -11,14 +11,12 @@ class FakeDeletionMarker(
 ) : DeletionMarker {
     override suspend fun uid() = saved
 
-    /** A failed save keeps what was there. */
     override suspend fun save(uid: String): Boolean {
         steps += "saveMarker"
         if (!saveFails) saved = uid
         return !saveFails
     }
 
-    /** A failed delete keeps the marker. */
     override suspend fun delete(): Boolean {
         steps += "deleteMarker"
         if (!deleteFails) saved = null

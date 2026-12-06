@@ -11,8 +11,8 @@ private const val UID = "uid"
 
 /**
  * The account deletion's marker (M1-32.4) in app-private preferences, which survive a restart but not a reinstall.
- * Writes are commits, not applies: a deletion starts only once its marker is on disk, and the sign-out fails when the
- * marker could not be deleted. Reads and writes run on [io].
+ * Writes are commits, not applies: a deletion starts only once its marker is on disk, and the clear answers false when
+ * the marker could not be deleted. Reads and writes run on [io].
  */
 class PreferencesDeletionMarker(
     context: Context,
