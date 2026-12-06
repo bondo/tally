@@ -3816,11 +3816,12 @@ notes = "Owner request in orchestrator #93's session (2026-12-03): save the boot
 id = "M1-200"
 title = "Migrate detekt to 2.x so the compose-rules bump can land"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7452728764 item 1 on #593: Dependabot group #537 was closed because compose-rules needs detekt 2; migrate detekt and its config/baseline-free rules, then let Dependabot propose the group again"
+
 # slot 1
 [[task]]
 id = "M1-191"

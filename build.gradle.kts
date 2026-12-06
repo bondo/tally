@@ -1,4 +1,4 @@
-import io.gitlab.arturbosch.detekt.Detekt
+import dev.detekt.gradle.Detekt
 
 // Dependabot alerts (issue 187, docs/SECURITY.md): transitive build and lint tool dependencies that have an advisory are
 // raised to the first fixed version, from gradle/patched-dependencies.properties. Constraints only raise: a newer version
@@ -82,10 +82,9 @@ tasks.withType<Detekt>().configureEach {
     jvmTarget = "17"
     reports {
         html.required.set(true)
-        txt.required.set(false)
         sarif.required.set(false)
-        md.required.set(false)
-        xml.required.set(false)
+        markdown.required.set(false)
+        checkstyle.required.set(false)
     }
 }
 
@@ -449,8 +448,8 @@ fun registerFixtureDetekt(
     if (typed) classpath.setFrom(detektFixtureClasspath)
     reports {
         html.required.set(false)
-        xml.required.set(true)
-        xml.outputLocation.set(layout.buildDirectory.file("reports/detekt-fixtures/$dirName.xml"))
+        checkstyle.required.set(true)
+        checkstyle.outputLocation.set(layout.buildDirectory.file("reports/detekt-fixtures/$dirName.xml"))
     }
 }
 
@@ -466,11 +465,15 @@ val detektFixtureCases =
                 "ComposableParamOrder",
                 "GlobalCoroutineUsage",
                 "Material2",
-                "LongParameterList",
+                "MagicNumber",
             ),
+        // Since detekt 2 these rules run only with type resolution (a source-only run skips them).
         "violating-typed" to
             listOf(
                 "InjectDispatcher",
+                "LongParameterList",
+                "UnusedPrivateFunction",
+                "UnusedPrivateProperty",
             ),
         "clean" to emptyList(),
         "clean-typed" to emptyList(),
