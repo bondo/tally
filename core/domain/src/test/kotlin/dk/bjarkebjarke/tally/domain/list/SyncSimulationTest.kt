@@ -80,8 +80,9 @@ private class Server(
                 itemCount + itemDelta <= CAP
         if (allowed) {
             if (after == null) items.remove(id) else items[id] = after
-            itemCount += itemDelta
-            haveCount += haveDelta
+            // As FieldValue.increment: the batch's deltas, which the checks above keep honest.
+            itemCount += batch.itemCountDelta
+            haveCount += batch.haveCountDelta
         }
         return allowed
     }
