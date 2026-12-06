@@ -102,7 +102,7 @@ with allow and deny tests, client wiring, kill switch) is about **3 PRs** once, 
   property tests. Step 2, only if step 1 is not enough: the Gemini Nano Prompt API on supported phones (route A) or
   the proxy (route C) to split free prose ("we need stuff for pancakes").
 * **Cost:** step 1 none; step 2 on route C about 300 input and 150 output tokens a call. **Privacy:** step 2 on route
-  C sends the pasted text. **Effort:** step 1 one PR; step 2 one more. **Owner:** D1 only for step 2.
+  C sends the pasted text. **Effort:** step 1 one PR; step 2 one more. **Owner:** D1 only for step 2, and O5 on route A.
 
 ### I3. Fill in a collection list
 * **Value:** for collection lists, "add every book in this series" or "fill in the release years", which collectors
@@ -119,7 +119,7 @@ with allow and deny tests, client wiring, kill switch) is about **3 PRs** once, 
   where Gemini Nano exists, otherwise route C; results cached per item name on the device so each name is
   classified once. Needs the category feature itself first, which is a product decision.
 * **Cost:** about 20 tokens an item, once. **Privacy:** item names. **Effort:** 1 PR after the category feature.
-  **Owner:** D1, and the product decision on categories (Q4).
+  **Owner:** D1, O5 on route A, and the product decision on categories (Q4).
 
 ### I5. Recipe to shopping list
 * **Value:** paste a recipe and get its ingredients as items, merged into an open list (recipes are *later*, Q4).
@@ -133,7 +133,7 @@ with allow and deny tests, client wiring, kill switch) is about **3 PRs** once, 
   lists return (M3, M4).
 * **How:** route A or C with the list name and current items; suggestions shown as chips the user taps to add.
 * **Cost:** about 300 input and 100 output tokens. **Privacy:** list name and item names. **Effort:** 1 PR.
-  **Owner:** D1, D2; best decided together with the packing milestones.
+  **Owner:** D1, D2, O5 on route A; best decided together with the packing milestones.
 
 ### I7. Semantic duplicate hint
 * **Value:** extend the "Already in this list" hint (OQ-11) to "Mælk" vs "milk" or "toilet paper" vs "loo roll".

@@ -2700,10 +2700,11 @@ notes = "Dropped 2026-11-23: moved off the v1 path to M3-O1 in M3 (owner decisio
 id = "M2-02"
 title = "Brainstorm AI features Tally could add, possibly only for whitelisted or paying users: a proposal doc for the owner"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "planner"
 risk = "normal"
 depends_on = []
+pr = 634
 notes = "Owner decision 7453732821 item 2 on #593: no longer waits for milestone:M1, so the M2 tasks exist before M1 code runs dry. Owner decision in issue 490 (comment 7352122080). Output is docs/proposals/ai-features.md in its own docs PR for the owner's batch approval; nothing is built, and ideas the owner adopts become tasks (and a PLAN amendment) later. The proposal must take into account: PLAN.md's current AI-at-runtime line (no AI code and no LLM or cloud AI calls), which the owner decides whether to change; the Firebase Spark backend with no Cloud Functions, so how an API key would be kept off the device and how gating (a whitelist, or paying users via Google Play Billing) would be enforced server-side; privacy (docs/privacy, no Analytics, what household data would leave the device, and the en and da privacy text); cost per user and abuse limits; English and Danish. For each idea: user value, how it would work, cost, privacy, effort, and what it needs from the owner."
 
 [[task]]
