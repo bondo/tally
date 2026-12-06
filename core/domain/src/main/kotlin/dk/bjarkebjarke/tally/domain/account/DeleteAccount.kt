@@ -22,6 +22,9 @@ data class DeleteAccountRun(
     val wrote: Boolean,
 )
 
+/** What "Delete account" shows first (AUTH-04): the confirm (wireframe 19) or transfer first (wireframe 38). */
+enum class DeleteAccountCheck { Confirm, TransferFirst, NeedsConnection, Failed }
+
 /**
  * "Delete account" (AUTH-04) in the order of PLAN 3.1 Account deletion: the recent sign-in ([Reauthentication]), then
  * the household step until the server says the caller has no household (a plain member leaves; the last member deletes
@@ -42,6 +45,29 @@ class DeleteAccount(
     private val reauthentication: Reauthentication,
     private val signOut: SignOut,
 ) {
+    /** Before the confirm (wireframe 19): an owner with other members transfers first (wireframe 38). */
+    suspend fun check(): DeleteAccountCheck {
+        if (!connectivity.isOnline()) return DeleteAccountCheck.NeedsConnection
+        val uid = start.signedInUid()
+        val facts = uid?.let { start.read(it) }
+        return when (if (uid == null || facts == null) null else othersStay(uid, facts)) {
+            false -> DeleteAccountCheck.Confirm
+            true -> DeleteAccountCheck.TransferFirst
+            null -> DeleteAccountCheck.Failed
+        }
+    }
+
+    /** True when [uid] owns the live household in [facts] and another member stays; null when that read failed. */
+    private suspend fun othersStay(
+        uid: String,
+        facts: HouseholdFacts,
+    ): Boolean? =
+        if (facts is HouseholdFacts.InHousehold && facts.household == HouseholdDoc.Live(uid)) {
+            deletion.hasOtherMembers(uid, facts.householdId)
+        } else {
+            false
+        }
+
     /** The deletion after [signIn]; also the way to go on after a run that ended in anything but Deleted. */
     suspend operator fun invoke(signIn: RecentSignIn): DeleteAccountRun {
         val uid = start.signedInUid()
