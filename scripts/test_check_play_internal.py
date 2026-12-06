@@ -154,6 +154,15 @@ class Workflow(unittest.TestCase):
             with self.subTest(label):
                 self.flagged(change, "JOBS['upload']")
 
+    def test_a_rerun_of_the_upload_job_alone_downloads_the_builds_own_artifact(self):
+        # R1-02 on #626: "Re-run failed jobs" reruns the upload job alone, with a new run_attempt; the build job passes its name.
+        self.assertEqual(self.wf["jobs"]["build"]["outputs"]["artifact"], step(self.wf, "build", "upload-artifact")["with"]["name"])
+        self.assertEqual(step(self.wf, "upload", "download-artifact")["with"]["name"], "${{ needs.build.outputs.artifact }}")
+        download = lambda w: step(w, "upload", "download-artifact")  # noqa: E731  # justified: a short accessor reused by the cases below
+        self.flagged(lambda w: download(w)["with"].update(name=c.ARTIFACT), "JOBS['upload']")
+        self.flagged(lambda w: w["jobs"]["build"]["outputs"].pop("artifact"), "JOBS['build']")
+        self.flagged(lambda w: w["jobs"]["build"]["outputs"].update(artifact="tally-play-${{ github.run_number }}"), "JOBS['build']")
+
     def test_a_pin_and_a_step_name_change_nothing(self):
         w = copy.deepcopy(self.wf)
         step(w, "build", "setup-java").update(uses="actions/setup-java@" + "a" * 40, name="renamed")

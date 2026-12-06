@@ -226,7 +226,7 @@ class Workflow(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for n in (c.WORKFLOW, "scripts/verify.sh", ".github/workflows/ci.yml", name):
+            for n in (c.WORKFLOW, "scripts/verify.sh", ".github/workflows/ci.yml", name, c.PLAY_SCRIPT):
                 (root / n).parent.mkdir(parents=True, exist_ok=True)
                 (root / n).write_text((ROOT / n).read_text())
             self.assertEqual(c.problems(root), [], "the real play-internal.yml is allowed")
@@ -238,6 +238,30 @@ class Workflow(unittest.TestCase):
             (root / name).write_text(text)
             (root / name).rename(root / ".github/workflows/release.yml")  # the same text under another name has no exemption
             self.assertTrue(any("release.yml" in p for p in c.problems(root)), c.problems(root))
+
+    def test_the_script_the_play_upload_job_runs_is_pinned_and_requests_no_other_token(self):
+        # R1-01/S1-01 on #626: the upload job's steps get the OIDC token, so the exemption holds only while scripts/play_upload.py is
+        # byte-equal to its pin, and the pinned text names no token request, STS or IAM credentials call and no other https host.
+        real = (ROOT / c.PLAY_SCRIPT).read_bytes()
+        self.assertIsNone(c.play_script_problem(real))
+        self.assertIn("sha256", c.play_script_problem(real + b"# a reviewed change updates the pin\n"))
+        self.assertIn("missing", c.play_script_problem(None))
+        for bad in ("os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']", "os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']",
+                    "'https://sts.googleapis.com/v1/token'", "'iamcredentials.googleapis.com'", "'https://firebaserules.googleapis.com/v1/'",
+                    "'http://169.254.169.254/'", "'HTTPS://Evil.Example/'"):
+            with self.subTest(bad):
+                found = c.play_script_problem(real + f"X = {bad}\n".encode())
+                self.assertIn("names", found or "")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for n in (c.WORKFLOW, "scripts/verify.sh", ".github/workflows/ci.yml", c.PLAY, c.PLAY_SCRIPT):
+                (root / n).parent.mkdir(parents=True, exist_ok=True)
+                (root / n).write_bytes((ROOT / n).read_bytes())
+            self.assertEqual(c.problems(root), [])
+            (root / c.PLAY_SCRIPT).write_bytes(real.replace(b"import sys\n", b"import sys\nimport urllib.request as u  # x\n", 1))
+            self.assertTrue(any("play-internal.yml" in p and "sha256" in p for p in c.problems(root)), c.problems(root))
+            (root / c.PLAY_SCRIPT).unlink()
+            self.assertTrue(any("play-internal.yml" in p and "missing" in p for p in c.problems(root)), c.problems(root))
 
     def test_pages_yml_alone_may_hold_id_token_and_only_on_its_deploy_job(self):
         # M1-171 (owner decision 7301712027 on #475): actions/deploy-pages needs id-token: write. Any other file or any other job of
