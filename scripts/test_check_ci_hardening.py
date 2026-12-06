@@ -96,7 +96,7 @@ class Rules(unittest.TestCase):
 
     def test_python_comes_from_setup_python_in_every_job_that_runs_it(self):
         ci = yaml.safe_load((ROOT / CI).read_text())
-        for job in ("static", "unit", "firebase", "guards", "tasks", "workflow-lint", "python-lint"):
+        for job in ("static", "selftests", "unit", "firebase", "guards", "tasks", "workflow-lint", "python-lint"):
             with self.subTest(job):
                 self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
                 self.setUp()
@@ -149,7 +149,7 @@ class Rules(unittest.TestCase):
     def test_python_jobs_install_pyyaml_right_after_setup_python(self):
         """R1-01: setup-python's interpreter has no PyYAML (the runner image's had), and most gate scripts import yaml."""
         ci = yaml.safe_load((ROOT / CI).read_text())
-        for job in ("static", "unit", "firebase", "guards", "tasks", "workflow-lint", "python-lint"):
+        for job in ("static", "selftests", "unit", "firebase", "guards", "tasks", "workflow-lint", "python-lint"):
             with self.subTest(job):
                 self.assertTrue(any(s.get("run") == INSTALL_CI for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
                 self.setUp()
