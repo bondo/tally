@@ -298,7 +298,8 @@ class RolesYaml(unittest.TestCase):
         sonnet = roles_file()["roles"]["implementer-sonnet"]
         self.assertIn("spikes", " ".join(sonnet["use_when"]).lower())
         self.assertTrue(any("tooling" in e for e in sonnet["high_effort_when"]))
-        self.assertNotIn("max_effort_when", sonnet)  # a risk:high PR goes to the Opus implementer
+        self.assertNotIn("max_effort_when", sonnet)  # never max; a risk:high task outside the three areas stays on Sonnet (7457791636 item 2)
+        self.assertFalse(any("not guard" in e for e in sonnet["high_effort_when"]))  # R1-02 of #649: guard tooling is not below other tooling
 
     def test_the_process_docs_state_the_implementer_split_and_the_merge_agent(self):
         for path in (("docs", "ORCHESTRATION.md"), ("docs", "PLAN.md")):

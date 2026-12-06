@@ -651,10 +651,10 @@ members' changes; a conflict keeps the losing side; so v1 sync design should lea
 | **Explorer** (subagent) | Sonnet / medium | Subagent inside an implementer or reviewer | A narrow question | File paths and short excerpts, no dumps |
 | **CI triage** (subagent) | Sonnet / medium | Subagent inside an implementer | Failing job log | The failing test or rule and the minimal error |
 
-Implementer split (owner decision, #15 comment 7032210967): the Opus implementer takes spikes, design or architecture tasks, `risk:high` tasks,
-Firestore security rules, sync and merge logic, guard, hook and command-parsing tooling, and a new implementer for a PR that already had 3 or more
-review rounds. The Sonnet implementer takes everything else: docs, strings, UI from an approved design, small fixes, dependency bumps, mechanical
-refactors and ordinary features with a clear spec. Running sessions keep their model. Reviewers stay fresh Opus. The lists are `agents/roles.yaml` (`use_when`).
+Implementer split (owner decision, #15 comment 7032210967): Sonnet is the default since owner decision 7457791636 item 2 on #640. The Sonnet implementer
+takes everything not named here: spikes, design or architecture tasks, docs, strings, UI from an approved design, small fixes, dependency bumps, mechanical
+refactors and ordinary features with a clear spec. The Opus implementer takes only a `risk:high` task in the security-rules, sync-merge or release area, and
+guard, hook and command-parsing tooling (or other tooling) after a failed review round. Running sessions keep their model. Reviewers stay fresh Opus. The lists are `agents/roles.yaml` (`use_when`).
 
 Escalation rules (written down so agents don't decide on their own):
 * Model and effort come from `agents/roles.yaml`. An agent that needs more asks in its `WORKER-RESULT`, and the orchestrator decides within that file.

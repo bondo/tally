@@ -38,7 +38,7 @@ roles:
     use_when:
       - the default (owner decision 7457791636 item 2): everything the `implementer` list does not name, for example spikes, design or architecture tasks, a risk:high task outside the three areas, docs, strings and translations, UI from an approved design, small fixes, dependency bumps, mechanical refactors, ordinary features with a clear spec
     high_effort_when:
-      - the task is tooling (scripts, CI checks, metrics) that is not guard, hook or command-parsing tooling
+      - the task is tooling (scripts, CI checks, metrics), guard, hook and command-parsing tooling included (owner decision 7457791636 item 2)
   # Owner decisions, #15 comment 7075812943 and #520 comment 7379631488: approves every owner-only PR merge except the owner-retained list (a PR touching .claude/, a network allowlist or a licence or permission acceptance) in the owner's place (ORCHESTRATION 1.1, 7.5); never merges, edits or pushes.
   approver:
     model: opus

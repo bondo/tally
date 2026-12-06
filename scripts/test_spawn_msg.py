@@ -332,8 +332,8 @@ class ResultDeliveryTest(Base):
 
     def test_the_approver_prompt_is_conditional_too(self):
         text = (Path(spawn_msg.__file__).resolve().parent.parent / "agents" / "prompts" / "approver.md").read_text(encoding="utf-8")
-        self.assertRegex(text, SECTION_ONLY_WHEN)
-        self.assertNotRegex(text, r"Your last action: send_message")
+        self.assertRegex(text, SECTION_ONLY_WHEN.replace("blocking", "blocking").replace(r"failed", r"failed, or a PR refused"))
+        self.assertNotRegex(text, r"WORKER-RESULT \(one line for the batch")  # the unconditional old form
 
     def test_section_7_3_and_the_docstring_cite_the_decision(self):
         doc = REAL_DOC.read_text(encoding="utf-8")

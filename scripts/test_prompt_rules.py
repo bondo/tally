@@ -1706,7 +1706,7 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
     def test_the_bootstrap_prompt_states_threshold_and_depth_rule(self):
         boot = self.norm(self.ORCH_DOC).split("### 8.1 orchestrator bootstrap", 1)[1].split("### 8.2", 1)[0]
         big, small = self.context_value("orchestrator_handover_at_percent_1m"), self.context_value("orchestrator_handover_at_percent_200k")
-        self.assertIn(f"hand over at about {big}% of its context window ({small}% of a 200k window (owner decision 7158603054", boot)
+        self.assertIn(f"hand over at about {big}% of your context window ({small}% of a 200k window (owner decision 7158603054", boot)
         self.assertRegex(boot, r"lineage depth (?:is )?6 or more.{0,80}the owner starts the next orchestrator")
 
     def test_orchestrator_prompt_states_the_depth_6_owner_start_rule_and_no_depth_7(self):
@@ -3426,7 +3426,7 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "a fix round goes to a fresh implementer"),
         (ORCH, "a pr above 500 counted lines is split before its first review round"),
         (ORCH, "trigger: about 30% of its context window (" + P200),
-        (ORCH, "hand over at about 30% of its context window (" + P200),
+        (ORCH, "hand over at about 30% of your context window (" + P200),
         ("implementer", "hand off at about 30% context"),
         ("implementer", "a pr above 500 counted lines is split before its first review round"),
         ("reviewer", "max for the first reviewer of a pr labelled `area:security-rules` or `area:sync-merge`, in every round"),
@@ -4044,8 +4044,8 @@ class Decisions7457791636Tests(unittest.TestCase):
         (ORCH, "send no message when it is routine. they `send_message` the spawning session a compact one-line worker-result"),
         (ORCH, "finish: post the full worker-result block (docs/orchestration.md §7.3) as a comment on {pr #n or the pr}; the orchestrator collects it at "
                "its check-ins (owner decision 7457791636 item 1). send_message to {orchestrator_session} with the compact one-line worker-result " + BLOCKING),
-        (ORCH, "and post the full worker-result block there (owner decision 7457791636 item 1). orchestrator session: {orchestrator_session}. "
-               "send_message to {orchestrator_session} with the compact one-line worker-result " + BLOCKING),
+        (ORCH, "then the full worker-result block (docs/orchestration.md §7.3; owner decision 7457791636 item 1). orchestrator session: "
+               "{orchestrator_session}. send_message to {orchestrator_session} with the compact one-line worker-result " + BLOCKING),
         ("orchestrator", "subscribe only when a pr's merge is next (ready and first in the merge order, §7.5), not on ready and never while it is a draft"),
         ("orchestrator", "workers post the full worker-result on the pr and message you only when it is blocking or needs the owner (§7.3)"),
         (CARD, "only when a pr's merge is next (ready and first in the merge order), not on ready and never while it is a draft"),

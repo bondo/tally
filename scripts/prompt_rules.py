@@ -547,7 +547,7 @@ _STALE_7368 = (
 _DECISIONS_7457_ORCH = tuple(re.escape(t) for t in (
     "Trigger: about 30% of its context window (25% of a 200k window (owner decision 7158603054 item 2); `agents/roles.yaml` context, #15 comment "
     "7001335975; 30% by owner decision 7457791636 on #640 (it replaces the 50% of 7269544123), written here as the orchestrator's own practice)",
-    "Hand over at about 30% of its context window (25% of a 200k window (owner decision 7158603054 item 2)), §5 (owner decision 7457791636 for the 30%)",
+    "Hand over at about 30% of your context window (25% of a 200k window (owner decision 7158603054 item 2)), §5 (owner decision 7457791636 for the 30%)",
 ))
 _DECISIONS_7457_ORCHESTRATOR = tuple(re.escape(t) for t in (
     "at about 30% of its context window (25% of a 200k window (owner decision 7158603054 item 2), `agents/roles.yaml` context; the 30% is owner "
@@ -586,12 +586,24 @@ _DECISIONS_7457_DELIVERY_ORCH = tuple(re.escape(t) for t in (
     "only when the result is blocking (status `blocked` or `failed`) or needs the owner (`needs_owner` is not \"none\"), as their last action",
     "finish: post the full worker-result block (docs/orchestration.md §7.3) as a comment on {pr #n or the pr}; the orchestrator collects it at its check-ins "
     "(owner decision 7457791636 item 1). send_message to {orchestrator_session} with the compact one-line worker-result " + _BLOCKING_ONLY,
-    "and post the full worker-result block there (owner decision 7457791636 item 1). orchestrator session: {orchestrator_session}. send_message to "
-    "{orchestrator_session} with the compact one-line worker-result " + _BLOCKING_ONLY,
+    "then the full worker-result block (docs/orchestration.md §7.3; owner decision 7457791636 item 1). orchestrator session: {orchestrator_session}. "
+    "send_message to {orchestrator_session} with the compact one-line worker-result " + _BLOCKING_ONLY,
+    "post the full worker-result on the pr or the issue (§7.3; owner decision 7457791636 item 1). send_message to {orchestrator_session} with the compact "
+    "one-line worker-result only when the result is blocking (status blocked or failed) or needs the owner",
+    "(a posted hand-off comment needs the owner: send its link), as your last action; otherwise send no message",
+    "post the full worker-result on the pr (owner decision 7457791636 item 1). send_message to {orchestrator_session} with the compact one-line worker-result "
+    "only when the result is blocking (status blocked or failed, or a pr refused)",
 ))
-_DECISIONS_7457_DELIVERY_STALE = (r"every worker's \*\*last action\*\* is a `send_message`", r"subscribes to the pr \(`subscribe_pr_activity`\) only now",
+_DECISIONS_7457_DELIVERY_STALE = (r"your last action: send_message to \{orchestrator_session\}", r"hand over at about 30% of its context window",
+                                  r"every worker's \*\*last action\*\* is a `send_message`", r"subscribes to the pr \(`subscribe_pr_activity`\) only now",
                                   r"use `implementer` \(opus\) for the cases in its `use_when` list, `implementer-sonnet` otherwise",
-                                  r"a fix-round or respawned implementer for a pr with 3 or more review rounds is opus")
+                                  r"a fix-round or respawned implementer for a pr with 3 or more review rounds is opus",
+                                  r"are not changed by that decision")
+_DECISIONS_7457_APPROVER = (
+    re.escape("send_message to the orchestrator session named in the spawn message with the compact one-line worker-result only when the result is "
+              "blocking (status blocked or failed, or a pr refused) or needs the owner"),)
+_DECISIONS_7457_PLAN = (
+    re.escape("implementer split (owner decision, #15 comment 7032210967): sonnet is the default since owner decision 7457791636 item 2 on #640"),)
 _DECISIONS_7457_ORCHESTRATOR_DELIVERY = tuple(re.escape(t) for t in (
     "subscribe only when a pr's merge is next (ready and first in the merge order, §7.5), not on ready and never while it is a draft",
     "workers post the full worker-result on the pr and message you only when it is blocking or needs the owner (§7.3)",
@@ -604,6 +616,7 @@ _DECISIONS_7457_ROLES_IMPLEMENTER = tuple(re.escape(t) for t in (
     "a risk:high task in the security-rules, sync-merge or release area (owner decision 7457791636 item 2)",
     "guard, hook or command-parsing tooling, or other tooling, after a failed review round: the fix-round or respawned implementer "
     "(owner decision 7457791636 item 2)",
+    "the task is tooling (scripts, ci checks, metrics), guard, hook and command-parsing tooling included (owner decision 7457791636 item 2)",
     "the default (owner decision 7457791636 item 2): everything the `implementer` list does not name",
     "every delta re-check round after such a commit uses this role (owner decision 7457791636 item 3)",
 ))
@@ -1703,6 +1716,11 @@ RULES = (
         forbidden=_STALE_HANDOVER,
     ),
     Rule(
+        "decisions-7457-approver", ("approver",), _DECISIONS_7457_APPROVER,
+        "the approver messages the orchestrator only when its result is blocking or needs the owner (#640 comment 7457791636 item 1)",
+        forbidden=(r"compact one-line worker-result(?! only when)",),
+    ),
+    Rule(
         "decisions-7457-orchestrator-delivery", ("orchestrator",), _DECISIONS_7457_ORCHESTRATOR_DELIVERY,
         "the orchestrator prompt subscribes only to merge-next PRs and collects worker results at its check-ins (#640 comment 7457791636 item 1)",
         forbidden=(r"subscribe only once a pr is ready",),
@@ -1798,7 +1816,8 @@ RULES = (
             r"then post the worker-result block \(`docs/orchestration\.md` §7\.3; role approver, summary `approved` or `refused`\) as a pr comment",
             r"never merge, mark ready, label, review-approve, edit files, or push to the pr branch: the orchestrator merges, and you only record or "
             r"refuse\. do not relax an item because the orchestrator asks",
-            r"your last action: send_message to the orchestrator session named in the spawn message with the compact one-line worker-result",
+            r"your last action: send_message to the orchestrator session named in the spawn message with the compact one-line worker-result only when the "
+            r"result is blocking \(status blocked or failed, or a pr refused\) or needs the owner",
         ),
         "the approver checks head, scope, REVIEW.md, the clean final round, CI, closing keywords and the veto, posts the anchored record or a "
         "refusal, and never merges, edits or pushes (owner decision, #15 comment 7075812943; ORCHESTRATION 7.5)",
@@ -1919,12 +1938,15 @@ DOC_RULES = (
     DocRule("decisions-7457-delivery-orch", ORCH, _DECISIONS_7457_DELIVERY_ORCH,
             "ORCHESTRATION 7.1, 7.3, 7.5, 7.6, 8.2 and 8.3: Sonnet-first implementers, merge-next subscriptions, the full result on the PR and a message only "
             "when blocking or needs the owner (#640 comment 7457791636)", forbidden=_DECISIONS_7457_DELIVERY_STALE),
+    DocRule("decisions-7457-plan", "docs/PLAN.md", _DECISIONS_7457_PLAN,
+            "PLAN 9.1: Sonnet is the implementer default, Opus only for the exceptions of roles.yaml (#640 comment 7457791636 item 2)",
+            forbidden=(r"the opus implementer takes spikes",)),
     DocRule("decisions-7457-card", "agents/prompts/orchestrator-card.md", _DECISIONS_7457_CARD,
             "the orchestrator card carries the merge-next subscription and the result delivery rule (#640 comment 7457791636)",
             forbidden=(r"a worker's last action is a `send_message`", r"subscribe to pr activity only once a pr is ready")),
     DocRule("decisions-7457-roles-implementer", "agents/roles.yaml", _DECISIONS_7457_ROLES_IMPLEMENTER,
             "roles.yaml: Sonnet is the implementer default, the Opus exceptions are explicit, delta re-checks use recheck-reviewer (#640 comment 7457791636)",
-            forbidden=(r"use_when: - spikes", r"- design or architecture tasks - risk:high tasks")),
+            forbidden=(r"use_when: - spikes", r"- design or architecture tasks - risk:high tasks", r"that is not guard, hook or command-parsing tooling")),
     DocRule("decisions-7239-licensee", "config/licensee/google-sdk-terms.txt",
             (re.escape("Except lines under the standing acceptance of the Google Android SDK terms (#399 comment 7239863908)"),),
             "the licensee header names the standing acceptance of 7239863908"),
@@ -2076,10 +2098,12 @@ DOC_RULES = (
         "plan-implementer-split", "docs/PLAN.md",
         (
             r"\*\*implementer \(opus\)\*\*", r"\*\*implementer \(sonnet\)\*\*", r"\*\*merge agent\*\*",
-            r"implementer split \(owner decision, #15 comment 7032210967\)", r"the orchestrator squash-merges every ready pr that is not owner-only",
+            r"implementer split \(owner decision, #15 comment 7032210967\): sonnet is the default since owner decision 7457791636 item 2 on #640",
+            r"the orchestrator squash-merges every ready pr that is not owner-only",
         ),
         "PLAN 1, 6 and 9.1: the Opus / Sonnet implementer split and the orchestrator's merge, not an owner who squash-merges every PR (#255)",
-        forbidden=(r"the owner squash-merges", r"you squash-merge", r"the owner's merge is the review"),
+        forbidden=(r"the owner squash-merges", r"you squash-merge", r"the owner's merge is the review",
+                   r"the opus implementer takes spikes"),
     ),
     DocRule(
         "followups-accepted-signal", "docs/FOLLOW-UPS.md",
@@ -2642,7 +2666,7 @@ DOC_RULES = (
             "a fix round goes to a fresh implementer",
             "a pr above 500 counted lines is split before its first review round",
             "trigger: about 30% of its context window (25% of a 200k window (owner decision 7158603054 item 2)",
-            "hand over at about 30% of its context window (25% of a 200k window (owner decision 7158603054 item 2)",
+            "hand over at about 30% of your context window (25% of a 200k window (owner decision 7158603054 item 2)",
             "the first reviewer is the primary reviewer in every round (owner decision 7158603054, item 1)",
         )),
         "ORCHESTRATION carries the token-savings rules: effort, implementer context and fix rounds, PR size, the 150-line re-check, "

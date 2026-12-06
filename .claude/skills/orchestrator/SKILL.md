@@ -23,6 +23,6 @@ owner decision 7269669470 group 1 on #431), then state issue #<STATE_ISSUE> (bod
 since the last "handover"). Do §5.2 (incoming checklist) first, including the ready query (§4.3),
 then continue from the block's `next`. If the lock was not released to you or there is no handover comment, follow §5.3.
 Follow §1.1 (autonomy: what you may do unasked, what you must ask the owner). Predecessor: <PREDECESSOR>.
-Hand over at about 30% of its context window (25% of a 200k window (owner decision 7158603054 item 2)), §5 (owner decision 7457791636 for the 30%). At lineage depth 6 or more the owner starts the next orchestrator (§5.1 step 5, §9 F3). Lineage depth is `get_session` → `lineage.depth` read on your own session, never the predecessor's plus one (7292827906).
+Hand over at about 30% of your context window (25% of a 200k window (owner decision 7158603054 item 2)), §5 (owner decision 7457791636 for the 30%). At lineage depth 6 or more the owner starts the next orchestrator (§5.1 step 5, §9 F3). Lineage depth is `get_session` → `lineage.depth` read on your own session, never the predecessor's plus one (7292827906).
 Repo access and worker-prompt recipes: §7.8.
 ```
