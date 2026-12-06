@@ -2889,5 +2889,147 @@ class Exclusions(GuardsCase):
         self.assertPasses()
 
 
+
+class Detekt2MaxIssues(GuardsCase):
+    """M1-203 (owner decision 7454621469 item 2 on #593): detekt 2 has no `build:` section and fails on any finding by default, so
+    removing `maxIssues: 0` from config/detekt/detekt.yml passes only with the detekt 2 config in place and no new leniency."""
+
+    CAT = "gradle/libs.versions.toml"
+    CFG = "config/detekt/detekt.yml"
+    GRADLE = "build.gradle.kts"
+    CAT1 = ('[versions]\ndetekt = "1.23.8"\n\n[libraries]\n'
+            'detekt-gradle-plugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }\n\n'
+            '[plugins]\ndetekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }\n')
+    CAT2 = ('[versions]\ndetekt = "2.0.0-alpha.7"\n\n[libraries]\n'
+            'detekt-gradle-plugin = { group = "dev.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }\n\n'
+            '[plugins]\ndetekt = { id = "dev.detekt", version.ref = "detekt" }\n')
+    CFG1 = "build:\n  maxIssues: 0\nconfig:\n  warningsAsErrors: true\nstyle:\n  MagicNumber:\n    active: true\n"
+    CFG2 = "config:\n  warningsAsErrors: true\nstyle:\n  MagicNumber:\n    active: true\n"
+    BLOCK = ('detekt {\n    buildUponDefaultConfig = true\n    allRules = false\n    config.setFrom("config/detekt/detekt.yml")\n'
+             '    // No baseline: findings must be fixed, not recorded.\n}\n')
+    GRADLE1 = "import io.gitlab.arturbosch.detekt.Detekt\n\n" + BLOCK
+    GRADLE2 = "import dev.detekt.gradle.Detekt\n\n" + BLOCK
+    REMOVED = "guard: removed check setting: maxIssues: 0"
+    ACCEPTED = "guard: note: maxIssues: 0 removed with the detekt 2 config"
+
+    def setUp(self):
+        super().setUp()
+        for rel, text in ((self.CAT, self.CAT1), (self.CFG, self.CFG1), (self.GRADLE, self.GRADLE1)):
+            self.repo.write(rel, text)
+        self.repo.commit()
+        self.repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def migrate(self, cat=None, cfg=None, gradle=None, extra=None):
+        """The detekt 2 migration as one commit; extra maps more paths to their content."""
+        files = {self.CAT: cat or self.CAT2, self.CFG: cfg or self.CFG2, self.GRADLE: gradle or self.GRADLE2}
+        files.update(extra or {})
+        for rel, text in files.items():
+            self.repo.write(rel, text)
+        self.repo.commit()
+
+    def assertRefused(self, reason):
+        rc, out = self.repo.guards()
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn(self.REMOVED, out)
+        self.assertIn("guard: note: maxIssues: 0 may go only with the detekt 2 config: " + reason, out)
+        self.assertNotIn(self.ACCEPTED, out)
+
+    def test_removal_with_the_detekt_2_config_passes(self):
+        self.migrate()
+        rc, out = self.repo.guards()
+        self.assertEqual(rc, 0, out)
+        self.assertIn(self.ACCEPTED, out)
+
+    def test_inline_plugin_version_and_moved_or_stricter_settings_pass(self):
+        cat = '[plugins]\ndetekt = { id = "dev.detekt", version = "2.0.0" }  # detekt 2\n'
+        block = self.BLOCK.replace("    allRules = false\n", "").replace("detekt {\n", "detekt {\n  allRules = false\n")
+        block = block.replace("}\n", "    failOnSeverity = FailOnSeverity.Info\n}\n")
+        self.migrate(cat=cat, gradle="import dev.detekt.gradle.Detekt\n" + block, extra={"app/src/main/kotlin/A.kt": "val m = Modifier.alignByBaseline()\n"})
+        rc, out = self.repo.guards()
+        self.assertEqual(rc, 0, out)
+        self.assertIn(self.ACCEPTED, out)
+
+    def test_removal_under_detekt_1_is_refused(self):
+        self.migrate(cat=self.CAT1, gradle=self.GRADLE1)
+        self.assertRefused("no dev.detekt 2.x plugin in gradle/libs.versions.toml (found none)")
+
+    def test_a_plugin_that_is_not_dev_detekt_2_is_refused(self):
+        for cat, found in (
+            (self.CAT2.replace('"2.0.0-alpha.7"', '"1.23.8"'), "1.23.8"),
+            (self.CAT2.replace('"2.0.0-alpha.7"', '"20.0.0"'), "20.0.0"),
+            (self.CAT2.replace('"2.0.0-alpha.7"', '"3.0.0"'), "3.0.0"),
+            ('[plugins]\n# detekt = { id = "dev.detekt", version = "2.0.0" }\n', "none"),
+            ('[plugins]\ndetekt = { id = "io.gitlab.arturbosch.detekt", version = "1.23.8" }  # dev.detekt 2.0.0 later\n', "none"),
+            ('[libraries]\ndetekt = { id = "dev.detekt", version = "2.0.0" }\n', "none"),
+            ('[plugins]\ndetekt = { id = "dev.detekt", version.ref = "missing" }\n', "none"),
+        ):
+            with self.subTest(cat=cat):
+                self.migrate(cat=cat)
+                self.assertRefused(f"no dev.detekt 2.x plugin in gradle/libs.versions.toml (found {found})")
+
+    def test_a_remaining_detekt_1_reference_is_refused(self):
+        self.migrate(gradle=self.GRADLE1)
+        self.assertRefused("detekt 1 still referenced in build.gradle.kts")
+        self.migrate(cat=self.CAT2 + 'old = { module = "io.gitlab.arturbosch.detekt:detekt-api", version = "1.23.8" }\n')
+        self.assertRefused("detekt 1 still referenced in gradle/libs.versions.toml")
+
+    def test_a_config_not_in_detekt_2_shape_is_refused(self):
+        for cfg in ("build:\n  excludeCorrectable: true\n" + self.CFG2, self.CFG2 + "# maxIssues: 0 was here\n"):
+            with self.subTest(cfg=cfg):
+                self.migrate(cfg=cfg)
+                self.assertRefused("config/detekt/detekt.yml at HEAD is not in detekt 2 shape")
+
+    def test_new_leniency_with_the_removal_is_refused(self):
+        def block(line):
+            return self.GRADLE2.replace("}\n", "    " + line + "\n}\n")
+
+        for extra, line in (
+            ({"gradle": block("ignoreFailures.set(true)")}, "ignoreFailures.set(true)"),
+            ({"gradle": block('baseline = file("config/detekt/baseline.xml")')}, 'baseline = file("config/detekt/baseline.xml")'),
+            ({"gradle": block("allRules = false")}, "allRules = false"),
+            ({"gradle": block("buildUponDefaultConfig = false")}, "buildUponDefaultConfig = false"),
+            ({"gradle": block("failOnSeverity = FailOnSeverity.Never")}, "failOnSeverity = FailOnSeverity.Never"),
+            ({"gradle": block("failOnSeverity.set(severity)")}, "failOnSeverity.set(severity)"),
+            ({"gradle": block("disableDefaultRuleSets = true")}, "disableDefaultRuleSets = true"),
+            ({"gradle": block('source.setFrom(fileTree(rootDir) { exclude("**/legacy/**") })')}, 'exclude("**/legacy/**")'),
+            ({"extra": {"build-logic/src/main/kotlin/D.kt": "fun f() { baseline.set(file(\"b.xml\")) }\n"}}, "baseline.set"),
+            ({"extra": {"gradle.properties": "detekt.ignoreFailures=true\n"}}, "detekt.ignoreFailures=true"),
+            ({"cfg": self.CFG2.replace("    active: true\n", "    active: false  # justified: fixture keeps rule two quiet\n")}, "active: false"),
+            ({"cfg": self.CFG2 + "complexity:\n  LongMethod:\n    threshold: 200\n"}, "threshold: 200"),
+            ({"cfg": self.CFG2 + "complexity:\n  LongMethod:\n    allowedLines: 200\n"}, "allowedLines: 200"),
+            ({"cfg": self.CFG2 + "  UnusedPrivateMember:\n    ignoreAnnotated: ['Preview']\n"}, "ignoreAnnotated"),
+            ({"extra": {"config/detekt/detekt-baseline.xml": "<x/>\n"}}, "a baseline file: config/detekt/detekt-baseline.xml"),
+            ({"extra": {"app/lint-Baseline.xml": "<x/>\n"}}, "a baseline file: app/lint-Baseline.xml"),
+        ):
+            with self.subTest(line=line):
+                self.repo.git("reset", "-q", "--hard", "origin/main")
+                self.migrate(**extra)
+                self.assertRefused("new detekt leniency: ")
+                rc, out = self.repo.guards()
+                self.assertIn(line, out)
+
+    def test_other_check_settings_stay_refused_under_detekt_2(self):
+        self.migrate(cfg="style:\n  MagicNumber:\n    active: true\n")
+        rc, out = self.repo.guards()
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("guard: removed check setting: warningsAsErrors: true", out)
+        self.assertIn(self.ACCEPTED, out)
+        self.repo.git("reset", "-q", "--hard", "origin/main")
+        for rel, base, line in (
+            ("config/other/detekt.yml", "build:\n  maxIssues: 0\n", "maxIssues: 0"),
+            ("app/build.gradle.kts", "detekt { maxIssues = 0 }\n", "detekt { maxIssues = 0 }"),
+            (self.CFG, self.CFG1.replace("  maxIssues: 0\n", "  maxIssues: 0  # strict\n"), "maxIssues: 0  # strict"),
+        ):
+            with self.subTest(rel=rel):
+                self.repo.git("reset", "-q", "--hard", "origin/main")
+                self.repo.write(rel, base)
+                self.repo.commit()
+                self.repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+                self.migrate(extra=None if rel == self.CFG else {rel: "\n"})
+                rc, out = self.repo.guards()
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn("guard: removed check setting: " + line, out)
+
+
 if __name__ == "__main__":
     unittest.main()
