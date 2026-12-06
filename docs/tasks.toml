@@ -1925,8 +1925,58 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-22", "M1-21"]
-notes = "The page site/delete-account/ names this screen by account_title and the delete button by its own label; the delete-account string must match the page (or extend the label test in scripts/test_build_site.py then), en and da (M1-20.4 R1-03)."
+depends_on = ["M1-22", "M1-21", "M1-32.1", "M1-32.2", "M1-32.3", "M1-32.4", "M1-32.5"]
+notes = "Split 2026-12-06 (size: about 1500 counted lines in full) into M1-32.1 (the deletion order in the domain), M1-32.2 (the Firebase calls and the emulator tests), M1-32.3 (resume at the next start), M1-32.4 (the view model) and M1-32.5 (the row, the dialogs and the strings); this row stays todo until all five are done, then it is done with the last of them. Its notes before the split: The page site/delete-account/ names this screen by account_title and the delete button by its own label; the delete-account string must match the page (or extend the label test in scripts/test_build_site.py then), en and da (M1-20.4 R1-03)."
+
+[[task]]
+id = "M1-32.1"
+title = "Delete account: the deletion order in the domain, resumable by running it again"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-22.1", "M1-31"]
+notes = "Split from M1-32 (size). DeleteAccount in core/domain: check() before the confirm dialog (an owner with other members transfers first, wireframe 38), then the recent sign-in (the password through PasswordAuthentication.reauthenticate of M1-22.1, or Google through the account picker) before the first write, then the household step (a member leaves, a last member deletes the household, a tombstone or a removal an earlier run left settled as the self-heal settles it), users/{uid}, the Auth user and the sign-out steps 2-6 (SignOut.discardingUnsentChanges; PLAN 3.1 Account deletion). Each step reads the server first, so running it again resumes a run that stopped anywhere (P7). AccountDeletion: the Firebase calls it adds (Google re-auth, the other-members read, the users-doc delete, the Auth-user delete), implemented by M1-32.2. Tests over a model of the server: the three paths and no household, the owner-with-members guard, a failed re-auth writes nothing, a crash after any write and a run again end with no member doc and no account. M2 inserts the list steps (PLAN 3.1). About 450 counted lines"
+
+[[task]]
+id = "M1-32.2"
+title = "Delete account: the Firebase calls and the emulator tests"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.1"]
+notes = "Split from M1-32 (size). AccountDeletion over Auth and Firestore: re-auth with a Google credential (another Google account than the signed-in one is Refused, ERROR_USER_MISMATCH), the server read of the household's members, the users/{uid} delete, FirebaseUser.delete with FirebaseAuthRecentLoginRequiredException as RecentSignInRequired; DeleteAccount in the app graph. Emulator tests (Auth and Firestore): a member, a last member and no household end with no member doc, no users doc and no Auth user; an owner with other members deletes nothing; P7 (PLAN 3.1): a crash after the soft delete, run again, then no member doc remains and the account is gone. Add users/{uid} delete allow and deny tests in firebase/test if the existing ones miss a case"
+
+[[task]]
+id = "M1-32.3"
+title = "Delete account: resume at the next start"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.2"]
+notes = "Split from M1-32 (size). A crash after the users-doc delete leaves an Auth user without users/{uid}, and the name gate (AUTH-12) would make a new one. So: an app-private marker for the uid, saved after the recent sign-in and before the first write and deleted by the sign-out steps; at the next start for that uid DeleteAccount runs again before the start gates. When Firebase then wants a recent sign-in again (about 5 minutes after the last), the user is asked to sign in again to finish. Tests: a crash after each write, restart, the account is gone; a marker of another uid does nothing"
+
+[[task]]
+id = "M1-32.4"
+title = "Delete account view model"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.1"]
+notes = "Split from M1-32 (size). DeleteAccountViewModel over DeleteAccount: Delete account runs check(): transfer first (wireframe 38, OK and Go to household) or the confirm (wireframe 19); Delete account in the confirm asks for the recent sign-in by the account's method (AccountProfile.hasPassword: the password; else the Google picker), then runs the deletion, one at a time, with its results (wrong password, wrong Google account, cancelled picker, needs a connection, sign in again, transfer first, failed); after Deleted the root shows sign-in (AUTH-04). The second factor is M1-23"
+
+[[task]]
+id = "M1-32.5"
+title = "Delete account row, dialogs and strings (wireframes 18, 19, 38)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.4"]
+notes = "Split from M1-32 (size). The Delete account row on Account (wireframe 18), the dialogs of wireframes 19 and 38 and the password prompt of the recent sign-in, Go to household to the household screen, strings en and da, Compose tests and goldens (light and dark, en and da, Danish light at 200 % font scale; may split off by size). The page site/delete-account/ names the button by its label: the delete-account string must match it (Delete account, Slet konto), checked by extending the label test in scripts/test_build_site.py (M1-20.4 R1-03)"
 
 [[task]]
 id = "M1-23"
