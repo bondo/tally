@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.domain
 
+import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import io.kotest.core.spec.style.FunSpec
@@ -25,5 +26,24 @@ class ListModelTest :
         test("list: deleting is false when absent and can be set") {
             list.deleting shouldBe false
             list.copy(deleting = true).deleting shouldBe true
+        }
+
+        // OQ-18/OQ-19: an anonymised item has null uids; the years are optional and independent.
+        test("item: years and uids may be null, and the years are independent") {
+            val item =
+                ListItem(
+                    id = "i1",
+                    name = "Milk",
+                    have = false,
+                    releaseYear = null,
+                    reReleaseYear = 2001,
+                    createdBy = null,
+                    createdAt = Instant.EPOCH,
+                    updatedAt = Instant.EPOCH,
+                    updatedBy = null,
+                )
+            item.releaseYear shouldBe null
+            item.copy(releaseYear = 1999).reReleaseYear shouldBe 2001
+            item.copy(have = true).have shouldBe true
         }
     })
