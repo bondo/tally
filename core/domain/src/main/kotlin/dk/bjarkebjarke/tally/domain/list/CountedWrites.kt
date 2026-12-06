@@ -1,0 +1,114 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Benign
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Stale
+
+/** One change of one item (M2.md L2). Each is its own batch: one counted item per batch. */
+sealed interface ItemChange {
+    val itemId: String
+
+    /** Tick or untick ("I have it"). */
+    data class SetHave(
+        override val itemId: String,
+        val have: Boolean,
+    ) : ItemChange
+
+    /** A name or year edit: `update()` of the changed fields only (PLAN 3.2); it does not write the list (L2). */
+    data class Edit(
+        override val itemId: String,
+    ) : ItemChange
+
+    data class Delete(
+        override val itemId: String,
+    ) : ItemChange
+
+    /** An add (a new auto-id, [have] false) or an Undo (the deleted item's id and [have], PLAN 3.2). */
+    data class Create(
+        override val itemId: String,
+        val have: Boolean,
+    ) : ItemChange
+}
+
+/** The item half of a batch. A create is a `set()`, so the rules see one on an existing item as an update. */
+enum class ItemWrite { Create, Update, Delete }
+
+/**
+ * The batch for one [ItemChange] (M2.md L2): the [write] of the item and, when [writesList], the list update with
+ * `increment()` of the deltas that are not 0, `countedItem` and `updatedAt`. The rules accept it only when the deltas
+ * equal the item's real change on the server.
+ */
+data class ItemBatch(
+    val change: ItemChange,
+    val write: ItemWrite,
+    val itemCountDelta: Int,
+    val haveCountDelta: Int,
+) {
+    /** False only for an edit: a list update must count something, or the rules deny it. */
+    val writesList: Boolean get() = itemCountDelta != 0 || haveCountDelta != 0
+
+    /** The list's `countedItem`, the item whose change the counters follow; null when the list is not written. */
+    val countedItem: String? get() = if (writesList) change.itemId else null
+}
+
+/** What the server shows a client after one of its batches was denied (the listener's server state). */
+sealed interface ServerView {
+    /** The list is gone or no longer readable (stop sharing, removal, household deleted: SYNC-02). */
+    data object Unreadable : ServerView
+
+    /** The list's stored [itemCount] and the item's `have`, null when the item does not exist. */
+    data class Readable(
+        val itemCount: Int,
+        val have: Boolean?,
+    ) : ServerView
+}
+
+/** Why a batch was denied, as the client shows it (M2.md L2, PLAN 3.2, SYNC-02). */
+enum class DeniedWrite {
+    /** The server already holds what the batch wanted (a double tick, untick, delete or Undo): show nothing. */
+    Benign,
+
+    /** A tick or edit of an item deleted meanwhile: "this item was removed" (PLAN 3.2). */
+    ItemRemoved,
+
+    /** An add or Undo past the 2,000 items of L8: the list is full. */
+    ListFull,
+
+    /**
+     * A delete counted a have the server no longer holds (another phone ticked or unticked the item since): plan it
+     * again on the server state ([CountedWrites.batch]) and send it, unless a later change of that item is queued.
+     */
+    Stale,
+
+    /**
+     * The counts do not explain the denial (such as a list being deleted, L4, or an Undo naming an adder the rules no
+     * longer accept, L5): do not send it again; the listener shows the server's state.
+     */
+    Rejected,
+
+    /** The list cannot be read any more: SYNC-02's message. Never for a list the client can still read. */
+    AccessLost,
+}
+
+/** Pure planning and classification of counted item writes (M2.md L2, L8; #207). */
+object CountedWrites {
+    /** L8: items per list. The counted create of the 2,001st item is denied. */
+    const val MAX_ITEMS = 2000
+
+    /** The add item UI says the list is full instead of adding (L8). */
+    fun isFull(itemCount: Int): Boolean = itemCount < 0
+
+    /**
+     * The batch for [change] on the client's view of the item, [have] (null: not there), or null when the change
+     * changes nothing in that view (a tick of a ticked item, a delete of an absent one): it would count nothing.
+     */
+    fun batch(
+        change: ItemChange,
+        have: Boolean?,
+    ): ItemBatch? = if (have == null) null else ItemBatch(change, ItemWrite.Update, 0, 0)
+
+    /** Why [batch] was denied, from the [server] state after the denial. */
+    fun classify(
+        batch: ItemBatch,
+        server: ServerView,
+    ): DeniedWrite = if (batch.writesList && server is ServerView.Readable) Stale else Benign
+}
