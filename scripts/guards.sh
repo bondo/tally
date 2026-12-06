@@ -1220,9 +1220,10 @@ movedsettings() { # movedsettings <merge-base>: the ids of the movable settings 
 # no .kt/.kts/.toml/.properties file names io.gitlab.arturbosch, and the config exists with no `build:` key and no maxIssues; and the
 # diff brings no new leniency to the build files, build-logic, the catalog, gradle.properties or config/detekt/. New means an added
 # line (trimmed, comments included) that no removed line of those files equals, so a moved or re-indented setting is not new. Leniency
-# is a baseline (also any added *baseline*.xml file), ignoreFailures, maxIssues, weights, a threshold, excludes, ignoreAnnotated,
-# disableDefaultRuleSets, active or warningsAsErrors false, allRules or buildUponDefaultConfig other than true, failOnSeverity other
-# than FailOnSeverity.Error/Warning/Info, and in config/detekt/ any number value. Every other removed check setting is refused as before.
+# is a baseline (also any added *baseline*.xml file), maxIssues, weights, a threshold, excludes or includes, a severity, an ignore* or
+# allowed* key, disableDefaultRuleSets, a config or source set anew, active or warningsAsErrors other than true, allRules or
+# buildUponDefaultConfig other than true, failOnSeverity other than FailOnSeverity.Error/Warning/Info, in config/detekt/ any number
+# value, and a path git quotes. A failing git diff is a reason too. Every other removed check setting is refused as before.
 DETEKT_CFG=config/detekt/detekt.yml
 D2CAT_AWK='
 function code(l,   i, c, q, o) { o = ""; q = 0  # the line without its comment (a `#` outside a string)
@@ -1240,14 +1241,16 @@ END { for (i = 1; i <= n; i++) { split(R[i], p, SUBSEP); v = p[1] == "v" ? p[2] 
   if (v ~ /^2\./) { print v; exit } bad = v } if (bad != "") print bad }'
 D2LEN_AWK='
 function lenient(s, f,   t) {
+  if (s ~ /^failOnSeverity[ \t]*(=[ \t]*FailOnSeverity\.(Error|Warning|Info)|\.set\([ \t]*FailOnSeverity\.(Error|Warning|Info)[ \t]*\))$/) return 0
   t = tolower(s)
-  if (t ~ /baseline|ignorefailures|maxissues|weights|threshold|exclude|ignoreannotated|disabledefaultrulesets/) return 1
-  if (s ~ /(active|warningsAsErrors)["\047]?[ \t]*[:=][ \t]*false/) return 1
+  if (t ~ /baseline|maxissues|weights|threshold|exclude|include|severity|disabledefaultrulesets|setsource|source[ \t]*(\.setfrom|=)/) return 1
+  if (t ~ /(^|[^a-z])config[ \t]*(\.setfrom|=)/ || s ~ /ignore[A-Z]|allowed[A-Z]/) return 1
+  if (t ~ /(active|warningsaserrors)["\047]?[ \t]*[:=]/ && t !~ /(active|warningsaserrors)["\047]?[ \t]*[:=][ \t]*true[ \t]*(#.*)?$/) return 1
   if (s ~ /allRules/ && s !~ /^allRules[ \t]*(=[ \t]*true|\.set\([ \t]*true[ \t]*\))$/) return 1
   if (s ~ /buildUponDefaultConfig/ && s !~ /^buildUponDefaultConfig[ \t]*(=[ \t]*true|\.set\([ \t]*true[ \t]*\))$/) return 1
-  if (s ~ /failOnSeverity/ && s !~ /^failOnSeverity[ \t]*(=[ \t]*FailOnSeverity\.(Error|Warning|Info)|\.set\([ \t]*FailOnSeverity\.(Error|Warning|Info)[ \t]*\))$/) return 1
   return f ~ /^config\/detekt\// && s ~ /[:=][ \t]*["\047]?[-+]?[0-9]/
 }
+/^\+\+\+ "/ { print "a quoted path: " substr($0, 5); f = ""; next }  # git quotes a path with a tab, quote or newline
 /^\+\+\+ / { f = substr($0, 7); if ($0 ~ /^\+\+\+ b\// && tolower(f) ~ /baseline[^\/]*\.xml$/) print "a baseline file: " f; next }
 /^(---|diff|index|@@)/ { next }
 /^[-+]/ { s = substr($0, 2); gsub(/^[ \t]+|[ \t]+$/, "", s); if (s == "") next
@@ -1257,14 +1260,15 @@ detekt2why() { # detekt2why <merge-base>: nothing when the removal of maxIssues:
   local v f
   v=$(git show "HEAD:gradle/libs.versions.toml" 2>/dev/null | LC_ALL=C awk "$D2CAT_AWK")
   case "$v" in 2.*) ;; *) echo "no dev.detekt 2.x plugin in gradle/libs.versions.toml (found ${v:-none})"; return ;; esac
-  f=$(git grep -I -l -F io.gitlab.arturbosch HEAD -- '*.kt' '*.kts' '*.toml' '*.properties' "${EXCL[@]}" | head -n 1)
+  f=$(git grep -I -l -F io.gitlab.arturbosch HEAD -- '*.kt' '*.kts' '*.gradle' '*.toml' '*.properties' "${EXCL[@]}" | head -n 1)
   [ -n "$f" ] && { echo "detekt 1 still referenced in ${f#HEAD:}"; return; }
-  if ! git cat-file -e "HEAD:$DETEKT_CFG" 2>/dev/null || git show "HEAD:$DETEKT_CFG" | grep -qE '^build[ \t]*:|maxIssues'; then
+  if ! v=$(git show "HEAD:$DETEKT_CFG" 2>/dev/null) || grep -qE '^build[ \t]*:|maxIssues' <<<"$v"; then  # read first (SIGPIPE)
     echo "$DETEKT_CFG at HEAD is not in detekt 2 shape (missing, a build: section or maxIssues)"; return
   fi
-  f=$(git -c core.quotePath=false diff -U0 --no-renames "$1" HEAD -- ':(glob)**/*.gradle' ':(glob)**/*.gradle.kts' 'build-logic' \
+  v=$(git -c core.quotePath=false diff -U0 --no-renames "$1" HEAD -- ':(glob)**/*.gradle' ':(glob)**/*.gradle.kts' 'build-logic' \
       ':(glob)**/gradle.properties' 'gradle/libs.versions.toml' 'config/detekt' ':(glob)**/*[Bb][Aa][Ss][Ee][Ll][Ii][Nn][Ee]*.xml' \
-      ':!config/detekt/fixtures' | LC_ALL=C awk "$D2LEN_AWK" | sort | head -n 1)
+      ':!config/detekt/fixtures') || { echo "git diff failed"; return; }  # fails closed
+  f=$(LC_ALL=C awk "$D2LEN_AWK" <<<"$v" | sort | head -n 1)
   [ -n "$f" ] && echo "new detekt leniency: $f"
 }
 
