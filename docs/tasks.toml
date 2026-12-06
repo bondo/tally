@@ -1950,11 +1950,12 @@ notes = "Split from M1-32.1 (size). Restore the parked work of the M1-32.1 branc
 id = "M1-32.3"
 title = "Delete account: the Firebase calls and the emulator tests"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32.2"]
-notes = "Split from M1-32 (size). AccountDeletion over Auth and Firestore: re-auth with a Google credential (another Google account than the signed-in one is Refused, ERROR_USER_MISMATCH), the server read of the household's members, the users/{uid} delete, FirebaseUser.delete with FirebaseAuthRecentLoginRequiredException as RecentSignInRequired; DeleteAccount in the app graph. Emulator tests (Auth and Firestore): a member, a last member and no household end with no member doc, no users doc and no Auth user; an owner with other members deletes nothing; P7 (PLAN 3.1): a crash after the soft delete, run again, then no member doc remains and the account is gone. Add users/{uid} delete allow and deny tests in firebase/test if the existing ones miss a case"
+pr = 647
+notes = "Split from M1-32 (size). AccountDeletion over Auth and Firestore: re-auth with a Google credential (another Google account than the signed-in one is Refused, ERROR_USER_MISMATCH), the server read of the household's members, the users/{uid} delete, FirebaseUser.delete with FirebaseAuthRecentLoginRequiredException as RecentSignInRequired; DeleteAccount in the app graph. Emulator tests (Auth and Firestore): a member, a last member and no household end with no member doc, no users doc and no Auth user; an owner with other members deletes nothing; P7 (PLAN 3.1): a crash after the soft delete, run again, then no member doc remains and the account is gone. Add users/{uid} delete allow and deny tests in firebase/test if the existing ones miss a case. Done: FirebaseAccountDeletion (:core:data), the graph in DeleteAccountModule and HouseholdModule; the emulator tests run in the `ui` job (not run on the author's container, which has no Android emulator); firebase/test base.test.ts already allows and denies the users/{uid} delete in every case (null, live, stale, tombstone, none, another uid, unverified), so no rules test was added"
 
 [[task]]
 id = "M1-32.4"
