@@ -1365,6 +1365,25 @@ if [ "$STAGED" = 0 ]; then
     git diff -U0 "$MB" HEAD -- "${DSPEC[@]}" | awk -v MOVED="$moved" -v D2WHY="$d2why" -v D2KEY="a/$DETEKT_CFG|maxIssues: N" "$MOVE_FN"'
       function norm(l,   n) { sub(/^[-+]/, "", l); gsub(/^[ \t]+|[ \t]+$/, "", l); return l }
       function num(l) { if (match(l, /[0-9]+/)) return substr(l, RSTART, RLENGTH) + 0; return -1 }
+      # M1-204 (owner decision 7460627820 item 4 on #640): a formatter (ruff format) rewraps, re-quotes or joins lines, so the line
+      # key above no longer matches while the text is still there. sq() is the text without its layout: quotes, parentheses and
+      # commas are blanks, a run of blanks is one, and a blank stays only between two word characters (so `8(0)` is not `80`).
+      function sq(s,   i, n, o, c) {
+        gsub("[()\047\",]", " ", s); gsub(/[ \t\r\n]+/, " ", s); n = length(s); o = ""
+        for (i = 1; i <= n; i++) {
+          c = substr(s, i, 1)
+          if (c == " " && !(i > 1 && substr(s, i - 1, 1) ~ /[A-Za-z0-9_]/ && substr(s, i + 1, 1) ~ /[A-Za-z0-9_]/)) continue
+          o = o c
+        }
+        return o
+      }
+      # A removed line is a reformat when, in every hunk it was removed in, the removed text and the added text are the same
+      # once the layout is gone. A hunk that also drops, changes or adds anything else is not (the per-line rules judge it).
+      function reformat(k,   n, a, i) {
+        n = split(RH[k], a, ",")
+        for (i = 1; i <= n; i++) if (a[i] != "" && sq(HR[a[i]]) != sq(HA[a[i]])) return 0
+        return 1
+      }
       function testpath(p) {
         return (p ~ /(^|\/)test_[^\/]*\.py$|_test\.py$/ || p ~ /^[ab]\/([^\/]+|core\/[^\/]+)\/src\/(test|androidTest|testFixtures|[a-z]+Test)\/.*\.(kt|java)$/)
       }
@@ -1391,7 +1410,9 @@ if [ "$STAGED" = 0 ]; then
         ispy = (NF == 4 && $3 ~ /\.py$/ && $4 ~ /\.py$/ && !testpath($3) && !testpath($4))
         next
       }
+      /^@@/ { hk++ }
       /^(---|\+\+\+)/ { next }
+      /^[-+]/ { if (substr($0, 1, 1) == "-") HR[hk] = HR[hk] " " substr($0, 2); else HA[hk] = HA[hk] " " substr($0, 2) }
       {
         # A test function NAME is not a check setting (owner decision, #15). Only in test files, the declared name
         # of `def test...(` / `fun test...(` / fun `name`( is dropped from the line. The keyword scan ignores the
@@ -1441,12 +1462,13 @@ if [ "$STAGED" = 0 ]; then
       (file ~ /(jest|vitest|vite)\.config\.[^\/]*$|nycrc[^\/]*$|c8rc[^\/]*$/ && kw ~ /^[-+][ \t]*["\047]?(branches|functions|lines|statements)["\047]?[ \t]*:[ \t]*[0-9]/) {
         l = norm($0); key = file "|" l; gsub(/[0-9]+/, "N", key); n = num(norm(body))
         if (mkey != "") { key = file "|" mkey; n = -1; mc[key] += substr($0, 1, 1) == "-" ? 1 : -1 }  # each copy counts (PR 379 R1-01)
-        if (substr($0, 1, 1) == "-") { rem[key] = l; remn[key] = n; remf[key] = file } else { add[key] = l; addn[key] = n }
+        if (substr($0, 1, 1) == "-") { rem[key] = l; remn[key] = n; remf[key] = file; RH[key] = RH[key] hk "," } else { add[key] = l; addn[key] = n }
       }
       END {
         for (k in rem) {
           if (!(k in add) && moved(remf[k], rem[k])) print "guard: note: check setting moved into build-logic: " rem[k]
           else if (k == D2KEY && !(k in add) && rem[k] == "maxIssues: 0" && D2WHY == "") print "guard: note: maxIssues: 0 removed with the detekt 2 config"
+          else if ((!(k in add) || mc[k] > 0) && reformat(k)) print "guard: note: check setting kept through a reformat: " rem[k]
           else if (!(k in add) || mc[k] > 0) {
             print "guard: removed check setting: " rem[k]; bad = 1
             if (k == D2KEY && !(k in add) && rem[k] == "maxIssues: 0") print "guard: note: maxIssues: 0 may go only with the detekt 2 config: " D2WHY
