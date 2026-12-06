@@ -61,8 +61,9 @@ class FirebaseAccountDeletion(
 
     /**
      * A write-only transaction with one attempt, for the signed-in [uid] only, not a plain delete: Firestore queues a
-     * write offline and sends it later, and a transaction fails offline instead. The rules allow it with `householdId`
-     * null or no doc, so a run again after a crash repeats it (P7).
+     * write when it has no connection and sends it later, so its await would hang, while a transaction is a call to the
+     * server that fails and queues nothing (DeleteAccountEmulatorTest, on a Firestore that reaches no server). The
+     * rules allow it with `householdId` null or no doc, so a run again after a crash repeats it (P7).
      */
     override suspend fun deleteUserDoc(uid: String): Boolean {
         if (auth.currentUser?.uid != uid) return false

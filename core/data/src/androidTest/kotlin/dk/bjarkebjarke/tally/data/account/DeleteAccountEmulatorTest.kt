@@ -1,10 +1,12 @@
 package dk.bjarkebjarke.tally.data.account
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountResult
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountRun
@@ -22,9 +24,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -181,23 +185,27 @@ class DeleteAccountEmulatorTest {
             assertNull(deletion.hasOtherMembers(ann, home))
         }
 
-    /** R1-01: offline a plain delete would queue and hang, the transaction fails; a terminated instance throws none. */
+    /**
+     * R1-01, R2-01: with no connection a plain delete would queue and its await would hang; the transaction fails and
+     * queues nothing. The connection is lost for real (a Firestore that reaches no server): `disableNetwork()` leaves
+     * a transaction's commit a path to the emulator. A terminated instance (a sign-out's clear()) throws nothing.
+     */
     @Test
-    fun offlineOrOnATerminatedInstanceTheUsersDocDeleteAndTheMembersReadFailAndQueueNothing() =
+    fun withNoConnectionOrOnATerminatedInstanceTheUsersDocDeleteAndTheMembersReadFailAndQueueNothing() =
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            session.firestore().disableNetwork().await()
-            assertNull(deletion.hasOtherMembers(ann, home))
-            session.firestore().enableNetwork().await()
-
             val cat = signIn("Cat") // no household: the rules allow the delete
-            session.firestore().disableNetwork().await()
-            assertFalse(deletion.deleteUserDoc(cat))
-            session.firestore().enableNetwork().await()
-            assertTrue(session.awaitPendingWrites())
-            assertTrue(read("users/$cat").exists()) // nothing was queued, so nothing landed
-            session.firestore().terminate().await() // a sign-out's clear() under way
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val offline = FirebaseEmulator.unreachableFirestore(context)
+            val cut = FirebaseAccountDeletion(auth, FirestoreSession { offline })
+
+            assertFalse(cut.deleteUserDoc(cat))
+            assertNull(cut.hasOtherMembers(ann, home))
+            assertNotNull(withTimeoutOrNull(NOTHING_QUEUED_MS) { offline.waitForPendingWrites().await() })
+            assertTrue(read("users/$cat").exists())
+
+            session.firestore().terminate().await()
             assertFalse(deletion.deleteUserDoc(cat))
             assertNull(deletion.hasOtherMembers(cat, home))
         }
@@ -253,5 +261,9 @@ class DeleteAccountEmulatorTest {
         override suspend fun idToken() = answer
 
         override suspend fun clearCredentialState() = Unit
+    }
+
+    private companion object {
+        const val NOTHING_QUEUED_MS = 3_000L
     }
 }
