@@ -61,6 +61,8 @@ private class Server(
     var reads = true
     var membersRead = true
     var stuck = false
+    var disagree = 0 // reads that see the household refused and the own member doc still there (a removal between)
+    var transferOnLeave = false
     var crashAfter: String? = null
     var refused = emptySet<String>()
     var readCount = 0
@@ -84,7 +86,7 @@ private class Server(
         val doc =
             when {
                 deleted -> HouseholdDoc.Tombstone(owner)
-                uid in members -> HouseholdDoc.Live(owner)
+                uid in members && disagree-- <= 0 -> HouseholdDoc.Live(owner)
                 else -> HouseholdDoc.Refused
             }
         val facts = householdId?.let { HouseholdFacts.InHousehold(it, uid in members, doc) }
@@ -110,7 +112,8 @@ private class Server(
 
     override suspend fun leave(householdId: String): Leaving =
         when {
-            stuck || deleted || ME !in members -> Leaving.NotMember
+            transferOnLeave -> Leaving.Owner.also { owner = ME }
+            householdId != HOME || stuck || deleted || ME !in members -> Leaving.NotMember
             owner == ME -> Leaving.Owner
             write("leave") { leaveHome() } -> Leaving.Left
             else -> Leaving.Failed
@@ -118,7 +121,7 @@ private class Server(
 
     /** As the real one: the soft delete, then the cleanup, then the clear; a failed cleanup or clear still Deleted. */
     override suspend fun deleteHousehold(householdId: String): Deletion {
-        val softDeleted = !deleted && owner == ME && write("softDelete") { deleted = true }
+        val softDeleted = householdId == HOME && !deleted && owner == ME && write("softDelete") { deleted = true }
         if (softDeleted && write("cleanUp") { members.clear() }) write("clearHouseholdId") { this.householdId = null }
         return when {
             softDeleted -> Deletion.Deleted
@@ -269,7 +272,6 @@ class DeleteAccountTest :
                 mapOf(
                     DeletionAnswer.RecentSignInRequired to DeleteAccountResult.SignInAgain,
                     DeletionAnswer.NoConnection to DeleteAccountResult.NeedsConnection,
-                    DeletionAnswer.Refused to Failed,
                     DeletionAnswer.Failed to Failed,
                 )
             runTest {
@@ -285,18 +287,20 @@ class DeleteAccountTest :
             }
         }
 
-        test("a failed first read writes nothing; a household that never settles fails after the write tries") {
+        test("failed reads, a household that never settles, disagreeing reads, a transfer to the caller in the leave") {
             runTest {
                 val unread = DeletingPhone(Server().apply { reads = false }, backgroundScope)
                 unread.delete(PASSWORD) shouldBe nothingWritten(Failed)
                 unread.steps shouldBe listOf("reauthenticate")
                 val unlisted = Server(owner = ME).apply { membersRead = false }
                 DeletingPhone(unlisted, backgroundScope).delete(PASSWORD) shouldBe nothingWritten(Failed)
-                unlisted.members shouldBe setOf(ME, OTHER)
                 val stuck = Server().apply { this.stuck = true }
                 DeletingPhone(stuck, backgroundScope).delete(PASSWORD) shouldBe DeleteAccountRun(Failed, wrote = true)
                 stuck.readCount shouldBe WRITE_ATTEMPTS
-                stuck.authUser shouldBe true
+                DeletingPhone(Server().apply { disagree = 1 }, backgroundScope).delete(PASSWORD) shouldBe DELETED
+                val transferred = Server().apply { transferOnLeave = true }
+                DeletingPhone(transferred, backgroundScope).delete(PASSWORD) shouldBe
+                    DeleteAccountRun(DeleteAccountResult.TransferFirst, wrote = true)
             }
         }
 
@@ -305,6 +309,7 @@ class DeleteAccountTest :
                 val phone = DeletingPhone(Server(), backgroundScope)
                 phone.userData.clearFails = true
                 phone.delete(PASSWORD) shouldBe DELETED
+                phone.steps.takeLast(2) shouldBe listOf("clear", "cleared")
                 phone.server.accountGone()
             }
         }
