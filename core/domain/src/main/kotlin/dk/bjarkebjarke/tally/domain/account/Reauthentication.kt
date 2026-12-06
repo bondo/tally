@@ -22,7 +22,7 @@ interface AccountDeletion {
         householdId: String,
     ): Boolean?
 
-    /** Deletes [uid]'s `users/{uid}`, which the rules allow once its `householdId` is null; false when it failed. */
+    /** Deletes `users/{uid}` once its `householdId` is null; true when gone already, false when it failed. */
     suspend fun deleteUserDoc(uid: String): Boolean
 
     /** Deletes the signed-in Auth user, which signs it out on this phone too. */
@@ -47,10 +47,11 @@ sealed interface RecentSignIn {
 /**
  * How a deletion ended. [Reauthentication] ends it before the first write, with nothing written: [WrongPassword],
  * [WrongAccount] (another Google account), [Cancelled] (the picker closed), [TooManyAttempts], [NeedsConnection] and
- * [Failed] (anything else). [DeleteAccount] adds its own: [Deleted] (the account is gone and the phone signed out),
- * [TransferFirst] (the caller owns a household with other members), [SignInAgain] (Firebase wants a recent sign-in
- * for the Auth user's delete), and [NeedsConnection] or [Failed] later in the run. A run that ends in any but [Deleted]
- * can be run again, and it goes on from where it stopped.
+ * [Failed] (anything else). [DeleteAccount] adds its own: [Deleted] (the account is gone, which signs Firebase out;
+ * the sign-out steps or SignedOutCleanup clear the phone's data), [TransferFirst] (the caller owns a household with
+ * other members), [SignInAgain] (Firebase wants a recent sign-in for the Auth user's delete), and [NeedsConnection] or
+ * [Failed] later in the run. A run that ends in any but [Deleted] can be run again, and it goes on from where it
+ * stopped.
  */
 enum class DeleteAccountResult {
     Deleted,

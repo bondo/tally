@@ -27,9 +27,10 @@ data class DeleteAccountRun(
  * the household step until the server says the caller has no household (a plain member leaves; the last member deletes
  * the household, its cleanup and the clear of `householdId` included; a tombstone or a removal an earlier run left is
  * settled as the start-up self-heal settles it, [selfHealStep]); then `users/{uid}`, then the Auth user, then the
- * sign-out steps 2-6 ([SignOut.discardingUnsentChanges]). Each step reads the server first, so a run that stopped
- * anywhere (a crash, a failed write) goes on from there when run again (P7). Offline nothing is asked and nothing
- * written (SYNC-03). An owner with other members transfers first, and nothing is written (wireframe 38); one who joins
+ * sign-out steps 2-6 ([SignOut.discardingUnsentChanges]). The household steps read the server first and the last two
+ * are safe to repeat, so a run that stopped anywhere (a crash, a failed write) goes on from there when run again (P7).
+ * Offline nothing is asked and nothing written (SYNC-03). An owner with other members transfers first (wireframe 38),
+ * with nothing written unless another member made the caller owner during their leave; the membership of one who joins
  * between the read and the Delete household is deleted with it, as in Delete household. M2 adds the list steps: the
  * anonymising before the leave, the own lists after it.
  */
@@ -82,9 +83,13 @@ class DeleteAccount(
                 Failed
             } else {
                 when (write { deletion.deleteAuthUser() }) {
+                    // Deleting the Auth user signed Firebase out; SignedOutCleanup clears again if this clear fails.
                     DeletionAnswer.Done -> DeleteAccountResult.Deleted.also { signOut.discardingUnsentChanges() }
+
                     DeletionAnswer.RecentSignInRequired -> DeleteAccountResult.SignInAgain
+
                     DeletionAnswer.NoConnection -> DeleteAccountResult.NeedsConnection
+
                     else -> Failed
                 }
             }
@@ -108,13 +113,13 @@ class DeleteAccount(
                 null -> Failed
             }
 
-        /** A tombstone's or a removal's writes as the self-heal does them: P6 or the owner's cleanup, the clear. */
+        /** A tombstone's or a removal's writes as the self-heal's; none when the reads disagree (a removal between). */
         private suspend fun settled(step: SelfHealStep): Boolean {
             val own = step.deleteOwnMemberIn
             val tombstone = step.cleanUpIn
+            if (!step.clear) return true
             return (own == null || write { start.deleteOwnMember(uid, own) }) &&
                 (tombstone == null || write { start.cleanUpDeleted(uid, tombstone) }) &&
-                step.clear &&
                 write { start.clear(uid) }
         }
     }
