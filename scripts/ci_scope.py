@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """CI scope (issue 229, see 216): can this pull request affect the slow Gradle gate self-tests?
 
-Used by the static job (checkout of the PR merge commit, fetch-depth 2; the job may have no `if:`, see check_gradle_repos.py):
-    python3 -I scripts/ci_scope.py selftests [--scripts a.py b.py]   runs the Gradle gate self-tests, or none of them
-    python3 -I scripts/ci_scope.py gradle-exclude                    prints `-x testLicenseeGate` or nothing
+Used by CI (checkout of the PR merge commit, fetch-depth 2; the jobs may have no `if:`, see test_ci_scope.py):
+    python3 -I scripts/ci_scope.py selftests [--scripts a.py b.py]   the selftests job (M1-198): runs the Gradle gate self-tests, or none
+    python3 -I scripts/ci_scope.py gradle-exclude                    the static job: prints `-x testLicenseeGate` or nothing
 Used by verify.sh (issue 216, owner decision 7003898899):
     python3 -I scripts/ci_scope.py local-scope                       prints `skip` or `run`
     python3 -I scripts/ci_scope.py local-steps                       prints `skip <steps>` or `run` for hook-tests, prompt-rules-tests,

@@ -27,7 +27,8 @@ DEBUG_APK_IF = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 TEST_REPORTS_IF = "failure()"
 CLEANUP_IF = f"always() && {DEBUG_APK_IF}"
 KEYS_STEP = "      - name: test keystore and google-services.json for the debug APK (push to main only, M1-153)\n"
-REQUIRED_JOBS = ("wrapper", "static", "unit", "firebase", "ui", "screenshots", "release-smoke", "guards", "secrets", "tasks", "python-lint", "workflow-lint")
+REQUIRED_JOBS = ("wrapper", "static", "selftests", "unit", "firebase", "ui", "screenshots", "release-smoke", "guards", "secrets", "tasks", "python-lint",
+                 "workflow-lint")
 
 
 class Classify(unittest.TestCase):
@@ -172,6 +173,17 @@ def job_in(text, name):
     return m.group(1) if m else None
 
 
+def job_names(text):
+    return re.findall(r"(?m)^  ([A-Za-z][\w-]*):\n", text.split("\njobs:\n", 1)[-1])
+
+
+def setup_steps(text, name):
+    """The job's setup steps, comment lines left out: every `uses:` step and the PyYAML install, in order (M1-198)."""
+    body = (job_in(text, name) or "").split("    steps:\n", 1)[-1]
+    steps = ["\n".join(ln for ln in s.splitlines() if not ln.lstrip().startswith("#")) for s in re.split(r"(?m)^(?=      - )", body)]
+    return [s for s in steps if s.startswith("      - uses: ") or (s.startswith("      - ") and "requirements-ci.txt" in s)]
+
+
 # Steps that merged PRs could not add themselves (ci.yml is protected): (job, command, source finding).
 # Each also runs in verify.sh. Sources: PR 224 R1-02, PR 231, PR 235 R1-04, PR 239 R2-02, M1-51, M1-174.
 CI_STEPS = [
@@ -220,19 +232,32 @@ def wiring_problems(text):
         if re.search(r"^    needs:", body, re.M):
             problems.append(f"{name}: needs")
     static = job_in(text, "static") or ""
-    if (re.search(r"(?m)^\s*(?:-\s+)?if:", static) or "continue-on-error" in static) and "static: if or continue-on-error" not in problems:
-        problems.append("static: if or continue-on-error")
-    if "fetch-depth: 2" not in static:
-        problems.append("static: no two-commit checkout")
-    if not re.search(r"(?m)^        run: python3 -I scripts/ci_scope\.py selftests$(?!\n {9})", static):
-        problems.append("static: does not run ci_scope.py selftests")
+    selftests = job_in(text, "selftests") or ""
+    for name, body in (("static", static), ("selftests", selftests)):
+        if (re.search(r"(?m)^\s*(?:-\s+)?if:", body) or "continue-on-error" in body) and f"{name}: if or continue-on-error" not in problems:
+            problems.append(f"{name}: if or continue-on-error")
+        if "fetch-depth: 2" not in body:
+            problems.append(f"{name}: no two-commit checkout")
+        for script in ci_scope.SELFTESTS:
+            if script in body:
+                problems.append(f"{name}: calls {script} directly")
+    # M1-198: the gate self-tests (about 25 min) run in their own job, so the static job's 30 minutes are left to the Gradle checks.
+    if not re.search(r"(?m)^        run: python3 -I scripts/ci_scope\.py selftests$(?!\n {9})", selftests):
+        problems.append("selftests: does not run ci_scope.py selftests")
+    for name in job_names(text):
+        if name != "selftests" and "ci_scope.py selftests" in (job_in(text, name) or ""):
+            problems.append(f"{name}: runs ci_scope.py selftests (only the selftests job may)")
+    if [k for k in re.findall(r"(?m)^    ([\w-]+):", selftests) if k not in ("name", "runs-on", "timeout-minutes", "steps")] or not (
+        re.search(r"(?m)^    runs-on: ubuntu-latest$", selftests)
+    ):
+        problems.append("selftests: job-level key other than name, runs-on, timeout-minutes and steps")
+    # On purpose: a setup step added to (or changed in) static must be made in the selftests job too, so both keep one hardening.
+    if not setup_steps(text, "static") or setup_steps(text, "selftests") != setup_steps(text, "static"):
+        problems.append("selftests: setup steps (checkout, Python, PyYAML, Java, Gradle) differ from the static job's")
     if not re.search(r"read -ra exclude <<< \"\$\(python3 -I scripts/ci_scope\.py gradle-exclude\)\"", static) or not re.search(
         r"\./gradlew [^\n]*:app:lintDebug \"\$\{exclude\[@\]\}\"\n", static
     ):
         problems.append("static: gradle step does not use gradle-exclude")
-    for script in ci_scope.SELFTESTS:
-        if script in static:
-            problems.append(f"static: calls {script} directly")
     if "scripts/hooks/run_hook_tests.py --jobs 8" not in (job_in(text, "guards") or ""):
         problems.append("guards: hook tests not run with --jobs 8")
     if "python3 -I scripts/test_ci_scope.py" not in text:
@@ -268,13 +293,13 @@ class CiWiring(unittest.TestCase):
             ("workflow-lint: check name changed", "    name: workflow-lint\n", "    name: workflow-linting\n"),
             ("secrets: job missing", "  secrets:\n    name: secrets\n", "  secrets-moved:\n    name: secrets-moved\n"),
             ("static: if or continue-on-error", step, "      - if: false\n        name: gradle repos check tests"),
-            ("static: does not run ci_scope.py selftests", "ci_scope.py selftests", "ci_scope.py nothing"),
+            ("selftests: does not run ci_scope.py selftests", "ci_scope.py selftests", "ci_scope.py nothing"),
             ("static: gradle step does not use gradle-exclude", ':app:lintDebug "${exclude[@]}"', ":app:lintDebug"),
             ("static: no two-commit checkout", "fetch-depth: 2", "fetch-depth: 1"),
             ("static: calls scripts/test_warnings_gate.py directly", step, "      - run: python3 -I scripts/test_warnings_gate.py\n" + step),
             ("guards: hook tests not run with --jobs 8", "run_hook_tests.py --jobs 8", "run_hook_tests.py --jobs 4"),
             ("ci.yml does not run test_ci_scope.py", "python3 -I scripts/test_ci_scope.py", "python3 -I scripts/test_nothing.py"),
-            ("static: does not run ci_scope.py selftests", "ci_scope.py selftests\n", "ci_scope.py selftests\n          || true\n"),
+            ("selftests: does not run ci_scope.py selftests", "ci_scope.py selftests\n", "ci_scope.py selftests\n          || true\n"),
         ]
         for job, cmd, _source in CI_STEPS:
             run = f"        run: {cmd}\n"
@@ -292,6 +317,58 @@ class CiWiring(unittest.TestCase):
             ]
         for problem, old, new in cases:
             self.assertIn(problem, self.mutated(old, new), problem)
+
+    def mutated_in(self, name, old, new):
+        text = ci_text()
+        body = job_in(text, name)
+        self.assertIn(old, body or "", name)
+        return wiring_problems(text.replace(body, body.replace(old, new, 1), 1))
+
+    def test_the_gate_selftests_have_their_own_job_with_the_static_jobs_setup(self):
+        # M1-198: the self-tests left the static job (cancelled at its 30 minutes); every mutation of the new job is flagged.
+        run = "        run: python3 -I scripts/ci_scope.py selftests\n"
+        self.assertIn(run, job_in(ci_text(), "selftests") or "")
+        self.assertGreaterEqual(len(setup_steps(ci_text(), "static")), 5)
+        differ = "selftests: setup steps (checkout, Python, PyYAML, Java, Gradle) differ from the static job's"
+        cases = [
+            ("selftests: if or continue-on-error", run, run + "        if: github.event_name == 'push'\n"),
+            ("selftests: if or continue-on-error", run, run + "        continue-on-error: true\n"),
+            ("selftests: no two-commit checkout", "fetch-depth: 2", "fetch-depth: 1"),
+            ("selftests: does not run ci_scope.py selftests", run, ""),
+            ("selftests: does not run ci_scope.py selftests", run, run.rstrip() + " || true\n"),
+            ("selftests: does not run ci_scope.py selftests", run, run + "          --scripts scripts/test_nothing.py\n"),
+            ("selftests: calls scripts/test_spotless_gate.py directly", run, run + "      - run: python3 -I scripts/test_spotless_gate.py\n"),
+            (differ, "persist-credentials: false", "persist-credentials: true"),
+            (differ, "        with: { distribution: temurin, java-version: 21 }\n", "        with: { distribution: temurin, java-version: 17 }\n"),
+            (differ, "        run: pip install --require-hashes -r scripts/requirements-ci.txt\n", "        run: pip install -r scripts/requirements-ci.txt\n"),
+            (differ, "@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1", "@0000000000000000000000000000000000000000 # v6.4.1"),
+        ]
+        for problem, old, new in cases:
+            with self.subTest(problem=problem, new=new):
+                self.assertIn(problem, self.mutated_in("selftests", old, new))
+        self.assertIn(differ, self.mutated_in("static", "fetch-depth: 2\n", "fetch-depth: 2\n          lfs: true\n"))
+        # Job-level keys (as static's job-level permissions in test_check_gradle_repos.py): only name, runs-on, timeout-minutes and steps.
+        keys = "selftests: job-level key other than name, runs-on, timeout-minutes and steps"
+        for extra in ("    permissions:\n      contents: write\n", "    env:\n      GRADLE_OPTS: -Xmx1g\n", "    container: ubuntu:24.04\n",
+                      "    services:\n      db:\n        image: redis\n", "    defaults:\n      run:\n        shell: sh\n"):
+            with self.subTest(extra=extra):
+                self.assertIn(keys, self.mutated_in("selftests", "    timeout-minutes: 45\n", "    timeout-minutes: 45\n" + extra))
+        self.assertIn(keys, self.mutated_in("selftests", "    runs-on: ubuntu-latest\n", ""))
+        # PR 629 R1-01: YAML also takes job keys after the step list.
+        run = "        run: python3 -I scripts/ci_scope.py selftests\n"
+        for extra in ("    permissions:\n      contents: write\n", "    env:\n      GRADLE_OPTS: -Xmx1g\n", "    container: ubuntu:24.04\n",
+                      "    strategy:\n      fail-fast: false\n"):
+            with self.subTest(after_steps=extra):
+                self.assertIn(keys, self.mutated_in("selftests", run, run + extra))
+        self.assertIn("selftests: job missing", self.mutated("  selftests:\n    name: selftests\n", "  selftest:\n    name: selftest\n"))
+
+    def test_the_gate_selftests_run_in_no_other_job(self):
+        # M1-198: back in the static job they would again leave too little of its 30 minutes for spotless, detekt and lint.
+        step = "      - name: Gradle gate self-tests\n        run: python3 -I scripts/ci_scope.py selftests\n"
+        for name, before in (("static", "      - name: gradle wrapper checksum check tests"), ("tasks", "      - name: tasks.py tests"),
+                             ("unit", "      - name: PIT task fixture tests")):
+            with self.subTest(name):
+                self.assertIn(f"{name}: runs ci_scope.py selftests (only the selftests job may)", self.mutated_in(name, before, step + before))
 
     def test_the_unit_job_may_carry_the_push_to_main_conditions_of_the_frozen_steps_only(self):
         # M1-63, M1-153: the files, the signed build and the APK upload run on pushes to main only, the cleanup on always() and a push
