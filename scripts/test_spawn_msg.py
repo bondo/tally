@@ -305,13 +305,11 @@ class ResultDeliveryTest(Base):
             self.assertRegex(out, r"(?i)send_message to " + ORCH + r" with the compact one-line WORKER-RESULT")
 
     def test_a_template_that_lost_the_condition_is_not_accepted_by_these_checks(self):
-        old = "Your last action: send_message to {orchestrator_session} with the compact one-line WORKER-RESULT."
         doc = REAL_DOC.read_text(encoding="utf-8")
-        self.assertNotIn(old, doc.partition("### 8.2")[2].partition("### 8.4")[0])
+        self.assertIn("only when the result is blocking", doc.partition("### 8.2")[2].partition("### 8.4")[0])
         stale = self.dir / "old.md"
-        stale.write_text(doc.replace("### 8.2 Implementer\n\n```\n", "### 8.2 Implementer\n\n```\n" + old + "\n", 1), encoding="utf-8")
+        stale.write_text(doc.replace("only when the result is blocking", "whether or not the result is blocking"), encoding="utf-8")
         out = self.spawn(*ARGS, "--doc", str(stale))[1]
-        self.assertRegex(out, r"last action: send_message")
         self.assertNotRegex(out, ONLY_WHEN)
 
     def test_the_approver_message_is_not_changed_by_this_decision(self):
