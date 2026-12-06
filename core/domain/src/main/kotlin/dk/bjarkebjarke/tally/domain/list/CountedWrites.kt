@@ -56,9 +56,11 @@ data class ItemBatch(
 }
 
 /**
- * The server's state read after a denial: the list and the item read from the server (`Source.SERVER`), without the
- * client's pending writes. Not the listener's cache: the watch stream can lag the write stream, so the cache can
- * predate the write that caused the denial, and a stale delete would then look [DeniedWrite.Rejected].
+ * The server's state read after a denial: the list and the item as the backend holds them, without this client's
+ * pending writes. Not the listener's cache: the watch stream can lag the write stream, so the cache can predate the
+ * write that caused the denial, and a stale delete would then look [DeniedWrite.Rejected]. Not a `Source.SERVER` get
+ * either: it merges this client's pending writes (PLAN 3.1 Delete list). M2-20 chooses and emulator-tests the read
+ * (for example a transaction's read, or a read once neither the list nor the item has a pending write).
  */
 sealed interface ServerView {
     /** The list is gone or no longer readable (stop sharing, removal, household deleted: SYNC-02). */
@@ -87,7 +89,7 @@ enum class DeniedWrite {
 
     /**
      * A delete counted a have the server no longer holds (another phone ticked or unticked the item since): plan it
-     * again on the server state ([CountedWrites.batch]) and send it, unless a later change of that item is queued.
+     * again on the server state ([CountedWrites.batch]) and send it.
      */
     Stale,
 
@@ -146,7 +148,7 @@ object CountedWrites {
     ): DeniedWrite {
         if (server !is ServerView.Readable) return AccessLost
         val kind = byCounts(batch, server)
-        return if (changedSince && kind == Benign && batch.write == ItemWrite.Create) Superseded else kind
+        return if (changedSince && kind != ListFull) Superseded else kind
     }
 
     private fun byCounts(
