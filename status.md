@@ -14,7 +14,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 6/9 (66%) | 3 |
-| MO | Owner backlog | 1/18 (5%) | 17 |
+| MO | Owner backlog | 2/18 (11%) | 16 |
 
 ## M0 Foundation and process
 
@@ -229,7 +229,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-32 | Account&#58; delete account (AUTH-04) with recent sign-in, resumable | blocked | M1-22, M1-21, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.6, M1-32.7 | implementer |  |
 | M1-32.1 | Delete account&#58; the recent sign-in before the first write (password or Google) | done | M1-22.1 | implementer | [#635](https://github.com/bondo/tally/issues/635) |
 | M1-32.2 | Delete account&#58; the deletion order in the domain, resumable by running it again | done | M1-32.1, M1-31 | implementer | [#641](https://github.com/bondo/tally/issues/641) |
-| M1-32.3 | Delete account&#58; the Firebase calls and the emulator tests | ready | M1-32.2 | implementer |  |
+| M1-32.3 | Delete account&#58; the Firebase calls and the emulator tests | in progress | M1-32.2 | implementer | [#647](https://github.com/bondo/tally/issues/647) |
 | M1-32.4 | Delete account&#58; resume at the next start | blocked | M1-32.3 | implementer |  |
 | M1-32.5 | Delete account view model | blocked | M1-32.2, M1-32.3, M1-32.7 | implementer |  |
 | M1-32.6 | Delete account row, dialogs and strings (wireframes 18, 19, 38) | blocked | M1-32.5, M1-32.4 | implementer |  |
@@ -361,7 +361,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n1["M1-32.3 Delete account: the Firebase calls and … (ready)"]:::ready
+    n1["M1-32.3 Delete account: the Firebase calls and … (in progress)"]:::progress
     n2["M1-32.4 Delete account: resume at the next sta… (blocked)"]:::blocked
     n3["M1-32.5 Delete account view model (blocked)"]:::blocked
     n4["M1-32.6 Delete account row, dialogs and string… (blocked)"]:::blocked
@@ -421,7 +421,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-01 | Plan M2&#58; docs/milestones/M2.md and PR-sized tasks in this file | done | M2-02 | planner | [#645](https://github.com/bondo/tally/issues/645) |
 | M2-O1 | Answer the M2 planning questions Q1-Q3 (docs/milestones/M2.md section 3) | owner to-do | none | owner |  |
 | M2-O2 | R10 device notes for M2 (docs/reviews/README.md 3.5) | owner to-do | M2-29, M2-30, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28 | owner |  |
-| M2-03 | PLAN amendments from the M2 plan&#58; lists data model, names, counters, caps, two-phase delete,… | ready | none | implementer |  |
+| M2-03 | PLAN amendments from the M2 plan&#58; lists data model, names, counters, caps, two-phase delete,… | in progress | none | implementer | [#646](https://github.com/bondo/tally/issues/646) |
 | M2-04 | Domain&#58; list and item models and validation (list name 1-80, item name 1-200, years 1900 to c… | ready | none | implementer |  |
 | M2-05 | Domain&#58; item order per type, show only missing, progress, duplicate-name hint, overview order | blocked | M2-04 | implementer |  |
 | M2-06 | Domain&#58; counted item writes and the multi-replica sync simulation (#207, #39) | blocked | M2-04 | implementer |  |
@@ -469,7 +469,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M2-O1 Answer the M2 planning questions Q1-Q… (owner to-do)"]:::owner
     n1["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
-    n2["M2-03 PLAN amendments from the M2 plan: l… (ready)"]:::ready
+    n2["M2-03 PLAN amendments from the M2 plan: l… (in progress)"]:::progress
     n3["M2-04 Domain: list and item models and val… (ready)"]:::ready
     n4["M2-05 Domain: item order per type, show on… (blocked)"]:::blocked
     n5["M2-06 Domain: counted item writes and the … (blocked)"]:::blocked
@@ -738,13 +738,13 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 1/18 done (5%), 17 open.
+**Progress:** 2/18 done (11%), 16 open.
 
 ### Tasks
 
 | Task | Title | Status | Depends on | Who | PR |
 |---|---|---|---|---|---|
-| MO-O1 | Enable the Play Integrity API for the Firebase project in the Google Cloud console | owner to-do | M1-O1, M1-26 | owner |  |
+| MO-O1 | Enable the Play Integrity API for the Firebase project in the Google Cloud console | done | M1-O1, M1-26 | owner |  |
 | MO-O2 | Approve the privacy text (OQ-30) before anyone but the owner installs the app | owner to-do | M1-28, M1-150, MO-01, M2-37 | owner |  |
 | MO-O3 | Check once in the real project what the email and password emulator tests recorded (M1-121) | owner to-do | M1-O1, M1-121, M1-129, M1-17 | owner |  |
 | MO-O4 | Check once in the real project, with Google sign-in on, what the Google emulator tests recorded … | owner to-do | M3-O1, M3-O2, M1-153, M1-154, M1-130 | owner |  |
@@ -769,40 +769,38 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["MO-O1 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
-    n1["MO-O2 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
-    n2["MO-O3 Check once in the real project what th… (owner to-do)"]:::owner
-    n3["MO-O4 Check once in the real project, with G… (owner to-do)"]:::owner
-    n4["MO-O5 Check once with a real Google sign-in … (owner to-do)"]:::owner
-    n5["MO-O6 Create the GitHub release key#59; register… (owner to-do)"]:::owner
-    n6["MO-O7 Register a free limited-distribution A… (owner to-do)"]:::owner
-    n7["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::owner
-    n8["MO-O9 Adopt Git LFS for screenshot goldens (d… (owner to-do)"]:::owner
-    n9["MO-O11 Create the app in Play Console with Pl… (owner to-do)"]:::owner
-    n10["MO-O12 Play upload service account with testi… (owner to-do)"]:::owner
-    n11["MO-O13 Register the Play app signing key's SHA… (owner to-do)"]:::owner
-    n12["MO-O14 Play Console declarations for an intern… (owner to-do)"]:::owner
-    n13["MO-01 Privacy text: replace the MO-O5 to-con… (blocked)"]:::blocked
-    n14["MO-02 assetlinks.json under site/.well-know… (blocked)"]:::blocked
-    n15["MO-03 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
-    n16["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
-    n17["M2-37 Privacy text en/da and the stories wor… (blocked)"]:::ext
-    n13 --> n1
-    n17 --> n1
-    n11 --> n7
-    n0 --> n7
-    n5 --> n8
-    n9 --> n10
-    n12 --> n10
-    n9 --> n11
-    n9 --> n12
-    n4 --> n13
-    n11 --> n14
+    n0["MO-O2 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
+    n1["MO-O3 Check once in the real project what th… (owner to-do)"]:::owner
+    n2["MO-O4 Check once in the real project, with G… (owner to-do)"]:::owner
+    n3["MO-O5 Check once with a real Google sign-in … (owner to-do)"]:::owner
+    n4["MO-O6 Create the GitHub release key#59; register… (owner to-do)"]:::owner
+    n5["MO-O7 Register a free limited-distribution A… (owner to-do)"]:::owner
+    n6["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::owner
+    n7["MO-O9 Adopt Git LFS for screenshot goldens (d… (owner to-do)"]:::owner
+    n8["MO-O11 Create the app in Play Console with Pl… (owner to-do)"]:::owner
+    n9["MO-O12 Play upload service account with testi… (owner to-do)"]:::owner
+    n10["MO-O13 Register the Play app signing key's SHA… (owner to-do)"]:::owner
+    n11["MO-O14 Play Console declarations for an intern… (owner to-do)"]:::owner
+    n12["MO-01 Privacy text: replace the MO-O5 to-con… (blocked)"]:::blocked
+    n13["MO-02 assetlinks.json under site/.well-know… (blocked)"]:::blocked
+    n14["MO-03 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
+    n15["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
+    n16["M2-37 Privacy text en/da and the stories wor… (blocked)"]:::ext
+    n12 --> n0
+    n16 --> n0
+    n10 --> n6
+    n4 --> n7
+    n8 --> n9
+    n11 --> n9
+    n8 --> n10
+    n8 --> n11
+    n3 --> n12
+    n10 --> n13
+    n13 --> n14
+    n4 --> n14
+    n12 --> n15
+    n13 --> n15
     n14 --> n15
-    n5 --> n15
-    n13 --> n16
-    n14 --> n16
-    n15 --> n16
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -815,7 +813,6 @@ flowchart LR
 
 - **owner to-do** [#120](https://github.com/bondo/tally/issues/120): &#91;owner&#93; MO-O7&#58; Register a free limited-distribution Android developer account when available in…
 - **owner to-do** [#291](https://github.com/bondo/tally/issues/291): &#91;owner&#93; MO-O2&#58; Approve the privacy text (OQ-30) before anyone but the owner installs the app
-- **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; MO-O1&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; MO-O6&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **task** M1-32: waits on M1-32.3, M1-32.4, M1-32.5 +2
 - **task** M1-32.4: waits on M1-32.3
