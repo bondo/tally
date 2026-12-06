@@ -73,6 +73,40 @@ class ListOrderTest :
             names(sortItems(ListKind.PLAIN, items)) shouldBe listOf("2", "1")
         }
 
+        // R1-02: æ, ø and å must not tie with the literal characters { | }.
+        test("plain: literal braces and pipes do not tie with the Danish letters") {
+            val braces = listOf(item("1", "a{", created = 1), item("2", "aæ", created = 0))
+            names(sortItems(ListKind.PLAIN, braces)) shouldBe listOf("1", "2")
+            val pipes = listOf(item("1", "x|", created = 1), item("2", "xø", created = 0))
+            names(sortItems(ListKind.PLAIN, pipes)) shouldBe listOf("1", "2")
+            val curly = listOf(item("1", "z}", created = 1), item("2", "zå", created = 0))
+            names(sortItems(ListKind.PLAIN, curly)) shouldBe listOf("1", "2")
+        }
+
+        // R1-03: letters with no canonical decomposition sort with their base letters.
+        test("plain: letters without a canonical decomposition sort with their base letters") {
+            names(sortItems(ListKind.PLAIN, listOf(item("1", "Århus"), item("2", "Łódź")))) shouldBe listOf("2", "1")
+            names(sortItems(ListKind.PLAIN, listOf(item("1", "db"), item("2", "đa")))) shouldBe listOf("2", "1")
+            names(sortItems(ListKind.PLAIN, listOf(item("1", "sz"), item("2", "ß")))) shouldBe listOf("2", "1")
+            names(sortItems(ListKind.PLAIN, listOf(item("1", "of"), item("2", "œ")))) shouldBe listOf("2", "1")
+            names(sortItems(ListKind.PLAIN, listOf(item("1", "tz"), item("2", "þ")))) shouldBe listOf("2", "1")
+            names(sortItems(ListKind.PLAIN, listOf(item("1", "hz"), item("2", "ħ")))) shouldBe listOf("2", "1")
+        }
+
+        // R1-01: pins the order on a larger list (2,000 items, the list cap), shuffled with a fixed seed.
+        test("plain: a shuffled 2,000-item list comes back in the expected order") {
+            val alphabet = ('a'..'z').map { it.toString() } + listOf("æ", "ø", "å")
+            val expected =
+                alphabet
+                    .flatMap { a -> alphabet.map { b -> a + b } }
+                    .take(2000)
+                    .mapIndexed { i, n -> item("id" + i.toString().padStart(4, '0'), n, created = i.toLong()) }
+            val shuffled = expected.shuffled(kotlin.random.Random(42))
+            names(sortItems(ListKind.PLAIN, shuffled)) shouldBe names(expected)
+            names(sortItems(ListKind.PLAIN, shuffled.map { it.copy(name = it.name.uppercase()) })) shouldBe
+                names(expected)
+        }
+
         test("collection: release year, none last, then name") {
             val items =
                 listOf(
