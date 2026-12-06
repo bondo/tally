@@ -46,6 +46,10 @@ ONLY_GOOGLE = re.compile(r"\s*google\s*\(\s*\)\s*;?\s*")
 GOOGLE_URL = r"https?://(?:dl\.google\.com/(?:dl/)?android/maven2|maven\.google\.com)/?"
 CENTRAL_URL = r"https?://(?:repo\.maven\.apache\.org|repo1\.maven\.org)/maven2/?"
 CALL_LAMBDA = re.compile(r"\s*\)(?:\s*\))?\s*\{")  # the `) {` after maven("<url>") or maven(uri("<url>")): a trailing lambda follows
+HARD_KEYWORDS = frozenset({  # a backtick name of one of these stays backticked (see _strip)
+    "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is", "null", "object", "package",
+    "return", "super", "this", "throw", "true", "try", "typealias", "typeof", "val", "var", "when", "while",
+})
 APPLY = re.compile(r"(?<!\w)`?apply`?\s*([({])")  # a backtick apply is the same function
 
 
@@ -59,8 +63,9 @@ def _strip(text, blank_strings=False):
     String and char literal contents become spaces if blank_strings, one space per character; the code inside a `${ }`
     template stays (it runs). Strings are modelled in full: escapes, raw strings (a run of quotes ends one with its last
     three), and templates, whose code can hold strings, comments and braces of its own, so the scanner recurses.
-    A backtick identifier that is a plain name (`maven`, `from`) is copied as the name between two spaces, so every rule sees the
-    identifier it is; any other (`a b`) is copied with its non-word characters replaced, so a quote or brace in it is not syntax.
+    A backtick identifier that is a plain name (`maven`, `from`) is copied as the name and two spaces, so every rule sees the
+    identifier it is; any other (`a b`, or a hard keyword such as `this`, which is an identifier here, not the receiver) is copied with
+    its non-word characters replaced, so a quote or brace in it is not syntax.
     Raises Unparsable on an unterminated string, raw string, template or backtick identifier, a newline in a plain string, a
     multi-dollar string ($$"...") and a backtick short template ("$`a`"). Block comments nest."""
     out, n = [], len(text)
@@ -143,8 +148,9 @@ def _strip(text, blank_strings=False):
                 if end < 0 or "\n" in text[i:end]:
                     raise Unparsable("unterminated backtick identifier")
                 name = text[i + 1 : end]
-                if re.fullmatch(r"[^\W\d]\w*", name):
-                    out.append(f" {name} ")  # `maven` is the identifier maven: every rule sees the plain name, same length
+                if re.fullmatch(r"[^\W\d]\w*", name) and name not in HARD_KEYWORDS:
+                    out.append(f"{name}  ")  # `maven` is the identifier maven: every rule sees the plain name, same length; the space
+                    # goes after it, so the character before the name (a `.` of a receiver) stays where the rules look
                 else:
                     out.append("`" + re.sub(r"\W", "_", name) + "`")  # a quote or brace in the name is not syntax
                 i = end + 1
@@ -247,7 +253,11 @@ def _on_own_repositories(outer, maven):
     if outer[:maven].rstrip().endswith("."):
         return False
     brace = _enclosing_brace(outer, maven)
-    return brace is not None and re.search(OWN + r"\s*(?:\(\s*\))?\s*$", outer[:brace]) is not None and _enclosing_brace(outer, brace) is None
+    if brace is None or _enclosing_brace(outer, brace) is not None:
+        return False
+    own = re.search(OWN + r"\s*(?:\(\s*\))?\s*$", outer[:brace])
+    # A `.` before it, even after blanks or a line break (other. repositories, other.\nrepositories), makes it another object's.
+    return own is not None and not outer[: own.start()].rstrip().endswith(".")
 
 
 def _mirror_start(outer, outer_kept):
