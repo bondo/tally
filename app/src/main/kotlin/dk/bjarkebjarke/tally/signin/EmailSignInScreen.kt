@@ -262,6 +262,10 @@ private fun EmailSignInError.text(googleEnabled: Boolean): Int =
         EmailSignInError.TooManyAttempts -> {
             R.string.email_signin_too_many
         }
+
+        EmailSignInError.Failed -> {
+            R.string.signin_failed
+        }
     }
 
 @Preview(locale = "da")

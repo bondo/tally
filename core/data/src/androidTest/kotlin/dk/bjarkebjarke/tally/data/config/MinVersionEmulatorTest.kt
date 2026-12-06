@@ -6,8 +6,11 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -87,10 +90,21 @@ class MinVersionEmulatorTest {
     }
 
     @Test
-    fun aTerminatedInstanceIsAFailureNotAThrow() {
-        // The instance the session holds, as while a sign-out's clear() runs and firestore() still answers it.
-        runBlocking { session.firestore().terminate().await() }
+    fun aReadOnTheInstanceAClearTerminatesAnswersFromTheNewInstance() {
+        setConfig(mapOf("minVersionCode" to 42L))
 
-        assertTrue(fetch().exceptionOrNull() is IllegalStateException)
+        val result =
+            runBlocking {
+                // The instance the session holds, terminated as while a clear runs and firestore() still answers it.
+                session.firestore().terminate().await()
+                val fetching = async { remote.fetch() }
+                yield() // the read starts on the terminated instance
+                session.clear() // the clear ends: the session drops the instance (#407)
+                withTimeout(WAIT_MS) { fetching.await() }
+            }
+
+        assertEquals(Result.success(42L), result)
     }
 }
+
+private const val WAIT_MS = 4_000L
