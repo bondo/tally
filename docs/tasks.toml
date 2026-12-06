@@ -2303,6 +2303,17 @@ depends_on = ["M1-01"]
 notes = "Tooling env, failing tests first in scripts/test_check_gradle_repos.py, fail closed"
 
 [[task]]
+id = "M1-41.1"
+title = "Follow-up batch: check_gradle_repos.py gaps (#226, #227, #271, #272)"
+milestone = "M1"
+status = "done"
+pr = 633
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Follow-up batch row for the M1-FU burn-down (the id M1-FU.1 does not pass tasks.py validate, so it is derived from M1-41, the task that built this check); the burn-down starts early (owner decision 7454123724 on #593). #226 and #227 were already fixed by M1-41 (dotted repositories.google(), raw strings, nested templates; tests in Hardening and Strings), so only the issue closing is left. #271: Google's Maven repository and Maven Central declared by URL. #272: a settings.gradle next to a settings.gradle.kts, and apply(from = ...). Tests first in scripts/test_check_gradle_repos.py"
+
+[[task]]
 id = "M1-42"
 title = "guards check 2c: actionlint flags and ruff --fix/--target-version, deferred nits (issues 164, 174)"
 milestone = "M1"
