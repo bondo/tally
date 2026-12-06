@@ -468,7 +468,10 @@ val detektFixtureCases =
                 "Material2",
                 "LongParameterList",
             ),
-        "violating-typed" to listOf("InjectDispatcher"),
+        "violating-typed" to
+            listOf(
+                "InjectDispatcher",
+            ),
         "clean" to emptyList(),
         "clean-typed" to emptyList(),
     )
