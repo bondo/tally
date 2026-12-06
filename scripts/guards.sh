@@ -1213,6 +1213,61 @@ movedsettings() { # movedsettings <merge-base>: the ids of the movable settings 
   done
 }
 
+
+# M1-203 (owner decision 7454621469 item 2 on #593): detekt 2 has no `build:` section and fails on any finding by default, so the
+# removal of the exact line `maxIssues: 0` from config/detekt/detekt.yml passes when detekt2why finds no reason against it: at HEAD
+# the [plugins] table of gradle/libs.versions.toml declares id "dev.detekt" at a 2.x version (inline or version.ref; comments cut),
+# no .kt/.kts/.toml/.properties file names io.gitlab.arturbosch, and the config exists with no `build:` key and no maxIssues; and the
+# diff brings no new leniency to the build files, build-logic, the catalog, gradle.properties or config/detekt/. New means an added
+# line (trimmed, comments included) that no removed line of those files equals, so a moved or re-indented setting is not new. Leniency
+# is a baseline (also any added *baseline*.xml file), ignoreFailures, maxIssues, weights, a threshold, excludes, ignoreAnnotated,
+# disableDefaultRuleSets, active or warningsAsErrors false, allRules or buildUponDefaultConfig other than true, failOnSeverity other
+# than FailOnSeverity.Error/Warning/Info, and in config/detekt/ any number value. Every other removed check setting is refused as before.
+DETEKT_CFG=config/detekt/detekt.yml
+D2CAT_AWK='
+function code(l,   i, c, q, o) { o = ""; q = 0  # the line without its comment (a `#` outside a string)
+  for (i = 1; i <= length(l); i++) { c = substr(l, i, 1); if (c == "\"") q = !q; else if (c == "#" && !q) break; o = o c }
+  return o }
+{ l = code($0) }
+l ~ /^[ \t]*\[[^]]*\][ \t]*$/ { sec = l; gsub(/[][ \t]/, "", sec); next }
+sec == "versions" && match(l, /^[ \t]*[A-Za-z0-9_.-]+[ \t]*=[ \t]*"[^"]*"/) { k = l; sub(/[ \t]*=.*/, "", k); gsub(/[ \t]/, "", k)
+  v = l; sub(/^[^"]*"/, "", v); sub(/".*/, "", v); V[k] = v; next }
+sec == "plugins" && l ~ /[{,][ \t]*id[ \t]*=[ \t]*"dev\.detekt"[ \t]*[,}]/ {
+  if (match(l, /version\.ref[ \t]*=[ \t]*"[^"]*"/)) { r = substr(l, RSTART, RLENGTH); sub(/^[^"]*"/, "", r); sub(/"$/, "", r); R[++n] = "ref" SUBSEP r }
+  else if (match(l, /version[ \t]*=[ \t]*"[^"]*"/)) { r = substr(l, RSTART, RLENGTH); sub(/^[^"]*"/, "", r); sub(/"$/, "", r); R[++n] = "v" SUBSEP r }
+}
+END { for (i = 1; i <= n; i++) { split(R[i], p, SUBSEP); v = p[1] == "v" ? p[2] : ((p[2] in V) ? V[p[2]] : ""); if (v == "") continue
+  if (v ~ /^2\./) { print v; exit } bad = v } if (bad != "") print bad }'
+D2LEN_AWK='
+function lenient(s, f,   t) {
+  t = tolower(s)
+  if (t ~ /baseline|ignorefailures|maxissues|weights|threshold|exclude|ignoreannotated|disabledefaultrulesets/) return 1
+  if (s ~ /(active|warningsAsErrors)["\047]?[ \t]*[:=][ \t]*false/) return 1
+  if (s ~ /allRules/ && s !~ /^allRules[ \t]*(=[ \t]*true|\.set\([ \t]*true[ \t]*\))$/) return 1
+  if (s ~ /buildUponDefaultConfig/ && s !~ /^buildUponDefaultConfig[ \t]*(=[ \t]*true|\.set\([ \t]*true[ \t]*\))$/) return 1
+  if (s ~ /failOnSeverity/ && s !~ /^failOnSeverity[ \t]*(=[ \t]*FailOnSeverity\.(Error|Warning|Info)|\.set\([ \t]*FailOnSeverity\.(Error|Warning|Info)[ \t]*\))$/) return 1
+  return f ~ /^config\/detekt\// && s ~ /[:=][ \t]*["\047]?[-+]?[0-9]/
+}
+/^\+\+\+ / { f = substr($0, 7); if ($0 ~ /^\+\+\+ b\// && tolower(f) ~ /baseline[^\/]*\.xml$/) print "a baseline file: " f; next }
+/^(---|diff|index|@@)/ { next }
+/^[-+]/ { s = substr($0, 2); gsub(/^[ \t]+|[ \t]+$/, "", s); if (s == "") next
+  if (substr($0, 1, 1) == "+") { c[s]++; if (!(s in at)) at[s] = f } else c[s]-- }
+END { for (s in c) if (c[s] > 0 && lenient(s, at[s])) print s }'
+detekt2why() { # detekt2why <merge-base>: nothing when the removal of maxIssues: 0 may pass (see above), else the reason
+  local v f
+  v=$(git show "HEAD:gradle/libs.versions.toml" 2>/dev/null | LC_ALL=C awk "$D2CAT_AWK")
+  case "$v" in 2.*) ;; *) echo "no dev.detekt 2.x plugin in gradle/libs.versions.toml (found ${v:-none})"; return ;; esac
+  f=$(git grep -I -l -F io.gitlab.arturbosch HEAD -- '*.kt' '*.kts' '*.toml' '*.properties' "${EXCL[@]}" | head -n 1)
+  [ -n "$f" ] && { echo "detekt 1 still referenced in ${f#HEAD:}"; return; }
+  if ! git cat-file -e "HEAD:$DETEKT_CFG" 2>/dev/null || git show "HEAD:$DETEKT_CFG" | grep -qE '^build[ \t]*:|maxIssues'; then
+    echo "$DETEKT_CFG at HEAD is not in detekt 2 shape (missing, a build: section or maxIssues)"; return
+  fi
+  f=$(git -c core.quotePath=false diff -U0 --no-renames "$1" HEAD -- ':(glob)**/*.gradle' ':(glob)**/*.gradle.kts' 'build-logic' \
+      ':(glob)**/gradle.properties' 'gradle/libs.versions.toml' 'config/detekt' ':(glob)**/*[Bb][Aa][Ss][Ee][Ll][Ii][Nn][Ee]*.xml' \
+      ':!config/detekt/fixtures' | LC_ALL=C awk "$D2LEN_AWK" | sort | head -n 1)
+  [ -n "$f" ] && echo "new detekt leniency: $f"
+}
+
 if [ "$STAGED" = 1 ]; then sizecheck --cached; fi
 
 if [ "$STAGED" = 0 ]; then
@@ -1227,7 +1282,10 @@ if [ "$STAGED" = 0 ]; then
     DSPEC=(. ':!docs' ':!handoff' ':!scripts/guards.sh' ':!scripts/hooks/test_guards_sh.py' ':!*package-lock.json')
     # Lowered or removed thresholds and severities.
     moved=$(movedsettings "$MB")
-    git diff -U0 "$MB" HEAD -- "${DSPEC[@]}" | awk -v MOVED="$moved" "$MOVE_FN"'
+    d2why=none  # only worked out when the diff removes maxIssues from the detekt config
+    d2diff=$(git diff -U0 "$MB" HEAD -- "$DETEKT_CFG")  # read first: under pipefail `git diff | grep -q` can die of SIGPIPE
+    grep -q '^-.*maxIssues' <<<"$d2diff" && d2why=$(detekt2why "$MB")
+    git diff -U0 "$MB" HEAD -- "${DSPEC[@]}" | awk -v MOVED="$moved" -v D2WHY="$d2why" -v D2KEY="a/$DETEKT_CFG|maxIssues: N" "$MOVE_FN"'
       function norm(l,   n) { sub(/^[-+]/, "", l); gsub(/^[ \t]+|[ \t]+$/, "", l); return l }
       function num(l) { if (match(l, /[0-9]+/)) return substr(l, RSTART, RLENGTH) + 0; return -1 }
       function testpath(p) {
@@ -1311,7 +1369,11 @@ if [ "$STAGED" = 0 ]; then
       END {
         for (k in rem) {
           if (!(k in add) && moved(remf[k], rem[k])) print "guard: note: check setting moved into build-logic: " rem[k]
-          else if (!(k in add) || mc[k] > 0) { print "guard: removed check setting: " rem[k]; bad = 1 }
+          else if (k == D2KEY && !(k in add) && rem[k] == "maxIssues: 0" && D2WHY == "") print "guard: note: maxIssues: 0 removed with the detekt 2 config"
+          else if (!(k in add) || mc[k] > 0) {
+            print "guard: removed check setting: " rem[k]; bad = 1
+            if (k == D2KEY && !(k in add) && rem[k] == "maxIssues: 0") print "guard: note: maxIssues: 0 may go only with the detekt 2 config: " D2WHY
+          }
           else if (remn[k] >= 0 && addn[k] >= 0 && addn[k] < remn[k] && rem[k] !~ /maxIssues/) { print "guard: lowered threshold: " add[k]; bad = 1 }
         }
         exit bad
