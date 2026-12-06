@@ -83,11 +83,12 @@ def ruff_config_problems(cfg):
     return problems
 
 
-def lint(source, requirements=None, uv=""):
+def lint(source, requirements=None, uv=None):
     """Run lint_python.sh on a temp file holding `source`; returns (exit code, combined output).
-    `uv` is LINT_PY_UV: "" (the default here) means no uv, so a mismatched pin fails and the tests never reach the network."""
+    `uv` is LINT_PY_UV: "" means no uv (a mismatched pin fails, nothing reaches the network); None leaves the environment's own."""
     env = dict(os.environ)
-    env["LINT_PY_UV"] = uv
+    if uv is not None:
+        env["LINT_PY_UV"] = uv
     if requirements is not None:
         env["LINT_PY_REQUIREMENTS"] = requirements
     with tempfile.TemporaryDirectory() as tmp:
@@ -234,7 +235,7 @@ class Behaviour(unittest.TestCase):
                 reqs = os.path.join(tmp, "reqs.txt")
                 with open(reqs, "w", encoding="utf-8") as f:
                     f.write(text)
-                code, out = lint(CLEAN, requirements=reqs)
+                code, out = lint(CLEAN, requirements=reqs, uv="")
             self.assertNotEqual(code, 0, out)
             self.assertIn("requirements-lint.txt", out)
             self.assertIn("--require-hashes", out)
@@ -247,11 +248,11 @@ class Behaviour(unittest.TestCase):
             body = f"# comment\nmypy-extensions==1.0.0 \\\n    {HASH}\n    # via mypy\nmypy=={have['mypy']} \\\n    {HASH} \\\n    {HASH}\n"
             with open(reqs, "w", encoding="utf-8") as f:
                 f.write(f"{body}ruff=={have['ruff']} \\\n    {HASH}\n")
-            code, out = lint(CLEAN, requirements=reqs)
+            code, out = lint(CLEAN, requirements=reqs, uv="")
             self.assertEqual(code, 0, out)
             with open(reqs, "w", encoding="utf-8") as f:
                 f.write(f"{body}ruff=={have['ruff']}.1 \\\n    {HASH}\n")
-            code, out = lint(CLEAN, requirements=reqs)
+            code, out = lint(CLEAN, requirements=reqs, uv="")
             self.assertNotEqual(code, 0, out)
             self.assertIn("ruff", out)
 
@@ -343,7 +344,7 @@ class PinnedToolFallback(unittest.TestCase):
     def test_a_pin_that_is_not_a_version_never_reaches_uv(self):
         with tempfile.TemporaryDirectory() as tmp:
             uv, log = fake_uv(tmp)
-            code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="1.0 --index-url=http://evil"), uv=uv)
+            code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="9.9.9--index-url=http://evil"), uv=uv)
             calls = uv_calls(log)
         self.assertNotEqual(code, 0, out)
         self.assertEqual(calls, [])
