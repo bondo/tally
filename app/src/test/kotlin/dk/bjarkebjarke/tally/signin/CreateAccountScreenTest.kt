@@ -1,7 +1,9 @@
 package dk.bjarkebjarke.tally.signin
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
@@ -161,5 +163,35 @@ class CreateAccountScreenTest {
         compose
             .onNodeWithText("This needs a connection")
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
+    }
+
+    private fun SemanticsNodeInteraction.errorText(): String? =
+        fetchSemanticsNode().config.getOrNull(SemanticsProperties.Error)
+
+    // M1-197: TalkBack says the field's error semantics, so it carries the visible message, not "Invalid input".
+    @Test
+    @Config(qualifiers = "en")
+    fun eachFieldsErrorSemanticsCarriesItsVisibleMessage() {
+        show(CreateAccountUiState(nameError = NameError.Empty, emailInvalid = true, passwordTooShort = true))
+        val fields = compose.onAllNodes(hasSetTextAction())
+        fields[0].errorText() shouldBe "Enter your name"
+        fields[1].errorText() shouldBe "Enter a valid email address"
+        fields[2].errorText() shouldBe "Use at least 12 characters"
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theErrorSemanticsIsInDanishToo() {
+        show(CreateAccountUiState(nameError = NameError.TooLong))
+        compose.onAllNodes(hasSetTextAction())[0].errorText() shouldBe "Brug højst 50 tegn"
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aFieldWithoutAnErrorHasNoErrorSemantics() {
+        show(CreateAccountUiState(emailInvalid = true))
+        val fields = compose.onAllNodes(hasSetTextAction())
+        fields[0].errorText() shouldBe null
+        fields[2].errorText() shouldBe null
     }
 }
