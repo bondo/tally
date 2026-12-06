@@ -83,13 +83,32 @@ def ruff_config_problems(cfg):
     return problems
 
 
-def lint(source, requirements=None):
+STRICT_MODULES = ["gitenv", "test_gitenv_hostile_config", "rules_readback", "session_end_metrics", "orchestrator_skill",
+                  "status_fetch", "tasks", "check_gradle_wrapper", "failing_tests", "test_guard_actionlint", "state_body", "test_spotless_gate"]
+
+
+def mypy_sections(text):
+    """The per-module sections of mypy.ini as {module: {key: value}}."""
+    sections, current = {}, None
+    for ln in active_lines(text):
+        m = re.fullmatch(r"\[mypy-([\w.]+)\]", ln)
+        if m:
+            current = sections.setdefault(m.group(1), {})
+        elif ln == "[mypy]":
+            current = None
+        elif current is not None:
+            key, _, value = ln.partition("=")
+            current[key.strip()] = value.strip()
+    return sections
+
+
+def lint(source, requirements=None, name="sample.py"):
     """Run lint_python.sh on a temp file holding `source`; returns (exit code, combined output)."""
     env = dict(os.environ)
     if requirements is not None:
         env["LINT_PY_REQUIREMENTS"] = requirements
     with tempfile.TemporaryDirectory() as tmp:
-        target = os.path.join(tmp, "sample.py")
+        target = os.path.join(tmp, name)
         with open(target, "w", encoding="utf-8") as f:
             f.write(source)
         done = subprocess.run([SCRIPT, target], cwd=ROOT, env=env, capture_output=True, text=True, check=False)
@@ -155,7 +174,15 @@ class Config(unittest.TestCase):
         text = read("mypy.ini")
         self.assertIn("[mypy]", text)
         for ln in active_lines(text):
-            self.assertRegex(ln, r"^(\[mypy\]|files\s*=\s*scripts|cache_dir\s*=\s*\S+)$", ln)
+            self.assertRegex(ln, r"^(\[mypy\]|\[mypy-[\w.]+\]|strict\s*=\s*True|files\s*=\s*scripts|cache_dir\s*=\s*\S+)$", ln)
+
+    def test_the_twelve_strict_modules_have_exactly_a_strict_section(self):
+        self.assertEqual(mypy_sections(read("mypy.ini")), {m: {"strict": "True"} for m in STRICT_MODULES})
+
+    def test_section_parser_negative_cases(self):
+        self.assertEqual(mypy_sections("[mypy]\nstrict = True\n"), {})
+        self.assertEqual(mypy_sections("[mypy-tasks]\nstrict = False\n"), {"tasks": {"strict": "False"}})
+        self.assertEqual(mypy_sections("[mypy-a.b]\nstrict = True\n[mypy]\nx = 1\n"), {"a.b": {"strict": "True"}})
 
     def test_tools_are_pinned_exactly(self):
         lines = active_lines(read("scripts", "requirements-lint.in"))
@@ -252,6 +279,14 @@ class Behaviour(unittest.TestCase):
             code, out = lint(CLEAN, requirements=reqs)
             self.assertNotEqual(code, 0, out)
             self.assertIn("ruff", out)
+
+    def test_an_unannotated_function_fails_in_a_strict_module_only(self):
+        source = "def add(a, b):\n    return a + b\n"
+        code, out = lint(source, name="state_body.py")
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("no-untyped-def", out)
+        code, out = lint(source, name="not_a_strict_module.py")
+        self.assertEqual(code, 0, out)
 
     def test_missing_requirements_file_fails(self):
         code, out = lint(CLEAN, requirements="/nonexistent/requirements.txt")
