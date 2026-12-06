@@ -22,13 +22,19 @@ production rules deploy. Fails closed: anything not listed here is a problem.
     runs on ubuntu-latest with actions/deploy-pages, pinned, as its one step (no env, container or reusable workflow) and the file has
     no workflow-level env or defaults (they reach that step); the other rules above hold there too;
   * M6-03 (owner decision 7436548042 on #582): PLAY may use the auth action and name id-token on its job PLAY_JOB only, while that job
-    equals check_play_internal.JOBS[PLAY_JOB] (its auth takes vars.PLAY_WIF_SERVICE_ACCOUNT) and the file has no workflow-level env or
-    defaults; the rest of the file is held to the rules above as if that job were not there;
+    equals check_play_internal.JOBS[PLAY_JOB] (its auth takes vars.PLAY_WIF_SERVICE_ACCOUNT), the file has no workflow-level env or
+    defaults, and PLAY_SCRIPT, which that job runs with the token in reach, has the sha256 PLAY_SCRIPT_SHA256 (a reviewed change to
+    it updates the pin) and names no OIDC token request, STS or IAM credentials endpoint and no http(s) host but PLAY_HOST (R1-01 and
+    S1-01 on #626); the rest of the file is held to the rules above as if that job were not there;
+  * so rules-deploy.yml is not the only job that can get an OIDC token from M1-O19's provider: these exemptions keep what the other
+    token jobs run frozen, and M6-O8's owner step (the rules service account bound to the firebase-prod subject only, not M1-O19's
+    repository-wide principalSet) keeps their tokens from reaching that account;
   * timeouts are 1 to 60 minutes and runs never overlap;
   * verify.sh and the CI tasks job run this check, scripts/test_rules_deploy.py and scripts/test_rules_readback.py.
 SHA pins with version comments are check_ci_hardening.py's rule (every workflow); actionlint and zizmor run on it too.
 Run: python3 -I scripts/check_rules_deploy.py  (exit 1 and one line per problem)."""
 
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -44,6 +50,9 @@ PAGES = ".github/workflows/pages.yml"  # M1-171: may hold id-token: write, on th
 PAGES_JOB = "deploy"
 PLAY = ".github/workflows/play-internal.yml"  # M6-03: may authenticate, on the job PLAY_JOB only
 PLAY_JOB = "upload"
+PLAY_SCRIPT = "scripts/play_upload.py"  # R1-01/S1-01 on #626: runs with PLAY_JOB's id-token in reach; update the pin with a reviewed change
+PLAY_SCRIPT_SHA256 = "bf270c39a8fe7db609afc1ff38eed15e45229ea5327fe948e90a142720924d85"
+PLAY_HOST = "androidpublisher.googleapis.com"
 PAGES_JOB_KEYS = {"name", "needs", "if", "runs-on", "timeout-minutes", "environment", "permissions", "steps"}
 IF = "github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork"
 ON = {"push": {"branches": ["main"], "paths": ["firebase/firestore.rules"]}}
@@ -169,11 +178,14 @@ def problems(root=ROOT):
         out += wiring_problems((root / "scripts/verify.sh").read_text(), (root / ".github/workflows/ci.yml").read_text())
     except (OSError, yaml.YAMLError) as e:
         return [f"rules-deploy: unreadable: {e}"]
+    script = (root / PLAY_SCRIPT).read_bytes() if (root / PLAY_SCRIPT).is_file() else None
     for path in sorted((root / ".github/workflows").glob("*.y*ml")):
+        if path.name == Path(WORKFLOW).name:
+            continue
         job = PAGES_JOB if path.name == Path(PAGES).name else None
-        check = play_problem if path.name == Path(PLAY).name else lambda text, job=job: other_problem(text, id_token_job=job)
-        if path.name != Path(WORKFLOW).name and (other := check(path.read_text())):
-            out.append(f"{path.name}: {other}; only rules-deploy.yml may deploy, get an id-token or use google-github-actions/auth")
+        text = path.read_text()
+        if other := play_problem(text, script) if path.name == Path(PLAY).name else other_problem(text, id_token_job=job):
+            out.append(f"{path.name}: {other}; only rules-deploy.yml may deploy; an id-token or google-github-actions/auth needs the pages or play exemption")
     return out
 
 
@@ -204,8 +216,22 @@ def _only_deploys_pages(job):
     return set(one) <= {"id", "name", "uses"} and bool(re.fullmatch(r"actions/deploy-pages@[0-9a-f]{40}", str(one.get("uses"))))
 
 
-def play_problem(text):
-    """M6-03: other_problem for play-internal.yml without its job PLAY_JOB, which must be check_play_internal's frozen one."""
+def play_script_problem(data):
+    """R1-01/S1-01 on #626: why PLAY_SCRIPT (bytes, None when missing) may not run with PLAY_JOB's id-token, or None."""
+    if data is None:
+        return f"{PLAY_SCRIPT} is missing"
+    text = data.decode("utf-8", "replace")
+    hosts = {h.lower() for h in re.findall(r"https?://([^/\s'\"]+)", text, re.I)} - {PLAY_HOST}
+    if re.search(r"ACTIONS_ID_TOKEN|sts\.googleapis|iamcredentials", text, re.I) or hosts:
+        return f"{PLAY_SCRIPT} names an OIDC token request, STS or IAM credentials, or a host other than {PLAY_HOST} ({sorted(hosts)})"
+    if hashlib.sha256(data).hexdigest() != PLAY_SCRIPT_SHA256:
+        return f"{PLAY_SCRIPT} runs with job {PLAY_JOB}'s id-token: its sha256 must equal PLAY_SCRIPT_SHA256 (update the pin with a reviewed change)"
+    return None
+
+
+def play_problem(text, script=None):
+    """M6-03: other_problem for play-internal.yml without its job PLAY_JOB, which must be check_play_internal's frozen one and run the
+    pinned PLAY_SCRIPT (bytes, None when missing)."""
     try:
         w = yaml.safe_load(text)
     except yaml.YAMLError:
@@ -216,6 +242,8 @@ def play_problem(text):
         return f"job {PLAY_JOB} may hold id-token and use the auth action only while it equals check_play_internal.JOBS[{PLAY_JOB!r}]"
     if set(w) - {"name", True, "permissions", "concurrency", "jobs"}:
         return f"job {PLAY_JOB} holds id-token, so the file may have no workflow-level env or defaults"
+    if found := play_script_problem(script):
+        return found
     return other_problem(yaml.safe_dump(dict(w, jobs={n: j for n, j in jobs.items() if n != PLAY_JOB})))
 
 

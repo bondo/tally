@@ -57,7 +57,8 @@ BUILD_STEPS = [
     {"if": "always()", "run": 'rm -f "$RUNNER_TEMP/tally-upload.p12" app/google-services.json'},
 ]
 UPLOAD_STEPS = [
-    CHECKOUT, PYTHON, {"uses": "actions/download-artifact@", "with": {"name": ARTIFACT, "path": "${{ runner.temp }}/aab"}},
+    # R1-02 on #626: the build job's name, so "Re-run failed jobs" (the upload job alone, a new run_attempt) finds the AAB
+    CHECKOUT, PYTHON, {"uses": "actions/download-artifact@", "with": {"name": "${{ needs.build.outputs.artifact }}", "path": "${{ runner.temp }}/aab"}},
     {"id": "auth", "uses": "google-github-actions/auth@", "with": {
         "workload_identity_provider": "${{ vars.WIF_PROVIDER }}", "service_account": "${{ vars.PLAY_WIF_SERVICE_ACCOUNT }}",
         "token_format": "access_token", "access_token_scopes": "https://www.googleapis.com/auth/androidpublisher",
@@ -68,7 +69,8 @@ UPLOAD_STEPS = [
 JOB = {"runs-on": "ubuntu-latest", "environment": ENVIRONMENT}
 JOBS = {
     "build": {**JOB, "if": "github.ref == 'refs/heads/main' && !github.event.repository.fork", "timeout-minutes": 45,
-              "permissions": {"contents": "read"}, "outputs": {"upload": "${{ steps.gate.outputs.upload }}"}, "steps": BUILD_STEPS},
+              "permissions": {"contents": "read"}, "outputs": {"upload": "${{ steps.gate.outputs.upload }}", "artifact": ARTIFACT},
+              "steps": BUILD_STEPS},
     "upload": {**JOB, "needs": "build", "if": "github.event_name == 'push' && needs.build.outputs.upload == 'true'", "timeout-minutes": 30,
                "permissions": {"contents": "read", "id-token": "write"}, "steps": UPLOAD_STEPS},
 }

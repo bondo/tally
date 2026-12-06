@@ -7,7 +7,8 @@ name: play-internal
 # job alone has id-token: write (Workload Identity Federation, no stored Google key, M6-O8) and never sees the key. A manual run
 # (workflow_dispatch on main) uploads nothing to Play: its AAB, kept for one day, is the bundle for the first manual upload (M6-O7).
 # Version code = the run number. Manual and push runs share it, so the manual upload's code is below every later one. A re-run keeps
-# its number and Play refuses the duplicate: the next merge to main is the fix. Frozen by scripts/check_play_internal.py.
+# its number and Play refuses the duplicate: the next merge to main is the fix. After a failed upload, "Re-run failed jobs" (within the
+# AAB's day) uploads the same AAB again: the build job passes its artifact's name. Frozen by scripts/check_play_internal.py.
 
 on:
   push:
@@ -32,6 +33,7 @@ jobs:
       contents: read
     outputs:
       upload: ${{ steps.gate.outputs.upload }}
+      artifact: tally-play-${{ github.run_number }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -97,7 +99,7 @@ jobs:
         with: { python-version: "3.13" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: tally-play-${{ github.run_number }}-${{ github.run_attempt }}
+          name: ${{ needs.build.outputs.artifact }}
           path: ${{ runner.temp }}/aab
       - name: authenticate through Workload Identity Federation (no key; M6-O8)
         id: auth
