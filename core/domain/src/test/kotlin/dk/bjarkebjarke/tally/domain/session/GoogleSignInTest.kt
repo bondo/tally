@@ -3,20 +3,14 @@ package dk.bjarkebjarke.tally.domain.session
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
-import dk.bjarkebjarke.tally.testing.FakeLocalUserData
-import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 
 /** M1-14 (AUTH-01): "Continue with Google" with a fake Credential Manager wrapper and a fake Firebase. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class GoogleSignInTest :
     FunSpec({
         fun googleSignIn(
@@ -59,24 +53,11 @@ class GoogleSignInTest :
             authentication.steps shouldBe emptyList()
         }
 
-        test("#405: after a failed signed-out clear, sign-in clears first and fails while that fails again") {
-            runTest {
-                val steps = mutableListOf<String>()
-                val copy = FakeLocalUserData(clearFails = true, steps = steps)
-                val cleanup = SignedOutCleanup(FakeSessionState(signedIn = false), copy, backgroundScope)
-                cleanup.start()
-                runCurrent() // Firebase signed out by itself, and the clear failed
-                val credentials = FakeGoogleCredentials(steps = steps)
-                val signIn = GoogleSignIn(FakeConnectivity(), credentials, FakeAuthentication(steps = steps), cleanup)
-                val cleared = listOf("clear", "cleared")
-                signIn() shouldBe GoogleSignInResult.Failed
-                steps shouldBe cleared + cleared // the picker never opened
-                copy.clearFails = false
-                signIn() shouldBe GoogleSignInResult.SignedIn
-                signIn() shouldBe GoogleSignInResult.SignedIn // no clear failed since the last one: none
-                steps shouldBe
-                    cleared + cleared + cleared + listOf("idToken", "signInWithGoogle", "idToken", "signInWithGoogle")
-            }
+        test("#405: while a copy a failed clear left cannot be deleted, sign-in fails and the picker stays shut") {
+            val credentials = FakeGoogleCredentials()
+            val authentication = FakeAuthentication()
+            GoogleSignIn(FakeConnectivity(), credentials, authentication) { false }() shouldBe GoogleSignInResult.Failed
+            credentials.steps + authentication.steps shouldBe emptyList()
         }
 
         test("the ID token stays out of toString") {

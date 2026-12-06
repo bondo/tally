@@ -1084,6 +1084,17 @@ pr = 398
 notes = "Split from M1-66 (PR 368). Burns down #357 (PR 348 S1-01, owner-ok): clear the local data on every change to signed out, also one Firebase starts by itself after a refused token refresh (until then the copy stays, and the next account that signs in on that phone shares Firestore's cache), with an Auth emulator test (disable or delete the user, then the cache is gone); then drop the M1-89 to-confirm marker in docs/privacy section 2 (en and da)"
 
 [[task]]
+id = "M1-89.1"
+title = "Follow-up batch: sign-out and clear retries (#405, #407, #542)"
+milestone = "M1"
+status = "done"
+pr = 637
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Follow-up batch row M1-FU.2 for the M1-FU burn-down (the id M1-FU.2 does not pass tasks.py validate, so it is derived from M1-89, where #405 and #407 came from); the burn-down starts early (owner decision 7454123724 on #593). Area general in all three issues, so risk normal. #405: a sign-in after a failed signed-out clear clears first and fails while it cannot (SignedOutCleanup remembers the failure; GoogleSignIn and PasswordAccount ask ClearBeforeSignIn). #407: the update gate's config/app read, cut by a clear, reads once more on the new instance (readAgainIfCut, FirestoreSession.holds). #542 (from M1-187): a start whose self-heal reads no householdId deletes a leftover household-name copy; PLAN 3.1 HH-06 household name names it"
+
+[[task]]
 id = "M1-15"
 title = "Auth data: email and password steps in core/domain (sign-up, sign-in, verification, reset, error mapping), fakes for every step"
 milestone = "M1"
