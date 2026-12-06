@@ -2972,6 +2972,8 @@ class Detekt2MaxIssues(GuardsCase):
         self.assertRefused("detekt 1 still referenced in build.gradle.kts")
         self.migrate(cat=self.CAT2 + 'old = { module = "io.gitlab.arturbosch.detekt:detekt-api", version = "1.23.8" }\n')
         self.assertRefused("detekt 1 still referenced in gradle/libs.versions.toml")
+        self.migrate(extra={"legacy/build.gradle": "apply plugin: 'io.gitlab.arturbosch.detekt'\n"})
+        self.assertRefused("detekt 1 still referenced in legacy/build.gradle")
 
     def test_a_config_not_in_detekt_2_shape_is_refused(self):
         for cfg in ("build:\n  excludeCorrectable: true\n" + self.CFG2, self.CFG2 + "# maxIssues: 0 was here\n"):
@@ -3000,6 +3002,21 @@ class Detekt2MaxIssues(GuardsCase):
             ({"cfg": self.CFG2 + "  UnusedPrivateMember:\n    ignoreAnnotated: ['Preview']\n"}, "ignoreAnnotated"),
             ({"extra": {"config/detekt/detekt-baseline.xml": "<x/>\n"}}, "a baseline file: config/detekt/detekt-baseline.xml"),
             ({"extra": {"app/lint-Baseline.xml": "<x/>\n"}}, "a baseline file: app/lint-Baseline.xml"),
+            # Self-review (verifier): other spellings of false, a redirected config or source, and per-rule YAML keys.
+            ({"cfg": self.CFG2.replace("    active: true\n", "    active: False\n")}, "active: False"),
+            ({"cfg": self.CFG2.replace("    active: true\n", "    active: 'false'\n")}, "active: 'false'"),
+            ({"cfg": self.CFG2.replace("    active: true\n", "    active: no\n")}, "active: no"),
+            ({"cfg": self.CFG2.replace("  warningsAsErrors: true\n", "  warningsAsErrors: off\n")}, "warningsAsErrors: off"),
+            ({"gradle": self.GRADLE2.replace('config.setFrom("config/detekt/detekt.yml")', 'config.setFrom("lenient/detekt.yml")')},
+             'config.setFrom("lenient/detekt.yml")'),
+            ({"gradle": block('source.setFrom(files("app/src/main/kotlin/Only.kt"))')}, 'source.setFrom(files("app/src/main/kotlin/Only.kt"))'),
+            ({"gradle": block('setSource(files("Only.kt"))')}, 'setSource(files("Only.kt"))'),
+            ({"cfg": self.CFG2 + "    severity: info\n"}, "severity: info"),
+            ({"cfg": self.CFG2 + "    includes: ['**/nothing/**']\n"}, "includes: ['**/nothing/**']"),
+            ({"cfg": self.CFG2 + "    ignoreHashCodeFunction: true\n"}, "ignoreHashCodeFunction: true"),
+            ({"cfg": self.CFG2 + "    ignoreNumbers: ['-1', '0', '1', '2']\n"}, "ignoreNumbers:"),
+            ({"cfg": self.CFG2 + "    allowedNames: '.*'\n"}, "allowedNames: '.*'"),
+            ({"extra": {'config/detekt/we"ird.yml': "x: 1\n"}}, "a quoted path: "),
         ):
             with self.subTest(line=line):
                 self.repo.git("reset", "-q", "--hard", "origin/main")
