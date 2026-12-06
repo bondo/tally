@@ -365,7 +365,7 @@ class AppGraphTest {
     }
 
     /**
-     * M1-202: the application scope runs on Default, and both preference files are read and written on IO, as before
+     * M1-202: the application scope runs on Default, and the preference files are read and written on IO, as before
      * the dispatchers were injected (detekt InjectDispatcher). By name, so this test names no dispatcher itself.
      */
     @Test
@@ -374,6 +374,8 @@ class AppGraphTest {
         scope.coroutineContext[ContinuationInterceptor].toString() shouldBe "Dispatchers.Default"
         field<CoroutineDispatcher>(nameStore, "io").toString() shouldBe "Dispatchers.IO"
         field<CoroutineDispatcher>(minVersionStore, "io").toString() shouldBe "Dispatchers.IO"
+        val marker = field<DeletionMarker>(deleteAccount, "marker")
+        field<CoroutineDispatcher>(marker, "io").toString() shouldBe "Dispatchers.IO"
     }
 }
 

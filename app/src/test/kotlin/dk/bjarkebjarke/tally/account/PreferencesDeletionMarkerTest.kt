@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.coroutines.CoroutineContext
 
 private const val FILE = "deletion_marker"
 
@@ -55,6 +56,29 @@ class PreferencesDeletionMarkerTest {
             val failing = marker(on = FailingDisk(context))
             failing.save("other") shouldBe false
             failing.delete() shouldBe false
+        }
+
+    @Test
+    fun readsAndWritesRunOnTheInjectedDispatcher() =
+        runTest {
+            var dispatched = 0
+            val io =
+                object : CoroutineDispatcher() {
+                    override fun dispatch(
+                        context: CoroutineContext,
+                        block: Runnable,
+                    ) {
+                        dispatched++
+                        block.run()
+                    }
+                }
+            val marker = marker(io)
+            marker.save("me")
+            dispatched shouldBe 1
+            marker.uid() shouldBe "me"
+            dispatched shouldBe 2
+            marker.delete()
+            dispatched shouldBe 3
         }
 }
 
