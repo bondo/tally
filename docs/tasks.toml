@@ -1019,7 +1019,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-27", "M1-88"]
-notes = "Split from M1-27. A MinVersionRemote in :core:data reading config/app.minVersionCode with get() (a missing document or field is Result.success(null); any failure is Result.failure, never a throw), emulator test against the project rules (signed out read allowed), and the GateModule binding in :app replacing the stand-in Result.success(null). Needs :app on :core:data (M1-66, licensee) and the app's one FirestoreSession in the Hilt graph (M1-88). The read is signed out, before sign-in, through that FirestoreSession, whose instance a clear terminates: M1-89 starts its signed-out cleanup only once the start-up root is ready, so a start's clear never cuts that read (PR 398, R1-01). Only that first read is ordered: a later read (back in the app after 5 s or more) can meet the clear of Firebase's own sign-out, and the root then keeps its screen for up to the gate's 5 s limit (PR 398, S2-01; a follow-up decides the fix)"
+notes = "Split from M1-27. A MinVersionRemote in :core:data reading config/app.minVersionCode with get() (a missing document or field is Result.success(null); any failure is Result.failure, never a throw), emulator test against the project rules (signed out read allowed), and the GateModule binding in :app replacing the stand-in Result.success(null). Needs :app on :core:data (M1-66, licensee) and the app's one FirestoreSession in the Hilt graph (M1-88). The read is signed out, before sign-in, through that FirestoreSession, whose instance a clear terminates: M1-89 starts its signed-out cleanup only once the start-up root is ready, so a start's clear never cuts that read (PR 398, R1-01). Only that first read is ordered: a later read (back in the app after 5 s or more) can meet the clear of Firebase's own sign-out, and the root then keeps its screen for up to the gate's 5 s limit (PR 398, S2-01). Fixed by M1-89.1 (#407): the read runs once more on the new instance once the clear has ended"
 pr = 391
 
 [[task]]
@@ -1087,6 +1087,17 @@ risk = "high"
 depends_on = ["M1-88"]
 pr = 398
 notes = "Split from M1-66 (PR 368). Burns down #357 (PR 348 S1-01, owner-ok): clear the local data on every change to signed out, also one Firebase starts by itself after a refused token refresh (until then the copy stays, and the next account that signs in on that phone shares Firestore's cache), with an Auth emulator test (disable or delete the user, then the cache is gone); then drop the M1-89 to-confirm marker in docs/privacy section 2 (en and da)"
+
+[[task]]
+id = "M1-89.1"
+title = "M1-FU batch 2: sign-out and clear retries (#405, #407, #542)"
+milestone = "M1"
+status = "done"
+pr = 637
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "M1-FU batch 2 (M1-FU.2) for the M1-FU burn-down (the id M1-FU.2 does not pass tasks.py validate, so it is derived from M1-89, where #405 and #407 came from); the burn-down starts early (owner decision 7454123724 on #593). Risk high as M1-89, whose code it changes (and that of M1-14, M1-15, M1-102 and M1-187): the issues' area is general, but area is not risk (R1-01 of PR 637). #405: a sign-in after a failed signed-out clear clears first and fails while it cannot (SignedOutCleanup remembers the failure; GoogleSignIn and PasswordAccount ask ClearBeforeSignIn). #407: the update gate's config/app read, cut by a clear, reads once more on the new instance (readAgainIfCut, FirestoreSession.holds). #542 (from M1-187): a start whose self-heal reads no householdId deletes a leftover household-name copy; PLAN 3.1 HH-06 household name names it"
 
 [[task]]
 id = "M1-15"
@@ -2723,11 +2734,412 @@ notes = "Owner decision 7453732821 item 2 on #593: no longer waits for milestone
 id = "M2-01"
 title = "Plan M2: docs/milestones/M2.md and PR-sized tasks in this file"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "planner"
 risk = "normal"
 depends_on = ["M2-02"]
+pr = 645
 notes = "Owner decision 7453732821 item 2 on #593: no longer waits for milestone:M1; it still follows M2-02. Agenda (issue 257; decide before the M2 rules PRs): counter storage and the increment problem (#207); caps for items per list and invites per household before external testers (#204, 7003828200); revisit the accepted residual that one account can still use up the quota through many lists (lists per user unbounded, 7064904144); the two-phase list delete (#208); sync and merge simulation tests (#39); the Undo create rule for the original createdBy (7000527780); the anonymise rule shape and its gap after leave, removal, stop sharing and household deletion (7000513565); kept uids on households, tombstones and lists.updatedBy (7003847292, M2 half of closed #205), and, only if M1-FU re-defers #281, a member's invites under an abandoned tombstone (R1-A-02, R1-B-07 of PR #265); the post-v1 undo/redo reading the owner confirms (PLAN section 7); list and item name lengths (M1.md P4); item writes per batch under the access-call limits, 5 when every call counts, and whether production caches calls on one document as the emulator does (ADR 0002, item e); #198 items 4 and 5; for the M6 plan: Baseline and Startup Profiles and the Compose stability report (checklist follow-up 6). Privacy Q4, Q8, Q11 (#15 comment 7082747493): when the anonymise cases, the kept uids (#205) and the export (OQ-38) are decided, update the to-confirm markers in docs/privacy section 7 and add the export to the privacy text (en and da). Sign-out wording: the list and item listeners feed LocalUserData.unsentChangesSeen from hasPendingWrites (M1-67's FirestoreSession answers false until a listener exists, so the question uses wireframe 45, not 39). Carried from M1-25: the last-opened store (OQ-35) must be cleared in LocalUserData.clear() at sign-out, with a test (privacy Q13)"
+
+[[task]]
+id = "M2-O1"
+title = "Answer the M2 planning questions Q1-Q3 (docs/milestones/M2.md section 3)"
+milestone = "M2"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = []
+notes = "Q1 anonymise gap and kept uids (A: lazy anonymise of former members, M2-13, M2-16, M2-25; B: those three are dropped), Q2 item adder in the UI, Q3 the post-v1 undo/redo reading. The orchestrator opens the owner-todo issue"
+
+[[task]]
+id = "M2-O2"
+title = "R10 device notes for M2 (docs/reviews/README.md 3.5)"
+milestone = "M2"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
+notes = "One issue per milestone from M2 (M0.5-25), assigned to the owner, mentioning the collaborator, rubric as the template; 3-5 feedback issues; the owner's scores decide"
+
+[[task]]
+id = "M2-03"
+title = "PLAN amendments from the M2 plan: lists data model, names, counters, caps, two-phase delete, Undo create, call budget (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "Docs only, area:security-rules. M2.md L1-L5 and L8-L11 into PLAN 3 (lists fields, no lists.updatedBy, auto-id), 3.1 (list and item rows, item counter rule, the 2,000 cap, invite window, deleting flag, Undo createdBy, own-uid anonymise; the former-member half and L7 stay pointers to M2-13 and M2-16), 3.2 (correct 'concurrent changes both count': increments count real state changes; the benign double-toggle denial), 3.3 (progress from stored counters; L9 keeps the residual with its reason). Write the rows so each rules task can cite them"
+
+[[task]]
+id = "M2-04"
+title = "Domain: list and item models and validation (list name 1-80, item name 1-200, years 1900 to current year + 50)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M2.md L1. Pure Kotlin in core/domain: ListKind PLAIN/COLLECTION, the list and item models of L3, Validation for both names (blank rule of M1-90, code points) and years (the current year injected, whole numbers, either year alone, no rule between them, OQ-19). Property tests: any 1-80 / 1-200 code-point non-blank name passes and 81 / 201 fail, non-BMP counted as one, every year in range passes and 1899 and max + 1 fail; years refused on a plain list"
+
+[[task]]
+id = "M2-05"
+title = "Domain: item order per type, show only missing, progress, duplicate-name hint, overview order"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-04"]
+notes = "M2.md L12. ITEM-05 order (plain: name; collection: release year, none last, then name; ties oldest createdAt, then id), 'show only missing' (OQ-8), progress 'have of total' (OQ-9), the duplicate hint by CatalogKey (OQ-11), LIST-01 order: last opened on this device first, else updatedAt (OQ-35). Property tests: total and stable order, case-blind, z < æ < ø < å, re-release year never changes the order, the filter keeps exactly the unchecked items"
+
+[[task]]
+id = "M2-06"
+title = "Domain: counted item writes and the multi-replica sync simulation (#207, #39)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-04"]
+notes = "M2.md L2, area:sync-merge. Pure functions: the batch for each item change (counter deltas, countedItem, whether the list is written), and the classification of a denied write (benign double toggle or double delete, list full, item removed, access lost). Randomized property tests (#39): several replicas make offline changes (tick, untick, delete, Undo, add, edit) on one list, a server model applies their batches in random order with the L2 rule checks; then itemCount and haveCount equal a recount, all replicas equal the server, and a denied batch is never classified as access lost while the list is readable. Whole numbers only. Closes #39 and the domain half of #207"
+
+[[task]]
+id = "M2-07"
+title = "Rules: create list, the creator's read, query and rename (lists 1)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-03"]
+notes = "area:security-rules. Tests first in firebase/test. Allow: create with counts 0 and the L3 keys, an auto-id, kind PLAIN or COLLECTION, name 1-80 (exactly 80, non-BMP), the creator's get, the query createdBy == uid, a rename. Deny (done-when): another user's get of a private list, the query without the createdBy filter, a create with sharedWith set, a count above 0, an unknown key, createdBy another uid, kind changed, 81 code points, blank names, an unverified token (verifiedOnly). ADR 0002 (e) rows"
+
+[[task]]
+id = "M2-08"
+title = "Rules: share, stop sharing, members' access and the sharedWith query (lists 2; spike d)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-07"]
+notes = "area:security-rules. VIS-01..04: the creator shares (null -> own household, M(uid), LIVE) and stops sharing (-> null, always); a member of sharedWith reads, queries (sharedWith == hid) and renames; deny a member's stop-share, any change of createdBy, sharedWith or kind by a member, a non-member's read and query, a removed member, a list shared with another household, a read under a tombstone, and the end-to-end case (tombstone deleted with rules off, id re-created, read a list still shared: deny). Moves spike block (d) into firestore.rules and deletes spike.rules and its insertion (ADR 0002 decision)"
+
+[[task]]
+id = "M2-09"
+title = "Rules: items, fields and access (lists/{lid}/items/{iid}; counters come in M2-10)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-08"]
+notes = "area:security-rules. The item match is never a bare /lists/{lid}/{document=**}: deny test, a list-doc write (createdBy, sharedWith, kind) that only an item rule would allow (#199 trap). Same people as Update list; keys hasOnly/hasAll; name 1-200; years only in COLLECTION lists, whole numbers 1900 to request.time.year() + 50; createdAt <= request.time on create, updatedAt == request.time, updatedBy == uid; createdBy and createdAt never change. Deny: years on a plain list, 1899, a future createdAt, a non-member, an unverified token"
+
+[[task]]
+id = "M2-10"
+title = "Rules: counted item writes and the 2,000-item cap (itemCount, haveCount, countedItem)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-09"]
+notes = "M2.md L2, L8, area:security-rules. Item create, delete and have change require the list's counts to change by exactly their delta with countedItem == iid; the list's counter path allows only a change its countedItem's item makes in the batch. Allow: each counted write. Deny: a create without the list update, a count change with no item change, a second tick or delete of the same item (the #207 cases), two items in one batch, the 2,001st item, a name edit that changes a count. ADR 0002 (e): the counted batch with every call counted"
+
+[[task]]
+id = "M2-11"
+title = "Rules: two-phase list delete (deleting flag; #208)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-10"]
+notes = "M2.md L4, area:security-rules. Allow: setting deleting: true (only it and updatedAt), item deletes without counters while it is set, the list delete while it is set. Deny: the list delete without the flag, the flag back to false, an item create or update while it is set, a counted write while it is set, the flag set by a non-member. Closes #208"
+
+[[task]]
+id = "M2-12"
+title = "Rules: Undo create with the original adder, and the own-uid anonymise"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-10"]
+notes = "M2.md L5, L6 (own uid only), area:security-rules. Create accepts createdBy = caller, null, the list creator, or M(createdBy) of sharedWith. Deny: a non-member's uid as createdBy, an Undo restoring a removed member. Anonymise: an update setting the caller's own createdBy and/or updatedBy to null, nothing else, updatedAt unchanged; deny another user's uid, another field in the same write, null -> uid, a caller who lost access"
+
+[[task]]
+id = "M2-13"
+title = "Rules: anonymise former members (M2.md L6, Q1 A) and its PLAN 3.1 and 3.2 rows"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-12", "M2-O1", "M2-17"]
+notes = "Only under Q1 A (else dropped). area:security-rules. Anyone who may update an item may null a createdBy or updatedBy uid that is neither the list creator nor M(uid) of sharedWith. Allow: a removed member's, a leaver's uid, any other uid on a private list. Deny: a current member's uid, the creator's, another field changed, updatedAt changed. ADR 0002 (e): 3 items a batch. Writes the former-member half of PLAN 3.1 and closes the open paragraph of PLAN 3.1 Account deletion. Update firebase/test/model.ts and fuzz.ts for the new path (after M2-17, so the fuzzer keeps agreeing)"
+
+[[task]]
+id = "M2-14"
+title = "Rules: list parts of HH-05, HH-06 and AUTH-04 (owner's unshare in Remove, each batch order)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-08", "M2-11"]
+notes = "Done-when rules tests, area:security-rules. Allow: the owner (O(uid)) setting sharedWith = null on a removed member's list when !existsAfter(members/createdBy), in pages of 6 (L10); the creator's unshare under a live household, after removal and under a tombstone (self-heal order); the Leave order (unshare pages, then the Leave batch); account deletion's own-list deletes (flag, items, list). Deny: the owner's unshare of a current member's list, an owner of another household, a plain member's unshare of another's list, any other field in the owner's write. ADR 0002 (e) rows"
+
+[[task]]
+id = "M2-15"
+title = "Rules and data: invite cap of 20 per household per rolling 24 hours (Create invite batch)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-03"]
+notes = "M2.md L8, area:security-rules. Household keys inviteWindow and invitesInWindow (missing = 0); the invite create requires the household change; a member's household update changes only those keys, +1 within the window or a new window at request.time. Rules tests: allow the 20th, a new window after 24 hours, a household without the keys; deny the 21st, a decrease, an early reset, a change by a non-member or under a tombstone. FirestoreHouseholds' create invite writes the household update in the same batch and retries once with the other window shape on a denial; emulator test. Touches M1 code (M1-18). Also update firebase/test/model.ts and fuzz.ts (invite create and the household update), so the M1-06 fuzzer keeps agreeing. ~400; if the first commit's tests pass 400, split allow-then-require: M2-15 keeps the household keys rule, its tests, the app batch and the model's household path (invite creates without the update still allowed, so M1's emulator tests stay green); a derived row (tasks.py next-id M2-15) adds the invite create's requirement (getAfter), its deny test 'an invite create without the household update' and the model's createsInvite"
+
+[[task]]
+id = "M2-16"
+title = "Rules and data: the household soft delete also nulls createdBy (M2.md L7, Q1 A)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-O1", "M2-03"]
+notes = "Only under Q1 A (else dropped). area:security-rules. The soft delete requires createdBy == null too; tests: allow it, deny one that keeps createdBy; FirestoreDeleteHousehold writes it; emulator test; PLAN 3.1 Delete household row and field validation; update firebase/test/model.ts and fuzz.ts for the soft delete"
+
+[[task]]
+id = "M2-17"
+title = "Rules fuzzing: extend the M1-06 reference model and fuzzer to lists and items"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-11", "M2-12", "M2-14"]
+notes = "area:security-rules. firebase/test/model.ts and fuzz.ts: lists (create, share, stop sharing, rename, deleting, delete, owner's unshare), items (counted create, tick, delete, edit, Undo, own-uid anonymise); the model and the rules agree on every random batch, and the counts equal a recount after each run (#207)"
+
+[[task]]
+id = "M2-18"
+title = "Data: lists 1, create, rename, the overview listeners and the read-cost estimate"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-04", "M2-08"]
+notes = "M2.md L19, L20. :core:data over Firestore with a fake in :core:testing: create (auto-id, counts 0), rename with update() of the changed fields, the overview from two listeners (createdBy == uid; sharedWith == householdId while in a household), deleting lists hidden, ServerTimestampBehavior.ESTIMATE, hasPendingWrites into LocalUserData.unsentChangesSeen (sign-out wireframe 39). Emulator tests; PLAN 3.3 gets the per-screen read estimate with re-reads and rules reads, and an emulator test counts reads where it can"
+
+[[task]]
+id = "M2-19"
+title = "Data: items 1, the open list's listener, add and edit"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-18", "M2-06", "M2-10"]
+notes = "area:sync-merge. One listener per open list (list doc and items), detached on close; add (counted create through M2-06's batch) and edit with update() of the changed fields only, never set(merge); an edit of a deleted item fails with 'item removed' (PLAN 3.2); a list that is gone or no longer readable reports access lost; hasPendingWrites as in M2-18. Emulator tests including an offline edit racing a delete"
+
+[[task]]
+id = "M2-20"
+title = "Data: items 2, counted tick and delete, Undo, and the concurrency emulator tests (#207)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-19", "M2-12"]
+notes = "area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write on a readable list is benign (M2-06). Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
+
+[[task]]
+id = "M2-21"
+title = "Data: share, stop sharing and the resumable two-phase list delete"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20", "M2-11"]
+notes = "area:sync-merge. Share and stop sharing need a connection (SYNC-03, the M1 helper). Delete: the flag, server reads of the items in pages of 5, then the list; a list seen with deleting: true is finished by any reader (resume). Emulator tests: a crash after the flag and after a page, run again, list and items gone; an add on another client after the flag is denied; offline (M2.md L4): disableNetwork, delete (the flag is written and the list hidden at once), enableNetwork, then list and items are gone"
+
+[[task]]
+id = "M2-22"
+title = "Data: list parts of Leave and the self-heal (unshare own lists before the batch or the clear)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-21", "M2-14"]
+notes = "area:sync-merge. PLAN 3.1 order: Leave unshares the leaver's lists shared with hid (all pages) before the Leave batch; the removal and tombstone self-heal unshare before P6 and the clear; the owner's clear after the tombstone cleanup unshares the owner's lists first. Emulator tests: each path, a crash between unshare and batch resumes, and afterwards the others no longer read those lists (HH-05, HH-06)"
+
+[[task]]
+id = "M2-23"
+title = "Data: list part of Remove member, at removal and at the owner's start (#574)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-22"]
+notes = "area:sync-merge. The owner sets sharedWith = null on the removed member's lists (query sharedWith == hid and createdBy == target, pages of 6) before deleting the marker, after the Remove batch and in the owner-start marker resume; a denied unshare (rejoined, household deleted) deletes the marker instead. #574: the owner's marker work runs after the start's first value, in the application scope, with tests for the first value before the delete and a failed delete running again at the next start. Emulator tests. Closes #574"
+
+[[task]]
+id = "M2-24"
+title = "Account deletion: the AUTH-04 list steps in DeleteAccount's order, bound in the app graph, with the resume"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-40", "M2-22"]
+notes = "area:sync-merge. Inserts M2-40's calls into DeleteAccount (M1-32.2) before the users-doc delete: the own-uid anonymise, then Leave (unshares, M2-22), then the delete of every own list; extends AccountDeletion and its Firebase and Hilt bindings (M1-32.3) in the same PR, so no port is left unbound. Tests with fakes: the order, a member, a last member, a failure after each step and the rerun skipping finished steps; emulator: a crash after each step and the rerun at the next start (M1-32.4), then no item names the uid and no own list remains. ~300"
+
+[[task]]
+id = "M2-40"
+title = "Data: the AUTH-04 list calls over Firebase with emulator tests, not yet called by the account deletion"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-12", "M2-21", "M1-32"]
+notes = "area:sync-merge. Lands first (plan review R2-02): in :core:data, next to FirestoreAccountDeletion (M1-32.3), the own-uid anonymise of the caller's items on other people's lists shared with the household (queries createdBy == uid and updatedBy == uid per list, pages of 5) and the two-phase delete of every own list (M2-21), each with its emulator test; nothing calls them yet, so the shipped deletion is unchanged. ~300"
+
+[[task]]
+id = "M2-25"
+title = "Data: anonymise former members on an open list (M2.md L6, Q1 A)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-19", "M2-13"]
+notes = "Only under Q1 A (else dropped). area:sync-merge. After the first server snapshot of an open list (not from cache) and with the household's members from the server, null createdBy and updatedBy uids that are neither the creator nor a member (pages of 3); never from a cached member set. Emulator tests: after a removal, a leave and a stop sharing the uids go; a current member's stay"
+
+[[task]]
+id = "M2-26"
+title = "Last-opened store (OQ-35, privacy Q13)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-05"]
+notes = "M2.md L18. App-private DataStore of list id to time, written when a list opens, pruned to visible lists, cleared by LocalUserData.clear() at sign-out (SignedOutCleanup, M1-89), with a test that sign-out leaves no entry"
+
+[[task]]
+id = "M2-27"
+title = "Export domain: JSON and CSV of every list I can see (OQ-38)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-04"]
+notes = "M2.md L17. Pure serializers in core/domain. Property tests: JSON parses back to the same lists and items; CSV quotes commas, quotes and line breaks, keeps non-BMP characters, one row per item and a header; no uid or email in either"
+
+[[task]]
+id = "M2-28"
+title = "Export data and UI: Account row, JSON or CSV choice, the system file picker"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-27", "M2-19"]
+notes = "M2.md L17. Reads every visible list and its items from the server once (needs a connection, SYNC-03 message offline), writes through ActivityResultContracts.CreateDocument; strings en and da; Compose tests and goldens; the read count goes into the M2-18 estimate"
+
+[[task]]
+id = "M2-29"
+title = "Lists screen (LIST-01; wireframes 02, 03), replacing the M1 home"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-18", "M2-26"]
+notes = "LIST-01: own and shared lists, private or shared marker, the creator's display name on others' lists, progress 'n of m' under the name from the list counts, last-opened order, empty state with Create list; same top bar as M1 (Q1 A of M1). Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-30"
+title = "Create, rename and delete list (LIST-02..04; wireframes 04, 11)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-31", "M2-21"]
+notes = "Adds the open list's menu (rename, delete; wireframe 10 without share, which M2-34 adds). LIST-02 (type chosen once, trimmed name, field error), LIST-03 (old name kept on empty), LIST-04 (confirm with name and item count as <plurals>, #198 item 4; cancel changes nothing; offline the list goes at once, M2.md L4). Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-31"
+title = "Open list: sorted items, progress, show only missing, I have it (ITEM-04, ITEM-05; wireframes 05, 13, 22)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-29", "M2-20"]
+notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26). Compose tests, goldens incl. Danish 200 %"
+
+[[task]]
+id = "M2-32"
+title = "Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-31"]
+notes = "Sheets per list type; name and year errors (the largest year a format argument, #198 item 4); either year alone; re-release before release allowed; input stays open after add; the quiet 'Already in this list' hint (OQ-11); 'This list is full' at 2,000 items (L8); clearing a year removes it. Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-33"
+title = "Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-32"]
+notes = "Remove from the edit sheet, gone at once; the Undo snackbar stays until acted on, dismissed or the list is left (OQ-39); Undo restores the item as it was. SYNC-02: 'this item was removed' after a denied edit; a list deleted, unshared or no longer readable leaves the list with a short message; a benign counted denial shows nothing. Compose tests"
+
+[[task]]
+id = "M2-34"
+title = "Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-30"]
+notes = "List menu: share (disabled with the household message when in none, OQ-20), confirm, needs a connection (wireframe 33); stop sharing only for the creator, confirm. Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-35"
+title = "Offline banner (SYNC-01, OQ-14; wireframe 06)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-31"]
+notes = "From snapshot metadata (isFromCache, hasPendingWrites) and the connectivity helper; the banner text only, no counter (M2.md L14, #198 item 5); en and da. Compose tests, goldens"
+
+[[task]]
+id = "M2-36"
+title = "Done-when: two-client sync UI test (SYNC-02)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-31"]
+notes = "M2.md L16. An androidTest with a second FirebaseApp (another verified user in the same household) on the emulator: client A ticks and renames an item, client B's open-list screen shows it within 10 s without a refresh; also a change on B while A is offline arrives after enableNetwork"
+
+[[task]]
+id = "M2-37"
+title = "Privacy text en/da and the stories wording after the M2 decisions (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-O1", "M2-24", "M2-25", "M2-26", "M2-28"]
+notes = "docs/privacy section 2 and 7 (en and da): the export (OQ-38), the anonymise answer and kept uids (privacy Q4, Q8, Q11, 7082747493; Q1), the last-opened line (Q13) checked against M2-26; replace the M2 to-confirm markers. docs/product/stories.md: the checkbox label line (L13), HH-05/HH-06 'added by a former member' per Q2, SYNC-02's test time (L16). Product docs: owner-only (approver)"
+
+[[task]]
+id = "M2-38"
+title = "R12 screens vs wireframes for M2 (issue 65 review catalogue)"
+milestone = "M2"
+status = "todo"
+assignee = "process"
+risk = "normal"
+depends_on = ["M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
+notes = "Opus worker, one-off prompt (docs/reviews/README.md 3.4); also the screens without a wireframe (export, M2.md section 1); result to owner and collaborator together; findings target the next milestone"
+
+[[task]]
+id = "M2-39"
+title = "R8 milestone quality review for M2 (issue 65 review catalogue)"
+milestone = "M2"
+status = "todo"
+assignee = "process"
+risk = "normal"
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-16", "M2-17", "M2-18", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02"]
+notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04, the read counter against the M2-18 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
 id = "M2-FU"
@@ -3202,7 +3614,7 @@ notes = "Closes the follow-up for finding R1-01 of PR 514 (issue 515); owner dec
 id = "MO-O1"
 title = "Enable the Play Integrity API for the Firebase project in the Google Cloud console"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1", "M1-26"]
@@ -3215,9 +3627,9 @@ milestone = "MO"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["M1-28", "M1-150", "MO-01"]
+depends_on = ["M1-28", "M1-150", "MO-01", "M2-37"]
 issue = 291
-notes = "was M1-O5 (7453732821)"
+notes = "was M1-O5 (7453732821). Also waits for M2-37, the M2 privacy updates (export, anonymise, kept uids; M2-01)"
 
 [[task]]
 id = "MO-O3"
@@ -3294,7 +3706,7 @@ notes = "DEFERRED, owner decision on #15, comment 6974778901 (2026-11-18): Git L
 id = "MO-O10"
 title = "Create the Play upload key (owner-held, never committed) and add it to the play-internal environment secrets"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
@@ -3451,6 +3863,17 @@ depends_on = []
 notes = "Owner decision 7454621469 item 1 on #593 (no rule loss): a typed detekt 2.0.0-alpha.6 run with compose-rules 0.6.8 finds 28 in :app (12 UnnecessaryLaunchedEffect, 11 InjectDispatcher, 2 MissingReadOnlyComposable, 2 ImplicitDefaultLocale, 1 UseOrEmpty) and none in :core:data (main and androidTest). Each fixed by a code change on detekt 1, behaviour-preserving, tests first where behaviour is touched; no suppression, baseline or config change"
 
 # slot 3
+[[task]]
+id = "M1-203"
+title = "Tooling: guards.sh accepts removing detekt.yml build maxIssues: 0 only with the detekt 2 config in place"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 638
+notes = "Owner decision 7454621469 item 2 on #593: detekt 2 has no build: section and fails on any finding by default, so the guard's removed-check-setting rule accepts the exact line maxIssues: 0 leaving config/detekt/detekt.yml only when HEAD's catalog has dev.detekt 2.x, nothing names io.gitlab.arturbosch, the config has no build: or maxIssues, and every other change of the diff is on the list of known detekt 1 -> 2 edits (config/detekt YAML by YAML path with the rule renames, UnusedPrivateMember -> UnusedPrivateFunction among them; build files, buildSrc, build-logic and included builds line by line after the known renames, with the Android modules' copied detekt wiring; other files by keyword; PR 638 rounds 1 to 3). The violating-typed fixture case of build.gradle.kts is in multi-line form so M1-200 can move the type-resolved LongParameterList and UnusedPrivateFunction there (escalation ruling 7456922705). Tests first in test_guards_sh.py (Detekt2MaxIssues). Tooling env. M1-200 waits for it"
+
 [[task]]
 id = "M1-O23"
 title = "TalkBack on a device: what is heard after Change password ends in a field error (M1-22.5)"

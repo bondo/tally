@@ -23,6 +23,7 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
+import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -41,7 +42,8 @@ class AccountScreensTest {
 
     private val connectivity = FakeConnectivity()
     private val passwords = FakePasswordAuthentication()
-    private val changePassword = ChangePasswordViewModel(PasswordAccount(connectivity, passwords) { 0L })
+    private val changePassword =
+        ChangePasswordViewModel(PasswordAccount(connectivity, passwords, NothingToClear) { 0L })
     private val account =
         AccountViewModel(
             FakeAccountProfiles(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),

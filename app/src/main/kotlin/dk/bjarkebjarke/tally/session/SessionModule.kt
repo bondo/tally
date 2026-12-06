@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.session.Authentication
+import dk.bjarkebjarke.tally.domain.session.ClearBeforeSignIn
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
@@ -109,14 +110,16 @@ object SignInAndSignOutModule {
     fun passwordAccount(
         connectivity: Connectivity,
         authentication: PasswordAuthentication,
-    ): PasswordAccount = PasswordAccount(connectivity, authentication, SystemClock::elapsedRealtime)
+        clearFirst: ClearBeforeSignIn,
+    ): PasswordAccount = PasswordAccount(connectivity, authentication, clearFirst, SystemClock::elapsedRealtime)
 
     @Provides
     fun googleSignIn(
         connectivity: Connectivity,
         credentials: GoogleCredentials,
         authentication: Authentication,
-    ): GoogleSignIn = GoogleSignIn(connectivity, credentials, authentication)
+        clearFirst: ClearBeforeSignIn,
+    ): GoogleSignIn = GoogleSignIn(connectivity, credentials, authentication, clearFirst)
 
     /** Steps 2 to 5 run in the application scope: signing out ends the screen that asked (M1-14). */
     @Provides
@@ -140,4 +143,8 @@ object SignInAndSignOutModule {
         userData: LocalUserData,
         @ApplicationScope scope: CoroutineScope,
     ): SignedOutCleanup = SignedOutCleanup(session, userData, scope)
+
+    /** #405: every sign-in clears first after a signed-out clear failed; the cleanup remembers that it failed. */
+    @Provides
+    fun clearBeforeSignIn(cleanup: SignedOutCleanup): ClearBeforeSignIn = cleanup
 }

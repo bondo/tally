@@ -16,6 +16,7 @@ import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
+import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -37,7 +38,8 @@ class SignInFlowTest {
 
     private fun show() {
         val connectivity = FakeConnectivity()
-        val signIn = SignInViewModel(GoogleSignIn(connectivity, FakeGoogleCredentials(), FakeAuthentication()))
+        val signIn =
+            SignInViewModel(GoogleSignIn(connectivity, FakeGoogleCredentials(), FakeAuthentication(), NothingToClear))
         compose.setContent {
             TallyTheme(false) {
                 SignInFlow(
