@@ -112,6 +112,22 @@ class SignedOutCleanupTest :
             }
         }
 
+        test("#405: after a failed clear every sign-in clears first, until one clear works; then none clears") {
+            runTest {
+                val phone = WatchedPhone(backgroundScope)
+                phone.cleanup.cleared() shouldBe true // nothing failed: no clear
+                phone.userData.clearFails = true
+                phone.cleanup.start()
+                phone.session.signedIn = false
+                runCurrent()
+                phone.cleanup.cleared() shouldBe false
+                phone.userData.clearFails = false
+                phone.cleanup.cleared() shouldBe true
+                phone.cleanup.cleared() shouldBe true
+                phone.steps shouldBe CLEARED + CLEARED + CLEARED
+            }
+        }
+
         test("a session that fails counts as signed out, as at the start-up root, and ends the watch") {
             runTest {
                 val steps = mutableListOf<String>()

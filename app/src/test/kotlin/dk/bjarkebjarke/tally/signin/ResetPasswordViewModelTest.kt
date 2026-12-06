@@ -4,6 +4,7 @@ import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,11 +29,17 @@ class ResetPasswordViewModelTest {
     fun resetDispatcher() = Dispatchers.resetMain()
 
     private fun viewModel(email: String = " sam@example.com ") =
-        ResetPasswordViewModel(PasswordAccount(connectivity, authentication) { 0L }).also { it.emailChanged(email) }
+        ResetPasswordViewModel(
+            PasswordAccount(connectivity, authentication, NothingToClear) {
+                0L
+            },
+        ).also { it.emailChanged(email) }
 
     @Test
     fun startsEmpty() {
-        ResetPasswordViewModel(PasswordAccount(connectivity, authentication) { 0L }).uiState.value shouldBe
+        ResetPasswordViewModel(
+            PasswordAccount(connectivity, authentication, NothingToClear) { 0L },
+        ).uiState.value shouldBe
             ResetPasswordUiState()
     }
 

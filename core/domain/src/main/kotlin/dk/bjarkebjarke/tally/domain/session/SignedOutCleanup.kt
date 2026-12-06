@@ -24,7 +24,7 @@ class SignedOutCleanup(
     private val session: SessionState,
     private val userData: LocalUserData,
     private val externalScope: CoroutineScope,
-) {
+) : ClearBeforeSignIn {
     private val started = AtomicBoolean(false)
 
     /**
@@ -41,4 +41,15 @@ class SignedOutCleanup(
             .catch { emit(false) }
             .conflate()
             .collect { signedIn -> if (!signedIn) userData.clear() }
+
+    override suspend fun cleared(): Boolean = true
+}
+
+/**
+ * What every sign-in asks first (#405): whether the phone holds no copy of a signed-out account's data, because a clear
+ * failed after Firebase signed out by itself. False refuses the sign-in: the copy is still there, and the user can try
+ * again.
+ */
+fun interface ClearBeforeSignIn {
+    suspend fun cleared(): Boolean
 }

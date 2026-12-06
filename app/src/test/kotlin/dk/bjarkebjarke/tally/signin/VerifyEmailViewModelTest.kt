@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +44,7 @@ class VerifyEmailViewModelTest {
 
     private fun viewModel() =
         VerifyEmailViewModel(
-            PasswordAccount(connectivity, passwords) { now },
+            PasswordAccount(connectivity, passwords, NothingToClear) { now },
             SignOut(
                 connectivity,
                 userData,

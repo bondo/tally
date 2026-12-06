@@ -23,6 +23,7 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
+import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +54,7 @@ class CheckYourEmailColdStartTest {
     private val steps = mutableListOf<String>()
     private val connectivity = FakeConnectivity()
     private val passwords = FakePasswordAuthentication(createUserAnswer = PasswordAnswer.EmailInUse, steps = steps)
-    private val account = PasswordAccount(connectivity, passwords) { 0L }
+    private val account = PasswordAccount(connectivity, passwords, NothingToClear) { 0L }
     private val signOut =
         SignOut(
             connectivity,

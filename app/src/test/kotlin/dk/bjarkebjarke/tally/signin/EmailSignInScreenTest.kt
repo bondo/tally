@@ -192,6 +192,13 @@ class EmailSignInScreenTest {
 
     @Test
     @Config(qualifiers = "en")
+    fun aFailedSignInSaysSo() {
+        show(EmailSignInUiState(error = EmailSignInError.Failed))
+        compose.onNodeWithText("Could not sign in. Try again.").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
     fun noConnectionSaysThisNeedsOne() {
         show(EmailSignInUiState(error = EmailSignInError.NeedsConnection))
         compose.onNodeWithText("This needs a connection").assertExists()
