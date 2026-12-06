@@ -40,14 +40,18 @@ class SignOut(
         return SignOutResult.ConfirmUnsentChanges(userData.unsentChangesSeen())
     }
 
-    /** "Sign out anyway": steps 2 to 6, whatever was not sent yet. */
-    suspend fun discardingUnsentChanges(): SignOutResult =
+    /**
+     * "Sign out anyway": steps 2 to 6, whatever was not sent yet. Once the Auth user is deleted ([accountDeleted],
+     * M1-32), steps 4 and 5 run even when step 3 failed: Firebase signed out already and nothing runs step 5 later.
+     */
+    suspend fun discardingUnsentChanges(accountDeleted: Boolean = false): SignOutResult =
         externalScope
             .async {
-                if (!userData.clear()) return@async SignOutResult.Failed
+                val cleared = userData.clear()
+                if (!cleared && !accountDeleted) return@async SignOutResult.Failed
                 authentication.signOut()
                 credentials.clearCredentialState()
-                SignOutResult.SignedOut
+                if (cleared) SignOutResult.SignedOut else SignOutResult.Failed
             }.await()
 
     companion object {

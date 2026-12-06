@@ -83,8 +83,8 @@ class DeleteAccount(
                 Failed
             } else {
                 when (write { deletion.deleteAuthUser() }) {
-                    // Deleting the Auth user signed Firebase out; SignedOutCleanup clears again if this clear fails.
-                    DeletionAnswer.Done -> DeleteAccountResult.Deleted.also { signOut.discardingUnsentChanges() }
+                    // Firebase signed out with the Auth user; SignedOutCleanup retries a failed clear (only the clear).
+                    DeletionAnswer.Done -> DeleteAccountResult.Deleted.also { signOut.discardingUnsentChanges(true) }
 
                     DeletionAnswer.RecentSignInRequired -> DeleteAccountResult.SignInAgain
 
