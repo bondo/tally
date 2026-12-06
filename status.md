@@ -233,7 +233,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-32.4 | Delete account&#58; resume at the next start | blocked | M1-32.3 | implementer |  |
 | M1-32.5 | Delete account view model | blocked | M1-32.2, M1-32.3, M1-32.7 | implementer |  |
 | M1-32.6 | Delete account row, dialogs and strings (wireframes 18, 19, 38) | blocked | M1-32.5, M1-32.4 | implementer |  |
-| M1-32.7 | Delete account&#58; check() before the confirm (transfer first, wireframe 38) | ready | M1-32.2 | implementer |  |
+| M1-32.7 | Delete account&#58; check() before the confirm (transfer first, wireframe 38) | in progress | M1-32.2 | implementer | [#648](https://github.com/bondo/tally/issues/648) |
 | M1-23 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3 | implementer |  |
 | M1-25 | Account view model and profile wiring (AUTH-03 over the M1-14 sign-out); the screen is M1-125,… | done | M1-60, M1-88 | implementer | [#419](https://github.com/bondo/tally/issues/419) |
 | M1-26 | App Check&#58; Play Integrity in release, debug provider in debug builds (not enforced) | done | M1-30 | implementer |  |
@@ -365,7 +365,7 @@ flowchart LR
     n2["M1-32.4 Delete account: resume at the next sta… (blocked)"]:::blocked
     n3["M1-32.5 Delete account view model (blocked)"]:::blocked
     n4["M1-32.6 Delete account row, dialogs and string… (blocked)"]:::blocked
-    n5["M1-32.7 Delete account: check() before the conf… (ready)"]:::ready
+    n5["M1-32.7 Delete account: check() before the conf… (in progress)"]:::progress
     n6["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n7["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
     n8["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
@@ -814,6 +814,10 @@ flowchart LR
 - **owner to-do** [#120](https://github.com/bondo/tally/issues/120): &#91;owner&#93; MO-O7&#58; Register a free limited-distribution Android developer account when available in…
 - **owner to-do** [#291](https://github.com/bondo/tally/issues/291): &#91;owner&#93; MO-O2&#58; Approve the privacy text (OQ-30) before anyone but the owner installs the app
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; MO-O6&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
+- **owner to-do** [#650](https://github.com/bondo/tally/issues/650): &#91;owner&#93; MO-O11&#58; Create the app in Play Console (Play App Signing on) and upload the first bundle …
+- **owner to-do** [#651](https://github.com/bondo/tally/issues/651): &#91;owner&#93; MO-O3&#58; Check once on the real project what the email and password emulator tests reco…
+- **owner to-do** [#652](https://github.com/bondo/tally/issues/652): &#91;owner&#93; MO-O4&#58; Check once on the real project, with Google sign-in on, what the Google emulato…
+- **owner to-do** [#653](https://github.com/bondo/tally/issues/653): &#91;owner&#93; MO-O5&#58; Check once with a real Google sign-in which fields the Firebase Auth record keeps
 - **task** M1-32: waits on M1-32.3, M1-32.4, M1-32.5 +2
 - **task** M1-32.4: waits on M1-32.3
 - **task** M1-32.5: waits on M1-32.3, M1-32.7
