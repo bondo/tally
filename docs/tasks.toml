@@ -1977,7 +1977,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32.2", "M1-32.3"]
-notes = "Split from M1-32 (size). DeleteAccountViewModel over DeleteAccount: Delete account runs check(): transfer first (wireframe 38, OK and Go to household) or the confirm (wireframe 19); Delete account in the confirm asks for the recent sign-in by the account's method (AccountProfile.hasPassword: the password; else the Google picker), then runs the deletion, one at a time, with its results (wrong password, wrong Google account, cancelled picker, needs a connection, sign in again, transfer first, failed); after Deleted the root shows sign-in (AUTH-04). The second factor is M1-23"
+notes = "Split from M1-32 (size). DeleteAccountViewModel over DeleteAccount: Delete account runs check(): transfer first (wireframe 38, OK and Go to household) or the confirm (wireframe 19); Delete account in the confirm asks for the recent sign-in by the account's method (AccountProfile.hasPassword: the password; else the Google picker), then runs the deletion, one at a time, with its results (wrong password, wrong Google account, cancelled picker, needs a connection, sign in again, transfer first, failed); after Deleted the root shows sign-in (AUTH-04). A phone with no Google account is Failed from Reauthentication (M1-32.1 self-review R0-04): decide whether it needs its own message. The second factor is M1-23"
 
 [[task]]
 id = "M1-32.6"
