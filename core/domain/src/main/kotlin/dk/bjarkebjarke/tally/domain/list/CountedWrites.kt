@@ -1,6 +1,10 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.AccessLost
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Benign
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ItemRemoved
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ListFull
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Rejected
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Stale
 
 /** One change of one item (M2.md L2). Each is its own batch: one counted item per batch. */
@@ -95,7 +99,7 @@ object CountedWrites {
     const val MAX_ITEMS = 2000
 
     /** The add item UI says the list is full instead of adding (L8). */
-    fun isFull(itemCount: Int): Boolean = itemCount < 0
+    fun isFull(itemCount: Int): Boolean = itemCount >= MAX_ITEMS
 
     /**
      * The batch for [change] on the client's view of the item, [have] (null: not there), or null when the change
@@ -104,11 +108,32 @@ object CountedWrites {
     fun batch(
         change: ItemChange,
         have: Boolean?,
-    ): ItemBatch? = if (have == null) null else ItemBatch(change, ItemWrite.Update, 0, 0)
+    ): ItemBatch? {
+        val target = (change as? ItemChange.SetHave)?.have
+        if (if (change is ItemChange.Create) have != null else have == null || have == target) return null
+        return when (change) {
+            is ItemChange.SetHave -> ItemBatch(change, ItemWrite.Update, 0, if (change.have) 1 else -1)
+            is ItemChange.Edit -> ItemBatch(change, ItemWrite.Update, 0, 0)
+            is ItemChange.Delete -> ItemBatch(change, ItemWrite.Delete, -1, if (have == true) -1 else 0)
+            is ItemChange.Create -> ItemBatch(change, ItemWrite.Create, 1, if (change.have) 1 else 0)
+        }
+    }
 
     /** Why [batch] was denied, from the [server] state after the denial. */
     fun classify(
         batch: ItemBatch,
         server: ServerView,
-    ): DeniedWrite = if (batch.writesList && server is ServerView.Readable) Stale else Benign
+    ): DeniedWrite {
+        if (server !is ServerView.Readable) return AccessLost
+        val change = batch.change
+        val have = server.have
+        return when {
+            change is ItemChange.Create && have != null -> Benign
+            change is ItemChange.Create -> if (isFull(server.itemCount)) ListFull else Rejected
+            have == null -> if (change is ItemChange.Delete) Benign else ItemRemoved
+            change is ItemChange.SetHave && change.have == have -> Benign
+            change is ItemChange.Delete && batch.haveCountDelta != if (have == true) -1 else 0 -> Stale
+            else -> Rejected
+        }
+    }
 }
