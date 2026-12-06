@@ -301,14 +301,24 @@ class PinnedToolFallback(unittest.TestCase):
         self.assertEqual(len(calls), 1, calls)  # mypy matches the lock and runs as installed
         self.assertRegex(calls[0], r"^uv tool run --from ruff==9\.9\.9 ruff check --config ruff\.toml ")
 
-    def test_a_mismatched_mypy_runs_through_uv_with_the_locked_stubs(self):
+    def test_a_mismatched_mypy_runs_through_uv_resolving_exactly_the_lock(self):
+        """R1-01: `--from mypy==pin` alone leaves mypy's other locked dependencies (typing-extensions, librt, ...) to resolve fresh."""
         with tempfile.TemporaryDirectory() as tmp:
             uv, log = fake_uv(tmp)
-            code, out = lint(CLEAN, requirements=self.lock(tmp, mypy="9.9.9"), uv=uv)
+            reqs = self.lock(tmp, mypy="9.9.9")
+            code, out = lint(CLEAN, requirements=reqs, uv=uv)
             calls = uv_calls(log)
         self.assertEqual(code, 0, out)
         self.assertEqual(len(calls), 1, calls)
-        self.assertRegex(calls[0], r"^uv tool run --from mypy==9\.9\.9 --with types-pyyaml==6\.0\.12\.20250915 mypy --config-file mypy\.ini ")
+        self.assertEqual(calls[0].split()[:8], ["uv", "tool", "run", "--from", "mypy==9.9.9", "--with-requirements", reqs, "mypy"], calls[0])
+        self.assertIn(" mypy --config-file mypy.ini ", calls[0])
+
+    def test_a_fallback_is_announced_on_stderr(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            uv, _ = fake_uv(tmp)
+            code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="9.9.9"), uv=uv)
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out, rf"lint_python: ruff {re.escape(self.HAVE['ruff'])} is installed, running the pinned 9\.9\.9 through uv")
 
     def test_matching_tools_do_not_call_uv(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -340,6 +350,7 @@ class PinnedToolFallback(unittest.TestCase):
                 code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="9.9.9"), uv=uv)
             self.assertNotEqual(code, 0, out)
             self.assertIn("--require-hashes", out)
+            self.assertIn("uv was not found", out)  # R1-02: the reason the fallback was skipped, and that installing uv would pass
 
     def test_a_pin_that_is_not_a_version_never_reaches_uv(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -348,6 +359,7 @@ class PinnedToolFallback(unittest.TestCase):
             calls = uv_calls(log)
         self.assertNotEqual(code, 0, out)
         self.assertEqual(calls, [])
+        self.assertIn("not a plain version", out)  # R1-02: the pin was refused, not just uv missing
 
     def test_a_tool_missing_from_the_lock_fails_without_calling_uv(self):
         with tempfile.TemporaryDirectory() as tmp:
