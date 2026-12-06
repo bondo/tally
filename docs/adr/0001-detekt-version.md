@@ -33,5 +33,5 @@ Every module has the type-resolved tasks: `tallyChecks` depends on `detektMain` 
 The findings the type-resolved run raised on `:app` and `:core:data` were fixed first (M1-202). Known limits:
 - `detekt` logs "6 compiler errors found during analysis" for `:app`: `BuildConfig` (generated) is unresolved in
   `SignInScreen.kt` and `EmailSignInScreen.kt`, so type-resolved rules cannot judge those expressions.
-- The exemption `LongParameterList: ignoreAnnotated: ['Composable']` is tested by `clean-typed/fixture/ComposeLongParams.kt`
+- The exemption `LongParameterList: ignoreAnnotated: ['Composable']` is tested by `config/detekt/fixtures/clean-typed/fixture/ComposeLongParams.kt`
   (with a stub `@Composable`; without the exemption that fixture is reported).
