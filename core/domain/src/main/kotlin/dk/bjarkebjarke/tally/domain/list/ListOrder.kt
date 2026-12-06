@@ -16,55 +16,83 @@ fun onlyMissing(items: List<ListItem>): List<ListItem> = items.filter { !it.have
 
 private val MARKS = Regex("\\p{M}+")
 
+// Code points above the Unicode range: after every real character, so no literal character can tie with them.
+private const val AE_WEIGHT = 0x110000
+private const val OE_WEIGHT = 0x110001
+private const val AA_WEIGHT = 0x110002
+
+// Latin letters with no canonical decomposition, folded to their base letters (R1-03).
+private val BASE_LETTERS = mapOf('đ' to "d", 'ł' to "l", 'ħ' to "h", 'ß' to "ss", 'œ' to "oe", 'þ' to "th")
+
 /**
- * First-level sort key of a name (M2.md L12): the [CatalogKey] folding (case, NFC, spacing), then æ, ø and å are mapped
- * to the three code points after z, and accents on every other letter are dropped. Fixed and locale independent.
+ * First-level sort key of a name (M2.md L12): the [CatalogKey] folding (case, NFC, spacing), then æ, ø and å weigh
+ * more than any real character (in that order), accents on other letters are dropped, and đ, ł, ħ, ß, œ and þ count as
+ * their base letters. Fixed and locale independent; compared with [KEY_ORDER].
  */
-internal fun nameSortKey(name: String): String {
+internal fun nameSortKey(name: String): List<Int> {
     val folded = runCatching { CatalogKey.of(name).value }.getOrElse { name.lowercase(Locale.ROOT) }
-    val sb = StringBuilder()
+    val key = ArrayList<Int>(folded.length)
     for (ch in folded) {
         when (ch) {
             'æ' -> {
-                sb.append('{')
+                key.add(AE_WEIGHT)
             }
 
             'ø' -> {
-                sb.append('|')
+                key.add(OE_WEIGHT)
             }
 
             'å' -> {
-                sb.append('}')
+                key.add(AA_WEIGHT)
             }
 
             else -> {
-                sb.append(
-                    Normalizer.normalize(ch.toString(), Normalizer.Form.NFD).replace(MARKS, ""),
-                )
+                val base =
+                    BASE_LETTERS[ch] ?: Normalizer.normalize(ch.toString(), Normalizer.Form.NFD).replace(MARKS, "")
+                base.codePoints().forEach { key.add(it) }
             }
         }
     }
-    return sb.toString()
+    return key
 }
 
+private val KEY_ORDER =
+    Comparator<List<Int>> { a, b ->
+        val common = minOf(a.size, b.size)
+        var result = 0
+        var i = 0
+        while (result == 0 && i < common) {
+            result = a[i].compareTo(b[i])
+            i++
+        }
+        if (result == 0) a.size.compareTo(b.size) else result
+    }
+
+private data class Keyed(
+    val item: ListItem,
+    val name: List<Int>,
+)
+
 private val byNameThenAdded =
-    compareBy<ListItem> { nameSortKey(it.name) }
-        .thenBy { it.createdAt }
-        .thenBy { it.id }
+    Comparator<Keyed> { x, y -> KEY_ORDER.compare(x.name, y.name) }
+        .thenComparing({ it.item.createdAt }, Comparator.naturalOrder())
+        .thenComparing({ it.item.id }, Comparator.naturalOrder())
 
 private val byYearThenName =
-    compareBy<ListItem> { it.releaseYear ?: Int.MAX_VALUE }
-        .then(byNameThenAdded)
+    compareBy<Keyed> { it.item.releaseYear ?: Int.MAX_VALUE }.then(byNameThenAdded)
 
-/** ITEM-05 order: plain by name; collection by release year (none last), then name; ties oldest first, then id. */
+/**
+ * ITEM-05 order: plain by name; collection by release year (none last), then name; ties oldest first, then id.
+ * Each name's sort key is computed once per call, not once per comparison.
+ */
 fun sortItems(
     kind: ListKind,
     items: List<ListItem>,
-): List<ListItem> =
-    when (kind) {
-        ListKind.PLAIN -> items.sortedWith(byNameThenAdded)
-        ListKind.COLLECTION -> items.sortedWith(byYearThenName)
-    }
+): List<ListItem> {
+    val keyed = items.map { Keyed(it, nameSortKey(it.name)) }
+    val order = if (kind == ListKind.PLAIN) byNameThenAdded else byYearThenName
+    return keyed.sortedWith(order).map { it.item }
+}
 
 /**
  * The quiet "Already in this list" hint (OQ-11): same [CatalogKey] as another item; [ignoreId] is the item being
