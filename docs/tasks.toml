@@ -2846,7 +2846,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-12", "M2-O1"]
-notes = "Only under Q1 A (else dropped). area:security-rules. Anyone who may update an item may null a createdBy or updatedBy uid that is neither the list creator nor M(uid) of sharedWith. Allow: a removed member's, a leaver's uid, any other uid on a private list. Deny: a current member's uid, the creator's, another field changed, updatedAt changed. ADR 0002 (e): 3 items a batch. Writes the former-member half of PLAN 3.1 and closes the open paragraph of PLAN 3.1 Account deletion"
+notes = "Only under Q1 A (else dropped). area:security-rules. Anyone who may update an item may null a createdBy or updatedBy uid that is neither the list creator nor M(uid) of sharedWith. Allow: a removed member's, a leaver's uid, any other uid on a private list. Deny: a current member's uid, the creator's, another field changed, updatedAt changed. ADR 0002 (e): 3 items a batch. Writes the former-member half of PLAN 3.1 and closes the open paragraph of PLAN 3.1 Account deletion. If M2-17 has merged, update firebase/test/model.ts and fuzz.ts for the new path (the fuzzer must keep agreeing)"
 
 [[task]]
 id = "M2-14"
@@ -2866,7 +2866,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-03"]
-notes = "M2.md L8, area:security-rules. Household keys inviteWindow and invitesInWindow (missing = 0); the invite create requires the household change; a member's household update changes only those keys, +1 within the window or a new window at request.time. Rules tests: allow the 20th, a new window after 24 hours, a household without the keys; deny the 21st, a decrease, an early reset, a change by a non-member or under a tombstone. FirestoreHouseholds' create invite writes the household update in the same batch and retries once with the other window shape on a denial; emulator test. Touches M1 code (M1-18)"
+notes = "M2.md L8, area:security-rules. Household keys inviteWindow and invitesInWindow (missing = 0); the invite create requires the household change; a member's household update changes only those keys, +1 within the window or a new window at request.time. Rules tests: allow the 20th, a new window after 24 hours, a household without the keys; deny the 21st, a decrease, an early reset, a change by a non-member or under a tombstone. FirestoreHouseholds' create invite writes the household update in the same batch and retries once with the other window shape on a denial; emulator test. Touches M1 code (M1-18). Also update firebase/test/model.ts and fuzz.ts (invite create and the household update), so the M1-06 fuzzer keeps agreeing. ~450 because the rules and the app write must land together (M1 emulator tests create invites); split by the M1-95 rule if the first commit's tests pass 400"
 
 [[task]]
 id = "M2-16"
@@ -2875,8 +2875,8 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-O1"]
-notes = "Only under Q1 A (else dropped). area:security-rules. The soft delete requires createdBy == null too; tests: allow it, deny one that keeps createdBy; FirestoreDeleteHousehold writes it; emulator test; PLAN 3.1 Delete household row and field validation"
+depends_on = ["M2-O1", "M2-03"]
+notes = "Only under Q1 A (else dropped). area:security-rules. The soft delete requires createdBy == null too; tests: allow it, deny one that keeps createdBy; FirestoreDeleteHousehold writes it; emulator test; PLAN 3.1 Delete household row and field validation; update firebase/test/model.ts and fuzz.ts for the soft delete"
 
 [[task]]
 id = "M2-17"
@@ -2906,7 +2906,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-18", "M2-06", "M2-10"]
-notes = "One listener per open list (list doc and items), detached on close; add (counted create through M2-06's batch) and edit with update() of the changed fields only, never set(merge); an edit of a deleted item fails with 'item removed' (PLAN 3.2); a list that is gone or no longer readable reports access lost; hasPendingWrites as in M2-18. Emulator tests including an offline edit racing a delete"
+notes = "area:sync-merge. One listener per open list (list doc and items), detached on close; add (counted create through M2-06's batch) and edit with update() of the changed fields only, never set(merge); an edit of a deleted item fails with 'item removed' (PLAN 3.2); a list that is gone or no longer readable reports access lost; hasPendingWrites as in M2-18. Emulator tests including an offline edit racing a delete"
 
 [[task]]
 id = "M2-20"
@@ -2926,7 +2926,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-20", "M2-11"]
-notes = "area:sync-merge. Share and stop sharing need a connection (SYNC-03, the M1 helper). Delete: the flag, server reads of the items in pages of 5, then the list; a list seen with deleting: true is finished by any reader (resume). Emulator tests: a crash after the flag and after a page, run again, list and items gone; an add on another client after the flag is denied"
+notes = "area:sync-merge. Share and stop sharing need a connection (SYNC-03, the M1 helper). Delete: the flag, server reads of the items in pages of 5, then the list; a list seen with deleting: true is finished by any reader (resume). Emulator tests: a crash after the flag and after a page, run again, list and items gone; an add on another client after the flag is denied; offline (M2.md L4): disableNetwork, delete (the flag is written and the list hidden at once), enableNetwork, then list and items are gone"
 
 [[task]]
 id = "M2-22"
@@ -2950,13 +2950,23 @@ notes = "area:sync-merge. The owner sets sharedWith = null on the removed member
 
 [[task]]
 id = "M2-24"
-title = "Data: the AUTH-04 list steps in the account deletion"
+title = "Domain: the AUTH-04 list steps in the account deletion order"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-23", "M2-12", "M1-32"]
-notes = "area:sync-merge. Inside DeleteAccount (M1-32.2), before the users-doc delete: own-uid anonymise on items of other people's lists shared with the household (queries createdBy == uid and updatedBy == uid per list, pages of 5), then Leave (unshares, M2-22), then delete every own list (two-phase, M2-21). Emulator tests: a member, a last member, a crash after each step, rerun at the next start (M1-32.4); afterwards no item names the uid and no own list remains"
+depends_on = ["M2-12", "M1-32"]
+notes = "area:sync-merge. Split like M1-32: this row is the order in core/domain with fakes; the Firebase calls, emulator tests and resume are M2-40. Inside DeleteAccount (M1-32.2), before the users-doc delete: own-uid anonymise on items of other people's lists shared with the household (queries createdBy == uid and updatedBy == uid per list, pages of 5), then Leave (unshares, M2-22), then delete every own list (two-phase, M2-21). Tests with fakes: the order, a member, a last member, a failure after each step and the rerun skipping finished steps"
+
+[[task]]
+id = "M2-40"
+title = "Data: the AUTH-04 list steps over Firebase, emulator tests and the resume (split from M2-24)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-24", "M2-23"]
+notes = "area:sync-merge. The calls of M2-24's steps (the own-uid anonymise queries createdBy == uid and updatedBy == uid per shared list, pages of 5; Leave with its unshares, M2-22; the two-phase delete of each own list, M2-21) in AccountDeletion (M1-32.3) and the rerun at the next start (M1-32.4). Emulator tests: a member, a last member, a crash after each step and the rerun; afterwards no item names the uid and no own list remains. ~350"
 
 [[task]]
 id = "M2-25"
@@ -3016,7 +3026,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31", "M2-21"]
-notes = "LIST-02 (type chosen once, trimmed name, field error), LIST-03 (old name kept on empty), LIST-04 (confirm with name and item count as <plurals>, #198 item 4; cancel changes nothing). Compose tests per criterion, goldens"
+notes = "Adds the open list's menu (rename, delete; wireframe 10 without share, which M2-34 adds). LIST-02 (type chosen once, trimmed name, field error), LIST-03 (old name kept on empty), LIST-04 (confirm with name and item count as <plurals>, #198 item 4; cancel changes nothing; offline the list goes at once, M2.md L4). Compose tests per criterion, goldens"
 
 [[task]]
 id = "M2-31"
@@ -3085,7 +3095,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-O1", "M2-24", "M2-25", "M2-28"]
+depends_on = ["M2-O1", "M2-40", "M2-25", "M2-26", "M2-28"]
 notes = "docs/privacy section 2 and 7 (en and da): the export (OQ-38), the anonymise answer and kept uids (privacy Q4, Q8, Q11, 7082747493; Q1), the last-opened line (Q13) checked against M2-26; replace the M2 to-confirm markers. docs/product/stories.md: the checkbox label line (L13), HH-05/HH-06 'added by a former member' per Q2, SYNC-02's test time (L16). Product docs: owner-only (approver)"
 
 [[task]]
@@ -3105,7 +3115,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-16", "M2-17", "M2-18", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-01", "M2-02"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-16", "M2-17", "M2-18", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02"]
 notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04, the read counter against the M2-18 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
