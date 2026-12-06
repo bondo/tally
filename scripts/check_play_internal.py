@@ -3,7 +3,7 @@
 part B). Fails closed: anything not listed here is a problem.
 
   * triggers: a push to main and workflow_dispatch only (no pull_request, schedule or tags); workflow permissions `{}`; concurrency
-    group play-internal without cancelling a running build; every job runs in the environment play-internal (main only, M6-O6);
+    group play-internal without cancelling a running build; every job runs in the environment play-internal (main only, MO-O10);
   * no job and not the workflow holds id-token (only part B's upload job will; check_rules_deploy.py refuses it everywhere today);
   * secrets: exactly CONTEXT_NAMES are named, by name (never the whole context or `secrets: inherit`), and only in steps of the build job:
     the gate step as presence (`secrets.N != ''`), every other one with the step-level `if:` BUILD_ON (M1-153: a shell test inside
@@ -14,7 +14,7 @@ part B). Fails closed: anything not listed here is a problem.
     lands outside the checkout and an always() step deletes it, and the AAB is a one-day artifact; no workflow, job or step name holds
     an expression (names are shown unmasked in the run UI);
   * verify.sh and the CI tasks job run this check and scripts/test_check_play_internal.py; README.md's DOC_HEADING section names
-    the owner to-dos M6-O5 to M6-O10.
+    the owner to-dos M6-O5 and MO-O10 to MO-O14.
 Run: python3 -I scripts/check_play_internal.py  (exit 1 and one line per problem)."""
 
 import re
@@ -63,7 +63,7 @@ JOBS = {
 }
 COMMANDS = ("python3 -I scripts/test_check_play_internal.py", "python3 -I scripts/check_play_internal.py")
 DOC_HEADING = "## Play internal track"
-DOC_TODOS = tuple(f"M6-O{i}" for i in range(5, 11))
+DOC_TODOS = ("M6-O5",) + tuple(f"MO-O{i}" for i in range(10, 15))  # M6-O5 stayed in M6; the rest moved to MO (7453732821)
 # One use of the secrets context: `.NAME`, `['NAME']` or `["NAME"]`, then whether it is compared with '' (presence only).
 CONTEXT_USE = re.compile(r"""\bsecrets\b\s*(?:\.\s*(\w+)|\[\s*'([^']*)'\s*\]|\[\s*"([^"]*)"\s*\])?(\s*!=\s*'')?""", re.I)
 
@@ -129,7 +129,7 @@ def workflow_problems(w):
     for name, job in jobs.items():
         job = job if isinstance(job, dict) else {}
         if job.get("environment") != ENVIRONMENT:
-            out.append(f"play-internal.yml job {name}: environment must be {ENVIRONMENT} (main only, M6-O6)")
+            out.append(f"play-internal.yml job {name}: environment must be {ENVIRONMENT} (main only, MO-O10)")
         if job.get("permissions") == "write-all" or "id-token" in str(job.get("permissions")):
             out.append(f"play-internal.yml job {name}: no job may hold id-token (part B's upload job will)")
     if "id-token" in str(w.get("permissions")) or w.get("permissions") == "write-all":

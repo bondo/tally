@@ -173,7 +173,7 @@ class UploadSigning(unittest.TestCase):
     def test_the_bundle_is_signed_with_the_upload_key(self):
         bundle = ROOT / "app/build/outputs/bundle/release/app-release.aab"
         bundle.unlink(missing_ok=True)
-        # Never leave a bundle signed with a key that is deleted next: M6-O7 uploads the first AAB by hand.
+        # Never leave a bundle signed with a key that is deleted next: MO-O11 uploads the first AAB by hand.
         self.addCleanup(bundle.unlink, missing_ok=True)
         flags = () if real_config() else (STAND_IN_FLAG,)
         rc, out = gradle(":app:bundleRelease", *flags, env=self.env())

@@ -25,9 +25,9 @@ class Group:
 
 
 GROUPS = (
-    Group(("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD"), "secret", "M6-O6", upload=False),
+    Group(("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD"), "secret", "MO-O10", upload=False),
     Group(("GOOGLE_SERVICES_JSON",), "secret", "M1-O1", upload=False),
-    Group(("WIF_PROVIDER", "PLAY_WIF_SERVICE_ACCOUNT"), "variable", "M6-O8", upload=True),
+    Group(("WIF_PROVIDER", "PLAY_WIF_SERVICE_ACCOUNT"), "variable", "MO-O12", upload=True),
 )
 NAMES = tuple(name for group in GROUPS for name in group.names)
 ENV_NAMES = tuple(f"HAS_{name}" for name in NAMES)

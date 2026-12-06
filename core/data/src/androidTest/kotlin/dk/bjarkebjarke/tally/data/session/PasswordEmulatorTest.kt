@@ -33,7 +33,7 @@ import java.util.UUID
 /**
  * M1-121: email and password (M1.md, M1-15), and M1-129 the email-verified gate, against the Auth emulator with email
  * enumeration protection on, as in the real project (M1-O1). What these record about Firebase is checked once in the
- * real project before the app relies on it: M1-O20 the password cases, M1-O22 those with Google (M1-130).
+ * real project before the app relies on it: MO-O3 the password cases, MO-O4 those with Google (M1-130).
  */
 @RunWith(AndroidJUnit4::class)
 class PasswordEmulatorTest {

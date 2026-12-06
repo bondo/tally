@@ -167,10 +167,10 @@ class Upload(unittest.TestCase):
             with self.subTest(step):
                 code, out = self.run_main(self.fake(**{step: (400, error_body(400, DRAFT))}))
                 self.assertEqual(code, 1)
-                for word in (DRAFT, "M6-O7", "M6-O8"):
+                for word in (DRAFT, "MO-O11", "MO-O12"):
                     self.assertIn(word, out)
         clean = self.fake(track=(400, error_body(400, "Version code 3 has already been used.")))
-        self.assertNotIn("M6-O8", self.run_main(clean)[1])
+        self.assertNotIn("MO-O12", self.run_main(clean)[1])
 
     def test_the_token_is_redacted_from_google_messages(self):
         fake = self.fake(upload=(401, error_body(401, f"Invalid Credentials for Bearer {TOKEN}.")))
