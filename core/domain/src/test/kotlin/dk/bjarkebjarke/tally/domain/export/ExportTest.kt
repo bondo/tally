@@ -20,7 +20,8 @@ import java.time.Instant
 private val at = Instant.parse("2026-12-06T10:15:30Z")
 
 // Hostile text: commas, quotes, line breaks, backslashes, control characters, non-BMP characters (emoji, math letters).
-private val nasty = listOf(",", "\"", "\n", "\r\n", "\\", "\t", "\u0001", "🎬", "𝔸", "å", " ", "x")
+private val nasty =
+    listOf(",", "\"", "\n", "\r\n", "\r", "=", "+", "-", "@", "\\", "\t", "\u0001", "🎬", "𝔸", "å", " ", "x")
 private val text: Arb<String> =
     arbitrary { rs ->
         List(rs.random.nextInt(0, 8)) { nasty[rs.random.nextInt(nasty.size)] }.joinToString("")
@@ -60,6 +61,11 @@ private val listArb: Arb<ExportedList> =
     }
 
 private val listsArb = Arb.list(listArb, 0..4)
+
+/** OWASP: spreadsheet apps read a text cell starting with one of these as a formula, so it gets a leading quote. */
+private const val FORMULA_STARTS = "=+-@\t\r"
+
+private fun neutralised(text: String): String = if (text.isNotEmpty() && text[0] in FORMULA_STARTS) "'$text" else text
 
 /** Minimal RFC 8259 reader, test only: proves the writer's output is valid JSON and round-trips. */
 private class JsonReader(
@@ -216,6 +222,7 @@ private fun parseCsv(s: String): List<List<String>> {
             row.clear()
             i++
         } else {
+            check(c != '\r') { "bare CR outside quotes" }
             field.append(c)
         }
         i++
@@ -288,10 +295,10 @@ class ExportTest :
                     lists.flatMap { l ->
                         l.items.map {
                             listOf(
-                                l.list.name,
+                                neutralised(l.list.name),
                                 l.list.kind.name
                                     .lowercase(),
-                                it.name,
+                                neutralised(it.name),
                                 it.have.toString(),
                                 it.releaseYear?.toString().orEmpty(),
                                 it.reReleaseYear?.toString().orEmpty(),
@@ -321,5 +328,41 @@ class ExportTest :
                 "Films,collection,\"Say \"\"hi\"\"\",false,,2001\r\n" +
                 "Films,collection,\"two\nlines\",false,,\r\n"
             Export.toCsv(emptyList()) shouldBe "list,type,item,have,releaseYear,reReleaseYear\r\n"
+        }
+
+        // R1-01: CSV injection (CWE-1236). Any list or item name can start with a formula character.
+        test("csv: no cell starts with =, +, -, @, tab or CR, except the quote prefix") {
+            checkAll(listsArb) { lists ->
+                for (row in parseCsv(Export.toCsv(lists)).drop(1)) {
+                    for (cell in listOf(row[0], row[2])) {
+                        (cell.isEmpty() || cell[0] !in FORMULA_STARTS) shouldBe true
+                    }
+                }
+            }
+        }
+
+        test("csv: exact text for names that start with a formula character, a lone CR, or have the character inside") {
+            val names = listOf("=1+1", "+1 spare", "-", "@home", "\tTab", "\rCR", "a=b", "a-b", "'=x")
+            val items = names.map { ListItem("i", it, false, null, null, "u", at, at, "u") }
+            val list = ExportedList(TallyList("l", ListKind.PLAIN, "=Films", "u", null, at, at, 9, 0), items)
+            Export.toCsv(listOf(list)) shouldBe
+                "list,type,item,have,releaseYear,reReleaseYear\r\n" +
+                names.joinToString("") { name ->
+                    val cell =
+                        when (name) {
+                            "\rCR" -> "\"'\rCR\""
+                            "a=b", "a-b", "'=x" -> name
+                            else -> "'$name"
+                        }
+                    "'=Films,plain,$cell,false,,\r\n"
+                }
+        }
+
+        // R1-02: a lone CR is a line break to spreadsheet apps and csv readers, so it must be quoted.
+        test("csv: a lone CR inside a value is quoted") {
+            val item = ListItem("i", "a\rb", false, null, null, "u", at, at, "u")
+            val list = ExportedList(TallyList("l", ListKind.PLAIN, "L", "u", null, at, at, 1, 0), listOf(item))
+            Export.toCsv(listOf(list)) shouldBe
+                "list,type,item,have,releaseYear,reReleaseYear\r\nL,plain,\"a\rb\",false,,\r\n"
         }
     })
