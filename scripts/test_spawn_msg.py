@@ -320,6 +320,8 @@ class ResultDeliveryTest(Base):
         self.assertRegex(out, SECTION_ONLY_WHEN)
         self.assertRegex(out, r"otherwise send no message")
         self.assertNotRegex(out, r"last action: send_message")
+        self.assertIn('(needs_owner is not "none")', out)
+        self.assertNotIn("\\", out)
 
     def test_the_one_off_design_review_and_approver_blocks_are_conditional(self):
         doc = REAL_DOC.read_text(encoding="utf-8")
@@ -329,6 +331,8 @@ class ResultDeliveryTest(Base):
                 self.assertRegex(block, SECTION_ONLY_WHEN)
                 self.assertIn("7457791636", block)
                 self.assertNotRegex(block, r"Your last action: send_message")
+                self.assertIn('(needs_owner is not "none")', block)  # R2-02 of #649: no stray backslashes reach the worker
+                self.assertNotIn("\\", block)
 
     def test_the_approver_prompt_is_conditional_too(self):
         text = (Path(spawn_msg.__file__).resolve().parent.parent / "agents" / "prompts" / "approver.md").read_text(encoding="utf-8")
