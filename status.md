@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 211/226 (93%) | 15 |
+| M1 | Accounts and households | 212/226 (93%) | 14 |
 | M2 | Inventory lists | 0/3 (0%) | 3 |
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -112,7 +112,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 211/226 done (93%), 15 open.
+**Progress:** 212/226 done (93%), 14 open.
 
 ### Tasks
 
@@ -341,7 +341,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-194 | Task schema&#58; a &#96;parked&#96; status (deferred, not ready) in docs/tasks.toml; M1-138 moves to it | done | none | implementer |  |
 | M1-185 | Process&#58; the orchestrator posts the owner's batch approvals given in its session, accepted by the … | done | none | implementer | [#531](https://github.com/bondo/tally/issues/531) |
 | M1-196 | Process&#58; the orchestrator may prune superseded decisions from the state block; rotation stays for… | done | none | implementer | [#622](https://github.com/bondo/tally/issues/622) |
-| M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | in progress | M1-139, M1-142, M1-143 | implementer | [#630](https://github.com/bondo/tally/issues/630) |
+| M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
 | M1-188 | Process&#58; the approver takes every owner-only PR merge (owner decision 7379631488 on #520) | done | none | implementer |  |
 | M1-189 | Process&#58; move the D5 collaborator-side merge texts (ORCHESTRATION §1.1 collaborator paragraph and… | done | M1-188 | implementer |  |
 
@@ -365,11 +365,10 @@ flowchart LR
     n11["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n12["M1-200 Migrate detekt to 2.x so the compose-… (ready)"]:::ready
     n13["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n14["M1-197 Field error semantics on CreateAccount… (in progress)"]:::progress
-    n15["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n16["M6-O9 Register the Play app signing key's SHA… (owner to-do)"]:::ext
-    n15 --> n0
-    n16 --> n1
+    n14["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
+    n15["M6-O9 Register the Play app signing key's SHA… (owner to-do)"]:::ext
+    n14 --> n0
+    n15 --> n1
     n2 --> n3
     n3 --> n4
     n2 --> n4
@@ -383,7 +382,6 @@ flowchart LR
     n4 --> n6
     n5 --> n6
     n12 --> n6
-    n14 --> n6
     n0 --> n8
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
@@ -546,10 +544,12 @@ flowchart LR
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; M6-O6&#58; Create the Play upload key and add it to the play-internal environment secrets
+- **PR to merge** [#628](https://github.com/bondo/tally/issues/628): Re-pin actions/upload-artifact 7.0.2 and github/codeql-action 4.39.5 (grouped)
+- **PR to merge** [#629](https://github.com/bondo/tally/issues/629): M1-198&#58; the Gradle gate self-tests run in their own selftests CI job, so static keeps its 30 min…
 - **task** M1-155: waits on M3-O3
 - **task** M1-20.4.1: waits on M6-O9
 - **task** M1-23: waits on M1-32
 - **task** M1-47: waits on M1-23, M1-32
 - **task** M1-48: waits on M1-23, M1-32, M1-47
-- **task** M1-FU: waits on M1-155, M1-20.4.1, M1-32 +5
+- **task** M1-FU: waits on M1-155, M1-20.4.1, M1-32 +4
 - **task** M1-O5: waits on M1-155
