@@ -11,6 +11,7 @@ and the split of M1-32 into M1-32.1 to M1-32.6 in docs/tasks.toml.
 - e3beba8 first split; 4b0bb6f failing tests (API stubs with temporary justified suppressions, removed in 5990ba3);
   5990ba3 the full domain (DeleteAccount + Reauthentication, tests green) = the PARKED commit for M1-32.2;
   4436887 trims the PR to Reauthentication only (about 280 counted lines) and renumbers the parts.
+- Draft PR #635. Full verify.sh green on 6bc476c. b5dd44e: self-review fixes (names, docs, M1-32.2 notes); no behaviour change.
 
 ## Next (in order)
 1. Review rounds: fix findings above nit, minors of about 30 lines or fewer.
@@ -22,7 +23,7 @@ and the split of M1-32 into M1-32.1 to M1-32.6 in docs/tasks.toml.
 - DeleteAccount's household step reuses selfHealStep for a tombstone or removal an earlier run left; a run again resumes (P7).
 
 ## Open findings
-- none yet
+- Self-review: R0-01..R0-06 fixed in b5dd44e, except R0-04 (nit: picker NoAccount stays Failed, as M1-32.5 may decide).
 
 ## Commands to resume
 ```
