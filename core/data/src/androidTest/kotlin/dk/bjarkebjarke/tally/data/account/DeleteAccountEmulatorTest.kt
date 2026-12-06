@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.tasks.await
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -178,6 +179,27 @@ class DeleteAccountEmulatorTest {
             assertEquals(DeletionAnswer.Failed, deletion.deleteAuthUser())
             assertFalse(deletion.deleteUserDoc(ann))
             assertNull(deletion.hasOtherMembers(ann, home))
+        }
+
+    /** R1-01: offline a plain delete would queue and hang, the transaction fails; a terminated instance throws none. */
+    @Test
+    fun offlineOrOnATerminatedInstanceTheUsersDocDeleteAndTheMembersReadFailAndQueueNothing() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            session.firestore().disableNetwork().await()
+            assertNull(deletion.hasOtherMembers(ann, home))
+            session.firestore().enableNetwork().await()
+
+            val cat = signIn("Cat") // no household: the rules allow the delete
+            session.firestore().disableNetwork().await()
+            assertFalse(deletion.deleteUserDoc(cat))
+            session.firestore().enableNetwork().await()
+            assertTrue(session.awaitPendingWrites())
+            assertTrue(read("users/$cat").exists()) // nothing was queued, so nothing landed
+            session.firestore().terminate().await() // a sign-out's clear() under way
+            assertFalse(deletion.deleteUserDoc(cat))
+            assertNull(deletion.hasOtherMembers(cat, home))
         }
 
     private suspend fun HouseholdsEmulatorTest.deleteAccount(
