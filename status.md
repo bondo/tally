@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 217/230 (94%) | 13 |
-| M2 | Inventory lists | 0/3 (0%) | 3 |
+| M2 | Inventory lists | 1/3 (33%) | 2 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -408,14 +408,14 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 0/3 done (0%), 3 open.
+**Progress:** 1/3 done (33%), 2 open.
 
 ### Tasks
 
 | Task | Title | Status | Depends on | Who | PR |
 |---|---|---|---|---|---|
-| M2-02 | Brainstorm AI features Tally could add, possibly only for whitelisted or paying users&#58; a proposal… | in progress | none | planner | [#634](https://github.com/bondo/tally/issues/634) |
-| M2-01 | Plan M2&#58; docs/milestones/M2.md and PR-sized tasks in this file | blocked | M2-02 | planner |  |
+| M2-02 | Brainstorm AI features Tally could add, possibly only for whitelisted or paying users&#58; a proposal… | done | none | planner | [#634](https://github.com/bondo/tally/issues/634) |
+| M2-01 | Plan M2&#58; docs/milestones/M2.md and PR-sized tasks in this file | ready | M2-02 | planner |  |
 | M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01 | implementer |  |
 
 ### Open tasks and what blocks them
@@ -424,12 +424,9 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M2-02 Brainstorm AI features Tally could add… (in progress)"]:::progress
-    n1["M2-01 Plan M2: docs/milestones/M2.md and … (blocked)"]:::blocked
-    n2["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n0["M2-01 Plan M2: docs/milestones/M2.md and … (ready)"]:::ready
+    n1["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n0 --> n1
-    n0 --> n2
-    n1 --> n2
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -583,7 +580,6 @@ flowchart LR
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; MO-O1&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; MO-O6&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; MO-O10&#58; Create the Play upload key and add it to the play-internal environment secrets
-- **PR to merge** [#634](https://github.com/bondo/tally/issues/634): M2-02&#58; AI features proposal for the owner (docs/proposals/ai-features.md)
 - **PR to merge** [#637](https://github.com/bondo/tally/issues/637): M1-FU batch 2 (M1-89.1)&#58; sign-out and clear follow-ups (#405, #407, #542)
 - **PR to merge** [#641](https://github.com/bondo/tally/issues/641): M1-32.2&#58; Delete account&#58; the deletion order in the domain, resumable by running it again
 - **PR to merge** [#642](https://github.com/bondo/tally/issues/642): M1-202&#58; fix the type-resolved detekt findings in &#58;app and &#58;core&#58;data before the detekt 2 migration
