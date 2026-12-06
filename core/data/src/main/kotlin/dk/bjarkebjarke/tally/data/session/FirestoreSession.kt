@@ -17,7 +17,8 @@ import kotlinx.coroutines.withContext
  * [clear] still runs, and [awaitPendingWrites] meanwhile answers a failed wait. `SignedOutCleanup` also calls [clear]
  * whenever nobody is signed in (M1-89), also when no screen asked (Firebase signed out by itself), so a repository can
  * get the terminated instance at any time: its Firestore calls then throw `IllegalStateException`, and a `get()` in
- * flight when it is terminated never answers, so a read has a time limit (the update gate's, M1-82). After `SignOut`'s
+ * flight when it is terminated never answers, so a read has a time limit (the update gate's, M1-82) and the gate's read
+ * goes once more to the new instance when [holds] says the clear has ended (#407). After `SignOut`'s
  * clear that one works on a new, empty instance; while another runs, on the same one (terminating it again is a no-op).
  */
 class FirestoreSession(
@@ -31,6 +32,9 @@ class FirestoreSession(
 
     /** For the data layer only (checklist section 1): nothing outside `:core:data` touches Firestore. */
     internal fun firestore(): FirebaseFirestore = synchronized(lock) { current ?: newInstance().also { current = it } }
+
+    /** Whether [firestore] still answers [instance]: false once a [clear] on it has ended (#407). */
+    internal fun holds(instance: FirebaseFirestore): Boolean = synchronized(lock) { current === instance }
 
     override suspend fun awaitPendingWrites(): Boolean {
         val instance = firestore()

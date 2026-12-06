@@ -1,5 +1,9 @@
 package dk.bjarkebjarke.tally.domain.session
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
+
 /**
  * #407: [read] through the [connection] the session holds now (the data layer's Firestore instance), which a clear can
  * cut at any time: [SignedOutCleanup] clears as soon as Firebase signs out by itself, also under a read the update gate
@@ -13,4 +17,17 @@ suspend fun <C : Any, T> readAgainIfCut(
     holds: (C) -> Boolean,
     checkMs: Long,
     read: suspend (C) -> Result<T>,
-): Result<T> = TODO("#407: red step, $holds $checkMs ${read(connection())}")
+): Result<T> =
+    coroutineScope {
+        val first = connection()
+        val answer = async { read(first) }
+        var done: Result<T>? = null
+        while (done == null) {
+            done = withTimeoutOrNull(checkMs) { answer.await() }
+            if (done?.isSuccess != true && !holds(first)) {
+                answer.cancel()
+                done = read(connection())
+            }
+        }
+        done
+    }
