@@ -354,6 +354,12 @@ class CiWiring(unittest.TestCase):
             with self.subTest(extra=extra):
                 self.assertIn(keys, self.mutated_in("selftests", "    timeout-minutes: 45\n", "    timeout-minutes: 45\n" + extra))
         self.assertIn(keys, self.mutated_in("selftests", "    runs-on: ubuntu-latest\n", ""))
+        # PR 629 R1-01: YAML also takes job keys after the step list.
+        run = "        run: python3 -I scripts/ci_scope.py selftests\n"
+        for extra in ("    permissions:\n      contents: write\n", "    env:\n      GRADLE_OPTS: -Xmx1g\n", "    container: ubuntu:24.04\n",
+                      "    strategy:\n      fail-fast: false\n"):
+            with self.subTest(after_steps=extra):
+                self.assertIn(keys, self.mutated_in("selftests", run, run + extra))
         self.assertIn("selftests: job missing", self.mutated("  selftests:\n    name: selftests\n", "  selftest:\n    name: selftest\n"))
 
     def test_the_gate_selftests_run_in_no_other_job(self):
