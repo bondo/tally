@@ -2907,7 +2907,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M6-O7", "M6-O10", "M1-O19"]
-notes = "Owner decision 7436548042; keyless, set up like the rules deploy (M1-O19). Google Cloud project tally-c1a15: enable the Google Play Android Developer API; a new service account (for example play-upload) with no IAM role on the project; a roles/iam.workloadIdentityUser binding on that account for the single subject principal://iam.googleapis.com/projects/1094840243106/locations/global/workloadIdentityPools/github/subject/repo:bondo/tally:environment:play-internal (a job in an environment has that sub; M1-O19 already maps google.subject=assertion.sub), not M1-O19's repository-wide principalSet, so no job of another workflow on main (pages, rules deploy) can impersonate it; no JSON key is created or stored. If the provider's attribute condition has #426's optional clause assertion.environment=='firebase-prod', widen it to allow play-internal too, or the upload fails. Play Console, Users and permissions: invite the service account's email with access to Tally only and the app permission to release to testing tracks (no production release, no store listing, no financial data). GitHub: two play-internal environment variables (environment variables reach only jobs in their environment, so firebase-prod's copy is not visible there): WIF_PROVIDER, the same value as in firebase-prod (#426 step 4), and PLAY_WIF_SERVICE_ACCOUNT = the account's email. Setting both turns the upload of M6-03 on; set them after the first manual release has rolled out (M6-O7, M6-O10): the API accepts only draft releases while the app is a draft app"
+notes = "Owner decision 7436548042; keyless, set up like the rules deploy (M1-O19). Google Cloud project tally-c1a15: enable the Google Play Android Developer API; a new service account (for example play-upload) with no IAM role on the project; a roles/iam.workloadIdentityUser binding on that account for the single subject principal://iam.googleapis.com/projects/1094840243106/locations/global/workloadIdentityPools/github/subject/repo:bondo/tally:environment:play-internal (a job in an environment has that sub; M1-O19 already maps google.subject=assertion.sub), not M1-O19's repository-wide principalSet, so no job of another workflow on main (pages, rules deploy) can impersonate it; no JSON key is created or stored. If the provider's attribute condition has #426's optional clause assertion.environment=='firebase-prod', widen it to allow play-internal too, or the upload fails. Play Console, Users and permissions: invite the service account's email with access to Tally only and the app permission to release to testing tracks (no production release, no store listing, no financial data). GitHub: two play-internal environment variables (environment variables reach only jobs in their environment, so firebase-prod's copy is not visible there): WIF_PROVIDER, the same value as in firebase-prod (#426 step 4), and PLAY_WIF_SERVICE_ACCOUNT = the account's email. Setting both turns the upload of M6-03 on; set them after the first manual release has rolled out (M6-O7, M6-O10): the API accepts only draft releases while the app is a draft app. Owner decision 7452274390 item 2: before setting them, change M1-O19's binding of the Firebase rules service account from the repository-wide principalSet to the single subject principal://iam.googleapis.com/projects/1094840243106/locations/global/workloadIdentityPools/github/subject/repo:bondo/tally:environment:firebase-prod (no separate pool): the upload job runs repository code with an OIDC token (sub ...:environment:play-internal), which must not reach the rules account (R1-01 and S1-01 on #626)"
 
 [[task]]
 id = "M6-O9"
@@ -2963,7 +2963,7 @@ notes = "Owner decision 7436548042, part 3 of 4 of the Play workflow (M6-01, M6-
 id = "M6-03"
 title = "Play internal workflow: each merge to main uploads an upload-key-signed AAB (version code = run number); off until set up"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M6-01", "M6-02", "M6-05"]
@@ -3437,7 +3437,7 @@ notes = "Owner decision 7443892009 item 1 on #593: written into ORCHESTRATION 3.
 id = "M1-197"
 title = "Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid input')"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-139", "M1-142", "M1-143"]
