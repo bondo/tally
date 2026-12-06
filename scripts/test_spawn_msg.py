@@ -1,4 +1,5 @@
-"""Tests for scripts/spawn_msg.py (M1-161: implementer; M1-179: reviewer; M1-180: approver, gh fetch; M1-201: implementer for a new branch without a PR). Run: python3 -I scripts/test_spawn_msg.py"""
+"""Tests for scripts/spawn_msg.py (M1-161: implementer; M1-179: reviewer; M1-180: approver, gh fetch;
+M1-201: implementer for a new branch without a PR). Run: python3 -I scripts/test_spawn_msg.py"""
 
 import io
 import json
