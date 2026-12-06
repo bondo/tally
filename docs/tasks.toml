@@ -3971,6 +3971,16 @@ depends_on = []
 pr = 662
 notes = "Owner decision 7461398444 on #657 (follows 7461357405 item 2): the cached container image has ruff 0.17.5 while the lock pins 0.17.6 (Dependabot #623), so python-lint failed locally on every PR. lint_python.sh runs an installed tool that matches the lock as installed, and a mismatched one through uv tool run --from tool==pin (mypy with --with-requirements on the whole lock, stubs included), and without uv fails with the pip install command; only a plain version string reaches uv. Tests first in test_lint_python.py (PinnedToolFallback, a fake uv). Normal env"
 
+[[task]]
+id = "M1-208"
+title = "Tooling: script the mechanical orchestrator steps (agent_metrics.py pacing line over state issues, spawn_msg.py --tasks-ref)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-191", "M1-201"]
+notes = "Owner decision 7464932794 on #663 (make the orchestrator cheaper), second of three rows. agent_metrics.py pacing: --live-json FILE (a list of {session_id, role, cost_usd}; a live session that already has a posted row counts once), the last-24-h orchestrator and worker totals, O derived from them unless --orchestrator-rate is given, r default $4, and --line, which prints the one-line pacing text in the shape of 7464798328 (t, H, S with its posted and live parts, B, R, R/H, O, r, the formula cap and its clamp, the 24 h burn); the existing parser and pacing figures are reused, offline over saved gh api comment lists. spawn_msg.py: --tasks-ref B reads the task rows from git show origin/B:docs/tasks.toml, for a task row that the PR adds itself (the M1-207 PR edits the 8.2 and 8.3 text in parallel; this change does not touch it). No fetch mode: the saved gh api files are the input. Tests first in test_agent_metrics.py (PacingLineTests) and test_spawn_msg.py (TasksRefTest). Tooling env"
+
 # slot 7
 [[task]]
 id = "M1-197"
