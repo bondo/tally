@@ -3156,6 +3156,10 @@ val detektFixtureCases =
             listOf(
                 "LongParameterList",
             ),
+        "violating-typed" to
+            listOf(
+                "InjectDispatcher",
+            ),
     )
 
 val lintChecks =
@@ -3236,8 +3240,8 @@ coroutines:
             self.CAT: self.REAL_CAT.replace('"1.23.8"', '"2.0.0-alpha.6"').replace('"0.4.28"', '"0.6.8"').replace("io.gitlab.arturbosch.detekt", "dev.detekt"),
             self.GRADLE: self.REAL_GRADLE.replace("import io.gitlab.arturbosch.detekt.Detekt", "import dev.detekt.gradle.Detekt")
             .replace("        txt.required.set(false)\n", "").replace("md.required", "markdown.required").replace("xml.", "checkstyle.")
-            .replace('                "LongParameterList",\n', '                "LongParameterList",\n                "MagicNumber",\n'
-                     '                "UnusedPrivateFunction",\n                "UnusedPrivateProperty",\n'),
+            .replace('"LongParameterList",\n', '"MagicNumber",\n')  # escalation ruling 7456922705: typed rules move to violating-typed
+            .replace('"InjectDispatcher",\n', '"InjectDispatcher",\n                "LongParameterList",\n                "UnusedPrivateFunction",\n'),
             "build-logic/src/main/kotlin/Conventions.kt": self.REAL_CONV.replace('apply("io.gitlab.arturbosch.detekt")', 'apply("dev.detekt")')
             .replace("io.gitlab.arturbosch.detekt.extensions.DetektExtension", "dev.detekt.gradle.extensions.DetektExtension")
             .replace("    pluginManager.apply(pluginId)\n", "    pluginManager.apply(pluginId)\n" + self.ANDROID_WIRING),
