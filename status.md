@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Packing rules (domain) | 2/3 (66%) | 1 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 4/16 (25%) | 12 |
+| M6 | Release | 5/16 (31%) | 11 |
 
 ## M0 Foundation and process
 
@@ -473,7 +473,7 @@ Not planned yet.
 
 Play internal track on each merge to main, then a signed APK on tag as a GitHub Release.
 
-**Progress:** 4/16 done (25%), 12 open.
+**Progress:** 5/16 done (31%), 11 open.
 
 ### Tasks
 
@@ -492,7 +492,7 @@ Play internal track on each merge to main, then a signed APK on tag as a GitHub 
 | M6-01 | Release build&#58; version code from -Ptally.versionCode and optional upload-key signing from the env… | done | none | implementer |  |
 | M6-02 | scripts/play_upload.py&#58; upload an AAB to the Play internal track through the Play Developer API | done | none | implementer |  |
 | M6-05 | scripts/play_gate.py&#58; the Play workflow's off switch (build and upload decisions, the notice na… | done | none | implementer |  |
-| M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | ready | M6-01, M6-02, M6-05 | implementer |  |
+| M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-04 | assetlinks.json also lists the GitHub release key's SHA-256 | blocked | M1-20.4.1, M6-O1 | implementer |  |
 | M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-03, M6-04 | implementer |  |
 
@@ -511,24 +511,21 @@ flowchart LR
     n6["M6-O8 Play upload service account with testi… (owner to-do)"]:::owner
     n7["M6-O9 Register the Play app signing key's SHA… (owner to-do)"]:::owner
     n8["M6-O10 Play Console declarations for an intern… (owner to-do)"]:::owner
-    n9["M6-03 Play internal workflow: each merge t… (ready)"]:::ready
-    n10["M6-04 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
-    n11["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
-    n12["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::ext
-    n13["M1-20.4.1 assetlinks.json under site/.well-know… (blocked)"]:::ext
+    n9["M6-04 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
+    n10["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
+    n11["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::ext
+    n12["M1-20.4.1 assetlinks.json under site/.well-know… (blocked)"]:::ext
     n7 --> n2
-    n12 --> n2
+    n11 --> n2
     n0 --> n3
     n4 --> n5
-    n9 --> n5
     n5 --> n6
     n8 --> n6
     n5 --> n7
     n5 --> n8
-    n13 --> n10
-    n0 --> n10
-    n9 --> n11
-    n10 --> n11
+    n12 --> n9
+    n0 --> n9
+    n9 --> n10
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -539,12 +536,11 @@ flowchart LR
 
 ## Blockers
 
-- **owner to-do** [#120](https://github.com/bondo/tally/issues/120): &#91;owner&#93; Register a free limited-distribution Android developer account when available in Denmark
-- **owner to-do** [#291](https://github.com/bondo/tally/issues/291): &#91;owner&#93; M1-O5&#58; Approve the privacy text (OQ-30) before anyone but the owner installs the app
-- **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
-- **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
-- **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; M6-O6&#58; Create the Play upload key and add it to the play-internal environment secrets
-- **PR to merge** [#626](https://github.com/bondo/tally/issues/626): M6-03 part B&#58; play-internal upload job (Workload Identity Federation, the only id-token holder); …
+- **owner to-do** [#120](https://github.com/bondo/tally/issues/120): &#91;owner&#93; MO-O7&#58; Register a free limited-distribution Android developer account when available in…
+- **owner to-do** [#291](https://github.com/bondo/tally/issues/291): &#91;owner&#93; MO-O2&#58; Approve the privacy text (OQ-30) before anyone but the owner installs the app
+- **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; MO-O1&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
+- **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; MO-O6&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
+- **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; MO-O10&#58; Create the Play upload key and add it to the play-internal environment secrets
 - **PR to merge** [#628](https://github.com/bondo/tally/issues/628): Re-pin actions/upload-artifact 7.0.2 and github/codeql-action 4.39.5 (grouped)
 - **PR to merge** [#629](https://github.com/bondo/tally/issues/629): M1-198&#58; the Gradle gate self-tests run in their own selftests CI job, so static keeps its 30 min…
 - **task** M1-155: waits on M3-O3
