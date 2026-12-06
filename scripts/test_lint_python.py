@@ -186,6 +186,13 @@ class Config(unittest.TestCase):
     def test_the_twelve_strict_modules_have_exactly_a_strict_section(self):
         self.assertEqual(mypy_sections(read("mypy.ini")), {m: dict.fromkeys(STRICT_FLAGS, "True") for m in STRICT_MODULES})
 
+    def test_every_strict_module_is_exactly_one_real_file(self):
+        """R1-01: a misnamed or renamed module would leave a dead section and silently drop strict mode for it."""
+        for module in STRICT_MODULES:
+            self.assertEqual(len(module_files(module)), 1, module)
+        for hostile in ("test_spotless_gates", "tasks_", "", "state_body.py", "../tasks"):
+            self.assertNotEqual(len(module_files(hostile)), 1, hostile)
+
     def test_section_parser_negative_cases(self):
         self.assertEqual(mypy_sections("[mypy]\nstrict = True\n"), {})
         self.assertEqual(mypy_sections("[mypy-tasks]\nstrict = False\n"), {"tasks": {"strict": "False"}})
