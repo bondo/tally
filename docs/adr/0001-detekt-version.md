@@ -22,16 +22,16 @@ Dependabot does not propose the next 2.x alpha by itself (id `dev.detekt` is a n
 
 ## Gate
 `testDetektRules` (root `build.gradle.kts`) runs fixtures under `config/detekt/fixtures`: the violating ones must produce each
-rule, the clean ones nothing. The rules that need types have typed fixtures (`violating-typed`, `clean-typed`; the
-latter has the Compose runtime on its classpath). `scripts/check_build_guards.py` keeps `tallyChecks` of each JVM module
-dependent on `detektMain` and `detektTest`.
+rule, the clean ones nothing. The rules that need types have typed fixtures (`violating-typed`, `clean-typed`); their
+classpath holds kotlinx-coroutines only, so the Compose and Preview annotations are stubs (`Composable.kt`, `Preview.kt`)
+that `ignoreAnnotated` matches by name. `scripts/check_build_guards.py` keeps `tallyChecks` of each module dependent on
+its type-resolved detekt tasks.
 
 ## Coverage
 Every module has the type-resolved tasks: `tallyChecks` depends on `detektMain` and `detektTest` (all modules) and
 `detektDebugAndroidTest` (`:app`, `:core:data`), so the root `detekt` runs them (owner decision 7454621469: no rule lost).
 The findings the type-resolved run raised on `:app` and `:core:data` were fixed first (M1-202). Known limits:
-- `detekt` logs "6 compiler errors found during analysis" for the Android modules (generated sources are not on the analysis
-  classpath), which the tool says affects accuracy.
-- The exemption `LongParameterList: ignoreAnnotated: ['Composable']` has no typed fixture (a typed fixture needs the Compose
-  runtime on its classpath, which the detekt guard in `scripts/guards.sh` counts as a new leniency); the stateless
-  composables in `:app` exercise it.
+- `detekt` logs "6 compiler errors found during analysis" for `:app`: `BuildConfig` (generated) is unresolved in
+  `SignInScreen.kt` and `EmailSignInScreen.kt`, so type-resolved rules cannot judge those expressions.
+- The exemption `LongParameterList: ignoreAnnotated: ['Composable']` is tested by `clean-typed/fixture/ComposeLongParams.kt`
+  (with a stub `@Composable`; without the exemption that fixture is reported).
