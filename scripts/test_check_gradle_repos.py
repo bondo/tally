@@ -439,6 +439,40 @@ class MirrorIsARepository(unittest.TestCase):
             with self.subTest(own=own):
                 self.assertEqual(c.check_settings(dep_text(GOOGLE + "mavenCentral()\n", head=own)), [])
 
+    # R3-01: a backtick name is the plain identifier, and what stands before it must still tell whose repositories it is.
+    def test_a_backtick_or_spaced_name_after_a_dot_is_still_another_objects_repositories(self):
+        m = c.MIRROR
+        for head in (
+            f'other.`repositories` {{ maven("{m}") }}',
+            f'other.`repositories`() {{ maven("{m}") }}',
+            f'`this`.repositories {{ maven("{m}") }}',
+            f'`this`.`repositories` {{ maven("{m}") }}',
+            f'other. repositories {{ maven("{m}") }}',
+            f'other .repositories {{ maven("{m}") }}',
+            f'other.\nrepositories {{ maven("{m}") }}',
+            f'other.\n    `repositories` {{ maven("{m}") }}',
+            f'other. this.repositories {{ maven("{m}") }}',
+            f'other().`repositories` {{ maven("{m}") }}',
+            f'other[0].`repositories` {{ maven("{m}") }}',
+            f'settings.`pluginManagement`.`repositories` {{ maven("{m}") }}',
+        ):
+            with self.subTest(head=head):
+                self.assertEqual(c.check_settings(dep_text(GOOGLE + "mavenCentral()\n", head=head)), MISSING)
+
+    def test_the_blocks_own_repositories_in_any_spelling_still_counts(self):
+        m = c.MIRROR
+        for own in (
+            f'`repositories` {{ maven("{m}") }}',
+            f'this.`repositories` {{ maven("{m}") }}',
+            f'this . repositories {{ maven("{m}") }}',
+            f'include(":a")\nrepositories {{ maven("{m}") }}',
+            f'rootProject.name = "x"\n`repositories`() {{ maven("{m}") }}',
+            f'repositories {{ `maven`("{m}") }}',
+            f'repositories {{ `maven` {{ `url` = `uri`("{m}") }} }}',
+        ):
+            with self.subTest(own=own):
+                self.assertEqual(c.check_settings(dep_text(GOOGLE + "mavenCentral()\n", head=own)), [])
+
     def test_mirror_nested_in_another_receivers_block_inside_the_repositories_body_does_not_count(self):
         for wrap in (f'with(pluginManagement.repositories) {{ maven("{c.MIRROR}") }}', f'apply {{ maven("{c.MIRROR}") }}', f'run {{ maven("{c.MIRROR}") }}'):
             with self.subTest(wrap=wrap):
