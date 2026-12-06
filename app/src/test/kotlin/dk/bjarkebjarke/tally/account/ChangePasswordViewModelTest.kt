@@ -4,6 +4,7 @@ import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,7 +31,7 @@ class ChangePasswordViewModelTest {
     private fun viewModel(
         current: String = CURRENT,
         new: String = NEW,
-    ) = ChangePasswordViewModel(PasswordAccount(connectivity, authentication) { 0L }).also {
+    ) = ChangePasswordViewModel(PasswordAccount(connectivity, authentication, NothingToClear) { 0L }).also {
         it.currentPasswordChanged(current)
         it.newPasswordChanged(new)
     }
@@ -39,7 +40,7 @@ class ChangePasswordViewModelTest {
 
     @Test
     fun startsEmptyWithBothPasswordsHidden() {
-        ChangePasswordViewModel(PasswordAccount(connectivity, authentication) { 0L }).state() shouldBe
+        ChangePasswordViewModel(PasswordAccount(connectivity, authentication, NothingToClear) { 0L }).state() shouldBe
             ChangePasswordUiState(currentVisible = false, newVisible = false)
     }
 

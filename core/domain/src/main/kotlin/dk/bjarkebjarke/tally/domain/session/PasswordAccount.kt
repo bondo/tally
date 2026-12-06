@@ -14,10 +14,12 @@ import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
  * that had an account too, which got none, so both get the same answers (AUTH-10, R1-01). Firebase states no per-user
  * limit (docs/auth/limits: per project only), so the app keeps its own, meant to be stricter. [nowMs] is a monotonic
  * clock in milliseconds; the count lives in this instance, so the app keeps one for both screens (M1-121: a singleton).
+ * Create account and sign in fail without asking Firebase while a copy a failed clear left cannot be deleted (#405).
  */
 class PasswordAccount(
     private val connectivity: Connectivity,
     private val authentication: PasswordAuthentication,
+    private val clearFirst: ClearBeforeSignIn,
     private val nowMs: () -> Long,
 ) {
     /** When the sign-up's email and each Send again went out (or, with nobody signed in, would have), oldest first. */
@@ -37,6 +39,7 @@ class PasswordAccount(
             Validation.email(email) != null -> SignUpResult.InvalidEmail
             Validation.password(password) != null -> SignUpResult.PasswordTooShort
             !connectivity.isOnline() -> SignUpResult.NeedsConnection
+            !clearFirst.cleared() -> SignUpResult.Failed
             else -> created(authentication.createUser(Validation.normalizedEmail(email), password), saveName)
         }
 
@@ -49,6 +52,7 @@ class PasswordAccount(
         return when {
             address.isEmpty() || password.isEmpty() -> PasswordSignInResult.WrongEmailOrPassword
             !connectivity.isOnline() -> PasswordSignInResult.NeedsConnection
+            !clearFirst.cleared() -> PasswordSignInResult.Failed
             else -> signedIn(authentication.signIn(address, password))
         }
     }
@@ -231,8 +235,15 @@ enum class SignUpResult { CheckYourEmail, InvalidEmail, PasswordTooShort, TooMan
 /**
  * How a password sign-in ended (AUTH-07). [SignedIn]: the start gates open the lists, or the verify screen while the
  * email is not verified (P10). [WrongEmailOrPassword]: one message for every refused sign-in (OQ-34(c), AUTH-10).
+ * [Failed]: Firebase was not asked: a copy a failed clear left could not be deleted (#405); the user can try again.
  */
-enum class PasswordSignInResult { SignedIn, WrongEmailOrPassword, TooManyAttempts, NeedsConnection }
+enum class PasswordSignInResult {
+    SignedIn,
+    WrongEmailOrPassword,
+    TooManyAttempts,
+    NeedsConnection,
+    Failed,
+}
 
 /**
  * How "Reset password" ended (AUTH-08). [SentIfAccountExists]: "If an account exists for this email, we sent an email

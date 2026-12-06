@@ -28,6 +28,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -287,7 +288,9 @@ class ChangePasswordScreenTest {
     @Config(qualifiers = "en")
     fun theRouteReportsAChangedPasswordOnceAndSpendsTheFlag() {
         val viewModel =
-            ChangePasswordViewModel(PasswordAccount(FakeConnectivity(), FakePasswordAuthentication()) { 0L })
+            ChangePasswordViewModel(
+                PasswordAccount(FakeConnectivity(), FakePasswordAuthentication(), NothingToClear) { 0L },
+            )
         var changed = 0
         compose.setContent {
             TallyTheme(false) { ChangePasswordRoute(viewModel, { back++ }, { changed++ }) }
@@ -309,7 +312,7 @@ class ChangePasswordScreenTest {
     fun theRouteReportsNothingWhenThePasswordIsNotChanged() {
         val viewModel =
             ChangePasswordViewModel(
-                PasswordAccount(FakeConnectivity(online = false), FakePasswordAuthentication()) { 0L },
+                PasswordAccount(FakeConnectivity(online = false), FakePasswordAuthentication(), NothingToClear) { 0L },
             )
         var changed = 0
         compose.setContent {
