@@ -3970,6 +3970,17 @@ depends_on = []
 pr = 622
 notes = "Owner decision 7443892009 item 1 on #593: written into ORCHESTRATION 3.5 and the rotation line of agents/prompts/orchestrator.md. Tooling env, process files"
 
+[[task]]
+id = "M1-206"
+title = "Tooling: verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, whatever is installed"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 662
+notes = "Owner decision 7461398444 on #657 (follows 7461357405 item 2): the cached container image has ruff 0.17.5 while the lock pins 0.17.6 (Dependabot #623), so python-lint failed locally on every PR. lint_python.sh runs an installed tool that matches the lock as installed, and a mismatched one through uv tool run --from tool==pin (mypy with --with-requirements on the whole lock, stubs included), and without uv fails with the pip install command; only a plain version string reaches uv. Tests first in test_lint_python.py (PinnedToolFallback, a fake uv). Normal env"
+
 # slot 7
 [[task]]
 id = "M1-197"

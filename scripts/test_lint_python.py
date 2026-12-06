@@ -106,9 +106,12 @@ def mypy_sections(text):
     return sections
 
 
-def lint(source, requirements=None, name="sample.py"):
-    """Run lint_python.sh on a temp file holding `source`; returns (exit code, combined output)."""
+def lint(source, requirements=None, uv=None, name="sample.py"):
+    """Run lint_python.sh on a temp file holding `source`; returns (exit code, combined output).
+    `uv` is LINT_PY_UV: "" means no uv (a mismatched pin fails, nothing reaches the network); None leaves the environment's own."""
     env = dict(os.environ)
+    if uv is not None:
+        env["LINT_PY_UV"] = uv
     if requirements is not None:
         env["LINT_PY_REQUIREMENTS"] = requirements
     with tempfile.TemporaryDirectory() as tmp:
@@ -263,7 +266,7 @@ class Behaviour(unittest.TestCase):
                 reqs = os.path.join(tmp, "reqs.txt")
                 with open(reqs, "w", encoding="utf-8") as f:
                     f.write(text)
-                code, out = lint(CLEAN, requirements=reqs)
+                code, out = lint(CLEAN, requirements=reqs, uv="")
             self.assertNotEqual(code, 0, out)
             self.assertIn("requirements-lint.txt", out)
             self.assertIn("--require-hashes", out)
@@ -276,11 +279,11 @@ class Behaviour(unittest.TestCase):
             body = f"# comment\nmypy-extensions==1.0.0 \\\n    {HASH}\n    # via mypy\nmypy=={have['mypy']} \\\n    {HASH} \\\n    {HASH}\n"
             with open(reqs, "w", encoding="utf-8") as f:
                 f.write(f"{body}ruff=={have['ruff']} \\\n    {HASH}\n")
-            code, out = lint(CLEAN, requirements=reqs)
+            code, out = lint(CLEAN, requirements=reqs, uv="")
             self.assertEqual(code, 0, out)
             with open(reqs, "w", encoding="utf-8") as f:
                 f.write(f"{body}ruff=={have['ruff']}.1 \\\n    {HASH}\n")
-            code, out = lint(CLEAN, requirements=reqs)
+            code, out = lint(CLEAN, requirements=reqs, uv="")
             self.assertNotEqual(code, 0, out)
             self.assertIn("ruff", out)
 
@@ -295,6 +298,123 @@ class Behaviour(unittest.TestCase):
     def test_missing_requirements_file_fails(self):
         code, out = lint(CLEAN, requirements="/nonexistent/requirements.txt")
         self.assertNotEqual(code, 0, out)
+
+
+def fake_uv(directory, exit_code=0):
+    """A stand-in for uv that logs its arguments (one line per call) to <directory>/uv.log and exits with `exit_code`."""
+    path = os.path.join(directory, "fake-uv")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(f'#!/usr/bin/env bash\necho "uv $*" >>"{directory}/uv.log"\necho "fake-uv ran"\nexit {exit_code}\n')
+    os.chmod(path, 0o755)
+    return path, os.path.join(directory, "uv.log")
+
+
+def uv_calls(log):
+    if not os.path.exists(log):
+        return []
+    with open(log, encoding="utf-8") as f:
+        return f.read().splitlines()
+
+
+class PinnedToolFallback(unittest.TestCase):
+    """M1-206: a ruff or mypy that differs from the lock is replaced by `uv tool run --from tool==pin tool`, so python-lint
+    runs the pinned version whatever is installed; with no uv it still fails with the install command."""
+
+    HAVE = {tool: subprocess.run([tool, "--version"], capture_output=True, text=True, check=True).stdout.split()[1] for tool in ("ruff", "mypy")}
+
+    def lock(self, tmp, ruff=None, mypy=None, stubs="types-pyyaml==6.0.12.20250915"):
+        path = os.path.join(tmp, "reqs.txt")
+        body = f"ruff=={ruff or self.HAVE['ruff']} \\\n    {HASH}\nmypy=={mypy or self.HAVE['mypy']} \\\n    {HASH}\n"
+        if stubs:
+            body += f"{stubs} \\\n    {HASH}\n"
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(body)
+        return path
+
+    def test_a_mismatched_ruff_runs_through_uv_at_the_pinned_version(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            uv, log = fake_uv(tmp)
+            code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="9.9.9"), uv=uv)
+            calls = uv_calls(log)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(calls), 1, calls)  # mypy matches the lock and runs as installed
+        self.assertRegex(calls[0], r"^uv tool run --from ruff==9\.9\.9 ruff check --config ruff\.toml ")
+
+    def test_a_mismatched_mypy_runs_through_uv_resolving_exactly_the_lock(self):
+        """R1-01: `--from mypy==pin` alone leaves mypy's other locked dependencies (typing-extensions, librt, ...) to resolve fresh."""
+        with tempfile.TemporaryDirectory() as tmp:
+            uv, log = fake_uv(tmp)
+            reqs = self.lock(tmp, mypy="9.9.9")
+            code, out = lint(CLEAN, requirements=reqs, uv=uv)
+            calls = uv_calls(log)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(calls), 1, calls)
+        self.assertEqual(calls[0].split()[:8], ["uv", "tool", "run", "--from", "mypy==9.9.9", "--with-requirements", reqs, "mypy"], calls[0])
+        self.assertIn(" mypy --config-file mypy.ini ", calls[0])
+
+    def test_a_fallback_is_announced_on_stderr(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            uv, _ = fake_uv(tmp)
+            code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="9.9.9"), uv=uv)
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out, rf"lint_python: ruff {re.escape(self.HAVE['ruff'])} is installed, running the pinned 9\.9\.9 through uv")
+
+    def test_matching_tools_do_not_call_uv(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            uv, log = fake_uv(tmp)
+            code, out = lint(CLEAN, requirements=self.lock(tmp), uv=uv)
+            calls = uv_calls(log)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(calls, [])
+
+    def test_a_failing_uv_run_fails_the_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            uv, log = fake_uv(tmp, exit_code=1)
+            code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="9.9.9"), uv=uv)
+        self.assertNotEqual(code, 0, out)
+
+    def test_both_mismatched_run_both_through_uv(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            uv, log = fake_uv(tmp)
+            code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="9.9.9", mypy="9.9.8"), uv=uv)
+            calls = uv_calls(log)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(calls), 2, calls)
+        self.assertIn("--from ruff==9.9.9 ", calls[0])
+        self.assertIn("--from mypy==9.9.8 ", calls[1])
+
+    def test_without_uv_a_mismatch_still_fails_with_the_install_command(self):
+        for label, uv in {"no uv": "", "uv not on the path": "/nonexistent/uv"}.items():
+            with self.subTest(label), tempfile.TemporaryDirectory() as tmp:
+                code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="9.9.9"), uv=uv)
+            self.assertNotEqual(code, 0, out)
+            self.assertIn("--require-hashes", out)
+            self.assertIn("uv was not found", out)  # R1-02: the reason the fallback was skipped, and that installing uv would pass
+
+    def test_a_pin_that_is_not_a_version_never_reaches_uv(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            uv, log = fake_uv(tmp)
+            code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="9.9.9--index-url=http://evil"), uv=uv)
+            calls = uv_calls(log)
+        self.assertNotEqual(code, 0, out)
+        self.assertEqual(calls, [])
+        self.assertIn("not a plain version", out)  # R1-02: the pin was refused, not just uv missing
+
+    def test_a_tool_missing_from_the_lock_fails_without_calling_uv(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            uv, log = fake_uv(tmp)
+            reqs = os.path.join(tmp, "reqs.txt")
+            with open(reqs, "w", encoding="utf-8") as f:
+                f.write(f"mypy=={self.HAVE['mypy']} \\\n    {HASH}\n")
+            code, out = lint(CLEAN, requirements=reqs, uv=uv)
+            calls = uv_calls(log)
+        self.assertNotEqual(code, 0, out)
+        self.assertEqual(calls, [])
+
+    def test_the_default_is_the_uv_on_the_path(self):
+        text = read("scripts", "lint_python.sh")
+        self.assertRegex(text, r"LINT_PY_UV-uv\b")
+        self.assertIn("tool run --from", text)
 
 
 if __name__ == "__main__":
