@@ -222,6 +222,27 @@ class RoundThreeBypassesStillFail(Case):
         self.rewrite("scripts/tool.py", old, new, REMOVED)
 
 
+class RoundFourBypassesStillFail(Case):
+    """Round 4 of PR 661 (R4-01, escalation ruling 7463774088): an f-string compares as written, and a `[` after any string is a
+    subscript. Each case disables the setting, the base refuses it, and ruff format never writes it."""
+
+    TEST = "scripts/hooks/test_x.py"
+
+    def test_a_self_documenting_field_keeps_its_blanks(self):
+        self.rewrite(self.TEST, 'self.assertNotIn(f"{fail_under=}", out)\n', 'self.assertNotIn(f"{fail_under = }", out)\n', REMOVED)
+        self.rewrite("scripts/tool.py", 'msg = f"{threshold=}"\n', 'msg = f"{threshold= }"\n', REMOVED)
+        self.rewrite("scripts/tool2.py", 'msg = f"{fail_under=}"\n', 'msg = f"{fail_under=\n}"\n', REMOVED)
+
+    def test_a_nested_format_spec_field_keeps_its_comma(self):
+        self.rewrite("scripts/tool.py", 'x = f"{fail_under:{w}}"\n', 'x = f"{fail_under:{\n    w,\n}}"\n', REMOVED)
+
+    def test_an_index_after_an_fstring_keeps_its_comma(self):
+        self.rewrite("scripts/tool.py", 'x = f"{a}"[fail_under]\n', 'x = f"{a}"[\n    fail_under,\n]\n', REMOVED)
+
+    def test_an_fstring_with_swapped_quotes_passes(self):
+        self.rewrite("scripts/tool.py", "msg = f'{fail_under}'\n", 'msg = f"{fail_under}"\n')
+
+
 class WholeFileReformatPasses(Case):
     def test_two_separate_rewraps_in_one_file_pass(self):
         mid = "".join(f"value_{i} = compute_something({i})\n" for i in range(8))
