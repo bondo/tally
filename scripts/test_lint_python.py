@@ -91,6 +91,17 @@ STRICT_MODULES = ["gitenv", "test_gitenv_hostile_config", "rules_readback", "ses
                   "status_fetch", "tasks", "check_gradle_wrapper", "failing_tests", "test_guard_actionlint", "state_body", "test_spotless_gate"]
 
 
+def module_files(module):
+    """The scripts/**/<module>.py files mypy names `module` (the tree has no __init__.py, so the module name is the file stem)."""
+    if not re.fullmatch(r"\w+", module):
+        return []
+    found = []
+    for base, dirs, files in os.walk(os.path.join(ROOT, "scripts")):
+        dirs[:] = [d for d in dirs if d != "__pycache__"]
+        found += [os.path.join(base, f) for f in files if f == module + ".py"]
+    return found
+
+
 def mypy_sections(text):
     """The per-module sections of mypy.ini as {module: {key: value}}."""
     sections, current = {}, None

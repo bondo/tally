@@ -3273,13 +3273,23 @@ notes = "Tooling env (mypy.ini is owner-controlled, see CODEOWNERS; scripts/hook
 
 [[task]]
 id = "M6-05.1.2.1"
-title = "mypy --strict, step 2: the next twelve modules with the fewest errors, one per-module section each (issue 40; about 190 errors)"
+title = "mypy --strict, step 2a: the next six modules with the fewest errors, one per-module section each (issue 40; about 80 errors)"
 milestone = "M6"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M6-05.1.2"]
-notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2 (mypy cannot set strict per module: each [mypy-<module>] section spells out the flags --strict switches on, except the global-only warn_redundant_casts; scripts/test_lint_python.py holds STRICT_MODULES and STRICT_FLAGS, test first). Measure with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`: the twelve with the fewest errors were test_gitignore_secrets (8), hooks/stop_verify_guard (13), check_pit_config (14), test_test_settings_gate (14), dependency_floors (16), test_java_api_level_gate (16), hooks/context_guard, hooks/prepush_scope, hooks/test_gitenv_isolation, test_pit_task (17 each), test_warnings_gate (18), hooks/run_hook_tests (19). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.1.1 (tasks.py next-id M6-05.1.2.1), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections"
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2 (mypy cannot set strict per module: each [mypy-<module>] section spells out the flags --strict switches on, except the global-only warn_redundant_casts; scripts/test_lint_python.py holds STRICT_MODULES and STRICT_FLAGS, test first). Measure with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`: this step takes test_gitignore_secrets (8), hooks/stop_verify_guard (13), check_pit_config (14), test_test_settings_gate (14), dependency_floors (16) and test_java_api_level_gate (16); each section is 12 lines, so the step stays near 400 changed lines (R1-02 of PR 668). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. The next part is the row M6-05.1.2.2 (already added by the PR for M6-05.1.2, so this PR adds no row); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections"
+
+[[task]]
+id = "M6-05.1.2.2"
+title = "mypy --strict, step 2b: the next six modules, one per-module section each (issue 40; about 105 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.2.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.1: hooks/context_guard, hooks/prepush_scope, hooks/test_gitenv_isolation, test_pit_task (17 each), test_warnings_gate (18) and hooks/run_hook_tests (19); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1 (tasks.py next-id M6-05.1.2.2), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections"
 
 [[task]]
 id = "M6-03"
