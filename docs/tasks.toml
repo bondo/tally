@@ -3445,6 +3445,16 @@ notes = "Found by M1-22.5 (#620): those screens set isError on a text field with
 
 # slot 8
 [[task]]
+id = "M1-198"
+title = "Tooling: the Gradle gate self-tests get their own CI job (selftests), so the static job's 30 minutes are left to spotless, detekt and lint"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7452274390 item 1 on #593: the static job (timeout 30 min) was cancelled on PRs because `python3 -I scripts/ci_scope.py selftests` (about 25 min) ran there before spotless, detekt and lint. Done: a new ci.yml job `selftests` (timeout 45 min) runs it with the static job's setup steps (pinned checkout with fetch-depth 2 and persist-credentials false, setup-python, the hashed PyYAML install, setup-java, setup-gradle) and no if; the same ci_scope.py scoping; static keeps the Gradle checks and gradle-exclude. scripts/test_ci_scope.py holds the new job's run step, checkout and setup equal to static's and flags the step in any other job; the required-check lists (test_firebase_ts.py, docs/BRANCH-PROTECTION.md, docs/PLAN.md) and the hardening tests name it. Owner step after the merge: add the required check `selftests` (source GitHub Actions) to the main ruleset. Tooling env, owner merge (.github/)"
+
+[[task]]
 id = "M1-188"
 title = "Process: the approver takes every owner-only PR merge (owner decision 7379631488 on #520)"
 milestone = "M1"
@@ -3455,6 +3465,16 @@ depends_on = []
 notes = "Owner decision 7379631488 items 2 to 4 on #520: the approver approves every owner-only PR merge (process files, including changes to who may approve or merge what; sync-merge PRs after the second-reviewer pass; PRs that implement design or product changes). The owner is asked only for settings outside git, network allowlists, licence and permission acceptances and .claude permissions and settings (a PR touching .claude/ stays with the owner); the veto stays. Written into ORCHESTRATION 1.1 and 7.5, the orchestrator, approver and card prompts, roles.yaml and the prompt_rules.py pins. Tooling env, owner merge"
 
 # slot 9
+[[task]]
+id = "M1-199"
+title = "Regenerate gradle/verification-metadata.xml and drop stale entries"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7452728764 item 2 on #593 and #623 R1-01: the file lists about 49 components that a fresh regeneration drops. Regenerate with the docs/ANDROID-BEST-PRACTICES.md command plus the osx and windows aapt2 jars, drop only entries no configuration resolves any more, keep dependency verification passing. Generated XML, excluded from the size limit. The documented command needs -Dorg.gradle.unsafe.isolated-projects=false since M1-98 (isolated projects conflicts with --no-configuration-cache)"
+
 [[task]]
 id = "M1-189"
 title = "Process: move the D5 collaborator-side merge texts (ORCHESTRATION §1.1 collaborator paragraph and §8.5, design-reviewer.md, COLLABORATING.md, collaborator-workflow.md, Tier 1 'the owner merges') to the approver (7379631488)"
