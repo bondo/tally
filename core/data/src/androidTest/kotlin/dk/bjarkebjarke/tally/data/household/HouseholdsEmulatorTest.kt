@@ -630,8 +630,7 @@ class HouseholdsEmulatorTest {
     ): String {
         check(session.clear())
         val first = name !in tokens
-        val token = tokens.getOrPut(name) { googleIdToken("$name-${UUID.randomUUID()}@example.com") }
-        auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+        auth.signInWithCredential(GoogleAuthProvider.getCredential(googleToken(name), null)).await()
         val uid = checkNotNull(auth.currentUser).uid
         if (first) {
             val user = mapOf("householdId" to null) + if (nameSaved) mapOf("name" to name) else emptyMap()
@@ -643,6 +642,10 @@ class HouseholdsEmulatorTest {
         }
         return uid
     }
+
+    /** [name]'s fake Google ID token, the same at every sign-in (and for the recent sign-in of an account deletion). */
+    internal fun googleToken(name: String) =
+        tokens.getOrPut(name) { googleIdToken("$name-${UUID.randomUUID()}@example.com") }
 
     private fun codes(invites: List<OpenInvite>?) = checkNotNull(invites).map { it.code }.toSet()
 

@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
+import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import javax.inject.Singleton
@@ -45,6 +46,13 @@ object HouseholdModule {
         session: FirestoreSession,
         names: HouseholdNameStore,
     ): SelfHealNotices = SelfHealNotices(FirestoreHouseholdStart(session, names), names)
+
+    /** M1-32.3: Delete account's household step reads and writes as the self-heal does, on the same session. */
+    @Provides
+    fun householdStart(
+        session: FirestoreSession,
+        names: HouseholdNameStore,
+    ): HouseholdStart = FirestoreHouseholdStart(session, names)
 
     @Provides
     fun households(
