@@ -22,7 +22,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,7 +57,7 @@ fun VerifyEmailRoute(
     onSignedOut: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.opened() }
+    SideEffect(Unit) { viewModel.opened() }
     VerifyEmailScreen(
         if (email.isNullOrEmpty()) state else state.copy(email = email),
         VerifyEmailActions(
@@ -87,7 +87,7 @@ fun VerifyEmailScreen(
     val scope = rememberCoroutineScope()
     state.message?.let { message ->
         val text = stringResource(message.text())
-        LaunchedEffect(message) {
+        SideEffect(message) {
             // Spent at once, so the next answer (even the same one) shows too; the snackbar outlives this effect.
             snackbars.currentSnackbarData?.dismiss()
             scope.launch { snackbars.showSnackbar(text) }

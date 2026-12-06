@@ -54,7 +54,7 @@ class HouseholdViewModel(
 
     init {
         viewModelScope.launch {
-            me.current().distinctUntilChanged().collect { user -> follow(user?.uid ?: "", user?.householdId) }
+            me.current().distinctUntilChanged().collect { user -> follow(user?.uid.orEmpty(), user?.householdId) }
         }
     }
 

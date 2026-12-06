@@ -9,6 +9,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.io.File
+import java.util.Locale
 import kotlin.math.pow
 
 /** M1-04 (P22): Theme.kt matches design/tokens.json, and every contrastPairs entry keeps its WCAG minimum. */
@@ -75,7 +76,7 @@ class ThemeTokensTest {
             "onTertiaryFixedVariant" to s.onTertiaryFixedVariant,
         )
 
-    private fun hex(c: Color) = "#%06X".format(c.toArgb() and 0xFFFFFF)
+    private fun hex(c: Color) = "#%06X".format(Locale.ROOT, c.toArgb() and 0xFFFFFF)
 
     @Test
     fun everyTokenRoleIsAColorSchemeRoleAndViceVersa() {
