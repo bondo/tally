@@ -158,10 +158,11 @@ def reformat_hunks(diff, base, head):
 
 
 def main():
-    if len(sys.argv) != 3:
+    args = sys.argv[1:]
+    if len(args) != 2:
         print(",")
         return
-    hunks = reformat_hunks(sys.stdin.read(), sys.argv[1], sys.argv[2])
+    hunks = reformat_hunks(sys.stdin.read(), args[0], args[1])
     print("," + "".join(f"{h}," for h in hunks) if hunks else ",")
 
 
