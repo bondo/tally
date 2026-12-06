@@ -401,7 +401,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 
 | Task | Title | Status | Depends on | Who | PR |
 |---|---|---|---|---|---|
-| M2-02 | Brainstorm AI features Tally could add, possibly only for whitelisted or paying users&#58; a proposal… | blocked | all of M1 | planner |  |
+| M2-02 | Brainstorm AI features Tally could add, possibly only for whitelisted or paying users&#58; a proposal… | in progress | all of M1 | planner | [#634](https://github.com/bondo/tally/issues/634) |
 | M2-01 | Plan M2&#58; docs/milestones/M2.md and PR-sized tasks in this file | blocked | all of M1, M2-02 | planner |  |
 | M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01 | implementer |  |
 
@@ -411,7 +411,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M2-02 Brainstorm AI features Tally could add… (blocked)"]:::blocked
+    n0["M2-02 Brainstorm AI features Tally could add… (in progress)"]:::progress
     n1["M2-01 Plan M2: docs/milestones/M2.md and … (blocked)"]:::blocked
     n2["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n3["all of M1"]:::ext
@@ -544,6 +544,7 @@ flowchart LR
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; M1-O4&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; M6-O1&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; M6-O6&#58; Create the Play upload key and add it to the play-internal environment secrets
+- **PR to merge** [#626](https://github.com/bondo/tally/issues/626): M6-03 part B&#58; play-internal upload job (Workload Identity Federation, the only id-token holder); …
 - **PR to merge** [#628](https://github.com/bondo/tally/issues/628): Re-pin actions/upload-artifact 7.0.2 and github/codeql-action 4.39.5 (grouped)
 - **PR to merge** [#629](https://github.com/bondo/tally/issues/629): M1-198&#58; the Gradle gate self-tests run in their own selftests CI job, so static keeps its 30 min…
 - **task** M1-155: waits on M3-O3
