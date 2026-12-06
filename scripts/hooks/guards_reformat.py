@@ -7,10 +7,10 @@ diff from 1, as guards.sh does. A file counts only when it is a .py file on both
 new file (HEAD) give the same Python tokens once what ruff format changes is set aside, and nothing else:
   - blank lines, the width of an indentation and the line breaks inside brackets (an indent or a dedent still counts);
   - the quote style of a string and the line breaks between adjacent string literals (a string compares by its value, adjacent
-    literals as one string, an f-string by its parts with the quotes made equal);
-  - the trailing comma of an exploded call, set, dict or list display, but not of a tuple, a subscript, the brackets after a keyword
-    (`assert (x,)`, `match (x,)`) or an f-string field (`f"{x,}"`): a comma goes only before a closer whose opener follows a name that
-    is no keyword, or a closing bracket (a call), or is a list, set or dict display;
+    literals as one string; an f-string compares as written, with only its quote characters made `"`);
+  - the trailing comma of an exploded call, set, dict or list display, but not of a tuple, a subscript (also after a string or an
+    f-string) or the brackets after a keyword (`assert (x,)`, `match (x,)`): a comma goes only before a closer whose opener follows
+    a name that is no keyword, or a closing bracket (a call), or is a list, set or dict display;
   - the parentheses around string literals alone after `=`.
 A comment, a statement end, a name, a number, an operator, a bracket or the text of a string that differs makes the file a real change:
 none of its hunks is a reformat. Reading the whole file is what tells a multi-line string from code.
@@ -24,20 +24,36 @@ import sys
 import tokenize
 
 SKIP = {tokenize.NL, tokenize.ENDMARKER}
-FSTART = getattr(tokenize, "FSTRING_START", None)
-FMIDDLE = getattr(tokenize, "FSTRING_MIDDLE", None)
+FSTART = getattr(tokenize, "FSTRING_START", None)  # Python 3.12 and later split an f-string into tokens
 FEND = getattr(tokenize, "FSTRING_END", None)
-FIELD_START = {t for t in (FSTART, FMIDDLE) if t is not None}
+FSTR = -2  # a whole f-string as one token, compared as written
 CLOSER = {")": "(", "]": "[", "}": "{"}
 KEYWORDS = set(keyword.kwlist) | set(keyword.softkwlist)
 
 
+def fstring(rows, first, last):
+    """The source of an f-string from its FSTRING_START to its FSTRING_END as written, only its quote characters made `"`."""
+    (r1, c1), (r2, c2) = first.start, last.end
+    src = rows[r1 - 1][c1:c2] if r1 == r2 else "\n".join([rows[r1 - 1][c1:], *rows[r1 : r2 - 1], rows[r2 - 1][:c2]])
+    quote = first.string.lstrip("rRfFbBuU")
+    if not quote.startswith("'") or not src.endswith(quote):
+        return src
+    return first.string[: -len(quote)] + '"' * len(quote) + src[len(first.string) : -len(quote)] + '"' * len(quote)
+
+
 def tokens(text):
     """The (type, text) tokens of a Python source, or None when it does not tokenize."""
-    out = []
+    out, rows, depth, first = [], text.split("\n"), 0, None
     try:
         for t in tokenize.generate_tokens(io.StringIO(text).readline):
-            if t.type in SKIP:
+            if t.type == FSTART:
+                first = first if depth else t
+                depth += 1
+            elif t.type == FEND:
+                depth -= 1
+                if depth == 0:
+                    out.append((FSTR, fstring(rows, first, t)))
+            if depth or t.type in SKIP or t.type == FEND:
                 continue
             if t.type == tokenize.ERRORTOKEN:
                 return None
@@ -47,21 +63,20 @@ def tokens(text):
                 out.append((t.type, t.string.rstrip() if t.type == tokenize.COMMENT else t.string))
     except (tokenize.TokenError, IndentationError, SyntaxError):
         return None
-    return out
+    return out if depth == 0 else None
 
 
 RAW = -1  # a string token that is no plain literal: compared as written, never joined
+STRINGS = (tokenize.STRING, RAW, FSTR)  # a `[` after any of these is a subscript
 
 
 def value(typ, s):
-    """The token as the code sees it: a string by its value, an f-string quote made equal, anything else as written."""
+    """The token as the code sees it: a plain string by its value, anything else (an f-string too) as written."""
     if typ == tokenize.STRING:
         try:
             return typ, ast.literal_eval(s)
         except (ValueError, SyntaxError):
             return RAW, s
-    if FSTART is not None and typ in (FSTART, FEND):
-        return typ, s[:-1] + '"'
     return typ, s
 
 
@@ -92,9 +107,9 @@ def canon(toks):
             if t[1] == "(":
                 droppable = call_like(prev)
             elif t[1] == "[":
-                droppable = not (call_like(prev) or (prev is not None and prev[0] == tokenize.STRING))
-            else:  # a display, but not the field of an f-string
-                droppable = not (prev is not None and (prev[0] in FIELD_START or prev == (tokenize.OP, "}")))
+                droppable = not (call_like(prev) or (prev is not None and prev[0] in STRINGS))
+            else:
+                droppable = True
             stack.append((t[1], droppable))
         elif t[0] == tokenize.OP and t[1] in CLOSER and stack and stack[-1][0] == CLOSER[t[1]]:
             stack.pop()
