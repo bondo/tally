@@ -3211,6 +3211,7 @@ coroutines:
   InjectDispatcher:
     active: true
 """
+    CHECKS_KT = "build-logic/src/main/kotlin/ModuleChecks.kt"
     REAL_META = """<component group="io.gitlab.arturbosch.detekt" name="detekt-api" version="1.23.8">
    <artifact name="detekt-api-1.23.8.jar">
    </artifact>
@@ -3274,8 +3275,10 @@ coroutines:
              "new detekt leniency: ignoreAnnotated: ['Preview'] (at style>UnusedPrivateProperty"),
             # Round 3: R3-02 (a list element or dependsOn out of place) and R2-01 (wiring copies that are not wiring).
             (self.GRADLE, '        "NewApi",\n', '        "NewApi",\n        "MissingTranslation",\n', 'new detekt leniency: "MissingTranslation",'),
-            ("build-logic/src/main/kotlin/ModuleChecks.kt", '"checkTestSettings", apiLevel, ', '"checkTestSettings", ', "removed detekt strictness: dependsOn(warnings"),
-            ("build-logic/src/main/kotlin/ModuleChecks.kt", '        dependsOn("lintDebug")\n', '        dependsOn("lintDebug", apiLevel)\n',
+            (self.CHECKS_KT, '"checkTestSettings", apiLevel, ', '"checkTestSettings", ', "removed detekt strictness: dependsOn(warnings"),
+            (self.CHECKS_KT, 'apiLevel, "detektMain", "detektTest", androidTestDetekt)\n    }\n    tasks.register("lintChecks") {\n'
+             '        dependsOn("lintDebug")',
+             '"detektMain", "detektTest", androidTestDetekt)\n    }\n    tasks.register("lintChecks") {\n        dependsOn("lintDebug", apiLevel)',
              "removed detekt strictness: dependsOn(warnings"),
             ("build-logic/src/main/kotlin/Conventions.kt", "        // Type-resolved tasks for the Android module too.\n",
              "        ignoreFailures = !failOnFindings\n", "new detekt leniency: ignoreFailures = !failOnFindings"),
