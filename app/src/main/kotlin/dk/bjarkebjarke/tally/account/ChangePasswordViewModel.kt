@@ -49,6 +49,9 @@ class ChangePasswordViewModel
             }
         }
 
+        /** The screen was left and Account shows (M1-22.3): the form is emptied, unless a change still runs. */
+        fun closed() = state.update { if (it.busy) it else ChangePasswordUiState() }
+
         /** Whoever left the screen on [ChangePasswordUiState.changed] has said so: the flag is spent. */
         fun changedShown() = state.update { it.copy(changed = false) }
     }

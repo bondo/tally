@@ -10,10 +10,11 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
-import dk.bjarkebjarke.tally.account.AccountRoute
+import dk.bjarkebjarke.tally.account.AccountScreens
 import dk.bjarkebjarke.tally.account.AccountViewModel
+import dk.bjarkebjarke.tally.account.ChangePasswordViewModel
 import dk.bjarkebjarke.tally.account.YourNameViewModel
-import dk.bjarkebjarke.tally.account.initialOf
+import dk.bjarkebjarke.tally.account.avatarInitialOf
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
@@ -58,6 +59,7 @@ class MainActivity : ComponentActivity() {
     private val joinModel: JoinViewModel by viewModels()
     private val accountModel: AccountViewModel by viewModels()
     private val yourNameModel: YourNameViewModel by viewModels()
+    private val changePasswordModel: ChangePasswordViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -103,16 +105,19 @@ class MainActivity : ComponentActivity() {
         // M1-88: Credential Manager opens Google's account picker in this activity while it is started.
         lifecycle.addObserver(startedActivity)
         enableEdgeToEdge()
+        val accountScreens = AccountScreens(accountModel, yourNameModel, changePasswordModel)
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
+            val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
-                account = { onBack -> AccountRoute(accountModel, yourNameModel, onBack) },
-                avatarInitial = { initialOf(profiles.current()) },
+                account = { onBack, onChangePassword -> accountScreens.Account(onBack, onChangePassword) },
+                changePassword = { onClose -> accountScreens.ChangePassword(onClose) },
+                avatarInitial = { avatarInitialOf(yourName.saved, profiles.current()) },
                 verifyEmail = {
                     VerifyEmailGateRoute(createAccountModel) { onSignedOut ->
                         VerifyEmailRoute(verifyEmailModel, onSignedOut = onSignedOut)

@@ -255,6 +255,23 @@ class ChangePasswordViewModelTest {
         viewModel.state() shouldBe ChangePasswordUiState(changed = true)
     }
 
+    /** M1-22.3: leaving empties the form (the passwords leave memory); a running change keeps it until answered. */
+    @Test
+    fun closingEmptiesTheFormUnlessAChangeRuns() {
+        authentication.reauthenticateAnswer = PasswordAnswer.Refused
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val viewModel = viewModel()
+        viewModel.toggleNewVisible()
+        viewModel.changePassword()
+        viewModel.closed()
+        viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW, newVisible = true, busy = true)
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.state().currentWrong shouldBe true
+        viewModel.closed()
+        viewModel.state() shouldBe ChangePasswordUiState()
+    }
+
     private companion object {
         const val CURRENT = "old password 1"
         const val NEW = "a new password 2"
