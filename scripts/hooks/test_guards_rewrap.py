@@ -10,6 +10,7 @@ line, put in quotes, made a tuple or an assert tuple, a call dropped, a real rem
 Run: python3 -I -m unittest discover -s scripts/hooks
 """
 
+import pathlib
 import unittest
 
 import test_guards_sh as base
@@ -27,6 +28,12 @@ QUOTES_NEW = f'L = (\n    "Owner-only: permissions and "\n    "{PROSE}"\n    "pr
 
 
 class Case(base.DiffCase):
+    def setUp(self):
+        super().setUp()
+        # guards.sh runs the reformat helper from the repo it checks; the fixture repo has only guards.sh
+        self.repo.write("scripts/hooks/guards_reformat.py", pathlib.Path(base.HERE, "guards_reformat.py").read_text(), raw=True)
+        self.repo.commit()
+
     def rewrite(self, rel, old, new, needle=None):
         self.base(rel, "x = 1\n" + old)
         self.change(rel, "x = 1\n" + new)
