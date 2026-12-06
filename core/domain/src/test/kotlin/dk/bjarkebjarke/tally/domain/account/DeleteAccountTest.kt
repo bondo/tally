@@ -63,6 +63,7 @@ private class Server(
     var stuck = false
     var disagree = 0 // reads that see the household refused and the own member doc still there (a removal between)
     var transferOnLeave = false
+    var deletedElsewhere = false // the last member's other phone deletes the household just before this one does
     var crashAfter: String? = null
     var refused = emptySet<String>()
     var readCount = 0
@@ -121,6 +122,7 @@ private class Server(
 
     /** As the real one: the soft delete, then the cleanup, then the clear; a failed cleanup or clear still Deleted. */
     override suspend fun deleteHousehold(householdId: String): Deletion {
+        if (deletedElsewhere) deleted = true
         val softDeleted = householdId == HOME && !deleted && owner == ME && write("softDelete") { deleted = true }
         if (softDeleted && write("cleanUp") { members.clear() }) write("clearHouseholdId") { this.householdId = null }
         return when {
@@ -301,15 +303,19 @@ class DeleteAccountTest :
                 val transferred = Server().apply { transferOnLeave = true }
                 DeletingPhone(transferred, backgroundScope).delete(PASSWORD) shouldBe
                     DeleteAccountRun(DeleteAccountResult.TransferFirst, wrote = true)
+                val elsewhere = DeletingPhone(Server(owner = ME, members = mutableSetOf(ME)), backgroundScope)
+                elsewhere.server.deletedElsewhere = true
+                elsewhere.delete(PASSWORD) shouldBe DELETED
+                elsewhere.steps shouldBe listOf("reauthenticate", "cleanUp", "clearHouseholdId") + GONE + SIGNED_OUT
             }
         }
 
-        test("the account is gone even when the phone's copy could not be cleared (the signed-out cleanup retries)") {
+        test("a copy that cannot be cleared: the account and the credential state are gone; SignedOutCleanup clears") {
             runTest {
                 val phone = DeletingPhone(Server(), backgroundScope)
                 phone.userData.clearFails = true
                 phone.delete(PASSWORD) shouldBe DELETED
-                phone.steps.takeLast(2) shouldBe listOf("clear", "cleared")
+                phone.steps.takeLast(4) shouldBe SIGNED_OUT
                 phone.server.accountGone()
             }
         }
