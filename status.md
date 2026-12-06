@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 217/230 (94%) | 13 |
+| M1 | Accounts and households | 218/231 (94%) | 13 |
 | M2 | Inventory lists | 1/3 (33%) | 2 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 217/230 done (94%), 13 open.
+**Progress:** 218/231 done (94%), 13 open.
 
 ### Tasks
 
@@ -225,13 +225,14 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-22.4 | Change password screen and route (wireframe 32) | done | M1-22.2 | implementer | [#618](https://github.com/bondo/tally/issues/618) |
 | M1-22.5 | Change password screen&#58; field errors and the error under the form (wireframe 32) | done | M1-22.4 | implementer | [#620](https://github.com/bondo/tally/issues/620) |
 | M1-22.3 | Account&#58; Change password row and its navigation | done | M1-22.2, M1-22.4, M1-22.5, M1-123 | implementer | [#624](https://github.com/bondo/tally/issues/624) |
-| M1-32 | Account&#58; delete account (AUTH-04) with recent sign-in, resumable | blocked | M1-22, M1-21, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.6 | implementer |  |
+| M1-32 | Account&#58; delete account (AUTH-04) with recent sign-in, resumable | blocked | M1-22, M1-21, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.6, M1-32.7 | implementer |  |
 | M1-32.1 | Delete account&#58; the recent sign-in before the first write (password or Google) | done | M1-22.1 | implementer | [#635](https://github.com/bondo/tally/issues/635) |
-| M1-32.2 | Delete account&#58; the deletion order in the domain, resumable by running it again | in progress | M1-32.1, M1-31 | implementer | [#641](https://github.com/bondo/tally/issues/641) |
-| M1-32.3 | Delete account&#58; the Firebase calls and the emulator tests | blocked | M1-32.2 | implementer |  |
+| M1-32.2 | Delete account&#58; the deletion order in the domain, resumable by running it again | done | M1-32.1, M1-31 | implementer | [#641](https://github.com/bondo/tally/issues/641) |
+| M1-32.3 | Delete account&#58; the Firebase calls and the emulator tests | ready | M1-32.2 | implementer |  |
 | M1-32.4 | Delete account&#58; resume at the next start | blocked | M1-32.3 | implementer |  |
-| M1-32.5 | Delete account view model | blocked | M1-32.2, M1-32.3 | implementer |  |
+| M1-32.5 | Delete account view model | blocked | M1-32.2, M1-32.3, M1-32.7 | implementer |  |
 | M1-32.6 | Delete account row, dialogs and strings (wireframes 18, 19, 38) | blocked | M1-32.5, M1-32.4 | implementer |  |
+| M1-32.7 | Delete account&#58; check() before the confirm (transfer first, wireframe 38) | ready | M1-32.2 | implementer |  |
 | M1-23 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3 | implementer |  |
 | M1-25 | Account view model and profile wiring (AUTH-03 over the M1-14 sign-out); the screen is M1-125,… | done | M1-60, M1-88 | implementer | [#419](https://github.com/bondo/tally/issues/419) |
 | M1-26 | App Check&#58; Play Integrity in release, debug provider in debug builds (not enforced) | done | M1-30 | implementer |  |
@@ -285,7 +286,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-80 | State issue part A2&#58; state_body.py render (short summary above the block), tasks.py --state reads… | done | M1-77 | implementer |  |
 | M1-78 | State issue part B&#58; rotation (milestone end, ~250 comments or ~15 KB body), merge_ready.py --ap… | done | M1-77 | implementer |  |
 | M1-79 | State issue part C&#58; ORCHESTRATION.md 2, 3, 4.3, 5 and orchestrator-state.md for the JSON block, r… | done | M1-77, M1-78, M1-80 | process | [#365](https://github.com/bondo/tally/issues/365) |
-| M1-FU | Follow-up burn-down for M1 | blocked | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-95, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-82, M1-13, M1-14, M1-67, M1-66, M1-88, M1-89, M1-15, M1-121, M1-16, M1-99, M1-131, M1-134, M1-139, M1-140, M1-141, M1-135, M1-142, M1-136, M1-143, M1-17, M1-24, M1-18, M1-100, M1-101, M1-132, M1-164, M1-150, M1-151, M1-152, M1-165, M1-166, M1-167, M1-168, M1-153, M1-154, M1-156, M1-169, M1-157, M1-158, M1-159, M1-160, M1-176, M1-161, M1-179, M1-180, M1-162, M1-163, M1-102, M1-186, M1-187, M1-31, M1-31.1, M1-31.2, M1-31.3, M1-31.3.1, M1-31.4, M1-31.5, M1-31.5.1, M1-19, M1-19.1, M1-19.2, M1-19.3, M1-19.4, M1-170, M1-171, M1-172, M1-173, M1-175, M1-20, M1-20.1, M1-20.2, M1-20.3, M1-20.4, M1-21, M1-21.1, M1-21.2, M1-21.3, M1-22, M1-22.1, M1-22.2, M1-22.4, M1-22.5, M1-22.3, M1-32, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.6, M1-23, M1-25, M1-26, M1-27, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-36, M1-37, M1-38, M1-39, M1-39.1, M1-39.2, M1-39.3, M1-39.4, M1-195, M1-40, M1-41, M1-41.1, M1-42, M1-43, M1-44, M1-73, M1-74, M1-45, M1-46, M1-68, M1-84, M1-69, M1-47, M1-48, M1-34, M1-77, M1-80, M1-78, M1-79, M1-129, M1-130, M1-85, M1-86, M1-87, M1-90, M1-91, M1-92, M1-97, M1-120, M1-126, M1-93, M1-94, M1-98, M1-124, M1-96, M1-122, M1-123, M1-125, M1-127, M1-133, M1-138, M1-137, M1-174, M1-178, M1-177, M1-181, M1-183, M1-182, M1-190, M1-200, M1-191, M1-201, M1-192, M1-193, M1-193.1, M1-184, M1-194, M1-185, M1-196, M1-197, M1-198, M1-188, M1-199, M1-189 | implementer |  |
+| M1-FU | Follow-up burn-down for M1 | blocked | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-95, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-82, M1-13, M1-14, M1-67, M1-66, M1-88, M1-89, M1-15, M1-121, M1-16, M1-99, M1-131, M1-134, M1-139, M1-140, M1-141, M1-135, M1-142, M1-136, M1-143, M1-17, M1-24, M1-18, M1-100, M1-101, M1-132, M1-164, M1-150, M1-151, M1-152, M1-165, M1-166, M1-167, M1-168, M1-153, M1-154, M1-156, M1-169, M1-157, M1-158, M1-159, M1-160, M1-176, M1-161, M1-179, M1-180, M1-162, M1-163, M1-102, M1-186, M1-187, M1-31, M1-31.1, M1-31.2, M1-31.3, M1-31.3.1, M1-31.4, M1-31.5, M1-31.5.1, M1-19, M1-19.1, M1-19.2, M1-19.3, M1-19.4, M1-170, M1-171, M1-172, M1-173, M1-175, M1-20, M1-20.1, M1-20.2, M1-20.3, M1-20.4, M1-21, M1-21.1, M1-21.2, M1-21.3, M1-22, M1-22.1, M1-22.2, M1-22.4, M1-22.5, M1-22.3, M1-32, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.6, M1-32.7, M1-23, M1-25, M1-26, M1-27, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-36, M1-37, M1-38, M1-39, M1-39.1, M1-39.2, M1-39.3, M1-39.4, M1-195, M1-40, M1-41, M1-41.1, M1-42, M1-43, M1-44, M1-73, M1-74, M1-45, M1-46, M1-68, M1-84, M1-69, M1-47, M1-48, M1-34, M1-77, M1-80, M1-78, M1-79, M1-129, M1-130, M1-85, M1-86, M1-87, M1-90, M1-91, M1-92, M1-97, M1-120, M1-126, M1-93, M1-94, M1-98, M1-124, M1-96, M1-122, M1-123, M1-125, M1-127, M1-133, M1-138, M1-137, M1-174, M1-178, M1-177, M1-181, M1-183, M1-182, M1-190, M1-200, M1-191, M1-201, M1-192, M1-193, M1-193.1, M1-184, M1-194, M1-185, M1-196, M1-197, M1-198, M1-188, M1-199, M1-189 | implementer |  |
 | M1-O1 | Create the Firebase project (Spark), Firestore in eur3, email sign-in, google-services.json secret | done | all of M0, M0.5-O2, M1-29, M1-O10 | owner |  |
 | M1-O2 | Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in) | dropped | M1-O1, M1-O16 | owner |  |
 | M1-O3 | Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and enable TOTP via R… | done | M1-O1 | owner |  |
@@ -357,11 +358,11 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n1["M1-32.2 Delete account: the deletion order in t… (in progress)"]:::progress
-    n2["M1-32.3 Delete account: the Firebase calls and … (blocked)"]:::blocked
-    n3["M1-32.4 Delete account: resume at the next sta… (blocked)"]:::blocked
-    n4["M1-32.5 Delete account view model (blocked)"]:::blocked
-    n5["M1-32.6 Delete account row, dialogs and string… (blocked)"]:::blocked
+    n1["M1-32.3 Delete account: the Firebase calls and … (ready)"]:::ready
+    n2["M1-32.4 Delete account: resume at the next sta… (blocked)"]:::blocked
+    n3["M1-32.5 Delete account view model (blocked)"]:::blocked
+    n4["M1-32.6 Delete account row, dialogs and string… (blocked)"]:::blocked
+    n5["M1-32.7 Delete account: check() before the conf… (ready)"]:::ready
     n6["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n7["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
     n8["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
@@ -375,11 +376,10 @@ flowchart LR
     n4 --> n0
     n5 --> n0
     n1 --> n2
-    n2 --> n3
-    n1 --> n4
+    n1 --> n3
+    n5 --> n3
+    n3 --> n4
     n2 --> n4
-    n4 --> n5
-    n3 --> n5
     n0 --> n6
     n6 --> n7
     n0 --> n7
@@ -415,7 +415,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | Task | Title | Status | Depends on | Who | PR |
 |---|---|---|---|---|---|
 | M2-02 | Brainstorm AI features Tally could add, possibly only for whitelisted or paying users&#58; a proposal… | done | none | planner | [#634](https://github.com/bondo/tally/issues/634) |
-| M2-01 | Plan M2&#58; docs/milestones/M2.md and PR-sized tasks in this file | ready | M2-02 | planner |  |
+| M2-01 | Plan M2&#58; docs/milestones/M2.md and PR-sized tasks in this file | in progress | M2-02 | planner | [#645](https://github.com/bondo/tally/issues/645) |
 | M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01 | implementer |  |
 
 ### Open tasks and what blocks them
@@ -424,7 +424,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M2-01 Plan M2: docs/milestones/M2.md and … (ready)"]:::ready
+    n0["M2-01 Plan M2: docs/milestones/M2.md and … (in progress)"]:::progress
     n1["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n0 --> n1
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -581,15 +581,13 @@ flowchart LR
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; MO-O6&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; MO-O10&#58; Create the Play upload key and add it to the play-internal environment secrets
 - **PR to merge** [#637](https://github.com/bondo/tally/issues/637): M1-FU batch 2 (M1-89.1)&#58; sign-out and clear follow-ups (#405, #407, #542)
-- **PR to merge** [#641](https://github.com/bondo/tally/issues/641): M1-32.2&#58; Delete account&#58; the deletion order in the domain, resumable by running it again
-- **PR to merge** [#642](https://github.com/bondo/tally/issues/642): M1-202&#58; fix the type-resolved detekt findings in &#58;app and &#58;core&#58;data before the detekt 2 migration
+- **PR to merge** [#638](https://github.com/bondo/tally/issues/638): M1-203&#58; guards.sh accepts removing detekt.yml maxIssues&#58; 0 only with the detekt 2 config
 - **PR to merge** [#644](https://github.com/bondo/tally/issues/644): M6-05.1&#58; M6-FU batch 1&#58; #611 play gate error line, #614 already done, #40 split
-- **task** M1-32: waits on M1-32.2, M1-32.3, M1-32.4 +2
-- **task** M1-32.3: waits on M1-32.2
+- **task** M1-32: waits on M1-32.3, M1-32.4, M1-32.5 +2
 - **task** M1-32.4: waits on M1-32.3
-- **task** M1-32.5: waits on M1-32.2, M1-32.3
+- **task** M1-32.5: waits on M1-32.3, M1-32.7
 - **task** M1-32.6: waits on M1-32.5, M1-32.4
 - **task** M1-23: waits on M1-32
 - **task** M1-47: waits on M1-23, M1-32
 - **task** M1-48: waits on M1-23, M1-32, M1-47
-- **task** M1-FU: waits on M1-32, M1-32.2, M1-32.3 +7
+- **task** M1-FU: waits on M1-32, M1-32.3, M1-32.4 +7
