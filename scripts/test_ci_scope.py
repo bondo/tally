@@ -342,6 +342,13 @@ class CiWiring(unittest.TestCase):
             with self.subTest(problem=problem, new=new):
                 self.assertIn(problem, self.mutated_in("selftests", old, new))
         self.assertIn(differ, self.mutated_in("static", "fetch-depth: 2\n", "fetch-depth: 2\n          lfs: true\n"))
+        # Job-level keys (as static's job-level permissions in test_check_gradle_repos.py): only name, runs-on, timeout-minutes and steps.
+        keys = "selftests: job-level key other than name, runs-on, timeout-minutes and steps"
+        for extra in ("    permissions:\n      contents: write\n", "    env:\n      GRADLE_OPTS: -Xmx1g\n", "    container: ubuntu:24.04\n",
+                      "    services:\n      db:\n        image: redis\n", "    defaults:\n      run:\n        shell: sh\n"):
+            with self.subTest(extra=extra):
+                self.assertIn(keys, self.mutated_in("selftests", "    timeout-minutes: 45\n", "    timeout-minutes: 45\n" + extra))
+        self.assertIn(keys, self.mutated_in("selftests", "    runs-on: ubuntu-latest\n", ""))
         self.assertIn("selftests: job missing", self.mutated("  selftests:\n    name: selftests\n", "  selftest:\n    name: selftest\n"))
 
     def test_the_gate_selftests_run_in_no_other_job(self):
