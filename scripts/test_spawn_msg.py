@@ -267,6 +267,7 @@ class BranchModeTest(Base):
 
 
 REAL_DOC = Path(__file__).resolve().parent.parent / "docs" / "ORCHESTRATION.md"
+SECTION_ONLY_WHEN = r"only when the result is blocking \(status blocked or failed"
 ONLY_WHEN = r"only when the result is blocking \(status blocked or failed\) or needs the owner \(needs_owner is not \"none\"\)"
 
 
@@ -290,7 +291,8 @@ class ResultDeliveryTest(Base):
 
     def test_the_reviewer_posts_the_full_result_and_messages_only_when_blocking(self):
         out = self.reviewer()
-        self.assertIn("post the full WORKER-RESULT block", out)
+        self.assertIn("the full WORKER-RESULT block", out)
+        self.assertEqual(out.count("WORKER-RESULT block"), 1)  # R1-04 of #649: one block, not two
         self.assertIn("7457791636", out)
         self.assertRegex(out, ONLY_WHEN)
         self.assertRegex(out, r"otherwise send no message")
@@ -312,15 +314,32 @@ class ResultDeliveryTest(Base):
         out = self.spawn(*ARGS, "--doc", str(stale))[1]
         self.assertNotRegex(out, ONLY_WHEN)
 
-    def test_the_approver_message_is_not_changed_by_this_decision(self):
+    def test_the_approver_message_is_conditional_too(self):  # R1-01 of #649: the decision says "workers"
         write_review_dir(self.dir)
         out = run("approver", "--offline", str(self.dir), "--orchestrator", ORCH)[1]
-        self.assertRegex(out, r"Your last action: send_message to " + ORCH)
+        self.assertRegex(out, SECTION_ONLY_WHEN)
+        self.assertRegex(out, r"otherwise send no message")
+        self.assertNotRegex(out, r"last action: send_message")
+
+    def test_the_one_off_design_review_and_approver_blocks_are_conditional(self):
+        doc = REAL_DOC.read_text(encoding="utf-8")
+        for heading in ("### 8.4", "### 8.5", "### 8.7"):
+            block = doc.partition(heading)[2].partition("\n### ")[0]
+            with self.subTest(heading=heading):
+                self.assertRegex(block, SECTION_ONLY_WHEN)
+                self.assertIn("7457791636", block)
+                self.assertNotRegex(block, r"Your last action: send_message")
+
+    def test_the_approver_prompt_is_conditional_too(self):
+        text = (Path(spawn_msg.__file__).resolve().parent.parent / "agents" / "prompts" / "approver.md").read_text(encoding="utf-8")
+        self.assertRegex(text, SECTION_ONLY_WHEN)
+        self.assertNotRegex(text, r"Your last action: send_message")
 
     def test_section_7_3_and_the_docstring_cite_the_decision(self):
         doc = REAL_DOC.read_text(encoding="utf-8")
         s73 = doc.partition("### 7.3 Results")[2].partition("### 7.4")[0]
         self.assertIn("7457791636", s73)
+        self.assertNotIn("not changed by that decision", s73)  # R1-01 of #649: it applies to every worker
         self.assertRegex(s73, r"only (?:when|a)[^.]{0,80}blocking")
         head = (Path(spawn_msg.__file__)).read_text(encoding="utf-8").partition("from __future__")[0]
         self.assertIn("7457791636", head)

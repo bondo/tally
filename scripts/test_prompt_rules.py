@@ -4026,13 +4026,13 @@ class Decisions7457791636Tests(unittest.TestCase):
     `recheck-reviewer`. Each phrase must be in the real file and pinned by a `decisions-7457` rule (deleting it fails the checker); the replaced
     wording must be rejected."""
 
-    ORCH, ROLES_YAML, CARD = "docs/ORCHESTRATION.md", "agents/roles.yaml", "agents/prompts/orchestrator-card.md"
+    ORCH, ROLES_YAML, CARD, PLAN = "docs/ORCHESTRATION.md", "agents/roles.yaml", "agents/prompts/orchestrator-card.md", "docs/PLAN.md"
     P200 = "25% of a 200k window (owner decision 7158603054 item 2)"
     BLOCKING = ("only when the result is blocking (status blocked or failed) or needs the owner (needs_owner is not \"none\")")
     PINNED = (
         (ORCH, "trigger: about 30% of its context window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 30% by owner decision "
                "7457791636 on #640 (it replaces the 50% of 7269544123), written here as the orchestrator's own practice)"),
-        (ORCH, "hand over at about 30% of its context window (" + P200 + "), §5 (owner decision 7457791636 for the 30%)"),
+        (ORCH, "hand over at about 30% of your context window (" + P200 + "), §5 (owner decision 7457791636 for the 30%)"),  # R1-05 of #649
         ("orchestrator", "at about 30% of its context window (" + P200 + ", `agents/roles.yaml` context; the 30% is owner decision 7457791636, it replaces "
                          "the 50% of 7269544123)"),
         (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
@@ -4058,6 +4058,12 @@ class Decisions7457791636Tests(unittest.TestCase):
         (ROLES_YAML, "a risk:high task in the security-rules, sync-merge or release area (owner decision 7457791636 item 2)"),
         (ROLES_YAML, "the default (owner decision 7457791636 item 2): everything the `implementer` list does not name"),
         (ROLES_YAML, "every delta re-check round after such a commit uses this role (owner decision 7457791636 item 3)"),
+        # R1-01 to R1-03 of #649: every worker's closing message, guard tooling at high effort, PLAN 9.1 follows roles.yaml
+        ("approver", "send_message to the orchestrator session named in the spawn message with the compact one-line worker-result only when the "
+                     "result is blocking (status blocked or failed, or a pr refused) or needs the owner"),
+        (ROLES_YAML, "the task is tooling (scripts, ci checks, metrics), guard, hook and command-parsing tooling included "
+                     "(owner decision 7457791636 item 2)"),
+        (PLAN, "implementer split (owner decision, #15 comment 7032210967): sonnet is the default since owner decision 7457791636 item 2 on #640"),
     )
     STALE = (
         (ORCH, "Trigger: about 50% of a 1M window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 50% by owner decision "
@@ -4076,6 +4082,12 @@ class Decisions7457791636Tests(unittest.TestCase):
         (CARD, "Subscribe to PR activity only once a PR is ready."),
         ("orchestrator", "Subscribe only once a PR is ready."),
         (ROLES_YAML, "use_when: - spikes - design or architecture tasks - risk:high tasks"),
+        (ROLES_YAML, "- the task is tooling (scripts, CI checks, metrics) that is not guard, hook or command-parsing tooling"),
+        (PLAN, "Implementer split (owner decision, #15 comment 7032210967): the Opus implementer takes spikes, design or architecture tasks,"),
+        ("approver", "Your last action: send_message to the orchestrator session named in the spawn message with the compact one-line WORKER-RESULT"),
+        (ORCH, "Orchestrator session: {orchestrator_session}. Your last action: send_message to {orchestrator_session} with the compact one-line "
+               "WORKER-RESULT (§7.3)."),
+        (ORCH, "Hand over at about 30% of its context window (" + P200 + "), §5 (owner decision 7457791636 for the 30%)"),
     )
 
     def text(self, key):
