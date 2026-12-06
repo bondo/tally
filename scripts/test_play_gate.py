@@ -277,6 +277,21 @@ class BadInput(unittest.TestCase):
             self.assertNotEqual(p.returncode, 0)
             self.assertEqual(out.read_text() if out.exists() else "", "")
 
+    def test_an_unopenable_runner_file_is_an_error_annotation_not_a_traceback(self):
+        # Issue 611: a directory for either runner file fails with the ::error:: line (the variable named, no value), never a traceback.
+        for broken in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY"):
+            with self.subTest(broken=broken), tempfile.TemporaryDirectory() as tmp:
+                files = {"GITHUB_OUTPUT": str(Path(tmp, "output")), "GITHUB_STEP_SUMMARY": str(Path(tmp, "summary"))}
+                files[broken] = tmp
+                env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), **presence_env(set(ALL)), **files}
+                p = subprocess.run([sys.executable, "-I", str(SCRIPT)], env=env, capture_output=True, text=True, timeout=60)
+                self.assertEqual(p.returncode, 1, p.stderr)
+                self.assertTrue(p.stdout.startswith("::error title=Play gate::"), p.stdout)
+                self.assertIn(broken, p.stdout)
+                self.assertNotIn(tmp, p.stdout)  # the path is a value too
+                self.assertNotIn("Traceback", p.stderr)
+                self.assertEqual(Path(files["GITHUB_OUTPUT"]).read_text() if Path(files["GITHUB_OUTPUT"]).is_file() else "", "")
+
     def test_arguments_are_refused(self):
         env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), **presence_env(set(ALL))}
         p = subprocess.run([sys.executable, "-I", str(SCRIPT), "--upload"], env=env, capture_output=True, text=True, timeout=60)
