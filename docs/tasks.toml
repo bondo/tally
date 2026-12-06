@@ -2733,11 +2733,11 @@ notes = "Owner decision 7453732821 item 2 on #593: no longer waits for milestone
 id = "M2-O1"
 title = "Answer the M2 planning questions Q1-Q3 (docs/milestones/M2.md section 3)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
-notes = "Q1 anonymise gap and kept uids (A: lazy anonymise of former members, M2-13, M2-16, M2-25; B: those three are dropped), Q2 item adder in the UI, Q3 the post-v1 undo/redo reading. The orchestrator opens the owner-todo issue"
+notes = "Q1 anonymise gap and kept uids (A: lazy anonymise of former members, M2-13, M2-16, M2-25; B: those three are dropped), Q2 item adder in the UI, Q3 the post-v1 undo/redo reading. The orchestrator opens the owner-todo issue. Answered by owner decision 7459231100 on #640: Q1 A, Q2 A, Q3 A"
 
 [[task]]
 id = "M2-O2"
@@ -2753,7 +2753,7 @@ notes = "One issue per milestone from M2 (M0.5-25), assigned to the owner, menti
 id = "M2-03"
 title = "PLAN amendments from the M2 plan: lists data model, names, counters, caps, two-phase delete, Undo create, call budget (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = []
