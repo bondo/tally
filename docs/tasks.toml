@@ -3286,16 +3286,6 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7403948285 on state issue 545. scripts/agent_metrics.py pacing_figures and PACING_HELP; test first (target_pct 100, remaining_usd 1791.00; the 24 h boundary and the 90 % case kept)"
 
-[[task]]
-id = "M1-201"
-title = "Type-resolved detekt on :app and :core:data (detekt 2 runs 21 rules only with types)"
-milestone = "M1"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-200"]
-notes = "From M1-200: detekt 2 (docs/adr/0001-detekt-version.md) skips LongParameterList, UnusedPrivateFunction and UnusedPrivateProperty, UnsafeCast, UnreachableCode, UnnecessarySafeCall, ImplicitDefaultLocale, UseRequire, UseCheckOrError and about a dozen more without type resolution, so :app and :core:data (source-only today) no longer get them. Apply dev.detekt in the Android convention (Conventions.kt configureAndroidModule), depend on detektMain, detektTest and detektDebugAndroidTest from tallyChecks, extend the check_build_guards.py detekt guard. A trial run on :app raised 28 findings that need real fixes, no baseline: 12 UnnecessaryLaunchedEffect (compose-rules 0.6.8; LaunchedEffect to SideEffect changes effect timing, check each), 11 InjectDispatcher (Dagger @Module providers in ApplicationScope.kt, HouseholdModule.kt, GateModule.kt and test code with Dispatchers.Unconfined), 2 ReadOnlyComposable (NeedsConnectionMessage.kt, JoinScreen.kt), 2 ImplicitDefaultLocale (OverhangMarkTest.kt, ThemeTokensTest.kt), 1 UseOrEmpty (HouseholdViewModel.kt:57). The trial also logged 6 analysis compiler errors on :app (generated Hilt sources are not on the classpath). Possibly split per module"
-
 # slot 2
 [[task]]
 id = "M1-192"

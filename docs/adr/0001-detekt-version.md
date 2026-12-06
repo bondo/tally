@@ -27,7 +27,7 @@ latter has the Compose runtime on its classpath). `scripts/check_build_guards.py
 dependent on `detektMain` and `detektTest`.
 
 ## Known gap
-`:app` and `:core:data` have only the root's source-only detekt. The type-resolved tasks exist for them (`detektMain`,
-`detektTest`, `detektDebugAndroidTest`) but are not wired: a trial run raised 28 findings that need code changes (M1-201).
-Until then the rules in the table above that need types do not run on Compose, ViewModel and data code.
-The Kotlin compiler warnings and Android Lint cover part of that.
+`:app` and `:core:data` had only the root's source-only detekt. Owner decision 7454621469 on #593: no rule is lost, so the
+type-resolved tasks (`detektMain`, `detektTest`, `detektDebugAndroidTest`) are turned on for them once their findings are
+fixed (M1-202, a trial run raised 28 on `:app`). Until then the Kotlin compiler warnings and Android Lint are what
+cover those rules on Compose, ViewModel and data code.
