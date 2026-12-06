@@ -10,11 +10,13 @@ import dk.bjarkebjarke.tally.domain.list.ItemChange.Create
 import dk.bjarkebjarke.tally.domain.list.ItemChange.Delete
 import dk.bjarkebjarke.tally.domain.list.ItemChange.Edit
 import dk.bjarkebjarke.tally.domain.list.ItemChange.SetHave
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
@@ -48,6 +50,8 @@ internal fun afterChange(
 private class Server(
     initial: Map<String, Boolean>,
     replicas: Int,
+    // False only for the negative case: rules without L2's haveCount check.
+    val checksHave: Boolean = true,
 ) {
     val items = initial.toMutableMap()
     var itemCount = initial.size
@@ -72,7 +76,7 @@ private class Server(
             replica in readers &&
                 !(batch.write == ItemWrite.Update && before == null) &&
                 batch.itemCountDelta == itemDelta &&
-                batch.haveCountDelta == haveDelta &&
+                (!checksHave || batch.haveCountDelta == haveDelta) &&
                 itemCount + itemDelta <= CAP
         if (allowed) {
             if (after == null) items.remove(id) else items[id] = after
@@ -156,6 +160,7 @@ private class Replica(
 /** One random run: a few phones, [ROUNDS] rounds of offline changes, each drained into the server in a random order. */
 private class Simulation(
     seed: Long,
+    checksHave: Boolean = true,
 ) {
     val rnd = Random(seed)
     val server: Server
@@ -166,7 +171,8 @@ private class Simulation(
     init {
         // A few items, or close to the cap so that concurrent adds and Undos meet it.
         val size = if (rnd.nextInt(3) == 0) rnd.nextInt(CAP - 4, CAP + 1) else rnd.nextInt(0, HOT_ITEMS + 1)
-        server = Server((0 until size).associate { "s$it" to rnd.nextBoolean() }, replicas = rnd.nextInt(2, 5))
+        server =
+            Server((0 until size).associate { "s$it" to rnd.nextBoolean() }, replicas = rnd.nextInt(2, 5), checksHave)
         replicas = (0 until server.readers.size).map { Replica(it) }
     }
 
@@ -252,5 +258,12 @@ class SyncSimulationTest :
             checkAll(RUNS, Arb.long()) { seed -> kinds += Simulation(seed).also { it.run() }.kinds }
             // The runs reach every kind of denial the model has, or the property checks less than it says.
             kinds shouldBe DeniedWrite.entries.toSet() - Rejected
+        }
+
+        // Negative case: rules without the haveCount check let the #207 second tick through; the recount check sees it.
+        test("without L2's haveCount check the counts drift from a recount") {
+            val failure =
+                shouldThrow<AssertionError> { checkAll(RUNS, Arb.long()) { Simulation(it, checksHave = false).run() } }
+            failure.message shouldContain "server after round"
         }
     })
