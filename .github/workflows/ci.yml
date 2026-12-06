@@ -377,6 +377,10 @@ jobs:
         run: python3 -I scripts/check_rules_deploy.py
       - name: Play internal gate tests (build and upload decisions, the owner to-do notice; M6-05)
         run: python3 -I scripts/test_play_gate.py
+      - name: Play internal workflow tests (M6-03)
+        run: python3 -I scripts/test_check_play_internal.py
+      - name: Play internal workflow stays main-only and gated, with no OIDC token (M6-03 part A)
+        run: python3 -I scripts/check_play_internal.py
       - name: site builder tests (M1-170)
         run: python3 -I scripts/test_build_site.py
       - name: pages workflow tests (M1-171)

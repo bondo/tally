@@ -1,0 +1,77 @@
+name: play-internal
+
+# M6-03 part A (owner decision 7436548042 on #582; split by size, decision 7445973726 on #593): each merge to main builds the AAB
+# signed with the Play upload key. Off until the owner's setup exists (M6-O5 to M6-O10): the gate step (scripts/play_gate.py, M6-05)
+# gets only whether each secret and variable is set and decides whether to build; when off the run ends green with a notice. The
+# job runs in the environment play-internal (main only, M6-O6) and gets no OIDC token. The AAB is kept for one day; a manual run
+# (workflow_dispatch on main) gives the bundle for the first manual upload in Play Console (M6-O7). The upload job (Workload Identity
+# Federation, M6-O8) is part B. Version code = the run number. Manual and push runs share it, so the manual upload's code is below
+# every later one. A re-run keeps its number and Play refuses the duplicate: the next merge to main is the fix.
+# Frozen by scripts/check_play_internal.py.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# A running build is never cancelled; a newer pending run replaces an older pending one (its higher version code supersedes it).
+concurrency:
+  group: play-internal
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build the upload-key-signed AAB
+    if: github.ref == 'refs/heads/main' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: play-internal
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13" }
+      - name: the off switch (presence only, never a value; M6-05)
+        id: gate
+        env:
+          HAS_PLAY_UPLOAD_KEYSTORE_B64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_B64 != '' }}
+          HAS_PLAY_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD != '' }}
+          HAS_GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
+          HAS_WIF_PROVIDER: ${{ vars.WIF_PROVIDER != '' }}
+          HAS_PLAY_WIF_SERVICE_ACCOUNT: ${{ vars.PLAY_WIF_SERVICE_ACCOUNT != '' }}
+        run: python3 -I scripts/play_gate.py
+      - if: steps.gate.outputs.build == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - name: upload keystore outside the checkout (M6-O6) and the real google-services.json (M1-O1)
+        if: steps.gate.outputs.build == 'true'
+        env:
+          PLAY_UPLOAD_KEYSTORE_B64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_B64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          umask 077
+          printf '%s' "$PLAY_UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tally-upload.p12"
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+      - name: bundleRelease signed with the upload key, version code = run number (M6-01)
+        if: steps.gate.outputs.build == 'true'
+        env:
+          TALLY_UPLOAD_KEYSTORE: ${{ runner.temp }}/tally-upload.p12
+          TALLY_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew -q --console=plain --no-build-cache -Ptally.versionCode="$VERSION_CODE" :app:bundleRelease
+      - name: the AAB, kept one day (on a manual run the bundle for M6-O7's first upload by hand)
+        if: steps.gate.outputs.build == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: tally-play-${{ github.run_number }}-${{ github.run_attempt }}
+          path: app/build/outputs/bundle/release/app-release.aab
+          retention-days: 1
+          if-no-files-found: error
+      - name: delete the upload keystore and google-services.json
+        if: always()
+        run: rm -f "$RUNNER_TEMP/tally-upload.p12" app/google-services.json

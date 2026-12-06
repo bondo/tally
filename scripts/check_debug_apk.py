@@ -16,7 +16,8 @@ Every push to main uploads the debug APK that the `unit` job already builds (`:a
     the signer, EXPECTED_CLEANUP deletes both files and the exported certificate (always(), and a push to main). Same-repo pull request runs receive repository
     secrets, so each step that names one has the step-level push-to-main `if:`, and no other step, job or the workflow names a
     secret (SECRET_NAMES are the only ones). No other workflow file names these three, the whole secrets context or
-    `secrets: inherit` (S1-04). Order: the unit tests, the keys, the signed build, the upload, the cleanup,
+    `secrets: inherit` (S1-04), except that play-internal.yml may name GOOGLE_SERVICES_JSON (M6-03; check_play_internal.py
+    freezes where). Order: the unit tests, the keys, the signed build, the upload, the cleanup,
   * no other job uploads an artifact except the screenshots job (diffs when a step failed; check_screenshots.py owns that step),
     so a pull request can never publish an APK (the report upload is the unit job's second upload, as the screenshots diffs are),
   * the workflow keeps `permissions: contents: read` and no job overrides it; it triggers on pull requests and on pushes to `main`
@@ -38,6 +39,8 @@ ROOT = Path(__file__).resolve().parent.parent
 UPLOAD_ACTION = "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
 PUSH_MAIN = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 SECRET_NAMES = ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON")
+# M6-03: the Play build reads the real google-services.json, never the test key; check_play_internal.py freezes the steps that do.
+ALLOWED_ELSEWHERE = {"play-internal.yml": {"GOOGLE_SERVICES_JSON"}}
 # Frozen (an allowlist fails closed where a deny list can be bypassed). Changing the upload changes this mapping, in the same PR.
 EXPECTED_UPLOAD = {
     "name": "debug APK artifact (push to main only, M1-63)",
@@ -220,16 +223,17 @@ def _frozen_problem(steps, expected, problem):
     return [] if same == [expected] else [problem]
 
 
-def _names_apk_secret(expression):
+def _names_apk_secret(expression, allowed=frozenset()):
     for use in SECRET_USE_RE.finditer(expression):
         name = use.group(1) or use.group(2) or use.group(3)
-        if name is None or name.upper() in SECRET_NAMES:
+        if name is None or name.upper() in set(SECRET_NAMES) - allowed:
             return True
     return False
 
 
 def other_workflow_problems(root):
-    """Every workflow file but ci.yml: none may read the three secrets (other secrets, such as GITHUB_TOKEN, are fine here)."""
+    """Every workflow file but ci.yml: none may read the three secrets but ALLOWED_ELSEWHERE (other secrets, such as GITHUB_TOKEN, are
+    fine here)."""
     problems = []
     for path in sorted((root / ".github/workflows").glob("*")):
         if path.suffix not in (".yml", ".yaml") or path.name == "ci.yml":
@@ -241,7 +245,8 @@ def other_workflow_problems(root):
             problems.append(workflow_problem(path.name))
             continue
         inherit = any(isinstance(j, dict) and "secrets" in j for j in jobs.values())
-        if inherit or any(_names_apk_secret(e) for e in _expressions(workflow)):
+        allowed = ALLOWED_ELSEWHERE.get(path.name, frozenset())
+        if inherit or any(_names_apk_secret(e, allowed) for e in _expressions(workflow)):
             problems.append(workflow_problem(path.name))
     return problems
 

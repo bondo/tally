@@ -1,0 +1,180 @@
+"""M6-03 part A (owner decision 7436548042 on #582; split by size, decision 7445973726 on #593): freezes
+.github/workflows/play-internal.yml, which builds the AAB signed with the Play upload key on each merge to main (the upload job is
+part B). Fails closed: anything not listed here is a problem.
+
+  * triggers: a push to main and workflow_dispatch only (no pull_request, schedule or tags); workflow permissions `{}`; concurrency
+    group play-internal without cancelling a running build; every job runs in the environment play-internal (main only, M6-O6);
+  * no job and not the workflow holds id-token (only part B's upload job will; check_rules_deploy.py refuses it everywhere today);
+  * secrets: exactly CONTEXT_NAMES are named, by name (never the whole context or `secrets: inherit`), and only in steps of the build job:
+    the gate step as presence (`secrets.N != ''`), every other one with the step-level `if:` BUILD_ON (M1-153: a shell test inside
+    run: is too late);
+  * the gate step runs scripts/play_gate.py (M6-05) with a HAS_ variable for every name of play_gate.GROUPS, presence only;
+  * the version code is the run number (-Ptally.versionCode from github.run_number), on the one :app:bundleRelease step;
+  * the jobs equal JOBS (step names and the sha after a pinned `@` aside: check_ci_hardening.py pins every `uses:`), so the keystore
+    lands outside the checkout and an always() step deletes it, and the AAB is a one-day artifact; no workflow, job or step name holds
+    an expression (names are shown unmasked in the run UI);
+  * verify.sh and the CI tasks job run this check and scripts/test_check_play_internal.py; README.md's DOC_HEADING section names
+    the owner to-dos M6-O5 to M6-O10.
+Run: python3 -I scripts/check_play_internal.py  (exit 1 and one line per problem)."""
+
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import play_gate  # noqa: E402  # justified: must follow the sys.path insert above
+
+ROOT = Path(__file__).resolve().parent.parent
+WORKFLOW = ".github/workflows/play-internal.yml"
+ON = {"push": {"branches": ["main"]}, "workflow_dispatch": None}
+CONCURRENCY = {"group": "play-internal", "cancel-in-progress": False}
+ENVIRONMENT = "play-internal"
+# The secrets-context names. No identifier here says secret, key or token: CodeQL's clear-text-logging query takes such names
+# for secret values, and the messages print only names (S1-03 on #621).
+CONTEXT_NAMES = ("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON")
+BUILD_ON = "steps.gate.outputs.build == 'true'"
+GATE_RUN = "python3 -I scripts/play_gate.py"
+GATE_ENV = {f"HAS_{n}": f"${{{{ {'secrets' if g.kind == 'secret' else 'vars'}.{n} != '' }}}}" for g in play_gate.GROUPS for n in g.names}
+RUN_NUMBER = {"VERSION_CODE": "${{ github.run_number }}"}
+BUNDLE = ':app:bundleRelease'
+BUILD_RUN = f'./gradlew -q --console=plain --no-build-cache -Ptally.versionCode="$VERSION_CODE" {BUNDLE}'
+STORE_RUN = ("umask 077\n"
+            "printf '%s' \"$PLAY_UPLOAD_KEYSTORE_B64\" | base64 -d > \"$RUNNER_TEMP/tally-upload.p12\"\n"
+            "printf '%s' \"$GOOGLE_SERVICES_JSON\" > app/google-services.json\n")
+ARTIFACT = "tally-play-${{ github.run_number }}-${{ github.run_attempt }}"
+CHECKOUT = {"uses": "actions/checkout@", "with": {"persist-credentials": False}}
+PYTHON = {"uses": "actions/setup-python@", "with": {"python-version": "3.13"}}
+BUILD_STEPS = [
+    CHECKOUT, PYTHON, {"id": "gate", "env": GATE_ENV, "run": GATE_RUN},
+    {"if": BUILD_ON, "uses": "actions/setup-java@", "with": {"distribution": "temurin", "java-version": 21}},
+    {"if": BUILD_ON, "run": STORE_RUN, "env": {n: f"${{{{ secrets.{n} }}}}" for n in ("PLAY_UPLOAD_KEYSTORE_B64", "GOOGLE_SERVICES_JSON")}},
+    {"if": BUILD_ON, "run": BUILD_RUN, "env": {"TALLY_UPLOAD_KEYSTORE": "${{ runner.temp }}/tally-upload.p12",
+                                               "TALLY_UPLOAD_KEYSTORE_PASSWORD": "${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}", **RUN_NUMBER}},
+    {"if": BUILD_ON, "uses": "actions/upload-artifact@", "with": {
+        "name": ARTIFACT, "path": "app/build/outputs/bundle/release/app-release.aab", "retention-days": 1, "if-no-files-found": "error"}},
+    {"if": "always()", "run": 'rm -f "$RUNNER_TEMP/tally-upload.p12" app/google-services.json'},
+]
+JOB = {"runs-on": "ubuntu-latest", "environment": ENVIRONMENT}
+JOBS = {
+    "build": {**JOB, "if": "github.ref == 'refs/heads/main' && !github.event.repository.fork", "timeout-minutes": 45,
+              "permissions": {"contents": "read"}, "steps": BUILD_STEPS},
+}
+COMMANDS = ("python3 -I scripts/test_check_play_internal.py", "python3 -I scripts/check_play_internal.py")
+DOC_HEADING = "## Play internal track"
+DOC_TODOS = tuple(f"M6-O{i}" for i in range(5, 11))
+# One use of the secrets context: `.NAME`, `['NAME']` or `["NAME"]`, then whether it is compared with '' (presence only).
+CONTEXT_USE = re.compile(r"""\bsecrets\b\s*(?:\.\s*(\w+)|\[\s*'([^']*)'\s*\]|\[\s*"([^"]*)"\s*\])?(\s*!=\s*'')?""", re.I)
+
+
+def _step(s):
+    s = {k: v for k, v in s.items() if k != "name"} if isinstance(s, dict) else s
+    if isinstance(s, dict) and isinstance(s.get("uses"), str) and re.fullmatch(r"[^@]+@[0-9a-f]{40}", s["uses"]):
+        s["uses"] = s["uses"][:-40]
+    return s
+
+
+def normalize(job):
+    """A job without its own and its steps' `name`, and with the 40-hex sha after a pinned `uses:` @ dropped."""
+    if not isinstance(job, dict):
+        return job
+    out = {k: v for k, v in job.items() if k != "name"}
+    if isinstance(out.get("steps"), list):
+        out["steps"] = [_step(s) for s in out["steps"]]
+    return out
+
+
+def context_uses(node):
+    """(name or None for the whole context, presence-only) for each use of the secrets context in a node's strings."""
+    if isinstance(node, dict):
+        return [u for k, v in node.items() for u in context_uses(k) + context_uses(v)]
+    if isinstance(node, list):
+        return [u for v in node for u in context_uses(v)]
+    if not isinstance(node, str):
+        return []
+    return [(next((g for g in m.groups()[:3] if g is not None), None), bool(m.group(4))) for m in CONTEXT_USE.finditer(node)]
+
+
+def context_problems(w, jobs):
+    out = []
+    names = {n for n, _ in context_uses(w)}
+    if names != set(CONTEXT_NAMES):
+        out.append(f"play-internal.yml: the secrets named must be exactly {sorted(CONTEXT_NAMES)} by name, not {sorted(map(str, names))}")
+    outside = {k: v for k, v in w.items() if k != "jobs"}, {n: j for n, j in jobs.items() if n != "build"}
+    build = jobs.get("build") if isinstance(jobs.get("build"), dict) else {}
+    if any(context_uses(x) for x in outside) or context_uses({k: v for k, v in build.items() if k != "steps"}) or "secrets" in build:
+        out.append("play-internal.yml: a secret is named outside the build job's steps")
+    for i, s in enumerate(build.get("steps") if isinstance(build.get("steps"), list) else []):
+        uses = context_uses(s)
+        gate = isinstance(s, dict) and s.get("id") == "gate"
+        if uses and not (gate and all(present for _, present in uses)) and not (isinstance(s, dict) and s.get("if") == BUILD_ON):
+            out.append(f"play-internal.yml build step {i + 1}: names a secret without the step-level if: `{BUILD_ON}` (the gate step: presence only)")
+    return out
+
+
+def workflow_problems(w):
+    if not isinstance(w, dict):
+        return ["play-internal.yml: not a mapping"]
+    out = []
+    if set(w) - {"name", True, "permissions", "concurrency", "jobs"}:
+        out.append(f"play-internal.yml: top-level keys {sorted(map(str, set(w) - {'name', True, 'permissions', 'concurrency', 'jobs'}))} are not allowed")
+    if w.get(True) != ON:
+        out.append(f"play-internal.yml: the triggers must be exactly {ON}, not {w.get(True)!r}")
+    if w.get("permissions") != {}:
+        out.append("play-internal.yml: workflow-level permissions must be {}")
+    if w.get("concurrency") != CONCURRENCY:
+        out.append(f"play-internal.yml: concurrency must be {CONCURRENCY} (a running build is never cancelled)")
+    jobs = w.get("jobs") if isinstance(w.get("jobs"), dict) else {}
+    for name, job in jobs.items():
+        job = job if isinstance(job, dict) else {}
+        if job.get("environment") != ENVIRONMENT:
+            out.append(f"play-internal.yml job {name}: environment must be {ENVIRONMENT} (main only, M6-O6)")
+        if job.get("permissions") == "write-all" or "id-token" in str(job.get("permissions")):
+            out.append(f"play-internal.yml job {name}: no job may hold id-token (part B's upload job will)")
+    if "id-token" in str(w.get("permissions")) or w.get("permissions") == "write-all":
+        out.append("play-internal.yml: the workflow may not hold id-token")
+    out += context_problems(w, jobs)
+    steps = [s for j in jobs.values() if isinstance(j, dict) and isinstance(j.get("steps"), list) for s in j["steps"] if isinstance(s, dict)]
+    gates = [s for s in steps if s.get("run") == GATE_RUN or s.get("id") == "gate"]
+    if len(gates) != 1 or gates[0].get("env") != GATE_ENV or gates[0].get("run") != GATE_RUN:
+        out.append(f"play-internal.yml: one gate step (id gate) must run `{GATE_RUN}` with env exactly {GATE_ENV} (play_gate.GROUPS)")
+    names = [w.get("name")] + [j.get("name") for j in jobs.values() if isinstance(j, dict)] + [s.get("name") for s in steps]
+    if any("${{" in str(n) for n in names if n is not None):
+        out.append("play-internal.yml: a workflow, job or step name holds an expression: names are left out of the freeze and shown"
+                   " unmasked in the run UI (a value derived from a secret is not masked)")
+    bundles = [s for s in steps if BUNDLE in str(s.get("run"))]
+    if len(bundles) != 1 or bundles[0].get("run") != BUILD_RUN or {k: v for k, v in (bundles[0].get("env") or {}).items() if k == "VERSION_CODE"} != RUN_NUMBER:
+        out.append(f"play-internal.yml: the one {BUNDLE} step must take the version code from the run number ({RUN_NUMBER}, `{BUILD_RUN}`)")
+    for name in sorted(set(JOBS) | set(jobs)):
+        if normalize(jobs.get(name)) != JOBS.get(name):
+            out.append(f"play-internal.yml job {name}: must equal JOBS[{name!r}] in check_play_internal.py (frozen; step names and pins aside)")
+    return out
+
+
+def _runs(text, command):
+    return any(re.fullmatch(rf"step\s+[\w-]+\s+{re.escape(command)}", ln.strip()) for ln in text.splitlines())
+
+
+def wiring_problems(verify, ci, readme):
+    tasks = ((yaml.safe_load(ci) or {}).get("jobs") or {}).get("tasks") or {}
+    runs = [s.get("run") for s in tasks.get("steps") or [] if isinstance(s, dict)]
+    out = [f"verify.sh must run `{cmd}` as a step" for cmd in COMMANDS if not _runs(verify, cmd)]
+    out += [f"ci.yml job tasks must run `{cmd}`" for cmd in COMMANDS if cmd not in runs]
+    section = readme.split(f"\n{DOC_HEADING}\n", 1)[1].split("\n## ", 1)[0] if f"\n{DOC_HEADING}\n" in readme else ""
+    return out + [f"README.md section {DOC_HEADING!r} must name the owner to-do {t}" for t in DOC_TODOS if not re.search(rf"\b{t}\b", section)]
+
+
+def problems(root=ROOT):
+    try:
+        out = workflow_problems(yaml.safe_load((root / WORKFLOW).read_text()))
+        return out + wiring_problems(*((root / p).read_text() for p in ("scripts/verify.sh", ".github/workflows/ci.yml", "README.md")))
+    except (OSError, yaml.YAMLError) as e:
+        return [f"play-internal: unreadable: {e}"]
+
+
+if __name__ == "__main__":
+    found = problems()
+    for p in found:
+        print(p)
+    sys.exit(1 if found else 0)
