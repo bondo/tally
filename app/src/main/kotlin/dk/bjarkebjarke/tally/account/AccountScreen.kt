@@ -28,7 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -60,8 +60,9 @@ fun AccountRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val name by yourName.uiState.collectAsStateWithLifecycle()
-    // The view model outlives a sign-out in this activity: read the account again at every opening.
-    LaunchedEffect(viewModel) { viewModel.opened() }
+    // The view model outlives a sign-out in this activity: read the account again at every opening (the host keeps
+    // one view model for the route, so no key but the opening is needed).
+    SideEffect(Unit) { viewModel.opened() }
     val actions =
         AccountActions(
             onBack,

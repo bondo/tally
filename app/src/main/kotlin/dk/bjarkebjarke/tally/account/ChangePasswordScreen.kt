@@ -18,7 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -67,7 +67,7 @@ fun ChangePasswordRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val done by rememberUpdatedState(onDone)
-    LaunchedEffect(state.changed) {
+    SideEffect(state.changed) {
         if (state.changed) {
             viewModel.changedShown()
             done()

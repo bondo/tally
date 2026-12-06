@@ -1,7 +1,7 @@
 package dk.bjarkebjarke.tally.signin
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -17,6 +17,6 @@ fun VerifyEmailGateRoute(
     // A new account is signed in before create account answers, so the flag can be set after this shows: spend it
     // whenever it is set (R1-09), and again when Sign out leaves the screen.
     val created by createAccount.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(created.checkYourEmail) { if (created.checkYourEmail) createAccount.checkYourEmailShown() }
+    SideEffect(created.checkYourEmail) { if (created.checkYourEmail) createAccount.checkYourEmailShown() }
     content(createAccount::checkYourEmailShown)
 }
