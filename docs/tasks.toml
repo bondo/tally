@@ -2828,6 +2828,37 @@ depends_on = []
 notes = "Owner decision 7436548042, part 3 of 4 of the Play workflow (M6-01, M6-02, M6-03); split from M6-03 in plan review R1-04 of #597. Release area: second reviewer. Test-first with negative cases, wired into verify.sh and the CI scripts job. Input: only whether each name is set (true/false from env:, never a value): PLAY_UPLOAD_KEYSTORE_B64, PLAY_UPLOAD_KEYSTORE_PASSWORD and GOOGLE_SERVICES_JSON for the build; WIF_PROVIDER and PLAY_WIF_SERVICE_ACCOUNT for the upload, and the event (push or workflow_dispatch). Output: build=true|false and upload=true|false for GITHUB_OUTPUT (upload only on a push with the build on), one job-summary line and a ::notice:: naming each missing name and its owner to-do (MO-O10 for the key, M1-O1 for google-services.json, MO-O12 for the two variables); exit 0 when off. A half-set pair (one keystore name without the other, one variable without the other) is reported as such. Tests cover every combination of present and missing names. Normal env (scripts/)"
 
 [[task]]
+id = "M6-05.1"
+title = "M6-FU batch 1: follow-ups #611 (play_gate.py unopenable runner file), #614 (static job headroom, already done by M1-198) and #40 (split)"
+milestone = "M6"
+status = "done"
+pr = 644
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "Batch row for the M6-FU burn-down, derived from M6-05 (the id M6-FU.1 does not pass tasks.py validate); risk high because it changes scripts/play_gate.py, the release area. #611: scripts/play_gate.py prints the ::error title=Play gate:: line, naming GITHUB_OUTPUT or GITHUB_STEP_SUMMARY, when a runner file cannot be opened, and a generic one when a write or close fails (tests: both files as a directory; a failing write and close). #614: nothing to change, resolved by M1-198 (PR #629: the Gradle gate self-tests, about 25 min, run in the selftests job; on main run 47635176307 static took 355 s of its 30 minutes and selftests 900 s of 45). #40 (ruff format and mypy --strict, in M6 per docs/milestones/M1.md section 7 row C): too big for one PR (ruff format alone is about 16800 changed lines, mypy --strict about 18000 errors), so each PR gets its own row: M6-05.1.1 (the first ruff format chunk) and M6-05.1.2 (the first mypy --strict step); every later chunk or step is added as a derived row by the PR before it, and the PR that formats the last file adds the row that wires `ruff format --check`. Tooling env (TALLY_TASK=tooling)"
+
+[[task]]
+id = "M6-05.1.1"
+title = "ruff format, chunk 1: the 17 small files in scripts/hooks (issue 40; 383 changed lines)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Tooling env (scripts/hooks is a process path), owner merge. Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/hooks/{test_tasks_wiring,stop_verify_guard,test_run_hook_tests,prepush_scope,test_guard_hardening3,context_guard,test_gitenv_isolation,gitenv,golden_label,test_wiring,test_guards_mentions,run_hook_tests,test_prepush_hook,test_guard_linter_dir,test_install_linters,test_guard_wrapper_forms,test_mark_ready}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still about 383 changed lines and the hook tests still pass. This PR adds the next chunk's row as M6-05.1.1.1 (tasks.py next-id M6-05.1.1), sized at about 400 changed lines or less. Six files are above 400 changed lines alone and cannot be split by file: scripts/prompt_rules.py (2505), test_prompt_rules.py (1817), hooks/test_guards_sh.py (1306), hooks/test_guards_cli_flags.py (796), hooks/test_guards_runner_options.py (747), test_merge_ready.py (734); they wait for an owner decision on a format-only exception (needs_owner on PR 644)"
+
+[[task]]
+id = "M6-05.1.2"
+title = "mypy --strict, step 1: the twelve modules with the fewest errors, one per-module section each (issue 40; about 110 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Tooling env (mypy.ini is owner-controlled, see CODEOWNERS; scripts/hooks is a process path), owner merge. Annotate scripts/hooks/gitenv.py, hooks/test_gitenv_hostile_config.py, rules_readback.py, hooks/session_end_metrics.py, orchestrator_skill.py, status_fetch.py, tasks.py, check_gradle_wrapper.py, failing_tests.py, hooks/test_guard_actionlint.py, state_body.py and test_spotless_gate.py until `mypy --strict` is clean on them (about 110 errors today), and turn strict on for exactly them with per-module sections in mypy.ini (test first: a test that the sections are there and that an unannotated function in one of them fails scripts/lint_python.sh). Add each strict module's `# type: ignore[code]  # justified: <reason>` only with a real reason. This PR adds the next step's row as M6-05.1.2.1 (tasks.py next-id M6-05.1.2), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections"
+
+[[task]]
 id = "M6-03"
 title = "Play internal workflow: each merge to main uploads an upload-key-signed AAB (version code = run number); off until set up"
 milestone = "M6"
