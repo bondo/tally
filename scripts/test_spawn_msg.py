@@ -290,7 +290,7 @@ class TasksRefTest(Base):
 
     def spawn_ref(self, repo, *extra):
         with mock.patch.object(spawn_msg, "ROOT", repo):
-            return run("implementer", "--orchestrator", ORCH, "--branch", "m1/pacing-208", "--tasks-ref", "m1/pacing-208", *extra)
+            return run("implementer", "--orchestrator", ORCH, "--doc", str(REAL_DOC), "--branch", "m1/pacing-208", "--tasks-ref", "m1/pacing-208", *extra)
 
     def test_a_row_only_the_branch_has_is_read_from_its_ref_without_a_title(self):
         code, out, err = self.spawn_ref(self.make_repo(), "--task", "M1-208", "--inputs", "x")
@@ -321,7 +321,7 @@ class TasksRefTest(Base):
 
     def test_a_bad_ref_name_is_refused(self):
         for ref in ("", "has space", "a;b", "$(x)", "..", "x" * 201):
-            code, out, err = run("implementer", "--orchestrator", ORCH, "--branch", "m1/x-1", "--tasks-ref", ref, "--task", "M1-9", "--inputs", "x")
+            code, out, err = run("implementer", "--orchestrator", ORCH, "--doc", str(REAL_DOC), "--branch", "m1/x-1", "--tasks-ref", ref, "--task", "M1-9", "--inputs", "x")
             self.assertEqual((code, out), (1, ""), repr(ref))
             self.assertIn("--tasks-ref", err)
 
@@ -336,7 +336,7 @@ class TasksRefTest(Base):
         repo = self.make_repo()
         (self.dir / "tasks208.toml").write_text(self.BRANCH_TOML, encoding="utf-8")
         _, via_ref, _ = self.spawn_ref(repo, "--task", "M1-208", "--inputs", "x")
-        _, via_file, _ = run("implementer", "--orchestrator", ORCH, "--branch", "m1/pacing-208", "--tasks-toml", str(self.dir / "tasks208.toml"),
+        _, via_file, _ = run("implementer", "--orchestrator", ORCH, "--doc", str(REAL_DOC), "--branch", "m1/pacing-208", "--tasks-toml", str(self.dir / "tasks208.toml"),
                              "--task", "M1-208", "--inputs", "x")
         self.assertEqual(via_ref, via_file)
 
