@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
+import dk.bjarkebjarke.tally.domain.config.MinVersionStore
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
@@ -47,6 +48,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -63,6 +65,7 @@ import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
 import javax.inject.Inject
 import javax.inject.Provider
+import kotlin.coroutines.ContinuationInterceptor
 
 /** M1-30: the app is a Hilt app, its activity is an entry point, and the graph binds the app's own implementations. */
 @HiltAndroidTest
@@ -141,6 +144,9 @@ class AppGraphTest {
     @Inject
     @ApplicationScope
     lateinit var scope: CoroutineScope
+
+    @Inject
+    lateinit var minVersionStore: MinVersionStore
 
     /** TallyApplication initialises Firebase in the app; the Hilt test application does not. */
     @Before
@@ -316,6 +322,18 @@ class AppGraphTest {
         val failed = scope.async { error("a failed sign-out step") }
         runBlocking { failed.join() }
         scope.isActive shouldBe true
+    }
+
+    /**
+     * M1-202: the application scope runs on Default, and both preference files are read and written on IO, as before
+     * the dispatchers were injected (detekt InjectDispatcher). By name, so this test names no dispatcher itself.
+     */
+    @Test
+    fun theScopeRunsOnDefaultAndThePreferenceFilesOnIo() {
+        hilt.inject()
+        scope.coroutineContext[ContinuationInterceptor].toString() shouldBe "Dispatchers.Default"
+        field<CoroutineDispatcher>(nameStore, "io").toString() shouldBe "Dispatchers.IO"
+        field<CoroutineDispatcher>(minVersionStore, "io").toString() shouldBe "Dispatchers.IO"
     }
 }
 
