@@ -1,8 +1,7 @@
 # Privacy in Tally
 
-> **Draft for the owner to approve (task MO-O2, OQ-30).** Not approved, not legal advice, and not a claim that the
-> app meets any law. Text in `[square brackets]` is a placeholder the owner fills in. The Danish text is
-> `privacy-da.md`; both have the same sections.
+> Approved by the owner (task MO-O2, OQ-30). Not legal advice, and not a claim that the app meets any law. Text in
+> `[To confirm ...]` is still to be confirmed. The Danish text is `privacy-da.md`; both have the same sections.
 
 ## 1. Who is responsible
 

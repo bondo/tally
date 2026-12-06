@@ -1,8 +1,8 @@
 # Privatliv i Tally
 
-> **Udkast, som ejeren skal godkende (opgave MO-O2, OQ-30).** Ikke godkendt, ikke juridisk rådgivning og ingen
-> påstand om, at appen overholder nogen lov. Tekst i `[firkantede parenteser]` er pladsholdere, som ejeren udfylder.
-> Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
+> Godkendt af ejeren (opgave MO-O2, OQ-30). Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
+> Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet. Den engelske tekst er `privacy-en.md`; de har de
+> samme afsnit.
 
 ## 1. Hvem står bag
 
