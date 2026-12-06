@@ -3,7 +3,7 @@ package dk.bjarkebjarke.tally.account
 import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -21,7 +21,7 @@ internal fun SnackbarMessage(
     val message = if (shown) stringResource(text) else null
     val scope = rememberCoroutineScope()
     val reportShown by rememberUpdatedState(markShown)
-    LaunchedEffect(message) {
+    SideEffect(message) {
         if (message != null) {
             scope.launch { snackbar.showSnackbar(message) }
             reportShown()
