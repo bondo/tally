@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2282" viewBox="0 0 880 2282" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 220/233; M2 Inventory lists 1/3; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 6/9; MO Owner backlog 0/18), 2 PRs waiting, 13 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2282" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2614" viewBox="0 0 880 2614" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 220/233; M2 Inventory lists 2/43; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 6/9; MO Owner backlog 0/18), 1 PRs waiting, 14 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2614" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-06 14:25 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-06 14:45 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 72. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -86,173 +86,222 @@
 <text x="180" y="770" class="fg h">M1-200</text>
 <text x="262" y="770" class="fg">Migrate detekt to 2.x so the compose-rules bump can land</text>
 <text x="60" y="790" class="muted">+1 more open tasks</text>
-<rect x="24" y="814" width="832" height="152" rx="6" class="card"/>
+<rect x="24" y="814" width="832" height="484" rx="6" class="card"/>
 <text x="40" y="838" class="fg h">M2 Inventory lists</text>
-<text x="840" y="838" class="fg" text-anchor="end">33%  1/3</text>
+<text x="840" y="838" class="fg" text-anchor="end">4%  2/43</text>
 <text x="40" y="856" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="868" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="868" width="213" height="8" rx="3" class="bar"/>
+<rect x="40" y="868" width="29" height="8" rx="3" class="bar"/>
 <polyline points="40,896 43,899 48,892" class="tick mk-done"/>
-<text x="60" y="900" class="ok">1 done</text>
-<polygon points="39,920 49,920 44,911" class="info mk-progress"/>
-<text x="60" y="920" class="info">in progress #645</text>
-<text x="180" y="920" class="fg h">M2-01</text>
-<text x="262" y="920" class="fg">Plan M2: docs/milestones/M2.md and PR-sized tasks in this file</text>
-<rect x="40" y="932" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="940" class="warn">blocked</text>
-<text x="180" y="940" class="fg h">M2-FU</text>
-<text x="262" y="940" class="fg">Follow-up burn-down for M2</text>
-<text x="262" y="954" class="muted s">waits on M2-01</text>
-<rect x="24" y="978" width="832" height="98" rx="6" class="card"/>
-<text x="40" y="1002" class="fg h">M3 Packing rules (domain)</text>
-<text x="840" y="1002" class="fg" text-anchor="end">100%  2/2</text>
-<text x="40" y="1020" class="muted s">(After v1.) Scaling, per-person templates and merging as property-tested pure Kotlin.</text>
-<rect x="40" y="1032" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="1032" width="640" height="8" rx="3" class="full"/>
-<polyline points="40,1060 43,1063 48,1056" class="tick mk-done"/>
-<text x="60" y="1064" class="ok">2 done</text>
-<rect x="24" y="1088" width="832" height="66" rx="6" class="card"/>
-<text x="40" y="1112" class="fg h">M4 Packing templates and trips</text>
-<text x="840" y="1112" class="muted" text-anchor="end">not planned yet</text>
-<text x="40" y="1130" class="muted s">(After v1.) Template and rule editor, create a trip, trip checklist and one-off items.</text>
-<rect x="24" y="1166" width="832" height="66" rx="6" class="card"/>
-<text x="40" y="1190" class="fg h">M5 Barcode scanning</text>
-<text x="840" y="1190" class="muted" text-anchor="end">not planned yet</text>
-<text x="40" y="1208" class="muted s">(After v1.) Camera scanning, product lookup with a fallback to manual entry, duplicate warning.</text>
-<rect x="24" y="1244" width="832" height="172" rx="6" class="card"/>
-<text x="40" y="1268" class="fg h">M6 Release</text>
-<text x="840" y="1268" class="fg" text-anchor="end">66%  6/9</text>
-<text x="40" y="1286" class="muted s">Play internal track on each merge to main, then a signed APK on tag as a GitHub Release.</text>
-<rect x="40" y="1298" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="1298" width="426" height="8" rx="3" class="bar"/>
-<polyline points="40,1326 43,1329 48,1322" class="tick mk-done"/>
-<text x="60" y="1330" class="ok">6 done</text>
-<circle cx="44" cy="1346" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1350" class="ok">ready</text>
-<text x="180" y="1350" class="fg h">M6-05.1.1</text>
-<text x="262" y="1350" class="fg">ruff format, chunk 1: the 17 small files in scripts/hooks (issue 40; 383 chan…</text>
-<circle cx="44" cy="1366" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1370" class="ok">ready</text>
-<text x="180" y="1370" class="fg h">M6-05.1.2</text>
-<text x="262" y="1370" class="fg">mypy --strict, step 1: the twelve modules with the fewest errors, one per-…</text>
-<rect x="40" y="1382" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="1390" class="warn">blocked</text>
-<text x="180" y="1390" class="fg h">M6-FU</text>
-<text x="262" y="1390" class="fg">Follow-up burn-down for M6</text>
-<text x="262" y="1404" class="muted s">waits on M6-05.1.1, M6-05.1.2</text>
-<rect x="24" y="1428" width="832" height="408" rx="6" class="card"/>
-<text x="40" y="1452" class="fg h">MO Owner backlog</text>
-<text x="840" y="1452" class="fg" text-anchor="end">0%  0/18</text>
-<text x="40" y="1470" class="muted s">Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.</text>
-<rect x="40" y="1482" width="640" height="8" rx="3" class="track"/>
-<polygon points="39,1510 44,1505 49,1510 44,1515" class="bad mk-owner"/>
-<text x="60" y="1514" class="bad">owner to-do</text>
-<text x="180" y="1514" class="fg h">MO-O1</text>
-<text x="262" y="1514" class="fg">Enable the Play Integrity API for the Firebase project in the Google Cloud cons…</text>
-<polygon points="39,1530 44,1525 49,1530 44,1535" class="bad mk-owner"/>
-<text x="60" y="1534" class="bad">owner to-do</text>
-<text x="180" y="1534" class="fg h">MO-O2</text>
-<text x="262" y="1534" class="fg">Approve the privacy text (OQ-30) before anyone but the owner installs the app</text>
-<text x="262" y="1548" class="muted s">waits on MO-01</text>
-<polygon points="39,1564 44,1559 49,1564 44,1569" class="bad mk-owner"/>
-<text x="60" y="1568" class="bad">owner to-do</text>
-<text x="180" y="1568" class="fg h">MO-O3</text>
-<text x="262" y="1568" class="fg">Check once in the real project what the email and password emulator tests r…</text>
-<polygon points="39,1584 44,1579 49,1584 44,1589" class="bad mk-owner"/>
-<text x="60" y="1588" class="bad">owner to-do</text>
-<text x="180" y="1588" class="fg h">MO-O4</text>
-<text x="262" y="1588" class="fg">Check once in the real project, with Google sign-in on, what the Google emul…</text>
-<polygon points="39,1604 44,1599 49,1604 44,1609" class="bad mk-owner"/>
-<text x="60" y="1608" class="bad">owner to-do</text>
-<text x="180" y="1608" class="fg h">MO-O5</text>
-<text x="262" y="1608" class="fg">Check once with a real Google sign-in which fields the Firebase Auth record k…</text>
-<polygon points="39,1624 44,1619 49,1624 44,1629" class="bad mk-owner"/>
-<text x="60" y="1628" class="bad">owner to-do</text>
-<text x="180" y="1628" class="fg h">MO-O6</text>
-<text x="262" y="1628" class="fg">Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Chec…</text>
-<polygon points="39,1644 44,1639 49,1644 44,1649" class="bad mk-owner"/>
-<text x="60" y="1648" class="bad">owner to-do</text>
-<text x="180" y="1648" class="fg h">MO-O7</text>
-<text x="262" y="1648" class="fg">Register a free limited-distribution Android developer account when available…</text>
-<polygon points="39,1664 44,1659 49,1664 44,1669" class="bad mk-owner"/>
-<text x="60" y="1668" class="bad">owner to-do</text>
-<text x="180" y="1668" class="fg h">MO-O8</text>
-<text x="262" y="1668" class="fg">Register App Check (Play Integrity, device integrity only) with the first rele…</text>
-<text x="262" y="1682" class="bad s">waits on MO-O13 (owner), MO-O1 (owner)</text>
-<polygon points="39,1698 44,1693 49,1698 44,1703" class="bad mk-owner"/>
-<text x="60" y="1702" class="bad">owner to-do</text>
-<text x="180" y="1702" class="fg h">MO-O9</text>
-<text x="262" y="1702" class="fg">Adopt Git LFS for screenshot goldens (deferred: only when the revisit trigger …</text>
-<text x="262" y="1716" class="bad s">waits on MO-O6 (owner)</text>
-<polygon points="39,1732 44,1727 49,1732 44,1737" class="bad mk-owner"/>
-<text x="60" y="1736" class="bad">owner to-do</text>
-<text x="180" y="1736" class="fg h">MO-O10</text>
-<text x="262" y="1736" class="fg">Create the Play upload key (owner-held, never committed) and add it to the p…</text>
-<polygon points="39,1752 44,1747 49,1752 44,1757" class="bad mk-owner"/>
-<text x="60" y="1756" class="bad">owner to-do</text>
-<text x="180" y="1756" class="fg h">MO-O11</text>
-<text x="262" y="1756" class="fg">Create the app in Play Console with Play App Signing on; upload the first AAB …</text>
-<text x="262" y="1770" class="bad s">waits on MO-O10 (owner)</text>
-<polygon points="39,1786 44,1781 49,1786 44,1791" class="bad mk-owner"/>
-<text x="60" y="1790" class="bad">owner to-do</text>
-<text x="180" y="1790" class="fg h">MO-O12</text>
-<text x="262" y="1790" class="fg">Play upload service account with testing-track release rights only, reached fr…</text>
-<text x="262" y="1804" class="bad s">waits on MO-O11 (owner), MO-O14 (owner)</text>
-<text x="60" y="1824" class="muted">+6 more open tasks</text>
-<text x="24" y="1870" class="fg h">Owner queue</text>
-<text x="856" y="1870" class="muted s" text-anchor="end">open PRs that are not drafts</text>
-<line x1="24" y1="1878" x2="856" y2="1878" class="rule"/>
-<text x="24" y="1902" class="fg h">#637</text>
-<text x="80" y="1902" class="fg">M1-FU batch 2 (M1-89.1): sign-out and clear follow-ups (…</text>
-<text x="856" y="1902" class="warn" text-anchor="end">CI pending</text>
-<text x="24" y="1924" class="fg h">#645</text>
-<text x="80" y="1924" class="fg">M2-01: M2 plan (docs/milestones/M2.md) and the M2 tas…</text>
-<text x="856" y="1924" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="1958" class="fg h">BLOCKERS</text>
-<text x="856" y="1958" class="muted s" text-anchor="end">13 open</text>
-<line x1="24" y1="1966" x2="856" y2="1966" class="rule"/>
-<text x="24" y="1990" class="bad">owner to-do</text>
-<text x="120" y="1990" class="fg h">#120</text>
-<text x="190" y="1990" class="fg">[owner] MO-O7: Register a free limited-distribution Andr…</text>
-<text x="856" y="1990" class="muted" text-anchor="end">19d</text>
-<text x="24" y="2012" class="bad">owner to-do</text>
-<text x="120" y="2012" class="fg h">#291</text>
-<text x="190" y="2012" class="fg">[owner] MO-O2: Approve the privacy text (OQ-30) before an…</text>
-<text x="856" y="2012" class="muted" text-anchor="end">14d</text>
-<text x="24" y="2034" class="bad">owner to-do</text>
-<text x="120" y="2034" class="fg h">#375</text>
-<text x="190" y="2034" class="fg">[owner] MO-O1: Enable the Play Integrity API for the Fire…</text>
-<text x="856" y="2034" class="muted" text-anchor="end">12d</text>
-<text x="24" y="2056" class="bad">owner to-do</text>
-<text x="120" y="2056" class="fg h">#377</text>
-<text x="190" y="2056" class="fg">[owner] MO-O6: Create the GitHub release key; register it…</text>
-<text x="856" y="2056" class="muted" text-anchor="end">12d</text>
-<text x="24" y="2078" class="bad">owner to-do</text>
-<text x="120" y="2078" class="fg h">#602</text>
-<text x="190" y="2078" class="fg">[owner] MO-O10: Create the Play upload key and add it to …</text>
-<text x="856" y="2078" class="muted" text-anchor="end">1d</text>
-<text x="24" y="2100" class="warn">task</text>
-<text x="120" y="2100" class="fg h">M1-32</text>
-<text x="190" y="2100" class="fg">waits on M1-32.3, M1-32.4, M1-32.5 +2</text>
-<text x="24" y="2122" class="warn">task</text>
-<text x="120" y="2122" class="fg h">M1-32.4</text>
-<text x="190" y="2122" class="fg">waits on M1-32.3</text>
-<text x="24" y="2144" class="warn">task</text>
-<text x="120" y="2144" class="fg h">M1-32.5</text>
-<text x="190" y="2144" class="fg">waits on M1-32.3, M1-32.7</text>
-<text x="24" y="2166" class="warn">task</text>
-<text x="120" y="2166" class="fg h">M1-32.6</text>
-<text x="190" y="2166" class="fg">waits on M1-32.5, M1-32.4</text>
-<text x="24" y="2188" class="warn">task</text>
-<text x="120" y="2188" class="fg h">M1-23</text>
-<text x="190" y="2188" class="fg">waits on M1-32</text>
-<text x="24" y="2210" class="warn">task</text>
-<text x="120" y="2210" class="fg h">M1-47</text>
-<text x="190" y="2210" class="fg">waits on M1-23, M1-32</text>
-<text x="24" y="2232" class="warn">task</text>
-<text x="120" y="2232" class="fg h">M1-48</text>
-<text x="190" y="2232" class="fg">waits on M1-23, M1-32, M1-47</text>
-<text x="24" y="2254" class="warn">task</text>
-<text x="120" y="2254" class="fg h">M1-FU</text>
-<text x="190" y="2254" class="fg">waits on M1-32, M1-32.3, M1-32.4 +7</text>
+<text x="60" y="900" class="ok">2 done</text>
+<polygon points="39,916 44,911 49,916 44,921" class="bad mk-owner"/>
+<text x="60" y="920" class="bad">owner to-do</text>
+<text x="180" y="920" class="fg h">M2-O1</text>
+<text x="262" y="920" class="fg">Answer the M2 planning questions Q1-Q3 (docs/milestones/M2.md section 3)</text>
+<polygon points="39,936 44,931 49,936 44,941" class="bad mk-owner"/>
+<text x="60" y="940" class="bad">owner to-do</text>
+<text x="180" y="940" class="fg h">M2-O2</text>
+<text x="262" y="940" class="fg">R10 device notes for M2 (docs/reviews/README.md 3.5)</text>
+<text x="262" y="954" class="muted s">waits on M2-29, M2-30, M2-31 +5</text>
+<circle cx="44" cy="970" r="4.5" class="ok mk-ready"/>
+<text x="60" y="974" class="ok">ready</text>
+<text x="180" y="974" class="fg h">M2-03</text>
+<text x="262" y="974" class="fg">PLAN amendments from the M2 plan: lists data model, names, counters, caps…</text>
+<circle cx="44" cy="990" r="4.5" class="ok mk-ready"/>
+<text x="60" y="994" class="ok">ready</text>
+<text x="180" y="994" class="fg h">M2-04</text>
+<text x="262" y="994" class="fg">Domain: list and item models and validation (list name 1-80, item name 1-…</text>
+<rect x="40" y="1006" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1014" class="warn">blocked</text>
+<text x="180" y="1014" class="fg h">M2-05</text>
+<text x="262" y="1014" class="fg">Domain: item order per type, show only missing, progress, duplicate-name h…</text>
+<text x="262" y="1028" class="muted s">waits on M2-04</text>
+<rect x="40" y="1040" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1048" class="warn">blocked</text>
+<text x="180" y="1048" class="fg h">M2-06</text>
+<text x="262" y="1048" class="fg">Domain: counted item writes and the multi-replica sync simulation (#207, #…</text>
+<text x="262" y="1062" class="muted s">waits on M2-04</text>
+<rect x="40" y="1074" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1082" class="warn">blocked</text>
+<text x="180" y="1082" class="fg h">M2-07</text>
+<text x="262" y="1082" class="fg">Rules: create list, the creator&apos;s read, query and rename (lists 1)</text>
+<text x="262" y="1096" class="muted s">waits on M2-03</text>
+<rect x="40" y="1108" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1116" class="warn">blocked</text>
+<text x="180" y="1116" class="fg h">M2-08</text>
+<text x="262" y="1116" class="fg">Rules: share, stop sharing, members&apos; access and the sharedWith query (lists …</text>
+<text x="262" y="1130" class="muted s">waits on M2-07</text>
+<rect x="40" y="1142" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1150" class="warn">blocked</text>
+<text x="180" y="1150" class="fg h">M2-09</text>
+<text x="262" y="1150" class="fg">Rules: items, fields and access (lists/{lid}/items/{iid}; counters come in …</text>
+<text x="262" y="1164" class="muted s">waits on M2-08</text>
+<rect x="40" y="1176" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1184" class="warn">blocked</text>
+<text x="180" y="1184" class="fg h">M2-10</text>
+<text x="262" y="1184" class="fg">Rules: counted item writes and the 2,000-item cap (itemCount, haveCount, co…</text>
+<text x="262" y="1198" class="muted s">waits on M2-09</text>
+<rect x="40" y="1210" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1218" class="warn">blocked</text>
+<text x="180" y="1218" class="fg h">M2-11</text>
+<text x="262" y="1218" class="fg">Rules: two-phase list delete (deleting flag; #208)</text>
+<text x="262" y="1232" class="muted s">waits on M2-10</text>
+<rect x="40" y="1244" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1252" class="warn">blocked</text>
+<text x="180" y="1252" class="fg h">M2-12</text>
+<text x="262" y="1252" class="fg">Rules: Undo create with the original adder, and the own-uid anonymise</text>
+<text x="262" y="1266" class="muted s">waits on M2-10</text>
+<text x="60" y="1286" class="muted">+29 more open tasks</text>
+<rect x="24" y="1310" width="832" height="98" rx="6" class="card"/>
+<text x="40" y="1334" class="fg h">M3 Packing rules (domain)</text>
+<text x="840" y="1334" class="fg" text-anchor="end">100%  2/2</text>
+<text x="40" y="1352" class="muted s">(After v1.) Scaling, per-person templates and merging as property-tested pure Kotlin.</text>
+<rect x="40" y="1364" width="640" height="8" rx="3" class="track"/>
+<rect x="40" y="1364" width="640" height="8" rx="3" class="full"/>
+<polyline points="40,1392 43,1395 48,1388" class="tick mk-done"/>
+<text x="60" y="1396" class="ok">2 done</text>
+<rect x="24" y="1420" width="832" height="66" rx="6" class="card"/>
+<text x="40" y="1444" class="fg h">M4 Packing templates and trips</text>
+<text x="840" y="1444" class="muted" text-anchor="end">not planned yet</text>
+<text x="40" y="1462" class="muted s">(After v1.) Template and rule editor, create a trip, trip checklist and one-off items.</text>
+<rect x="24" y="1498" width="832" height="66" rx="6" class="card"/>
+<text x="40" y="1522" class="fg h">M5 Barcode scanning</text>
+<text x="840" y="1522" class="muted" text-anchor="end">not planned yet</text>
+<text x="40" y="1540" class="muted s">(After v1.) Camera scanning, product lookup with a fallback to manual entry, duplicate warning.</text>
+<rect x="24" y="1576" width="832" height="172" rx="6" class="card"/>
+<text x="40" y="1600" class="fg h">M6 Release</text>
+<text x="840" y="1600" class="fg" text-anchor="end">66%  6/9</text>
+<text x="40" y="1618" class="muted s">Play internal track on each merge to main, then a signed APK on tag as a GitHub Release.</text>
+<rect x="40" y="1630" width="640" height="8" rx="3" class="track"/>
+<rect x="40" y="1630" width="426" height="8" rx="3" class="bar"/>
+<polyline points="40,1658 43,1661 48,1654" class="tick mk-done"/>
+<text x="60" y="1662" class="ok">6 done</text>
+<circle cx="44" cy="1678" r="4.5" class="ok mk-ready"/>
+<text x="60" y="1682" class="ok">ready</text>
+<text x="180" y="1682" class="fg h">M6-05.1.1</text>
+<text x="262" y="1682" class="fg">ruff format, chunk 1: the 17 small files in scripts/hooks (issue 40; 383 chan…</text>
+<circle cx="44" cy="1698" r="4.5" class="ok mk-ready"/>
+<text x="60" y="1702" class="ok">ready</text>
+<text x="180" y="1702" class="fg h">M6-05.1.2</text>
+<text x="262" y="1702" class="fg">mypy --strict, step 1: the twelve modules with the fewest errors, one per-…</text>
+<rect x="40" y="1714" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1722" class="warn">blocked</text>
+<text x="180" y="1722" class="fg h">M6-FU</text>
+<text x="262" y="1722" class="fg">Follow-up burn-down for M6</text>
+<text x="262" y="1736" class="muted s">waits on M6-05.1.1, M6-05.1.2</text>
+<rect x="24" y="1760" width="832" height="408" rx="6" class="card"/>
+<text x="40" y="1784" class="fg h">MO Owner backlog</text>
+<text x="840" y="1784" class="fg" text-anchor="end">0%  0/18</text>
+<text x="40" y="1802" class="muted s">Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.</text>
+<rect x="40" y="1814" width="640" height="8" rx="3" class="track"/>
+<polygon points="39,1842 44,1837 49,1842 44,1847" class="bad mk-owner"/>
+<text x="60" y="1846" class="bad">owner to-do</text>
+<text x="180" y="1846" class="fg h">MO-O1</text>
+<text x="262" y="1846" class="fg">Enable the Play Integrity API for the Firebase project in the Google Cloud cons…</text>
+<polygon points="39,1862 44,1857 49,1862 44,1867" class="bad mk-owner"/>
+<text x="60" y="1866" class="bad">owner to-do</text>
+<text x="180" y="1866" class="fg h">MO-O2</text>
+<text x="262" y="1866" class="fg">Approve the privacy text (OQ-30) before anyone but the owner installs the app</text>
+<text x="262" y="1880" class="muted s">waits on MO-01, M2-37</text>
+<polygon points="39,1896 44,1891 49,1896 44,1901" class="bad mk-owner"/>
+<text x="60" y="1900" class="bad">owner to-do</text>
+<text x="180" y="1900" class="fg h">MO-O3</text>
+<text x="262" y="1900" class="fg">Check once in the real project what the email and password emulator tests r…</text>
+<polygon points="39,1916 44,1911 49,1916 44,1921" class="bad mk-owner"/>
+<text x="60" y="1920" class="bad">owner to-do</text>
+<text x="180" y="1920" class="fg h">MO-O4</text>
+<text x="262" y="1920" class="fg">Check once in the real project, with Google sign-in on, what the Google emul…</text>
+<polygon points="39,1936 44,1931 49,1936 44,1941" class="bad mk-owner"/>
+<text x="60" y="1940" class="bad">owner to-do</text>
+<text x="180" y="1940" class="fg h">MO-O5</text>
+<text x="262" y="1940" class="fg">Check once with a real Google sign-in which fields the Firebase Auth record k…</text>
+<polygon points="39,1956 44,1951 49,1956 44,1961" class="bad mk-owner"/>
+<text x="60" y="1960" class="bad">owner to-do</text>
+<text x="180" y="1960" class="fg h">MO-O6</text>
+<text x="262" y="1960" class="fg">Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Chec…</text>
+<polygon points="39,1976 44,1971 49,1976 44,1981" class="bad mk-owner"/>
+<text x="60" y="1980" class="bad">owner to-do</text>
+<text x="180" y="1980" class="fg h">MO-O7</text>
+<text x="262" y="1980" class="fg">Register a free limited-distribution Android developer account when available…</text>
+<polygon points="39,1996 44,1991 49,1996 44,2001" class="bad mk-owner"/>
+<text x="60" y="2000" class="bad">owner to-do</text>
+<text x="180" y="2000" class="fg h">MO-O8</text>
+<text x="262" y="2000" class="fg">Register App Check (Play Integrity, device integrity only) with the first rele…</text>
+<text x="262" y="2014" class="bad s">waits on MO-O13 (owner), MO-O1 (owner)</text>
+<polygon points="39,2030 44,2025 49,2030 44,2035" class="bad mk-owner"/>
+<text x="60" y="2034" class="bad">owner to-do</text>
+<text x="180" y="2034" class="fg h">MO-O9</text>
+<text x="262" y="2034" class="fg">Adopt Git LFS for screenshot goldens (deferred: only when the revisit trigger …</text>
+<text x="262" y="2048" class="bad s">waits on MO-O6 (owner)</text>
+<polygon points="39,2064 44,2059 49,2064 44,2069" class="bad mk-owner"/>
+<text x="60" y="2068" class="bad">owner to-do</text>
+<text x="180" y="2068" class="fg h">MO-O10</text>
+<text x="262" y="2068" class="fg">Create the Play upload key (owner-held, never committed) and add it to the p…</text>
+<polygon points="39,2084 44,2079 49,2084 44,2089" class="bad mk-owner"/>
+<text x="60" y="2088" class="bad">owner to-do</text>
+<text x="180" y="2088" class="fg h">MO-O11</text>
+<text x="262" y="2088" class="fg">Create the app in Play Console with Play App Signing on; upload the first AAB …</text>
+<text x="262" y="2102" class="bad s">waits on MO-O10 (owner)</text>
+<polygon points="39,2118 44,2113 49,2118 44,2123" class="bad mk-owner"/>
+<text x="60" y="2122" class="bad">owner to-do</text>
+<text x="180" y="2122" class="fg h">MO-O12</text>
+<text x="262" y="2122" class="fg">Play upload service account with testing-track release rights only, reached fr…</text>
+<text x="262" y="2136" class="bad s">waits on MO-O11 (owner), MO-O14 (owner)</text>
+<text x="60" y="2156" class="muted">+6 more open tasks</text>
+<text x="24" y="2202" class="fg h">Owner queue</text>
+<text x="856" y="2202" class="muted s" text-anchor="end">open PRs that are not drafts</text>
+<line x1="24" y1="2210" x2="856" y2="2210" class="rule"/>
+<text x="24" y="2234" class="fg h">#637</text>
+<text x="80" y="2234" class="fg">M1-FU batch 2 (M1-89.1): sign-out and clear follow-ups (…</text>
+<text x="856" y="2234" class="ok" text-anchor="end">CI passing</text>
+<text x="24" y="2268" class="fg h">BLOCKERS</text>
+<text x="856" y="2268" class="muted s" text-anchor="end">14 open</text>
+<line x1="24" y1="2276" x2="856" y2="2276" class="rule"/>
+<text x="24" y="2300" class="bad">owner to-do</text>
+<text x="120" y="2300" class="fg h">#120</text>
+<text x="190" y="2300" class="fg">[owner] MO-O7: Register a free limited-distribution Andr…</text>
+<text x="856" y="2300" class="muted" text-anchor="end">19d</text>
+<text x="24" y="2322" class="bad">owner to-do</text>
+<text x="120" y="2322" class="fg h">#291</text>
+<text x="190" y="2322" class="fg">[owner] MO-O2: Approve the privacy text (OQ-30) before an…</text>
+<text x="856" y="2322" class="muted" text-anchor="end">14d</text>
+<text x="24" y="2344" class="bad">owner to-do</text>
+<text x="120" y="2344" class="fg h">#375</text>
+<text x="190" y="2344" class="fg">[owner] MO-O1: Enable the Play Integrity API for the Fire…</text>
+<text x="856" y="2344" class="muted" text-anchor="end">12d</text>
+<text x="24" y="2366" class="bad">owner to-do</text>
+<text x="120" y="2366" class="fg h">#377</text>
+<text x="190" y="2366" class="fg">[owner] MO-O6: Create the GitHub release key; register it…</text>
+<text x="856" y="2366" class="muted" text-anchor="end">12d</text>
+<text x="24" y="2388" class="bad">owner to-do</text>
+<text x="120" y="2388" class="fg h">#602</text>
+<text x="190" y="2388" class="fg">[owner] MO-O10: Create the Play upload key and add it to …</text>
+<text x="856" y="2388" class="muted" text-anchor="end">1d</text>
+<text x="24" y="2410" class="info">PR to merge</text>
+<text x="120" y="2410" class="fg h">#637</text>
+<text x="190" y="2410" class="fg">M1-FU batch 2 (M1-89.1): sign-out and clear follow-ups (…</text>
+<text x="24" y="2432" class="warn">task</text>
+<text x="120" y="2432" class="fg h">M1-32</text>
+<text x="190" y="2432" class="fg">waits on M1-32.3, M1-32.4, M1-32.5 +2</text>
+<text x="24" y="2454" class="warn">task</text>
+<text x="120" y="2454" class="fg h">M1-32.4</text>
+<text x="190" y="2454" class="fg">waits on M1-32.3</text>
+<text x="24" y="2476" class="warn">task</text>
+<text x="120" y="2476" class="fg h">M1-32.5</text>
+<text x="190" y="2476" class="fg">waits on M1-32.3, M1-32.7</text>
+<text x="24" y="2498" class="warn">task</text>
+<text x="120" y="2498" class="fg h">M1-32.6</text>
+<text x="190" y="2498" class="fg">waits on M1-32.5, M1-32.4</text>
+<text x="24" y="2520" class="warn">task</text>
+<text x="120" y="2520" class="fg h">M1-23</text>
+<text x="190" y="2520" class="fg">waits on M1-32</text>
+<text x="24" y="2542" class="warn">task</text>
+<text x="120" y="2542" class="fg h">M1-47</text>
+<text x="190" y="2542" class="fg">waits on M1-23, M1-32</text>
+<text x="24" y="2564" class="warn">task</text>
+<text x="120" y="2564" class="fg h">M1-48</text>
+<text x="190" y="2564" class="fg">waits on M1-23, M1-32, M1-47</text>
+<text x="24" y="2586" class="warn">task</text>
+<text x="120" y="2586" class="fg h">M1-FU</text>
+<text x="190" y="2586" class="fg">waits on M1-32, M1-32.3, M1-32.4 +7</text>
 </svg>
