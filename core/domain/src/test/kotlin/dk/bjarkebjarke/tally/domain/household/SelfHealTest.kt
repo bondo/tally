@@ -332,10 +332,10 @@ class SelfHealTest :
             }
         }
 
-        test("no household, another's live one or a failed read: no notice, nothing written") {
+        test("another's live household, reads that disagree or a failed read: no notice, nothing written, copy kept") {
             runTest {
                 val live = HouseholdFacts.InHousehold(HOME, true, HouseholdDoc.Live("owner"))
-                for (facts in listOf(HouseholdFacts.NoHousehold, live, removed(ownMemberDoc = true), null)) {
+                for (facts in listOf(live, removed(ownMemberDoc = true), null)) {
                     val start = FakeStart(facts)
                     val names = FakeNames()
                     val notices = SelfHealNotices(start, names)
@@ -343,6 +343,33 @@ class SelfHealTest :
                     start.calls shouldBe listOf("read $ME")
                     names.saved shouldBe HouseholdNameCopy(HOME, "Home")
                 }
+            }
+        }
+
+        test("#542: no household: no notice, no server write, and any copy left on the phone is deleted") {
+            checkAll(copies) { copy ->
+                runTest {
+                    val start = FakeStart(HouseholdFacts.NoHousehold)
+                    val names = FakeNames(copy)
+                    SelfHealNotices(start, names).pending().first() shouldBe null
+                    start.calls shouldBe listOf("read $ME")
+                    names.saved shouldBe null
+                }
+            }
+        }
+
+        test("#542: a clear that reached the server after the time limit leaves the copy until the next start") {
+            runTest {
+                val start = FakeStart(removed(), hangs = setOf("clear"))
+                val names = FakeNames()
+                SelfHealNotices(start, names).run {
+                    pending().first() shouldBe HouseholdNotice.Removed("Home")
+                    acknowledge()
+                }
+                names.saved shouldBe HouseholdNameCopy(HOME, "Home") // no answer in time: kept
+                start.facts = HouseholdFacts.NoHousehold // the server applied the clear all the same
+                SelfHealNotices(start, names).pending().first() shouldBe null
+                names.saved shouldBe null
             }
         }
 
