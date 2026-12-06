@@ -14,6 +14,7 @@ import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
+import java.util.Locale
 
 private const val ASTRAL_END = 0x1F64F
 private const val NON_BMP_NAME_LENGTH = 50
@@ -97,7 +98,7 @@ private fun rulesAccept(saved: String) =
 
 // The code points of all of Unicode for which `wrong` holds; any is a failure.
 private fun everyCodePointWhere(wrong: (Int) -> Boolean): List<String> =
-    (0..Character.MAX_CODE_POINT).filter(wrong).map { "U+%04X".format(it) }
+    (0..Character.MAX_CODE_POINT).filter(wrong).map { "U+%04X".format(Locale.ROOT, it) }
 
 class ValidationTest :
     FunSpec({
