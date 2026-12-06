@@ -828,8 +828,8 @@ class PacingLineTests(unittest.TestCase):
             live_args = []
             if live is not None:
                 live_path = Path(d, "live.json")
-                live_path.write_text(json.dumps(self.LIVE if live == "default" else live) if not isinstance(live, str) else live,
-                                     encoding="utf-8")
+                data = self.LIVE if live == "default" else live
+                live_path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
                 live_args = ["--live-json", str(live_path)]
             argv = ["pacing", "--line", "--resets-at", resets or self.RESETS, "--now", now or self.NOW, "--budget", budget,
                     *live_args, *extra, *paths]
@@ -875,7 +875,7 @@ class PacingLineTests(unittest.TestCase):
         self.assertIn("r = $0.5 (given) → formula cap = floor((21.5 − 0.00) / 0.5) = 42 → clamped to **10** (", out)
         heavy = [metrics_comment(1, "2026-12-06T00:00:00Z", sess("big", "2700.00"))]
         code, out, _ = self.run_line(heavy, live=None)
-        self.assertIn("= -4 → clamped to **0** (weekly at or above 90 %)", out)  # R = 2678.4 - 2700 < 0; a 0.00 O
+        self.assertIn("= -1 → clamped to **0** (weekly at or above 90 %)", out)  # R = 2678.4 - 2700 < 0; a 0.00 O
 
     def test_a_given_orchestrator_rate_replaces_the_derived_one(self):
         code, out, _ = self.run_line(self.WEEK, extra=["--orchestrator-rate", "2.5"])
@@ -913,16 +913,27 @@ class PacingLineTests(unittest.TestCase):
                 self.assertNotIn("Traceback", err)
 
     def test_a_missing_live_file_and_a_malformed_comment_are_errors(self):
-        out, err = io.StringIO(), io.StringIO()
-        with redirect_stdout(out), redirect_stderr(err):
-            code = am.main(["pacing", "--line", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "2976",
-                            "--live-json", "/nonexistent/live.json"])
+        with tempfile.TemporaryDirectory() as d:
+            c = Path(d, "c.json")
+            c.write_text("[]", encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = am.main(["pacing", "--line", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "2976",
+                                "--live-json", str(Path(d, "nolive.json")), str(c)])
         self.assertEqual((code, out.getvalue()), (1, ""))
         self.assertIn("cannot read", err.getvalue())
         bad = comment(7, "2026-12-06T10:00:00Z", "# metrics:session\ndate,batch\n2026-12-06,M1\n")
         code, out, err = self.run_line([bad])
         self.assertEqual((code, out), (1, ""))
         self.assertIn("missing column", err)
+
+    def test_help_names_the_live_list_and_the_line(self):
+        out = io.StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit):
+            am.main(["pacing", "--help"])
+        text = " ".join(out.getvalue().split())
+        for named in ("--live-json", "--line", "7464798328", "$4"):
+            self.assertIn(named, text)
 
     def test_live_json_and_live_usd_exclude_each_other(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as cm:

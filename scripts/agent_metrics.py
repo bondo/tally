@@ -290,17 +290,24 @@ def render(rows):
     return buf.getvalue()
 
 
+DEFAULT_WORKER_RATE = "4"  # r, dollars per worker-hour, when none is given (owner decision 7246353514)
+
+
 PACING_HELP = """Recompute the daily pacing cap (ORCHESTRATION section 1.1 and 7.7.5; owner decisions 7140524328 and 7159312200).
 
 Reads saved `gh api` JSON of state-issue comments (several files: the current and the previous state issue; a
 `--paginate --slurp` list of pages is fine) and sums cost_usd of the metrics:session rows in comments created from the
 week start (resetsAt minus 7 days) up to now. Live sessions' cost is not in the comments: read it from get_session and pass
 it as --live-usd (added to S, 7140524328).
+--live-json FILE replaces --live-usd: a JSON list of {session_id, role, cost_usd} for the live sessions (from get_session); a live
+session that already has a posted row counts once (the row). The last 24 h of orchestrator and worker cost (posted rows and live
+sessions; role "orchestrator" against every other role) gives O when --orchestrator-rate is not given; r defaults to $4.
+--line prints the one-line pacing text of the state issue (the shape of 7464798328) instead of the figures.
 Comments with no metrics block are ignored; a malformed block, a row with no
 usable cost_usd or a session_id seen twice is an error (exit 1, nothing printed), never a silent zero.
 
   S = spent so far (comments + --live-usd); B = the calibrated weekly budget; t = 1.00 within 24 h of the reset, else 0.90; R = t*B - S;
-  H = hours to the reset; O = orchestrator $/h and r = worker $/worker-hour (last 24 h, both given by you);
+  H = hours to the reset; O = orchestrator $/h and r = worker $/worker-hour (last 24 h; given by you, else O is derived and r is $4);
   cap = floor((R/H - O) / r), clamped 1..10 while S is below 90 % of B, else 0..10.
 
 Nothing is read from the network: B, the reset time, "now", O and r are arguments (times: ISO 8601 with a zone, or epoch seconds)."""
@@ -357,17 +364,62 @@ def _load_comments(path):
     return comments
 
 
-def pacing_figures(paths, resets_at, now, budget, orch_rate, worker_rate, live=Fraction(0)):
-    """(figures as ordered (name, value) pairs, error strings) for the daily pacing rule."""
+def _load_live(path):
+    """The live sessions of one saved JSON list of {session_id, role, cost_usd} as (id, role, Fraction), or raises ValueError."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"), parse_float=Decimal)
+    except OSError as e:
+        raise ValueError(f"{path}: cannot read ({e.strerror})") from None
+    except ValueError as e:
+        raise ValueError(f"{path}: not JSON ({e})") from None
+    if not isinstance(data, list):
+        raise ValueError(f"{path}: expected a JSON list of {{session_id, role, cost_usd}}")
+    live, seen = [], set()
+    for n, item in enumerate(data, 1):
+        item = item if isinstance(item, dict) else {}
+        sid, role, cost = item.get("session_id"), item.get("role"), item.get("cost_usd")
+        if isinstance(cost, str) and MONEY.match(cost):
+            cost = Decimal(cost)
+        if not (isinstance(sid, str) and sid and isinstance(role, str) and role):
+            raise ValueError(f"{path}: item {n} needs a session_id and a role (text)")
+        if isinstance(cost, bool) or not isinstance(cost, Decimal | int) or cost < 0:
+            raise ValueError(f"{path}: item {n} ({sid}) has no usable cost_usd (a non-negative number; never estimated)")
+        if sid in seen:
+            raise ValueError(f"{path}: duplicate session_id {sid!r}")
+        seen.add(sid)
+        live.append((sid, role, Fraction(cost)))
+    return live
+
+
+def _fixed(x, places):
+    """x (a Fraction) with the given decimals, rounded half away from zero."""
+    scaled = math.floor(abs(x) * 10 ** places + Fraction(1, 2))
+    whole, frac = divmod(scaled, 10 ** places)
+    return f"{'-' if x < 0 and scaled else ''}{whole}" + (f".{frac:0{places}d}" if places else "")
+
+
+def _usd(x, places, group=False):
+    text = _fixed(abs(x), places)
+    if group:
+        whole, dot, frac = text.partition(".")
+        text = f"{int(whole):,}{dot}{frac}"
+    return f"{'-' if x < 0 and _fixed(x, places).startswith('-') else ''}${text}"
+
+
+def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=Fraction(0), live_sessions=()):
+    """(exact figures as a dict, error strings) for the daily pacing rule. orch_rate None: O is the last 24 h of
+    orchestrator cost (posted rows and live sessions) per hour. Live sessions that already have a posted row count once."""
     week_start = resets_at - datetime.timedelta(days=7)
+    day_start = now - datetime.timedelta(hours=24)
     delta = resets_at - now
     seconds = Fraction(delta.days * 86400 + delta.seconds) + Fraction(delta.microseconds, 1000000)
     if seconds <= 0:
-        return [], [f"now {_stamp(now)} is not before resetsAt {_stamp(resets_at)}"]
+        return None, [f"now {_stamp(now)} is not before resetsAt {_stamp(resets_at)}"]
     if resets_at - now > datetime.timedelta(days=7):
-        return [], [f"resetsAt {_stamp(resets_at)} is more than 7 days after now {_stamp(now)}: a weekly reset is never that far"]
+        return None, [f"resetsAt {_stamp(resets_at)} is more than 7 days after now {_stamp(now)}: a weekly reset is never that far"]
     hours = seconds / 3600
-    errors, spent, counted, seen = [], live, 0, {}
+    errors, posted, counted, seen = [], Fraction(0), 0, {}
+    day = {"orchestrator": Fraction(0), "worker": Fraction(0)}
     for path in paths:
         try:
             comments = _load_comments(path)
@@ -396,20 +448,75 @@ def pacing_figures(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
                 else:
                     seen[row["session_id"]] = name
                     if week_start <= created <= now:
-                        spent += Fraction(row["cost_usd"])
+                        posted += Fraction(row["cost_usd"])
                         counted += 1
+                        if created > day_start:
+                            day["orchestrator" if row["role"] == "orchestrator" else "worker"] += Fraction(row["cost_usd"])
     if errors:
-        return [], errors
+        return None, errors
+    live_count = 0
+    for sid, role, cost in live_sessions:
+        if sid not in seen:
+            live += cost
+            live_count += 1
+            day["orchestrator" if role == "orchestrator" else "worker"] += cost
+    spent = posted + live
     target = Fraction(100, 100) if hours <= 24 else Fraction(90, 100)
     remaining = target * budget - spent
     per_hour = remaining / hours
-    raw = math.floor((per_hour - orch_rate) / worker_rate)
-    cap = max(1 if spent * 10 < budget * 9 else 0, min(10, raw))
-    return [("week_start", _stamp(week_start)), ("now", _stamp(now)), ("resets_at", _stamp(resets_at)),
-            ("hours_to_reset", _money(hours)), ("sessions_counted", str(counted)), ("live_usd", _money(live)), ("spent_usd", _money(spent)),
-            ("weekly_pct", str(math.floor(spent * 100 / budget))), ("target_pct", str(int(target * 100))),
-            ("remaining_usd", _money(remaining)), ("budget_per_hour_usd", _money(per_hour)),
-            ("cap_unclamped", str(raw)), ("cap", str(cap))], []
+    orch = day["orchestrator"] / 24 if orch_rate is None else orch_rate
+    raw = math.floor((per_hour - orch) / worker_rate)
+    floor = 1 if spent * 10 < budget * 9 else 0
+    return {"week_start": week_start, "now": now, "resets_at": resets_at, "hours": hours, "counted": counted, "posted": posted,
+            "live": live, "live_count": live_count, "spent": spent, "budget": budget, "target": target, "remaining": remaining,
+            "per_hour": per_hour, "orch": orch, "orch_given": orch_rate is not None, "worker_rate": worker_rate,
+            "orch_24h": day["orchestrator"], "worker_24h": day["worker"], "raw": raw, "floor": floor,
+            "cap": max(floor, min(10, raw))}, []
+
+
+def _figures(v):
+    """The figures of pacing_compute as ordered (name, value) text pairs."""
+    return [("week_start", _stamp(v["week_start"])), ("now", _stamp(v["now"])), ("resets_at", _stamp(v["resets_at"])),
+            ("hours_to_reset", _money(v["hours"])), ("sessions_counted", str(v["counted"])), ("live_usd", _money(v["live"])),
+            ("spent_usd", _money(v["spent"])), ("weekly_pct", str(math.floor(v["spent"] * 100 / v["budget"]))),
+            ("target_pct", str(int(v["target"] * 100))), ("orchestrator_24h_usd", _money(v["orch_24h"])),
+            ("worker_24h_usd", _money(v["worker_24h"])), ("orchestrator_rate_usd", _money(v["orch"])),
+            ("worker_rate_usd", _money(v["worker_rate"])), ("remaining_usd", _money(v["remaining"])),
+            ("budget_per_hour_usd", _money(v["per_hour"])), ("cap_unclamped", str(v["raw"])), ("cap", str(v["cap"]))]
+
+
+def pacing_figures(*args, **kwargs):
+    """(figures as ordered (name, value) pairs, error strings) for the daily pacing rule; the arguments of pacing_compute."""
+    v, errors = pacing_compute(*args, **kwargs)
+    return ([], errors) if errors else (_figures(v), [])
+
+
+def pacing_line(v, worker_arg, worker_given):
+    """The one-line pacing text of the state issue (the shape of 7464798328) from pacing_compute's figures."""
+    stamp = lambda m: m.strftime("%Y-%m-%dT%H:%MZ")  # noqa: E731  # justified: a one-line local formatter
+    s_n, l_n = v["counted"], v["live_count"]
+    rate = f"${worker_arg}"
+    if v["orch_given"]:
+        o_text = f"O = {_usd(v['orch'], 2)}/h (given)"
+    else:
+        o_text = f"O \u2248 {_usd(v['orch'], 2)}/h (orchestrator {_usd(v['orch_24h'], 2)} over the last 24 h)"
+    t = _fixed(v["target"], 2)
+    result = f"{v['raw']} \u2192 "
+    if v["cap"] == v["raw"]:
+        result += f"cap **{v['cap']}**"
+    else:
+        why = "the maximum" if v["cap"] == 10 else "weekly below 90 %" if v["floor"] else "weekly at or above 90 %"
+        result += f"clamped to **{v['cap']}** ({why})"
+    total = (v["orch_24h"] + v["worker_24h"]) / 24
+    return (f"pacing {stamp(v['now'])}: resetsAt {stamp(v['resets_at'])}; t = {t} "
+            f"({'within 24 h of the reset' if v['hours'] <= 24 else 'more than 24 h left'}), H = {_fixed(v['hours'], 1)} h. "
+            f"S \u2248 {_usd(v['spent'], 0, True)} ({s_n} metrics:session row{'' if s_n == 1 else 's'} posted since "
+            f"{stamp(v['week_start'])} = {_usd(v['posted'], 2, True)}, plus {l_n} live session{'' if l_n == 1 else 's'} \u2248 "
+            f"{_usd(v['live'], 2)}). B = {_usd(v['budget'], 0, True)}. R = {t}\u00b7B \u2212 S \u2248 {_usd(v['remaining'], 0, True)}, "
+            f"R/H \u2248 {_usd(v['per_hour'], 1)}/h; {o_text}; r = {rate} ({'given' if worker_given else 'default'}) "
+            f"\u2192 formula cap = floor(({_fixed(v['per_hour'], 1)} \u2212 {_fixed(v['orch'], 2)}) / {worker_arg}) = {result}. "
+            f"Burn over the last 24 h \u2248 {_usd(total, 0)}/h (orchestrators {_usd(v['orch_24h'] / 24, 1)}/h, "
+            f"workers {_usd(v['worker_24h'] / 24, 1)}/h).\n")
 
 
 def pacing_main(argv):
@@ -419,21 +526,30 @@ def pacing_main(argv):
     ap.add_argument("--resets-at", required=True, help="the weekly resetsAt (epoch seconds or ISO 8601 with a zone)")
     ap.add_argument("--now", required=True, help="the current time (epoch seconds or ISO 8601 with a zone)")
     ap.add_argument("--budget", required=True, help="B, the calibrated weekly budget in dollars")
-    ap.add_argument("--orchestrator-rate", required=True, help="O, orchestrator dollars per hour (last 24 h)")
-    ap.add_argument("--worker-rate", required=True, help="r, dollars per worker-hour (last 24 h)")
-    ap.add_argument("--live-usd", default="0", help="cost of the live sessions from get_session, added to S (default 0)")
+    ap.add_argument("--orchestrator-rate", help="O, orchestrator dollars per hour (default: the last 24 h of orchestrator cost / 24)")
+    ap.add_argument("--worker-rate", help=f"r, dollars per worker-hour (default {DEFAULT_WORKER_RATE})")
+    live = ap.add_mutually_exclusive_group()
+    live.add_argument("--live-usd", default="0", help="cost of the live sessions from get_session, added to S (default 0)")
+    live.add_argument("--live-json", metavar="FILE", help="the live sessions as a JSON list of {session_id, role, cost_usd}")
+    ap.add_argument("--line", action="store_true", help="print the one-line pacing text of the state issue instead of the figures")
     args = ap.parse_args(argv)
+    worker_arg = args.worker_rate or DEFAULT_WORKER_RATE
     try:
-        figures, errors = pacing_figures(
+        orch = None if args.orchestrator_rate is None else _fraction(args.orchestrator_rate, "--orchestrator-rate", positive=False)
+        live_sessions = _load_live(args.live_json) if args.live_json else []
+        v, errors = pacing_compute(
             args.comments, _instant(args.resets_at, "--resets-at"), _instant(args.now, "--now"),
-            _fraction(args.budget, "--budget"), _fraction(args.orchestrator_rate, "--orchestrator-rate", positive=False),
-            _fraction(args.worker_rate, "--worker-rate"), _fraction(args.live_usd, "--live-usd", positive=False))
+            _fraction(args.budget, "--budget"), orch, _fraction(worker_arg, "--worker-rate"),
+            _fraction(args.live_usd, "--live-usd", positive=False), live_sessions)
     except ValueError as e:
-        errors = [str(e)]
+        v, errors = None, [str(e)]
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
-    print("\n".join(f"{k}: {v}" for k, v in figures))
+    if args.line:
+        print(pacing_line(v, worker_arg, args.worker_rate is not None), end="")
+    else:
+        print("\n".join(f"{k}: {n}" for k, n in _figures(v)))
     return 0
 
 
