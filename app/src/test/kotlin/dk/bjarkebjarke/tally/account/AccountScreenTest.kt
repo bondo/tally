@@ -104,7 +104,7 @@ class AccountScreenTest {
         compose.onNodeWithText("Sign out").performClick()
         compose.onNodeWithText("Privacy policy").performClick()
         calls shouldBe listOf("signOut")
-        opened shouldBe listOf("https://github.com/bondo/tally/blob/main/docs/privacy/privacy-en.md")
+        opened shouldBe listOf("https://tally.bjarkebjarke.dk/privacy/en/")
     }
 
     @Test
@@ -112,7 +112,7 @@ class AccountScreenTest {
     fun thePrivacyLinkOpensTheDanishText() {
         show()
         compose.onNodeWithText("Privatlivspolitik").performClick()
-        opened shouldBe listOf("https://github.com/bondo/tally/blob/main/docs/privacy/privacy-da.md")
+        opened shouldBe listOf("https://tally.bjarkebjarke.dk/privacy/da/")
     }
 
     /** R1-01 on #617: at 200 % on a 360x640dp phone the rows do not fit; the last one is reached by scrolling. */
@@ -125,7 +125,7 @@ class AccountScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
             .performClick()
-        opened shouldBe listOf("https://github.com/bondo/tally/blob/main/docs/privacy/privacy-da.md")
+        opened shouldBe listOf("https://tally.bjarkebjarke.dk/privacy/da/")
     }
 
     @Test
