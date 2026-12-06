@@ -7,7 +7,9 @@ import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,11 +20,15 @@ import kotlin.coroutines.CoroutineContext
  * M1-101 and M1-102: the household-name copy (PLAN 3.1 HH-06 household name) survives a restart, one household at a
  * time, until it is deleted.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class PreferencesHouseholdNameStoreTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    private fun store(io: CoroutineDispatcher = Dispatchers.Unconfined) = PreferencesHouseholdNameStore(context, io)
+    private fun TestScope.store(
+        io: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
+        on: Context = context,
+    ) = PreferencesHouseholdNameStore(on, io)
 
     @Test
     fun noCopyAtFirst() =
@@ -73,7 +79,7 @@ class PreferencesHouseholdNameStoreTest {
                             override fun edit(): SharedPreferences.Editor = FailingEditor(real.edit())
                         }
                 }
-            PreferencesHouseholdNameStore(failingDisk, Dispatchers.Unconfined).delete() shouldBe false
+            store(on = failingDisk).delete() shouldBe false
         }
 
     @Test

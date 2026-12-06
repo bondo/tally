@@ -5,13 +5,14 @@ env: sets HAS_N to `${{ secrets.N != '' }}` or `${{ vars.N != '' }}`, which GitH
 from GITHUB_EVENT_NAME, which the runner sets. Output: `build=true|false` and `upload=true|false` appended to $GITHUB_OUTPUT, one line
 appended to $GITHUB_STEP_SUMMARY and, when a name is missing, a ::notice:: naming each missing name with its owner to-do. A gate that
 is off exits 0, so the run ends green until the owner's setup exists. Bad input (a HAS_ variable missing or not exactly true or
-false, another event, no runner files) exits 1 with an ::error:: that names the variable but never echoes what it held, and writes
-no decision. Python standard library only.
+false, another event, no runner files, a runner file that cannot be opened) exits 1 with an ::error:: that names the variable but never
+echoes what it held, and writes no decision. Python standard library only.
 """
 
 import os
 import sys
 from collections.abc import Mapping
+from contextlib import ExitStack
 from dataclasses import dataclass
 from typing import TextIO
 
@@ -25,9 +26,9 @@ class Group:
 
 
 GROUPS = (
-    Group(("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD"), "secret", "M6-O6", upload=False),
+    Group(("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD"), "secret", "MO-O10", upload=False),
     Group(("GOOGLE_SERVICES_JSON",), "secret", "M1-O1", upload=False),
-    Group(("WIF_PROVIDER", "PLAY_WIF_SERVICE_ACCOUNT"), "variable", "M6-O8", upload=True),
+    Group(("WIF_PROVIDER", "PLAY_WIF_SERVICE_ACCOUNT"), "variable", "MO-O12", upload=True),
 )
 NAMES = tuple(name for group in GROUPS for name in group.names)
 ENV_NAMES = tuple(f"HAS_{name}" for name in NAMES)
@@ -105,9 +106,22 @@ def run(env: Mapping[str, str], out: TextIO) -> int:
     except GateError as e:
         print(f"::error title=Play gate::{e}", file=out)
         return 1
-    with open(output, "a", encoding="utf-8") as out_file, open(summary, "a", encoding="utf-8") as summary_file:  # both open before either is written
-        out_file.write(f"build={str(d.build).lower()}\nupload={str(d.upload).lower()}\n")
-        summary_file.write(d.message + "\n")
+    # Both files open before either is written. Issue 611: one that cannot be opened (a directory, no permission), written or closed
+    # (a full disk) is the ::error:: line, like every other bad input, never a traceback; the path and the system's text are not echoed.
+    try:
+        with ExitStack() as files:
+            opened: dict[str, TextIO] = {}
+            for var, path in (("GITHUB_OUTPUT", output), ("GITHUB_STEP_SUMMARY", summary)):
+                try:
+                    opened[var] = files.enter_context(open(path, "a", encoding="utf-8"))
+                except OSError:
+                    print(f"::error title=Play gate::{var} cannot be opened for writing", file=out)
+                    return 1
+            opened["GITHUB_OUTPUT"].write(f"build={str(d.build).lower()}\nupload={str(d.upload).lower()}\n")
+            opened["GITHUB_STEP_SUMMARY"].write(d.message + "\n")
+    except OSError:
+        print("::error title=Play gate::GITHUB_OUTPUT or GITHUB_STEP_SUMMARY cannot be written", file=out)
+        return 1
     if d.notice:
         print(f"::notice title={TITLE}::{d.message}", file=out)
     return 0

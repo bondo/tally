@@ -30,7 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,7 +92,7 @@ fun HouseholdScreen(
     actions: HouseholdActions,
     modifier: Modifier = Modifier,
 ) {
-    state.shareCode?.let { code -> LaunchedEffect(code) { actions.onShare(code) } }
+    state.shareCode?.let { code -> SideEffect(code) { actions.onShare(code) } }
     Scaffold(
         modifier,
         topBar = {

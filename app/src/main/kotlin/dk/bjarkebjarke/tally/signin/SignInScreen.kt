@@ -23,7 +23,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -88,7 +88,7 @@ fun SignInScreen(
     val message = state.message?.let { stringResource(it.text()) }
     val scope = rememberCoroutineScope()
     val currentOnMessageShow by rememberUpdatedState(onMessageShow)
-    LaunchedEffect(message) {
+    SideEffect(message) {
         if (message != null) {
             // Reported at once, so the same message shows again after the next try; the snackbar outlives the state.
             scope.launch { snackbar.showSnackbar(message) }

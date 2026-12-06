@@ -2,7 +2,7 @@
 
 Status: working draft 2026-11-21; not owner-approved (see issue #15)
 
-> **Udkast, som ejeren skal godkende (opgave M1-O5, OQ-30).** Ikke godkendt, ikke juridisk rådgivning og ingen
+> **Udkast, som ejeren skal godkende (opgave MO-O2, OQ-30).** Ikke godkendt, ikke juridisk rådgivning og ingen
 > påstand om, at appen overholder nogen lov. Tekst i `[firkantede parenteser]` er pladsholdere, som ejeren udfylder.
 > Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
 
@@ -20,9 +20,9 @@ bestemmer, hvilke data appen indsamler, og som har ansvaret for dem. Spørgsmål
   Tallys egen database);
 - hvis du logger ind med Google: din Google-kontos id og de profiloplysninger, Google deler, når du logger ind:
   dit navn, din e-mailadresse og et link til dit profilbillede. Appen viser eller bruger ikke billedet.
-  `[Skal bekræftes (M3-O3) med et rigtigt Google-login: på Firebase Auth-emulatoren (M1-67) gemmer login-posten dem
+  `[Skal bekræftes (MO-O5) med et rigtigt Google-login: på Firebase Auth-emulatoren (M1-67) gemmer login-posten dem
   alle og for alle login-metoder også, hvornår kontoen blev oprettet, hvornår du sidst loggede ind, og hvornår dit
-  login sidst blev fornyet; M1-O5 afgør, om teksten skal nævne de tidspunkter.]`
+  login sidst blev fornyet; MO-O2 afgør, om teksten skal nævne de tidspunkter.]`
 - hvis du slår totrinsbekræftelse til: det, der skal til for at tjekke koderne fra din godkendelsesapp;
 - tekniske oplysninger, som Google logger, når du logger ind, fx din IP-adresse og hvilken slags enhed eller
   browser du bruger.

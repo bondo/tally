@@ -6,6 +6,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdDetails
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdStart
@@ -16,7 +17,6 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
-import kotlinx.coroutines.Dispatchers
 import javax.inject.Singleton
 
 /**
@@ -32,7 +32,8 @@ object HouseholdModule {
     @Singleton
     fun householdNameStore(
         @ApplicationContext context: Context,
-    ): HouseholdNameStore = PreferencesHouseholdNameStore(context, Dispatchers.IO)
+        dispatchers: AppDispatchers,
+    ): HouseholdNameStore = PreferencesHouseholdNameStore(context, dispatchers.io)
 
     /**
      * One per process: a notice stays across the start screen's collections until it is acknowledged, and a finished

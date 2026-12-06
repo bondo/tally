@@ -21,19 +21,18 @@ that waits on it, transitive arrows are left out, and each milestone band says h
 Pushes to `main` (a newer push can cancel an older run) upload the debug APK that CI builds as an Actions artifact named `tally-debug-<short sha>`, kept for 30 days:
 open the CI run for the commit on the Actions tab and download it under Artifacts (the file is a zip with one `.apk`).
 The newest one: [successful CI runs of pushes to `main`](https://github.com/bondo/tally/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush+is%3Asuccess), newest on top; open the top run and download `tally-debug-<short sha>` under Artifacts.
-It is built with the real Firebase project config (`google-services.json` from the `GOOGLE_SERVICES_JSON` secret, M1-O1) and signed with the stable test key (`TALLY_TEST_KEYSTORE_B64`, alias `tally-test`), whose fingerprints are registered in Firebase (M3-O2, #454), so each new APK installs over the last one and Google sign-in can work (M3-O3).
+It is built with the real Firebase project config (`google-services.json` from the `GOOGLE_SERVICES_JSON` secret, M1-O1) and signed with the stable test key (`TALLY_TEST_KEYSTORE_B64`, alias `tally-test`), whose fingerprints are registered in Firebase (M3-O2, #454), so each new APK installs over the last one and Google sign-in can work (MO-O5).
 The repository is public, so this is a public artifact: anyone signed in to GitHub can download it, and the Firebase config in it is not a secret by design (owner decision 7301488046 on #475).
-What you do in it is real data in the real Firebase project: before M1-O5 (#291) approves the privacy text, nobody but you may use it. Install it on your own device only.
-The test key is not the release key (M6-O1). Pull requests build with the `demo-tally` stand-in (M1-30), read no secret and do not publish an APK; the job summary of each push to `main` shows the APK's certificate SHA-256.
+What you do in it is real data in the real Firebase project: before MO-O2 (#291) approves the privacy text, nobody but you may use it. Install it on your own device only.
+The test key is not the release key (MO-O6). Pull requests build with the `demo-tally` stand-in (M1-30), read no secret and do not publish an APK; the job summary of each push to `main` shows the APK's certificate SHA-256.
 
 When the unit test step of the `unit` job fails (pull request or push), CI keeps its unit test reports (the JUnit XML, with the failing class's output) as the artifact `unit-test-reports-<attempt>` for 7 days; a passing run uploads nothing (M1-164).
 
 ## Play internal track
 
-Each merge to `main` runs the `play-internal` workflow (M6-03): it builds `:app:bundleRelease` with the real `google-services.json` and signs it with the Play upload key; the version code is the workflow's run number.
-The signed AAB is kept as the artifact `tally-play-<run number>-<attempt>` for one day. The upload to the internal testing track of Google Play is the second part of M6-03, not yet in the workflow: until then the gate's "upload on" in the job summary uploads nothing.
+Each merge to `main` runs the `play-internal` workflow (M6-03): it builds `:app:bundleRelease` with the real `google-services.json`, signs it with the Play upload key and uploads it to the internal testing track of Google Play; the version code is the workflow's run number.
 It stays off, and each run ends green with a notice that names what is missing, until the owner's setup exists:
-M6-O5 (Play developer account), M6-O6 (the upload key and the `play-internal` environment with its two secrets; the first run creates that environment with no rules, so set its deployment branches to `main` only before adding the secrets), M6-O7 (the app in Play Console and the first upload by hand),
-M6-O8 (the upload service account through Workload Identity Federation; it turns the upload on), M6-O9 (the app signing key's fingerprints in Firebase) and M6-O10 (the Play Console declarations).
-For M6-O7, run the workflow by hand (Actions, `play-internal`, Run workflow on `main`) and download the AAB from the run's Artifacts; a manual run never uploads to Play.
-A re-run keeps its run number, which Play refuses as a duplicate version code; the next merge to `main` builds a new one.
+M6-O5 (Play developer account), MO-O10 (the upload key and the `play-internal` environment with its two secrets; the first run creates that environment with no rules, so set its deployment branches to `main` only before adding the secrets), MO-O11 (the app in Play Console and the first upload by hand),
+MO-O12 (the upload service account through Workload Identity Federation; first, by owner decision 7452274390, change M1-O19's binding of the Firebase rules service account from the repository-wide principalSet to the single subject `repo:bondo/tally:environment:firebase-prod`, so the upload job's token cannot reach it; it turns the upload on), MO-O13 (the app signing key's fingerprints in Firebase) and MO-O14 (the Play Console declarations).
+For MO-O11, run the workflow by hand (Actions, `play-internal`, Run workflow on `main`): a manual run uploads nothing to Play and keeps the signed AAB as the artifact `tally-play-<run number>-<attempt>` for one day; download it from the run's Artifacts.
+A re-run keeps its run number, which Play refuses as a duplicate version code; the next merge to `main` uploads again. After a failed upload, "Re-run failed jobs" within the day uploads the same AAB again.

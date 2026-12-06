@@ -25,7 +25,7 @@ Every push to main uploads the debug APK that the `unit` job already builds (`:a
   * verify.sh and the CI `tasks` job run this check and its tests,
   * README.md has a "Debug APK" section that says where to download it, that it carries the real Firebase project config and the
     stable test key's signature (M3-O2), that it is a public artifact whose Firebase config is not a secret, and that before
-    M1-O5 (#291) it is for the owner's own device only.
+    MO-O2 (#291) it is for the owner's own device only.
 Run: python3 -I scripts/check_debug_apk.py  (exit 1 and one line per problem).
 """
 
@@ -36,7 +36,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-UPLOAD_ACTION = "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
+UPLOAD_ACTION = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
 PUSH_MAIN = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 SECRET_NAMES = ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON")
 # M6-03: the Play build reads the real google-services.json, never the test key; check_play_internal.py freezes the steps that do.
@@ -131,7 +131,7 @@ CHECK_CMD = "python3 -I scripts/check_debug_apk.py"
 VERIFY_STEPS = (f"step debug-apk-tests {TESTS_CMD}", f"step debug-apk {CHECK_CMD}")
 DOC_HEADING = "## Debug APK"
 DOC_PHRASES = (
-    "Artifacts", "tally-debug-", "real Firebase project", "stable test key", "M3-O2", "public artifact", "not a secret", "own device", "M1-O5",
+    "Artifacts", "tally-debug-", "real Firebase project", "stable test key", "M3-O2", "public artifact", "not a secret", "own device", "MO-O2",
 )
 # S1-03 on #470 (owner decision 7301488046 on #475): the repository is public, so no login gates the artifact.
 DOC_STALE = ("cannot reach the real Firebase project", "a GitHub login is needed")
