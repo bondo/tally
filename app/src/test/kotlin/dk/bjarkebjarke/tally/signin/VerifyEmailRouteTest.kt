@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -30,7 +31,7 @@ class VerifyEmailRouteTest {
     private val profiles = FakeAccountProfiles(AccountProfile("Kim", "kim@example.com"))
     private val viewModel =
         VerifyEmailViewModel(
-            PasswordAccount(connectivity, FakePasswordAuthentication()) { 0L },
+            PasswordAccount(connectivity, FakePasswordAuthentication(), NothingToClear) { 0L },
             SignOut(
                 connectivity,
                 FakeLocalUserData(),
