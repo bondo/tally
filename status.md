@@ -227,7 +227,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-22.3 | Account&#58; Change password row and its navigation | done | M1-22.2, M1-22.4, M1-22.5, M1-123 | implementer | [#624](https://github.com/bondo/tally/issues/624) |
 | M1-32 | Account&#58; delete account (AUTH-04) with recent sign-in, resumable | blocked | M1-22, M1-21, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.6 | implementer |  |
 | M1-32.1 | Delete account&#58; the recent sign-in before the first write (password or Google) | done | M1-22.1 | implementer | [#635](https://github.com/bondo/tally/issues/635) |
-| M1-32.2 | Delete account&#58; the deletion order in the domain, resumable by running it again | ready | M1-32.1, M1-31 | implementer |  |
+| M1-32.2 | Delete account&#58; the deletion order in the domain, resumable by running it again | in progress | M1-32.1, M1-31 | implementer | [#641](https://github.com/bondo/tally/issues/641) |
 | M1-32.3 | Delete account&#58; the Firebase calls and the emulator tests | blocked | M1-32.2 | implementer |  |
 | M1-32.4 | Delete account&#58; resume at the next start | blocked | M1-32.3 | implementer |  |
 | M1-32.5 | Delete account view model | blocked | M1-32.2, M1-32.3 | implementer |  |
@@ -357,7 +357,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n1["M1-32.2 Delete account: the deletion order in t… (ready)"]:::ready
+    n1["M1-32.2 Delete account: the deletion order in t… (in progress)"]:::progress
     n2["M1-32.3 Delete account: the Firebase calls and … (blocked)"]:::blocked
     n3["M1-32.4 Delete account: resume at the next sta… (blocked)"]:::blocked
     n4["M1-32.5 Delete account view model (blocked)"]:::blocked
@@ -583,6 +583,11 @@ flowchart LR
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; MO-O1&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; MO-O6&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; MO-O10&#58; Create the Play upload key and add it to the play-internal environment secrets
+- **PR to merge** [#634](https://github.com/bondo/tally/issues/634): M2-02&#58; AI features proposal for the owner (docs/proposals/ai-features.md)
+- **PR to merge** [#637](https://github.com/bondo/tally/issues/637): M1-FU batch 2 (M1-89.1)&#58; sign-out and clear follow-ups (#405, #407, #542)
+- **PR to merge** [#641](https://github.com/bondo/tally/issues/641): M1-32.2&#58; Delete account&#58; the deletion order in the domain, resumable by running it again
+- **PR to merge** [#642](https://github.com/bondo/tally/issues/642): M1-202&#58; fix the type-resolved detekt findings in &#58;app and &#58;core&#58;data before the detekt 2 migration
+- **PR to merge** [#644](https://github.com/bondo/tally/issues/644): M6-05.1&#58; M6-FU batch 1&#58; #611 play gate error line, #614 already done, #40 split
 - **task** M1-32: waits on M1-32.2, M1-32.3, M1-32.4 +2
 - **task** M1-32.3: waits on M1-32.2
 - **task** M1-32.4: waits on M1-32.3
