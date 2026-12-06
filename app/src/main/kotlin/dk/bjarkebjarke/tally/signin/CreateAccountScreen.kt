@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -188,10 +189,12 @@ private fun Field(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val supporting = error ?: note
+    val errorText = error?.let { stringResource(it) }
+    // The field's error semantics is the visible line, so TalkBack says it rather than Material's "Invalid input".
     OutlinedTextField(
         value,
         onChange,
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().semantics { errorText?.let { error(it) } },
         label = { Text(stringResource(label)) },
         trailingIcon = trailing,
         supportingText = supporting?.let { { Text(stringResource(it)) } },

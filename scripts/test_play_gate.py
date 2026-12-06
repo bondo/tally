@@ -9,6 +9,8 @@ missing names is checked against an oracle written here, for both events; then t
 decision and without echoing what they were given.
 """
 
+import functools
+import io
 import itertools
 import os
 import re
@@ -18,6 +20,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
@@ -31,7 +34,7 @@ KEY = ("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD")
 SERVICES = "GOOGLE_SERVICES_JSON"
 WIF = ("WIF_PROVIDER", "PLAY_WIF_SERVICE_ACCOUNT")
 ALL = (*KEY, SERVICES, *WIF)
-TODO = {KEY[0]: "M6-O6", KEY[1]: "M6-O6", SERVICES: "M1-O1", WIF[0]: "M6-O8", WIF[1]: "M6-O8"}
+TODO = {KEY[0]: "MO-O10", KEY[1]: "MO-O10", SERVICES: "M1-O1", WIF[0]: "MO-O12", WIF[1]: "MO-O12"}
 EVENTS = ("push", "workflow_dispatch")
 
 
@@ -134,8 +137,8 @@ class Messages(unittest.TestCase):
         self.assertEqual(
             self.message(set()),
             "Play internal track: build off, upload off (push; nothing is built). Missing: secrets PLAY_UPLOAD_KEYSTORE_B64 and"
-            " PLAY_UPLOAD_KEYSTORE_PASSWORD (owner to-do M6-O6); secret GOOGLE_SERVICES_JSON (owner to-do M1-O1); variables WIF_PROVIDER"
-            " and PLAY_WIF_SERVICE_ACCOUNT (owner to-do M6-O8).",
+            " PLAY_UPLOAD_KEYSTORE_PASSWORD (owner to-do MO-O10); secret GOOGLE_SERVICES_JSON (owner to-do M1-O1); variables WIF_PROVIDER"
+            " and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12).",
         )
 
     def test_everything_set_on_a_push(self):
@@ -151,22 +154,22 @@ class Messages(unittest.TestCase):
         self.assertEqual(
             self.message(set(), "workflow_dispatch"),
             "Play internal track: build off, upload off (workflow_dispatch; nothing is built). Missing: secrets PLAY_UPLOAD_KEYSTORE_B64 and"
-            " PLAY_UPLOAD_KEYSTORE_PASSWORD (owner to-do M6-O6); secret GOOGLE_SERVICES_JSON (owner to-do M1-O1); variables WIF_PROVIDER"
-            " and PLAY_WIF_SERVICE_ACCOUNT (owner to-do M6-O8).",
+            " PLAY_UPLOAD_KEYSTORE_PASSWORD (owner to-do MO-O10); secret GOOGLE_SERVICES_JSON (owner to-do M1-O1); variables WIF_PROVIDER"
+            " and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12).",
         )
 
     def test_build_only_on_a_push(self):
         self.assertEqual(
             self.message({*KEY, SERVICES}),
-            "Play internal track: build on, upload off (push). Missing: variables WIF_PROVIDER and PLAY_WIF_SERVICE_ACCOUNT (owner to-do M6-O8).",
+            "Play internal track: build on, upload off (push). Missing: variables WIF_PROVIDER and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12).",
         )
 
     def test_half_set_pairs(self):
         self.assertEqual(
             self.message({KEY[0], SERVICES, WIF[1]}),
             "Play internal track: build off, upload off (push; nothing is built). Missing: secret PLAY_UPLOAD_KEYSTORE_PASSWORD (half-set pair:"
-            " PLAY_UPLOAD_KEYSTORE_B64 is set without it; owner to-do M6-O6); variable WIF_PROVIDER (half-set pair: PLAY_WIF_SERVICE_ACCOUNT"
-            " is set without it; owner to-do M6-O8).",
+            " PLAY_UPLOAD_KEYSTORE_B64 is set without it; owner to-do MO-O10); variable WIF_PROVIDER (half-set pair: PLAY_WIF_SERVICE_ACCOUNT"
+            " is set without it; owner to-do MO-O12).",
         )
 
     def test_the_owner_todos_are_owner_rows_in_tasks_toml(self):
@@ -211,7 +214,7 @@ class Script(unittest.TestCase):
         self.assertEqual(r.code, 0, r.stdout + r.stderr)
         self.assertEqual(r.outputs(), {"build": "true", "upload": "false"})
         self.assertEqual(len(r.notices()), 1)
-        self.assertIn("WIF_PROVIDER and PLAY_WIF_SERVICE_ACCOUNT (owner to-do M6-O8)", r.notices()[0])
+        self.assertIn("WIF_PROVIDER and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12)", r.notices()[0])
 
     def test_the_output_file_is_appended_to(self):
         r = Run(self, presence_env(set(ALL)))
@@ -276,6 +279,49 @@ class BadInput(unittest.TestCase):
             p = subprocess.run([sys.executable, "-I", str(SCRIPT)], env=env, capture_output=True, text=True, timeout=60)
             self.assertNotEqual(p.returncode, 0)
             self.assertEqual(out.read_text() if out.exists() else "", "")
+
+    def test_an_unopenable_runner_file_is_an_error_annotation_not_a_traceback(self):
+        # Issue 611: a directory for either runner file fails with the ::error:: line (the variable named, no value), never a traceback.
+        for broken in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY"):
+            with self.subTest(broken=broken), tempfile.TemporaryDirectory() as tmp:
+                files = {"GITHUB_OUTPUT": str(Path(tmp, "output")), "GITHUB_STEP_SUMMARY": str(Path(tmp, "summary"))}
+                files[broken] = tmp
+                env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), **presence_env(set(ALL)), **files}
+                p = subprocess.run([sys.executable, "-I", str(SCRIPT)], env=env, capture_output=True, text=True, timeout=60)
+                self.assertEqual(p.returncode, 1, p.stderr)
+                self.assertTrue(p.stdout.startswith("::error title=Play gate::"), p.stdout)
+                self.assertIn(broken, p.stdout)
+                self.assertNotIn(tmp, p.stdout)  # the path is a value too
+                self.assertNotIn("Traceback", p.stderr)
+                self.assertEqual(len(p.stdout.splitlines()), 1, p.stdout)  # the error line alone, no notice after it
+                self.assertEqual(Path(files["GITHUB_OUTPUT"]).read_text() if Path(files["GITHUB_OUTPUT"]).is_file() else "", "")
+
+    def test_a_failing_write_or_close_is_an_error_annotation_not_a_traceback(self):
+        # Issue 611 (self-review): both files open, then the write or the close fails (a full disk): the same ::error:: line, exit 1.
+        class Broken:
+            def __init__(self, fail_on: str):
+                self.fail_on = fail_on
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                if self.fail_on == "close":
+                    raise OSError("No space left on device: /secret/path")
+
+            def write(self, text):
+                if self.fail_on == "write":
+                    raise OSError("No space left on device: /secret/path")
+
+        for fail_on in ("write", "close"):
+            with self.subTest(fail_on=fail_on), mock.patch.object(g, "open", functools.partial(lambda mode, *a, **k: Broken(mode), fail_on), create=True):
+                env = {**presence_env(set(ALL)), "GITHUB_OUTPUT": "/runner/out", "GITHUB_STEP_SUMMARY": "/runner/sum", "GITHUB_EVENT_NAME": "push"}
+                buf = io.StringIO()
+                self.assertEqual(g.run(env, buf), 1)
+                self.assertTrue(buf.getvalue().startswith("::error title=Play gate::"), buf.getvalue())
+                self.assertEqual(len(buf.getvalue().splitlines()), 1, buf.getvalue())
+                self.assertNotIn("/secret/path", buf.getvalue())
+                self.assertNotIn("/runner", buf.getvalue())
 
     def test_arguments_are_refused(self):
         env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), **presence_env(set(ALL))}

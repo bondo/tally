@@ -1,7 +1,7 @@
 package dk.bjarkebjarke.tally.account
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,7 +24,7 @@ class AccountScreens(
         val form = changePassword.uiState.collectAsStateWithLifecycle().value
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         val onTop = lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
-        LaunchedEffect(form.changed, form.busy, onTop) {
+        SideEffect(form.changed, form.busy, onTop) {
             if (form.changed) changed()
             if (onTop) changePassword.closed()
         }
