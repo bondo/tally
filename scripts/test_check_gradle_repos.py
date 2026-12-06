@@ -1055,7 +1055,7 @@ class NestedBuilds(unittest.TestCase):
             with self.subTest(rel=rel.as_posix()):
                 groovy = self.root / rel.with_name("settings.gradle")
                 groovy.write_text("rootProject.name = 'x'\n", encoding="utf-8")
-                self.addCleanup(groovy.unlink)
+                self.addCleanup(groovy.unlink, missing_ok=True)
                 self.assert_fails(f"gradle-repos: {rel.with_name('settings.gradle').as_posix()} exists: Gradle selects it instead of settings.gradle.kts")
                 groovy.unlink()
                 self.assertEqual(self.run_main(), (0, ""))

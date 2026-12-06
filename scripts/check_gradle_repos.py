@@ -5,7 +5,11 @@ egress IPs with 429. Gradle disables a repository for the rest of the build once
 request run out, so a single unlucky burst fails the whole build. The setup this checks:
   * Google's Maven Central mirror is listed before mavenCentral() (mavenCentral() stays as fallback),
   * google() only gets the groups it hosts, so other artifacts are not looked up there first,
-    wherever it is written (a repositories { } block, repositories.google(), inside a string template),
+    wherever it is written (a repositories { } block, repositories.google(), inside a string template), and
+    Google's Maven repository declared by URL (maven("https://dl.google.com/dl/android/maven2/")) needs the same filter,
+  * Maven Central declared by URL (maven("https://repo.maven.apache.org/maven2/")) counts as mavenCentral() for that order,
+  * no settings script the check does not read can add repositories: a settings.gradle next to a settings.gradle.kts (Gradle
+    selects it instead) and apply(from = ...) in a settings.gradle.kts are reported,
   * Gradle retries repository requests often enough, with backoff, to ride out a 429 burst.
 It also checks Gradle dependency verification (gradle/verification-metadata.xml, sha256 for every artifact), so a
 mirror or CDN problem cannot silently change an artifact; Gradle itself enforces it in every build.
@@ -13,6 +17,7 @@ Settings it cannot read with confidence (an unterminated string or template) are
 Run: python3 -I scripts/check_gradle_repos.py  (exit 1 and one line per problem when the setup is off).
 """
 
+import os
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -35,6 +40,11 @@ CALL_HEAD = re.compile(r"\bmaven\s*\(\s*(?:url\s*=\s*)?(?:uri\s*\(\s*)?$")
 URL_HEAD = re.compile(r"(?:^|[{;.\n])[ \t]*(?:url\s*=|setUrl\s*\()\s*(?:uri\s*\(\s*)?$")
 OWN = r"(?<![\w.)\]])(?:this\s*\.\s*)?repositories"  # the enclosing block's own repositories, not another object's
 ONLY_GOOGLE = re.compile(r"\s*google\s*\(\s*\)\s*;?\s*")
+# Repository URLs declared as a string literal (plain or raw), https or http, host case-insensitive, trailing slash optional.
+GOOGLE_URL = r"https?://(?:dl\.google\.com/(?:dl/)?android/maven2|maven\.google\.com)/?"
+CENTRAL_URL = r"https?://(?:repo\.maven\.apache\.org|repo1\.maven\.org)/maven2/?"
+CALL_LAMBDA = re.compile(r"\s*\)(?:\s*\))?\s*\{")  # the `) {` after maven("<url>") or maven(uri("<url>")): a trailing lambda follows
+APPLY = re.compile(r"(?<![\w`])apply\s*([({])")
 
 
 class Unparsable(Exception):
@@ -259,11 +269,41 @@ def _repositories(blanked, kept, name):
     return "\n".join(blanked[a:b] for a, b in parts), "\n".join(kept[a:b] for a, b in parts)
 
 
-def _unfiltered_google(blanked, blocks=BLOCKS):
+def _declared_urls(blanked, kept, url):
+    """(start, end, brace) of every string literal matching the url pattern that declares a repository: maven("<url>"),
+    maven(url = "<url>"), maven(uri("<url>")) (brace None), or a url = / setUrl( statement in a maven { } block (brace is that
+    block's `{`). blanked and kept are the same code with string contents blanked or kept. Unlike the mirror, a declaration counts
+    wherever it is written, so a URL in repositories.maven(...) or a stray block cannot hide: this is for what must not be missed."""
+    found = []
+    for lit in re.finditer(r"\"+" + url + r"\"+", kept, re.I):
+        before = blanked[: lit.start()]
+        if CALL_HEAD.search(before) is not None:
+            found.append((lit.start(), lit.end(), None))
+        elif URL_HEAD.search(before) is not None:
+            brace = _enclosing_brace(blanked, lit.start())
+            if brace is not None and re.search(r"\bmaven\s*$", blanked[:brace]) is not None:
+                found.append((lit.start(), lit.end(), brace))
+    return found
+
+
+def _url_filtered(blanked, end, brace):
+    """True if the maven repository of a URL declaration (see _declared_urls) has a content { include...(...) } filter."""
+    if brace is None:
+        lam = CALL_LAMBDA.match(blanked, end)
+        body = _body(blanked, lam.end() - 1) if lam else None
+    else:
+        body = _body(blanked, brace)
+    content = _block(body, "content") if body is not None else None
+    return content is not None and INCLUDE.search(content) is not None
+
+
+def _unfiltered_google(blanked, kept, blocks=BLOCKS):
     """Names of the blocks (BLOCKS by default) whose text holds a google() without a content filter, plus None if one sits outside all of them.
 
     The whole file is searched, not only braced repositories { } bodies, so repositories.google(), with(repositories) { google() }
-    and pluginManagement.repositories.google() need the same filter. Strings are blanked, so URLs never match."""
+    and pluginManagement.repositories.google() need the same filter. Strings are blanked, so a URL in a string never matches google.
+    Google's Maven URL declared as a repository (maven("https://dl.google.com/dl/android/maven2/"), maven { url = uri(...) }) needs the filter in its own
+    maven block."""
     exclusive = _exclusive(blanked)
     owners = [(name, a, b) for name in blocks for a, b in _spans(blanked, name)]
     bad = set()
@@ -272,6 +312,9 @@ def _unfiltered_google(blanked, blocks=BLOCKS):
         if _filtered(blanked, call) or any(a <= call.start() < b for a, b in exclusive):
             continue
         bad.add(next((name for name, a, b in owners if a <= call.start() < b), None))
+    for start, end, brace in _declared_urls(blanked, kept, GOOGLE_URL):
+        if not _url_filtered(blanked, end, brace):
+            bad.add(next((name for name, a, b in owners if a <= start < b), None))
     return bad
 
 
@@ -288,7 +331,7 @@ def check_settings(text, blocks=BLOCKS):
         blanked, kept = _strip(text, blank_strings=True), _strip(text)
     except Unparsable as e:
         return [f"settings.gradle.kts: cannot parse ({e}), so the repositories cannot be checked"]
-    unfiltered = _unfiltered_google(blanked, blocks)
+    unfiltered = _unfiltered_google(blanked, kept, blocks)
     problems, inside = [], []
     for name in blocks:
         repos, _ = _repositories(blanked, kept, name)
@@ -301,12 +344,16 @@ def check_settings(text, blocks=BLOCKS):
             # repositories { } bodies, so repositories.mavenCentral() before the block cannot hide behind them.
             mirror = _mirror_start(outer, outer_kept)
             central = re.search(r"\bmavenCentral\s*(?:\(\s*\)|\{\s*\})", repos)  # mavenCentral() or an empty mavenCentral { }
-            first_central = re.search(r"(?<!\w)mavenCentral\b", outer)
+            # Maven Central declared by URL is Maven Central too, however it is written.
+            first_central = min(
+                [m.start() for m in re.finditer(r"(?<!\w)mavenCentral\b", outer)][:1] + [s for s, _, _ in _declared_urls(outer, outer_kept, CENTRAL_URL)],
+                default=None,
+            )
             if mirror < 0:
                 problems.append(f"{name}: Maven Central mirror {MIRROR} missing")
             elif central is None:
                 problems.append(f"{name}: mavenCentral() fallback missing")
-            elif first_central is not None and mirror > first_central.start():
+            elif first_central is not None and mirror > first_central:
                 problems.append(f"{name}: Maven Central mirror must come before mavenCentral()")
         if name in unfiltered:
             problems.append(f"{name}: google() needs a content filter")
@@ -319,7 +366,27 @@ def check_settings(text, blocks=BLOCKS):
         problems.append(f"settings.gradle.kts: google() outside {where} needs a content filter")
     if any(not any(a <= m.start() < b for a, b in inside) for m in re.finditer(r"(?<!\w)mavenCentral\b", blanked)):
         problems.append(f"settings.gradle.kts: mavenCentral() outside {where} cannot be ordered after the mirror")
+    if _applies_script(blanked):
+        problems.append("settings.gradle.kts: apply(from = ...) applies a script this check does not read, so its repositories cannot be checked")
     return problems
+
+
+def _applies_script(blanked):
+    """True if the code may apply another script: apply(from = ...), apply(mapOf("from" to ...)), apply { from(...) }.
+    Only apply(plugin = ...) without a `from` is let through; an unbalanced call counts, so this fails closed."""
+    for m in APPLY.finditer(blanked):
+        if m.group(1) == "{":
+            if re.match(r"\s*from\b", blanked[m.end() :]):
+                return True
+            continue
+        depth, i = 1, m.end()
+        while i < len(blanked) and depth:
+            depth += {"(": 1, ")": -1}.get(blanked[i], 0)
+            i += 1
+        args = blanked[m.end() : i - 1]
+        if depth or re.match(r"\s*plugin\s*=", args) is None or re.search(r"\bfrom\b", args) is not None:
+            return True
+    return False
 
 
 def check_properties(text, name="gradle.properties"):
@@ -445,9 +512,20 @@ def _nested_settings(root, rel, blocks):
     return [f"{rel}: {p.removeprefix('settings.gradle.kts: ')}" for p in check_settings(text, blocks)]
 
 
+def _other_settings(root, rel):
+    """Gradle selects settings.gradle over settings.gradle.kts in the same directory, so one beside the checked file means the check
+    reads a file Gradle ignores (os.path.lexists: a directory or a broken symlink of that name counts too)."""
+    rel = f"{rel}settings.gradle"
+    if os.path.lexists(root / rel):
+        return [f"{rel} exists: Gradle selects it instead of settings.gradle.kts, the only settings file this check reads"]
+    return []
+
+
 def main(root):
     root = Path(root)
     problems = check_settings((root / "settings.gradle.kts").read_text(encoding="utf-8"))
+    for rel in ("", "build-logic/", f"{FIXTURE}/"):
+        problems += _other_settings(root, rel)
     problems += check_properties((root / "gradle.properties").read_text(encoding="utf-8"))
     meta = root / "gradle" / META
     problems += check_verification(
