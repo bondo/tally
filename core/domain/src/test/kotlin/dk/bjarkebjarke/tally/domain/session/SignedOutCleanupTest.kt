@@ -113,26 +113,11 @@ class SignedOutCleanupTest :
             }
         }
 
-        test("#405: after a failed clear every sign-in clears first, until one clear works; then none clears") {
-            runTest {
-                val phone = WatchedPhone(backgroundScope)
-                phone.cleanup.cleared() shouldBe true // nothing failed: no clear
-                phone.userData.clearFails = true
-                phone.cleanup.start()
-                phone.session.signedIn = false
-                runCurrent()
-                phone.cleanup.cleared() shouldBe false
-                phone.userData.clearFails = false
-                phone.cleanup.cleared() shouldBe true
-                phone.cleanup.cleared() shouldBe true
-                phone.steps shouldBe CLEARED + CLEARED + CLEARED
-            }
-        }
-
-        test("#405: a sign-in while a clear runs waits for it; it clears again only when that clear failed") {
+        test("#405: a sign-in waits for a running clear; after a failed one it clears first, until one works") {
             checkAll(Arb.boolean()) { fails ->
                 runTest {
                     val phone = WatchedPhone(backgroundScope)
+                    phone.cleanup.cleared() shouldBe true // nothing failed: no clear
                     val clearing = CompletableDeferred<Unit>()
                     phone.userData.clearGate = clearing
                     phone.userData.clearFails = fails
@@ -144,7 +129,9 @@ class SignedOutCleanupTest :
                     answer.isCompleted shouldBe false
                     clearing.complete(Unit)
                     answer.await() shouldBe !fails
-                    phone.steps shouldBe if (fails) CLEARED + CLEARED else CLEARED
+                    phone.userData.clearFails = false
+                    repeat(2) { phone.cleanup.cleared() shouldBe true }
+                    phone.steps shouldBe if (fails) CLEARED + CLEARED + CLEARED else CLEARED
                 }
             }
         }
