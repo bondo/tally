@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -92,12 +93,20 @@ fun ResetPasswordScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
             Text(stringResource(R.string.reset_intro), style = MaterialTheme.typography.bodyLarge)
+            val emailError =
+                if (state.error ==
+                    ResetPasswordError.InvalidEmail
+                ) {
+                    stringResource(R.string.reset_invalid_email)
+                } else {
+                    null
+                }
             OutlinedTextField(
                 state.email,
                 edits.onEmail,
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().semantics { emailError?.let { error(it) } },
                 label = { Text(stringResource(R.string.auth_email)) },
-                isError = state.error == ResetPasswordError.InvalidEmail,
+                isError = emailError != null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
             )

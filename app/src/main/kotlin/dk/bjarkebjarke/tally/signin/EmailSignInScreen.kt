@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -136,7 +137,11 @@ fun EmailSignInScreen(
                 edits.onPassword,
                 state.passwordVisible,
                 edits.onTogglePassword,
-                state.error == EmailSignInError.WrongEmailOrPassword,
+                if (state.error == EmailSignInError.WrongEmailOrPassword) {
+                    stringResource(state.error.text(googleEnabled))
+                } else {
+                    null
+                },
             )
             ErrorLine(state.error, googleEnabled)
             Button(
@@ -149,20 +154,23 @@ fun EmailSignInScreen(
     }
 }
 
-/** A password field with the show/hide button (P12, #198 item 6); [isError] marks it, the line below says why. */
+/**
+ * A password field with the show/hide button (P12, #198 item 6); [errorText] marks it and is its error semantics (what
+ * TalkBack says, not Material's "Invalid input"), the line below shows the same text.
+ */
 @Composable
 internal fun PasswordField(
     value: String,
     onChange: (String) -> Unit,
     visible: Boolean,
     onToggle: () -> Unit,
-    isError: Boolean,
+    errorText: String?,
     modifier: Modifier = Modifier,
 ) {
     OutlinedTextField(
         value,
         onChange,
-        modifier.fillMaxWidth(),
+        modifier.fillMaxWidth().semantics { errorText?.let { error(it) } },
         label = { Text(stringResource(R.string.auth_password)) },
         trailingIcon = {
             IconButton(onToggle) {
@@ -172,7 +180,7 @@ internal fun PasswordField(
                 )
             }
         },
-        isError = isError,
+        isError = errorText != null,
         singleLine = true,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
