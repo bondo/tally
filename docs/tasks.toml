@@ -3305,7 +3305,7 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 pr = 638
-notes = "Owner decision 7454621469 item 2 on #593: detekt 2 has no build: section and fails on any finding by default, so the guard's removed-check-setting rule accepts the exact line maxIssues: 0 leaving config/detekt/detekt.yml only when HEAD's catalog has dev.detekt 2.x, nothing names io.gitlab.arturbosch, the config has no build: or maxIssues, and the whole diff neither adds detekt leniency nor removes detekt strictness (per file; an allowlist for config/detekt YAML; build files, buildSrc, build-logic and included builds by keyword; PR 638 round 1). Tests first in test_guards_sh.py (Detekt2MaxIssues). Tooling env. M1-200 waits for it"
+notes = "Owner decision 7454621469 item 2 on #593: detekt 2 has no build: section and fails on any finding by default, so the guard's removed-check-setting rule accepts the exact line maxIssues: 0 leaving config/detekt/detekt.yml only when HEAD's catalog has dev.detekt 2.x, nothing names io.gitlab.arturbosch, the config has no build: or maxIssues, and every other change of the diff is on the list of known detekt 1 -> 2 edits (config/detekt YAML by YAML path with the rule renames; build files, buildSrc, build-logic and included builds line by line after the known renames; other files by keyword; PR 638 rounds 1 and 2). Tests first in test_guards_sh.py (Detekt2MaxIssues). Tooling env. M1-200 waits for it"
 
 [[task]]
 id = "M1-O23"

@@ -1218,22 +1218,22 @@ movedsettings() { # movedsettings <merge-base>: the ids of the movable settings 
 # removal of the exact line `maxIssues: 0` from config/detekt/detekt.yml passes when detekt2why finds no reason against it: at HEAD
 # the [plugins] table of gradle/libs.versions.toml declares id "dev.detekt" at a 2.x version (inline or version.ref; comments cut),
 # no .kt/.kts/.gradle/.toml/.properties file names io.gitlab.arturbosch, and the config exists with no `build:` key and no maxIssues;
-# and the whole diff (EXCL aside) neither adds leniency nor removes strictness (D2LEN_AWK; PR 638 round 1). Lines count per file,
-# trimmed, comments included: an added line cancels an equal removed line of the same file only. Per scope (d2scope):
-#  2 YAML under config/detekt/ (fixtures too): an allowlist. Only a `Name:` header, a comment, `active: true` or
-#    `warningsAsErrors: true` may be added; only a header, a comment or `maxIssues: 0` may go.
-#  1 build files (.gradle, .kts, .groovy, .properties, .toml, other YAML; anything in buildSrc, build-logic or an included build,
-#    i.e. a directory with its own settings.gradle(.kts)): an added line is lenient when it names a baseline, maxIssues, weights,
-#    a threshold, excludes or includes, a severity (failOnSeverity = FailOnSeverity.Error/Warning/Info aside), ignore*, allowed*,
-#    suppress*, disableDefaultRuleSets, sets a config, source or classpath (`config.from(`, `setSource(`, `source +=`, ...), or sets
-#    active, warningsAsErrors, allRules or buildUponDefaultConfig to anything but true; a removed line is strictness when it names
-#    detekt (unless io.gitlab.arturbosch, or a catalog `key = "version"` line), dependsOn, one of those four settings or failOnSeverity,
-#    or sets a config, source or classpath.
-#  0 any other file: an added line naming ignoreFailures, disableDefaultRuleSets, buildUponDefaultConfig, allRules, failOnSeverity,
-#    maxIssues, or detekt with a baseline, ignore, exclude or suppress.
-# Also refused: an added *baseline*.xml file anywhere, a path git quotes, a failing git diff. Known limit: a renamed rule header in the
-# config carries its settings to the new rule (detekt 2 renamed rules; reviewers check renames). Every other removed check setting is
-# refused as before.
+# and every change of the whole diff (EXCL aside) is on the list of known detekt 1 -> 2 edits (PR 638 rounds 1 and 2):
+#  YAML under config/detekt/ (D2YAML_AWK, fixtures too) is compared by YAML path (rule set>rule, from the indentation) between the
+#    merge base and HEAD; base paths through a renamed rule (D2RULES: UnusedPrivateMember -> UnusedPrivateFunction and
+#    UnusedPrivateProperty, EmptyKtFile -> EmptyKotlinFile, MayBeConst -> MayBeConstant) count as the new names. Only `active: true`
+#    or `warningsAsErrors: true` may be added and only build>maxIssues: 0 may go; a header is a path, a comment line counts for nothing.
+#  build files (.gradle, .kts, .groovy, .properties, .toml, other YAML outside .github; anything in buildSrc, build-logic or an
+#    included build, i.e. a directory with its own settings.gradle(.kts)): trimmed lines per file, after d2canon maps the renames
+#    (io.gitlab.arturbosch.detekt and dev.detekt with their lower-case packages, xml/md reports to checkstyle/markdown, catalog
+#    version strings). What does not net out may only be: a line comment, an import, a quoted rule-name list element, a plain
+#    `dependsOn(...)`, allRules/buildUponDefaultConfig = true or failOnSeverity = FailOnSeverity.Error/Warning/Info (added); a line
+#    comment, an import, txt reports, a renamed rule's name, a `dependsOn(...)` whose arguments an added one keeps (removed).
+#  other files: an added line naming ignoreFailures, disableDefaultRuleSets, buildUponDefaultConfig, allRules, failOnSeverity,
+#    maxIssues, detekt with a baseline, ignore, exclude or suppress, or `-x`/--exclude-task detekt; a removed line naming detekt in
+#    a shell script, .githooks/, .github/ or a Makefile.
+# Also refused: an added *baseline*.xml file, a path git quotes, a failing git command. Every other removed check setting is refused
+# as before.
 DETEKT_CFG=config/detekt/detekt.yml
 D2CAT_AWK='
 function code(l,   i, c, q, o) { o = ""; q = 0  # the line without its comment (a `#` outside a string)
@@ -1249,42 +1249,62 @@ sec == "plugins" && l ~ /[{,][ \t]*id[ \t]*=[ \t]*"dev\.detekt"[ \t]*[,}]/ {
 }
 END { for (i = 1; i <= n; i++) { split(R[i], p, SUBSEP); v = p[1] == "v" ? p[2] : ((p[2] in V) ? V[p[2]] : ""); if (v == "") continue
   if (v ~ /^2\./) { print v; exit } bad = v } if (bad != "") print bad }'
+D2RULES="UnusedPrivateMember=UnusedPrivateFunction,UnusedPrivateProperty EmptyKtFile=EmptyKotlinFile MayBeConst=MayBeConstant"
+D2YAML_AWK='
+BEGIN { n = split(RULES, r, " "); for (i = 1; i <= n; i++) { split(r[i], kv, "="); RN[kv[1]] = kv[2] } }
+{ l = $0; sub(/\r$/, "", l); if (l ~ /^[ \t]*(#|$)/) next
+  match(l, /^[ \t]*/); ind = RLENGTH; t = substr(l, ind + 1); sub(/[ \t]+$/, "", t)
+  while (d > 0 && I[d] >= ind) d--
+  if (t ~ /^[A-Za-z0-9_.-]+:$/) { K[++d] = substr(t, 1, length(t) - 1); I[d] = ind; next }  # a header: part of the path
+  emit(1, "") }
+function emit(i, p,   m, a, j) {  # one line per path; on the base side a renamed rule stands for each of its new names
+  if (i > d) { print S "\t" F "\t" p "\t" t; return }
+  if (S == "-" && (K[i] in RN)) { m = split(RN[K[i]], a, ","); for (j = 1; j <= m; j++) emit(i + 1, p (i > 1 ? ">" : "") a[j]); return }
+  emit(i + 1, p (i > 1 ? ">" : "") K[i])
+}'
+D2YJUDGE_AWK='
+BEGIN { FS = "\t" } { c[$2 FS $3 FS $4] += $1 == "+" ? 1 : -1 }
+END { for (k in c) { split(k, p, FS)
+  if (c[k] > 0 && p[3] !~ /^(active|warningsAsErrors): true$/) print "new detekt leniency: " p[3] " (at " p[2] " in " p[1] ")"
+  if (c[k] < 0 && !(p[2] == "build" && p[3] == "maxIssues: 0")) print "removed detekt strictness: " p[3] " (at " p[2] " in " p[1] ")" } }'
 D2LEN_AWK='
-function d2scope(f,   n, i, a) {
-  if (f ~ /^config\/detekt\/.*\.ya?ml$/) return 2
-  if (f ~ /\.(gradle|kts|groovy|properties|toml|ya?ml)$/ || f ~ /^(buildSrc|build-logic)\//) return 1
+function d2scope(f,   n, i, a) {  # 1: a build file, 0: any other file (config/detekt YAML is skipped: D2YAML_AWK)
+  if (f ~ /\.(gradle|kts|groovy|properties|toml)$/ || f ~ /^(buildSrc|build-logic)\// || (f ~ /\.ya?ml$/ && f !~ /^\.github\//)) return 1
   n = split(IB, a, "\n"); for (i = 1; i <= n; i++) if (a[i] != "" && index(f, a[i] "/") == 1) return 1
   return 0
 }
-function sets(t) { return t ~ /(^|[^a-z0-9_])(set)?(config|source|classpath)[ \t]*(\.[a-z]*from|\+?=|\()/ }
-function lenient(s, f,   t, k) {
-  k = d2scope(f); t = tolower(s)
-  if (k == 2) return !(s ~ /^#/ || s ~ /^["\047]?[A-Za-z][A-Za-z0-9_.-]*["\047]?:$/ || s ~ /^(active|warningsAsErrors):[ \t]+true$/)
-  if (k == 0) return t ~ /ignorefailures|disabledefaultrulesets|buildupondefaultconfig|allrules|failonseverity|maxissues|detekt.*(baseline|ignore|exclude|suppress)/
-  if (s ~ /^failOnSeverity[ \t]*(=[ \t]*FailOnSeverity\.(Error|Warning|Info)|\.set\([ \t]*FailOnSeverity\.(Error|Warning|Info)[ \t]*\))$/) return 0
-  if (t ~ /baseline|maxissues|weights|threshold|exclude|include|severity|ignore|allowed|suppress|disabledefaultrulesets/ || sets(t)) return 1
-  if (t ~ /(active|warningsaserrors|allrules|buildupondefaultconfig)["\047]?[ \t]*([:=]|\.set\()/ &&
-      t !~ /^["\047]?(active|warningsaserrors|allrules|buildupondefaultconfig)["\047]?[ \t]*([:=][ \t]*true|\.set\([ \t]*true[ \t]*\))$/) return 1
-  return t ~ /allrules|buildupondefaultconfig/
+function d2canon(s, f) {  # the known detekt 1 -> 2 renames, so the old and the new line are the same key
+  gsub(/io\.gitlab\.arturbosch\.detekt(\.[a-z][a-z0-9]*)*|dev\.detekt(\.[a-z][a-z0-9]*)*/, "DETEKT", s)
+  sub(/^(xml|checkstyle)\./, "REPORT-checkstyle.", s); sub(/^(md|markdown)\./, "REPORT-markdown.", s)
+  if (f ~ /\.toml$/) { gsub(/version(\.ref)?[ \t]*=[ \t]*"[^"]*"/, "version=V", s); if (s ~ /^[A-Za-z0-9_.-]+[ \t]*=[ \t]*"[^"]*"$/) sub(/=.*/, "=V", s) }
+  return s
 }
-function strict(s, f,   t, k) {  # a removed line that kept detekt strict
-  k = d2scope(f); t = tolower(s)
-  if (k == 2) return !(s ~ /^#/ || s ~ /^["\047]?[A-Za-z][A-Za-z0-9_.-]*["\047]?:$/ || s == "maxIssues: 0")
-  if (k == 0 || t ~ /io\.gitlab\.arturbosch/ || (f ~ /\.toml$/ && s ~ /^[A-Za-z0-9_.-]+[ \t]*=[ \t]*"[^"]*"$/)) return 0
-  return t ~ /detekt|dependson|buildupondefaultconfig|allrules|failonseverity|warningsaserrors|active["\047]?[ \t]*[:=]/ || sets(t)
+function common(s, f) { return s ~ (f ~ /\.(toml|properties|ya?ml)$/ ? "^#" : "^//") || s ~ /^import [A-Za-z0-9_.*]+;?$/ }
+function deps(s) { return s ~ /^dependsOn\([A-Za-z0-9_.:"$, -]*\)$/ }
+function keeps(r, f,   a, n, i) {  # every argument of the removed dependsOn r is in one added dependsOn of the file
+  n = split(substr(r, 11, length(r) - 11), a, /[ \t]*,[ \t]*/)
+  for (i = 1; i <= n; i++) if (!index(DEPS[f], "," a[i] ",")) return 0
+  return 1
 }
 /^diff --git / { hdr = 1; f = ""; next }
 hdr && /^@@/ { hdr = 0; next }
 hdr && /^(---|\+\+\+) "/ { print "new detekt leniency: a quoted path: " substr($0, 5); next }  # a tab, quote or newline in it
 hdr && /^--- a\// { f = substr($0, 7); next }
 hdr && /^\+\+\+ b\// { f = substr($0, 7); if (tolower(f) ~ /baseline[^\/]*\.xml$/) print "new detekt leniency: a baseline file: " f; next }
-hdr || /^@@/ { next }
-/^[-+]/ { s = substr($0, 2); gsub(/^[ \t]+|[ \t]+$/, "", s); if (s == "") next; c[f SUBSEP s] += substr($0, 1, 1) == "+" ? 1 : -1 }
-END { for (k in c) { split(k, p, SUBSEP)
-  if (c[k] > 0 && lenient(p[2], p[1])) print "new detekt leniency: " p[2] " (in " p[1] ")"
-  if (c[k] < 0 && strict(p[2], p[1])) print "removed detekt strictness: " p[2] " (in " p[1] ")" } }'
-detekt2why() { # detekt2why <merge-base>: nothing when the removal of maxIssues: 0 may pass (see above), else the reason
-  local v f
+hdr || /^@@/ || f ~ /^config\/detekt\/.*\.ya?ml$/ { next }
+/^[-+]/ { s = substr($0, 2); gsub(/^[ \t]+|[ \t]+$/, "", s); if (s == "") next; sg = substr($0, 1, 1) == "+" ? 1 : -1
+  k = f SUBSEP (d2scope(f) ? d2canon(s, f) : s); c[k] += sg; ex[k, sg] = s
+  if (sg > 0 && deps(s)) { t = substr(s, 11, length(s) - 11); gsub(/[ \t]*,[ \t]*/, ",", t); DEPS[f] = DEPS[f] "," t "," } }
+END { for (k in c) { if (!c[k]) continue; split(k, p, SUBSEP); f = p[1]; s = ex[k, c[k] > 0 ? 1 : -1]; t = tolower(s)
+  if (!d2scope(f)) {
+    if (c[k] > 0 && t ~ /ignorefailures|disabledefaultrulesets|buildupondefaultconfig|allrules|failonseverity|maxissues|detekt.*(baseline|ignore|exclude|suppress)|(-x|--exclude-task)[ \t=]+[^ \t]*detekt/) print "new detekt leniency: " s " (in " f ")"
+    if (c[k] < 0 && t ~ /detekt/ && f ~ /\.sh$|^\.githooks\/|^\.github\/|(^|\/)Makefile$/) print "removed detekt strictness: " s " (in " f ")"
+    continue }
+  if (c[k] > 0 && !(common(s, f) || deps(s) || s ~ /^"[A-Za-z0-9_.:-]*",?$/ || s ~ /^(allRules|buildUponDefaultConfig)[ \t]*(=[ \t]*true|\.set\([ \t]*true[ \t]*\))$/ ||
+      s ~ /^failOnSeverity[ \t]*(=[ \t]*FailOnSeverity\.(Error|Warning|Info)|\.set\([ \t]*FailOnSeverity\.(Error|Warning|Info)[ \t]*\))$/)) print "new detekt leniency: " s " (in " f ")"
+  if (c[k] < 0 && !(common(s, f) || s ~ /^txt\./ || s ~ /^"(UnusedPrivateMember|EmptyKtFile|MayBeConst)",?$/ || (deps(s) && keeps(s, f)))) print "removed detekt strictness: " s " (in " f ")" } }'
+detekt2why() { # detekt2why <merge-base>: nothing when the removal of maxIssues: 0 may pass (see above), else the reasons
+  local v f ib out ys n
   v=$(git show "HEAD:gradle/libs.versions.toml" 2>/dev/null | LC_ALL=C awk "$D2CAT_AWK")
   case "$v" in 2.*) ;; *) echo "no dev.detekt 2.x plugin in gradle/libs.versions.toml (found ${v:-none})"; return ;; esac
   f=$(git grep -I -l -F io.gitlab.arturbosch HEAD -- '*.kt' '*.kts' '*.gradle' '*.toml' '*.properties' "${EXCL[@]}" | head -n 1)
@@ -1295,8 +1315,16 @@ detekt2why() { # detekt2why <merge-base>: nothing when the removal of maxIssues:
   ib=$(git -c core.quotePath=false ls-tree -r --name-only HEAD) || { echo "git ls-tree failed"; return; }  # included builds
   ib=$(grep -E '/settings\.gradle(\.kts)?$' <<<"$ib" | sed 's|/[^/]*$||')
   v=$(git -c core.quotePath=false diff -U0 --no-renames "$1" HEAD -- . "${EXCL[@]}") || { echo "git diff failed"; return; }  # fails closed
-  f=$(LC_ALL=C awk -v IB="$ib" "$D2LEN_AWK" <<<"$v" | sort | head -n 1)
-  [ -n "$f" ] && echo "$f"
+  out=$(LC_ALL=C awk -v IB="$ib" "$D2LEN_AWK" <<<"$v")
+  v=$(git diff -z --name-only --no-renames "$1" HEAD -- 'config/detekt' | tr '\0' '\001') || { echo "git diff failed"; return; }
+  IFS=$'\001' read -r -a ys <<<"$v"
+  out+=$'\n'$(for f in "${ys[@]}"; do
+    case "$f" in *.yml|*.yaml) ;; *) continue ;; esac
+    git show "$1:$f" 2>/dev/null | LC_ALL=C awk -v S=- -v F="$f" -v RULES="$D2RULES" "$D2YAML_AWK"
+    git show "HEAD:$f" 2>/dev/null | LC_ALL=C awk -v S=+ -v F="$f" -v RULES="$D2RULES" "$D2YAML_AWK"
+  done | LC_ALL=C awk "$D2YJUDGE_AWK")
+  out=$(grep -v '^$' <<<"$out" | sort)
+  [ -n "$out" ] && { head -n 5 <<<"$out" | paste -sd ';' - | sed 's/;/; /g'; n=$(wc -l <<<"$out"); [ "$n" -gt 5 ] && echo "(and $((n - 5)) more)"; }
 }
 
 if [ "$STAGED" = 1 ]; then sizecheck --cached; fi

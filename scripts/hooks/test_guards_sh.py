@@ -3241,7 +3241,8 @@ coroutines:
             (self.GRADLE, "        html.required.set(true)\n", "        html.required.set(false)\n", "html.required.set(false)"),
             (self.GRADLE, "    jvmTarget = \"17\"\n", "    jvmTarget = \"17\"\n    ignoreFailures = true  // justified: fixture keeps rule two quiet\n",
              "ignoreFailures = true"),
-            (self.CFG, "  UnusedPrivateProperty:\n    ignoreAnnotated: ['Preview']\n", "  UnusedPrivateProperty:\n    ignoreAnnotated: ['Preview', 'Composable']\n",
+            (self.CFG, "  UnusedPrivateProperty:\n    ignoreAnnotated: ['Preview']\n",
+             "  UnusedPrivateProperty:\n    ignoreAnnotated: ['Preview', 'Composable']\n",
              "ignoreAnnotated: ['Preview', 'Composable'] (at style>UnusedPrivateProperty"),
             (self.CFG, "coroutines:\n  InjectDispatcher:\n    active: true\n", "", "removed detekt strictness: active: true (at coroutines>InjectDispatcher"),
         ):
