@@ -2850,6 +2850,7 @@ id = "M6-05.1"
 title = "M6-FU batch 1: follow-ups #611 (play_gate.py unopenable runner file), #614 (static job headroom, already done by M1-198) and #40 (split)"
 milestone = "M6"
 status = "done"
+pr = 644
 assignee = "implementer"
 risk = "normal"
 depends_on = []
