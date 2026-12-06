@@ -246,10 +246,22 @@ class RealSite(unittest.TestCase):
             self.assertEqual(html.count("<h1>"), 1)
         self.assertEqual(counts["en"], counts["da"], "the English and Danish texts keep the same sections")
 
-    def test_the_draft_notice_of_the_source_reaches_the_page(self):
-        # The text is published exactly as written (the app's privacy link moves here later); nothing is dropped or reworded.
-        self.assertIn("Draft for the owner to approve", self.page("privacy", "en", "index.html"))
-        self.assertIn("Udkast, som ejeren skal godkende", self.page("privacy", "da", "index.html"))
+    def test_the_approved_note_reaches_the_page_and_no_draft_wording_is_left(self):
+        # The text is published exactly as written; nothing is dropped or reworded.
+        en = self.page("privacy", "en", "index.html")
+        da = self.page("privacy", "da", "index.html")
+        self.assertIn("Approved by the owner", en)
+        self.assertIn("Godkendt af ejeren", da)
+        for text, phrases in (
+            (en, ("Draft for the owner to approve", "Draft of", "[host, once decided]")),
+            (da, ("Udkast, som ejeren skal godkende", "Udkast pr.", "[udbyder, når den er valgt]")),
+        ):
+            for phrase in phrases:
+                self.assertNotIn(phrase, text)
+
+    def test_the_privacy_pages_name_the_host_and_list_themselves_among_its_pages(self):
+        self.assertRegex(self.page("privacy", "en", "index.html"), r"<strong>GitHub Pages</strong>[\s\S]*?invite links, the deletion page and this privacy text")
+        self.assertRegex(self.page("privacy", "da", "index.html"), r"<strong>GitHub Pages</strong>[\s\S]*?invitationslinks, siden til sletning og denne privatlivstekst")
 
 
 class InviteAndDeletionPages(unittest.TestCase):
