@@ -8,9 +8,10 @@ new file (HEAD) give the same Python tokens once what ruff format changes is set
   - blank lines, the width of an indentation and the line breaks inside brackets (an indent or a dedent still counts);
   - the quote style of a string and the line breaks between adjacent string literals (a string compares by its value, adjacent
     literals as one string; an f-string compares as written, with only its quote characters made `"`);
-  - the trailing comma of an exploded call, set, dict or list display, but not of a tuple, a subscript (also after a string or an
-    f-string) or the brackets after a keyword (`assert (x,)`, `match (x,)`): a comma goes only before a closer whose opener follows
-    a name that is no keyword, or a closing bracket (a call), or is a list, set or dict display;
+  - the trailing comma of an exploded call, set, dict or list display, but not of a tuple, a subscript (also after a string, an
+    f-string or a soft-keyword name such as `match[x]`) or the brackets after a keyword (`assert (x,)`, `match (x,)`): a comma goes
+    only before a closer whose opener follows a name that is no keyword, or a closing bracket (a call), or is a list, set or dict
+    display (a `[` counts as a display only after no name but a hard keyword);
   - the parentheses around string literals alone after `=`.
 A comment, a statement end, a name, a number, an operator, a bracket or the text of a string that differs makes the file a real change:
 none of its hunks is a reformat. Reading the whole file is what tells a multi-line string from code.
@@ -29,6 +30,7 @@ FEND = getattr(tokenize, "FSTRING_END", None)
 FSTR = -2  # a whole f-string as one token, compared as written
 CLOSER = {")": "(", "]": "[", "}": "{"}
 KEYWORDS = set(keyword.kwlist) | set(keyword.softkwlist)
+HARD = set(keyword.kwlist)  # a soft keyword (`match`, `case`, `_`, `type`) is a name too: `match[x]` is a subscript
 
 
 def fstring(rows, first, last):
@@ -91,9 +93,9 @@ def join_strings(toks):
     return out
 
 
-def call_like(prev):
-    """What follows is the arguments of a call or a subscript: a name that is no keyword, or a closing bracket."""
-    return prev is not None and ((prev[0] == tokenize.NAME and prev[1] not in KEYWORDS) or (prev[0] == tokenize.OP and prev[1] in (")", "]", "}")))
+def call_like(prev, words=KEYWORDS):
+    """What follows is the arguments of a call or a subscript: a name that is no keyword (in `words`), or a closing bracket."""
+    return prev is not None and ((prev[0] == tokenize.NAME and prev[1] not in words) or (prev[0] == tokenize.OP and prev[1] in (")", "]", "}")))
 
 
 def canon(toks):
@@ -107,7 +109,7 @@ def canon(toks):
             if t[1] == "(":
                 droppable = call_like(prev)
             elif t[1] == "[":
-                droppable = not (call_like(prev) or (prev is not None and prev[0] in STRINGS))
+                droppable = not (call_like(prev, HARD) or (prev is not None and prev[0] in STRINGS))
             else:
                 droppable = True
             stack.append((t[1], droppable))

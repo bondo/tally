@@ -1,11 +1,12 @@
 """Tests for the guards.sh removed-check-setting rule on a pure reformat (M1-205, owner decision 7460627820 item 4 on #640).
 
 A formatter (ruff format) rewraps a string literal or a comment, joins a parenthesised literal onto one line or swaps the quote
-style. The text of the check setting stays in the same file, so nothing was removed. The rule compares, per hunk of the diff,
-the removed text with the added text after dropping only what a formatter changes: indentation and spacing, the quote style, a line
-break after an opening or before a closing bracket, the trailing comma of an exploded call, and the parentheses around a lone string
-literal. Equal means a reformat. Anything that changes what the code or the comment says still fails: a setting joined onto a comment
-line, put in quotes, made a tuple or an assert tuple, a call dropped, a real removal, a changed value, a setting moved to another file.
+style. The text of the check setting stays in the same file, so nothing was removed. The exemption applies to a .py file only: the
+whole old file and the whole new file are compared by Python tokens, after dropping only what a formatter changes: indentation
+and blank lines, the quote style, a line break inside brackets, the trailing comma of an exploded call, and the parentheses around
+a lone string literal. Equal means a reformat. Anything that changes what the code or the comment says still fails: a setting
+joined onto a comment line, put in quotes, made a tuple or an assert tuple, a call dropped, a real removal, a changed value, a
+setting moved to another file.
 
 Run: python3 -I -m unittest discover -s scripts/hooks
 """
