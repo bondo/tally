@@ -40,6 +40,8 @@ class Repo:
         self.dir = tempfile.mkdtemp(prefix="guards-test-")
         os.makedirs(os.path.join(self.dir, "scripts"))
         shutil.copy(GUARDS, os.path.join(self.dir, "scripts", "guards.sh"))
+        os.makedirs(os.path.join(self.dir, "scripts", "hooks"))
+        shutil.copy(os.path.join(HERE, "guards_reformat.py"), os.path.join(self.dir, "scripts", "hooks", "guards_reformat.py"))
         self.git("init", "-q", "-b", "work")
         self.write("README.txt", "hello\n")
         self.commit("base")

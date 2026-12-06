@@ -1362,72 +1362,19 @@ if [ "$STAGED" = 0 ]; then
     d2why=none  # only worked out when the diff removes maxIssues from the detekt config
     d2diff=$(git diff -U0 "$MB" HEAD -- "$DETEKT_CFG")  # read first: under pipefail `git diff | grep -q` can die of SIGPIPE
     grep -q '^-.*maxIssues' <<<"$d2diff" && d2why=$(detekt2why "$MB")
-    git diff -U0 "$MB" HEAD -- "${DSPEC[@]}" | awk -v MOVED="$moved" -v D2WHY="$d2why" -v D2KEY="a/$DETEKT_CFG|maxIssues: N" "$MOVE_FN"'
+    rdiff=$(git diff -U0 "$MB" HEAD -- "${DSPEC[@]}") || bad "git diff failed"
+    refmt=$(python3 -I scripts/hooks/guards_reformat.py <<<"$rdiff" 2>/dev/null) || refmt=,  # no list: every hunk keeps the line rules
+    printf '%s\n' "$rdiff" | awk -v REFMT="$refmt" -v MOVED="$moved" -v D2WHY="$d2why" -v D2KEY="a/$DETEKT_CFG|maxIssues: N" "$MOVE_FN"'
       function norm(l,   n) { sub(/^[-+]/, "", l); gsub(/^[ \t]+|[ \t]+$/, "", l); return l }
       function num(l) { if (match(l, /[0-9]+/)) return substr(l, RSTART, RLENGTH) + 0; return -1 }
-      # M1-205 (owner decision 7460627820 item 4 on #640; R1-01 of PR 661): a formatter (ruff format) rewraps, re-quotes or joins
-      # lines, so the line key above no longer matches while the text is still there. A hunk is a reformat only when its removed and
-      # its added text are equal after dropping what a formatter changes and nothing else (rnorm): indentation and spacing outside
-      # strings (a blank stays only between two word characters, so `8 0` is not `80`), the quote style (the delimiters become `"`),
-      # a line break after an opening or before a closing bracket or after a comma inside brackets, the trailing comma of an exploded
-      # call, list or set (not of a tuple: `(80,)` is not `(80)`), and the parentheses around one string literal after `=`.
-      # A line with a comment marker outside a string (`#`, `//`, `/*`) never joins its neighbours, a quoted setting keeps its
-      # quotes, a call keeps its parentheses, so a setting commented out, quoted, tupled or with its call dropped still differs.
-      function lscan(s,   i, n, c, q, o, r, sp) {  # one line: its layout-free text; the global LC says it has a comment
-        n = length(s); q = ""; o = ""; LC = 0
-        for (i = 1; i <= n; i++) {
-          c = substr(s, i, 1)
-          if (q != "") {
-            if (c == "\\") { o = o c substr(s, i + 1, 1); i++ }
-            else if (c == q) { o = o "\""; q = "" }
-            else o = o c
-          } else if (c == "\"" || c == "\047") { q = c; o = o "\"" }
-          else if (c == "#" || substr(s, i, 2) == "//" || substr(s, i, 2) == "/*") { LC = 1; sub(/[ \t\r]+$/, "", s); o = o substr(s, i); break }
-          else if (c == " " || c == "\t" || c == "\r") o = o "\001"
-          else o = o c
-        }
-        n = length(o); r = ""; sp = 0
-        for (i = 1; i <= n; i++) {
-          c = substr(o, i, 1)
-          if (c == "\001") { sp = 1; continue }
-          if (sp && r ~ /[A-Za-z0-9_]$/ && c ~ /[A-Za-z0-9_]/) r = r " "
-          sp = 0; r = r c
-        }
-        return r
-      }
-      function track(s, prev,   i, n, c, q) {  # the open brackets of the text joined so far: SK[1..SD] is "c" (call, list, set) or "g"
-        n = length(s); q = 0
-        for (i = 1; i <= n; i++) {
-          c = substr(s, i, 1)
-          if (q) { if (c == "\\") i++; else if (c == "\"") q = 0; continue }
-          if (c == "\"") q = 1
-          else if (c == "(") SK[++SD] = (prev ~ /[A-Za-z0-9_)\]]/) ? "c" : "g"
-          else if (c == "[" || c == "{") SK[++SD] = "c"
-          else if ((c == ")" || c == "]" || c == "}") && SD > 0) SD--
-          prev = c
-        }
-      }
-      function rnorm(txt,   n, L, i, J, t, soft, pc) {
-        n = split(txt, L, "\n"); J = ""; SD = 0; pc = 0
-        for (i = 1; i <= n; i++) {
-          t = lscan(L[i]); if (t == "") continue
-          if (J == "") soft = 2
-          else soft = (!pc && !LC && (J ~ /[([{]$/ || (SD > 0 && (t ~ /^[)\]}]/ || J ~ /,$/))))
-          if (soft == 2) { track(t, ""); J = t }
-          else if (soft) {
-            if (J ~ /,$/ && t ~ /^[)\]}]/ && SD > 0 && SK[SD] == "c") J = substr(J, 1, length(J) - 1)
-            track(t, substr(J, length(J), 1)); J = J t
-          } else { track(t, ""); J = J "\n" t }
-          pc = LC
-        }
-        while (match(J, /=\("[^"]*"\)/)) J = substr(J, 1, RSTART) substr(J, RSTART + 2, RLENGTH - 3) substr(J, RSTART + RLENGTH)
-        return J
-      }
-      # A removed line is a reformat when, in every hunk it was removed in, the removed text and the added text are the same
-      # once the layout is gone. A hunk that also drops, changes or adds anything else is not (the per-line rules judge it).
+      # M1-205 (owner decision 7460627820 item 4 on #640; PR 661 rounds 1 and 2): a formatter (ruff format) rewraps, re-quotes or joins
+      # lines of a Python file, so the line key above no longer matches while the code is still there. REFMT lists the hunks of the diff
+      # that scripts/hooks/guards_reformat.py reads as a pure reformat (the same tokens once indentation, line breaks inside brackets, the
+      # quote style, the trailing comma of a call or display and the parentheses around a lone string are set aside; .py files only).
+      # A removed line passes when every hunk it was removed in is one of them. Every other file and every other change keeps the line rules.
       function reformat(k,   n, a, i) {
         n = split(RH[k], a, ",")
-        for (i = 1; i <= n; i++) if (a[i] != "" && rnorm(HR[a[i]]) != rnorm(HA[a[i]])) return 0
+        for (i = 1; i <= n; i++) if (a[i] != "" && !index(REFMT, "," a[i] ",")) return 0
         return 1
       }
       function testpath(p) {
@@ -1458,7 +1405,6 @@ if [ "$STAGED" = 0 ]; then
       }
       /^@@/ { hk++ }
       /^(---|\+\+\+)/ { next }
-      /^[-+]/ { if (substr($0, 1, 1) == "-") HR[hk] = HR[hk] substr($0, 2) "\n"; else HA[hk] = HA[hk] substr($0, 2) "\n" }
       {
         # A test function NAME is not a check setting (owner decision, #15). Only in test files, the declared name
         # of `def test...(` / `fun test...(` / fun `name`( is dropped from the line. The keyword scan ignores the

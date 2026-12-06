@@ -171,7 +171,7 @@ class RoundTwoBypassesStillFail(Case):
 
     def test_only_python_files_get_the_exemption(self):
         # The same wrap that passes in a .py file (a literal joined out of its parentheses) is refused elsewhere.
-        for rel in ("app/build.gradle.kts", "scripts/gate.sh", "agents/roles.yaml", "docs/notes.md"):
+        for rel in ("app/build.gradle.kts", "scripts/gate.sh", "agents/roles.yaml", "agents/notes.md"):
             with self.subTest(rel=rel):
                 self.rewrite(rel, 'S = (\n    "failOnNoDiscoveredTests"\n)\n', 'S = "failOnNoDiscoveredTests"\n', REMOVED)
 
