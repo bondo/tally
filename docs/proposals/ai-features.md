@@ -7,8 +7,9 @@ approval (owner decision on issue 490, comment 7352122080): nothing here is buil
 ## 1. Summary
 
 * Today [PLAN section 1](../PLAN.md#1-decisions) says: *"AI at runtime: No AI code and no LLM or cloud AI calls
-  (on-device ML Kit only if barcode scanning returns after v1)"*. Every idea below needs the owner to change that line
-  (decision D1, section 8); the on-device ones need a smaller change than the cloud ones.
+  (on-device ML Kit only if barcode scanning returns after v1)"*. Every idea below except I2 step 1 (which uses no
+  AI) needs the owner to change that line (decision D1, section 8); the on-device ones need a smaller change than the
+  cloud ones.
 * The backend has no Cloud Functions and stays on Spark (OQ-38: no Blaze). So there is no place of our own to hide an
   API key or to enforce "whitelisted or paying users" server-side. Section 3 compares four routes; only two of them can
   enforce a gate, and both add a service outside Firebase or the Blaze plan.
@@ -89,9 +90,11 @@ with allow and deny tests, client wiring, kill switch) is about **3 PRs** once, 
 * **Value:** turn a handwritten shopping list, a receipt or a page of a collector's catalogue into items in one step.
 * **How:** CameraX or the photo picker → ML Kit Text Recognition on the phone → one candidate item per line → a
   review sheet where the user unticks lines before adding. Route A.
-* **Cost:** none. **Privacy:** the photo and text never leave the phone; no change to the privacy text beyond saying
-  the camera is used only when the user asks. **Effort:** 2 PRs (camera or picker, OCR adapter behind an interface
-  with a fake in tests, review sheet). **Owner:** D1 (on-device ML Kit beyond barcodes), camera permission wording.
+* **Cost:** none. **Privacy:** the photo and text never leave the phone. But ML Kit itself may send usage and
+  performance metrics with device and app details and a per-installation id to Google (its data-disclosure
+  page[^mlkit]), which the privacy text ("no analytics") and Play Data safety would have to cover (owner check O5,
+  before I1 is built). **Effort:** 2 PRs (camera or picker, OCR adapter behind an interface
+  with a fake in tests, review sheet). **Owner:** D1 (on-device ML Kit beyond barcodes), O5, camera permission wording.
 
 ### I2. Smart paste: many items at once
 * **Value:** paste "milk, 2 eggs, rye bread" or a message from a partner and get three items.
@@ -135,7 +138,7 @@ with allow and deny tests, client wiring, kill switch) is about **3 PRs** once, 
 ### I7. Semantic duplicate hint
 * **Value:** extend the "Already in this list" hint (OQ-11) to "Mælk" vs "milk" or "toilet paper" vs "loo roll".
 * **How:** on-device only (route A); a cloud call per keystroke is too costly and too chatty for privacy.
-* **Cost:** none. **Privacy:** stays on the phone. **Effort:** 1 PR. **Owner:** D1. Low value for the effort;
+* **Cost:** none. **Privacy:** stays on the phone. **Effort:** 1 PR. **Owner:** D1, O5. Low value for the effort;
   listed so the owner can drop it explicitly.
 
 Not proposed: voice input (the system recognizer may send audio to Google, and typing is fast for short lists);
@@ -159,7 +162,13 @@ Limits, all enforced by the proxy (route C) unless stated:
 * App Check and ID-token checks on every request; whitelist only, so an unknown account gets nothing;
 * a kill switch: an `aiEnabled` field in the existing app config document (PLAN section 3; the owner edits it in
   the console) that hides the features, plus a proxy setting that refuses all calls;
-* no content logs; only per-day counts per uid, deleted after 30 days, and deleted with the account.
+* no content logs; only per-day counts per uid, deleted after 30 days at the latest.
+
+Account deletion (Tally deletes accounts on the client, with no Cloud Functions): in-app deletion first calls a proxy
+delete endpoint with the still-valid ID token, which removes that uid's counters, and then deletes the Auth account;
+for deletion through the web page, the 30-day expiry is the fallback. A uid left in `entitlements/{uid}` gives no
+access once its account is gone (no ID token can be issued for it), and the owner removes it when handling
+deletions (O2).
 
 Route B can only use its per-user requests-per-minute limit and App Check; no daily cap per user and no whitelist.
 
@@ -167,14 +176,19 @@ Route B can only use its per-user requests-per-minute limit and App Check; no da
 
 * **What leaves the phone** (routes B, C only): the text the feature needs: pasted text, list names, item names. Never
   the email address, the household name or members' names. On a **shared** list, item names other members added
-  would also be sent: the feature says so in its review sheet ("Sends this list's item names to [provider]").
+  would also be sent: the feature says so in its review sheet (en "Sends this list's item names to [provider]", da
+  "Sender listens varenavne til [udbyder]").
 * **Consent:** AI features are **off by default** and turned on per user in Account, like "Send crash reports"; the
   lawful basis is consent, as for crash reports (privacy text section 9).
-* **Privacy text (en and da):** a new section "AI features (only if you turn them on)": the provider and proxy host
-  as processors (section 3), where they process data (section 4; likely the US), what is sent, that the provider does
-  not train on it (only if the chosen paid terms say so, O3), retention, and how to turn it off. Play Data safety:
+* **Privacy text (en and da):** a new section, en "AI features (only if you turn them on)", da "AI-funktioner (kun
+  hvis du slår dem til)" (as section 5 on crash reports): the provider and proxy host as processors (section 3),
+  where they process data (section 4; likely the US), what is sent, that the provider does not train on it (only if
+  the chosen paid terms say so, O3), retention, and how to turn it off; and in section 7 (deleting your account), that
+  deletion removes the AI counters and that the person responsible removes the whitelist entry (section 5 above).
+  Play Data safety:
   "App activity: other user-generated content", shared with a processor, optional. On-device features (I1, I7) need
-  only a sentence that the camera image and text stay on the phone.
+  a sentence that the camera image and text stay on the phone, plus whatever ML Kit's own usage reporting to Google
+  needs (O5).
 * **No Analytics stays:** the counters in section 5 are for cost and abuse limits, not product measurement.
 * **English and Danish:** prompts ask for output in the language of the input; every new string goes in both
   `values/` and `values-da/`; test fixtures include Danish lists ("rugbrød, mælk, æg"). Before any cloud idea is
@@ -203,14 +217,18 @@ Owner actions (only if the matching decision says yes):
 * **O1 (route C):** an account with the proxy host; an LLM API account on a paid tier with a hard monthly spend cap;
   a service account limited to reading `entitlements` (Firestore read role), stored as a proxy secret, never in the
   repo.
-* **O2 (whitelist):** add and remove uids in the Firebase console.
+* **O2 (whitelist):** add and remove uids in the Firebase console, including the uid of a deleted account.
 * **O3 (privacy):** read the chosen provider's data-use terms (training, retention, EEA) and approve the new privacy
   text in English and Danish before any tester has the feature.
 * **O4 (Play Billing, later):** a Play payments profile, products and prices, and whether GitHub APK users can buy.
+* **O5 (on-device, before I1 or any route A idea):** read ML Kit's data-disclosure page[^mlkit] and decide the privacy
+  text and Play Data safety answers for its usage reporting (the "no analytics" sentence in privacy section 2).
 
 [^genai]: https://developers.google.com/ml-kit/genai (device lists per API, checked 2026-12-06)
 [^ailogic]: https://firebase.google.com/docs/ai-logic/faq-and-troubleshooting (Gemini Developer API "available on both
     the no-cost Spark pricing plan and the pay-as-you-go Blaze pricing plan"; the other provider always needs Blaze)
+[^mlkit]: https://developers.google.com/ml-kit/android-data-disclosure (not opened from the session that wrote this;
+    to be read by the owner, O5)
 [^quota]: https://firebase.google.com/docs/ai-logic/quotas (per-user limit, project-wide, 100 requests a minute by
     default)
 [^price]: https://ai.google.dev/gemini-api/docs/pricing and the chosen provider's own pricing page; not reachable
