@@ -8,12 +8,13 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 217/236 (91%) | 19 |
+| M1 | Accounts and households | 217/230 (94%) | 13 |
 | M2 | Inventory lists | 0/3 (0%) | 3 |
-| M3 | Packing rules (domain) | 2/3 (66%) | 1 |
+| M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 5/16 (31%) | 11 |
+| M6 | Release | 5/6 (83%) | 1 |
+| MO | Owner backlog | 0/18 (0%) | 18 |
 
 ## M0 Foundation and process
 
@@ -112,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 217/236 done (91%), 19 open.
+**Progress:** 217/230 done (94%), 13 open.
 
 ### Tasks
 
@@ -175,7 +176,6 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-168 | Process&#58; write down two owner decisions&#58; the orchestrator's lineage depth is the platform valu… | done | none | implementer |  |
 | M1-153 | Tooling&#58; main-push debug APK signed with the stable test key and built with the real google-serv… | done | M1-63, M1-164 | implementer |  |
 | M1-154 | Google sign-in on in v1&#58; turn M1-86's switch on, so the Google button and the Google hint show | done | M3-O1, M3-O2, M1-130 | implementer |  |
-| M1-155 | Privacy text&#58; replace the M3-O3 to-confirm marker in section 2 (en and da) with what the real … | blocked | M3-O3 | implementer |  |
 | M1-156 | Tooling&#58; scripts/orch_wake.py part 1&#58; one wake digest of the ready query, the state validation an… | done | M1-152 | implementer |  |
 | M1-169 | Tooling&#58; scripts/orch_wake.py part 1b&#58; fetch the wake inputs with gh and git (REST only), and po… | done | M1-156 | implementer |  |
 | M1-157 | Tooling&#58; orch_wake.py part 2&#58; the 7.6 item 2 accident check and the open PRs' draft, CI and merg… | done | M1-156, M1-169, M1-177 | implementer |  |
@@ -214,8 +214,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-20.1 | Invite link and join, part 1&#58; InviteLink format and reader, PendingInvite, the https intent filter… | done | M1-19, M1-17 | implementer | [#578](https://github.com/bondo/tally/issues/578) |
 | M1-20.2 | Invite link and join, part 2&#58; JoinViewModel (HH-03 read, join, already in a household, offline, r… | done | M1-20.1 | implementer |  |
 | M1-20.3 | Invite link and join, part 3&#58; JoinScreen en/da, the join entry over the home in TallyApp, MainAct… | done | M1-20.2 | implementer |  |
-| M1-20.4 | Invite page and deletion page under site/ (en/da); assetlinks.json is M1-20.4.1 | done | M1-20.1, M1-171 | implementer |  |
-| M1-20.4.1 | assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the a… | blocked | M1-20.4, M6-O9 | implementer |  |
+| M1-20.4 | Invite page and deletion page under site/ (en/da); assetlinks.json is MO-02 | done | M1-20.1, M1-171 | implementer |  |
 | M1-21 | Leave, remove, transfer and delete household UI, household-deleted dialog (HH-05, HH-06) | done | M1-19, M1-31, M1-186, M1-21.1, M1-21.2, M1-21.3 | implementer |  |
 | M1-21.1 | Household notice dialogs&#58; removed and household-deleted dialogs to acknowledge (HH-06, P8) | done | M1-19, M1-186 | implementer | [#581](https://github.com/bondo/tally/issues/581) |
 | M1-21.2 | Household member menu&#58; make owner and remove a member, with confirmations (HH-04, HH-06) | done | M1-21.1, M1-31 | implementer |  |
@@ -286,12 +285,10 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-80 | State issue part A2&#58; state_body.py render (short summary above the block), tasks.py --state reads… | done | M1-77 | implementer |  |
 | M1-78 | State issue part B&#58; rotation (milestone end, ~250 comments or ~15 KB body), merge_ready.py --ap… | done | M1-77 | implementer |  |
 | M1-79 | State issue part C&#58; ORCHESTRATION.md 2, 3, 4.3, 5 and orchestrator-state.md for the JSON block, r… | done | M1-77, M1-78, M1-80 | process | [#365](https://github.com/bondo/tally/issues/365) |
-| M1-FU | Follow-up burn-down for M1 | blocked | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-95, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-82, M1-13, M1-14, M1-67, M1-66, M1-88, M1-89, M1-15, M1-121, M1-16, M1-99, M1-131, M1-134, M1-139, M1-140, M1-141, M1-135, M1-142, M1-136, M1-143, M1-17, M1-24, M1-18, M1-100, M1-101, M1-132, M1-164, M1-150, M1-151, M1-152, M1-165, M1-166, M1-167, M1-168, M1-153, M1-154, M1-155, M1-156, M1-169, M1-157, M1-158, M1-159, M1-160, M1-176, M1-161, M1-179, M1-180, M1-162, M1-163, M1-102, M1-186, M1-187, M1-31, M1-31.1, M1-31.2, M1-31.3, M1-31.3.1, M1-31.4, M1-31.5, M1-31.5.1, M1-19, M1-19.1, M1-19.2, M1-19.3, M1-19.4, M1-170, M1-171, M1-172, M1-173, M1-175, M1-20, M1-20.1, M1-20.2, M1-20.3, M1-20.4, M1-20.4.1, M1-21, M1-21.1, M1-21.2, M1-21.3, M1-22, M1-22.1, M1-22.2, M1-22.4, M1-22.5, M1-22.3, M1-32, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.6, M1-23, M1-25, M1-26, M1-27, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-36, M1-37, M1-38, M1-39, M1-39.1, M1-39.2, M1-39.3, M1-39.4, M1-195, M1-40, M1-41, M1-41.1, M1-42, M1-43, M1-44, M1-73, M1-74, M1-45, M1-46, M1-68, M1-84, M1-69, M1-47, M1-48, M1-34, M1-77, M1-80, M1-78, M1-79, M1-129, M1-130, M1-85, M1-86, M1-87, M1-90, M1-91, M1-92, M1-97, M1-120, M1-126, M1-93, M1-94, M1-98, M1-124, M1-96, M1-122, M1-123, M1-125, M1-127, M1-133, M1-138, M1-137, M1-174, M1-178, M1-177, M1-181, M1-183, M1-182, M1-190, M1-200, M1-191, M1-201, M1-192, M1-193, M1-193.1, M1-184, M1-194, M1-185, M1-196, M1-197, M1-198, M1-188, M1-199, M1-189 | implementer |  |
+| M1-FU | Follow-up burn-down for M1 | blocked | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-95, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-82, M1-13, M1-14, M1-67, M1-66, M1-88, M1-89, M1-15, M1-121, M1-16, M1-99, M1-131, M1-134, M1-139, M1-140, M1-141, M1-135, M1-142, M1-136, M1-143, M1-17, M1-24, M1-18, M1-100, M1-101, M1-132, M1-164, M1-150, M1-151, M1-152, M1-165, M1-166, M1-167, M1-168, M1-153, M1-154, M1-156, M1-169, M1-157, M1-158, M1-159, M1-160, M1-176, M1-161, M1-179, M1-180, M1-162, M1-163, M1-102, M1-186, M1-187, M1-31, M1-31.1, M1-31.2, M1-31.3, M1-31.3.1, M1-31.4, M1-31.5, M1-31.5.1, M1-19, M1-19.1, M1-19.2, M1-19.3, M1-19.4, M1-170, M1-171, M1-172, M1-173, M1-175, M1-20, M1-20.1, M1-20.2, M1-20.3, M1-20.4, M1-21, M1-21.1, M1-21.2, M1-21.3, M1-22, M1-22.1, M1-22.2, M1-22.4, M1-22.5, M1-22.3, M1-32, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.6, M1-23, M1-25, M1-26, M1-27, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-36, M1-37, M1-38, M1-39, M1-39.1, M1-39.2, M1-39.3, M1-39.4, M1-195, M1-40, M1-41, M1-41.1, M1-42, M1-43, M1-44, M1-73, M1-74, M1-45, M1-46, M1-68, M1-84, M1-69, M1-47, M1-48, M1-34, M1-77, M1-80, M1-78, M1-79, M1-129, M1-130, M1-85, M1-86, M1-87, M1-90, M1-91, M1-92, M1-97, M1-120, M1-126, M1-93, M1-94, M1-98, M1-124, M1-96, M1-122, M1-123, M1-125, M1-127, M1-133, M1-138, M1-137, M1-174, M1-178, M1-177, M1-181, M1-183, M1-182, M1-190, M1-200, M1-191, M1-201, M1-192, M1-193, M1-193.1, M1-184, M1-194, M1-185, M1-196, M1-197, M1-198, M1-188, M1-199, M1-189 | implementer |  |
 | M1-O1 | Create the Firebase project (Spark), Firestore in eur3, email sign-in, google-services.json secret | done | all of M0, M0.5-O2, M1-29, M1-O10 | owner |  |
 | M1-O2 | Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in) | dropped | M1-O1, M1-O16 | owner |  |
 | M1-O3 | Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and enable TOTP via R… | done | M1-O1 | owner |  |
-| M1-O4 | Enable the Play Integrity API for the Firebase project in the Google Cloud console | owner to-do | M1-O1, M1-26 | owner |  |
-| M1-O5 | Approve the privacy text (OQ-30) before anyone but the owner installs the app | owner to-do | M1-28, M1-150, M1-155 | owner |  |
 | M1-O6 | Deploy firestore.rules to the real project after each merged rules PR and before each tester build | done | M1-O1, M1-11, M1-O19, M1-127 | owner |  |
 | M1-O7 | Answer the M1 planning questions Q1-Q7 (docs/milestones/M1.md section 6.1) | done | none | owner |  |
 | M1-O8 | Turn on secret scanning non-provider patterns and validity checks (repo settings) | dropped | none | owner |  |
@@ -305,8 +302,6 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O16 | Enable Google sign-in in Firebase (needs a public support email for Tally) | dropped | M1-O1 | owner |  |
 | M1-129 | Email-verified start gate over Firebase (split from M1-121)&#58; EmailVerification from the ID tok… | done | M1-121 | implementer | [#450](https://github.com/bondo/tally/issues/450) |
 | M1-130 | Google cases over Firebase (split from M1-121)&#58; the non-Gmail collision message and the OQ-34(b… | done | M1-121 | implementer | [#495](https://github.com/bondo/tally/issues/495) |
-| M1-O20 | Check once in the real project what the email and password emulator tests recorded (M1-121) | owner to-do | M1-O1, M1-121, M1-129, M1-17 | owner |  |
-| M1-O22 | Check once in the real project, with Google sign-in on, what the Google emulator tests recorded … | owner to-do | M3-O1, M3-O2, M1-153, M1-154, M1-130 | owner |  |
 | M1-85 | Repo name and checkout path from one place, so the scripts work before and after the repo rename | done | none | implementer |  |
 | M1-86 | Google sign-in switch in &#58;app (off in v1)&#58; hide the Google button and the Google hint while off | done | M1-66, M1-16 | implementer |  |
 | M1-87 | Repo rename follow-up&#58; the old repo name and checkout path in process files, docs, README and a… | done | none | implementer |  |
@@ -361,59 +356,46 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M1-155 Privacy text: replace the M3-O3 to-con… (blocked)"]:::blocked
-    n1["M1-20.4.1 assetlinks.json under site/.well-know… (blocked)"]:::blocked
-    n2["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n3["M1-32.2 Delete account: the deletion order in t… (ready)"]:::ready
-    n4["M1-32.3 Delete account: the Firebase calls and … (blocked)"]:::blocked
-    n5["M1-32.4 Delete account: resume at the next sta… (blocked)"]:::blocked
-    n6["M1-32.5 Delete account view model (blocked)"]:::blocked
-    n7["M1-32.6 Delete account row, dialogs and string… (blocked)"]:::blocked
-    n8["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n9["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
-    n10["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
-    n11["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n12["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
-    n13["M1-O5 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
-    n14["M1-O20 Check once in the real project what th… (owner to-do)"]:::owner
-    n15["M1-O22 Check once in the real project, with G… (owner to-do)"]:::owner
-    n16["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n17["M1-200 Migrate detekt to 2.x so the compose-… (in progress)"]:::progress
-    n18["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n19["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::ext
-    n20["M6-O9 Register the Play app signing key's SHA… (owner to-do)"]:::ext
-    n19 --> n0
-    n20 --> n1
-    n3 --> n2
-    n4 --> n2
-    n5 --> n2
-    n6 --> n2
-    n7 --> n2
-    n3 --> n4
+    n0["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
+    n1["M1-32.2 Delete account: the deletion order in t… (ready)"]:::ready
+    n2["M1-32.3 Delete account: the Firebase calls and … (blocked)"]:::blocked
+    n3["M1-32.4 Delete account: resume at the next sta… (blocked)"]:::blocked
+    n4["M1-32.5 Delete account view model (blocked)"]:::blocked
+    n5["M1-32.6 Delete account row, dialogs and string… (blocked)"]:::blocked
+    n6["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n7["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
+    n8["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
+    n9["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n10["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n11["M1-200 Migrate detekt to 2.x so the compose-… (in progress)"]:::progress
+    n12["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n1 --> n0
+    n2 --> n0
+    n3 --> n0
+    n4 --> n0
+    n5 --> n0
+    n1 --> n2
+    n2 --> n3
+    n1 --> n4
+    n2 --> n4
     n4 --> n5
-    n3 --> n6
-    n4 --> n6
+    n3 --> n5
+    n0 --> n6
     n6 --> n7
-    n5 --> n7
-    n2 --> n8
-    n8 --> n9
+    n0 --> n7
+    n6 --> n8
+    n0 --> n8
+    n7 --> n8
+    n0 --> n9
+    n1 --> n9
     n2 --> n9
-    n8 --> n10
-    n2 --> n10
-    n9 --> n10
-    n0 --> n11
-    n1 --> n11
-    n2 --> n11
-    n3 --> n11
-    n4 --> n11
-    n5 --> n11
-    n6 --> n11
-    n7 --> n11
-    n8 --> n11
-    n9 --> n11
-    n10 --> n11
-    n17 --> n11
-    n0 --> n13
+    n3 --> n9
+    n4 --> n9
+    n5 --> n9
+    n6 --> n9
+    n7 --> n9
+    n8 --> n9
+    n11 --> n9
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -432,8 +414,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 
 | Task | Title | Status | Depends on | Who | PR |
 |---|---|---|---|---|---|
-| M2-02 | Brainstorm AI features Tally could add, possibly only for whitelisted or paying users&#58; a proposal… | in progress | all of M1 | planner | [#634](https://github.com/bondo/tally/issues/634) |
-| M2-01 | Plan M2&#58; docs/milestones/M2.md and PR-sized tasks in this file | blocked | all of M1, M2-02 | planner |  |
+| M2-02 | Brainstorm AI features Tally could add, possibly only for whitelisted or paying users&#58; a proposal… | in progress | none | planner | [#634](https://github.com/bondo/tally/issues/634) |
+| M2-01 | Plan M2&#58; docs/milestones/M2.md and PR-sized tasks in this file | blocked | M2-02 | planner |  |
 | M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01 | implementer |  |
 
 ### Open tasks and what blocks them
@@ -445,9 +427,6 @@ flowchart LR
     n0["M2-02 Brainstorm AI features Tally could add… (in progress)"]:::progress
     n1["M2-01 Plan M2: docs/milestones/M2.md and … (blocked)"]:::blocked
     n2["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n3["all of M1"]:::ext
-    n3 --> n0
-    n3 --> n1
     n0 --> n1
     n0 --> n2
     n1 --> n2
@@ -463,7 +442,7 @@ flowchart LR
 
 (After v1.) Scaling, per-person templates and merging as property-tested pure Kotlin.
 
-**Progress:** 2/3 done (66%), 1 open.
+**Progress:** 2/2 done (100%), 0 open.
 
 ### Tasks
 
@@ -471,22 +450,10 @@ flowchart LR
 |---|---|---|---|---|---|
 | M3-O1 | Enable Google sign-in in Firebase (needs a public support email for Tally) | done | M1-O1 | owner |  |
 | M3-O2 | Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in) | done | M1-O1, M3-O1 | owner |  |
-| M3-O3 | Check once with a real Google sign-in which fields the Firebase Auth record keeps (privacy Q5) | owner to-do | M1-O1, M3-O2, M3-O1, M1-66, M1-16, M1-153, M1-154 | owner |  |
 
 ### Open tasks and what blocks them
 
-An arrow points from what a task waits on to the task. Dashed grey boxes are outside this milestone.
-
-```mermaid
-flowchart LR
-    n0["M3-O3 Check once with a real Google sign-in … (owner to-do)"]:::owner
-    classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
-    classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
-    classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
-    classDef owner fill:#ffebe9,stroke:#cf222e,color:#1f2328,stroke-dasharray:4 3
-    classDef parked fill:#f6f8fa,stroke:#59636e,color:#1f2328,stroke-dasharray:1 3
-    classDef ext fill:#eaeef2,stroke:#59636e,color:#1f2328,stroke-dasharray:2 2
-```
+Nothing open.
 
 ## M4 Packing templates and trips
 
@@ -504,28 +471,18 @@ Not planned yet.
 
 Play internal track on each merge to main, then a signed APK on tag as a GitHub Release.
 
-**Progress:** 5/16 done (31%), 11 open.
+**Progress:** 5/6 done (83%), 1 open.
 
 ### Tasks
 
 | Task | Title | Status | Depends on | Who | PR |
 |---|---|---|---|---|---|
-| M6-O1 | Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check and assetlinks.json | owner to-do | M1-O1 | owner |  |
-| M6-O2 | Register a free limited-distribution Android developer account when available in Denmark | owner to-do | none | owner |  |
-| M6-O3 | Register App Check (Play Integrity, device integrity only) with the first release key; watch met… | owner to-do | M6-O9, M1-O4 | owner |  |
-| M6-O4 | Adopt Git LFS for screenshot goldens (deferred&#58; only when the revisit trigger fires) | owner to-do | M6-O1 | owner |  |
 | M6-O5 | Register a standard Google Play developer account now (does not wait for #120) | done | none | owner |  |
-| M6-O6 | Create the Play upload key (owner-held, never committed) and add it to the play-internal environ… | owner to-do | none | owner |  |
-| M6-O7 | Create the app in Play Console with Play App Signing on; upload the first AAB by hand to the inter… | owner to-do | M6-O5, M6-O6, M6-03 | owner |  |
-| M6-O8 | Play upload service account with testing-track release rights only, reached from CI by Workload … | owner to-do | M6-O7, M6-O10, M1-O19 | owner |  |
-| M6-O9 | Register the Play app signing key's SHA-1/SHA-256 in Firebase and App Check; post the SHA-256 for a… | owner to-do | M6-O7 | owner |  |
-| M6-O10 | Play Console declarations for an internal release&#58; privacy policy link, data safety, content rating… | owner to-do | M6-O7 | owner |  |
 | M6-01 | Release build&#58; version code from -Ptally.versionCode and optional upload-key signing from the env… | done | none | implementer |  |
 | M6-02 | scripts/play_upload.py&#58; upload an AAB to the Play internal track through the Play Developer API | done | none | implementer |  |
 | M6-05 | scripts/play_gate.py&#58; the Play workflow's off switch (build and upload decisions, the notice na… | done | none | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
-| M6-04 | assetlinks.json also lists the GitHub release key's SHA-256 | blocked | M1-20.4.1, M6-O1 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-03, M6-04 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | ready | M6-01, M6-02, M6-05, M6-03 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -533,30 +490,84 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M6-O1 Create the GitHub release key#59; register… (owner to-do)"]:::owner
-    n1["M6-O2 Register a free limited-distribution A… (owner to-do)"]:::owner
-    n2["M6-O3 Register App Check (Play Integrity, dev… (owner to-do)"]:::owner
-    n3["M6-O4 Adopt Git LFS for screenshot goldens (d… (owner to-do)"]:::owner
-    n4["M6-O6 Create the Play upload key (owner-held… (owner to-do)"]:::owner
-    n5["M6-O7 Create the app in Play Console with Pl… (owner to-do)"]:::owner
-    n6["M6-O8 Play upload service account with testi… (owner to-do)"]:::owner
-    n7["M6-O9 Register the Play app signing key's SHA… (owner to-do)"]:::owner
-    n8["M6-O10 Play Console declarations for an intern… (owner to-do)"]:::owner
-    n9["M6-04 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
-    n10["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
-    n11["M1-O4 Enable the Play Integrity API for the F… (owner to-do)"]:::ext
-    n12["M1-20.4.1 assetlinks.json under site/.well-know… (blocked)"]:::ext
-    n7 --> n2
-    n11 --> n2
-    n0 --> n3
-    n4 --> n5
-    n5 --> n6
-    n8 --> n6
-    n5 --> n7
+    n0["M6-FU Follow-up burn-down for M6 (ready)"]:::ready
+    classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
+    classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
+    classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
+    classDef owner fill:#ffebe9,stroke:#cf222e,color:#1f2328,stroke-dasharray:4 3
+    classDef parked fill:#f6f8fa,stroke:#59636e,color:#1f2328,stroke-dasharray:1 3
+    classDef ext fill:#eaeef2,stroke:#59636e,color:#1f2328,stroke-dasharray:2 2
+```
+
+## MO Owner backlog
+
+Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
+
+**Progress:** 0/18 done (0%), 18 open.
+
+### Tasks
+
+| Task | Title | Status | Depends on | Who | PR |
+|---|---|---|---|---|---|
+| MO-O1 | Enable the Play Integrity API for the Firebase project in the Google Cloud console | owner to-do | M1-O1, M1-26 | owner |  |
+| MO-O2 | Approve the privacy text (OQ-30) before anyone but the owner installs the app | owner to-do | M1-28, M1-150, MO-01 | owner |  |
+| MO-O3 | Check once in the real project what the email and password emulator tests recorded (M1-121) | owner to-do | M1-O1, M1-121, M1-129, M1-17 | owner |  |
+| MO-O4 | Check once in the real project, with Google sign-in on, what the Google emulator tests recorded … | owner to-do | M3-O1, M3-O2, M1-153, M1-154, M1-130 | owner |  |
+| MO-O5 | Check once with a real Google sign-in which fields the Firebase Auth record keeps (privacy Q5) | owner to-do | M1-O1, M3-O2, M3-O1, M1-66, M1-16, M1-153, M1-154 | owner |  |
+| MO-O6 | Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check and assetlinks.json | owner to-do | M1-O1 | owner |  |
+| MO-O7 | Register a free limited-distribution Android developer account when available in Denmark | owner to-do | none | owner |  |
+| MO-O8 | Register App Check (Play Integrity, device integrity only) with the first release key; watch met… | owner to-do | MO-O13, MO-O1 | owner |  |
+| MO-O9 | Adopt Git LFS for screenshot goldens (deferred&#58; only when the revisit trigger fires) | owner to-do | MO-O6 | owner |  |
+| MO-O10 | Create the Play upload key (owner-held, never committed) and add it to the play-internal environ… | owner to-do | none | owner |  |
+| MO-O11 | Create the app in Play Console with Play App Signing on; upload the first AAB by hand to the inter… | owner to-do | M6-O5, MO-O10, M6-03 | owner |  |
+| MO-O12 | Play upload service account with testing-track release rights only, reached from CI by Workload … | owner to-do | MO-O11, MO-O14, M1-O19 | owner |  |
+| MO-O13 | Register the Play app signing key's SHA-1/SHA-256 in Firebase and App Check; post the SHA-256 for a… | owner to-do | MO-O11 | owner |  |
+| MO-O14 | Play Console declarations for an internal release&#58; privacy policy link, data safety, content rating… | owner to-do | MO-O11 | owner |  |
+| MO-01 | Privacy text&#58; replace the MO-O5 to-confirm marker in section 2 (en and da) with what the real … | blocked | MO-O5 | implementer |  |
+| MO-02 | assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the a… | blocked | M1-20.4, MO-O13 | implementer |  |
+| MO-03 | assetlinks.json also lists the GitHub release key's SHA-256 | blocked | MO-02, MO-O6 | implementer |  |
+| MO-FU | Follow-up burn-down for MO | blocked | MO-01, MO-02, MO-03 | implementer |  |
+
+### Open tasks and what blocks them
+
+An arrow points from what a task waits on to the task. Dashed grey boxes are outside this milestone.
+
+```mermaid
+flowchart LR
+    n0["MO-O1 Enable the Play Integrity API for the F… (owner to-do)"]:::owner
+    n1["MO-O2 Approve the privacy text (OQ-30) before… (owner to-do)"]:::owner
+    n2["MO-O3 Check once in the real project what th… (owner to-do)"]:::owner
+    n3["MO-O4 Check once in the real project, with G… (owner to-do)"]:::owner
+    n4["MO-O5 Check once with a real Google sign-in … (owner to-do)"]:::owner
+    n5["MO-O6 Create the GitHub release key#59; register… (owner to-do)"]:::owner
+    n6["MO-O7 Register a free limited-distribution A… (owner to-do)"]:::owner
+    n7["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::owner
+    n8["MO-O9 Adopt Git LFS for screenshot goldens (d… (owner to-do)"]:::owner
+    n9["MO-O10 Create the Play upload key (owner-held… (owner to-do)"]:::owner
+    n10["MO-O11 Create the app in Play Console with Pl… (owner to-do)"]:::owner
+    n11["MO-O12 Play upload service account with testi… (owner to-do)"]:::owner
+    n12["MO-O13 Register the Play app signing key's SHA… (owner to-do)"]:::owner
+    n13["MO-O14 Play Console declarations for an intern… (owner to-do)"]:::owner
+    n14["MO-01 Privacy text: replace the MO-O5 to-con… (blocked)"]:::blocked
+    n15["MO-02 assetlinks.json under site/.well-know… (blocked)"]:::blocked
+    n16["MO-03 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
+    n17["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
+    n14 --> n1
+    n12 --> n7
+    n0 --> n7
     n5 --> n8
-    n12 --> n9
-    n0 --> n9
     n9 --> n10
+    n10 --> n11
+    n13 --> n11
+    n10 --> n12
+    n10 --> n13
+    n4 --> n14
+    n12 --> n15
+    n15 --> n16
+    n5 --> n16
+    n14 --> n17
+    n15 --> n17
+    n16 --> n17
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -572,9 +583,6 @@ flowchart LR
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; MO-O1&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; MO-O6&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; MO-O10&#58; Create the Play upload key and add it to the play-internal environment secrets
-- **PR to merge** [#636](https://github.com/bondo/tally/issues/636): MO owner backlog&#58; new milestone MO, owner tasks and the agent tasks waiting on them moved …
-- **task** M1-155: waits on M3-O3
-- **task** M1-20.4.1: waits on M6-O9
 - **task** M1-32: waits on M1-32.2, M1-32.3, M1-32.4 +2
 - **task** M1-32.3: waits on M1-32.2
 - **task** M1-32.4: waits on M1-32.3
@@ -583,5 +591,4 @@ flowchart LR
 - **task** M1-23: waits on M1-32
 - **task** M1-47: waits on M1-23, M1-32
 - **task** M1-48: waits on M1-23, M1-32, M1-47
-- **task** M1-FU: waits on M1-155, M1-20.4.1, M1-32 +9
-- **task** M1-O5: waits on M1-155
+- **task** M1-FU: waits on M1-32, M1-32.2, M1-32.3 +7

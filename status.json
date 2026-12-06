@@ -1,8 +1,8 @@
 {
-  "blockers": 18,
+  "blockers": 14,
   "current_milestone": "M1",
   "followups": 72,
-  "generated_at": "2026-12-06T10:35:02Z",
+  "generated_at": "2026-12-06T10:36:11Z",
   "milestones": [
     {
       "done": 28,
@@ -20,7 +20,7 @@
       "done": 217,
       "id": "M1",
       "title": "Accounts and households",
-      "total": 236
+      "total": 230
     },
     {
       "done": 0,
@@ -32,7 +32,7 @@
       "done": 2,
       "id": "M3",
       "title": "Packing rules (domain)",
-      "total": 3
+      "total": 2
     },
     {
       "done": 0,
@@ -50,9 +50,15 @@
       "done": 5,
       "id": "M6",
       "title": "Release",
-      "total": 16
+      "total": 6
+    },
+    {
+      "done": 0,
+      "id": "MO",
+      "title": "Owner backlog",
+      "total": 18
     }
   ],
   "outside_questions": 0,
-  "owner_queue": 1
+  "owner_queue": 0
 }
