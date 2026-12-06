@@ -34,18 +34,18 @@
 <path d="M378 166 H395" class="edge s3 crit" data-from="M1-32" data-to="M1-23" marker-end="url(#ac3)"/>
 <path d="M622 166 H635" class="edge s4 crit" data-from="M1-47" data-to="M1-48" marker-end="url(#ac4)"/>
 <path d="M740 167 H744 V192 H761" class="edge s4 crit" data-from="M1-48" data-to="M1-FU" marker-end="url(#ac4)"/>
-<text x="34" y="140" class="fg h">M1 Accounts and households: 206/223 done, 17 open</text>
+<text x="34" y="140" class="fg h">M1 Accounts and households: 207/224 done, 17 open</text>
 <text x="34" y="406" class="fg h">M2 Inventory lists: 0/3 done, 3 open</text>
 <text x="34" y="478" class="fg h">M3 Packing rules (domain): 2/3 done, 1 open</text>
 <text x="34" y="550" class="fg h">M6 Release: 4/16 done, 12 open</text>
 <g data-id="M1-155" data-state="blocked"><title>M1-155: Privacy text: replace the M3-O3 to-confirm marker in section 2 (en and da) with what the real … (blocked)</title><rect x="156" y="226" width="104" height="24" rx="4" class="nd-blocked"/><rect x="162" y="234" width="8" height="8" class="warn mk-blocked"/><text x="176" y="243" class="fg n">M1-155</text></g>
 <g data-id="M1-20.4.1" data-state="blocked"><title>M1-20.4.1: assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the a… (blocked)</title><rect x="396" y="186" width="104" height="24" rx="4" class="nd-blocked"/><rect x="402" y="194" width="8" height="8" class="warn mk-blocked"/><text x="416" y="203" class="fg n">M1-20.4.1</text></g>
 <g data-id="M1-22" data-state="blocked"><title>M1-22: Account: change password with recent sign-in (AUTH-11) (blocked)</title><rect x="156" y="154" width="104" height="24" rx="4" class="nd-blocked"/><rect x="162" y="162" width="8" height="8" class="warn mk-blocked"/><text x="176" y="171" class="fg n">M1-22</text></g>
-<g data-id="M1-22.3" data-state="ready"><title>M1-22.3: Account: Change password row and its navigation (ready)</title><rect x="34" y="154" width="104" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="166" r="4.5" class="ok mk-ready"/><text x="54" y="171" class="fg n">M1-22.3</text></g>
+<g data-id="M1-22.3" data-state="review"><title>M1-22.3: Account: Change password row and its navigation (in progress)</title><rect x="34" y="154" width="104" height="24" rx="4" class="nd-review"/><polygon points="39,170 49,170 44,161" class="info mk-progress"/><text x="54" y="171" class="fg n">M1-22.3</text></g>
 <g data-id="M1-32" data-state="blocked"><title>M1-32: Account: delete account (AUTH-04) with recent sign-in, resumable (blocked)</title><rect x="274" y="154" width="104" height="24" rx="4" class="nd-blocked"/><rect x="280" y="162" width="8" height="8" class="warn mk-blocked"/><text x="294" y="171" class="fg n">M1-32</text></g>
 <g data-id="M1-23" data-state="blocked"><title>M1-23: Optional TOTP two-step verification (AUTH-09) (blocked)</title><rect x="396" y="154" width="104" height="24" rx="4" class="nd-blocked"/><rect x="402" y="162" width="8" height="8" class="warn mk-blocked"/><text x="416" y="171" class="fg n">M1-23</text></g>
 <g data-id="M1-39" data-state="ready"><title>M1-39: Your name (AUTH-12): users/{uid}.name, name step at first Google sign-in and at start, edit in A… (ready)</title><rect x="34" y="186" width="104" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="198" r="4.5" class="ok mk-ready"/><text x="54" y="203" class="fg n">M1-39</text></g>
-<g data-id="M1-195" data-state="ready"><title>M1-195: Home avatar letter from the saved name (AUTH-12) instead of the sign-in's displayName (ready)</title><rect x="34" y="226" width="104" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="238" r="4.5" class="ok mk-ready"/><text x="54" y="243" class="fg n">M1-195</text></g>
+<g data-id="M1-195" data-state="review"><title>M1-195: Home avatar letter from the saved name (AUTH-12) instead of the sign-in's displayName (in progress)</title><rect x="34" y="226" width="104" height="24" rx="4" class="nd-review"/><polygon points="39,242 49,242 44,233" class="info mk-progress"/><text x="54" y="243" class="fg n">M1-195</text></g>
 <g data-id="M1-47" data-state="blocked"><title>M1-47: R12 screens vs wireframes for M1 (issue 65 review catalogue) (blocked)</title><rect x="518" y="154" width="104" height="24" rx="4" class="nd-blocked"/><rect x="524" y="162" width="8" height="8" class="warn mk-blocked"/><text x="538" y="171" class="fg n">M1-47</text></g>
 <g data-id="M1-48" data-state="blocked"><title>M1-48: R8 milestone quality review for M1 (issue 65 review catalogue) (blocked)</title><rect x="636" y="154" width="104" height="24" rx="4" class="nd-blocked"/><rect x="642" y="162" width="8" height="8" class="warn mk-blocked"/><text x="656" y="171" class="fg n">M1-48</text></g>
 <g data-id="M1-FU" data-state="blocked"><title>M1-FU: Follow-up burn-down for M1 (blocked)</title><rect x="762" y="186" width="104" height="24" rx="4" class="nd-blocked"/><rect x="768" y="194" width="8" height="8" class="warn mk-blocked"/><text x="782" y="203" class="fg n">M1-FU</text></g>
@@ -93,5 +93,5 @@
 <text x="24" y="774" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="794" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="814" class="muted s">15 transitive arrows hidden.</text>
-<text x="24" y="834" class="muted s">Also not drawn: 315 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="834" class="muted s">Also not drawn: 316 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>
