@@ -435,6 +435,9 @@ class Wiring(unittest.TestCase):
         ):
             with self.subTest(f"play-internal.yml: {name}"):
                 self.assertEqual(flagged("play-internal.yml", env, extra), [c.workflow_problem("play-internal.yml")])
+        for leftover in workflows.glob("*"):  # the synthetic files above (play-internal.yml with secrets: inherit is flagged)
+            if leftover.name != "ci.yml":
+                leftover.unlink()
         for real in sorted((ROOT / ".github/workflows").iterdir()):  # sorted: the outcome must not hang on directory order
             with self.subTest(f"the real {real.name}"):
                 shutil.copy(real, workflows / real.name)
