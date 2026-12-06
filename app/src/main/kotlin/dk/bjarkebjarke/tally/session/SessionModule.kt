@@ -14,6 +14,8 @@ import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
+import dk.bjarkebjarke.tally.domain.account.DeletionMarker
+import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
@@ -73,12 +75,16 @@ object SessionModule {
     @Singleton
     fun firestoreSession(): FirestoreSession = FirestoreSession()
 
-    /** M1-186: the sign-out's clear also deletes the household-name copy and forgets the self-heal's notice. */
+    /**
+     * M1-186: the sign-out's clear also deletes the household-name copy and forgets the self-heal's notice; M1-32.4:
+     * and then deletes the account deletion's marker.
+     */
     @Provides
     fun localUserData(
         session: FirestoreSession,
         notices: SelfHealNotices,
-    ): LocalUserData = HouseholdLocalUserData(session, notices)
+        marker: DeletionMarker,
+    ): LocalUserData = DeletionMarkerLocalUserData(HouseholdLocalUserData(session, notices), marker)
 
     /** The account picker opens in MainActivity while it is started ([StartedActivity]). */
     @Provides

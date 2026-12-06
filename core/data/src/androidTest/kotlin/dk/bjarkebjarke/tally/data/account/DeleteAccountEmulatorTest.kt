@@ -11,6 +11,8 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountResult
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountRun
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import dk.bjarkebjarke.tally.domain.account.DeletionMarker
+import dk.bjarkebjarke.tally.domain.account.DeletionPhone
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.account.RecentSignIn
 import dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData
@@ -19,6 +21,7 @@ import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
 import dk.bjarkebjarke.tally.domain.session.SignOut
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,8 +47,9 @@ import org.junit.runner.RunWith
 class DeleteAccountEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val picker = Picker()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = applicationScope()
     private val deletion by lazy { FirebaseAccountDeletion(on.auth, on.session) }
+    private val marker = Marker()
 
     @Before
     fun setUp() = on.setUp()
@@ -230,7 +234,7 @@ class DeleteAccountEmulatorTest {
             households = households,
             deletion = deletion,
             reauthentication = Reauthentication(FirebasePasswordAuthentication(auth), picker, deletion),
-            signOut = signOut,
+            phone = DeletionPhone(signOut, marker),
         )(RecentSignIn.Google)
     }
 
@@ -264,7 +268,22 @@ class DeleteAccountEmulatorTest {
         override suspend fun clearCredentialState() = Unit
     }
 
+    /** The deletion marker (M1-32.4) in memory; the app keeps it in app-private preferences. */
+    private class Marker : DeletionMarker {
+        private var marked: String? = null
+
+        override suspend fun uid() = marked
+
+        override suspend fun save(uid: String) = true.also { marked = uid }
+
+        override suspend fun delete() = true.also { marked = null }
+    }
+
     private companion object {
         const val NOTHING_QUEUED_MS = 3_000L
     }
 }
+
+/** SignOut's application scope, on the injected [dispatcher] (InjectDispatcher). */
+private fun applicationScope(dispatcher: CoroutineDispatcher = Dispatchers.Default) =
+    CoroutineScope(SupervisorJob() + dispatcher)

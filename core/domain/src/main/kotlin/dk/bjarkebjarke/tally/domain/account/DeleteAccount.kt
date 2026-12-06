@@ -22,6 +22,12 @@ data class DeleteAccountRun(
     val wrote: Boolean,
 )
 
+/** What [DeleteAccount] does on this phone: the [marker] (M1-32.4), and the [signOut] steps after the Auth delete. */
+class DeletionPhone(
+    val signOut: SignOut,
+    val marker: DeletionMarker,
+)
+
 /**
  * "Delete account" (AUTH-04) in the order of PLAN 3.1 Account deletion: the recent sign-in ([Reauthentication]), then
  * the household step until the server says the caller has no household (a plain member leaves; the last member deletes
@@ -40,7 +46,7 @@ class DeleteAccount(
     private val households: Households,
     private val deletion: AccountDeletion,
     private val reauthentication: Reauthentication,
-    private val signOut: SignOut,
+    private val phone: DeletionPhone,
 ) {
     /** The deletion after [signIn]; also the way to go on after a run that ended in anything but Deleted. */
     suspend operator fun invoke(signIn: RecentSignIn): DeleteAccountRun {
@@ -56,6 +62,9 @@ class DeleteAccount(
         val result = run.leftHousehold() ?: run.gone()
         return DeleteAccountRun(result, run.wrote)
     }
+
+    /** M1-32.4: at the start, the deletion of the signed-in user that a marker says may have written; null for none. */
+    suspend fun resume(): DeleteAccountRun? = phone.marker.uid()?.let { null }
 
     /** One run's steps after the recent sign-in, for [uid]; [wrote] once it sent a write. */
     private inner class Run(
@@ -84,13 +93,25 @@ class DeleteAccount(
             } else {
                 when (write { deletion.deleteAuthUser() }) {
                     // Firebase signed out with the Auth user; SignedOutCleanup retries a failed clear (only the clear).
-                    DeletionAnswer.Done -> DeleteAccountResult.Deleted.also { signOut.discardingUnsentChanges(true) }
+                    DeletionAnswer.Done -> {
+                        DeleteAccountResult.Deleted.also {
+                            phone.signOut.discardingUnsentChanges(
+                                true,
+                            )
+                        }
+                    }
 
-                    DeletionAnswer.RecentSignInRequired -> DeleteAccountResult.SignInAgain
+                    DeletionAnswer.RecentSignInRequired -> {
+                        DeleteAccountResult.SignInAgain
+                    }
 
-                    DeletionAnswer.NoConnection -> DeleteAccountResult.NeedsConnection
+                    DeletionAnswer.NoConnection -> {
+                        DeleteAccountResult.NeedsConnection
+                    }
 
-                    else -> Failed
+                    else -> {
+                        Failed
+                    }
                 }
             }
 
