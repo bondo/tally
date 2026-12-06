@@ -1,14 +1,12 @@
 # Privacy in Tally
 
-Status: working draft 2026-11-21; not owner-approved (see issue #15)
-
 > **Draft for the owner to approve (task MO-O2, OQ-30).** Not approved, not legal advice, and not a claim that the
 > app meets any law. Text in `[square brackets]` is a placeholder the owner fills in. The Danish text is
 > `privacy-da.md`; both have the same sections.
 
 ## 1. Who is responsible
 
-Tally is a small app for shared household lists, made by `[name of the person responsible]`. That person decides
+Tally is a small app for shared household lists, made by Bjarke Andersen. That person decides
 what data the app collects and is responsible for it. Questions go to the contact in section 9.
 
 ## 2. What Tally stores about you
