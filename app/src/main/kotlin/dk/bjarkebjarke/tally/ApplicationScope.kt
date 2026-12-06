@@ -4,6 +4,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,12 +19,25 @@ import javax.inject.Singleton
 @Retention(AnnotationRetention.BINARY)
 annotation class ApplicationScope
 
+/**
+ * The dispatchers the app's modules run work on, injected rather than named where they are used (M1-202, detekt
+ * InjectDispatcher), so a test can give its own: [io] for files, [default] for the application scope.
+ */
+class AppDispatchers(
+    val io: CoroutineDispatcher = Dispatchers.IO,
+    val default: CoroutineDispatcher = Dispatchers.Default,
+)
+
 /** Its own module, so a test that replaces the session (SignInAndSignOutWiringTest) keeps it (M1-88). */
 @Module
 @InstallIn(SingletonComponent::class)
 object ApplicationScopeModule {
     @Provides
+    fun appDispatchers(): AppDispatchers = AppDispatchers()
+
+    @Provides
     @Singleton
     @ApplicationScope
-    fun applicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    fun applicationScope(dispatchers: AppDispatchers): CoroutineScope =
+        CoroutineScope(SupervisorJob() + dispatchers.default)
 }

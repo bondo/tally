@@ -25,9 +25,10 @@ import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -38,6 +39,7 @@ import org.robolectric.RobolectricTestRunner
  * M1-39.2 (AUTH-12, P10): the name step at start, as the root hosts it. The real [StartViewModel] and
  * [NameStepViewModel] run against fakes; saving a name passes the name gate, as Firestore's queued write does.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class NameStepRoutingTest {
     @get:Rule
@@ -56,7 +58,7 @@ class NameStepRoutingTest {
         }
     private val accounts = FakeAccountProfiles(AccountProfile(name = "Sam Jensen", email = "sam@example.com"))
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    private val applicationScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
     private val title = context.getString(R.string.gate_name_title)
     private val home = context.getString(R.string.lists_empty_title)
 

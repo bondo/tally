@@ -16,24 +16,25 @@ import kotlin.coroutines.CoroutineContext
 class PreferencesMinVersionStoreTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
+    private fun store(io: CoroutineDispatcher = Dispatchers.Unconfined) = PreferencesMinVersionStore(context, io)
+
     @Test
     fun nothingRememberedAtFirst() =
         runTest {
-            PreferencesMinVersionStore(context, Dispatchers.Unconfined).last() shouldBe
-                null
+            store().last() shouldBe null
         }
 
     @Test
     fun aSavedMinimumIsReadBackByANewStore() =
         runTest {
-            PreferencesMinVersionStore(context, Dispatchers.Unconfined).save(42L)
-            PreferencesMinVersionStore(context, Dispatchers.Unconfined).last() shouldBe 42L
+            store().save(42L)
+            store().last() shouldBe 42L
         }
 
     @Test
     fun savingNoMinimumForgetsTheOldOne() =
         runTest {
-            val store = PreferencesMinVersionStore(context, Dispatchers.Unconfined)
+            val store = store()
             store.save(42L)
             store.save(null)
             store.last() shouldBe null
@@ -42,7 +43,7 @@ class PreferencesMinVersionStoreTest {
     @Test
     fun theZeroMinimumIsRemembered() =
         runTest {
-            val store = PreferencesMinVersionStore(context, Dispatchers.Unconfined)
+            val store = store()
             store.save(0L)
             store.last() shouldBe 0L
         }
@@ -62,7 +63,7 @@ class PreferencesMinVersionStoreTest {
                         block.run()
                     }
                 }
-            val store = PreferencesMinVersionStore(context, io)
+            val store = store(io)
             store.save(7L)
             dispatched shouldBe 1
             store.last() shouldBe 7L

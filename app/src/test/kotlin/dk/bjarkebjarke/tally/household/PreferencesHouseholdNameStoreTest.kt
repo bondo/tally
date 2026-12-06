@@ -22,7 +22,10 @@ import kotlin.coroutines.CoroutineContext
 class PreferencesHouseholdNameStoreTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    private fun store(io: CoroutineDispatcher = Dispatchers.Unconfined) = PreferencesHouseholdNameStore(context, io)
+    private fun store(
+        io: CoroutineDispatcher = Dispatchers.Unconfined,
+        on: Context = context,
+    ) = PreferencesHouseholdNameStore(on, io)
 
     @Test
     fun noCopyAtFirst() =
@@ -73,7 +76,7 @@ class PreferencesHouseholdNameStoreTest {
                             override fun edit(): SharedPreferences.Editor = FailingEditor(real.edit())
                         }
                 }
-            PreferencesHouseholdNameStore(failingDisk, Dispatchers.Unconfined).delete() shouldBe false
+            store(on = failingDisk).delete() shouldBe false
         }
 
     @Test
