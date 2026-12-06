@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # ruff check and mypy over scripts/ (or the paths given), with the root ruff.toml and mypy.ini.
 # M1-206: ruff and mypy run at exactly the version the hash lock scripts/requirements-lint.txt pins. An installed tool that matches runs as
-# installed; one that differs (a cached container image, a stale pip install) runs through `uv tool run --from tool==pin tool` instead, with the
-# locked types-PyYAML stubs for mypy. Without uv a mismatch fails with the install command: pip install --require-hashes -r scripts/requirements-lint.txt
+# installed; one that differs (a cached container image, a stale pip install) runs through `uv tool run --from tool==pin tool` instead (mypy with
+# --with-requirements on the lock, so its dependencies and the stubs resolve as locked too; uv does not check the lock's hashes, pip does).
+# Without uv a mismatch fails with the install command: pip install --require-hashes -r scripts/requirements-lint.txt
 # Usage: scripts/lint_python.sh [path ...]   (LINT_PY_REQUIREMENTS overrides the lock file and LINT_PY_UV the uv command, "" for none; the tests only)
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
@@ -23,18 +24,21 @@ for tool in ruff mypy; do
   want=$(lock_pin "$tool")
   have=$("$tool" --version 2>/dev/null | awk '{print $2}')
   [ -n "$want" ] && [ "$have" = "$want" ] && continue
-  if [ -n "$want" ] && [[ "$want" =~ ^[0-9][0-9A-Za-z.]*$ ]] && [ -n "$UV" ] && command -v "$UV" >/dev/null 2>&1; then
+  why=
+  if [ -z "$want" ]; then why="$tool is not in $REQ"
+  elif ! [[ "$want" =~ ^[0-9][0-9A-Za-z.]*$ ]]; then why="the pin '$want' is not a plain version, so it is not passed to uv"
+  elif [ -z "$UV" ] || ! command -v "$UV" >/dev/null 2>&1; then why="uv was not found, so the pinned version cannot be run automatically; installing uv would fix that"
+  fi
+  if [ -z "$why" ]; then
+    echo "lint_python: $tool ${have:-not found} is installed, running the pinned $want through uv." >&2
     cmd=("$UV" tool run --from "$tool==$want")
-    if [ "$tool" = mypy ]; then
-      stubs=$(lock_pin types-pyyaml)
-      [ -z "$stubs" ] || { [[ "$stubs" =~ ^[0-9][0-9A-Za-z.]*$ ]] && cmd+=(--with "types-pyyaml==$stubs"); }
-    fi
+    [ "$tool" != mypy ] || cmd+=(--with-requirements "$REQ")
     cmd+=("$tool")
     if [ "$tool" = ruff ]; then ruff_cmd=("${cmd[@]}"); else mypy_cmd=("${cmd[@]}"); fi
     continue
   fi
-  echo "lint_python: $tool is '${have:-not installed}', requirements-lint.txt pins '${want:-nothing}'." >&2
-  echo "             run: pip install --require-hashes -r scripts/requirements-lint.txt" >&2
+  echo "lint_python: $tool is '${have:-not installed}', requirements-lint.txt pins '${want:-nothing}'; $why." >&2
+  echo "             or run: pip install --require-hashes -r scripts/requirements-lint.txt" >&2
   bad=1
 done
 [ "$bad" = 0 ] || exit 1
