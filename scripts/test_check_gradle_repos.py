@@ -1105,6 +1105,13 @@ class UrlRepositories(unittest.TestCase):
             f'maven {{ setUrl(URI("{GOOGLE_URL}")) }}',
             f'maven(URI("{GOOGLE_URL}"))',
             f'maven(url = java.net.URI.create("{GOOGLE_URL}"))',
+            f'`maven`("{GOOGLE_URL}")',
+            f'maven {{ `url` = uri("{GOOGLE_URL}") }}',
+            f'maven {{ url = `uri`("{GOOGLE_URL}") }}',
+            f'`maven` {{ url = uri("{GOOGLE_URL}") }}',
+            f'maven {{ `setUrl`("{GOOGLE_URL}") }}',
+            f'repositories.`maven`("{GOOGLE_URL}")',
+            f'`maven`(`uri`("{GOOGLE_URL}"))',
             f'maven {{ setUrl("{GOOGLE_URL}") }}',
             f'maven {{ name = "g"; setUrl(uri("{GOOGLE_URL}")) }}',
             f'maven("{GOOGLE_URL}") {{ name = "g" }}',
@@ -1153,6 +1160,9 @@ class UrlRepositories(unittest.TestCase):
             f'val url = "{GOOGLE_URL}"\n',
             f'maven("https://example.org/{GOOGLE_URL}")\n',
             'maven("https://maven.google.com.example.org/")\n',
+            f'`my maven`("{GOOGLE_URL}")\n',
+            f'`maven2`("{GOOGLE_URL}")\n',
+            f'maven {{ `my url` = uri("{GOOGLE_URL}") }}\n',
             f'println("{GOOGLE_URL}")\n',
         ):
             with self.subTest(text=text):
@@ -1172,6 +1182,9 @@ class UrlRepositories(unittest.TestCase):
             f'maven {{ url = URI("{CENTRAL_URL}") }}',
             f'maven {{ url = java.net.URI.create("{CENTRAL_URL}") }}',
             f'maven(URI("{CENTRAL_URL}"))',
+            f'`maven`("{CENTRAL_URL}")',
+            f'maven {{ `url` = `uri`("{CENTRAL_URL}") }}',
+            f'`maven` {{ `setUrl`("{CENTRAL_URL}") }}',
         ):
             with self.subTest(decl=decl):
                 self.assertEqual(self.dep(GOOGLE + decl + "\n" + TAIL), BEFORE)
@@ -1184,6 +1197,8 @@ class UrlRepositories(unittest.TestCase):
             f'dependencyResolutionManagement.repositories.maven {{ url = uri("{CENTRAL_URL}") }}',
             f'pluginManagement.repositories.maven(url = "{CENTRAL_URL}")',
             f'val central = maven("{CENTRAL_URL}")',
+            f'dependencyResolutionManagement.repositories.`maven`("{CENTRAL_URL}")',
+            f'`maven` {{ `url` = uri("{CENTRAL_URL}") }}',
             f'maven {{ url = URI("{CENTRAL_URL}") }}',
             'maven("https://repo1.maven.org/maven2")',
         ):
@@ -1229,6 +1244,9 @@ class ScriptsNotRead(unittest.TestCase):
             'apply { this.from("repos.gradle") }',
             'apply { name = "y"; from("repos.gradle") }',
             'apply { run { from("repos.gradle") } }',
+            'apply { `from`("repos.gradle") }',
+            'apply { this.`from`(file("repos.gradle")) }',
+            'apply(`from` = "repos.gradle")',
         ):
             with self.subTest(stmt=stmt):
                 self.assertEqual(c.check_settings(settings() + stmt + "\n"), self.APPLIED)
@@ -1253,6 +1271,8 @@ class ScriptsNotRead(unittest.TestCase):
             'apply { plugin("x") }',
             '`my apply`(from = "repos.gradle")',
             '`apply me`(from = "repos.gradle")',
+            'apply { `from me`("repos.gradle") }',
+            'apply { `fromage`("repos.gradle") }',
         ):
             with self.subTest(stmt=stmt):
                 self.assertEqual(c.check_settings(settings() + stmt + "\n"), [])
