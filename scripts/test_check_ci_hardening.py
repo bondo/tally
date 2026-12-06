@@ -304,7 +304,7 @@ class Rules(unittest.TestCase):
         self.assertIn('"checkJavaApiLevel"', checks)
         self.assertTrue({"testDebugUnitTest", "verifyRoborazziDebug", "checkJavaApiLevel"} <= set(c.GRADLE_PYTHON_TASKS))
         # M1-68 part B3: checkJavaApiLevel is in each JVM library module's tallyChecks, which the root's detekt runs.
-        self.assertIn('dependsOn(warnings, release, "checkTestSettings", apiLevel, typeResolvedDetekt)', checks)
+        self.assertIn('dependsOn(warnings, release, "checkTestSettings", apiLevel, typed, androidTest)', checks)
         self.assertIn('tasks.named("detekt") { dependsOn(tallyModules.map { "$it:tallyChecks" }) }', root)
         self.assertTrue({"detekt", "tallyChecks"} <= set(c.GRADLE_PYTHON_TASKS))
 
