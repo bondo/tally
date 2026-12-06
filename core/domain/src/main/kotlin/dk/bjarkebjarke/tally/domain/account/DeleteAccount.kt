@@ -1,8 +1,15 @@
 package dk.bjarkebjarke.tally.domain.account
 
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
+import dk.bjarkebjarke.tally.domain.household.Deletion
+import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
+import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Households
+import dk.bjarkebjarke.tally.domain.household.Leaving
+import dk.bjarkebjarke.tally.domain.household.SelfHealStep
+import dk.bjarkebjarke.tally.domain.household.WRITE_ATTEMPTS
+import dk.bjarkebjarke.tally.domain.household.selfHealStep
 import dk.bjarkebjarke.tally.domain.session.SignOut
 
 /**
@@ -14,18 +21,113 @@ data class DeleteAccountRun(
     val wrote: Boolean,
 )
 
-/** "Delete account" (AUTH-04); M1-32.2 writes it test-first. */
+/**
+ * "Delete account" (AUTH-04) in the order of PLAN 3.1 Account deletion: the recent sign-in ([Reauthentication]), then
+ * the household step until the server says the caller has no household (a plain member leaves; the last member deletes
+ * the household, its cleanup and the clear of `householdId` included; a tombstone or a removal an earlier run left is
+ * settled as the start-up self-heal settles it, [selfHealStep]); then `users/{uid}`, then the Auth user, then the
+ * sign-out steps 2-6 ([SignOut.discardingUnsentChanges]). Each step reads the server first, so a run that stopped
+ * anywhere (a crash, a failed write) goes on from there when run again (P7). Offline nothing is asked and nothing
+ * written (SYNC-03). An owner with other members transfers first, and nothing is written (wireframe 38); one who joins
+ * between the read and the Delete household is deleted with it, as in Delete household. M2 adds the list steps: the
+ * anonymising before the leave, the own lists after it.
+ */
 class DeleteAccount(
-    val connectivity: Connectivity,
-    val start: HouseholdStart,
-    val households: Households,
-    val deletion: AccountDeletion,
-    val reauthentication: Reauthentication,
-    val signOut: SignOut,
+    private val connectivity: Connectivity,
+    private val start: HouseholdStart,
+    private val households: Households,
+    private val deletion: AccountDeletion,
+    private val reauthentication: Reauthentication,
+    private val signOut: SignOut,
 ) {
     /** The deletion after [signIn]; also the way to go on after a run that ended in anything but Deleted. */
     suspend operator fun invoke(signIn: RecentSignIn): DeleteAccountRun {
-        reauthentication.signIn(signIn)
-        error("M1-32.2: not written yet")
+        val uid = start.signedInUid()
+        val before =
+            when {
+                !connectivity.isOnline() -> DeleteAccountResult.NeedsConnection
+                uid == null -> DeleteAccountResult.Failed
+                else -> reauthentication.signIn(signIn)
+            }
+        if (before != null || uid == null) return DeleteAccountRun(before ?: DeleteAccountResult.Failed, wrote = false)
+        val run = Run(uid)
+        val result = run.leftHousehold() ?: run.gone()
+        return DeleteAccountRun(result, run.wrote)
+    }
+
+    /** One run's steps after the recent sign-in, for [uid]; [wrote] once it sent a write. */
+    private inner class Run(
+        private val uid: String,
+    ) {
+        var wrote = false
+            private set
+
+        private suspend fun <T> write(call: suspend () -> T): T {
+            wrote = true
+            return call()
+        }
+
+        /** Null once the server says [uid] has no household; otherwise how the deletion ends, after [tries] steps. */
+        suspend fun leftHousehold(tries: Int = WRITE_ATTEMPTS): DeleteAccountResult? =
+            when (val facts = start.read(uid)) {
+                null -> {
+                    DeleteAccountResult.Failed
+                }
+
+                HouseholdFacts.NoHousehold -> {
+                    null
+                }
+
+                is HouseholdFacts.InHousehold -> {
+                    step(facts) ?: if (tries > 1) leftHousehold(tries - 1) else DeleteAccountResult.Failed
+                }
+            }
+
+        /** `users/{uid}`, then the Auth user, then the sign-out steps 2-6; with no household left. */
+        suspend fun gone(): DeleteAccountResult =
+            if (!write { deletion.deleteUserDoc(uid) }) {
+                DeleteAccountResult.Failed
+            } else {
+                when (write { deletion.deleteAuthUser() }) {
+                    DeletionAnswer.Done -> DeleteAccountResult.Deleted.also { signOut.discardingUnsentChanges() }
+                    DeletionAnswer.RecentSignInRequired -> DeleteAccountResult.SignInAgain
+                    DeletionAnswer.NoConnection -> DeleteAccountResult.NeedsConnection
+                    else -> DeleteAccountResult.Failed
+                }
+            }
+
+        /** One step out of the household in [facts]: null to read again, or how the deletion ends. */
+        private suspend fun step(facts: HouseholdFacts.InHousehold): DeleteAccountResult? {
+            val id = facts.householdId
+            val failed = DeleteAccountResult.Failed
+            val live = facts.household as? HouseholdDoc.Live
+            return when {
+                live == null -> {
+                    failed.takeUnless { settled(selfHealStep(uid, facts, copy = null)) }
+                }
+
+                live.ownerUid != uid -> {
+                    failed.takeIf { write { households.leave(id) } == Leaving.Failed }
+                }
+
+                else -> {
+                    when (deletion.hasOtherMembers(uid, id)) {
+                        false -> failed.takeIf { write { households.deleteHousehold(id) } == Deletion.Failed }
+                        true -> DeleteAccountResult.TransferFirst
+                        null -> failed
+                    }
+                }
+            }
+        }
+
+        /** A tombstone's or a removal's writes as the self-heal does them: P6 or the owner's cleanup, the clear. */
+        private suspend fun settled(step: SelfHealStep): Boolean {
+            val own = step.deleteOwnMemberIn
+            val tombstone = step.cleanUpIn
+            return (own == null || write { start.deleteOwnMember(uid, own) }) &&
+                (tombstone == null || write { start.cleanUpDeleted(uid, tombstone) }) &&
+                step.clear &&
+                write { start.clear(uid) }
+        }
     }
 }
