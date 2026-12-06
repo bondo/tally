@@ -1,33 +1,115 @@
 package dk.bjarkebjarke.tally.data.account
 
 import com.google.firebase.FirebaseException
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.TransactionOptions
+import dk.bjarkebjarke.tally.data.household.HOUSEHOLDS
+import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import kotlinx.coroutines.tasks.await
 
-/** [AccountDeletion] over Firebase Auth and Firestore (AUTH-04, M1-32.3); the bodies come with their tests. */
+/**
+ * [AccountDeletion] over Firebase Auth and Firestore (AUTH-04, PLAN 3.1 Account deletion; M1-32.3): the Google recent
+ * sign-in, the server read of a household's members, the delete of `users/{uid}` and of the Auth user. Auth is the
+ * app's, Firestore is [session]'s instance. Nothing here throws but `CancellationException`.
+ */
 class FirebaseAccountDeletion(
     private val auth: FirebaseAuth,
     private val session: FirestoreSession,
 ) : AccountDeletion {
-    override suspend fun reauthenticateWithGoogle(idToken: String): DeletionAnswer = DeletionAnswer.Failed
+    /** The app's deletion: on the default Firebase app's Auth, the session's. */
+    constructor(session: FirestoreSession) : this(FirebaseAuth.getInstance(), session)
 
+    /** An empty token is [DeletionAnswer.Failed] (Firebase's credential throws on it); so is nobody signed in. */
+    override suspend fun reauthenticateWithGoogle(idToken: String): DeletionAnswer {
+        val user = auth.currentUser
+        if (idToken.isEmpty() || user == null) return DeletionAnswer.Failed
+        return answer { user.reauthenticate(GoogleAuthProvider.getCredential(idToken, null)).await() }
+    }
+
+    /**
+     * The members read from the server, which the rules allow a member of the live household (PLAN 3.1 Reads); two
+     * documents are enough to tell whether one is not [uid]. Null when the read failed.
+     */
     override suspend fun hasOtherMembers(
         uid: String,
         householdId: String,
-    ): Boolean? = null
+    ): Boolean? =
+        try {
+            val members =
+                started {
+                    session
+                        .firestore()
+                        .collection(
+                            "$HOUSEHOLDS/$householdId/members",
+                        ).limit(2)
+                        .get(Source.SERVER)
+                }
+            members.await().documents.any { it.id != uid }
+        } catch (expected: FirebaseFirestoreException) {
+            null
+        }
 
-    override suspend fun deleteUserDoc(uid: String): Boolean =
-        session
-            .firestore()
-            .app.name
-            .isEmpty()
+    /**
+     * As a write-only transaction with one attempt, for the signed-in [uid] only, not as a plain delete: Firestore
+     * queues a write offline and sends it later, after the caller timed out, and a delete that lands after the Auth
+     * user is gone cannot be denied or undone. A transaction fails offline instead. The rules allow it with
+     * `householdId` null or no doc, so a run again after a crash repeats it (P7).
+     */
+    override suspend fun deleteUserDoc(uid: String): Boolean {
+        if (auth.currentUser?.uid != uid) return false
+        return try {
+            started {
+                val db = session.firestore()
+                val doc = db.document("users/$uid") // inside started: a terminated instance throws
+                db.runTransaction(ONE_ATTEMPT) { it.delete(doc) }
+            }.await()
+            true
+        } catch (expected: FirebaseFirestoreException) {
+            false
+        }
+    }
 
-    override suspend fun deleteAuthUser(): DeletionAnswer =
-        auth.currentUser?.let { DeletionAnswer.Failed } ?: DeletionAnswer.Failed
+    /** Firebase signs the phone out with the Auth user; [DeletionAnswer.RecentSignInRequired]: the sign-in is old. */
+    override suspend fun deleteAuthUser(): DeletionAnswer {
+        val user = auth.currentUser ?: return DeletionAnswer.Failed
+        return answer { user.delete().await() }
+    }
+
+    private companion object {
+        val ONE_ATTEMPT: TransactionOptions = TransactionOptions.Builder().setMaxAttempts(1).build()
+    }
 }
 
-/** Firebase's exception as a [DeletionAnswer]. */
+/** [call]'s outcome as a [DeletionAnswer]: [DeletionAnswer.Done] when it returns. */
+private suspend fun answer(call: suspend () -> Unit): DeletionAnswer =
+    try {
+        call()
+        DeletionAnswer.Done
+    } catch (expected: FirebaseException) {
+        deletionAnswer(expected)
+    }
+
+/**
+ * Firebase's exception as a [DeletionAnswer]: a credential of another account than the signed-in one is
+ * `ERROR_USER_MISMATCH` ([DeletionAnswer.Refused], whatever class Firebase throws it as), the delete of a user whose
+ * last sign-in is not recent is [FirebaseAuthRecentLoginRequiredException]. Anything else (an expired token, a
+ * disabled account) is [DeletionAnswer.Failed].
+ */
 internal fun deletionAnswer(failure: FirebaseException): DeletionAnswer =
-    failure.message?.let { DeletionAnswer.Failed } ?: DeletionAnswer.Failed
+    when {
+        failure is FirebaseAuthRecentLoginRequiredException -> DeletionAnswer.RecentSignInRequired
+        failure is FirebaseAuthException && failure.errorCode == "ERROR_USER_MISMATCH" -> DeletionAnswer.Refused
+        failure is FirebaseNetworkException -> DeletionAnswer.NoConnection
+        failure is FirebaseTooManyRequestsException -> DeletionAnswer.TooManyAttempts
+        else -> DeletionAnswer.Failed
+    }
