@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 5/6 (83%) | 1 |
+| M6 | Release | 6/9 (66%) | 3 |
 | MO | Owner backlog | 0/18 (0%) | 18 |
 
 ## M0 Foundation and process
@@ -469,7 +469,7 @@ Not planned yet.
 
 Play internal track on each merge to main, then a signed APK on tag as a GitHub Release.
 
-**Progress:** 5/6 done (83%), 1 open.
+**Progress:** 6/9 done (66%), 3 open.
 
 ### Tasks
 
@@ -479,8 +479,11 @@ Play internal track on each merge to main, then a signed APK on tag as a GitHub 
 | M6-01 | Release build&#58; version code from -Ptally.versionCode and optional upload-key signing from the env… | done | none | implementer |  |
 | M6-02 | scripts/play_upload.py&#58; upload an AAB to the Play internal track through the Play Developer API | done | none | implementer |  |
 | M6-05 | scripts/play_gate.py&#58; the Play workflow's off switch (build and upload decisions, the notice na… | done | none | implementer |  |
+| M6-05.1 | M6-FU batch 1&#58; follow-ups #611 (play_gate.py unopenable runner file), #614 (static job headroom,… | done | none | implementer | [#644](https://github.com/bondo/tally/issues/644) |
+| M6-05.1.1 | ruff format, chunk 1&#58; the 17 small files in scripts/hooks (issue 40; 383 changed lines) | ready | none | implementer |  |
+| M6-05.1.2 | mypy --strict, step 1&#58; the twelve modules with the fewest errors, one per-module section each… | ready | none | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | ready | M6-01, M6-02, M6-05, M6-03 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.2, M6-03 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -488,7 +491,11 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M6-FU Follow-up burn-down for M6 (ready)"]:::ready
+    n0["M6-05.1.1 ruff format, chunk 1: the 17 small fi… (ready)"]:::ready
+    n1["M6-05.1.2 mypy --strict, step 1: the twelve mo… (ready)"]:::ready
+    n2["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
+    n0 --> n2
+    n1 --> n2
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -581,7 +588,6 @@ flowchart LR
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; MO-O1&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; MO-O6&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; MO-O10&#58; Create the Play upload key and add it to the play-internal environment secrets
-- **PR to merge** [#637](https://github.com/bondo/tally/issues/637): M1-FU batch 2 (M1-89.1)&#58; sign-out and clear follow-ups (#405, #407, #542)
 - **PR to merge** [#638](https://github.com/bondo/tally/issues/638): M1-203&#58; guards.sh accepts removing detekt.yml maxIssues&#58; 0 only with the detekt 2 config
 - **task** M1-32: waits on M1-32.3, M1-32.4, M1-32.5 +2
 - **task** M1-32.4: waits on M1-32.3
