@@ -230,7 +230,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-32.1 | Delete account&#58; the recent sign-in before the first write (password or Google) | done | M1-22.1 | implementer | [#635](https://github.com/bondo/tally/issues/635) |
 | M1-32.2 | Delete account&#58; the deletion order in the domain, resumable by running it again | done | M1-32.1, M1-31 | implementer | [#641](https://github.com/bondo/tally/issues/641) |
 | M1-32.3 | Delete account&#58; the Firebase calls and the emulator tests | done | M1-32.2 | implementer | [#647](https://github.com/bondo/tally/issues/647) |
-| M1-32.4 | Delete account&#58; resume at the next start | ready | M1-32.3 | implementer |  |
+| M1-32.4 | Delete account&#58; resume at the next start | in progress | M1-32.3 | implementer | [#666](https://github.com/bondo/tally/issues/666) |
 | M1-32.5 | Delete account view model | ready | M1-32.2, M1-32.3, M1-32.7 | implementer |  |
 | M1-32.6 | Delete account row, dialogs and strings (wireframes 18, 19, 38) | blocked | M1-32.5, M1-32.4 | implementer |  |
 | M1-32.7 | Delete account&#58; check() before the confirm (transfer first, wireframe 38) | done | M1-32.2 | implementer |  |
@@ -362,7 +362,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n1["M1-32.4 Delete account: resume at the next sta… (ready)"]:::ready
+    n1["M1-32.4 Delete account: resume at the next sta… (in progress)"]:::progress
     n2["M1-32.5 Delete account view model (ready)"]:::ready
     n3["M1-32.6 Delete account row, dialogs and string… (blocked)"]:::blocked
     n4["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
@@ -414,7 +414,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-03 | PLAN amendments from the M2 plan&#58; lists data model, names, counters, caps, two-phase delete,… | in progress | none | implementer | [#646](https://github.com/bondo/tally/issues/646) |
 | M2-04 | Domain&#58; list and item models and validation (list name 1-80, item name 1-200, years 1900 to c… | done | none | implementer |  |
 | M2-05 | Domain&#58; item order per type, show only missing, progress, duplicate-name hint, overview order | ready | M2-04 | implementer |  |
-| M2-06 | Domain&#58; counted item writes and the multi-replica sync simulation (#207, #39) | ready | M2-04 | implementer |  |
+| M2-06 | Domain&#58; counted item writes and the multi-replica sync simulation (#207, #39) | in progress | M2-04 | implementer | [#667](https://github.com/bondo/tally/issues/667) |
 | M2-07 | Rules&#58; create list, the creator's read, query and rename (lists 1) | blocked | M2-03 | implementer |  |
 | M2-08 | Rules&#58; share, stop sharing, members' access and the sharedWith query (lists 2; spike d) | blocked | M2-07 | implementer |  |
 | M2-09 | Rules&#58; items, fields and access (lists/{lid}/items/{iid}; counters come in M2-10) | blocked | M2-08 | implementer |  |
@@ -461,7 +461,7 @@ flowchart LR
     n1["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n2["M2-03 PLAN amendments from the M2 plan: l… (in progress)"]:::progress
     n3["M2-05 Domain: item order per type, show on… (ready)"]:::ready
-    n4["M2-06 Domain: counted item writes and the … (ready)"]:::ready
+    n4["M2-06 Domain: counted item writes and the … (in progress)"]:::progress
     n5["M2-07 Rules: create list, the creator's read,… (blocked)"]:::blocked
     n6["M2-08 Rules: share, stop sharing, members' … (blocked)"]:::blocked
     n7["M2-09 Rules: items, fields and access (lists… (blocked)"]:::blocked
