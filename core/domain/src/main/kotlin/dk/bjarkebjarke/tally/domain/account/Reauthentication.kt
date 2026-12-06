@@ -33,12 +33,12 @@ sealed interface RecentSignIn {
 }
 
 /**
- * How a deletion ended (M1-32.2 adds the deletion; [Reauthentication] can end it before the first write). [Deleted]:
- * the account is gone and the phone signed out. [TransferFirst]: the caller owns a household with other members, and
- * nothing was written. [WrongPassword], [WrongAccount] (another Google account), [Cancelled] (the picker closed) and
- * [TooManyAttempts]: the recent sign-in did not happen, and nothing was written. [SignInAgain]: Firebase wants a recent
- * sign-in for the Auth user's delete. A deletion that ends in any but [Deleted] can be run again, and it goes on from
- * where it stopped.
+ * How a deletion ended. [Reauthentication] ends it before the first write, with nothing written: [WrongPassword],
+ * [WrongAccount] (another Google account), [Cancelled] (the picker closed), [TooManyAttempts], [NeedsConnection] and
+ * [Failed] (anything else). M1-32.2 adds the deletion's own: [Deleted] (the account is gone and the phone signed out),
+ * [TransferFirst] (the caller owns a household with other members; nothing written), [SignInAgain] (Firebase wants a
+ * recent sign-in for the Auth user's delete), and [NeedsConnection] or [Failed] after a write, when a run again goes
+ * on from where it stopped.
  */
 enum class DeleteAccountResult {
     Deleted,
@@ -62,20 +62,23 @@ class Reauthentication(
     private val credentials: GoogleCredentials,
     private val deletion: AccountDeletion,
 ) {
-    /** Null once signed in again; otherwise how the deletion ends, with nothing written. An empty password is wrong. */
+    /**
+     * Null once signed in again; otherwise how the deletion ends, with nothing written. An empty password is wrong. The
+     * caller checks the connection first (SYNC-03), so offline neither the picker nor Firebase is asked.
+     */
     suspend fun signIn(again: RecentSignIn): DeleteAccountResult? =
         when (again) {
             is RecentSignIn.Password -> {
                 if (again.password.isEmpty()) {
                     DeleteAccountResult.WrongPassword
                 } else {
-                    notSignedIn(passwords.reauthenticate(again.password))
+                    notSignedInAgain(passwords.reauthenticate(again.password))
                 }
             }
 
             RecentSignIn.Google -> {
                 when (val picked = credentials.idToken()) {
-                    is GoogleIdToken.Picked -> notSignedIn(deletion.reauthenticateWithGoogle(picked.token))
+                    is GoogleIdToken.Picked -> notSignedInAgain(deletion.reauthenticateWithGoogle(picked.token))
                     GoogleIdToken.Cancelled -> DeleteAccountResult.Cancelled
                     GoogleIdToken.NoAccount, GoogleIdToken.Failed -> DeleteAccountResult.Failed
                 }
@@ -83,7 +86,7 @@ class Reauthentication(
         }
 }
 
-private fun notSignedIn(answer: PasswordAnswer): DeleteAccountResult? =
+private fun notSignedInAgain(answer: PasswordAnswer): DeleteAccountResult? =
     when (answer) {
         PasswordAnswer.Done -> null
         PasswordAnswer.Refused -> DeleteAccountResult.WrongPassword
@@ -92,7 +95,7 @@ private fun notSignedIn(answer: PasswordAnswer): DeleteAccountResult? =
         else -> DeleteAccountResult.Failed
     }
 
-private fun notSignedIn(answer: DeletionAnswer): DeleteAccountResult? =
+private fun notSignedInAgain(answer: DeletionAnswer): DeleteAccountResult? =
     when (answer) {
         DeletionAnswer.Done -> null
         DeletionAnswer.Refused -> DeleteAccountResult.WrongAccount
