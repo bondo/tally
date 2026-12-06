@@ -1932,10 +1932,11 @@ notes = "Split 2026-12-06 (size: about 1500 counted lines in full) into M1-32.1 
 id = "M1-32.1"
 title = "Delete account: the recent sign-in before the first write (password or Google)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-22.1"]
+pr = 635
 notes = "Split from M1-32 (size), then split again (the whole domain part came to about 700 counted lines): Reauthentication, the recent sign-in before the deletion's first write (PLAN 3.1 Account deletion), with the password through PasswordAuthentication.reauthenticate of M1-22.1 (an empty one is wrong without asking) or the account picker and AccountDeletion.reauthenticateWithGoogle; RecentSignIn (the password never in a log) and DeleteAccountResult. Tests: each Firebase and picker answer as its result, and nothing else called. About 200 counted lines"
 
 [[task]]
@@ -1946,7 +1947,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32.1", "M1-31"]
-notes = "Split from M1-32.1 (size). Restore the parked commit 5990ba38ad330bd94b278b7ae1add4186578430a of the M1-32.1 branch (DeleteAccount and its tests; removed again in 4436887; git fetch origin pull/635/head) onto main as merged, where Reauthentication.kt holds AccountDeletion, RecentSignIn and DeleteAccountResult. DeleteAccount: check() before the confirm (an owner with other members transfers first, wireframe 38), then Reauthentication before the first write, then the household step until the server says no household (a member leaves, a last member deletes the household, a tombstone or a removal an earlier run left settled as the self-heal settles it, selfHealStep), users/{uid}, the Auth user and the sign-out steps 2-6 (SignOut.discardingUnsentChanges). Each step reads the server first, so running it again resumes a run that stopped anywhere (P7). Offline nothing is asked, neither the picker nor Firebase, and nothing written (SYNC-03; Reauthentication leaves the connection check to it, R0-01 of the M1-32.1 self-review). AccountDeletion gains hasOtherMembers, deleteUserDoc and deleteAuthUser. Tests over a model of the server: the three paths and no household, the owner-with-members guard, a crash after any write and a run again end with no member doc and no account, a refused write fails with the Auth user kept. That commit is about 480 counted lines: trim the test scaffolding, or split the check() off, to stay under 500. M2 inserts the list steps (PLAN 3.1)"
+notes = "Split from M1-32.1 (size). Restore the parked work of the M1-32.1 branch (git fetch origin pull/635/head; a cherry-pick does not apply): first `git checkout 4b0bb6f -- core/domain/src/test/kotlin/dk/bjarkebjarke/tally/domain/account/DeleteAccountTest.kt` and commit it against stub bodies (the failing tests), then `git checkout 5990ba38ad330bd94b278b7ae1add4186578430a -- core/domain/src/main/kotlin/dk/bjarkebjarke/tally/domain/account/DeleteAccount.kt` and commit the implementation. In both, drop what main already holds in Reauthentication.kt and ReauthenticationTest.kt (AccountDeletion.reauthenticateWithGoogle, DeletionAnswer, RecentSignIn, DeleteAccountResult, Reauthentication and the re-auth tests), so the files keep only DeleteAccount, DeleteAccountCheck, the three new AccountDeletion calls and their tests. DeleteAccount: check() before the confirm (an owner with other members transfers first, wireframe 38), then Reauthentication before the first write, then the household step until the server says no household (a member leaves, a last member deletes the household, a tombstone or a removal an earlier run left settled as the self-heal settles it, selfHealStep), users/{uid}, the Auth user and the sign-out steps 2-6 (SignOut.discardingUnsentChanges). Each step reads the server first, so running it again resumes a run that stopped anywhere (P7). Offline nothing is asked, neither the picker nor Firebase, and nothing written (SYNC-03; Reauthentication leaves the connection check to it, R0-01 of the M1-32.1 self-review). AccountDeletion gains hasOtherMembers, deleteUserDoc and deleteAuthUser. Tests over a model of the server: the three paths and no household, the owner-with-members guard, a crash after any write and a run again end with no member doc and no account, a refused write fails with the Auth user kept. Those files came to about 480 counted lines; plan for about 400: trim the test scaffolding, and if it is still above about 400, split check() and the owner-with-members guard (DeleteAccountCheck and its tests) into a derived row (tasks.py next-id M1-32). M2 inserts the list steps (PLAN 3.1)"
 
 [[task]]
 id = "M1-32.3"
@@ -1966,7 +1967,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32.3"]
-notes = "Split from M1-32 (size). A crash after the users-doc delete leaves an Auth user without users/{uid}, and the name gate (AUTH-12) would make a new one. So: an app-private marker for the uid, saved after the recent sign-in and before the first write and deleted by the sign-out steps; at the next start for that uid DeleteAccount runs again before the start gates. When Firebase then wants a recent sign-in again (about 5 minutes after the last), the user is asked to sign in again to finish. Tests: a crash after each write, restart, the account is gone; a marker of another uid does nothing"
+notes = "Split from M1-32 (size). A crash after the users-doc delete leaves an Auth user without users/{uid}, and the name gate (AUTH-12) would make a new one. So: an app-private marker for the uid, saved after the recent sign-in and before the first write and deleted by the sign-out steps; at the next start for that uid DeleteAccount runs again before the start gates. When Firebase then wants a recent sign-in again (about 5 minutes after the last), the user is asked to sign in again to finish. A run that ends before any write (the sign-in refused, transfer first, offline, the first household read failed) deletes the marker, so the next start does not delete without asking; a run that ended after a write keeps it, and its failure message says the deletion finishes at the next start (DeleteAccount tells the two apart). Tests: a crash after each write, restart, the account is gone; a run that wrote nothing leaves no marker; a marker of another uid does nothing"
 
 [[task]]
 id = "M1-32.5"
@@ -1975,7 +1976,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-32.2"]
+depends_on = ["M1-32.2", "M1-32.3"]
 notes = "Split from M1-32 (size). DeleteAccountViewModel over DeleteAccount: Delete account runs check(): transfer first (wireframe 38, OK and Go to household) or the confirm (wireframe 19); Delete account in the confirm asks for the recent sign-in by the account's method (AccountProfile.hasPassword: the password; else the Google picker), then runs the deletion, one at a time, with its results (wrong password, wrong Google account, cancelled picker, needs a connection, sign in again, transfer first, failed); after Deleted the root shows sign-in (AUTH-04). The second factor is M1-23"
 
 [[task]]
@@ -1985,8 +1986,8 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-32.5"]
-notes = "Split from M1-32 (size). The Delete account row on Account (wireframe 18), the dialogs of wireframes 19 and 38 and the password prompt of the recent sign-in, Go to household to the household screen, strings en and da, Compose tests and goldens (light and dark, en and da, Danish light at 200 % font scale; may split off by size). The page site/delete-account/ names the button by its label: the delete-account string must match it (Delete account, Slet konto), checked by extending the label test in scripts/test_build_site.py (M1-20.4 R1-03)"
+depends_on = ["M1-32.5", "M1-32.4"]
+notes = "Split from M1-32 (size). The Delete account row on Account (wireframe 18), the dialogs of wireframes 19 and 38 and the password prompt of the recent sign-in (it has no wireframe; the owner was asked on #635: follow wireframe 32's intro line and Current password field with show/hide unless the owner decides otherwise), Go to household to the household screen, strings en and da, Compose tests and goldens (light and dark, en and da, Danish light at 200 % font scale; may split off by size). The page site/delete-account/ names the button by its label: the delete-account string must match it (Delete account, Slet konto), checked by extending the label test in scripts/test_build_site.py (M1-20.4 R1-03)"
 
 [[task]]
 id = "M1-23"
