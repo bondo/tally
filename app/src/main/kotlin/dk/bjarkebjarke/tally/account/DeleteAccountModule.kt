@@ -25,11 +25,7 @@ class DeleteAccountHousehold
         val households: Households,
     )
 
-/**
- * Delete account (M1-32.2, AUTH-04) over the graph's bindings: the household reads and writes, the Firebase calls
- * (M1-32.3, on the default app's Auth and the session's Firestore) and the sign-out steps, with the recent sign-in
- * (M1-32.1) over the email sign-in's calls and the picker.
- */
+/** Delete account (AUTH-04) over the graph: household reads and writes, the Firebase calls (M1-32.3), sign-out. */
 @Module
 @InstallIn(SingletonComponent::class)
 object DeleteAccountModule {

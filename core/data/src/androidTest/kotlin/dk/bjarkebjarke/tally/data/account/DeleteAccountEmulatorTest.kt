@@ -68,18 +68,18 @@ class DeleteAccountEmulatorTest {
             val eves = member(households.create("Eves")) // the last member of it
 
             signIn("Dan")
-            assertEquals(ended(DeleteAccountResult.Deleted, wrote = true), deleteAccount("Dan"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Dan"))
             assertGone(dan)
 
             signIn("Bob") // a plain member leaves, with their invites
-            assertEquals(ended(DeleteAccountResult.Deleted, wrote = true), deleteAccount("Bob"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Bob"))
             assertGone(bob, paths = listOf("households/$home/members/$bob", "invites/$bobsInvite"))
             signIn("Ann")
             assertEquals(mapOf(ann to listOf("owner", "Ann")), members(home))
             assertEquals(false, read("households/$home")["deleted"])
 
             signIn("Eve") // the last member: the household is deleted, its cleanup and the clear first
-            assertEquals(ended(DeleteAccountResult.Deleted, wrote = true), deleteAccount("Eve"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Eve"))
             assertGone(eve, paths = listOf("households/$eves/members/$eve"))
             assertEquals(
                 listOf(true, ""),
@@ -97,7 +97,7 @@ class DeleteAccountEmulatorTest {
             assertEquals(Membership.Member(home), households.join(code))
             signIn("Ann")
 
-            assertEquals(ended(DeleteAccountResult.TransferFirst, wrote = false), deleteAccount("Ann"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.TransferFirst, false), deleteAccount("Ann"))
 
             assertTrue(FirebaseEmulator.accountExists(ann))
             assertEquals(ann, auth.currentUser?.uid)
@@ -115,7 +115,7 @@ class DeleteAccountEmulatorTest {
             softDelete(home)
             assertTrue(read("households/$home/members/$ann").exists())
 
-            assertEquals(ended(DeleteAccountResult.Deleted, wrote = true), deleteAccount("Ann"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Ann"))
 
             assertGone(ann, paths = listOf("households/$home/members/$ann"))
             assertEquals(true, withoutRules { read("households/$home")["deleted"] })
@@ -129,7 +129,7 @@ class DeleteAccountEmulatorTest {
             assertTrue(deletion.deleteUserDoc(cat))
             assertFalse(read("users/$cat").exists())
 
-            assertEquals(ended(DeleteAccountResult.Deleted, wrote = true), deleteAccount("Cat"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Cat"))
 
             assertGone(cat)
         }
@@ -143,7 +143,7 @@ class DeleteAccountEmulatorTest {
             signIn("Ann")
             picker.answer = GoogleIdToken.Picked(googleToken("Dan"))
 
-            assertEquals(ended(DeleteAccountResult.WrongAccount, wrote = false), deleteAccount("Ann", pick = false))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.WrongAccount, false), deleteAccount("Ann", pick = false))
 
             assertEquals(ann, auth.currentUser?.uid)
             assertTrue(FirebaseEmulator.accountExists(ann))
@@ -185,22 +185,20 @@ class DeleteAccountEmulatorTest {
         pick: Boolean = true,
     ): DeleteAccountRun {
         if (pick) picker.answer = GoogleIdToken.Picked(googleToken(name))
-        val authentication = FirebaseAuthentication(auth)
         val signOut =
             SignOut(
                 connectivity = { true },
                 userData = HouseholdLocalUserData(session, SelfHealNotices(start, names)),
-                authentication = authentication,
+                authentication = FirebaseAuthentication(auth),
                 credentials = picker,
                 externalScope = scope,
             )
-        val reauthentication = Reauthentication(FirebasePasswordAuthentication(auth), picker, deletion)
         return DeleteAccount(
             connectivity = { true },
             start = start,
             households = households,
             deletion = deletion,
-            reauthentication = reauthentication,
+            reauthentication = Reauthentication(FirebasePasswordAuthentication(auth), picker, deletion),
             signOut = signOut,
         )(RecentSignIn.Google)
     }
@@ -226,11 +224,6 @@ class DeleteAccountEmulatorTest {
             FirebaseEmulator.restoreProjectRules()
         }
     }
-
-    private fun ended(
-        result: DeleteAccountResult,
-        wrote: Boolean,
-    ) = DeleteAccountRun(result, wrote)
 
     private class Picker : GoogleCredentials {
         var answer: GoogleIdToken = GoogleIdToken.Cancelled

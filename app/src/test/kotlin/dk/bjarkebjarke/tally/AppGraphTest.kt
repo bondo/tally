@@ -286,11 +286,7 @@ class AppGraphTest {
         field<SelfHealNotices>(userData, "notices") shouldBeSameInstanceAs notices
     }
 
-    /**
-     * M1-32.3: Delete account is built from the app's own Firebase classes: the Firebase calls over the app's one
-     * Firestore session, the household reads and writes of the start-up self-heal and of Leave and Delete household,
-     * and the recent sign-in over the email sign-in's calls and the picker.
-     */
+    /** M1-32.3: Delete account is built from the app's Firebase classes, over its one Firestore session and picker. */
     @Test
     fun deleteAccountIsBuiltFromTheAppsFirebaseClasses() {
         hilt.inject()
@@ -299,7 +295,6 @@ class AppGraphTest {
         field<HouseholdStart>(deleteAccount, "start").shouldBeInstanceOf<FirestoreHouseholdStart>()
         field<Households>(deleteAccount, "households").shouldBeInstanceOf<FirestoreHouseholds>()
         field<AccountDeletion>(deleteAccount, "deletion").shouldBeInstanceOf<FirebaseAccountDeletion>()
-        field<SignOut>(deleteAccount, "signOut").shouldBeInstanceOf<SignOut>()
         val reauthentication = field<Reauthentication>(deleteAccount, "reauthentication")
         field<PasswordAuthentication>(
             reauthentication,
