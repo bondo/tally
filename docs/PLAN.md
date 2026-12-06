@@ -484,11 +484,11 @@ enforce the rules rather than goodwill.
      evaluates detekt 2.x, which supports Kotlin 2.4 and type resolution
      (`detektMain`/`detektTest`). If it isn't stable enough, M0 stays on 1.23
      without type resolution and records that gap in an ADR.
+   * Danish and English plural strings use `<plurals>`, with a unit test per locale
+     for 0, 1 and many.
    * `selftests`: the Gradle gate self-tests (`scripts/ci_scope.py selftests`: warnings-as-errors, JDK release and the other
      gates' fixture builds), only when the PR can affect them, always on `main`; its own job since M1-198, so `static` keeps its
      30 minutes for the Gradle checks
-   * Danish and English plural strings use `<plurals>`, with a unit test per locale
-     for 0, 1 and many.
    * `unit`: JVM tests + Kover verify + PIT on `core/domain`
    * `firebase`: Firebase emulator (project `demo-tally`, **no secrets needed**)
      → `tsc --noEmit` (strict), ESLint `strictTypeChecked` and Prettier over the TypeScript rules tests, then
