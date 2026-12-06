@@ -816,7 +816,7 @@ class PacingLineTests(unittest.TestCase):
     LINE = ("pacing 2026-12-06T21:18Z: resetsAt 2026-12-12T02:00Z; t = 0.90 (more than 24 h left), H = 124.7 h. "
             "S ≈ $1,101 (3 metrics:session rows posted since 2026-12-05T02:00Z = $1,042.42, plus 3 live sessions ≈ $58.76). "
             "B = $2,976. R = 0.90·B − S ≈ $1,577, R/H ≈ $12.6/h; O ≈ $9.65/h (orchestrator $231.67 over the last 24 h); "
-            "r = $4 (default) → formula cap = floor((12.6 − 9.65) / 4) = 0 → clamped to **1** (weekly below 90 %). "
+            "r = $4 (default) → formula cap = floor((12.65 − 9.65) / 4) = 0 → clamped to **1** (weekly below 90 %). "
             "Burn over the last 24 h ≈ $30/h (orchestrators $9.7/h, workers $20.8/h).\n")
 
     def run_line(self, *comment_lists, live="default", resets=None, now=None, budget="2976", extra=()):
@@ -859,7 +859,7 @@ class PacingLineTests(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
         self.assertIn("S ≈ $0 (0 metrics:session rows posted since 2026-12-05T02:00Z = $0.00, plus 0 live sessions ≈ $0.00)", out)
         self.assertIn("O ≈ $0.00/h (orchestrator $0.00 over the last 24 h)", out)
-        self.assertIn("= floor((21.5 − 0.00) / 4) = 5 → cap **5**", out)  # 0.9*2976/124.7 = 21.48
+        self.assertIn("= floor((21.48 − 0.00) / 4) = 5 → cap **5**", out)  # 0.9*2976/124.7 = 21.48
         self.assertEqual(out.count("\n"), 1)
 
     def test_within_24_hours_of_the_reset_t_is_1_00_and_says_so(self):
@@ -872,7 +872,7 @@ class PacingLineTests(unittest.TestCase):
 
     def test_the_cap_is_clamped_to_10_and_to_0_from_90_percent_weekly(self):
         code, out, _ = self.run_line([], live=None, extra=["--worker-rate", "0.5"])
-        self.assertIn("r = $0.5 (given) → formula cap = floor((21.5 − 0.00) / 0.5) = 42 → clamped to **10** (", out)
+        self.assertIn("r = $0.5 (given) → formula cap = floor((21.48 − 0.00) / 0.5) = 42 → clamped to **10** (", out)
         heavy = [metrics_comment(1, "2026-12-06T00:00:00Z", sess("big", "2700.00"))]
         code, out, _ = self.run_line(heavy, live=None)
         self.assertIn("= -1 → clamped to **0** (weekly at or above 90 %)", out)  # R = 2678.4 - 2700 < 0; a 0.00 O
@@ -881,7 +881,7 @@ class PacingLineTests(unittest.TestCase):
         code, out, _ = self.run_line(self.WEEK, extra=["--orchestrator-rate", "2.5"])
         self.assertEqual(code, 0)
         self.assertIn("O = $2.50/h (given)", out)
-        self.assertIn("floor((12.6 − 2.50) / 4) = 2 → cap **2**", out)
+        self.assertIn("floor((12.65 − 2.50) / 4) = 2 → cap **2**", out)
 
     def test_figures_mode_prints_the_24_hour_totals_and_the_rates(self):
         figures = dict(line.split(": ", 1) for line in self.run_figures().splitlines() if ": " in line)
@@ -926,6 +926,38 @@ class PacingLineTests(unittest.TestCase):
         code, out, err = self.run_line([bad])
         self.assertEqual((code, out), (1, ""))
         self.assertIn("missing column", err)
+
+    def test_a_previous_week_row_inside_the_last_24_hours_counts_in_o_and_the_burn_but_not_in_s(self):
+        """R1-01: the 24-hour window is independent of the week start (the first day after a reset)."""
+        comments = [metrics_comment(1, "2026-12-05T20:00:00Z", sess("prev", "200.00", "orchestrator")),  # 8 h ago, previous week
+                    metrics_comment(2, "2026-12-06T03:00:00Z", sess("cur", "10.00", "orchestrator")),
+                    metrics_comment(3, "2026-12-05T03:00:00Z", sess("old", "500.00", "orchestrator"))]  # 25 h ago: counts nowhere
+        code, out, err = self.run_line(comments, live=None, resets="2026-12-13T02:00:00Z", now="2026-12-06T04:00:00Z")
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("S ≈ $10 (1 metrics:session row posted since 2026-12-06T02:00Z = $10.00, plus 0 live sessions", out)
+        self.assertIn("O ≈ $8.75/h (orchestrator $210.00 over the last 24 h)", out)
+        self.assertIn("= 1 → cap **1**", out)  # floor((16.06 - 8.75) / 4)
+        self.assertIn("Burn over the last 24 h ≈ $9/h (orchestrators $8.8/h, workers $0.0/h)", out)
+
+    def test_live_usd_needs_an_orchestrator_rate_for_the_line_and_is_worded_without_a_session_count(self):
+        """R1-02: a lump of live cost has no role, so it cannot be part of the derived O."""
+        code, out, err = self.run_line([], live=None, extra=["--live-usd", "58.76"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("--orchestrator-rate", err)
+        code, out, err = self.run_line([], live=None, extra=["--live-usd", "58.76", "--orchestrator-rate", "3"])
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("plus live sessions ≈ $58.76)", out)
+        self.assertNotIn("0 live sessions", out)
+        code, out, _ = self.run_line([], live=None, extra=["--live-usd", "0"])  # an explicit zero is nothing to place
+        self.assertEqual(code, 0)
+        self.assertIn("plus 0 live sessions ≈ $0.00)", out)
+
+    def test_the_formula_shows_r_over_h_with_two_decimals_so_the_arithmetic_agrees_with_the_result(self):
+        """R1-03: floor((12.6 - 4.64) / 4) would read as 1, the exact 12.64 gives 2."""
+        code, out, _ = self.run_line([], live=None, resets="2026-12-12T02:00:00Z", now="2026-12-08T08:00:00Z", budget="1264",
+                                     extra=["--orchestrator-rate", "4.64"])
+        self.assertEqual(code, 0)
+        self.assertIn("floor((12.64 − 4.64) / 4) = 2 → cap **2**", out)
 
     def test_help_names_the_live_list_and_the_line(self):
         out = io.StringIO()
