@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -58,6 +59,8 @@ class AccountScreenTest {
                         onCancel = { calls += "cancel" },
                         onFailureShown = { calls += "shown" },
                         onCrashReports = { calls += "crash:$it" },
+                        onChangePassword = { calls += "changePassword" },
+                        onPasswordChangedShown = { calls += "passwordChangedShown" },
                     ),
                     name,
                     YourNameActions({}, {}, {}, {}),
@@ -75,6 +78,7 @@ class AccountScreenTest {
         compose.onNodeWithText("Sign out").assertExists()
         compose.onNodeWithText("Removes your lists from this phone").assertExists()
         compose.onNodeWithText("Privacy policy").assertExists()
+        compose.onNodeWithText("Change password").assertDoesNotExist() // M1-22.3: no password rows for Google only
     }
 
     @Test
@@ -263,5 +267,26 @@ class AccountScreenTest {
         show()
         compose.onNodeWithText("Send nedbrudsrapporter").assertExists()
         compose.onNodeWithText("Slået fra, indtil du slår det til. Hjælper med at rette nedbrud.").assertExists()
+    }
+
+    /** M1-22.3 (AUTH-11, wireframe 18): a password account has "Change password", a button that opens the screen. */
+    @Test
+    @Config(qualifiers = "en")
+    fun aPasswordAccountHasTheChangePasswordRow() {
+        show(AccountUiState(profile.copy(hasPassword = true)))
+        compose
+            .onNodeWithText("Change password")
+            .assertHasClickAction()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performClick()
+        calls shouldBe listOf("changePassword")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theRowAndTheMessageInDanish() {
+        show(AccountUiState(profile.copy(hasPassword = true), passwordChanged = true))
+        compose.onNodeWithText("Skift adgangskode").assertHasClickAction()
+        compose.onNodeWithText("Adgangskoden er skiftet").assertExists()
     }
 }

@@ -23,7 +23,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * M1-123 goldens of the Account screen (wireframe 18) hosted in TallyApp, opened with the home avatar: light and dark
- * in English and Danish and Danish light at 200 % font scale (owner decision Q3 A).
+ * in English and Danish and Danish light at 200 % font scale (owner decision Q3 A). A password account, so the screen
+ * has "Change password" (M1-22.3).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -67,7 +68,7 @@ class AccountScreenScreenshotTest {
                 TallyApp(
                     StartUiState.Ready(StartStep.Home),
                     darkTheme = dark,
-                    account = { onBack ->
+                    account = { onBack, _ ->
                         AccountScreen(
                             AccountUiState(PROFILE),
                             AccountActions(onBack, {}, {}, {}, {}, {}),
@@ -89,6 +90,6 @@ class AccountScreenScreenshotTest {
 
     private companion object {
         const val DEVICE = "w360dp-h640dp-xhdpi"
-        val PROFILE = AccountProfile("Sam Jensen", "sam@example.com")
+        val PROFILE = AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)
     }
 }

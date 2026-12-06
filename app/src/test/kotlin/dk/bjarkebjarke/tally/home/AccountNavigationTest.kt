@@ -2,8 +2,10 @@ package dk.bjarkebjarke.tally.home
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -43,12 +45,29 @@ class AccountNavigationTest {
     private val home = context.getString(R.string.lists_empty_title)
     private var state by mutableStateOf<StartUiState>(StartUiState.Ready(StartStep.Home))
 
+    private var accountBack: () -> Unit = {}
+    private val accountStub: @Composable (() -> Unit, () -> Unit) -> Unit = { onBack, onChangePassword ->
+        accountBack = onBack
+        Column {
+            Button(onBack) { Text(ACCOUNT) }
+            Button(onChangePassword) { Text(OPEN_CHANGE_PASSWORD) }
+        }
+    }
+    private val changePasswordStub: @Composable (() -> Unit) -> Unit = { onClose -> Button(onClose) { Text(CHANGE) } }
+
+    private fun systemBack() {
+        compose.waitForIdle()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
+
     private fun show() =
         compose.setContent {
             TallyApp(
                 state,
                 signIn = { Text(SIGN_IN) },
-                account = { onBack -> Button(onBack) { Text(ACCOUNT) } },
+                account = accountStub,
+                changePassword = changePasswordStub,
                 avatarInitial = { "S" },
             )
         }
@@ -82,11 +101,12 @@ class AccountNavigationTest {
         compose.onNodeWithText(ACCOUNT).assertDoesNotExist()
     }
 
-    /** Sign-out moves the start to sign-in: Account is gone and Back does not bring it back. */
+    /** Sign-out moves the start to sign-in: Account and Change password are gone and Back does not bring them back. */
     @Test
     fun aSignOutReturnsToSignIn() {
         show()
         compose.onNodeWithContentDescription(avatar).performClick()
+        compose.onNodeWithText(OPEN_CHANGE_PASSWORD).performClick()
         state = StartUiState.Ready(StartStep.SignIn)
         compose.waitForIdle()
         compose.onNodeWithText(SIGN_IN).assertExists()
@@ -95,20 +115,23 @@ class AccountNavigationTest {
         compose.waitForIdle()
         compose.onNodeWithText(home).assertExists()
         compose.onNodeWithText(ACCOUNT).assertDoesNotExist()
+        compose.onNodeWithText(CHANGE).assertDoesNotExist()
     }
 
+    /** Account, and Change password over it (M1-22.3), survive a recreated activity; Back still returns to Account. */
     @Test
     fun accountSurvivesARecreatedActivity() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            TallyApp(
-                state,
-                account = { onBack -> Button(onBack) { Text(ACCOUNT) } },
-                avatarInitial = { "S" },
-            )
+            TallyApp(state, account = accountStub, changePassword = changePasswordStub, avatarInitial = { "S" })
         }
         compose.onNodeWithContentDescription(avatar).performClick()
         restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText(ACCOUNT).assertExists()
+        compose.onNodeWithText(OPEN_CHANGE_PASSWORD).performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText(CHANGE).assertExists()
+        systemBack()
         compose.onNodeWithText(ACCOUNT).assertExists()
     }
 
@@ -134,6 +157,32 @@ class AccountNavigationTest {
         )
     }
 
+    /** System Back goes one screen at a time: Change password, Account, the home; Account opens again on its own. */
+    @Test
+    fun systemBackFromChangePasswordReturnsToAccountThenTheHome() {
+        show()
+        compose.onNodeWithContentDescription(avatar).performClick()
+        compose.onNodeWithText(OPEN_CHANGE_PASSWORD).performClick()
+        systemBack()
+        compose.onNodeWithText(ACCOUNT).assertExists()
+        compose.onNodeWithText(CHANGE).assertDoesNotExist()
+        systemBack()
+        compose.onNodeWithText(home).assertExists()
+        compose.onNodeWithContentDescription(avatar).performClick()
+        compose.onNodeWithText(ACCOUNT).assertExists()
+        compose.onNodeWithText(CHANGE).assertDoesNotExist()
+    }
+
+    /** R1-02 on #624: a late Back of a screen no longer on top (it stays clickable while it leaves) does nothing. */
+    @Test
+    fun aStaleBackOfAccountLeavesChangePasswordOpen() {
+        show()
+        compose.onNodeWithContentDescription(avatar).performClick()
+        compose.onNodeWithText(OPEN_CHANGE_PASSWORD).performClick()
+        compose.runOnUiThread(accountBack)
+        compose.onNodeWithText(CHANGE).assertExists()
+    }
+
     @Test
     fun noOtherStepHasTheAvatar() {
         state = StartUiState.Ready(StartStep.SignIn)
@@ -144,3 +193,5 @@ class AccountNavigationTest {
 
 private const val ACCOUNT = "account stub"
 private const val SIGN_IN = "sign-in stub"
+private const val OPEN_CHANGE_PASSWORD = "change password row stub"
+private const val CHANGE = "change password stub"

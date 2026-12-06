@@ -8,4 +8,6 @@ data class AccountActions(
     val onCancel: () -> Unit,
     val onFailureShown: () -> Unit,
     val onCrashReports: (Boolean) -> Unit,
+    val onChangePassword: () -> Unit = {},
+    val onPasswordChangedShown: () -> Unit = {},
 )

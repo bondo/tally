@@ -81,6 +81,9 @@
     <string name="edit_name_save">Gem</string>
     <string name="edit_name_cancel">Annuller</string>
     <string name="edit_name_failed">Kunne ikke gemme dit navn. Prøv igen.</string>
+    <!-- AUTH-11, wireframe 18: rækken for adgangskodekonti og beskeden efter et skift (M1-22.3). -->
+    <string name="account_change_password">Skift adgangskode</string>
+    <string name="account_password_changed">Adgangskoden er skiftet</string>
     <string name="account_sign_out">Log ud</string>
     <string name="account_sign_out_body">Fjerner dine lister fra denne telefon</string>
     <string name="account_sign_out_failed">Kunne ikke logge ud. Prøv igen.</string>
