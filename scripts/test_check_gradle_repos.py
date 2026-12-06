@@ -1098,6 +1098,13 @@ class UrlRepositories(unittest.TestCase):
             f'maven(url = uri("{GOOGLE_URL}"))',
             f'maven {{ url = uri("{GOOGLE_URL}") }}',
             f'maven {{ url = "{GOOGLE_URL}" }}',
+            f'maven {{ url = URI("{GOOGLE_URL}") }}',
+            f'maven {{ url = java.net.URI("{GOOGLE_URL}") }}',
+            f'maven {{ url = URI.create("{GOOGLE_URL}") }}',
+            f'maven {{ url = java.net.URI.create("{GOOGLE_URL}") }}',
+            f'maven {{ setUrl(URI("{GOOGLE_URL}")) }}',
+            f'maven(URI("{GOOGLE_URL}"))',
+            f'maven(url = java.net.URI.create("{GOOGLE_URL}"))',
             f'maven {{ setUrl("{GOOGLE_URL}") }}',
             f'maven {{ name = "g"; setUrl(uri("{GOOGLE_URL}")) }}',
             f'maven("{GOOGLE_URL}") {{ name = "g" }}',
@@ -1123,6 +1130,8 @@ class UrlRepositories(unittest.TestCase):
             f'maven {{ url = uri("{GOOGLE_URL}")\n content {{ includeGroupByRegex("androidx.*") }} }}',
             f'maven {{ content {{ includeGroup("x") }}\n setUrl("{GOOGLE_URL}") }}',
             'maven("https://maven.google.com") { content { includeGroup("x") } }',
+            f'maven {{ url = URI("{GOOGLE_URL}")\n content {{ includeGroup("x") }} }}',
+            f'maven(java.net.URI.create("{GOOGLE_URL}")) {{ content {{ includeGroup("x") }} }}',
         ):
             with self.subTest(decl=decl):
                 self.assertEqual(self.dep(GOOGLE + decl + "\n" + TAIL), [])
@@ -1160,11 +1169,32 @@ class UrlRepositories(unittest.TestCase):
             f'maven {{ url = uri("{CENTRAL_URL}") }}',
             f'maven {{ setUrl("{CENTRAL_URL}") }}',
             f'maven("""{CENTRAL_URL}""")',
+            f'maven {{ url = URI("{CENTRAL_URL}") }}',
+            f'maven {{ url = java.net.URI.create("{CENTRAL_URL}") }}',
+            f'maven(URI("{CENTRAL_URL}"))',
         ):
             with self.subTest(decl=decl):
                 self.assertEqual(self.dep(GOOGLE + decl + "\n" + TAIL), BEFORE)
                 plugin = c.check_settings(settings(plugin_repos=GOOGLE + decl + "\n" + TAIL))
                 self.assertEqual(plugin, ["pluginManagement: Maven Central mirror must come before mavenCentral()"])
+
+    def test_central_urls_outside_the_blocks_cannot_be_ordered(self):
+        for decl in (
+            f'dependencyResolutionManagement.repositories.maven("{CENTRAL_URL}")',
+            f'dependencyResolutionManagement.repositories.maven {{ url = uri("{CENTRAL_URL}") }}',
+            f'pluginManagement.repositories.maven(url = "{CENTRAL_URL}")',
+            f'val central = maven("{CENTRAL_URL}")',
+            f'maven {{ url = URI("{CENTRAL_URL}") }}',
+            'maven("https://repo1.maven.org/maven2")',
+        ):
+            with self.subTest(decl=decl):
+                self.assertEqual(c.check_settings(decl + "\n" + settings()), OUTSIDE_CENTRAL)
+                self.assertEqual(c.check_settings(settings() + decl + "\n"), OUTSIDE_CENTRAL)
+
+    def test_central_url_that_is_not_a_declaration_outside_the_blocks_is_ignored(self):
+        for text in (f'// maven("{CENTRAL_URL}")\n', f'val s = "{CENTRAL_URL}"\n', f'println("{CENTRAL_URL}")\n', f'val s = "maven(\\"{CENTRAL_URL}\\")"\n'):
+            with self.subTest(text=text):
+                self.assertEqual(c.check_settings(text + settings()), [])
 
     def test_central_urls_after_the_mirror_or_not_declared_are_fine(self):
         for decl in (f'maven("{CENTRAL_URL}")\n', f'maven {{ url = uri("{CENTRAL_URL}") }}\n'):
@@ -1192,6 +1222,13 @@ class ScriptsNotRead(unittest.TestCase):
             'apply { from("repos.gradle") }',
             'apply {\n    from(file("repos.gradle"))\n}',
             'apply(plugin = "x", from = "repos.gradle")',
+            '`apply`(from = "repos.gradle")',
+            'settings.`apply`(from = "repos.gradle")',
+            '`apply` { from("repos.gradle") }',
+            'apply {\n    plugin("x")\n    from("repos.gradle")\n}',
+            'apply { this.from("repos.gradle") }',
+            'apply { name = "y"; from("repos.gradle") }',
+            'apply { run { from("repos.gradle") } }',
         ):
             with self.subTest(stmt=stmt):
                 self.assertEqual(c.check_settings(settings() + stmt + "\n"), self.APPLIED)
@@ -1212,6 +1249,10 @@ class ScriptsNotRead(unittest.TestCase):
             'val s = """apply(from = "repos.gradle")"""',
             'val reapply = 1\nreapply(from = "x")',
             'val applied = from',
+            'rootProject.apply {\n    name = "from"\n    val from = 1\n}',
+            'apply { plugin("x") }',
+            '`my apply`(from = "repos.gradle")',
+            '`apply me`(from = "repos.gradle")',
         ):
             with self.subTest(stmt=stmt):
                 self.assertEqual(c.check_settings(settings() + stmt + "\n"), [])
