@@ -13,7 +13,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import dk.bjarkebjarke.tally.account.AccountRoute
 import dk.bjarkebjarke.tally.account.AccountViewModel
 import dk.bjarkebjarke.tally.account.YourNameViewModel
-import dk.bjarkebjarke.tally.account.initialOf
+import dk.bjarkebjarke.tally.account.avatarInitialOf
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
+            val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
@@ -112,7 +113,7 @@ class MainActivity : ComponentActivity() {
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
                 account = { onBack -> AccountRoute(accountModel, yourNameModel, onBack) },
-                avatarInitial = { initialOf(profiles.current()) },
+                avatarInitial = { avatarInitialOf(yourName.saved, profiles.current()) },
                 verifyEmail = {
                     VerifyEmailGateRoute(createAccountModel) { onSignedOut ->
                         VerifyEmailRoute(verifyEmailModel, onSignedOut = onSignedOut)

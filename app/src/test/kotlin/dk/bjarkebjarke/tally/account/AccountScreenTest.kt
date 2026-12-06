@@ -211,6 +211,18 @@ class AccountScreenTest {
     }
 
     @Test
+    fun theAvatarLetterFollowsTheSavedNameAfterARename() {
+        val auth = AccountProfile("Sam Jensen", "sam@example.com")
+        avatarInitialOf("Zoe", auth) shouldBe "Z" // renamed: the saved name, not the sign-in's
+        avatarInitialOf("  \"ørsted", auth) shouldBe "Ø"
+        avatarInitialOf(null, auth) shouldBe "S" // not read yet: the Auth profile
+        avatarInitialOf(null, AccountProfile(null, "zed@example.com")) shouldBe "Z"
+        avatarInitialOf("Zoe", AccountProfile(null, "sam@example.com")) shouldBe "Z" // a password account
+        avatarInitialOf("", auth) shouldBe "S" // a saved name without a letter falls back
+        avatarInitialOf(null, AccountProfile(null, null)) shouldBe ""
+    }
+
+    @Test
     @Config(qualifiers = "en")
     fun theCrashReportsSwitchIsOffAtFirstAndSaysSo() {
         show()
