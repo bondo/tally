@@ -27,8 +27,7 @@ PATTERN = "tally-verify-*.running"
 def git_paths(path):
     """(top level, absolute git dir) of the checkout at path, or None."""
     try:
-        r = subprocess.run(["git", "-C", path, "rev-parse", "--show-toplevel", "--absolute-git-dir"],
-                           capture_output=True, text=True, timeout=10)
+        r = subprocess.run(["git", "-C", path, "rev-parse", "--show-toplevel", "--absolute-git-dir"], capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.SubprocessError):
         return None
     lines = r.stdout.splitlines()
@@ -75,8 +74,10 @@ def blocking_run(fields, session, top, now):
 
 def reason(pid, started, now):
     minutes = max(0, now - started) // 60
-    return (f"scripts/verify.sh is still running (pid {pid}, started {minutes} min ago). Do not end your turn: wait for it in "
-            "the foreground (a Monitor or until-loop on its output) until it prints its last line, then act on the result.")
+    return (
+        f"scripts/verify.sh is still running (pid {pid}, started {minutes} min ago). Do not end your turn: wait for it in "
+        "the foreground (a Monitor or until-loop on its output) until it prints its last line, then act on the result."
+    )
 
 
 def main():

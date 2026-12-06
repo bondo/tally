@@ -22,7 +22,8 @@ APPROVED = {  # owner approval 2026-11-15, recorded on issue #15
 }
 # (name, archive file name, compression, member path)
 FIXTURE = [
-    ("shellcheck", "shellcheck.tar.xz", "xz", "shellcheck-v0.11.0/shellcheck"), ("actionlint", "actionlint.tar.gz", "gz", "actionlint"),
+    ("shellcheck", "shellcheck.tar.xz", "xz", "shellcheck-v0.11.0/shellcheck"),
+    ("actionlint", "actionlint.tar.gz", "gz", "actionlint"),
     ("zizmor", "zizmor.tar.gz", "gz", "zizmor"),
 ]
 
@@ -55,7 +56,7 @@ class Tree:
         self.lines = []
         for name, fname, comp, member in FIXTURE:
             p = os.path.join(self.root, "arch", fname)
-            make_archive(p, comp, member, f"#!/bin/sh\necho fake {name} \"$@\"\n".encode(), extra={"evil": b"#!/bin/sh\necho evil\n"})
+            make_archive(p, comp, member, f'#!/bin/sh\necho fake {name} "$@"\n'.encode(), extra={"evil": b"#!/bin/sh\necho evil\n"})
             self.lines.append([name, sha(p), member, "file://" + p])
         self.write_pins()
 
@@ -95,8 +96,12 @@ class Installer(unittest.TestCase):
         t = Tree(self)
         self.assertEqual(t.run().returncode, 0)
         d = os.path.realpath(os.path.join(t.root, ".tools", "bin"))
-        for cwd, exe in ((t.root, os.path.join(d, "actionlint")), (d, "./actionlint"), ("/", os.path.join(d, "..", "bin", "actionlint")),
-                         (t.root, ".tools/bin/actionlint")):
+        for cwd, exe in (
+            (t.root, os.path.join(d, "actionlint")),
+            (d, "./actionlint"),
+            ("/", os.path.join(d, "..", "bin", "actionlint")),
+            (t.root, ".tools/bin/actionlint"),
+        ):
             for cdpath in (t.decoy, ".", ""):
                 r = subprocess.run([exe, "a.yml"], cwd=cwd, env={"PATH": "/nonexistent", "CDPATH": cdpath}, capture_output=True, text=True)
                 self.assertEqual(r.stdout.strip(), f"fake actionlint -shellcheck={d}/shellcheck -pyflakes= a.yml", (cwd, exe, cdpath, r.stderr))
@@ -117,10 +122,21 @@ class Installer(unittest.TestCase):
         good = Tree(self).lines[0]
         sha_, member, url = good[1], good[2], good[3]
         line = f"shellcheck {sha_} {member} {url}\n"
-        bad = ["", f"shellcheck {sha_} {member}\n", f"shellcheck {sha_[:-1]} {member} {url}\n", f"shellcheck {sha_.upper()} {member} {url}\n",
-               f"shellcheck {'g' * 64} {member} {url}\n", f"shellcheck {sha_} {member} {url} extra\n", f"shell/check {sha_} {member} {url}\n",
-               f"../shellcheck {sha_} {member} {url}\n", f"shellcheck {sha_} ../{member} {url}\n", f"shellcheck {sha_} /{member} {url}\n",
-               f"shellcheck {sha_} {member} http://example.com/x.tar.gz\n", f"shellcheck {sha_} {member} ftp://example.com/x.tar.gz\n", line + line]
+        bad = [
+            "",
+            f"shellcheck {sha_} {member}\n",
+            f"shellcheck {sha_[:-1]} {member} {url}\n",
+            f"shellcheck {sha_.upper()} {member} {url}\n",
+            f"shellcheck {'g' * 64} {member} {url}\n",
+            f"shellcheck {sha_} {member} {url} extra\n",
+            f"shell/check {sha_} {member} {url}\n",
+            f"../shellcheck {sha_} {member} {url}\n",
+            f"shellcheck {sha_} ../{member} {url}\n",
+            f"shellcheck {sha_} /{member} {url}\n",
+            f"shellcheck {sha_} {member} http://example.com/x.tar.gz\n",
+            f"shellcheck {sha_} {member} ftp://example.com/x.tar.gz\n",
+            line + line,
+        ]
         for raw in bad:
             t = Tree(self)
             t.write_pins(raw)
@@ -154,8 +170,9 @@ class Installer(unittest.TestCase):
         os.makedirs(fake)
         real = shutil.which("install")
         with open(os.path.join(fake, "install"), "w") as f:
-            f.write(f'#!/bin/sh\nc="{t.root}/count"\nn=$(cat "$c" 2>/dev/null || echo 0)\nn=$((n+1))\necho $n > "$c"\n'
-                    f'[ "$n" -eq 2 ] && exit 1\nexec {real} "$@"\n')
+            f.write(
+                f'#!/bin/sh\nc="{t.root}/count"\nn=$(cat "$c" 2>/dev/null || echo 0)\nn=$((n+1))\necho $n > "$c"\n[ "$n" -eq 2 ] && exit 1\nexec {real} "$@"\n'
+            )
         os.chmod(os.path.join(fake, "install"), 0o755)
         env = {"PATH": fake + os.pathsep + os.environ["PATH"], "HOME": t.root, "LINTERS_ALLOW_FILE_URLS": "1"}
         r = subprocess.run(["bash", os.path.join(t.root, "scripts", "install_linters.sh")], cwd=t.root, env=env, capture_output=True, text=True)
