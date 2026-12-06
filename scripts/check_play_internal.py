@@ -1,18 +1,18 @@
-"""M6-03 part A (owner decision 7436548042 on #582; split by size, decision 7445973726 on #593): freezes
-.github/workflows/play-internal.yml, which builds the AAB signed with the Play upload key on each merge to main (the upload job is
-part B). Fails closed: anything not listed here is a problem.
+"""M6-03 (owner decision 7436548042 on #582): freezes .github/workflows/play-internal.yml, which builds the AAB signed with the Play
+upload key on each merge to main and uploads it to the internal track. Fails closed: anything not listed here is a problem.
 
   * triggers: a push to main and workflow_dispatch only (no pull_request, schedule or tags); workflow permissions `{}`; concurrency
-    group play-internal without cancelling a running build; every job runs in the environment play-internal (main only, M6-O6);
-  * no job and not the workflow holds id-token (only part B's upload job will; check_rules_deploy.py refuses it everywhere today);
+    group play-internal without cancelling a running upload; every job runs in the environment play-internal (main only, M6-O6);
+  * id-token: write is held by the upload job alone (and check_rules_deploy.py allows it there only while that job is JOBS["upload"]);
   * secrets: exactly CONTEXT_NAMES are named, by name (never the whole context or `secrets: inherit`), and only in steps of the build job:
     the gate step as presence (`secrets.N != ''`), every other one with the step-level `if:` BUILD_ON (M1-153: a shell test inside
     run: is too late);
   * the gate step runs scripts/play_gate.py (M6-05) with a HAS_ variable for every name of play_gate.GROUPS, presence only;
   * the version code is the run number (-Ptally.versionCode from github.run_number), on the one :app:bundleRelease step;
-  * the jobs equal JOBS (step names and the sha after a pinned `@` aside: check_ci_hardening.py pins every `uses:`), so the keystore
-    lands outside the checkout and an always() step deletes it, and the AAB is a one-day artifact; no workflow, job or step name holds
-    an expression (names are shown unmasked in the run UI);
+  * both jobs equal JOBS (step names and the sha after a pinned `@` aside: check_ci_hardening.py pins every `uses:`), so the keystore
+    lands outside the checkout and an always() step deletes it, the AAB is a one-day artifact and the upload job authenticates
+    through Workload Identity Federation (vars.WIF_PROVIDER, vars.PLAY_WIF_SERVICE_ACCOUNT, the androidpublisher scope, no key);
+    no workflow, job or step name holds an expression (names are shown unmasked in the run UI);
   * verify.sh and the CI tasks job run this check and scripts/test_check_play_internal.py; README.md's DOC_HEADING section names
     the owner to-dos M6-O5 to M6-O10.
 Run: python3 -I scripts/check_play_internal.py  (exit 1 and one line per problem)."""
@@ -56,10 +56,23 @@ BUILD_STEPS = [
         "name": ARTIFACT, "path": "app/build/outputs/bundle/release/app-release.aab", "retention-days": 1, "if-no-files-found": "error"}},
     {"if": "always()", "run": 'rm -f "$RUNNER_TEMP/tally-upload.p12" app/google-services.json'},
 ]
+UPLOAD_STEPS = [
+    # R1-02 on #626: the build job's name, so "Re-run failed jobs" (the upload job alone, a new run_attempt) finds the AAB
+    CHECKOUT, PYTHON, {"uses": "actions/download-artifact@", "with": {"name": "${{ needs.build.outputs.artifact }}", "path": "${{ runner.temp }}/aab"}},
+    {"id": "auth", "uses": "google-github-actions/auth@", "with": {
+        "workload_identity_provider": "${{ vars.WIF_PROVIDER }}", "service_account": "${{ vars.PLAY_WIF_SERVICE_ACCOUNT }}",
+        "token_format": "access_token", "access_token_scopes": "https://www.googleapis.com/auth/androidpublisher",
+        "create_credentials_file": False}},
+    {"env": {"PLAY_ACCESS_TOKEN": "${{ steps.auth.outputs.access_token }}"},
+     "run": 'python3 -I scripts/play_upload.py --aab "$RUNNER_TEMP/aab/app-release.aab"'},
+]
 JOB = {"runs-on": "ubuntu-latest", "environment": ENVIRONMENT}
 JOBS = {
     "build": {**JOB, "if": "github.ref == 'refs/heads/main' && !github.event.repository.fork", "timeout-minutes": 45,
-              "permissions": {"contents": "read"}, "steps": BUILD_STEPS},
+              "permissions": {"contents": "read"}, "outputs": {"upload": "${{ steps.gate.outputs.upload }}", "artifact": ARTIFACT},
+              "steps": BUILD_STEPS},
+    "upload": {**JOB, "needs": "build", "if": "github.event_name == 'push' && needs.build.outputs.upload == 'true'", "timeout-minutes": 30,
+               "permissions": {"contents": "read", "id-token": "write"}, "steps": UPLOAD_STEPS},
 }
 COMMANDS = ("python3 -I scripts/test_check_play_internal.py", "python3 -I scripts/check_play_internal.py")
 DOC_HEADING = "## Play internal track"
@@ -124,16 +137,16 @@ def workflow_problems(w):
     if w.get("permissions") != {}:
         out.append("play-internal.yml: workflow-level permissions must be {}")
     if w.get("concurrency") != CONCURRENCY:
-        out.append(f"play-internal.yml: concurrency must be {CONCURRENCY} (a running build is never cancelled)")
+        out.append(f"play-internal.yml: concurrency must be {CONCURRENCY} (a running upload is never cancelled)")
     jobs = w.get("jobs") if isinstance(w.get("jobs"), dict) else {}
     for name, job in jobs.items():
         job = job if isinstance(job, dict) else {}
         if job.get("environment") != ENVIRONMENT:
             out.append(f"play-internal.yml job {name}: environment must be {ENVIRONMENT} (main only, M6-O6)")
-        if job.get("permissions") == "write-all" or "id-token" in str(job.get("permissions")):
-            out.append(f"play-internal.yml job {name}: no job may hold id-token (part B's upload job will)")
+        if name != "upload" and (job.get("permissions") == "write-all" or "id-token" in str(job.get("permissions"))):
+            out.append(f"play-internal.yml job {name}: only the upload job may hold id-token")
     if "id-token" in str(w.get("permissions")) or w.get("permissions") == "write-all":
-        out.append("play-internal.yml: the workflow may not hold id-token")
+        out.append("play-internal.yml: only the upload job may hold id-token, never the workflow")
     out += context_problems(w, jobs)
     steps = [s for j in jobs.values() if isinstance(j, dict) and isinstance(j.get("steps"), list) for s in j["steps"] if isinstance(s, dict)]
     gates = [s for s in steps if s.get("run") == GATE_RUN or s.get("id") == "gate"]
