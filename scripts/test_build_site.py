@@ -260,8 +260,10 @@ class RealSite(unittest.TestCase):
                 self.assertNotIn(phrase, text)
 
     def test_the_privacy_pages_name_the_host_and_list_themselves_among_its_pages(self):
-        self.assertRegex(self.page("privacy", "en", "index.html"), r"<strong>GitHub Pages</strong>[\s\S]*?invite links, the deletion page and this privacy text")
-        self.assertRegex(self.page("privacy", "da", "index.html"), r"<strong>GitHub Pages</strong>[\s\S]*?invitationslinks, siden til sletning og denne privatlivstekst")
+        en_pattern = r"<strong>GitHub Pages</strong>[\s\S]*?invite links, the deletion page and this privacy text"
+        da_pattern = r"<strong>GitHub Pages</strong>[\s\S]*?invitationslinks, siden til sletning og denne privatlivstekst"
+        self.assertRegex(self.page("privacy", "en", "index.html"), en_pattern)
+        self.assertRegex(self.page("privacy", "da", "index.html"), da_pattern)
 
 
 class InviteAndDeletionPages(unittest.TestCase):
