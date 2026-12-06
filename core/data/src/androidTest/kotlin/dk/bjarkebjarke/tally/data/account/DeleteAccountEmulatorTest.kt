@@ -28,7 +28,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -202,8 +201,10 @@ class DeleteAccountEmulatorTest {
 
             assertFalse(cut.deleteUserDoc(cat))
             assertNull(cut.hasOtherMembers(ann, home))
-            assertNotNull(withTimeoutOrNull(NOTHING_QUEUED_MS) { offline.waitForPendingWrites().await() })
-            assertTrue(read("users/$cat").exists())
+            // A queued plain delete would never finish here: the wait ends at its bound as null (await() is null).
+            val drained = withTimeoutOrNull(NOTHING_QUEUED_MS) { offline.waitForPendingWrites().await().let { true } }
+            assertEquals(true, drained)
+            assertTrue(read("users/$cat").exists()) // only shows the doc is untouched; the emulator is not reached
 
             session.firestore().terminate().await()
             assertFalse(deletion.deleteUserDoc(cat))
