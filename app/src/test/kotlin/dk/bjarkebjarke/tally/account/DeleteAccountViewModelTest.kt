@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
+import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
@@ -44,7 +45,6 @@ private class Server :
     var facts: HouseholdFacts? = HouseholdFacts.NoHousehold
     var othersStay: Boolean? = false
     var userDocDeleted = true
-    var authAnswer = DeletionAnswer.Done
     var googleAnswer = DeletionAnswer.Done
 
     /** While set, deleting the user doc waits for it (a run in flight). */
@@ -89,7 +89,7 @@ private class Server :
 
     override suspend fun deleteAuthUser(): DeletionAnswer {
         steps += "deleteAuthUser"
-        return authAnswer
+        return DeletionAnswer.Done
     }
 }
 
@@ -108,7 +108,7 @@ class DeleteAccountViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel() =
+    private fun viewModel(passwords: PasswordAuthentication = this.passwords) =
         DeleteAccountViewModel(
             DeleteAccount(
                 connectivity,
@@ -287,6 +287,71 @@ class DeleteAccountViewModelTest {
         passwords.passwords shouldBe listOf(PASSWORD)
         server.steps shouldBe listOf("deleteUserDoc", "deleteAuthUser")
         viewModel.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun aFailedRunLeavesTheDialogOpenWithFailedAndRunsAgain() {
+        server.userDocDeleted = false
+        val viewModel = viewModel().atPasswordPrompt()
+        viewModel.passwordChanged(PASSWORD)
+        viewModel.submitPassword()
+        viewModel.state() shouldBe
+            DeleteAccountUiState(
+                step = DeleteAccountStep.Password,
+                password = PASSWORD,
+                error = DeleteAccountError.Failed,
+            )
+        server.userDocDeleted = true
+        viewModel.submitPassword()
+        viewModel.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun aGoogleRunThatEndsInAnyOtherResultKeepsTheConfirmWithFailedAndRunsAgain() {
+        profiles.profile = GOOGLE_ACCOUNT
+        server.googleAnswer = DeletionAnswer.Refused
+        val viewModel = viewModel()
+        viewModel.start()
+        viewModel.confirm()
+        viewModel.state() shouldBe
+            DeleteAccountUiState(step = DeleteAccountStep.Confirm, error = DeleteAccountError.Failed)
+        server.googleAnswer = DeletionAnswer.Done
+        viewModel.confirm()
+        viewModel.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun confirmOutsideTheConfirmDialogRunsNothing() {
+        profiles.profile = GOOGLE_ACCOUNT
+        val viewModel = viewModel()
+        viewModel.confirm()
+        server.facts = ownerWithMembers
+        server.othersStay = true
+        viewModel.start()
+        viewModel.confirm()
+        viewModel.state() shouldBe DeleteAccountUiState(step = DeleteAccountStep.TransferFirst)
+        credentials.steps shouldBe emptyList()
+        server.steps shouldBe emptyList()
+    }
+
+    @Test
+    fun aPasswordEditedWhileTheRunGoesOnIsNotMarkedWrong() {
+        val gate = CompletableDeferred<Unit>()
+        passwords.reauthenticateAnswer = PasswordAnswer.Refused
+        val gated =
+            object : PasswordAuthentication by passwords {
+                override suspend fun reauthenticate(password: String): PasswordAnswer {
+                    gate.await()
+                    return passwords.reauthenticate(password)
+                }
+            }
+        val viewModel = viewModel(gated).atPasswordPrompt()
+        viewModel.passwordChanged(PASSWORD)
+        viewModel.submitPassword()
+        viewModel.passwordChanged("$PASSWORD!")
+        gate.complete(Unit)
+        viewModel.state() shouldBe
+            DeleteAccountUiState(step = DeleteAccountStep.Password, password = "$PASSWORD!")
     }
 
     @Test
