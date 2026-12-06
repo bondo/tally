@@ -1427,10 +1427,11 @@ class IsolatedProjects(unittest.TestCase):
 
 class DetektTypeResolution(unittest.TestCase):
     """M1-200: since detekt 2 many rules (LongParameterList, UnusedPrivate*, ...) run only with type resolution, so every
-    module's tallyChecks (which the root detekt runs) depends on that module's type-resolved detekt tasks."""
+    module's tallyChecks (which the root detekt runs) depends on that module's type-resolved detekt tasks (an Android
+    module's androidTest one too)."""
 
     CHECKS = """    tasks.register("tallyChecks") {
-        dependsOn(warnings, release, "checkTestSettings", apiLevel, "detektMain", "detektTest", androidTestDetekt)
+        dependsOn(warnings, release, "checkTestSettings", apiLevel, "detektMain", "detektTest", "detektDebugAndroidTest")
     }
 """
     PATH = "build-logic/src/main/kotlin/ModuleChecks.kt"
@@ -1443,7 +1444,7 @@ class DetektTypeResolution(unittest.TestCase):
         self.assertEqual(self.problems(), [])
 
     def test_a_missing_task_is_flagged(self):
-        for name in ("detektMain", "detektTest"):
+        for name in ("detektMain", "detektTest", "detektDebugAndroidTest"):
             with self.subTest(name=name):
                 self.assertEqual(self.problems(self.CHECKS.replace(f'"{name}"', '"other"')),
                                  [f'{self.PATH}: tallyChecks does not depend on "{name}" (rules that need type resolution would not run)'])
@@ -1451,7 +1452,7 @@ class DetektTypeResolution(unittest.TestCase):
     def test_a_commented_out_or_unquoted_name_is_flagged(self):
         for text in ('// "detektMain", "detektTest"\n', "detektMain detektTest\n", ""):
             with self.subTest(text=text):
-                self.assertEqual(len(self.problems(text)), 2)
+                self.assertEqual(len(self.problems(text)), 3)
 
     def test_no_file_skips_it(self):
         self.assertEqual(self.problems(None), [])
