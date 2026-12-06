@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
 import dk.bjarkebjarke.tally.domain.session.SignOut
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,8 +45,12 @@ import org.junit.runner.RunWith
 class DeleteAccountEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val picker = Picker()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = testScope()
     private val deletion by lazy { FirebaseAccountDeletion(on.auth, on.session) }
+
+    /** The dispatcher is a parameter (detekt InjectDispatcher), as in AppDispatchers; the default is the real one. */
+    private fun testScope(dispatcher: CoroutineDispatcher = Dispatchers.Default) =
+        CoroutineScope(SupervisorJob() + dispatcher)
 
     @Before
     fun setUp() = on.setUp()

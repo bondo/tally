@@ -83,6 +83,10 @@ def ruff_config_problems(cfg):
     return problems
 
 
+# What --strict switches on (`mypy --help`); mypy rejects `strict` itself inside a per-module section.
+STRICT_FLAGS = ["disallow_any_generics", "disallow_subclassing_any", "disallow_untyped_calls", "disallow_untyped_defs", "disallow_incomplete_defs",
+                "check_untyped_defs", "disallow_untyped_decorators", "warn_unused_ignores", "warn_return_any",
+                "no_implicit_reexport", "strict_equality", "extra_checks"]
 STRICT_MODULES = ["gitenv", "test_gitenv_hostile_config", "rules_readback", "session_end_metrics", "orchestrator_skill",
                   "status_fetch", "tasks", "check_gradle_wrapper", "failing_tests", "test_guard_actionlint", "state_body", "test_spotless_gate"]
 
@@ -174,10 +178,10 @@ class Config(unittest.TestCase):
         text = read("mypy.ini")
         self.assertIn("[mypy]", text)
         for ln in active_lines(text):
-            self.assertRegex(ln, r"^(\[mypy\]|\[mypy-[\w.]+\]|strict\s*=\s*True|files\s*=\s*scripts|cache_dir\s*=\s*\S+)$", ln)
+            self.assertRegex(ln, r"^(\[mypy\]|\[mypy-[\w.]+\]|[a-z_]+\s*=\s*True|files\s*=\s*scripts|cache_dir\s*=\s*\S+)$", ln)
 
     def test_the_twelve_strict_modules_have_exactly_a_strict_section(self):
-        self.assertEqual(mypy_sections(read("mypy.ini")), {m: {"strict": "True"} for m in STRICT_MODULES})
+        self.assertEqual(mypy_sections(read("mypy.ini")), {m: dict.fromkeys(STRICT_FLAGS, "True") for m in STRICT_MODULES})
 
     def test_section_parser_negative_cases(self):
         self.assertEqual(mypy_sections("[mypy]\nstrict = True\n"), {})

@@ -46,18 +46,20 @@ ALLOWED = [
 
 
 class ActionlintFlags(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.d = repo()
+    d: str
 
-    def test_hostile_forms_denied_in_every_session_kind(self):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.d = repo()  # type: ignore[no-untyped-call]  # justified: repo() lives in the not yet typed test_pretooluse_guard
+
+    def test_hostile_forms_denied_in_every_session_kind(self) -> None:
         for c in HOSTILE:
             for env in (None, TOOLING):
-                self.assertEqual(run("Bash", {"command": c}, self.d, env), 2, (c, env))
+                self.assertEqual(run("Bash", {"command": c}, self.d, env), 2, (c, env))  # type: ignore[no-untyped-call]  # justified: run() lives in the not yet typed test_pretooluse_guard
 
-    def test_normal_use_allowed(self):
+    def test_normal_use_allowed(self) -> None:
         for c in ALLOWED:
-            self.assertEqual(run("Bash", {"command": c}, self.d), 0, c)
+            self.assertEqual(run("Bash", {"command": c}, self.d), 0, c)  # type: ignore[no-untyped-call]  # justified: run() lives in the not yet typed test_pretooluse_guard
 
 
 if __name__ == "__main__":
