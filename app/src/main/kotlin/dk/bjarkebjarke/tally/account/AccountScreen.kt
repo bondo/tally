@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.account
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,8 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -51,7 +48,6 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
-import kotlinx.coroutines.launch
 
 /** The Account screen: [viewModel]'s state on the stateless [AccountScreen]. */
 @Composable
@@ -156,25 +152,6 @@ fun AccountScreen(
     name.editing?.let { YourNameDialog(it, nameActions) }
 }
 
-/** While [shown] is set, [text] is a snackbar, reported shown at once so it is said once. */
-@Composable
-private fun SnackbarMessage(
-    snackbar: SnackbarHostState,
-    shown: Boolean,
-    @StringRes text: Int,
-    markShown: () -> Unit,
-) {
-    val message = if (shown) stringResource(text) else null
-    val scope = rememberCoroutineScope()
-    val reportShown by rememberUpdatedState(markShown)
-    LaunchedEffect(message) {
-        if (message != null) {
-            scope.launch { snackbar.showSnackbar(message) }
-            reportShown()
-        }
-    }
-}
-
 /** No browser (or a restricted profile) makes the handler throw; the screen stays as it is. */
 private fun openLink(
     open: (String) -> Unit,
@@ -235,6 +212,15 @@ private fun ProfileHeader(profile: AccountProfile) {
 /** The first letter of the name, else of the email; empty when the sign-in gave neither. */
 fun initialOf(profile: AccountProfile): String =
     (profile.name ?: profile.email)?.firstOrNull { it.isLetterOrDigit() }?.uppercase().orEmpty()
+
+/**
+ * The home avatar's letter (AUTH-12, M1-195): the first letter of the [saved] name once it is read, so it follows a
+ * rename (wireframe 43); until then, or when the saved name has no letter, [initialOf] the sign-in's profile.
+ */
+fun avatarInitialOf(
+    saved: String?,
+    profile: AccountProfile,
+): String = saved?.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: initialOf(profile)
 
 @Composable
 private fun RowText(

@@ -14,7 +14,7 @@ import dk.bjarkebjarke.tally.account.AccountScreens
 import dk.bjarkebjarke.tally.account.AccountViewModel
 import dk.bjarkebjarke.tally.account.ChangePasswordViewModel
 import dk.bjarkebjarke.tally.account.YourNameViewModel
-import dk.bjarkebjarke.tally.account.initialOf
+import dk.bjarkebjarke.tally.account.avatarInitialOf
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
@@ -108,6 +108,7 @@ class MainActivity : ComponentActivity() {
         val accountScreens = AccountScreens(accountModel, yourNameModel, changePasswordModel)
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
+            val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
@@ -116,7 +117,7 @@ class MainActivity : ComponentActivity() {
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
                 account = { onBack, onChangePassword -> accountScreens.Account(onBack, onChangePassword) },
                 changePassword = { onClose -> accountScreens.ChangePassword(onClose) },
-                avatarInitial = { initialOf(profiles.current()) },
+                avatarInitial = { avatarInitialOf(yourName.saved, profiles.current()) },
                 verifyEmail = {
                     VerifyEmailGateRoute(createAccountModel) { onSignedOut ->
                         VerifyEmailRoute(verifyEmailModel, onSignedOut = onSignedOut)

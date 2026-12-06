@@ -2221,7 +2221,7 @@ notes = "Tooling env; owner approval (it narrows when gate self-tests run). Owne
 id = "M1-39"
 title = "Your name (AUTH-12): users/{uid}.name, name step at first Google sign-in and at start, edit in Account with the member displayName"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-08", "M1-10", "M1-18", "M1-17", "M1-25", "M1-125", "M1-123", "M1-62", "M1-39.1", "M1-39.2", "M1-39.3", "M1-39.4"]
@@ -2275,7 +2275,7 @@ notes = "Split from M1-39. Account's \"Your name\" row opens wireframe 43, prefi
 id = "M1-195"
 title = "Home avatar letter from the saved name (AUTH-12) instead of the sign-in's displayName"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-39.4", "M1-123"]
@@ -2812,7 +2812,7 @@ notes = "DEFERRED, owner decision on #15, comment 6974778901 (2026-11-18): Git L
 id = "M6-O5"
 title = "Register a standard Google Play developer account now (does not wait for #120)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
@@ -3350,7 +3350,28 @@ pr = 531
 notes = "Owner decisions 7377322851, 7377376183 and 7378458193 item 2 on #520 (after merge agent #20 refused the relayed approval 7377323223). ORCHESTRATION 1.1, 7.5 and 8.6 (the merge agent's spawn text; there is no merge-agent prompt file), the orchestrator prompt and the card: when the owner approves merges in the orchestrator's session, the orchestrator posts the batch approval record itself with a note naming where it was given, and never without an owner approval in its session; the merge agent accepts it like the owner's own, with no event check (the owner chose Trust orchestrator over a get_event check and accepts the risk). Approver records unchanged. prompt_rules.py pins it (failing tests first); merge_ready.py unchanged, it already reads the note (test added)"
 
 # slot 6
+[[task]]
+id = "M1-196"
+title = "Process: the orchestrator may prune superseded decisions from the state block; rotation stays for the comment count and milestone end (7443892009)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 622
+notes = "Owner decision 7443892009 item 1 on #593: written into ORCHESTRATION 3.5 and the rotation line of agents/prompts/orchestrator.md. Tooling env, process files"
+
 # slot 7
+[[task]]
+id = "M1-197"
+title = "Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid input')"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-139", "M1-142", "M1-143"]
+notes = "Found by M1-22.5 (#620): those screens set isError on a text field without the field's error semantics, so TalkBack likely says Material's 'Invalid input'; give each field's error semantics its message, as #620 did for Change password; Compose tests, en and da unchanged"
+
 # slot 8
 [[task]]
 id = "M1-188"
