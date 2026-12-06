@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2276" viewBox="0 0 880 2276" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">8 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 210/225; M2 Inventory lists 0/3; M3 Packing rules (domain) 2/3; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 4/16), 6 PRs waiting, 13 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2276" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2232" viewBox="0 0 880 2232" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">8 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 210/225; M2 Inventory lists 0/3; M3 Packing rules (domain) 2/3; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 4/16), 4 PRs waiting, 13 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2232" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-06 02:50 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-06 04:00 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 76. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -202,60 +202,54 @@
 <text x="24" y="1852" class="fg h">#478</text>
 <text x="80" y="1852" class="fg">Bump github/codeql-action/analyze from 4.39.3 to 4.39.5</text>
 <text x="856" y="1852" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="1874" class="fg h">#485</text>
-<text x="80" y="1874" class="fg">Bump cross-spawn from 7.0.6 to 7.1.2 in /firebase</text>
-<text x="856" y="1874" class="bad" text-anchor="end">CI failing  merge state unknown</text>
-<text x="24" y="1896" class="fg h">#537</text>
-<text x="80" y="1896" class="fg">Bump the gradle-minor-patch group across 1 directory wit…</text>
-<text x="856" y="1896" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="1918" class="fg h">#580</text>
-<text x="80" y="1918" class="fg">Bump minimatch from 11.0.8 to 11.0.10 in /firebase</text>
-<text x="856" y="1918" class="bad" text-anchor="end">CI failing  merge state unknown</text>
-<text x="24" y="1952" class="fg h">BLOCKERS</text>
-<text x="856" y="1952" class="muted s" text-anchor="end">13 open</text>
-<line x1="24" y1="1960" x2="856" y2="1960" class="rule"/>
+<text x="24" y="1874" class="fg h">#537</text>
+<text x="80" y="1874" class="fg">Bump the gradle-minor-patch group across 1 directory wit…</text>
+<text x="856" y="1874" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="1908" class="fg h">BLOCKERS</text>
+<text x="856" y="1908" class="muted s" text-anchor="end">13 open</text>
+<line x1="24" y1="1916" x2="856" y2="1916" class="rule"/>
+<text x="24" y="1940" class="bad">owner to-do</text>
+<text x="120" y="1940" class="fg h">#120</text>
+<text x="190" y="1940" class="fg">[owner] Register a free limited-distribution Android deve…</text>
+<text x="856" y="1940" class="muted" text-anchor="end">18d</text>
+<text x="24" y="1962" class="bad">owner to-do</text>
+<text x="120" y="1962" class="fg h">#291</text>
+<text x="190" y="1962" class="fg">[owner] M1-O5: Approve the privacy text (OQ-30) before an…</text>
+<text x="856" y="1962" class="muted" text-anchor="end">14d</text>
 <text x="24" y="1984" class="bad">owner to-do</text>
-<text x="120" y="1984" class="fg h">#120</text>
-<text x="190" y="1984" class="fg">[owner] Register a free limited-distribution Android deve…</text>
-<text x="856" y="1984" class="muted" text-anchor="end">18d</text>
+<text x="120" y="1984" class="fg h">#375</text>
+<text x="190" y="1984" class="fg">[owner] M1-O4: Enable the Play Integrity API for the Fire…</text>
+<text x="856" y="1984" class="muted" text-anchor="end">11d</text>
 <text x="24" y="2006" class="bad">owner to-do</text>
-<text x="120" y="2006" class="fg h">#291</text>
-<text x="190" y="2006" class="fg">[owner] M1-O5: Approve the privacy text (OQ-30) before an…</text>
-<text x="856" y="2006" class="muted" text-anchor="end">14d</text>
+<text x="120" y="2006" class="fg h">#377</text>
+<text x="190" y="2006" class="fg">[owner] M6-O1: Create the GitHub release key; register it…</text>
+<text x="856" y="2006" class="muted" text-anchor="end">11d</text>
 <text x="24" y="2028" class="bad">owner to-do</text>
-<text x="120" y="2028" class="fg h">#375</text>
-<text x="190" y="2028" class="fg">[owner] M1-O4: Enable the Play Integrity API for the Fire…</text>
-<text x="856" y="2028" class="muted" text-anchor="end">11d</text>
-<text x="24" y="2050" class="bad">owner to-do</text>
-<text x="120" y="2050" class="fg h">#377</text>
-<text x="190" y="2050" class="fg">[owner] M6-O1: Create the GitHub release key; register it…</text>
-<text x="856" y="2050" class="muted" text-anchor="end">11d</text>
-<text x="24" y="2072" class="bad">owner to-do</text>
-<text x="120" y="2072" class="fg h">#602</text>
-<text x="190" y="2072" class="fg">[owner] M6-O6: Create the Play upload key and add it to t…</text>
-<text x="856" y="2072" class="muted" text-anchor="end">0d</text>
+<text x="120" y="2028" class="fg h">#602</text>
+<text x="190" y="2028" class="fg">[owner] M6-O6: Create the Play upload key and add it to t…</text>
+<text x="856" y="2028" class="muted" text-anchor="end">0d</text>
+<text x="24" y="2050" class="warn">task</text>
+<text x="120" y="2050" class="fg h">M1-155</text>
+<text x="190" y="2050" class="fg">waits on M3-O3</text>
+<text x="24" y="2072" class="warn">task</text>
+<text x="120" y="2072" class="fg h">M1-20.4.1</text>
+<text x="190" y="2072" class="fg">waits on M6-O9</text>
 <text x="24" y="2094" class="warn">task</text>
-<text x="120" y="2094" class="fg h">M1-155</text>
-<text x="190" y="2094" class="fg">waits on M3-O3</text>
+<text x="120" y="2094" class="fg h">M1-32</text>
+<text x="190" y="2094" class="fg">waits on M1-22</text>
 <text x="24" y="2116" class="warn">task</text>
-<text x="120" y="2116" class="fg h">M1-20.4.1</text>
-<text x="190" y="2116" class="fg">waits on M6-O9</text>
+<text x="120" y="2116" class="fg h">M1-23</text>
+<text x="190" y="2116" class="fg">waits on M1-32</text>
 <text x="24" y="2138" class="warn">task</text>
-<text x="120" y="2138" class="fg h">M1-32</text>
-<text x="190" y="2138" class="fg">waits on M1-22</text>
+<text x="120" y="2138" class="fg h">M1-47</text>
+<text x="190" y="2138" class="fg">waits on M1-22, M1-23, M1-32</text>
 <text x="24" y="2160" class="warn">task</text>
-<text x="120" y="2160" class="fg h">M1-23</text>
-<text x="190" y="2160" class="fg">waits on M1-32</text>
+<text x="120" y="2160" class="fg h">M1-48</text>
+<text x="190" y="2160" class="fg">waits on M1-22, M1-23, M1-32 +1</text>
 <text x="24" y="2182" class="warn">task</text>
-<text x="120" y="2182" class="fg h">M1-47</text>
-<text x="190" y="2182" class="fg">waits on M1-22, M1-23, M1-32</text>
+<text x="120" y="2182" class="fg h">M1-FU</text>
+<text x="190" y="2182" class="fg">waits on M1-155, M1-20.4.1, M1-22 +5</text>
 <text x="24" y="2204" class="warn">task</text>
-<text x="120" y="2204" class="fg h">M1-48</text>
-<text x="190" y="2204" class="fg">waits on M1-22, M1-23, M1-32 +1</text>
-<text x="24" y="2226" class="warn">task</text>
-<text x="120" y="2226" class="fg h">M1-FU</text>
-<text x="190" y="2226" class="fg">waits on M1-155, M1-20.4.1, M1-22 +5</text>
-<text x="24" y="2248" class="warn">task</text>
-<text x="120" y="2248" class="fg h">M1-O5</text>
-<text x="190" y="2248" class="fg">waits on M1-155</text>
+<text x="120" y="2204" class="fg h">M1-O5</text>
+<text x="190" y="2204" class="fg">waits on M1-155</text>
 </svg>
