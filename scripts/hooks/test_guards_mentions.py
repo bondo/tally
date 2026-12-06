@@ -16,24 +16,27 @@ LOWERED = "guard: lowered threshold:"
 
 # agents/prompts/orchestrator.md line 103 before and after PR 322 commit f7cb30e, verbatim.
 L103 = (
-    "Merge agent (§7.5): the merge agent merges every READY PR except the owner-only ones, one at a time. Owner-only: permissions and "
-    "`.claude` settings, guard thresholds, branch protection, repository settings, network allowlists, licence acceptances, design and "
-    "product sign-off, docs that are themselves a gate (a decision to approve before work relies on it), naming and protected process "
-    "files. A `risk:high` PR is marked READY only after the independent second-reviewer pass is clean. Docs PRs whose owner approval "
-    "can wait go to it too and carry the status line `working draft ...; not owner-approved (see issue #15)`. A merge agent you "
+    'Merge agent (§7.5): the merge agent merges every READY PR except the owner-only ones, one at a time. Owner-only: permissions and '
+    '`.claude` settings, guard thresholds, branch protection, repository settings, network allowlists, licence acceptances, design and '
+    'product sign-off, docs that are themselves a gate (a decision to approve before work relies on it), naming and protected process '
+    'files. A `risk:high` PR is marked READY only after the independent second-reviewer pass is clean. Docs PRs whose owner approval '
+    'can wait go to it too and carry the status line `working draft ...; not owner-approved (see issue #15)`. A merge agent you '
 )
 OLD_103 = L103 + (
-    "create has no owner authorization in its own session: the owner authorizes it there before its first merge, and you never pass an approval on to it.\n"
+    'create has no owner authorization in its own session: the owner authorizes it there before its first merge, and you never pass an '
+    'approval on to it.\n'
 )
 NEW_103 = L103 + (
-    "spawn needs no owner authorization in its own session (#15 comment 7085221356): it carries the tag `role:merge-agent`, its "
-    "`parent_session_id` is you and the body of #15 names it as active; before its first merge it reads comment 7085221356 itself on "
+    'spawn needs no owner authorization in its own session (#15 comment 7085221356): it carries the tag `role:merge-agent`, its '
+    '`parent_session_id` is you and the body of #15 names it as active; before its first merge it reads comment 7085221356 itself on '
     "#15 and checks that it is the owner's account, unedited, and that its first line starts with `decision (owner` (the same check as "
-    "for a batch approval; the check proves the account, not the person); you never pass an approval on to it.\n"
+    'for a batch approval; the check proves the account, not the person); you never pass an approval on to it.\n'
 )
 
 # The three lines M1-68 part B changes, verbatim: scripts/check_build_guards.py line 526, scripts/check_ui_emulators.py 126 and 128.
-BUILD_GUARDS_526 = "# failOnNoDiscoveredTests stay in the modules for now: the guards script reads a check setting moved to another file as removed (M1-68).\n"
+BUILD_GUARDS_526 = (
+    "# failOnNoDiscoveredTests stay in the modules for now: the guards script reads a check setting moved to another file as removed (M1-68).\n"
+)
 UI_EMULATORS_126 = '    if not re.search(r"(?m)^\\s*unitTests\\.all \\{ it\\.useJUnitPlatform\\(\\) \\}\\s*$", build):\n'
 UI_EMULATORS_128 = '            ":core:data must run its unit tests on the JUnit Platform (unitTests.all { it.useJUnitPlatform() }), "\n'
 
