@@ -2,7 +2,7 @@
 
 Status: working draft 2026-11-21; not owner-approved (see issue #15)
 
-> **Draft for the owner to approve (task M1-O5, OQ-30).** Not approved, not legal advice, and not a claim that the
+> **Draft for the owner to approve (task MO-O2, OQ-30).** Not approved, not legal advice, and not a claim that the
 > app meets any law. Text in `[square brackets]` is a placeholder the owner fills in. The Danish text is
 > `privacy-da.md`; both have the same sections.
 
@@ -20,9 +20,9 @@ what data the app collects and is responsible for it. Questions go to the contac
   it);
 - if you sign in with Google: your Google account's identifier and the profile data Google shares at sign-in: your
   name, your email address and a link to your profile photo. The app does not show or use the photo.
-  `[To confirm (M3-O3) with a real Google sign-in: on the Firebase Auth emulator (M1-67) the sign-in record keeps all
+  `[To confirm (MO-O5) with a real Google sign-in: on the Firebase Auth emulator (M1-67) the sign-in record keeps all
   of these and, for every sign-in method, also when the account was created, when you last signed in and when your
-  sign-in was last renewed; M1-O5 decides whether this text names those times.]`
+  sign-in was last renewed; MO-O2 decides whether this text names those times.]`
 - if you turn on two-step verification: what is needed to check your authenticator app's codes;
 - technical data that Google logs when you sign in, such as your IP address and the type of device or browser.
 

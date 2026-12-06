@@ -27,7 +27,7 @@ production rules deploy. Fails closed: anything not listed here is a problem.
     it updates the pin) and names no OIDC token request, STS or IAM credentials endpoint and no http(s) host but PLAY_HOST (R1-01 and
     S1-01 on #626); the rest of the file is held to the rules above as if that job were not there;
   * so rules-deploy.yml is not the only job that can get an OIDC token from M1-O19's provider: these exemptions keep what the other
-    token jobs run frozen, and M6-O8's owner step (the rules service account bound to the firebase-prod subject only, not M1-O19's
+    token jobs run frozen, and MO-O12's owner step (the rules service account bound to the firebase-prod subject only, not M1-O19's
     repository-wide principalSet) keeps their tokens from reaching that account;
   * timeouts are 1 to 60 minutes and runs never overlap;
   * verify.sh and the CI tasks job run this check, scripts/test_rules_deploy.py and scripts/test_rules_readback.py.
