@@ -422,8 +422,8 @@ class SelfHealTest :
                 notices.pending().first() shouldBe null
                 start.uid = ME
                 notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
-                start.uid = "other" // another user's self-heal replaces it
-                start.facts = HouseholdFacts.NoHousehold
+                start.uid = "other" // another user's self-heal replaces it (with a household: #542 keeps the copy)
+                start.facts = HouseholdFacts.InHousehold("away", true, HouseholdDoc.Live("owner"))
                 notices.pending().first() shouldBe null
                 start.uid = ME
                 start.facts = removed()
