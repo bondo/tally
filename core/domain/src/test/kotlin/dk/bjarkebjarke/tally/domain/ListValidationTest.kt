@@ -5,6 +5,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.Codepoint
+import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.filter
 import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.map
@@ -16,11 +17,22 @@ private const val ASTRAL_END = 0x1F64F
 
 private fun astral(n: Int) = "😀".repeat(n)
 
-// Visible BMP and non-BMP code points only, so the length is exactly what the generator asks for.
+private fun text(codePoint: Int) = String(Character.toChars(codePoint))
+
+// The blank code points as Validation trims them (U+0000 to U+0020 and White_Space), taken from Validation itself.
+private val blankCodePoints =
+    (0..ASTRAL_END).filter {
+        it !in 0xD800..0xDFFF &&
+            Validation.normalizedName(text(it)).isEmpty()
+    }
+
+private val blankRuns = Arb.string(0..10, Arb.element(blankCodePoints).map { Codepoint(it) })
+
+// Non-blank BMP and non-BMP code points only, so the length is exactly what the generator asks for.
 private val visible =
     Arb
-        .int(0x21..ASTRAL_END)
-        .filter { it !in 0xD800..0xDFFF && it != 0x85 && it != 0xA0 && it !in 0x2000..0x3000 }
+        .int(0..ASTRAL_END)
+        .filter { it !in 0xD800..0xDFFF && Validation.normalizedName(text(it)).isNotEmpty() }
         .map { Codepoint(it) }
 
 class ListValidationTest :
@@ -40,6 +52,15 @@ class ListValidationTest :
             ListValidation.listName("") shouldBe NameError.Empty
             ListValidation.listName("  \u0001　") shouldBe NameError.Empty
             ListValidation.normalizedListName("  Pack  ") shouldBe "Pack"
+        }
+
+        test("names: blank padding is trimmed before counting, blank code points inside count") {
+            checkAll(blankRuns, Arb.string(80..80, visible), blankRuns) { l, core, r ->
+                ListValidation.listName(l + core + r) shouldBe null
+            }
+            checkAll(Arb.string(1..30, visible), blankRuns, Arb.string(1..30, visible)) { a, mid, b ->
+                ListValidation.listName(a + mid + b) shouldBe null
+            }
         }
 
         test("item name: any 1 to 200 code point name passes, 201 fails") {

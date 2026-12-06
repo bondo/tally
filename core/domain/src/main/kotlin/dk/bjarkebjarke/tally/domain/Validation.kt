@@ -53,7 +53,7 @@ object Validation {
 
     /**
      * The value to save: [raw] without the blank code points at either end, exactly what [name] validated, so the
-     * stored name is never blank and never exceeds 50 code points.
+     * stored name is never blank and never exceeds the checked maximum.
      */
     fun normalizedName(raw: String): String = raw.trim { isBlank(it.code) }
 

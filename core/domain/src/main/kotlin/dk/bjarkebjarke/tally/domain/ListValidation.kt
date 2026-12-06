@@ -13,10 +13,10 @@ object ListValidation {
     const val MIN_YEAR = 1900
     const val YEARS_AHEAD = 50
 
-    /** 1 to 80 code points, same blank rule as [name] (M2.md L1). */
+    /** 1 to 80 code points, same blank rule as [Validation.name] (M2.md L1). */
     fun listName(raw: String): NameError? = Validation.checkName(raw, MAX_LIST_NAME_CODE_POINTS)
 
-    /** 1 to 200 code points, same blank rule as [name] (M2.md L1). */
+    /** 1 to 200 code points, same blank rule as [Validation.name] (M2.md L1). */
     fun itemName(raw: String): NameError? = Validation.checkName(raw, MAX_ITEM_NAME_CODE_POINTS)
 
     /** The list name to save, what [listName] validated. */
