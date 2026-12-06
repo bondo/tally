@@ -1,13 +1,13 @@
 name: play-internal
 
-# M6-03 part A (owner decision 7436548042 on #582; split by size, decision 7445973726 on #593): each merge to main builds the AAB
-# signed with the Play upload key. Off until the owner's setup exists (M6-O5 to M6-O10): the gate step (scripts/play_gate.py, M6-05)
-# gets only whether each secret and variable is set and decides whether to build; when off the run ends green with a notice. The
-# job runs in the environment play-internal (main only, M6-O6) and gets no OIDC token. The AAB is kept for one day; a manual run
-# (workflow_dispatch on main) gives the bundle for the first manual upload in Play Console (M6-O7). The upload job (Workload Identity
-# Federation, M6-O8) is part B. Version code = the run number. Manual and push runs share it, so the manual upload's code is below
-# every later one. A re-run keeps its number and Play refuses the duplicate: the next merge to main is the fix.
-# Frozen by scripts/check_play_internal.py.
+# M6-03 (owner decision 7436548042 on #582): each merge to main builds the AAB signed with the Play upload key and uploads it to the
+# Play internal track. Off until the owner's setup exists (M6-O5 to M6-O10): the gate step (scripts/play_gate.py, M6-05) gets only
+# whether each secret and variable is set and decides whether to build and whether to upload; when off the run ends green with a
+# notice. Both jobs run in the environment play-internal (main only, M6-O6). The build job holds the key and no id-token; the upload
+# job alone has id-token: write (Workload Identity Federation, no stored Google key, M6-O8) and never sees the key. A manual run
+# (workflow_dispatch on main) uploads nothing to Play: its AAB, kept for one day, is the bundle for the first manual upload (M6-O7).
+# Version code = the run number. Manual and push runs share it, so the manual upload's code is below every later one. A re-run keeps
+# its number and Play refuses the duplicate: the next merge to main is the fix. Frozen by scripts/check_play_internal.py.
 
 on:
   push:
@@ -16,7 +16,7 @@ on:
 
 permissions: {}
 
-# A running build is never cancelled; a newer pending run replaces an older pending one (its higher version code supersedes it).
+# A running upload is never cancelled; a newer pending run replaces an older pending one (its higher version code supersedes it).
 concurrency:
   group: play-internal
   cancel-in-progress: false
@@ -30,6 +30,8 @@ jobs:
     environment: play-internal
     permissions:
       contents: read
+    outputs:
+      upload: ${{ steps.gate.outputs.upload }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,7 +66,7 @@ jobs:
           TALLY_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
           VERSION_CODE: ${{ github.run_number }}
         run: ./gradlew -q --console=plain --no-build-cache -Ptally.versionCode="$VERSION_CODE" :app:bundleRelease
-      - name: the AAB, kept one day (on a manual run the bundle for M6-O7's first upload by hand)
+      - name: the AAB, kept one day (the upload job's input; on a manual run the bundle for M6-O7's first upload by hand)
         if: steps.gate.outputs.build == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -75,3 +77,38 @@ jobs:
       - name: delete the upload keystore and google-services.json
         if: always()
         run: rm -f "$RUNNER_TEMP/tally-upload.p12" app/google-services.json
+
+  # The only job with id-token: write. It reads no secret: the key stays in the build job, the AAB comes as an artifact.
+  upload:
+    name: upload to the Play internal track
+    needs: build
+    if: github.event_name == 'push' && needs.build.outputs.upload == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: play-internal
+    permissions:
+      contents: read
+      id-token: write # the GitHub OIDC token that Workload Identity Federation exchanges for a short-lived Google token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tally-play-${{ github.run_number }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/aab
+      - name: authenticate through Workload Identity Federation (no key; M6-O8)
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.PLAY_WIF_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: upload the AAB to the internal track (M6-02)
+        env:
+          PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: python3 -I scripts/play_upload.py --aab "$RUNNER_TEMP/aab/app-release.aab"

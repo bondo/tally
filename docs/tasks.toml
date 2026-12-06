@@ -2902,7 +2902,7 @@ notes = "Owner decision 7436548042, part 3 of 4 of the Play workflow (M6-01, M6-
 id = "M6-03"
 title = "Play internal workflow: each merge to main uploads an upload-key-signed AAB (version code = run number); off until set up"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M6-01", "M6-02", "M6-05"]
