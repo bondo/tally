@@ -29,7 +29,7 @@ CI = ".github/workflows/ci.yml"
 VERIFY = "scripts/verify.sh"
 README = "README.md"
 PUSH_MAIN = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
-PINNED_UPLOAD = "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
+PINNED_UPLOAD = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
 SECRET_NAMES = {"TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON"}
 CLEANUP_IF = f"always() && {PUSH_MAIN}"
 # `apksigner verify --print-certs` output, recorded on 2026-12-02 against a throwaway PKCS12 key (incident 7329212465 on #490): build
