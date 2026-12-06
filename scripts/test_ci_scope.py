@@ -247,7 +247,7 @@ def wiring_problems(text):
     for name in job_names(text):
         if name != "selftests" and "ci_scope.py selftests" in (job_in(text, name) or ""):
             problems.append(f"{name}: runs ci_scope.py selftests (only the selftests job may)")
-    if [k for k in re.findall(r"(?m)^    ([\w-]+):", selftests.split("    steps:\n", 1)[0]) if k not in ("name", "runs-on", "timeout-minutes")] or not (
+    if [k for k in re.findall(r"(?m)^    ([\w-]+):", selftests) if k not in ("name", "runs-on", "timeout-minutes", "steps")] or not (
         re.search(r"(?m)^    runs-on: ubuntu-latest$", selftests)
     ):
         problems.append("selftests: job-level key other than name, runs-on, timeout-minutes and steps")
