@@ -1,9 +1,11 @@
-"""Tests for the guards.sh removed-check-setting rule on a pure reformat (M1-204, owner decision 7460627820 item 4 on #640).
+"""Tests for the guards.sh removed-check-setting rule on a pure reformat (M1-205, owner decision 7460627820 item 4 on #640).
 
 A formatter (ruff format) rewraps a string literal or a comment, joins a parenthesised literal onto one line or swaps the quote
 style. The text of the check setting stays in the same file, so nothing was removed. The rule compares, per hunk of the diff,
-the removed text with the added text after dropping the layout (whitespace, quotes, parentheses, commas); equal means a reformat.
-A real removal, a rewrap that also drops the setting, a changed value and a setting moved to another file still fail.
+the removed text with the added text after dropping only what a formatter changes: indentation and spacing, the quote style, a line
+break after an opening or before a closing bracket, the trailing comma of an exploded call, and the parentheses around a lone string
+literal. Equal means a reformat. Anything that changes what the code or the comment says still fails: a setting joined onto a comment
+line, put in quotes, made a tuple or an assert tuple, a call dropped, a real removal, a changed value, a setting moved to another file.
 
 Run: python3 -I -m unittest discover -s scripts/hooks
 """
@@ -107,6 +109,57 @@ class RealChangesStillFail(Case):
         old = JOINED_OLD + filler + "fail_under = 80\n"
         new = JOINED_NEW + filler
         self.rewrite(self.TEST, old, new, REMOVED)
+
+
+class DisablingEditsStillFail(Case):
+    """Round 1 of PR 661 (R1-01): each of these keeps the same characters up to layout and still disables the setting."""
+
+    TEST = "scripts/hooks/test_x.py"
+
+    def test_a_setting_joined_onto_a_comment_line_fails(self):
+        for rel, old, new in (
+            ("app/build.gradle.kts", "    // JUnit 5\n    failOnNoDiscoveredTests = true\n", "    // JUnit 5 failOnNoDiscoveredTests = true\n"),
+            ("scripts/tool.py", "# the coverage gate\nfail_under = 80\n", "# the coverage gate fail_under = 80\n"),
+            ("agents/roles.yaml", "# limits\nthreshold: 80\n", "# limits threshold: 80\n"),
+            ("scripts/tool2.py", "fail_under = 80\n# why\n", "fail_under = 80 # why\n"),
+        ):
+            with self.subTest(rel=rel, new=new):
+                self.rewrite(rel, old, new, REMOVED)
+
+    def test_a_setting_put_in_quotes_fails(self):
+        self.rewrite("scripts/tool.py", "fail_under = 80\n", '"fail_under = 80"\n', REMOVED)
+        self.rewrite("scripts/tool2.py", "fail_under = 80\n", "'fail_under = 80'\n", REMOVED)
+
+    def test_a_setting_made_an_assert_tuple_fails(self):
+        self.rewrite(self.TEST, 'assert fail_under == 80, "gate"\n', 'assert (fail_under == 80, "gate")\n', REMOVED)
+        self.rewrite("scripts/hooks/test_y.py", 'assert fail_under == 80, "gate"\n', 'assert (\n    fail_under == 80, "gate"\n)\n', REMOVED)
+
+    def test_a_value_made_a_tuple_fails(self):
+        self.rewrite("scripts/tool.py", "fail_under = 80\n", "fail_under = 80,\n", REMOVED)
+        self.rewrite("scripts/tool2.py", "fail_under = (80)\n", "fail_under = (\n    80,\n)\n", REMOVED)
+
+    def test_a_dropped_call_fails(self):
+        self.rewrite("app/build.gradle.kts", "cfg.useJUnitPlatform()\n", "cfg.useJUnitPlatform\n", REMOVED)
+        self.rewrite(self.TEST, 'run("failOnNoDiscoveredTests")\n', 'run "failOnNoDiscoveredTests"\n', REMOVED)
+        self.rewrite("scripts/tool.py", 'run("fail_under")\n', 'run\n"fail_under"\n', REMOVED)
+
+
+class FormatterLayoutStillPasses(Case):
+    TEST = "scripts/hooks/test_x.py"
+
+    def test_a_call_exploded_with_a_trailing_comma_and_joined_back_passes(self):
+        one = "cfg = dict(fail_under=80, show_missing=True)\n"
+        many = "cfg = dict(\n    fail_under=80,\n    show_missing=True,\n)\n"
+        self.rewrite("scripts/tool.py", one, many)
+        self.rewrite("scripts/tool2.py", many, one)
+
+    def test_a_list_exploded_with_a_trailing_comma_passes(self):
+        self.rewrite("scripts/tool.py", "gates = [fail_under, max_issues]\n", "gates = [\n    fail_under,\n    max_issues,\n]\n")
+
+    def test_a_comment_line_kept_on_its_own_line_passes(self):
+        old = "# the coverage gate\nconfig = dict(fail_under=80, x=1)\n"
+        new = "# the coverage gate\nconfig = dict(\n    fail_under=80,\n    x=1,\n)\n"
+        self.rewrite("scripts/tool.py", old, new)
 
 
 if __name__ == "__main__":
