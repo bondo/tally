@@ -194,13 +194,13 @@ class RoundThreeBypassesStillFail(Case):
     comma that makes a tuple stays after a soft keyword, in an f-string field and after a closing brace."""
 
     TEST = "scripts/hooks/test_x.py"
-    YAML = 'CFG = """\ncoverage:\n  - threshold: 80\n  fail_under: 80\n  gate: 1 # gate\n"""\n'
+    YAML = 'CFG = """\ncoverage:\n  - threshold: 80\n  fail_under: 80\n  threshold: 80 # gate\n"""\n'
 
     def test_blanks_in_yaml_inside_a_python_string_carry_meaning(self):
         for rel, old, new in (
             (self.TEST, "  - threshold: 80\n", "  -threshold: 80\n"),
             (self.TEST, "  fail_under: 80\n", "  fail_under:80\n"),
-            (self.TEST, "  gate: 1 # gate\n", "  gate: 1# gate\n"),
+            (self.TEST, "  threshold: 80 # gate\n", "  threshold: 80# gate\n"),
             ("scripts/tool.py", "  - threshold: 80\n", "  -threshold: 80\n"),
         ):
             with self.subTest(rel=rel, new=new):
@@ -216,9 +216,10 @@ class RoundThreeBypassesStillFail(Case):
     def test_an_index_after_a_closing_brace_keeps_its_comma(self):
         self.rewrite("scripts/tool.py", 'fail_under = {"ci": 80}[mode]\n', 'fail_under = {"ci": 80}[\n    mode,\n]\n', REMOVED)
 
-    def test_indenting_a_line_into_another_block_fails(self):
-        old = "if ready:\n    run()\nfail_under = 80\n"
-        self.rewrite("scripts/tool.py", old, "if ready:\n    run()\n    fail_under = 80\n", REMOVED)
+    def test_a_rewrap_in_a_file_whose_block_structure_changed_fails(self):
+        old = "if ready:\n    run()\ncfg = dict(fail_under=80, a=1)\n"
+        new = "if ready:\n    run()\n    cfg = dict(\n        fail_under=80,\n        a=1,\n    )\n"
+        self.rewrite("scripts/tool.py", old, new, REMOVED)
 
 
 class WholeFileReformatPasses(Case):
@@ -227,6 +228,16 @@ class WholeFileReformatPasses(Case):
         old = "cfg = dict(fail_under=80, a=1)\n" + mid + "gate = dict(threshold=90, b=2)\n"
         new = "cfg = dict(\n    fail_under=80,\n    a=1,\n)\n" + mid + "gate = dict(\n    threshold=90,\n    b=2,\n)\n"
         self.rewrite("scripts/tool.py", old, new)
+
+    def test_adjacent_literals_joined_into_one_pass(self):
+        # ruff format joins implicitly concatenated literals that fit on one line (the test_guards_mentions.py lines of PR 656)
+        old = "MSG = (\n    'owner authorizes it there: failOnNoDiscoveredTests '\n    'and never passes it on.'\n)\n"
+        self.rewrite("scripts/hooks/test_x.py", old, "MSG = 'owner authorizes it there: failOnNoDiscoveredTests and never passes it on.'\n")
+
+    def test_adjacent_literals_joined_with_other_text_fail(self):
+        old = "MSG = (\n    'a failOnNoDiscoveredTests '\n    'b'\n)\n"
+        self.rewrite("scripts/hooks/test_x.py", old, "MSG = 'a failOnNoDiscoveredTests  b'\n", REMOVED)
+        self.rewrite("scripts/hooks/test_y.py", old, "MSG = 'a failOnNoDiscoveredTests ', 'b'\n", REMOVED)
 
     def test_a_rewrap_beside_a_real_removal_in_the_same_file_fails(self):
         mid = "".join(f"value_{i} = compute_something({i})\n" for i in range(8))

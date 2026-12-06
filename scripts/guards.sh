@@ -1363,15 +1363,16 @@ if [ "$STAGED" = 0 ]; then
     d2diff=$(git diff -U0 "$MB" HEAD -- "$DETEKT_CFG")  # read first: under pipefail `git diff | grep -q` can die of SIGPIPE
     grep -q '^-.*maxIssues' <<<"$d2diff" && d2why=$(detekt2why "$MB")
     rdiff=$(git diff -U0 "$MB" HEAD -- "${DSPEC[@]}") || bad "git diff failed"
-    refmt=$(python3 -I scripts/hooks/guards_reformat.py <<<"$rdiff" 2>/dev/null) || refmt=,  # no list: every hunk keeps the line rules
+    refmt=$(python3 -I scripts/hooks/guards_reformat.py "$MB" HEAD <<<"$rdiff" 2>/dev/null) || refmt=,  # no list: every hunk keeps the line rules
     printf '%s\n' "$rdiff" | awk -v REFMT="$refmt" -v MOVED="$moved" -v D2WHY="$d2why" -v D2KEY="a/$DETEKT_CFG|maxIssues: N" "$MOVE_FN"'
       function norm(l,   n) { sub(/^[-+]/, "", l); gsub(/^[ \t]+|[ \t]+$/, "", l); return l }
       function num(l) { if (match(l, /[0-9]+/)) return substr(l, RSTART, RLENGTH) + 0; return -1 }
       # M1-205 (owner decision 7460627820 item 4 on #640; PR 661 rounds 1 and 2): a formatter (ruff format) rewraps, re-quotes or joins
       # lines of a Python file, so the line key above no longer matches while the code is still there. REFMT lists the hunks of the diff
-      # that scripts/hooks/guards_reformat.py reads as a pure reformat (the same tokens once indentation, line breaks inside brackets, the
-      # quote style, the trailing comma of a call or display and the parentheses around a lone string are set aside; .py files only).
-      # A removed line passes when every hunk it was removed in is one of them. Every other file and every other change keeps the line rules.
+      # that scripts/hooks/guards_reformat.py reads as a pure reformat: the hunks of a .py file whose whole old and whole new text give
+      # the same tokens once blank lines, the width of indentation, line breaks inside brackets, the quote style, the trailing comma of a
+      # call or display and the parentheses around a lone string are set aside. A removed line passes when every hunk it was removed in
+      # is one of them. Every other file, and a file with any other change, keeps the line rules.
       function reformat(k,   n, a, i) {
         n = split(RH[k], a, ",")
         for (i = 1; i <= n; i++) if (a[i] != "" && !index(REFMT, "," a[i] ",")) return 0

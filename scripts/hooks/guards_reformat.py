@@ -1,34 +1,39 @@
-"""Hunks of a `git diff -U0` that are a pure ruff-format reformat of Python code (M1-205, PR 661; used by scripts/guards.sh).
+"""Hunks of a `git diff -U0` that belong to a pure ruff-format reformat of a Python file (M1-205, PR 661; used by scripts/guards.sh).
 
-Reads the diff on stdin and prints the number of every such hunk, comma-terminated on one line (`,2,5,`). The number counts
-every `@@` line of the diff from 1, as guards.sh does. A hunk counts only in a .py file (old and new path) and only when the
-removed and the added lines give the same tokens after what ruff format changes, and nothing else:
-  - indentation, blank lines and the line breaks inside brackets (NL tokens);
-  - the quote style of a string (a STRING compares by its value, an f-string by its parts with the quotes made equal);
-  - the trailing comma of an exploded call, set, dict or list display, but not of a tuple, a subscript or the brackets after a
-    keyword (`assert (x,)` is a tuple, `x[1,]` indexes with one): a comma goes only before a closer whose opener follows a
-    non-keyword name or a closing bracket (a call), or is a list or dict display;
+Usage: git diff -U0 BASE HEAD | python3 -I scripts/hooks/guards_reformat.py BASE HEAD
+
+Prints the number of every such hunk, comma-terminated on one line (`,2,5,`; `,` for none). The number counts every `@@` line of the
+diff from 1, as guards.sh does. A file counts only when it is a .py file on both sides and the whole old file (BASE) and the whole
+new file (HEAD) give the same Python tokens once what ruff format changes is set aside, and nothing else:
+  - blank lines, the width of an indentation and the line breaks inside brackets (an indent or a dedent still counts);
+  - the quote style of a string and the line breaks between adjacent string literals (a string compares by its value, adjacent
+    literals as one string, an f-string by its parts with the quotes made equal);
+  - the trailing comma of an exploded call, set, dict or list display, but not of a tuple, a subscript, the brackets after a keyword
+    (`assert (x,)`, `match (x,)`) or an f-string field (`f"{x,}"`): a comma goes only before a closer whose opener follows a name that
+    is no keyword, or a closing bracket (a call), or is a list, set or dict display;
   - the parentheses around string literals alone after `=`.
-A comment, a statement end, a name, a number, an operator or a bracket that differs makes the hunk a real change.
+A comment, a statement end, a name, a number, an operator, a bracket or the text of a string that differs makes the file a real change:
+none of its hunks is a reformat. Reading the whole file is what tells a multi-line string from code.
 """
 
 import ast
 import io
 import keyword
+import subprocess
 import sys
 import tokenize
 
-SKIP = {tokenize.NL, tokenize.INDENT, tokenize.DEDENT, tokenize.ENDMARKER}
+SKIP = {tokenize.NL, tokenize.ENDMARKER}
 FSTART = getattr(tokenize, "FSTRING_START", None)
+FMIDDLE = getattr(tokenize, "FSTRING_MIDDLE", None)
 FEND = getattr(tokenize, "FSTRING_END", None)
+FIELD_START = {t for t in (FSTART, FMIDDLE) if t is not None}
 CLOSER = {")": "(", "]": "[", "}": "{"}
+KEYWORDS = set(keyword.kwlist) | set(keyword.softkwlist)
 
 
-def tokens(lines):
-    """The (type, text) tokens of the lines without their indentation, or None when they do not tokenize."""
-    text = "\n".join(s for s in (ln.strip() for ln in lines) if s) + "\n"
-    if '"""' in text or "'''" in text:
-        return None  # a multi-line string keeps its indentation: leave it to the line rules
+def tokens(text):
+    """The (type, text) tokens of a Python source, or None when it does not tokenize."""
     out = []
     try:
         for t in tokenize.generate_tokens(io.StringIO(text).readline):
@@ -36,42 +41,61 @@ def tokens(lines):
                 continue
             if t.type == tokenize.ERRORTOKEN:
                 return None
-            out.append((t.type, t.string.rstrip() if t.type == tokenize.COMMENT else t.string))
-    except tokenize.TokenError as e:
-        if "EOF in multi-line" not in str(e):  # the hunk starts or ends inside a bracket: fine
-            return None
-    except (IndentationError, SyntaxError):
+            if t.type in (tokenize.INDENT, tokenize.DEDENT):
+                out.append((t.type, ""))  # the block structure counts, the width of the indentation does not
+            else:
+                out.append((t.type, t.string.rstrip() if t.type == tokenize.COMMENT else t.string))
+    except (tokenize.TokenError, IndentationError, SyntaxError):
         return None
     return out
+
+
+RAW = -1  # a string token that is no plain literal: compared as written, never joined
 
 
 def value(typ, s):
     """The token as the code sees it: a string by its value, an f-string quote made equal, anything else as written."""
     if typ == tokenize.STRING:
         try:
-            return typ, repr(ast.literal_eval(s))
+            return typ, ast.literal_eval(s)
         except (ValueError, SyntaxError):
-            return typ, s
+            return RAW, s
     if FSTART is not None and typ in (FSTART, FEND):
         return typ, s[:-1] + '"'
     return typ, s
 
 
+def join_strings(toks):
+    """Adjacent string literals are one string to Python (`"a " "b"` is `"a b"`), and ruff format joins them when they fit."""
+    out = []
+    for t in toks:
+        if out and t[0] == tokenize.STRING and out[-1][0] == tokenize.STRING and type(t[1]) is type(out[-1][1]):
+            out[-1] = (tokenize.STRING, out[-1][1] + t[1])
+        else:
+            out.append(t)
+    return out
+
+
 def call_like(prev):
-    """The `(` after this token is a call (or a definition's parameters): a name that is no keyword, or a closing bracket."""
-    return prev is not None and ((prev[0] == tokenize.NAME and not keyword.iskeyword(prev[1])) or (prev[0] == tokenize.OP and prev[1] in (")", "]")))
+    """What follows is the arguments of a call or a subscript: a name that is no keyword, or a closing bracket."""
+    return prev is not None and ((prev[0] == tokenize.NAME and prev[1] not in KEYWORDS) or (prev[0] == tokenize.OP and prev[1] in (")", "]", "}")))
 
 
 def canon(toks):
     """The tokens with the trailing commas and the parentheses around lone string literals dropped."""
-    toks = [value(*t) for t in toks]
+    toks = join_strings([value(*t) for t in toks])
     out, stack = [], []  # stack: (opener, a trailing comma may go)
     for i, t in enumerate(toks):
         prev = toks[i - 1] if i else None
         nxt = toks[i + 1] if i + 1 < len(toks) else None
-        if t[0] == tokenize.OP and t[1] in "([{":
-            index = t[1] == "[" and prev is not None and (call_like(prev) or prev[0] == tokenize.STRING)
-            stack.append((t[1], (t[1] == "(" and call_like(prev)) or (t[1] == "[" and not index) or t[1] == "{"))
+        if t[0] == tokenize.OP and t[1] in ("(", "[", "{"):
+            if t[1] == "(":
+                droppable = call_like(prev)
+            elif t[1] == "[":
+                droppable = not (call_like(prev) or (prev is not None and prev[0] == tokenize.STRING))
+            else:  # a display, but not the field of an f-string
+                droppable = not (prev is not None and (prev[0] in FIELD_START or prev == (tokenize.OP, "}")))
+            stack.append((t[1], droppable))
         elif t[0] == tokenize.OP and t[1] in CLOSER and stack and stack[-1][0] == CLOSER[t[1]]:
             stack.pop()
         elif t == (tokenize.OP, ",") and nxt and nxt[0] == tokenize.OP and nxt[1] in CLOSER and stack and stack[-1][1] and stack[-1][0] == CLOSER[nxt[1]]:
@@ -90,50 +114,54 @@ def canon(toks):
     return out
 
 
-def same(removed, added):
-    a, b = tokens(removed), tokens(added)
-    return a is not None and b is not None and canon(a) == canon(b)
+def show(rev, path):
+    r = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, check=False)
+    return r.stdout.decode("utf-8") if r.returncode == 0 else None
 
 
-def reformat_hunks(diff):
-    hunks, n, py, old, new = [], 0, False, None, None
-    removed, added, todo = [], [], 0  # lines of the current hunk and the lines of it still to come
-    path = [None, None]
+def same_file(base, head, old, new):
+    a, b = show(base, old), show(head, new)
+    if a is None or b is None:
+        return False
+    ta, tb = tokens(a), tokens(b)
+    return ta is not None and tb is not None and canon(ta) == canon(tb)
 
-    def close():
-        if n and py and (removed or added) and same(removed, added):
-            hunks.append(n)
 
+def reformat_hunks(diff, base, head):
+    files = []  # (old path, new path, hunk numbers) of every file of the diff
+    n, todo = 0, 0
     for line in diff.split("\n"):
         if todo > 0 and line[:1] in ("-", "+"):
-            (removed if line[0] == "-" else added).append(line[1:])
             todo -= 1
+        elif line.startswith("\\"):
             continue
-        if line.startswith("\\"):
-            continue
-        if line.startswith("@@"):
-            close()
+        elif line.startswith("@@"):
             n += 1
-            removed, added = [], []
             parts = line.split()  # @@ -a,b +c,d @@
-            old = int(parts[1][1:].split(",")[1]) if "," in parts[1] else 1
-            new = int(parts[2][1:].split(",")[1]) if "," in parts[2] else 1
-            todo = old + new
+            todo = sum(int(p[1:].split(",")[1]) if "," in p else 1 for p in parts[1:3])
+            if files:
+                files[-1][2].append(n)
+        elif line.startswith("diff --git "):
+            todo = 0
+            files.append([None, None, []])
+        elif line.startswith("--- ") and files:
+            files[-1][0] = line[4:]
+        elif line.startswith("+++ ") and files:
+            files[-1][1] = line[4:]
+    out = []
+    for old, new, nums in files:
+        if not nums or not (old and new and old.startswith("a/") and new.startswith("b/")):
             continue
-        if line.startswith("diff --git "):
-            close()
-            n, removed, added, todo, py, path = n, [], [], 0, False, [None, None]
-        elif line.startswith("--- "):
-            path[0] = line[4:]
-        elif line.startswith("+++ "):
-            path[1] = line[4:]
-            py = all(p is not None and p[:2] in ("a/", "b/") and p.endswith(".py") for p in path)
-    close()
-    return hunks
+        if old.endswith(".py") and new.endswith(".py") and same_file(base, head, old[2:], new[2:]):
+            out += nums
+    return out
 
 
 def main():
-    hunks = reformat_hunks(sys.stdin.read())
+    if len(sys.argv) != 3:
+        print(",")
+        return
+    hunks = reformat_hunks(sys.stdin.read(), sys.argv[1], sys.argv[2])
     print("," + "".join(f"{h}," for h in hunks) if hunks else ",")
 
 
