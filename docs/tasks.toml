@@ -1857,7 +1857,7 @@ notes = "Split from M1-21 (size; R1-02 of PR 581). Restore the rest of the parke
 id = "M1-22"
 title = "Account: change password with recent sign-in (AUTH-11)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-17", "M1-25", "M1-125", "M1-123", "M1-22.1", "M1-22.2", "M1-22.4", "M1-22.5", "M1-22.3"]
@@ -3264,6 +3264,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner request in orchestrator #93's session (2026-12-03): save the bootstrap prompt as a skill named orchestrator. .claude/skills/orchestrator/SKILL.md carries 8.1 with the state issue (STATE_ISSUE in scripts/merge_ready.py) and the predecessor (the Orchestrator: line of that issue) resolved by the session; scripts/orchestrator_skill.py checks it equals 8.1 (tests first, in verify.sh and CI); 8.1 and 5.1 step 5 point at /orchestrator, and 5.1 step 4 says the handover comment does not carry the 8.1 prompt (owner decision 7388825967 item 4 on #539). Tooling env, owner merge (.claude/)"
+
+[[task]]
+id = "M1-200"
+title = "Migrate detekt to 2.x so the compose-rules bump can land"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7452728764 item 1 on #593: Dependabot group #537 was closed because compose-rules needs detekt 2; migrate detekt and its config/baseline-free rules, then let Dependabot propose the group again"
 # slot 1
 [[task]]
 id = "M1-191"
