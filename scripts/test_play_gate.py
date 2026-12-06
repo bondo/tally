@@ -31,7 +31,7 @@ KEY = ("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD")
 SERVICES = "GOOGLE_SERVICES_JSON"
 WIF = ("WIF_PROVIDER", "PLAY_WIF_SERVICE_ACCOUNT")
 ALL = (*KEY, SERVICES, *WIF)
-TODO = {KEY[0]: "M6-O6", KEY[1]: "M6-O6", SERVICES: "M1-O1", WIF[0]: "M6-O8", WIF[1]: "M6-O8"}
+TODO = {KEY[0]: "MO-O10", KEY[1]: "MO-O10", SERVICES: "M1-O1", WIF[0]: "MO-O12", WIF[1]: "MO-O12"}
 EVENTS = ("push", "workflow_dispatch")
 
 
@@ -134,8 +134,8 @@ class Messages(unittest.TestCase):
         self.assertEqual(
             self.message(set()),
             "Play internal track: build off, upload off (push; nothing is built). Missing: secrets PLAY_UPLOAD_KEYSTORE_B64 and"
-            " PLAY_UPLOAD_KEYSTORE_PASSWORD (owner to-do M6-O6); secret GOOGLE_SERVICES_JSON (owner to-do M1-O1); variables WIF_PROVIDER"
-            " and PLAY_WIF_SERVICE_ACCOUNT (owner to-do M6-O8).",
+            " PLAY_UPLOAD_KEYSTORE_PASSWORD (owner to-do MO-O10); secret GOOGLE_SERVICES_JSON (owner to-do M1-O1); variables WIF_PROVIDER"
+            " and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12).",
         )
 
     def test_everything_set_on_a_push(self):
@@ -151,22 +151,22 @@ class Messages(unittest.TestCase):
         self.assertEqual(
             self.message(set(), "workflow_dispatch"),
             "Play internal track: build off, upload off (workflow_dispatch; nothing is built). Missing: secrets PLAY_UPLOAD_KEYSTORE_B64 and"
-            " PLAY_UPLOAD_KEYSTORE_PASSWORD (owner to-do M6-O6); secret GOOGLE_SERVICES_JSON (owner to-do M1-O1); variables WIF_PROVIDER"
-            " and PLAY_WIF_SERVICE_ACCOUNT (owner to-do M6-O8).",
+            " PLAY_UPLOAD_KEYSTORE_PASSWORD (owner to-do MO-O10); secret GOOGLE_SERVICES_JSON (owner to-do M1-O1); variables WIF_PROVIDER"
+            " and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12).",
         )
 
     def test_build_only_on_a_push(self):
         self.assertEqual(
             self.message({*KEY, SERVICES}),
-            "Play internal track: build on, upload off (push). Missing: variables WIF_PROVIDER and PLAY_WIF_SERVICE_ACCOUNT (owner to-do M6-O8).",
+            "Play internal track: build on, upload off (push). Missing: variables WIF_PROVIDER and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12).",
         )
 
     def test_half_set_pairs(self):
         self.assertEqual(
             self.message({KEY[0], SERVICES, WIF[1]}),
             "Play internal track: build off, upload off (push; nothing is built). Missing: secret PLAY_UPLOAD_KEYSTORE_PASSWORD (half-set pair:"
-            " PLAY_UPLOAD_KEYSTORE_B64 is set without it; owner to-do M6-O6); variable WIF_PROVIDER (half-set pair: PLAY_WIF_SERVICE_ACCOUNT"
-            " is set without it; owner to-do M6-O8).",
+            " PLAY_UPLOAD_KEYSTORE_B64 is set without it; owner to-do MO-O10); variable WIF_PROVIDER (half-set pair: PLAY_WIF_SERVICE_ACCOUNT"
+            " is set without it; owner to-do MO-O12).",
         )
 
     def test_the_owner_todos_are_owner_rows_in_tasks_toml(self):
@@ -211,7 +211,7 @@ class Script(unittest.TestCase):
         self.assertEqual(r.code, 0, r.stdout + r.stderr)
         self.assertEqual(r.outputs(), {"build": "true", "upload": "false"})
         self.assertEqual(len(r.notices()), 1)
-        self.assertIn("WIF_PROVIDER and PLAY_WIF_SERVICE_ACCOUNT (owner to-do M6-O8)", r.notices()[0])
+        self.assertIn("WIF_PROVIDER and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12)", r.notices()[0])
 
     def test_the_output_file_is_appended_to(self):
         r = Run(self, presence_env(set(ALL)))

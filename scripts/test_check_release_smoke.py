@@ -85,7 +85,7 @@ class Wiring(unittest.TestCase):
 
     def test_an_upload_step_is_reported(self):
         upload = (
-            "      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a\n"
+            "      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9\n"
             "        with: { name: apk, path: app/build/outputs/apk/release }\n"
         )
         marker = "      - name: release build with R8"

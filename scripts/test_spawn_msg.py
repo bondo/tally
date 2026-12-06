@@ -1,4 +1,5 @@
-"""Tests for scripts/spawn_msg.py (M1-161: implementer; M1-179: reviewer; M1-180: approver, gh fetch). Run: python3 -I scripts/test_spawn_msg.py"""
+"""Tests for scripts/spawn_msg.py (M1-161: implementer; M1-179: reviewer; M1-180: approver, gh fetch;
+M1-201: implementer for a new branch without a PR). Run: python3 -I scripts/test_spawn_msg.py"""
 
 import io
 import json
@@ -161,6 +162,108 @@ class ImplementerTest(Base):
         code, out, err = self.spawn(*ARGS)
         self.assertEqual((code, out), (1, ""))
         self.assertIn("tasks-toml", err)
+
+
+class BranchModeTest(Base):
+    """M1-201: `implementer --branch B` for a task whose PR does not exist yet."""
+    NONE_YET = "none yet — open a draft PR from your branch on your first push"
+
+    def spawn_branch(self, *extra, role="implementer"):
+        return run(role, "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"), *extra)
+
+    def usage_error(self, *argv, **kw):
+        with self.assertRaises(SystemExit) as cm, redirect_stderr(io.StringIO()):
+            self.spawn_branch(*argv, **kw)
+        self.assertEqual(cm.exception.code, 2, argv)
+
+    def test_fills_the_same_block_with_the_pr_placeholder_none_yet(self):
+        code, out, err = self.spawn_branch("--branch", "m1/new-thing-201", "--task", "M1-9", "--inputs", "the notes")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn(f"Role: agents/prompts/implementer.md. Repo bondo/tally, PR {self.NONE_YET}, batch M1-9.", out)
+        self.assertIn('Tasks: M1-9 "Tooling: the nine" (docs/tasks.toml). Branch: m1/new-thing-201. You are its only writer.', out)
+        self.assertIn("Inputs: the notes, handoff/m1-new-thing-201.md if present.", out)
+        self.assertIn("as a comment on the PR. Your last action: send_message to " + ORCH, out)
+        self.assertIn("never your task: none\n", out)
+        self.assertNotRegex(out, r"[{}]")
+        self.assertNotIn("PR #", out)
+
+    def test_same_template_as_the_pr_mode_apart_from_the_pr_words(self):
+        _, with_pr, _ = self.spawn(*ARGS)
+        _, no_pr, _ = self.spawn_branch("--branch", "m1/nine-9", *ARGS)
+        said = no_pr.replace(f"PR {self.NONE_YET}", "PR #7").replace("comment on the PR.", "comment on PR #7.")
+        self.assertEqual(said, with_pr)
+
+    def test_a_new_task_row_takes_its_explicit_title(self):
+        code, out, err = self.spawn_branch("--branch", "m1/new-201", "--task", "M1-201", "--title", "Tooling: a new row", "--inputs", "x")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn('Tasks: M1-201 "Tooling: a new row" (docs/tasks.toml).', out)
+        self.assertIn("batch M1-201.", out)
+
+    def test_a_new_task_row_without_a_title_is_an_error(self):
+        code, out, err = self.spawn_branch("--branch", "m1/new-201", "--task", "M1-201", "--inputs", "x")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("--title", err)
+
+    def test_a_title_for_an_existing_row_or_several_tasks_or_an_empty_title_is_refused(self):
+        for extra in (("--task", "M1-9", "--title", "Other"),
+                      ("--task", "M1-201", "--task", "M1-202", "--title", "T"),
+                      ("--task", "M1-201", "--task", "M1-9", "--title", "T"),
+                      ("--task", "M1-201", "--title", "   ")):
+            code, out, err = self.spawn_branch("--branch", "m1/new-201", "--inputs", "x", *extra)
+            self.assertEqual((code, out), (1, ""), extra)
+            self.assertIn("PROBLEM", err)
+
+    def test_the_foreign_commit_check_works_before_a_pr_exists(self):
+        """R1-01: the block must not send a branch without a PR to an API commit list that does not exist yet."""
+        cmd = 'git log origin/main..origin/m1/nine-9 --format="%ae %ce"'
+        for out in (self.spawn_branch("--branch", "m1/nine-9", *ARGS)[1], self.spawn(*ARGS)[1]):
+            self.assertIn(cmd, out)
+            self.assertIn("the PR commit list once a PR exists", out)
+            self.assertIn("if any, stop and report", out)
+
+    def test_an_existing_row_title_still_comes_from_tasks_toml(self):
+        _, out, _ = self.spawn_branch("--branch", "m1/new-201", *ARGS)
+        self.assertIn('M1-9 "Tooling: the nine"', out)
+
+    def test_a_malformed_task_id_is_refused_even_with_a_title(self):
+        for tid in ("", "M1 201", 'M1-201"', "x" * 31):
+            code, out, _ = self.spawn_branch("--branch", "m1/new-201", "--task", tid, "--title", "T", "--inputs", "x")
+            self.assertEqual((code, out), (1, ""), tid)
+
+    def test_a_branch_with_a_pr_or_offline_data_is_a_usage_error(self):
+        for source in (("--pr", "7"), ("--offline", str(self.dir))):
+            self.usage_error("--branch", "m1/new-201", *source, *ARGS)
+
+    def test_reviewer_and_approver_refuse_branch(self):
+        for role in ("reviewer", "approver"):
+            self.usage_error("--branch", "m1/new-201", role=role)
+
+    def test_a_title_without_branch_is_a_usage_error(self):
+        with self.assertRaises(SystemExit) as cm, redirect_stderr(io.StringIO()):
+            self.spawn("--task", "M1-9", "--title", "T", "--inputs", "x")
+        self.assertEqual(cm.exception.code, 2)
+
+    def test_a_pr_mode_unknown_task_is_still_an_error(self):
+        code, out, _ = self.spawn("--task", "M1-999", "--inputs", "x")
+        self.assertEqual((code, out), (1, ""))
+
+    def test_a_bad_branch_name_is_refused(self):
+        for branch in ("", "has space", "a;b", "`x`", "{pr}", "a\nb", "x" * 201, "m1/æ"):
+            code, out, err = self.spawn_branch("--branch", branch, *ARGS)
+            self.assertEqual((code, out), (1, ""), repr(branch))
+            self.assertIn("--branch", err)
+
+    def test_collab_text_is_still_quoted_in_a_fence(self):
+        collab = self.dir / "collab.txt"
+        collab.write_text("do {this} ```now```", encoding="utf-8")
+        code, out, _ = self.spawn_branch("--branch", "m1/new-201", *ARGS, "--collab", str(collab))
+        self.assertEqual(code, 0)
+        self.assertIn("````\ndo {this} ```now```\n````", out)
+
+    def test_no_pr_json_is_read(self):
+        (self.dir / "pr.json").write_text("not json", encoding="utf-8")
+        code, _, err = self.spawn_branch("--branch", "m1/new-201", *ARGS)
+        self.assertEqual((code, err), (0, ""))
 
 
 class ReviewerTest(Base):
@@ -508,6 +611,15 @@ class PointerTest(unittest.TestCase):
         self.assertRegex(s87, r"one line for the whole batch")
         card = (self.ROOT / "agents" / "prompts" / "orchestrator-card.md").read_text(encoding="utf-8")
         self.assertIn("scripts/spawn_msg.py", card.partition("10. Spawn")[2].partition("\n11.")[0])
+
+    def test_the_no_pr_mode_is_documented_in_section_8_and_the_docstring(self):
+        doc = (self.ROOT / "docs" / "ORCHESTRATION.md").read_text(encoding="utf-8")
+        section = doc.partition("## 8. Spawn messages")[2].partition("### 8.1")[0]
+        self.assertRegex(section, r"implementer --branch B --task ID \[--title TEXT\] --inputs TEXT")
+        self.assertIn("M1-201", section)
+        head = (self.ROOT / "scripts" / "spawn_msg.py").read_text(encoding="utf-8").partition("from __future__")[0]
+        self.assertIn("--branch B", head)
+        self.assertIn("--title", head)
 
 
 class MissingFieldTest(Base):
