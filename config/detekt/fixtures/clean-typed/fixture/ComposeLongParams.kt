@@ -1,12 +1,11 @@
 package fixture
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
 
 // A stateless screen keeps explicit event lambdas (state hoisting), so LongParameterList ignores @Composable.
 @Composable
-fun StatelessScreen(
+fun statelessScreen(
     title: String,
     subtitle: String,
     items: List<String>,
@@ -14,11 +13,10 @@ fun StatelessScreen(
     onRemove: (String) -> Unit,
     onRename: (String) -> Unit,
     onShare: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Text(title + subtitle + items.joinToString(), modifier = modifier)
+): String {
     onAdd()
     onRemove(title)
     onRename(subtitle)
     onShare()
+    return remember { title + subtitle + items.joinToString() }
 }

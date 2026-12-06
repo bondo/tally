@@ -1,12 +1,8 @@
 package fixture
 
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
+// The real @Preview is not on this fixture's classpath; ignoreAnnotated matches the annotation by name.
+annotation class Preview
 
-// UnusedPrivateMember ignores @Preview: a preview is only called by the IDE tooling.
+// UnusedPrivateFunction ignores @Preview: a preview is only called by the IDE tooling.
 @Preview
-@Composable
-private fun GreetingPreview() {
-    Text("hello")
-}
+private fun greetingPreview(name: String): String = "hello $name"

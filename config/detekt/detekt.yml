@@ -1,5 +1,3 @@
-build:
-  maxIssues: 0
 config:
   warningsAsErrors: true
 naming:
@@ -13,7 +11,9 @@ complexity:
 style:
   MagicNumber:
     excludes: ['**/test/**', '**/androidTest/**']  # justified: test literals are not magic numbers
-  UnusedPrivateMember:
+  UnusedPrivateFunction:
+    ignoreAnnotated: ['Preview']
+  UnusedPrivateProperty:
     ignoreAnnotated: ['Preview']
 coroutines:
   GlobalCoroutineUsage:

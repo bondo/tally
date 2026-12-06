@@ -98,15 +98,16 @@ private fun Project.registerTestSettingsCheck() {
 /** A Kotlin JVM module: the shared settings, detekt with the project config, and (unless test support) JDK 17 API. */
 internal fun Project.configureJvmModule(jdkRelease: Boolean) {
     pluginManager.apply("org.jetbrains.kotlin.jvm")
-    pluginManager.apply("io.gitlab.arturbosch.detekt")
+    pluginManager.apply("dev.detekt")
     extensions.configure<JavaPluginExtension> {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     configureKotlinModule(extensions.getByType<KotlinJvmProjectExtension>().compilerOptions, jdkRelease)
-    extensions.configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
-        // Type-resolved tasks (detektMain, detektTest); the root task covers all sources without types.
-        buildUponDefaultConfig = true
+    extensions.configure<dev.detekt.gradle.extensions.DetektExtension> {
+        // Type-resolved tasks (detektMain, detektTest); the root task covers all sources without types. Since
+        // detekt 2 many rules (LongParameterList, UnusedPrivate*, ...) run only with type resolution.
+        buildUponDefaultConfig.set(true)
         config.setFrom(isolated.rootProject.projectDirectory.file("config/detekt/detekt.yml"))
     }
     val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
