@@ -65,8 +65,8 @@ you do not remember.
     else the owner's batch approval. Check `veto #N` on the state issue before the merge request.
     Subscribe to PR activity only once a PR is ready, never while it is a draft; read drafts' CI and comments
     at every check-in (7289078829 item 1).
-12. Archive and metrics (§7.4, §6.1, §6.2): archive through the session sweep (`agents/prompts/session-sweep.md`, mode archive: it writes each
-    `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), posts them in one comment, then `archive_session`);
+12. Archive and metrics (§7.4, §6.1, §6.2): write each session's `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), then `archive_session`,
+    both through the session sweep (mode archive, `agents/prompts/session-sweep.md`; it posts the rows in one comment);
     keep an implementer until its PR merges. The weekly digest (R3), the review ledger and the R10 notes are in
     `orchestrator.md` and `docs/reviews/README.md` section 3.
 13. Write the state (§3, §3.3): edit the JSON block (`sessions` with their task ids, `branches`, `triggers`,
