@@ -1900,10 +1900,11 @@ notes = "Split from M1-22.2 (size). Restore the parked commit 6e7727c of the M1-
 id = "M1-22.5"
 title = "Change password screen: field errors and the error under the form (wireframe 32)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-22.4"]
+pr = 620
 notes = "Split from M1-22.4 (size). Restore the error parts of 3e4883a78714de89e407ba18dc8127a7bd691041 (its tests: 812a975cbf2a5b08e319b6e79101305f02934861; git fetch origin pull/618/head) onto main as merged, the error hunks only: keep main's field-specific show/hide names (f7d97ac, PR 618 R1-02), which those commits predate: Wrong password. under the current password, Use at least 12 characters in place of the hint, each field's error semantics carrying its message (TalkBack hears it, not Material's Invalid input; no live region inside a Material field, which merges the line into the field's node where Compose never reads one), the one error under the form as a polite live region (This needs a connection, too many attempts, Could not change the password), the strings change_password_wrong and change_password_failed en and da, and their Compose tests from that commit. Record a TalkBack check on a device of what is heard after Change password ends in a field error (PR 618 round 1). About 150 counted lines"
 
 [[task]]
@@ -2240,7 +2241,8 @@ notes = "Split from M1-39. FirestoreProfileRepository implements M1-136's Profil
 id = "M1-39.2"
 title = "Your name 2: the name step (wireframe 42) at start and at the first Google sign-in, prefilled from Google"
 milestone = "M1"
-status = "todo"
+status = "done"
+pr = 619
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-39.1", "M1-62", "M1-17"]
@@ -2261,7 +2263,8 @@ notes = "Split from M1-39. A ProfileRepository rename: one batch that sets users
 id = "M1-39.4"
 title = "Your name 4: Edit your name in Account (wireframe 43)"
 milestone = "M1"
-status = "todo"
+status = "done"
+pr = 617
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-39.3", "M1-25", "M1-123"]
@@ -2808,7 +2811,7 @@ notes = "DEFERRED, owner decision on #15, comment 6974778901 (2026-11-18): Git L
 id = "M6-O5"
 title = "Register a standard Google Play developer account now (does not wait for #120)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
@@ -3283,6 +3286,16 @@ pr = 560
 notes = "Owner decision 7403086226 item 3 on #545: one tooling task for follow-ups #555 and #554, no orchestrator rule change. scripts/hooks/context_guard.py clears its .soft and .warned flags, and the pre-compaction status-line %, on SessionStart with matcher compact (.claude/settings.json; R1-01 of #560: a 200k session never falls below the percent cut-off), and also when context falls clearly below the first stage (below half of it), so a compacted session is reminded again; the 1M hard stage moves from 80 % to 70 % (autocompaction runs at 784000 of 1000000 tokens), mirrored in scripts/statusline.sh, agents/roles.yaml, CLAUDE.md, PLAN 9.3, the handoff template and the prompt rules. Tests first in scripts/hooks/test_context_guard.py with negative cases (no repeat without a drop, subagent calls). Tooling env, owner merge (scripts/hooks/)"
 # slot 3
 [[task]]
+id = "M1-O23"
+title = "TalkBack on a device: what is heard after Change password ends in a field error (M1-22.5)"
+milestone = "M1"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M1-22.3", "M1-22.5", "M1-153"]
+notes = "Found by M1-22.5 (PR 618 round 1 review: after Change password the accessibility focus stays on the button, and whether TalkBack speaks a field's new error on a node without focus shows only on a device, ANDROID-BEST-PRACTICES section 7). The cloud sessions have no device or emulator (no KVM). With the main-push debug APK (M1-153) and TalkBack on, Account, Change password (M1-22.3): (a) a wrong current password and a 12-character new password, double-tap Change password: note what is heard, and what is heard when focus moves to the current password field (expected there: the field, then 'Wrong password.', not 'Invalid input'); (b) the right current password and a short new password: the same for the new field ('Use at least 12 characters'); (c) offline: 'This needs a connection' should be spoken once without moving focus (polite live region). Note the result on #15. If (a) or (b) is silent after the tap, or (c) is not spoken, file an issue for M1-22.5's screen (for (a) or (b): move focus to the first field in error, or announce it)"
+
+[[task]]
 id = "M1-193"
 title = "Process: the orchestrator merges with merge_ready.py itself and approves low-risk owner-only PRs; the approver stays for process files, security-rules, sync-merge and release"
 milestone = "M1"
@@ -3336,6 +3349,17 @@ pr = 531
 notes = "Owner decisions 7377322851, 7377376183 and 7378458193 item 2 on #520 (after merge agent #20 refused the relayed approval 7377323223). ORCHESTRATION 1.1, 7.5 and 8.6 (the merge agent's spawn text; there is no merge-agent prompt file), the orchestrator prompt and the card: when the owner approves merges in the orchestrator's session, the orchestrator posts the batch approval record itself with a note naming where it was given, and never without an owner approval in its session; the merge agent accepts it like the owner's own, with no event check (the owner chose Trust orchestrator over a get_event check and accepts the risk). Approver records unchanged. prompt_rules.py pins it (failing tests first); merge_ready.py unchanged, it already reads the note (test added)"
 
 # slot 6
+[[task]]
+id = "M1-196"
+title = "Process: the orchestrator may prune superseded decisions from the state block; rotation stays for the comment count and milestone end (7443892009)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 622
+notes = "Owner decision 7443892009 item 1 on #593: written into ORCHESTRATION 3.5 and the rotation line of agents/prompts/orchestrator.md. Tooling env, process files"
+
 # slot 7
 # slot 8
 [[task]]

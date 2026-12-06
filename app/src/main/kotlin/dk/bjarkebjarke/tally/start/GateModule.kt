@@ -7,6 +7,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dk.bjarkebjarke.tally.data.account.FirestoreNameState
 import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.config.FirestoreMinVersionRemote
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
@@ -20,13 +21,10 @@ import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.update.PreferencesMinVersionStore
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOf
 
 /**
- * Stand-in bindings for the start-up gates (P10) until their tasks implement them: no update is required, the name is
- * saved, so every gate passes. Each task replaces its own provider: update M1-27 and M1-82 (done), the name gate
- * M1-39.2 (with the name step; M1-39.1 bound the ProfileRepository), notices M1-186 (done). The email-verified gate is
- * Firebase's (M1-129, SessionModule).
+ * The start-up gates (P10): the update gate (M1-27, M1-82), the name gate and the name's repository (M1-39.1, M1-39.2)
+ * and the notices (M1-186). The email-verified gate is Firebase's (M1-129, SessionModule).
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -53,8 +51,9 @@ object GateModule {
         return MinVersionGate(remote, store, installed)
     }
 
+    /** M1-39.2: whether `users/{uid}.name` is saved, over Firestore, in place of the stand-in that said always. */
     @Provides
-    fun nameState(): NameState = NameState { flowOf(true) }
+    fun nameState(session: FirestoreSession): NameState = FirestoreNameState(session)
 
     /** M1-39.1: `users/{uid}.name` over Firestore; create account (M1-136) calls it as its saveName step. */
     @Provides
