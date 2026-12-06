@@ -3905,6 +3905,16 @@ pr = 586
 notes = "Owner decision 7412178313 item 1 on #545: no separate merge agent session. M1-193 states that the merge agent is the orchestrator and that the session rules are not used, but keeps their text to stay within its size: ORCHESTRATION 1.1 (send it to the merge agent, the one standing exception), 2.1 (role:merge-agent tag), 3.1 (merge-agent row), 5.4, 7.5 (the 7085221356 paragraph, Merge agent lifetime), 7.8 and 8.6, orchestrator.md (the spawn and rotation sentences, the archive sweep), agents/roles.yaml merge-agent, docs/PLAN.md, and their scripts/prompt_rules.py pins and tests (orch-merge-agent, the 7153510972 item 5 rows, the 7085221356 tests). Reword them for the orchestrator, move the pins to stale lists. Tooling env, process files"
 # slot 4
 [[task]]
+id = "M1-204"
+title = "Tooling: guards.sh does not read a formatter's rewrap of a check setting as removed"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7460627820 item 4 on #640. PR 656 (ruff format on scripts/hooks/*.py) failed the guards job with removed check setting on a rewrapped string literal and a quote swap; the text was still in the same file. The removed-check-setting rule now passes a removed line when, in every hunk it was removed in, the removed text equals the added text once layout is gone (whitespace, quotes, parentheses, commas; a blank between two word characters stays). A real removal, a rewrap that also drops or changes the setting, a split digit and a setting moved to another file are still refused. Tooling env (TALLY_TASK=tooling), test first in scripts/hooks/test_guards_rewrap.py with negative cases. PR 656 waits for it"
+
+[[task]]
 id = "M1-184"
 title = "Tooling: parallel PRs stop conflicting on docs/tasks.toml and picking the same id (per-digit slots, derived ids, tasks.py next-id)"
 milestone = "M1"
