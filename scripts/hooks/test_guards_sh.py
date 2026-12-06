@@ -3143,6 +3143,7 @@ dependencies {
 fun registerFixtureDetekt(dirName: String) =
     tasks.register<Detekt>("detektFixture$dirName") {
         config.setFrom("config/detekt/detekt.yml")
+        ignoreFailures = !failOnFindings
         reports {
             xml.required.set(true)
             xml.outputLocation.set(layout.buildDirectory.file("reports/detekt-fixtures/$dirName.xml"))
@@ -3156,6 +3157,11 @@ val detektFixtureCases =
                 "LongParameterList",
             ),
     )
+
+val lintChecks =
+    listOf(
+        "NewApi",
+    )
 """
     REAL_CONV = """internal fun Project.configureJvmModule() {
     pluginManager.apply("io.gitlab.arturbosch.detekt")
@@ -3163,11 +3169,32 @@ val detektFixtureCases =
         buildUponDefaultConfig = true
         config.setFrom(isolated.rootProject.projectDirectory.file("config/detekt/detekt.yml"))
     }
+    val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
+    dependencies.add("detektPlugins", libs.findLibrary("compose-rules-detekt").get())
+}
+
+internal fun Project.configureAndroidModule(pluginId: String) {
+    pluginManager.apply(pluginId)
+    configureKotlinModule(extensions.getByType<KotlinAndroidProjectExtension>().compilerOptions)
 }
 """
+    # PR 638 round 3 (R2-01): the type-resolution wiring for :app and :core:data, copied from the JVM module function.
+    ANDROID_WIRING = """    pluginManager.apply("dev.detekt")
+    extensions.configure<dev.detekt.gradle.extensions.DetektExtension> {
+        // Type-resolved tasks for the Android module too.
+        buildUponDefaultConfig = true
+        config.setFrom(isolated.rootProject.projectDirectory.file("config/detekt/detekt.yml"))
+    }
+    val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
+    dependencies.add("detektPlugins", libs.findLibrary("compose-rules-detekt").get())
+"""
+    ANDROID_TEST = '    val androidTestDetekt = if (pluginManager.hasPlugin("com.android.application")) listOf("detektAndroidTest") else emptyList()\n'
     REAL_CHECKS = """fun Project.registerTallyChecks() {
     tasks.register("tallyChecks") {
         dependsOn(warnings, release, "checkTestSettings", apiLevel)
+    }
+    tasks.register("lintChecks") {
+        dependsOn("lintDebug")
     }
 }
 """
@@ -3202,7 +3229,8 @@ coroutines:
 
     def real_migration(self, change=None):
         """#639's plan: catalog bump, renamed import, plugin id and extension, report API (xml -> checkstyle, md -> markdown, txt gone),
-        UnusedPrivateMember split, the type-resolved tasks in tallyChecks, two more expected rules in the fixture gate, build: dropped."""
+        UnusedPrivateMember renamed (R3-01), the type-resolved wiring for the Android modules and in tallyChecks (R2-01), more expected
+        rules in the fixture gate, build: dropped."""
         files = {
             self.CAT: self.REAL_CAT.replace('"1.23.8"', '"2.0.0-alpha.6"').replace('"0.4.28"', '"0.6.8"').replace("io.gitlab.arturbosch.detekt", "dev.detekt"),
             self.GRADLE: self.REAL_GRADLE.replace("import io.gitlab.arturbosch.detekt.Detekt", "import dev.detekt.gradle.Detekt")
@@ -3210,11 +3238,12 @@ coroutines:
             .replace('                "LongParameterList",\n', '                "LongParameterList",\n                "MagicNumber",\n'
                      '                "UnusedPrivateFunction",\n                "UnusedPrivateProperty",\n'),
             "build-logic/src/main/kotlin/Conventions.kt": self.REAL_CONV.replace('apply("io.gitlab.arturbosch.detekt")', 'apply("dev.detekt")')
-            .replace("io.gitlab.arturbosch.detekt.extensions.DetektExtension", "dev.detekt.gradle.extensions.DetektExtension"),
-            "build-logic/src/main/kotlin/ModuleChecks.kt": self.REAL_CHECKS.replace("apiLevel)", 'apiLevel, "detektMain", "detektTest")'),
+            .replace("io.gitlab.arturbosch.detekt.extensions.DetektExtension", "dev.detekt.gradle.extensions.DetektExtension")
+            .replace("    pluginManager.apply(pluginId)\n", "    pluginManager.apply(pluginId)\n" + self.ANDROID_WIRING),
+            "build-logic/src/main/kotlin/ModuleChecks.kt": self.REAL_CHECKS.replace("apiLevel)", 'apiLevel, "detektMain", "detektTest", androidTestDetekt)')
+            .replace('    tasks.register("tallyChecks") {\n', self.ANDROID_TEST + '    tasks.register("tallyChecks") {\n'),
             self.CFG: self.REAL_CFG.replace("build:\n  maxIssues: 0\n", "").replace(
-                "  UnusedPrivateMember:\n    ignoreAnnotated: ['Preview']\n",
-                "  UnusedPrivateFunction:\n    ignoreAnnotated: ['Preview']\n  UnusedPrivateProperty:\n    ignoreAnnotated: ['Preview']\n"),
+                "  UnusedPrivateMember:\n", "  UnusedPrivateFunction:\n"),
             "gradle/verification-metadata.xml": self.REAL_META.replace("io.gitlab.arturbosch.detekt", "dev.detekt").replace("1.23.8", "2.0.0-alpha.6"),
             "config/detekt/fixtures/clean-typed/fixture/Preview.kt": "package fixture\n",
             "scripts/test_x.py": "def test_detekt_main():\n    pass\n",
@@ -3241,9 +3270,19 @@ coroutines:
             (self.GRADLE, "        html.required.set(true)\n", "        html.required.set(false)\n", "html.required.set(false)"),
             (self.GRADLE, "    jvmTarget = \"17\"\n", "    jvmTarget = \"17\"\n    ignoreFailures = true  // justified: fixture keeps rule two quiet\n",
              "ignoreFailures = true"),
-            (self.CFG, "  UnusedPrivateProperty:\n    ignoreAnnotated: ['Preview']\n",
-             "  UnusedPrivateProperty:\n    ignoreAnnotated: ['Preview', 'Composable']\n",
-             "ignoreAnnotated: ['Preview', 'Composable'] (at style>UnusedPrivateProperty"),
+            (self.CFG, "  UnusedPrivateFunction:\n", "  UnusedPrivateProperty:\n    ignoreAnnotated: ['Preview']\n  UnusedPrivateFunction:\n",
+             "new detekt leniency: ignoreAnnotated: ['Preview'] (at style>UnusedPrivateProperty"),
+            # Round 3: R3-02 (a list element or dependsOn out of place) and R2-01 (wiring copies that are not wiring).
+            (self.GRADLE, '        "NewApi",\n', '        "NewApi",\n        "MissingTranslation",\n', 'new detekt leniency: "MissingTranslation",'),
+            ("build-logic/src/main/kotlin/ModuleChecks.kt", '"checkTestSettings", apiLevel, ', '"checkTestSettings", ', "removed detekt strictness: dependsOn(warnings"),
+            ("build-logic/src/main/kotlin/ModuleChecks.kt", '        dependsOn("lintDebug")\n', '        dependsOn("lintDebug", apiLevel)\n',
+             "removed detekt strictness: dependsOn(warnings"),
+            ("build-logic/src/main/kotlin/Conventions.kt", "        // Type-resolved tasks for the Android module too.\n",
+             "        ignoreFailures = !failOnFindings\n", "new detekt leniency: ignoreFailures = !failOnFindings"),
+            ("build-logic/src/main/kotlin/Conventions.kt", '.get())\n    configureKotlinModule', '.get())\n    }\n    configureKotlinModule',
+             "new detekt leniency: } (in build-logic"),
+            ("build-logic/src/main/kotlin/ModuleChecks.kt", 'listOf("detektAndroidTest") else', 'listOf("detektAndroidTest").also { tasks.clear() } else',
+             "new detekt leniency: val androidTestDetekt"),
             (self.CFG, "coroutines:\n  InjectDispatcher:\n    active: true\n", "", "removed detekt strictness: active: true (at coroutines>InjectDispatcher"),
         ):
             with self.subTest(needle=needle):
