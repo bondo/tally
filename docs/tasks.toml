@@ -2737,6 +2737,7 @@ status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
+pr = 646
 notes = "Q1 anonymise gap and kept uids (A: lazy anonymise of former members, M2-13, M2-16, M2-25; B: those three are dropped), Q2 item adder in the UI, Q3 the post-v1 undo/redo reading. The orchestrator opens the owner-todo issue. Answered by owner decision 7459231100 on #640: Q1 A, Q2 A, Q3 A"
 
 [[task]]
@@ -2757,6 +2758,7 @@ status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = []
+pr = 646
 notes = "Docs only, area:security-rules. M2.md L1-L5 and L8-L11 into PLAN 3 (lists fields, no lists.updatedBy, auto-id), 3.1 (list and item rows, item counter rule, the 2,000 cap, invite window, deleting flag, Undo createdBy, own-uid anonymise; the former-member half and L7 stay pointers to M2-13 and M2-16), 3.2 (correct 'concurrent changes both count': increments count real state changes; the benign double-toggle denial), 3.3 (progress from stored counters; L9 keeps the residual with its reason). Write the rows so each rules task can cite them"
 
 [[task]]
