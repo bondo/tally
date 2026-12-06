@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.domain.session
 
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -41,7 +42,7 @@ private fun firebase(answer: PasswordAnswer = PasswordAnswer.Done): FakePassword
 private fun FakePasswordAuthentication.account(
     online: Boolean = true,
     nowMs: () -> Long = { 0L },
-) = PasswordAccount(FakeConnectivity(online), this, nowMs)
+) = PasswordAccount(FakeConnectivity(online), this, NothingToClear, nowMs)
 
 /** Every action the screens start (M1-17), with valid input. */
 private val actions: List<suspend PasswordAccount.() -> Enum<*>> =
@@ -91,6 +92,16 @@ class PasswordAccountTest :
                 PasswordAnswer.TooManyAttempts to SignUpResult.TooManyAttempts,
                 PasswordAnswer.NoConnection to SignUpResult.NeedsConnection,
             )
+        }
+
+        test("#405: while a copy a failed clear left cannot be deleted, sign-up and sign-in fail, Firebase unasked") {
+            val firebase = firebase()
+            val stuck = PasswordAccount(FakeConnectivity(), firebase, { false }) { 0L }
+            stuck.createAccount(EMAIL, PASSWORD) {} shouldBe SignUpResult.Failed
+            stuck.signIn(EMAIL, PASSWORD) shouldBe PasswordSignInResult.Failed
+            firebase.steps shouldBe emptyList()
+            val offline = PasswordAccount(FakeConnectivity(online = false), firebase, { false }) { 0L }
+            offline.signIn(EMAIL, PASSWORD) shouldBe PasswordSignInResult.NeedsConnection // the clear needs none
         }
 
         test("OQ-34(c), AUTH-10: every refused sign-in is one message") {

@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
+import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +32,7 @@ class SignInViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel() = SignInViewModel(GoogleSignIn(connectivity, credentials, authentication))
+    private fun viewModel() = SignInViewModel(GoogleSignIn(connectivity, credentials, authentication, NothingToClear))
 
     @Test
     fun startsWithNoMessageAndNothingRunning() {
@@ -118,7 +119,7 @@ class SignInViewModelTest {
     fun aSecondTapWhileBusyOpensNoSecondPicker() {
         val gate = CompletableDeferred<GoogleIdToken>()
         val picker = GatedCredentials(gate)
-        val viewModel = SignInViewModel(GoogleSignIn(connectivity, picker, authentication))
+        val viewModel = SignInViewModel(GoogleSignIn(connectivity, picker, authentication, NothingToClear))
         viewModel.continueWithGoogle()
         viewModel.uiState.value shouldBe SignInUiState(busy = true)
         viewModel.continueWithGoogle()

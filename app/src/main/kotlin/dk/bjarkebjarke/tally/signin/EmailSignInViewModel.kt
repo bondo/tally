@@ -44,6 +44,7 @@ class EmailSignInViewModel
                         PasswordSignInResult.WrongEmailOrPassword -> EmailSignInError.WrongEmailOrPassword
                         PasswordSignInResult.TooManyAttempts -> EmailSignInError.TooManyAttempts
                         PasswordSignInResult.NeedsConnection -> EmailSignInError.NeedsConnection
+                        PasswordSignInResult.Failed -> EmailSignInError.Failed
                     }
                 // A signed-in form is emptied: the view model outlives the sign-in entry.
                 if (error == null) {
@@ -65,4 +66,4 @@ data class EmailSignInUiState(
 )
 
 /** The one error under the form (wireframes 24, 25); [WrongEmailOrPassword] never says which part was wrong. */
-enum class EmailSignInError { WrongEmailOrPassword, TooManyAttempts, NeedsConnection }
+enum class EmailSignInError { WrongEmailOrPassword, TooManyAttempts, NeedsConnection, Failed }

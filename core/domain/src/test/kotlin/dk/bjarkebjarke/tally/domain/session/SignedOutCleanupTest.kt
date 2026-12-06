@@ -11,6 +11,7 @@ import io.kotest.property.checkAll
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
@@ -109,6 +110,29 @@ class SignedOutCleanupTest :
                     runCurrent()
                 }
                 phone.steps shouldBe CLEARED + CLEARED
+            }
+        }
+
+        test("#405: a sign-in waits for a running clear; after a failed one it clears first, until one works") {
+            checkAll(Arb.boolean()) { fails ->
+                runTest {
+                    val phone = WatchedPhone(backgroundScope)
+                    phone.cleanup.cleared() shouldBe true // nothing failed: no clear
+                    val clearing = CompletableDeferred<Unit>()
+                    phone.userData.clearGate = clearing
+                    phone.userData.clearFails = fails
+                    phone.cleanup.start()
+                    phone.session.signedIn = false
+                    runCurrent()
+                    val answer = async { phone.cleanup.cleared() }
+                    runCurrent()
+                    answer.isCompleted shouldBe false
+                    clearing.complete(Unit)
+                    answer.await() shouldBe !fails
+                    phone.userData.clearFails = false
+                    repeat(2) { phone.cleanup.cleared() shouldBe true }
+                    phone.steps shouldBe if (fails) CLEARED + CLEARED + CLEARED else CLEARED
+                }
             }
         }
 
