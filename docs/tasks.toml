@@ -3008,16 +3008,6 @@ notes = "Owner decision 7464932794 on #663 (orchestrators were about $9.65/h of 
 
 # slot 8
 [[task]]
-id = "M1-208"
-title = "Tooling: agent_metrics.py pacing totals across state issues; spawn_msg.py reads a task row from a branch"
-milestone = "M1"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-207"]
-notes = "Owner decision 7464932794 on #663. scripts/agent_metrics.py gains a pacing command: it sums metrics:session cost_usd in the comments posted since resetsAt minus 7 days on the current and previous state issues, adds live costs given as input, and prints S, the last-24-hour orchestrator and worker totals and the pacing figures of ORCHESTRATION 7.7.5 (so the orchestrator stops computing them by hand in its own context). scripts/spawn_msg.py reads a task row from a branch (an option next to --tasks-toml), for tasks a PR adds itself. Test-first with negative cases (a comment outside the window, a duplicate session id, a missing resetsAt, a task id absent on the branch). About 300 changed lines, one PR. Tooling env is not needed (scripts/ only)"
-
-[[task]]
 id = "M1-188"
 title = "Process: the approver takes every owner-only PR merge (owner decision 7379631488 on #520)"
 milestone = "M1"
