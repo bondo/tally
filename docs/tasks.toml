@@ -2745,11 +2745,11 @@ notes = "Owner decision 7453732821 item 2 on #593: no longer waits for milestone
 id = "M2-O1"
 title = "Answer the M2 planning questions Q1-Q3 (docs/milestones/M2.md section 3)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
-notes = "Q1 anonymise gap and kept uids (A: lazy anonymise of former members, M2-13, M2-16, M2-25; B: those three are dropped), Q2 item adder in the UI, Q3 the post-v1 undo/redo reading. The orchestrator opens the owner-todo issue"
+notes = "Q1 anonymise gap and kept uids (A: lazy anonymise of former members, M2-13, M2-16, M2-25; B: those three are dropped), Q2 item adder in the UI, Q3 the post-v1 undo/redo reading. The orchestrator opens the owner-todo issue. Answered by owner decision 7459231100 on #640: Q1 A, Q2 A, Q3 A"
 
 [[task]]
 id = "M2-O2"
@@ -2765,10 +2765,11 @@ notes = "One issue per milestone from M2 (M0.5-25), assigned to the owner, menti
 id = "M2-03"
 title = "PLAN amendments from the M2 plan: lists data model, names, counters, caps, two-phase delete, Undo create, call budget (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = []
+pr = 646
 notes = "Docs only, area:security-rules. M2.md L1-L5 and L8-L11 into PLAN 3 (lists fields, no lists.updatedBy, auto-id), 3.1 (list and item rows, item counter rule, the 2,000 cap, invite window, deleting flag, Undo createdBy, own-uid anonymise; the former-member half and L7 stay pointers to M2-13 and M2-16), 3.2 (correct 'concurrent changes both count': increments count real state changes; the benign double-toggle denial), 3.3 (progress from stored counters; L9 keeps the residual with its reason). Write the rows so each rules task can cite them"
 
 [[task]]
@@ -2785,7 +2786,7 @@ notes = "M2.md L1. Pure Kotlin in core/domain: ListKind PLAIN/COLLECTION, the li
 id = "M2-05"
 title = "Domain: item order per type, show only missing, progress, duplicate-name hint, overview order"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-04"]
@@ -2799,7 +2800,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-04"]
-notes = "M2.md L2, area:sync-merge. Pure functions: the batch for each item change (counter deltas, countedItem, whether the list is written), and the classification of a denied write (benign double toggle or double delete, list full, item removed, access lost). Randomized property tests (#39): several replicas make offline changes (tick, untick, delete, Undo, add, edit) on one list, a server model applies their batches in random order with the L2 rule checks; then itemCount and haveCount equal a recount, all replicas equal the server, and a denied batch is never classified as access lost while the list is readable. Whole numbers only. Closes #39 and the domain half of #207"
+notes = "M2.md L2, area:sync-merge. Pure functions: the batch for each item change (counter deltas, countedItem, whether the list is written; a counted batch never carries a name or year change, PLAN 3.1 Items, with a property test), and the classification of a denied write (benign double toggle or double delete, list full, item removed, access lost; a denied delete step of a deleting list is finished, never access lost). Randomized property tests (#39): several replicas make offline changes (tick, untick, delete, Undo, add, edit) on one list, a server model applies their batches in random order with the L2 rule checks; then itemCount and haveCount equal a recount, all replicas equal the server, and a denied batch is never classified as access lost while the list is readable. Whole numbers only. Closes #39 and the domain half of #207"
 
 [[task]]
 id = "M2-07"
@@ -2809,7 +2810,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-03"]
-notes = "area:security-rules. Tests first in firebase/test. Allow: create with counts 0 and the L3 keys, an auto-id, kind PLAIN or COLLECTION, name 1-80 (exactly 80, non-BMP), the creator's get, the query createdBy == uid, a rename. Deny (done-when): another user's get of a private list, the query without the createdBy filter, a create with sharedWith set, a count above 0, an unknown key, createdBy another uid, kind changed, 81 code points, blank names, an unverified token (verifiedOnly). ADR 0002 (e) rows"
+notes = "area:security-rules. Tests first in firebase/test. Allow: create with counts 0 and the L3 keys, an auto-id, kind PLAIN or COLLECTION, name 1-80 (exactly 80, non-BMP), the creator's get, the query createdBy == uid, a rename. Deny (done-when): another user's get of a private list, the query without the createdBy filter, a create with sharedWith set, a count above 0, an unknown key, createdBy another uid, kind changed, 81 code points, blank names, an unverified token (verifiedOnly), another user's rename of a private list, a rename plus another shape's key, an update without updatedAt == request.time, an added updatedBy key, a creator's change of createdBy or createdAt (PLAN 3.1 Update list). ADR 0002 (e) rows"
 
 [[task]]
 id = "M2-08"
@@ -2819,7 +2820,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-07"]
-notes = "area:security-rules. VIS-01..04: the creator shares (null -> own household, M(uid), LIVE) and stops sharing (-> null, always); a member of sharedWith reads, queries (sharedWith == hid) and renames; deny a member's stop-share, any change of createdBy, sharedWith or kind by a member, a non-member's read and query, a removed member, a list shared with another household, a read under a tombstone, and the end-to-end case (tombstone deleted with rules off, id re-created, read a list still shared: deny). Moves spike block (d) into firestore.rules and deletes spike.rules and its insertion (ADR 0002 decision)"
+notes = "area:security-rules. VIS-01..04: the creator shares (null -> own household, M(uid), LIVE) and stops sharing (-> null, always); a member of sharedWith reads, queries (sharedWith == hid) and renames; deny a member's stop-share, any change of createdBy, sharedWith or kind by a member, a non-member's read and query, a removed member, a list shared with another household, a read under a tombstone, a member's rename plus a sharedWith change, a rename by a non-member and by a removed member, a tombstone member (member doc still there after the soft delete, seeded with rules off, a batch allowed under a live household, so only LIVE denies it): their rename and a creator's share into that household, and the end-to-end case (tombstone deleted with rules off, id re-created, read a list still shared: deny). Moves spike block (d) into firestore.rules and deletes spike.rules and its insertion (ADR 0002 decision)"
 
 [[task]]
 id = "M2-09"
@@ -2829,7 +2830,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-08"]
-notes = "area:security-rules. The item match is never a bare /lists/{lid}/{document=**}: deny test, a list-doc write (createdBy, sharedWith, kind) that only an item rule would allow (#199 trap). Same people as Update list; keys hasOnly/hasAll; name 1-200; years only in COLLECTION lists, whole numbers 1900 to request.time.year() + 50; createdAt <= request.time on create, updatedAt == request.time, updatedBy == uid; createdBy and createdAt never change. Deny: years on a plain list, 1899, a future createdAt, a non-member, an unverified token"
+notes = "area:security-rules. The item match is never a bare /lists/{lid}/{document=**}: deny test, a list-doc write (createdBy, sharedWith, kind) that only an item rule would allow (#199 trap). Same people as Update list; keys hasOnly/hasAll; name 1-200; years only in COLLECTION lists, whole numbers 1900 to request.time.year() + 50; createdAt <= request.time on create, updatedAt == request.time, updatedBy == uid; createdBy and createdAt never change. Deny: years on a plain list, 1899, a future createdAt, a non-member, an unverified token, a tombstone member (member doc still there after the soft delete, seeded with rules off, a batch allowed under a live household, so only LIVE denies it): their item create, update and delete (PLAN 3.1 Update list)"
 
 [[task]]
 id = "M2-10"
@@ -2839,7 +2840,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-09"]
-notes = "M2.md L2, L8, area:security-rules. Item create, delete and have change require the list's counts to change by exactly their delta with countedItem == iid; the list's counter path allows only a change its countedItem's item makes in the batch. Allow: each counted write. Deny: a create without the list update, a count change with no item change, a second tick or delete of the same item (the #207 cases), two items in one batch, the 2,001st item, a name edit that changes a count. ADR 0002 (e): the counted batch with every call counted"
+notes = "M2.md L2, L8, area:security-rules. Item create, delete and have change require the list's counts to change by exactly their delta with countedItem == iid; the list's counter path allows only a change its countedItem's item makes in the batch. Allow: each counted write. Deny: a create without the list update, a count change with no item change, a second tick or delete of the same item (the #207 cases), two items in one batch, two item creates, ticks or deletes with one list update that names one of them, a delete without the list update, the 2,001st item, a name edit that changes a count, a name or year change inside a counted flip (PLAN 3.1 Items), and M2-09's caller denies (a non-member's and a tombstone member's item create, tick and delete) resent as counted batches the rules would allow for a live member, so only the caller check (M(uid), LIVE) denies them. ADR 0002 (e): the counted batch with every call counted"
 
 [[task]]
 id = "M2-11"
@@ -2849,7 +2850,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-10"]
-notes = "M2.md L4, area:security-rules. Allow: setting deleting: true (only it and updatedAt), item deletes without counters while it is set, the list delete while it is set. Deny: the list delete without the flag, the flag back to false, an item create or update while it is set, a counted write while it is set, the flag set by a non-member. Closes #208"
+notes = "M2.md L4, area:security-rules. Allow: setting deleting: true (only it and updatedAt), item deletes without counters while it is set (also of an item already gone: the rule has the caller check of Update list and reads the list, never the item), the list delete while it is set. Deny: the list delete without the flag, the flag back to false, a non-member's item delete and list delete while it is set, an item create or update while it is set, a counted write while it is set, the flag set by a non-member, a tombstone member's flag, flagged item delete and list delete (seeded with rules off, so only LIVE denies them). Closes #208"
 
 [[task]]
 id = "M2-12"
@@ -2879,17 +2880,17 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-08", "M2-11"]
-notes = "Done-when rules tests, area:security-rules. Allow: the owner (O(uid)) setting sharedWith = null on a removed member's list when !existsAfter(members/createdBy), in pages of 6 (L10); the creator's unshare under a live household, after removal and under a tombstone (self-heal order); the Leave order (unshare pages, then the Leave batch); account deletion's own-list deletes (flag, items, list). Deny: the owner's unshare of a current member's list, an owner of another household, a plain member's unshare of another's list, any other field in the owner's write. ADR 0002 (e) rows"
+notes = "Done-when rules tests, area:security-rules. Allow: the owner (O(uid)) setting sharedWith = null on a removed member's list when !existsAfter(members/createdBy), in pages of 6 (L10); the creator's unshare under a live household, after removal and under a tombstone (self-heal order); the Leave order (unshare pages, then the Leave batch); account deletion's own-list deletes (flag, items, list). Deny: the owner's unshare of a current member's list, an owner of another household, a plain member's unshare of another's list, any other field in the owner's write, the owner's unshare under a tombstone once the creator's member doc is gone (seeded with rules off, so only LIVE denies it). ADR 0002 (e) rows"
 
 [[task]]
 id = "M2-15"
-title = "Rules and data: invite cap of 20 per household per rolling 24 hours (Create invite batch)"
+title = "Rules and data: invite cap of 20 per household per 24-hour window (Create invite batch)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-03"]
-notes = "M2.md L8, area:security-rules. Household keys inviteWindow and invitesInWindow (missing = 0); the invite create requires the household change; a member's household update changes only those keys, +1 within the window or a new window at request.time. Rules tests: allow the 20th, a new window after 24 hours, a household without the keys; deny the 21st, a decrease, an early reset, a change by a non-member or under a tombstone. FirestoreHouseholds' create invite writes the household update in the same batch and retries once with the other window shape on a denial; emulator test. Touches M1 code (M1-18). Also update firebase/test/model.ts and fuzz.ts (invite create and the household update), so the M1-06 fuzzer keeps agreeing. ~400; if the first commit's tests pass 400, split allow-then-require: M2-15 keeps the household keys rule, its tests, the app batch and the model's household path (invite creates without the update still allowed, so M1's emulator tests stay green); a derived row (tasks.py next-id M2-15) adds the invite create's requirement (getAfter), its deny test 'an invite create without the household update' and the model's createsInvite"
+notes = "M2.md L8, area:security-rules. Household keys inviteWindow, invitesInWindow and countedInvite (PLAN 3.1 Create invite); the invite create requires the household change and getAfter(household).countedInvite == hashing.sha256(code).toHexString(); a member's household update changes only those keys, +1 within the live window with inviteWindow unchanged, or a new window at request.time only when the keys are missing or the window has ended. Rules tests: allow the 20th, a new window after 24 hours, a household without the keys; deny the 21st, a decrease, an early reset (a new window inside a live window), a +1 that moves inviteWindow forward or back, an update of countedInvite alone, a new window with a count other than 1 or a time other than request.time, two invite creates with one +1, a countedInvite of another code or not 64 upper-case hex characters, a change by a non-member or under a tombstone. PLAN 3.1 Create invite supersedes the shorter M2.md L8 wording. FirestoreHouseholds' create invite writes the household update in the same batch (increment(1) or serverTimestamp(); the hash in Kotlin, upper-case hex; the rules tests and model.ts share one TypeScript helper, Node's SHA-256 upper-cased) and retries once with the other window shape on a denial; emulator test, which also proves the app's hash against the rules. When both shapes are denied and the household doc shows 20 in a live window, the app says the invite limit is reached until the window ends (new en and da strings, not 'Try again'), with a ViewModel test. Touches M1 code (M1-18). Also update firebase/test/model.ts and fuzz.ts (invite create and the household update), so the M1-06 fuzzer keeps agreeing. ~400; if the PR (tests first, then all of it) would pass 400, split allow-then-require: M2-15 keeps the household keys rule, its tests, the app batch and the model's household path (invite creates without the update still allowed, so M1's emulator tests stay green); a derived row (tasks.py next-id M2-15) adds the invite create's requirement (getAfter, including the countedInvite == hashing.sha256(code) equality), its deny tests 'an invite create without the household update', 'two invite creates with one +1' and 'a countedInvite of another code', and the model's createsInvite; the invite-limit message (en and da strings, the ViewModel state and its test) may move to a further derived row"
 
 [[task]]
 id = "M2-16"
@@ -2929,7 +2930,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-18", "M2-06", "M2-10"]
-notes = "area:sync-merge. One listener per open list (list doc and items), detached on close; add (counted create through M2-06's batch) and edit with update() of the changed fields only, never set(merge); an edit of a deleted item fails with 'item removed' (PLAN 3.2); a list that is gone or no longer readable reports access lost; hasPendingWrites as in M2-18. Emulator tests including an offline edit racing a delete"
+notes = "area:sync-merge. One listener per open list (list doc and items), detached on close; add (counted create through M2-06's batch) and edit with update() of the changed fields only, never set(merge); a Save that changes a name or year and have sends the edit as its own update and the flip as M2-06's counted batch (PLAN 3.1 Items); an edit of a deleted item fails with 'item removed' (PLAN 3.2); a list that is gone or no longer readable reports access lost; hasPendingWrites as in M2-18. Emulator tests including an offline edit racing a delete"
 
 [[task]]
 id = "M2-20"
@@ -2949,7 +2950,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-20", "M2-11"]
-notes = "area:sync-merge. Share and stop sharing need a connection (SYNC-03, the M1 helper). Delete: the flag, server reads of the items in pages of 5, then the list; a list seen with deleting: true is finished by any reader (resume). Emulator tests: a crash after the flag and after a page, run again, list and items gone; an add on another client after the flag is denied; offline (M2.md L4): disableNetwork, delete (the flag is written and the list hidden at once), enableNetwork, then list and items are gone"
+notes = "area:sync-merge. Share and stop sharing need a connection (SYNC-03, the M1 helper). Delete: the flag, server reads of the items in pages of 5 only after the flag write is acknowledged (await its task; after a restart, waitForPendingWrites(); a Source.SERVER get of the list shows pending writes, so it is no check), then the list; a list seen with deleting: true is finished by any reader at its next app start (resume; PLAN 3.1 Delete list): a denied step re-reads the list; a denied re-read (gone or no longer readable, which the client cannot tell apart) counts as finished with no SYNC-02 message, and only a re-read that returns the list still flagged re-queries and retries. The flagging client carries on with its own pass when the connection returns. Emulator tests: two clients finishing one delete, client 2 reading its page before client 1 deletes the list (both end with list and items gone, neither reports access lost, no retry loop); a crash after the flag and after a page, run again, list and items gone; an add on another client after the flag is denied; offline (M2.md L4): disableNetwork, delete (the flag is written and the list hidden at once), enableNetwork, then list and items are gone"
 
 [[task]]
 id = "M2-22"
@@ -2989,7 +2990,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-12", "M2-21", "M1-32"]
-notes = "area:sync-merge. Lands first (plan review R2-02): in :core:data, next to FirestoreAccountDeletion (M1-32.3), the own-uid anonymise of the caller's items on other people's lists shared with the household (queries createdBy == uid and updatedBy == uid per list, pages of 5) and the two-phase delete of every own list (M2-21), each with its emulator test; nothing calls them yet, so the shipped deletion is unchanged. ~300"
+notes = "area:sync-merge. Lands first (plan review R2-02): in :core:data, next to FirestoreAccountDeletion (M1-32.3), the own-uid anonymise of the caller's items on other people's lists shared with the household (queries createdBy == uid and updatedBy == uid per list, pages of 5) and the two-phase delete of every own list (M2-21), each with its emulator test; a list flagged deleting is not anonymised, its delete is finished first (PLAN 3.1 Account deletion; emulator test); nothing calls them yet, so the shipped deletion is unchanged. ~300"
 
 [[task]]
 id = "M2-25"
