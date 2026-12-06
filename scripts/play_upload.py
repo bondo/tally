@@ -33,7 +33,7 @@ EDIT_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
 TOKEN = re.compile(r"[\x21-\x7e]+")  # printable ASCII without spaces: safe in a header, nothing to escape
 MESSAGE_MAX = 500
 DRAFT_HINT = (" (the app is still a draft app in Play Console: the API accepts draft releases only until the first manual release on"
-              " the internal track has rolled out, MO-O11; turn the upload on after that, MO-O12)")
+              " the internal track has rolled out, M6-O7; turn the upload on after that, M6-O8)")
 
 
 class ApiError(Exception):
