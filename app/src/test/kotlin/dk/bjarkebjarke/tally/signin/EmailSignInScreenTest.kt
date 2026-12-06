@@ -198,6 +198,13 @@ class EmailSignInScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "da")
+    fun aFailedSignInSaysSoDanish() {
+        show(EmailSignInUiState(error = EmailSignInError.Failed))
+        compose.onNodeWithText("Kunne ikke logge ind. Prøv igen.").assertExists()
+    }
+
+    @Test
     @Config(qualifiers = "en")
     fun noConnectionSaysThisNeedsOne() {
         show(EmailSignInUiState(error = EmailSignInError.NeedsConnection))

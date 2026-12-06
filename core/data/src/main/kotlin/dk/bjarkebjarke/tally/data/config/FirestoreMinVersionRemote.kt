@@ -5,6 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.config.MinVersionRemote
 import dk.bjarkebjarke.tally.domain.session.readAgainIfCut
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.tasks.await
 
@@ -35,7 +36,11 @@ class FirestoreMinVersionRemote(
                 is Long -> Result.success(value)
                 else -> Result.failure(IllegalStateException("$FIELD is not a whole number"))
             }
+        } catch (expected: CancellationException) {
+            throw expected
         } catch (expected: FirebaseFirestoreException) {
+            Result.failure(expected)
+        } catch (expected: IllegalStateException) {
             Result.failure(expected)
         }
     }

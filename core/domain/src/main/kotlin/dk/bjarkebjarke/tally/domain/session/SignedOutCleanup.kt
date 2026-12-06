@@ -4,6 +4,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -27,7 +29,8 @@ class SignedOutCleanup(
     private val externalScope: CoroutineScope,
 ) : ClearBeforeSignIn {
     private val started = AtomicBoolean(false)
-    private val failed = AtomicBoolean(false)
+    private val clearing = Mutex() // one clear at a time, the watcher's or a sign-in's
+    private var failed = false // the last clear's answer; read and written under clearing
 
     /**
      * Watches in [externalScope], an application-wide scope, for the rest of the process. Only the first call starts
@@ -42,12 +45,15 @@ class SignedOutCleanup(
             .signedIn()
             .catch { emit(false) }
             .conflate()
-            .collect { signedIn -> if (!signedIn) clear() }
+            .collect { signedIn -> if (!signedIn) clearing.withLock { clear() } }
 
-    /** #405: true at once while no clear has failed since the last one that worked; else clears now. */
-    override suspend fun cleared(): Boolean = !failed.get() || clear()
+    /**
+     * #405: waits for a clear that runs; then true at once while no clear has failed since the last one that worked,
+     * else clears now.
+     */
+    override suspend fun cleared(): Boolean = clearing.withLock { !failed || clear() }
 
-    private suspend fun clear(): Boolean = userData.clear().also { failed.set(!it) }
+    private suspend fun clear(): Boolean = userData.clear().also { failed = !it }
 }
 
 /**
