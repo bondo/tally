@@ -20,12 +20,9 @@ import javax.inject.Inject
  * The Delete account dialogs' state (AUTH-04). [start] runs [DeleteAccount.check]: transfer first (wireframe 38) or the
  * confirm (wireframe 19). [confirm] asks for the recent sign-in by the account's method ([AccountProfile.hasPassword]):
  * the password prompt, or the Google picker at once; [submitPassword] and the picker run [DeleteAccount], one run at a
- * time, and each result ends on the step it happened on: a wrong password marks its field, the other answers leave an
- * [DeleteAccountUiState.error] on the dialog (or, from [start], with none), and a closed picker leaves none. A run
- * that ended in anything but Deleted can be started again; it goes on from where it stopped. Once the account is
- * deleted the form is emptied: Firebase has signed out and the root shows sign-in (AUTH-04). A phone with no Google
- * account is [DeleteAccountError.Failed], with no message of its own (M1-32.1 R0-04): the account signed in with
- * Google on this phone. The password is never kept in a saved state.
+ * time. A wrong password marks its field, transfer first shows wireframe 38 and Deleted empties the form (Firebase has
+ * signed out and the root shows sign-in). Every other result shows [DeleteAccountError.Failed] until M1-32.5.1 gives
+ * each its own message; a run that ended can be started again. The password is never kept in a saved state.
  */
 @HiltViewModel
 class DeleteAccountViewModel
@@ -61,8 +58,6 @@ class DeleteAccountViewModel
 
         fun passwordChanged(password: String) =
             state.update { it.copy(password = password, passwordWrong = false, error = null) }
-
-        fun togglePasswordVisible() = state.update { it.copy(passwordVisible = !it.passwordVisible) }
 
         /** "Delete account" at the password prompt. */
         fun submitPassword() {
@@ -119,47 +114,27 @@ private fun DeleteAccountUiState.finished(
             DeleteAccountUiState(step = DeleteAccountStep.TransferFirst)
         }
 
-        else -> {
-            copy(
-                busy = false,
-                passwordWrong = result == DeleteAccountResult.WrongPassword && password == submitted.password,
-                error = result.error(),
-            )
+        DeleteAccountResult.WrongPassword -> {
+            copy(busy = false, passwordWrong = password == submitted.password)
         }
-    }
 
-/** The error a result leaves on the dialog; a wrong password, a closed picker and the two ends are none. */
-private fun DeleteAccountResult.error(): DeleteAccountError? =
-    when (this) {
-        DeleteAccountResult.Deleted,
-        DeleteAccountResult.TransferFirst,
-        DeleteAccountResult.WrongPassword,
-        DeleteAccountResult.Cancelled,
-        -> null
-
-        DeleteAccountResult.WrongAccount -> DeleteAccountError.WrongAccount
-
-        DeleteAccountResult.SignInAgain -> DeleteAccountError.SignInAgain
-
-        DeleteAccountResult.TooManyAttempts -> DeleteAccountError.TooManyAttempts
-
-        DeleteAccountResult.NeedsConnection -> DeleteAccountError.NeedsConnection
-
-        DeleteAccountResult.Failed -> DeleteAccountError.Failed
+        // M1-32.5.1 gives each of the other results its own message.
+        else -> {
+            copy(busy = false, error = DeleteAccountError.Failed)
+        }
     }
 
 /** Which dialog shows: none, transfer first (wireframe 38), the confirm (wireframe 19) or the password prompt. */
 enum class DeleteAccountStep { None, TransferFirst, Confirm, Password }
 
-/** What a run that ended without its end shows; a wrong password is [DeleteAccountUiState.passwordWrong]. */
-enum class DeleteAccountError { WrongAccount, SignInAgain, TooManyAttempts, NeedsConnection, Failed }
+/** What a check or a run that ended without its end shows; a wrong password is [DeleteAccountUiState.passwordWrong]. */
+enum class DeleteAccountError { NeedsConnection, Failed }
 
 data class DeleteAccountUiState(
     val step: DeleteAccountStep = DeleteAccountStep.None,
     /** The check or the deletion runs: every button waits. */
     val busy: Boolean = false,
     val password: String = "",
-    val passwordVisible: Boolean = false,
     /** The password was refused (or is empty): its field error. */
     val passwordWrong: Boolean = false,
     val error: DeleteAccountError? = null,

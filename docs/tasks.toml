@@ -1976,7 +1976,17 @@ assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32.2", "M1-32.3", "M1-32.7"]
 pr = 671
-notes = "Split from M1-32 (size). DeleteAccountViewModel over DeleteAccount: Delete account runs check(): transfer first (wireframe 38, OK and Go to household) or the confirm (wireframe 19); Delete account in the confirm asks for the recent sign-in by the account's method (AccountProfile.hasPassword: the password; else the Google picker), then runs the deletion, one at a time, with its results (wrong password, wrong Google account, cancelled picker, needs a connection, sign in again, transfer first, failed); after Deleted the root shows sign-in (AUTH-04). A phone with no Google account is Failed from Reauthentication (M1-32.1 self-review R0-04): decide whether it needs its own message. The second factor is M1-23"
+notes = "Split from M1-32 (size). DeleteAccountViewModel over DeleteAccount: Delete account runs check(): transfer first (wireframe 38, OK and Go to household) or the confirm (wireframe 19); Delete account in the confirm asks for the recent sign-in by the account's method (AccountProfile.hasPassword: the password; else the Google picker), then runs the deletion, one at a time; Deleted empties the form (the root shows sign-in, AUTH-04), a wrong password marks its field, transfer first shows wireframe 38, and every other result shows Failed until M1-32.5.1. Split again (PR #671 came to 578 counted lines): the messages of the other results and the next-start message are M1-32.5.1. The second factor is M1-23"
+
+[[task]]
+id = "M1-32.5.1"
+title = "Delete account view model: the other results and the next-start message"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.5", "M1-32.4"]
+notes = "Split from M1-32.5 (size). The results M1-32.5 shows as Failed get their own state: wrong Google account, a closed picker (no message), sign in again, too many attempts, needs a connection after the confirm, each on the step it happened on, with a run again that goes on; the show/hide of the password prompt (wireframe 32's field) and the phone with no Google account (Failed from Reauthentication, no message of its own: M1-32.1 R0-04). The failure message says the deletion finishes at the next start when the deletion marker (M1-32.4) is kept after the run: after a run that wrote, and after a run again that wrote nothing while an earlier run's marker stays (DeleteAccountRun.wrote is false then). This row adds that signal to the domain: a DeleteAccountRun field such as `resumes`, true when the marker is kept, with its DeleteAccountTest cases (R1-03 of #666; #666's M1-32.5 row text moves here). It waits for #666 (M1-32.4), whose DeleteAccountRun change it extends. About 250 counted lines"
 
 [[task]]
 id = "M1-32.6"
@@ -1985,7 +1995,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-32.5", "M1-32.4"]
+depends_on = ["M1-32.5", "M1-32.5.1", "M1-32.4"]
 notes = "Split from M1-32 (size). The Delete account row on Account (wireframe 18), the dialogs of wireframes 19 and 38 and the password prompt of the recent sign-in (it has no wireframe; the owner was asked on #635: follow wireframe 32's intro line and Current password field with show/hide unless the owner decides otherwise), Go to household to the household screen, strings en and da, Compose tests and goldens (light and dark, en and da, Danish light at 200 % font scale; may split off by size). The page site/delete-account/ names the button by its label: the delete-account string must match it (Delete account, Slet konto), checked by extending the label test in scripts/test_build_site.py (M1-20.4 R1-03)"
 
 [[task]]

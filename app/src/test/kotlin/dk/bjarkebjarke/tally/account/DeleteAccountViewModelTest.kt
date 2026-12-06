@@ -8,7 +8,6 @@ import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
-import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
@@ -163,15 +162,6 @@ class DeleteAccountViewModelTest {
     }
 
     @Test
-    fun theLastMemberAndAPlainMemberSeeTheConfirm() {
-        server.facts = ownerWithMembers
-        server.othersStay = false
-        val viewModel = viewModel()
-        viewModel.start()
-        viewModel.state().step shouldBe DeleteAccountStep.Confirm
-    }
-
-    @Test
     fun offlineStartShowsNeedsConnectionWithNoDialog() {
         connectivity.online = false
         val viewModel = viewModel()
@@ -212,7 +202,6 @@ class DeleteAccountViewModelTest {
     fun cancelAtThePasswordPromptEmptiesThePassword() {
         val viewModel = viewModel().atPasswordPrompt()
         viewModel.passwordChanged(PASSWORD)
-        viewModel.togglePasswordVisible()
         viewModel.cancel()
         viewModel.state() shouldBe DeleteAccountUiState()
     }
@@ -260,16 +249,6 @@ class DeleteAccountViewModelTest {
     }
 
     @Test
-    fun theShowHideToggleFlipsAndHidesAgain() {
-        val viewModel = viewModel().atPasswordPrompt()
-        viewModel.state().passwordVisible shouldBe false
-        viewModel.togglePasswordVisible()
-        viewModel.state().passwordVisible shouldBe true
-        viewModel.togglePasswordVisible()
-        viewModel.state().passwordVisible shouldBe false
-    }
-
-    @Test
     fun aGoogleAccountConfirmsStraightToThePickerAndIsDeleted() {
         profiles.profile = GOOGLE_ACCOUNT
         val viewModel = viewModel()
@@ -278,96 +257,6 @@ class DeleteAccountViewModelTest {
         passwords.steps shouldBe emptyList()
         server.steps shouldBe listOf("reauthenticateWithGoogle", "deleteUserDoc", "deleteAuthUser")
         viewModel.state() shouldBe DeleteAccountUiState()
-    }
-
-    @Test
-    fun aClosedPickerReturnsToTheConfirmWithoutAMessage() {
-        profiles.profile = GOOGLE_ACCOUNT
-        credentials.answer = GoogleIdToken.Cancelled
-        val viewModel = viewModel()
-        viewModel.start()
-        viewModel.confirm()
-        server.steps shouldBe emptyList()
-        viewModel.state() shouldBe DeleteAccountUiState(step = DeleteAccountStep.Confirm)
-    }
-
-    @Test
-    fun anotherGoogleAccountShowsWrongAccountOnTheConfirm() {
-        profiles.profile = GOOGLE_ACCOUNT
-        server.googleAnswer = DeletionAnswer.Refused
-        val viewModel = viewModel()
-        viewModel.start()
-        viewModel.confirm()
-        viewModel.state() shouldBe
-            DeleteAccountUiState(step = DeleteAccountStep.Confirm, error = DeleteAccountError.WrongAccount)
-        server.steps shouldBe listOf("reauthenticateWithGoogle")
-    }
-
-    @Test
-    fun aPhoneWithNoGoogleAccountIsAFailureWithNoMessageOfItsOwn() {
-        profiles.profile = GOOGLE_ACCOUNT
-        credentials.answer = GoogleIdToken.NoAccount
-        val viewModel = viewModel()
-        viewModel.start()
-        viewModel.confirm()
-        viewModel.state() shouldBe
-            DeleteAccountUiState(step = DeleteAccountStep.Confirm, error = DeleteAccountError.Failed)
-    }
-
-    @Test
-    fun aGoogleRetryAfterAnErrorGoesOnAndDeletes() {
-        profiles.profile = GOOGLE_ACCOUNT
-        server.userDocDeleted = false
-        val viewModel = viewModel()
-        viewModel.start()
-        viewModel.confirm()
-        viewModel.state().error shouldBe DeleteAccountError.Failed
-        server.userDocDeleted = true
-        viewModel.confirm()
-        viewModel.state() shouldBe DeleteAccountUiState()
-    }
-
-    @Test
-    fun eachDomainErrorShowsOnTheStepItHappenedOn() {
-        val cases =
-            listOf(
-                PasswordAnswer.TooManyAttempts to DeleteAccountError.TooManyAttempts,
-                PasswordAnswer.NoConnection to DeleteAccountError.NeedsConnection,
-                PasswordAnswer.Failed to DeleteAccountError.Failed,
-            )
-        for ((answer, error) in cases) {
-            passwords.reauthenticateAnswer = answer
-            val viewModel = viewModel().atPasswordPrompt()
-            viewModel.passwordChanged(PASSWORD)
-            viewModel.submitPassword()
-            viewModel.state() shouldBe
-                DeleteAccountUiState(step = DeleteAccountStep.Password, password = PASSWORD, error = error)
-        }
-    }
-
-    @Test
-    fun goingOfflineAfterTheConfirmShowsNeedsConnectionAndAsksNothing() {
-        val viewModel = viewModel().atPasswordPrompt()
-        viewModel.passwordChanged(PASSWORD)
-        connectivity.online = false
-        viewModel.submitPassword()
-        passwords.steps shouldBe emptyList()
-        viewModel.state().error shouldBe DeleteAccountError.NeedsConnection
-        viewModel.state().step shouldBe DeleteAccountStep.Password
-    }
-
-    @Test
-    fun aRecentSignInRequiredAtTheAuthUserShowsSignInAgain() {
-        server.authAnswer = DeletionAnswer.RecentSignInRequired
-        val viewModel = viewModel().atPasswordPrompt()
-        viewModel.passwordChanged(PASSWORD)
-        viewModel.submitPassword()
-        viewModel.state() shouldBe
-            DeleteAccountUiState(
-                step = DeleteAccountStep.Password,
-                password = PASSWORD,
-                error = DeleteAccountError.SignInAgain,
-            )
     }
 
     @Test
