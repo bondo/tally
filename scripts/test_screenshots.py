@@ -192,7 +192,7 @@ class Wiring(unittest.TestCase):
         self.assertEqual(got, ["ci.yml screenshot-diffs upload must have path: app/build/outputs/roborazzi"])
 
     def test_the_upload_action_must_be_pinned_to_a_commit(self):
-        pinned = "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
+        pinned = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
         old = f"if: failure()\n        uses: {pinned}"
         got = self.mutated(".github/workflows/ci.yml", old, "if: failure()\n        uses: actions/upload-artifact@v7", last=True)
         self.assertEqual(got, ["ci.yml upload-artifact must be pinned to a 40-character commit SHA"])

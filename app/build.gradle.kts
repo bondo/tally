@@ -36,11 +36,11 @@ val appVersionCode =
         }
     }
 
-// M6-01: release is signed with the Play upload key (M6-O6) only when both variables are set, as the Play workflow does
+// M6-01: release is signed with the Play upload key (MO-O10) only when both variables are set, as the Play workflow does
 // from its environment secrets; neither keeps release unsigned (M1-33's release-smoke job). An empty value counts as unset
 // (an absent GitHub secret reads as empty). The keystore lives outside the checkout, so it cannot be committed by accident.
 // Tested by scripts/test_release_build_gate.py with a throwaway key.
-// The alias the owner's keytool command uses (M6-O6); one password for store and key.
+// The alias the owner's keytool command uses (MO-O10); one password for store and key.
 val uploadKeyAlias = "tally-upload"
 val uploadKeystorePath = providers.environmentVariable("TALLY_UPLOAD_KEYSTORE").orNull?.takeIf { it.isNotEmpty() }
 val uploadKeystorePassword =
@@ -93,7 +93,7 @@ abstract class CheckUploadKey : DefaultTask() {
             )
         }
         if (!store.isKeyEntry(alias.get())) {
-            throw GradleException("TALLY_UPLOAD_KEYSTORE: $file has no key with the alias ${alias.get()} (M6-O6).")
+            throw GradleException("TALLY_UPLOAD_KEYSTORE: $file has no key with the alias ${alias.get()} (MO-O10).")
         }
         try {
             checkNotNull(store.getKey(alias.get(), secret))
@@ -439,7 +439,7 @@ dependencies {
     implementation(libs.firebase.appcheck)
     // M1-122: Crashlytics only, off until the user opts in (privacy Q3); no Analytics.
     implementation(libs.firebase.crashlytics)
-    // M1-26 (R5): Play Integrity in release, the debug provider in debug builds; neither is enforced yet (M1-O4).
+    // M1-26 (R5): Play Integrity in release, the debug provider in debug builds; neither is enforced yet (MO-O1).
     releaseImplementation(libs.firebase.appcheck.playintegrity)
     debugImplementation(libs.firebase.appcheck.debug)
     implementation(libs.hilt.android)
