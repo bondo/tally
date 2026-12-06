@@ -144,6 +144,41 @@ class DisablingEditsStillFail(Case):
         self.rewrite("scripts/tool.py", 'run("fail_under")\n', 'run\n"fail_under"\n', REMOVED)
 
 
+class RoundTwoBypassesStillFail(Case):
+    """Round 2 of PR 661 (R2-01): each case disables the setting and the base guard refuses it. The exemption is ruff format on
+    Python files only, compared by token, so a string cannot swallow code, a keyword is no call, and YAML and shell keep the base."""
+
+    TEST = "scripts/hooks/test_x.py"
+
+    def test_a_quote_inside_a_string_cannot_move_a_string_boundary(self):
+        self.rewrite("scripts/tool.py", 'x = ""; fail_under = 80; y = ""\n', "x = '\";fail_under=80;y=\"'\n", REMOVED)
+        old = 'cov = dict(name="", fail_under=80, other="")\n'
+        self.rewrite("scripts/tool2.py", old, "cov = dict(name='\",fail_under=80,other=\"')\n", REMOVED)
+
+    def test_the_comma_of_a_tuple_after_a_keyword_stays(self):
+        self.rewrite(self.TEST, "assert(fail_under == 80)\n", "assert (\n    fail_under == 80,\n)\n", REMOVED)
+        self.rewrite("scripts/tool.py", "return(cov >= fail_under)\n", "return (\n    cov >= fail_under,\n)\n", REMOVED)
+
+    def test_blanks_in_yaml_and_shell_carry_meaning(self):
+        for rel, old, new in (
+            ("agents/roles.yaml", "  - threshold: 80\n", "  -threshold: 80\n"),
+            ("agents/roles2.yaml", "  - threshold: 80\n", "  - threshold:80\n"),
+            ("agents/roles3.yaml", "threshold: 80 # gate\n", "threshold: 80# gate\n"),
+            ("scripts/cov.sh", 'if [ "$cov" -lt "$fail_under" ]; then exit 1; fi\n', 'if ["$cov" -lt "$fail_under" ]; then exit 1; fi\n'),
+        ):
+            with self.subTest(rel=rel, new=new):
+                self.rewrite(rel, old, new, REMOVED)
+
+    def test_only_python_files_get_the_exemption(self):
+        # The same wrap that passes in a .py file (a literal joined out of its parentheses) is refused elsewhere.
+        for rel in ("app/build.gradle.kts", "scripts/gate.sh", "agents/roles.yaml", "docs/notes.md"):
+            with self.subTest(rel=rel):
+                self.rewrite(rel, 'S = (\n    "failOnNoDiscoveredTests"\n)\n', 'S = "failOnNoDiscoveredTests"\n', REMOVED)
+
+    def test_a_subscript_comma_stays(self):
+        self.rewrite("scripts/tool.py", "x = cov[fail_under]\n", "x = cov[\n    fail_under,\n]\n", REMOVED)
+
+
 class FormatterLayoutStillPasses(Case):
     TEST = "scripts/hooks/test_x.py"
 
