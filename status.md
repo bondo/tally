@@ -572,7 +572,6 @@ flowchart LR
 - **owner to-do** [#375](https://github.com/bondo/tally/issues/375): &#91;owner&#93; MO-O1&#58; Enable the Play Integrity API for the Firebase project in the Google Cloud console
 - **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; MO-O6&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#602](https://github.com/bondo/tally/issues/602): &#91;owner&#93; MO-O10&#58; Create the Play upload key and add it to the play-internal environment secrets
-- **PR to merge** [#628](https://github.com/bondo/tally/issues/628): Re-pin actions/upload-artifact 7.0.2 and github/codeql-action 4.39.5 (grouped)
 - **PR to merge** [#636](https://github.com/bondo/tally/issues/636): MO owner backlog&#58; new milestone MO, owner tasks and the agent tasks waiting on them moved …
 - **task** M1-155: waits on M3-O3
 - **task** M1-20.4.1: waits on M6-O9
