@@ -374,8 +374,8 @@ class DeleteAccountTest :
                 val phone = DeletingPhone(Server(), backgroundScope)
                 phone.userData.clearFails = true
                 phone.delete(PASSWORD) shouldBe DELETED
-                phone.steps.takeLast(5) shouldBe SIGNED_OUT
-                phone.marker.saved shouldBe null
+                phone.steps.takeLast(4) shouldBe SIGNED_OUT - "deleteMarker"
+                phone.marker.saved shouldBe ME // signed out: resume() ignores it; SignedOutCleanup clears
                 phone.server.accountGone()
             }
         }
