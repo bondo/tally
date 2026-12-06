@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2580" viewBox="0 0 880 2580" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 224/235; M2 Inventory lists 3/43; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 6/9; MO Owner backlog 3/18), 0 PRs waiting, 14 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2580" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2580" viewBox="0 0 880 2580" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 224/235; M2 Inventory lists 3/43; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 6/9; MO Owner backlog 3/18), 1 PRs waiting, 14 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2580" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-06 18:35 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-06 18:40 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 71. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -248,7 +248,9 @@
 <text x="24" y="2168" class="fg h">Owner queue</text>
 <text x="856" y="2168" class="muted s" text-anchor="end">open PRs that are not drafts</text>
 <line x1="24" y1="2176" x2="856" y2="2176" class="rule"/>
-<text x="24" y="2200" class="muted">No open PRs waiting for the owner.</text>
+<text x="24" y="2200" class="fg h">#648</text>
+<text x="80" y="2200" class="fg">M1-32.7: Delete account: check() before the confirm (tran…</text>
+<text x="856" y="2200" class="ok" text-anchor="end">CI passing</text>
 <text x="24" y="2234" class="fg h">BLOCKERS</text>
 <text x="856" y="2234" class="muted s" text-anchor="end">14 open</text>
 <line x1="24" y1="2242" x2="856" y2="2242" class="rule"/>
@@ -257,29 +259,28 @@
 <text x="190" y="2266" class="fg">[owner] MO-O7: Register a free limited-distribution Andr…</text>
 <text x="856" y="2266" class="muted" text-anchor="end">19d</text>
 <text x="24" y="2288" class="bad">owner to-do</text>
-<text x="120" y="2288" class="fg h">#291</text>
-<text x="190" y="2288" class="fg">[owner] MO-O2: Approve the privacy text (OQ-30) before an…</text>
-<text x="856" y="2288" class="muted" text-anchor="end">14d</text>
+<text x="120" y="2288" class="fg h">#377</text>
+<text x="190" y="2288" class="fg">[owner] MO-O6: Create the GitHub release key; register it…</text>
+<text x="856" y="2288" class="muted" text-anchor="end">12d</text>
 <text x="24" y="2310" class="bad">owner to-do</text>
-<text x="120" y="2310" class="fg h">#377</text>
-<text x="190" y="2310" class="fg">[owner] MO-O6: Create the GitHub release key; register it…</text>
-<text x="856" y="2310" class="muted" text-anchor="end">12d</text>
+<text x="120" y="2310" class="fg h">#650</text>
+<text x="190" y="2310" class="fg">[owner] MO-O11: Create the app in Play Console (Play App …</text>
+<text x="856" y="2310" class="muted" text-anchor="end">0d</text>
 <text x="24" y="2332" class="bad">owner to-do</text>
-<text x="120" y="2332" class="fg h">#650</text>
-<text x="190" y="2332" class="fg">[owner] MO-O11: Create the app in Play Console (Play App …</text>
+<text x="120" y="2332" class="fg h">#651</text>
+<text x="190" y="2332" class="fg">[owner] MO-O3: Check once on the real project what the e…</text>
 <text x="856" y="2332" class="muted" text-anchor="end">0d</text>
 <text x="24" y="2354" class="bad">owner to-do</text>
-<text x="120" y="2354" class="fg h">#651</text>
-<text x="190" y="2354" class="fg">[owner] MO-O3: Check once on the real project what the e…</text>
+<text x="120" y="2354" class="fg h">#652</text>
+<text x="190" y="2354" class="fg">[owner] MO-O4: Check once on the real project, with Goog…</text>
 <text x="856" y="2354" class="muted" text-anchor="end">0d</text>
 <text x="24" y="2376" class="bad">owner to-do</text>
-<text x="120" y="2376" class="fg h">#652</text>
-<text x="190" y="2376" class="fg">[owner] MO-O4: Check once on the real project, with Goog…</text>
+<text x="120" y="2376" class="fg h">#653</text>
+<text x="190" y="2376" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
 <text x="856" y="2376" class="muted" text-anchor="end">0d</text>
-<text x="24" y="2398" class="bad">owner to-do</text>
-<text x="120" y="2398" class="fg h">#653</text>
-<text x="190" y="2398" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
-<text x="856" y="2398" class="muted" text-anchor="end">0d</text>
+<text x="24" y="2398" class="info">PR to merge</text>
+<text x="120" y="2398" class="fg h">#648</text>
+<text x="190" y="2398" class="fg">M1-32.7: Delete account: check() before the confirm (tran…</text>
 <text x="24" y="2420" class="warn">task</text>
 <text x="120" y="2420" class="fg h">M1-32</text>
 <text x="190" y="2420" class="fg">waits on M1-32.4, M1-32.5, M1-32.6 +1</text>
