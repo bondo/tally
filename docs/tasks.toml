@@ -2839,7 +2839,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-09"]
-notes = "M2.md L2, L8, area:security-rules. Item create, delete and have change require the list's counts to change by exactly their delta with countedItem == iid; the list's counter path allows only a change its countedItem's item makes in the batch. Allow: each counted write. Deny: a create without the list update, a count change with no item change, a second tick or delete of the same item (the #207 cases), two items in one batch, two item creates, ticks or deletes with one list update that names one of them, a delete without the list update, the 2,001st item, a name edit that changes a count, a name or year change inside a counted flip (PLAN 3.1 Items). ADR 0002 (e): the counted batch with every call counted"
+notes = "M2.md L2, L8, area:security-rules. Item create, delete and have change require the list's counts to change by exactly their delta with countedItem == iid; the list's counter path allows only a change its countedItem's item makes in the batch. Allow: each counted write. Deny: a create without the list update, a count change with no item change, a second tick or delete of the same item (the #207 cases), two items in one batch, two item creates, ticks or deletes with one list update that names one of them, a delete without the list update, the 2,001st item, a name edit that changes a count, a name or year change inside a counted flip (PLAN 3.1 Items), and M2-09's caller denies (a non-member's and a tombstone member's item create, tick and delete) resent as counted batches the rules would allow for a live member, so only the caller check (M(uid), LIVE) denies them. ADR 0002 (e): the counted batch with every call counted"
 
 [[task]]
 id = "M2-11"
@@ -2879,7 +2879,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-08", "M2-11"]
-notes = "Done-when rules tests, area:security-rules. Allow: the owner (O(uid)) setting sharedWith = null on a removed member's list when !existsAfter(members/createdBy), in pages of 6 (L10); the creator's unshare under a live household, after removal and under a tombstone (self-heal order); the Leave order (unshare pages, then the Leave batch); account deletion's own-list deletes (flag, items, list). Deny: the owner's unshare of a current member's list, an owner of another household, a plain member's unshare of another's list, any other field in the owner's write. ADR 0002 (e) rows"
+notes = "Done-when rules tests, area:security-rules. Allow: the owner (O(uid)) setting sharedWith = null on a removed member's list when !existsAfter(members/createdBy), in pages of 6 (L10); the creator's unshare under a live household, after removal and under a tombstone (self-heal order); the Leave order (unshare pages, then the Leave batch); account deletion's own-list deletes (flag, items, list). Deny: the owner's unshare of a current member's list, an owner of another household, a plain member's unshare of another's list, any other field in the owner's write, the owner's unshare under a tombstone once the creator's member doc is gone (seeded with rules off, so only LIVE denies it). ADR 0002 (e) rows"
 
 [[task]]
 id = "M2-15"
