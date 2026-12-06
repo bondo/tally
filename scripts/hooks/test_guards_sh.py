@@ -3025,6 +3025,58 @@ class Detekt2MaxIssues(GuardsCase):
                 rc, out = self.repo.guards()
                 self.assertIn(line, out)
 
+    def test_round_1_leniency_and_removed_strictness_are_refused(self):
+        """PR 638 round 1: leniency outside the first scope (R1-01), removed strictness lines (R1-02), Groovy accessors (R1-03),
+        config keys with no keyword (R1-04) and a line attributed to another file (R1-05)."""
+        def block(line):
+            return self.GRADLE2.replace("}\n", "    " + line + "\n}\n")
+        for kw, line in (
+            ({"extra": {"buildSrc/src/main/kotlin/D.kt": "tasks.withType<Detekt>().configureEach { ignoreFailures.set(true) }\n"}},
+             "ignoreFailures.set(true)"),
+            ({"gradle": block('config.from("gradle/detekt-extra.yml")'), "extra": {"gradle/detekt-extra.yml": "x:\n  functionPattern: '.*'\n"}},
+             'config.from("gradle/detekt-extra.yml")'),
+            ({"gradle": block('config.from("config/detekt/fixtures/x.yml")'),
+              "extra": {"config/detekt/fixtures/x.yml": "x:\n  active: false  # justified: legacy code is noisy\n"}}, "active: false"),
+            ({"extra": {"tools/settings.gradle.kts": "rootProject.name = \"tools\"\n",
+                        "tools/src/main/kotlin/P.kt": "fun f(t: Task) { (t as VerificationTask).isIgnoreFailures = true }\n"}},
+             "isIgnoreFailures = true"),
+            ({"extra": {"scripts/lint.sh": "./gradlew detekt -Pdetekt.ignoreFailures=true\n"}}, "detekt.ignoreFailures=true"),
+            ({"gradle": self.GRADLE2.replace('    config.setFrom("config/detekt/detekt.yml")\n', "")},
+             'removed detekt strictness: config.setFrom("config/detekt/detekt.yml")'),
+            ({"gradle": self.GRADLE2.replace("    buildUponDefaultConfig = true\n", "")},
+             "removed detekt strictness: buildUponDefaultConfig = true"),
+            ({"cfg": "config:\n  warningsAsErrors: true\n"}, "removed detekt strictness: active: true"),
+            ({"extra": {"legacy.gradle": "tasks.withType(dev.detekt.gradle.Detekt) { setIgnoreFailures(true) }\n"}}, "setIgnoreFailures(true)"),
+            ({"extra": {"legacy.gradle": "tasks.withType(dev.detekt.gradle.Detekt) { getIgnoreFailures().set(true) }\n"}},
+             "getIgnoreFailures().set(true)"),
+            ({"cfg": self.CFG2 + "naming:\n  FunctionNaming:\n    functionPattern: '.*'\n"}, "functionPattern: '.*'"),
+            ({"cfg": self.CFG2 + "comments:\n  ForbiddenComment:\n    comments: []\n"}, "comments: []"),
+            ({"cfg": self.CFG2 + "  MaxLineLength:\n    maxLineLength: 500\n", "gradle": self.GRADLE2 + "/*\nmaxLineLength: 500\n*/\n"},
+             "maxLineLength: 500"),
+        ):
+            with self.subTest(line=line):
+                self.repo.git("reset", "-q", "--hard", "origin/main")
+                self.migrate(**kw)
+                rc, out = self.repo.guards()
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn("guard: note: maxIssues: 0 may go only with the detekt 2 config: ", out)
+                self.assertIn(line, out)
+                self.assertNotIn(self.ACCEPTED, out)
+
+    def test_a_realistic_migration_with_version_bumps_and_kept_lines_passes(self):
+        """Version strings in the catalog and lines naming detekt 1 may go; moved lines within a file net out."""
+        cat = self.CAT2 + 'compose = "0.5.0"\n'
+        base_cat = self.CAT1 + 'compose = "0.4.28"\n'
+        self.repo.write(self.CAT, base_cat)
+        self.repo.commit()
+        self.repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        gradle = self.GRADLE2.replace("    allRules = false\n", "")
+        gradle = gradle.replace("detekt {\n", "detekt {\n    allRules = false\n")
+        self.migrate(cat=cat, gradle=gradle)
+        rc, out = self.repo.guards()
+        self.assertEqual(rc, 0, out)
+        self.assertIn(self.ACCEPTED, out)
+
     def test_other_check_settings_stay_refused_under_detekt_2(self):
         self.migrate(cfg="style:\n  MagicNumber:\n    active: true\n")
         rc, out = self.repo.guards()
