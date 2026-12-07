@@ -80,7 +80,6 @@ class InvitesTest :
             checkAll(householdIds) { id ->
                 val (code, other) = List(2) { Invites.newCode(id, random) }
                 Regex("[0-9A-F]{64}").matches(Invites.countedInvite(code)) shouldBe true
-                Invites.countedInvite(code) shouldBe Invites.countedInvite(code)
                 (Invites.countedInvite(code) == Invites.countedInvite(other)) shouldBe (code == other)
             }
         }

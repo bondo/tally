@@ -82,13 +82,10 @@ internal suspend fun HouseholdsEmulatorTest.moveInviteWindow(
     householdId: String,
     atMs: Long = 0L,
 ) {
+    val household = session.firestore().document("households/$householdId")
     FirebaseEmulator.loadAllowAllRules()
     try {
-        session
-            .firestore()
-            .document("households/$householdId")
-            .update("inviteWindow", Timestamp(Date(atMs)))
-            .await()
+        household.update("inviteWindow", Timestamp(Date(atMs))).await()
     } finally {
         FirebaseEmulator.restoreProjectRules()
     }
