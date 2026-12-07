@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
+import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 import dk.bjarkebjarke.tally.domain.session.SignOut
@@ -49,6 +50,7 @@ private class Server :
     var othersStay: Boolean? = false
     var userDocDeleted = true
     var googleAnswer = DeletionAnswer.Done
+    var authAnswer = DeletionAnswer.Done
 
     /** While set, deleting the user doc waits for it (a run in flight). */
     var gate: CompletableDeferred<Unit>? = null
@@ -92,7 +94,7 @@ private class Server :
 
     override suspend fun deleteAuthUser(): DeletionAnswer {
         steps += "deleteAuthUser"
-        return DeletionAnswer.Done
+        return authAnswer
     }
 }
 
@@ -307,23 +309,122 @@ class DeleteAccountViewModelTest {
                 step = DeleteAccountStep.Password,
                 password = PASSWORD,
                 error = DeleteAccountError.Failed,
+                finishesAtNextStart = true,
             )
         server.userDocDeleted = true
         viewModel.submitPassword()
         viewModel.state() shouldBe DeleteAccountUiState()
     }
 
-    @Test
-    fun aGoogleRunThatEndsInAnyOtherResultKeepsTheConfirmWithFailedAndRunsAgain() {
+    private fun googleConfirm(): DeleteAccountViewModel {
         profiles.profile = GOOGLE_ACCOUNT
+        return viewModel().also {
+            it.start()
+            it.confirm()
+        }
+    }
+
+    @Test
+    fun theWrongGoogleAccountShowsItsMessageOnTheConfirmAndRunsAgain() {
         server.googleAnswer = DeletionAnswer.Refused
+        val viewModel = googleConfirm()
+        viewModel.state() shouldBe
+            DeleteAccountUiState(step = DeleteAccountStep.Confirm, error = DeleteAccountError.WrongAccount)
+        server.steps shouldBe listOf("reauthenticateWithGoogle")
+        server.googleAnswer = DeletionAnswer.Done
+        viewModel.confirm()
+        viewModel.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun aClosedPickerShowsNoMessageAndRunsAgain() {
+        credentials.answer = GoogleIdToken.Cancelled
+        val viewModel = googleConfirm()
+        viewModel.state() shouldBe DeleteAccountUiState(step = DeleteAccountStep.Confirm)
+        server.steps shouldBe emptyList()
+        credentials.answer = GoogleIdToken.Picked("token")
+        viewModel.confirm()
+        viewModel.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun aPhoneWithNoGoogleAccountShowsFailedWithNothingToFinish() {
+        credentials.answer = GoogleIdToken.NoAccount
+        googleConfirm().state() shouldBe
+            DeleteAccountUiState(step = DeleteAccountStep.Confirm, error = DeleteAccountError.Failed)
+    }
+
+    @Test
+    fun tooManyAttemptsShowsItsMessageAtThePasswordPrompt() {
+        passwords.reauthenticateAnswer = PasswordAnswer.TooManyAttempts
+        val viewModel = viewModel().atPasswordPrompt()
+        viewModel.passwordChanged(PASSWORD)
+        viewModel.submitPassword()
+        viewModel.state() shouldBe
+            DeleteAccountUiState(
+                step = DeleteAccountStep.Password,
+                password = PASSWORD,
+                error = DeleteAccountError.TooManyAttempts,
+            )
+    }
+
+    @Test
+    fun aStaleSignInAfterTheWritesAsksToSignInAgainAndFinishesAtTheNextStart() {
+        server.authAnswer = DeletionAnswer.RecentSignInRequired
+        val viewModel = googleConfirm()
+        viewModel.state() shouldBe
+            DeleteAccountUiState(
+                step = DeleteAccountStep.Confirm,
+                error = DeleteAccountError.SignInAgain,
+                finishesAtNextStart = true,
+            )
+        server.authAnswer = DeletionAnswer.Done
+        viewModel.confirm()
+        viewModel.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun noConnectionAfterTheConfirmSaysTheDeletionFinishesAtTheNextStart() {
+        server.authAnswer = DeletionAnswer.NoConnection
+        googleConfirm().state() shouldBe
+            DeleteAccountUiState(
+                step = DeleteAccountStep.Confirm,
+                error = DeleteAccountError.NeedsConnection,
+                finishesAtNextStart = true,
+            )
+    }
+
+    @Test
+    fun aFailureBeforeAnyWriteDoesNotPromiseTheNextStart() {
+        profiles.profile = GOOGLE_ACCOUNT
         val viewModel = viewModel()
         viewModel.start()
+        server.facts = null
         viewModel.confirm()
         viewModel.state() shouldBe
             DeleteAccountUiState(step = DeleteAccountStep.Confirm, error = DeleteAccountError.Failed)
-        server.googleAnswer = DeletionAnswer.Done
+    }
+
+    @Test
+    fun aRunAgainThatWritesNothingWhileAnEarlierMarkerStaysKeepsTheNextStartMessage() {
+        server.userDocDeleted = false
+        val viewModel = googleConfirm()
+        server.facts = null
         viewModel.confirm()
+        viewModel.state().error shouldBe DeleteAccountError.Failed
+        viewModel.state().finishesAtNextStart shouldBe true
+    }
+
+    @Test
+    fun thePasswordIsShownAndHiddenAndHiddenAgainWhenTheDialogCloses() {
+        val viewModel = viewModel().atPasswordPrompt()
+        viewModel.state().passwordShown shouldBe false
+        viewModel.togglePasswordShown()
+        viewModel.state().passwordShown shouldBe true
+        viewModel.togglePasswordShown()
+        viewModel.state().passwordShown shouldBe false
+        viewModel.togglePasswordShown()
+        viewModel.cancel()
         viewModel.state() shouldBe DeleteAccountUiState()
     }
 

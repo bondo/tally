@@ -111,6 +111,12 @@ STRICT_MODULES = [
     "test_guard_actionlint",
     "state_body",
     "test_spotless_gate",
+    "test_gitignore_secrets",
+    "stop_verify_guard",
+    "check_pit_config",
+    "test_test_settings_gate",
+    "dependency_floors",
+    "test_java_api_level_gate",
 ]
 
 
@@ -216,7 +222,7 @@ class Config(unittest.TestCase):
         for ln in active_lines(text):
             self.assertRegex(ln, r"^(\[mypy\]|\[mypy-[\w.]+\]|[a-z_]+\s*=\s*True|files\s*=\s*scripts|cache_dir\s*=\s*\S+)$", ln)
 
-    def test_the_twelve_strict_modules_have_exactly_a_strict_section(self):
+    def test_the_eighteen_strict_modules_have_exactly_a_strict_section(self):
         self.assertEqual(mypy_sections(read("mypy.ini")), {m: dict.fromkeys(STRICT_FLAGS, "True") for m in STRICT_MODULES})
 
     def test_every_strict_module_is_exactly_one_real_file(self):

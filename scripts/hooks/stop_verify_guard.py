@@ -24,7 +24,7 @@ FUTURE_SLACK_SECONDS = 60
 PATTERN = "tally-verify-*.running"
 
 
-def git_paths(path):
+def git_paths(path: str) -> tuple[str, str] | None:
     """(top level, absolute git dir) of the checkout at path, or None."""
     try:
         r = subprocess.run(["git", "-C", path, "rev-parse", "--show-toplevel", "--absolute-git-dir"], capture_output=True, text=True, timeout=10)
@@ -34,7 +34,7 @@ def git_paths(path):
     return (lines[0], lines[1]) if r.returncode == 0 and len(lines) == 2 else None
 
 
-def fields_of(path):
+def fields_of(path: str) -> dict[str, str]:
     try:
         with open(path, encoding="utf-8") as f:
             text = f.read(4096)
@@ -44,7 +44,7 @@ def fields_of(path):
     return {k.strip(): v.strip() for k, sep, v in pairs if sep}
 
 
-def is_live_verify(pid):
+def is_live_verify(pid: int) -> bool:
     """True when pid is a live process whose command line runs a verify.sh (a dead or reused pid is not)."""
     try:
         os.kill(pid, 0)
@@ -57,7 +57,7 @@ def is_live_verify(pid):
     return r.returncode == 0 and any(os.path.basename(t) == "verify.sh" for t in r.stdout.split())
 
 
-def blocking_run(fields, session, top, now):
+def blocking_run(fields: dict[str, str], session: str, top: str, now: int) -> tuple[int, int] | None:
     """The (pid, started) of a marker that blocks this stop, else None."""
     try:
         pid, started = int(fields["pid"]), int(fields["started"])
@@ -72,7 +72,7 @@ def blocking_run(fields, session, top, now):
     return (pid, started) if is_live_verify(pid) else None
 
 
-def reason(pid, started, now):
+def reason(pid: int, started: int, now: int) -> str:
     minutes = max(0, now - started) // 60
     return (
         f"scripts/verify.sh is still running (pid {pid}, started {minutes} min ago). Do not end your turn: wait for it in "
@@ -80,7 +80,7 @@ def reason(pid, started, now):
     )
 
 
-def main():
+def main() -> None:
     data = json.load(sys.stdin)
     session = data.get("session_id") if isinstance(data, dict) else None
     if not isinstance(session, str) or not session:

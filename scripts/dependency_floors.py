@@ -22,7 +22,7 @@ class Rule(NamedTuple):
     ecosystem: str  # "npm" or "gradle"
     name: str  # npm package name, or Gradle group:artifact
     advisory: str
-    ranges: tuple  # ((first affected, first fixed), ...): every vulnerable range of the advisory, ordered and disjoint
+    ranges: tuple[tuple[str, str], ...]  # ((first affected, first fixed), ...): every vulnerable range of the advisory, ordered and disjoint
 
 
 # One row per package; the row names the most severe advisory (grpc-js also GHSA-f596-whhp-79r4, bcprov also GHSA-qp49-qgx5-5m26).
@@ -43,12 +43,12 @@ RULES = [
 ]
 
 
-def version_key(version):
+def version_key(version: str) -> tuple[int, ...]:
     """Sort key of a version: its numeric dot parts; a suffix such as -jre or -android is ignored."""
     return tuple(int(p) for p in re.findall(r"[0-9]+", version.split("-", 1)[0]))
 
 
-def _fixed_in(rule, version):
+def _fixed_in(rule: Rule, version: str) -> str | None:
     """The first fixed version of the range that contains `version`, or None if the version is not vulnerable."""
     key = version_key(version)
     for first_affected, fixed in rule.ranges:
@@ -57,15 +57,15 @@ def _fixed_in(rule, version):
     return None
 
 
-def _report(rule, version, fixed, where):
+def _report(rule: Rule, version: str, fixed: str, where: str) -> str:
     return f"{where}: {rule.name} {version} is vulnerable ({rule.advisory}), first fixed in {fixed}"
 
 
-def _problems(rules, name, version, where):
+def _problems(rules: list[Rule], name: str, version: str, where: str) -> list[str]:
     return [_report(r, version, fixed, where) for r in rules if r.name == name for fixed in [_fixed_in(r, version)] if fixed]
 
 
-def check_npm_lock(text, where="firebase/package-lock.json"):
+def check_npm_lock(text: str, where: str = "firebase/package-lock.json") -> list[str]:
     try:
         packages = json.loads(text).get("packages")
     except (ValueError, AttributeError):
@@ -83,7 +83,7 @@ def check_npm_lock(text, where="firebase/package-lock.json"):
     return problems
 
 
-def check_gradle_metadata(text, where="gradle/verification-metadata.xml"):
+def check_gradle_metadata(text: str, where: str = "gradle/verification-metadata.xml") -> list[str]:
     try:
         root = ET.fromstring(text)
     except ET.ParseError:
@@ -102,7 +102,7 @@ def check_gradle_metadata(text, where="gradle/verification-metadata.xml"):
     return problems
 
 
-def main(root):
+def main(root: str | Path) -> int:
     root = Path(root)
     problems = []
     for rel, check in (("firebase/package-lock.json", check_npm_lock), ("gradle/verification-metadata.xml", check_gradle_metadata)):
