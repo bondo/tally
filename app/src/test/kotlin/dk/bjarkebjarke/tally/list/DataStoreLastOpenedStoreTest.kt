@@ -121,11 +121,11 @@ class DataStoreLastOpenedStoreTest {
     @Test
     fun aCorruptFileIsReplacedByClearAndByASave() =
         runBlocking<Unit> {
-            corruptStore().clear() shouldBe true
-            val again = store(dataStore(name = "bad"))
-            again.all() shouldBe emptyMap()
-            again.save("a", 1) shouldBe true
-            again.all() shouldBe mapOf("a" to 1L)
+            val store = corruptStore()
+            store.clear() shouldBe true
+            store.all() shouldBe emptyMap()
+            store.save("a", 1) shouldBe true
+            store.all() shouldBe mapOf("a" to 1L)
         }
 
     @Test

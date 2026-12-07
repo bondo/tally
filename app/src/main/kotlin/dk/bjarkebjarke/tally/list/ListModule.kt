@@ -2,8 +2,10 @@ package dk.bjarkebjarke.tally.list
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import dagger.Module
 import dagger.Provides
@@ -37,8 +39,16 @@ object ListModule {
         )
 }
 
-/** The last-opened DataStore over [file], one way for the app and its tests. */
+/**
+ * The last-opened DataStore over [file], one way for the app and its tests. A corrupt file is replaced by an empty one
+ * (R1-01): the times only order the lists, and a file that can never be cleared would fail every sign-out.
+ */
 fun lastOpenedDataStore(
     scope: CoroutineScope,
     file: () -> File,
-): DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = scope, produceFile = file)
+): DataStore<Preferences> =
+    PreferenceDataStoreFactory.create(
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        scope = scope,
+        produceFile = file,
+    )
