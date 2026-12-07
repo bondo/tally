@@ -65,14 +65,20 @@ private val listsArb = Arb.list(listArb, 0..4)
 /** OWASP: spreadsheet apps read a text cell starting with one of these as a formula, so it gets a leading quote. */
 private const val FORMULA_STARTS = "=+-@\t\r"
 
-/** The first character and every character right after a ';' (Danish Excel splits cells there) get the quote prefix. */
+/** At the start and after each ";" (Danish Excel splits cells there): quotes, then a formula character, get a quote. */
 private fun neutralised(text: String): String {
     val out = StringBuilder()
+    var i = 0
     var cellStart = true
-    for (c in text) {
-        if (cellStart && c in FORMULA_STARTS) out.append('\'')
-        out.append(c)
-        cellStart = c == ';'
+    while (i < text.length) {
+        if (cellStart) {
+            var j = i
+            while (j < text.length && text[j] == '"') j++
+            if (j < text.length && text[j] in FORMULA_STARTS) out.append('\'')
+        }
+        out.append(text[i])
+        cellStart = text[i] == ';'
+        i++
     }
     return out.toString()
 }
@@ -202,44 +208,69 @@ private class JsonReader(
     }
 }
 
-/** Minimal RFC 4180 reader, test only. */
-private fun parseCsv(s: String): List<List<String>> {
-    val rows = mutableListOf<List<String>>()
-    val row = mutableListOf<String>()
-    val field = StringBuilder()
-    var quoted = false
-    var i = 0
+/** Minimal RFC 4180 reader, test only. A quote opens a quoted field only at the start of a field, as csv readers do. */
+private class CsvReader(
+    private val s: String,
+    private val delimiter: Char,
+) {
+    private val rows = mutableListOf<List<String>>()
+    private val row = mutableListOf<String>()
+    private val field = StringBuilder()
+    private var quoted = false
+    private var i = 0
 
-    fun endField() {
+    fun parse(): List<List<String>> {
+        while (i < s.length) {
+            val c = s[i]
+            if (quoted) quotedChar(c) else plainChar(c)
+            i++
+        }
+        check(!quoted && field.isEmpty() && row.isEmpty()) { "csv must end with a line break outside quotes" }
+        return rows
+    }
+
+    private fun endField() {
         row += field.toString()
         field.clear()
     }
-    while (i < s.length) {
-        val c = s[i]
-        if (quoted) {
-            when {
-                c != '"' -> field.append(c)
-                s.getOrNull(i + 1) == '"' -> field.append('"').also { i++ }
-                else -> quoted = false
-            }
-        } else if (c == '"') {
-            quoted = true
-        } else if (c == ',') {
-            endField()
-        } else if (c == '\r' && s.getOrNull(i + 1) == '\n') {
-            endField()
-            rows += row.toList()
-            row.clear()
-            i++
-        } else {
-            check(c != '\r') { "bare CR outside quotes" }
-            field.append(c)
+
+    private fun quotedChar(c: Char) {
+        when {
+            c != '"' -> field.append(c)
+            s.getOrNull(i + 1) == '"' -> field.append('"').also { i++ }
+            else -> quoted = false
         }
-        i++
     }
-    check(!quoted && field.isEmpty() && row.isEmpty()) { "csv must end with a line break outside quotes" }
-    return rows
+
+    private fun plainChar(c: Char) {
+        when {
+            c == '"' && field.isEmpty() -> {
+                quoted = true
+            }
+
+            c == delimiter -> {
+                endField()
+            }
+
+            c == '\r' && s.getOrNull(i + 1) == '\n' -> {
+                endField()
+                rows += row.toList()
+                row.clear()
+                i++
+            }
+
+            else -> {
+                check(c != '\r') { "bare CR outside quotes" }
+                field.append(c)
+            }
+        }
+    }
 }
+
+private fun parseCsv(
+    s: String,
+    delimiter: Char = ',',
+): List<List<String>> = CsvReader(s, delimiter).parse()
 
 class ExportTest :
     FunSpec({
@@ -376,21 +407,33 @@ class ExportTest :
                 "list,type,item,have,releaseYear,reReleaseYear\r\nL,plain,\"a\rb\",false,,\r\n"
         }
 
-        // R2-01: Danish Excel opens a .csv with ';' as the separator, so a ';' inside a name starts a new cell.
-        test("csv: no cell, also when split on ';', starts with a formula character") {
+        // R2-01, R3-01: Danish Excel opens a .csv with ';' as the separator; read the raw output that way.
+        test("csv: read with ';' as the separator, no cell starts with a formula character") {
             checkAll(listsArb) { lists ->
-                for (row in parseCsv(Export.toCsv(lists)).drop(1)) {
-                    for (cell in listOf(row[0], row[2])) {
-                        cell.split(';').all { it.isEmpty() || it[0] !in FORMULA_STARTS } shouldBe true
-                    }
+                for (cell in parseCsv(Export.toCsv(lists), ';').flatten()) {
+                    (cell.isEmpty() || cell[0] !in FORMULA_STARTS) shouldBe true
                 }
             }
         }
 
         test("csv: exact text for a formula character after a semicolon, and negatives") {
-            val names = listOf("Dune;=1+1", "a;=1;@b", "a;\tb", "a;b", "a;", "a;'=x", "a=;b", ";=x")
+            val names =
+                listOf(
+                    "Dune;=1+1",
+                    "a;=1;@b",
+                    "a;\tb",
+                    "a;b",
+                    "a;",
+                    "a;'=x",
+                    "a=;b",
+                    ";=x",
+                    "a;\"=1+1;",
+                    "a;\"\"+1;",
+                    "a;\"b",
+                    "\"=x",
+                )
             val items = names.map { ListItem("i", it, false, null, null, "u", at, at, "u") }
-            val list = ExportedList(TallyList("l", ListKind.PLAIN, "L", "u", null, at, at, 8, 0), items)
+            val list = ExportedList(TallyList("l", ListKind.PLAIN, "L", "u", null, at, at, 12, 0), items)
             Export.toCsv(listOf(list)) shouldBe
                 "list,type,item,have,releaseYear,reReleaseYear\r\n" +
                 listOf(
@@ -402,6 +445,10 @@ class ExportTest :
                     "a;'=x",
                     "a=;b",
                     ";'=x",
+                    "\"a;'\"\"=1+1;\"",
+                    "\"a;'\"\"\"\"+1;\"",
+                    "\"a;\"\"b\"",
+                    "\"'\"\"=x\"",
                 ).joinToString("") { "L,plain,$it,false,,\r\n" }
         }
     })
