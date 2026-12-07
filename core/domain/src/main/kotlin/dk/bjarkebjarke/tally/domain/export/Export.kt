@@ -18,8 +18,7 @@ object Export {
     private const val HEX_RADIX = 16
     private const val UNICODE_ESCAPE_DIGITS = 4
     private const val CSV_SPECIAL = ",\"\n\r"
-    private const val FORMULA_STARTS = "=+-@\t\r"
-    private val formulaAfterSemicolon = Regex(";(?=[=+\\-@\t\r])")
+    private val formulaCellStart = Regex("(?<=^|[;\\r\\n])(?=\"*[=+\\-@\\t\\r])")
     private const val CSV_HEADER = "list,type,item,have,releaseYear,reReleaseYear"
 
     fun toJson(
@@ -90,13 +89,13 @@ object Export {
     }
 
     /**
-     * RFC 4180: a field with a comma, a quote or a line break is quoted, quotes doubled. A formula character at the
-     * start of a name, or right after a ';' (Danish Excel splits cells there), gets a leading quote so spreadsheet apps
-     * show text (OWASP, CWE-1236): another member of a shared list writes these names.
+     * RFC 4180: a field with a comma, a quote or a line break is quoted, quotes doubled. A formula character (also
+     * behind a run of quotes) at the start of a name, or after a ';', CR or LF inside it, gets a leading quote so a
+     * spreadsheet shows text however it splits cells (Danish Excel uses ';'; OWASP, CWE-1236). Another member of a
+     * shared list writes these names.
      */
     private fun csvField(text: String): String {
-        val first = if (text.isNotEmpty() && text[0] in FORMULA_STARTS) "'$text" else text
-        val safe = first.replace(formulaAfterSemicolon, ";'")
+        val safe = text.replace(formulaCellStart, "'")
         return if (safe.any { it in CSV_SPECIAL }) "\"" + safe.replace("\"", "\"\"") + "\"" else safe
     }
 }

@@ -65,7 +65,7 @@ private val listsArb = Arb.list(listArb, 0..4)
 /** OWASP: spreadsheet apps read a text cell starting with one of these as a formula, so it gets a leading quote. */
 private const val FORMULA_STARTS = "=+-@\t\r"
 
-/** At the start and after each ";" (Danish Excel splits cells there): quotes, then a formula character, get a quote. */
+/** At the start and after ";", CR or LF (readers split there): quotes, then a formula character, get a quote. */
 private fun neutralised(text: String): String {
     val out = StringBuilder()
     var i = 0
@@ -77,7 +77,7 @@ private fun neutralised(text: String): String {
             if (j < text.length && text[j] in FORMULA_STARTS) out.append('\'')
         }
         out.append(text[i])
-        cellStart = text[i] == ';'
+        cellStart = text[i] in ";\r\n"
         i++
     }
     return out.toString()
@@ -225,7 +225,13 @@ private class CsvReader(
             if (quoted) quotedChar(c) else plainChar(c)
             i++
         }
-        check(!quoted && field.isEmpty() && row.isEmpty()) { "csv must end with a line break outside quotes" }
+        if (delimiter == ',') {
+            check(!quoted && field.isEmpty() && row.isEmpty()) { "csv must end with a line break outside quotes" }
+        } else if (field.isNotEmpty() || row.isNotEmpty()) {
+            // A reader that ignores the quoting rules can end inside a quote; keep what it has.
+            endField()
+            rows += row.toList()
+        }
         return rows
     }
 
@@ -260,7 +266,7 @@ private class CsvReader(
             }
 
             else -> {
-                check(c != '\r') { "bare CR outside quotes" }
+                check(c != '\r' || delimiter != ',') { "bare CR outside quotes" }
                 field.append(c)
             }
         }
@@ -431,6 +437,9 @@ class ExportTest :
                     "a;\"\"+1;",
                     "a;\"b",
                     "\"=x",
+                    "a\r\n=1",
+                    "a\n@b",
+                    "a\nb",
                 )
             val items = names.map { ListItem("i", it, false, null, null, "u", at, at, "u") }
             val list = ExportedList(TallyList("l", ListKind.PLAIN, "L", "u", null, at, at, 12, 0), items)
@@ -449,6 +458,9 @@ class ExportTest :
                     "\"a;'\"\"\"\"+1;\"",
                     "\"a;\"\"b\"",
                     "\"'\"\"=x\"",
+                    "\"a\r\n'=1\"",
+                    "\"a\n'@b\"",
+                    "\"a\nb\"",
                 ).joinToString("") { "L,plain,$it,false,,\r\n" }
         }
     })
