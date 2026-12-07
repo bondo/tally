@@ -603,7 +603,8 @@ def handover_figures(text):
         elif not fenced and (m := HANDOVER_LINE.match(line)):
             found.append(m.group(1))
     if not found:
-        return None, "the handover comment has no `handover-metrics:` line (first_checkin_pct=N handover_pct=N checkin_turns=N)"
+        return None, ("the handover comment has no `handover-metrics:` line (first_checkin_pct=N handover_pct=N checkin_turns=N), "
+                      "on a line of its own, no bullet, indent or backticks")
     if len(set(found)) > 1:
         return None, "the handover comment has two different `handover-metrics:` lines"
     parts = found[0].split()
