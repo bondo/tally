@@ -49,9 +49,9 @@ interface Households {
 
     /**
      * Delete household (PLAN 3.1) [householdId] as its owner, read from the server: the soft delete (`deleted` true,
-     * the name cleared), then the cleanup in pages (invites, removed markers, members), then the owner's clear of
-     * `householdId` and the app's household-name copy deleted, with no HH-06 state. A cleanup or clear that did not
-     * finish is resumed at the owner's next start ([SelfHealStep.cleanUpIn]).
+     * the name cleared, `createdBy` null), then the cleanup in pages (invites, removed markers, members), then the
+     * owner's clear of `householdId` and the app's household-name copy deleted, with no HH-06 state. A cleanup or clear
+     * that did not finish is resumed at the owner's next start ([SelfHealStep.cleanUpIn]).
      */
     suspend fun deleteHousehold(householdId: String): Deletion
 }
