@@ -14,7 +14,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 10/13 (76%) | 3 |
-| MO | Owner backlog | 5/18 (27%) | 13 |
+| MO | Owner backlog | 6/18 (33%) | 12 |
 
 ## M0 Foundation and process
 
@@ -697,7 +697,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 5/18 done (27%), 13 open.
+**Progress:** 6/18 done (33%), 12 open.
 
 ### Tasks
 
@@ -716,7 +716,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O11 | Create the app in Play Console with Play App Signing on; upload the first AAB by hand to the inter… | done | M6-O5, MO-O10, M6-03 | owner |  |
 | MO-O12 | Play upload service account with testing-track release rights only, reached from CI by Workload … | owner to-do | MO-O11, MO-O14, M1-O19 | owner |  |
 | MO-O13 | Register the Play app signing key's SHA-1/SHA-256 in Firebase and App Check; post the SHA-256 for a… | done | MO-O11 | owner |  |
-| MO-O14 | Play Console declarations for an internal release&#58; privacy policy link, data safety, content rating… | owner to-do | MO-O11 | owner |  |
+| MO-O14 | Play Console declarations for an internal release&#58; privacy policy link, data safety, content rating… | done | MO-O11 | owner |  |
 | MO-01 | Privacy text&#58; replace the MO-O5 to-confirm marker in section 2 (en and da) with what the real … | blocked | MO-O5 | implementer |  |
 | MO-02 | assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the a… | ready | M1-20.4, MO-O13 | implementer |  |
 | MO-03 | assetlinks.json also lists the GitHub release key's SHA-256 | blocked | MO-02, MO-O6 | implementer |  |
@@ -736,19 +736,17 @@ flowchart LR
     n5["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::owner
     n6["MO-O9 Adopt Git LFS for screenshot goldens (d… (owner to-do)"]:::owner
     n7["MO-O12 Play upload service account with testi… (owner to-do)"]:::owner
-    n8["MO-O14 Play Console declarations for an intern… (owner to-do)"]:::owner
-    n9["MO-01 Privacy text: replace the MO-O5 to-con… (blocked)"]:::blocked
-    n10["MO-02 assetlinks.json under site/.well-know… (ready)"]:::ready
-    n11["MO-03 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
-    n12["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
+    n8["MO-01 Privacy text: replace the MO-O5 to-con… (blocked)"]:::blocked
+    n9["MO-02 assetlinks.json under site/.well-know… (ready)"]:::ready
+    n10["MO-03 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
+    n11["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
     n3 --> n6
-    n8 --> n7
-    n2 --> n9
+    n2 --> n8
+    n9 --> n10
+    n3 --> n10
+    n8 --> n11
+    n9 --> n11
     n10 --> n11
-    n3 --> n11
-    n9 --> n12
-    n10 --> n12
-    n11 --> n12
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -764,9 +762,8 @@ flowchart LR
 - **owner to-do** [#651](https://github.com/bondo/tally/issues/651): &#91;owner&#93; MO-O3&#58; Check once on the real project what the email and password emulator tests reco…
 - **owner to-do** [#652](https://github.com/bondo/tally/issues/652): &#91;owner&#93; MO-O4&#58; Check once on the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#653](https://github.com/bondo/tally/issues/653): &#91;owner&#93; MO-O5&#58; Check once with a real Google sign-in which fields the Firebase Auth record keeps
-- **owner to-do** [#684](https://github.com/bondo/tally/issues/684): &#91;owner&#93; MO-O14&#58; Play Console declarations for an internal release (privacy policy link, data safe…
 - **PR to merge** [#676](https://github.com/bondo/tally/issues/676): M2-15&#58; invite cap, the household update and the app's batch
-- **PR to merge** [#678](https://github.com/bondo/tally/issues/678): M6-05.1.1.1&#58; ruff format, chunk 2 (33 files in scripts)
+- **PR to merge** [#682](https://github.com/bondo/tally/issues/682): M2-08&#58; Rules&#58; share, stop sharing, members' access and the sharedWith query (lists 2; spike d)
 - **task** M1-32: waits on M1-32.6, M1-32.8
 - **task** M1-32.8: waits on M1-32.6
 - **task** M1-23: waits on M1-32
