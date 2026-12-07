@@ -802,6 +802,207 @@ class PacingTests(unittest.TestCase):
             self.assertEqual(caps, sorted(caps, reverse=True))
 
 
+class PacingLineTests(unittest.TestCase):
+    """`agent_metrics.py pacing --line`: the one-line pacing text of the state issue (M1-208), with live sessions from a JSON list."""
+
+    RESETS = "2026-12-12T02:00:00Z"  # week starts 2026-12-05T02:00:00Z
+    NOW = "2026-12-06T21:18:00Z"  # H = 124.7 h
+    LIVE = [{"session_id": "live_o", "role": "orchestrator", "cost_usd": "2.90"},
+            {"session_id": "live_w1", "role": "implementer", "cost_usd": 30},
+            {"session_id": "live_w2", "role": "reviewer", "cost_usd": 25.86}]
+    WEEK = [metrics_comment(1, "2026-12-06T10:00:00Z", sess("o1", "228.77", "orchestrator")),
+            metrics_comment(2, "2026-12-06T12:00:00Z", sess("w1", "444.00")),
+            metrics_comment(3, "2026-12-05T12:00:00Z", sess("w0", "369.65"))]  # older than 24 h, inside the week
+    LINE = ("pacing 2026-12-06T21:18Z: resetsAt 2026-12-12T02:00Z; t = 0.90 (more than 24 h left), H = 124.7 h. "
+            "S ≈ $1,101 (3 metrics:session rows posted since 2026-12-05T02:00Z = $1,042.42, plus 3 live sessions ≈ $58.76). "
+            "B = $2,976. R = 0.90·B − S ≈ $1,577, R/H ≈ $12.6/h; O ≈ $9.65/h (orchestrator $231.67 over the last 24 h); "
+            "r = $4 (default) → formula cap = floor((12.65 − 9.65) / 4) = 0 → clamped to **1** (weekly below 90 %). "
+            "Burn over the last 24 h ≈ $30/h (orchestrators $9.7/h, workers $20.8/h).\n")
+
+    def run_line(self, *comment_lists, live="default", resets=None, now=None, budget="2976", extra=()):
+        with tempfile.TemporaryDirectory() as d:
+            paths = []
+            for n, comments in enumerate(comment_lists):
+                paths.append(str(Path(d, f"c{n}.json")))
+                Path(paths[-1]).write_text(comments if isinstance(comments, str) else json.dumps(comments), encoding="utf-8")
+            live_args = []
+            if live is not None:
+                live_path = Path(d, "live.json")
+                data = self.LIVE if live == "default" else live
+                live_path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+                live_args = ["--live-json", str(live_path)]
+            argv = ["pacing", "--line", "--resets-at", resets or self.RESETS, "--now", now or self.NOW, "--budget", budget,
+                    *live_args, *extra, *paths]
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = am.main(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_the_line_has_the_shape_and_figures_of_the_state_issue_pacing_comment(self):
+        code, out, err = self.run_line(self.WEEK)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out, self.LINE)
+
+    def test_a_comment_before_the_window_counts_neither_in_the_week_nor_in_the_last_24_hours(self):
+        old = metrics_comment(9, "2026-12-05T01:59:59Z", sess("old", "500.00", "orchestrator"))
+        code, out, _ = self.run_line(self.WEEK + [old])
+        self.assertEqual(code, 0)
+        self.assertEqual(out, self.LINE)
+
+    def test_a_live_session_that_already_has_a_posted_row_counts_once(self):
+        live = self.LIVE + [{"session_id": "w1", "role": "implementer", "cost_usd": "400.00"}]
+        code, out, _ = self.run_line(self.WEEK, live=live)
+        self.assertEqual((code, out), (0, self.LINE))
+
+    def test_no_rows_and_no_live_sessions_spend_nothing_and_derive_o_as_zero(self):
+        code, out, err = self.run_line([], live=None)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("S ≈ $0 (0 metrics:session rows posted since 2026-12-05T02:00Z = $0.00, plus 0 live sessions ≈ $0.00)", out)
+        self.assertIn("O ≈ $0.00/h (orchestrator $0.00 over the last 24 h)", out)
+        self.assertIn("= floor((21.48 − 0.00) / 4) = 5 → cap **5**", out)  # 0.9*2976/124.7 = 21.48
+        self.assertEqual(out.count("\n"), 1)
+
+    def test_within_24_hours_of_the_reset_t_is_1_00_and_says_so(self):
+        code, out, _ = self.run_line(self.WEEK, now="2026-12-11T02:00:00Z")
+        self.assertEqual(code, 0)
+        self.assertIn("t = 1.00 (within 24 h of the reset), H = 24.0 h.", out)
+        self.assertIn("R = 1.00·B − S", out)
+        code, out, _ = self.run_line(self.WEEK, now="2026-12-11T01:59:59Z")
+        self.assertIn("t = 0.90 (more than 24 h left)", out)
+
+    def test_the_cap_is_clamped_to_10_and_to_0_from_90_percent_weekly(self):
+        code, out, _ = self.run_line([], live=None, extra=["--worker-rate", "0.5"])
+        self.assertIn("r = $0.5 (given) → formula cap = floor((21.48 − 0.00) / 0.5) = 42 → clamped to **10** (", out)
+        heavy = [metrics_comment(1, "2026-12-06T00:00:00Z", sess("big", "2700.00"))]
+        code, out, _ = self.run_line(heavy, live=None)
+        self.assertIn("= -1 → clamped to **0** (weekly at or above 90 %)", out)  # R = 2678.4 - 2700 < 0; a 0.00 O
+
+    def test_a_given_orchestrator_rate_replaces_the_derived_one(self):
+        code, out, _ = self.run_line(self.WEEK, extra=["--orchestrator-rate", "2.5"])
+        self.assertEqual(code, 0)
+        self.assertIn("O = $2.50/h (given)", out)
+        self.assertIn("floor((12.65 − 2.50) / 4) = 2 → cap **2**", out)
+
+    def test_figures_mode_prints_the_24_hour_totals_and_the_rates(self):
+        figures = dict(line.split(": ", 1) for line in self.run_figures().splitlines() if ": " in line)
+        self.assertEqual((figures["orchestrator_24h_usd"], figures["worker_24h_usd"]), ("231.67", "499.86"))
+        self.assertEqual((figures["orchestrator_rate_usd"], figures["worker_rate_usd"], figures["cap"]), ("9.65", "4.00", "1"))
+
+    def run_figures(self):
+        with tempfile.TemporaryDirectory() as d:
+            c, live = Path(d, "c.json"), Path(d, "live.json")
+            c.write_text(json.dumps(self.WEEK), encoding="utf-8")
+            live.write_text(json.dumps(self.LIVE), encoding="utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                am.main(["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "2976", "--live-json", str(live), str(c)])
+        return out.getvalue()
+
+    def test_bad_live_lists_are_errors_with_nothing_printed(self):
+        good = self.LIVE[0]
+        bad = {"not json": "{", "an object": "{}", "empty text": "", "an item that is not an object": [1],
+               "no session id": [{**good, "session_id": ""}], "no role": [{**good, "role": ""}],
+               "no cost": [{"session_id": "x", "role": "reviewer"}], "negative cost": [{**good, "cost_usd": -1}],
+               "text cost": [{**good, "cost_usd": "~3"}], "exponent cost": [{**good, "cost_usd": "1e3"}],
+               "boolean cost": [{**good, "cost_usd": True}], "the same session twice": [good, good]}
+        for name, live in bad.items():
+            with self.subTest(name):
+                code, out, err = self.run_line(self.WEEK, live=live)
+                self.assertEqual((code, out), (1, ""))
+                self.assertTrue(err.strip())
+                self.assertNotIn("Traceback", err)
+
+    def test_a_missing_live_file_and_a_malformed_comment_are_errors(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = Path(d, "c.json")
+            c.write_text("[]", encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = am.main(["pacing", "--line", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "2976",
+                                "--live-json", str(Path(d, "nolive.json")), str(c)])
+        self.assertEqual((code, out.getvalue()), (1, ""))
+        self.assertIn("cannot read", err.getvalue())
+        bad = comment(7, "2026-12-06T10:00:00Z", "# metrics:session\ndate,batch\n2026-12-06,M1\n")
+        code, out, err = self.run_line([bad])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("missing column", err)
+
+    def test_a_previous_week_row_inside_the_last_24_hours_counts_in_o_and_the_burn_but_not_in_s(self):
+        """R1-01: the 24-hour window is independent of the week start (the first day after a reset)."""
+        comments = [metrics_comment(1, "2026-12-05T20:00:00Z", sess("prev", "200.00", "orchestrator")),  # 8 h ago, previous week
+                    metrics_comment(2, "2026-12-06T03:00:00Z", sess("cur", "10.00", "orchestrator")),
+                    metrics_comment(3, "2026-12-05T03:00:00Z", sess("old", "500.00", "orchestrator"))]  # 25 h ago: counts nowhere
+        code, out, err = self.run_line(comments, live=None, resets="2026-12-13T02:00:00Z", now="2026-12-06T04:00:00Z")
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("S ≈ $10 (1 metrics:session row posted since 2026-12-06T02:00Z = $10.00, plus 0 live sessions", out)
+        self.assertIn("O ≈ $8.75/h (orchestrator $210.00 over the last 24 h)", out)
+        self.assertIn("= 1 → cap **1**", out)  # floor((16.06 - 8.75) / 4)
+        self.assertIn("Burn over the last 24 h ≈ $9/h (orchestrators $8.8/h, workers $0.0/h)", out)
+
+    def test_live_usd_needs_an_orchestrator_rate_for_the_line_and_is_worded_without_a_session_count(self):
+        """R1-02: a lump of live cost has no role, so it cannot be part of the derived O."""
+        with tempfile.TemporaryDirectory() as d:
+            empty = Path(d, "c.json")
+            empty.write_text("[]", encoding="utf-8")
+            err = io.StringIO()
+            with redirect_stderr(err), self.assertRaises(SystemExit) as cm:
+                am.main(["pacing", "--line", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "2976",
+                         "--live-usd", "58.76", str(empty)])
+        self.assertEqual(cm.exception.code, 2)
+        self.assertIn("--orchestrator-rate", err.getvalue())
+        code, out, err = self.run_line([], live=None, extra=["--live-usd", "58.76", "--orchestrator-rate", "3"])
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("plus live sessions ≈ $58.76)", out)
+        self.assertNotIn("0 live sessions", out)
+        code, out, _ = self.run_line([], live=None, extra=["--live-usd", "0"])  # an explicit zero is nothing to place
+        self.assertEqual(code, 0)
+        self.assertIn("plus 0 live sessions ≈ $0.00)", out)
+
+    def test_figures_mode_needs_an_orchestrator_rate_with_a_live_usd_lump_too(self):
+        """R2-01: the same rule without --line; an explicit O or a zero lump is accepted."""
+        with tempfile.TemporaryDirectory() as d:
+            empty = Path(d, "c.json")
+            empty.write_text("[]", encoding="utf-8")
+            base = ["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "2976", str(empty)]
+            err = io.StringIO()
+            with redirect_stderr(err), self.assertRaises(SystemExit) as cm:
+                am.main(["pacing", "--live-usd", "58.76", *base[1:]])
+            self.assertEqual(cm.exception.code, 2)
+            self.assertIn("--orchestrator-rate", err.getvalue())
+            for extra in (["--live-usd", "58.76", "--orchestrator-rate", "3"], ["--live-usd", "0"]):
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    self.assertEqual(am.main([*base[:1], *extra, *base[1:]]), 0, extra)
+                self.assertIn("cap: ", out.getvalue())
+
+    def test_the_burn_says_when_a_live_lump_is_left_out_of_it(self):
+        """R2-02."""
+        _, out, _ = self.run_line([], live=None, extra=["--live-usd", "58.76", "--orchestrator-rate", "3"])
+        self.assertIn("workers $0.0/h; the live lump is not in it).", out)
+        _, out, _ = self.run_line([], live=None)
+        self.assertNotIn("live lump", out)
+
+    def test_the_formula_shows_r_over_h_with_two_decimals_so_the_arithmetic_agrees_with_the_result(self):
+        """R1-03: floor((12.6 - 4.64) / 4) would read as 1, the exact 12.64 gives 2."""
+        code, out, _ = self.run_line([], live=None, resets="2026-12-12T02:00:00Z", now="2026-12-08T08:00:00Z", budget="1264",
+                                     extra=["--orchestrator-rate", "4.64"])
+        self.assertEqual(code, 0)
+        self.assertIn("floor((12.64 − 4.64) / 4) = 2 → cap **2**", out)
+
+    def test_help_names_the_live_list_and_the_line(self):
+        out = io.StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit):
+            am.main(["pacing", "--help"])
+        text = " ".join(out.getvalue().split())
+        for named in ("--live-json", "--line", "7464798328", "$4"):
+            self.assertIn(named, text)
+
+    def test_live_json_and_live_usd_exclude_each_other(self):
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as cm:
+            self.run_line([], extra=["--live-usd", "5"])
+        self.assertEqual(cm.exception.code, 2)
+
+
 class SessionRowTests(unittest.TestCase):
     """`agent_metrics.py session-row`: a saved get_session reply -> the metrics:session row (ORCHESTRATION 6.1)."""
 

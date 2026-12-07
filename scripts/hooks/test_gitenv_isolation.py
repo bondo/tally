@@ -13,8 +13,15 @@ import gitenv  # noqa: F401  # justified: imported for its side effect, drops GI
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
-SUITES = ("test_prepush_hook.py", "test_precommit_hook.py", "test_prepush_scope.py", "test_guards_sh.py", "test_pretooluse_guard.py",
-          "test_session_end_metrics.py", "test_stop_verify_guard.py")
+SUITES = (
+    "test_prepush_hook.py",
+    "test_precommit_hook.py",
+    "test_prepush_scope.py",
+    "test_guards_sh.py",
+    "test_pretooluse_guard.py",
+    "test_session_end_metrics.py",
+    "test_stop_verify_guard.py",
+)
 
 
 def git(cwd, *args, env=None):
@@ -30,9 +37,9 @@ def sentinel():
 
 def run_suites(suites, env):
     """Runs each suite in its own process, all at once (issue 229: the serial loop was the slowest hook test). Returns {suite: result}."""
+
     def run(suite):
-        return subprocess.run([sys.executable, "-I", "-m", "unittest", "discover", "-s", HERE, "-p", suite], cwd=ROOT, env=env,
-                              capture_output=True, text=True)
+        return subprocess.run([sys.executable, "-I", "-m", "unittest", "discover", "-s", HERE, "-p", suite], cwd=ROOT, env=env, capture_output=True, text=True)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(suites)) as pool:
         return dict(zip(suites, pool.map(run, suites), strict=True))
