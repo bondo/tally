@@ -109,11 +109,37 @@ class ReviewRound1Tests(unittest.TestCase):
         self.assertIn("`SESSION_STATUS_BUCKET_`", read(SWEEP))
 
     def test_r1_08_the_row_states_the_real_size(self):
-        self.assertIn("About 210 changed lines", read("docs/tasks.toml"))
+        self.assertIn("changed lines", read("docs/tasks.toml").partition('id = "M1-207"')[2].partition("[[task]]")[0])
         self.assertNotIn("About 330 changed lines", read("docs/tasks.toml"))
 
     def test_r1_09_step_5_does_not_read_as_forbidding_list_events(self):
         self.assertNotRegex(" ".join(card_step(5).split()), r"own context, `list_events`")
+
+
+class ReviewRound2Tests(unittest.TestCase):
+    """Fix round 2 of PR #673 (R2-01, R2-02)."""
+
+    def doc(self):
+        return " ".join(read("docs/ORCHESTRATION.md").split())
+
+    def test_r2_01_the_resume_cost_and_successor_reads_use_the_sweep(self):
+        doc = self.doc()
+        for start, end in (("2. For each session on the `interrupted:`", "`send_message` the others"),
+                           ("put the cost of the sessions active in the closing window", "in the `usage-limit` incident row"),
+                           ("**Predecessor's workers**", "Workers never wake the successor")):
+            with self.subTest(place=start[:40]):
+                text = doc.partition(start)[2].partition(end)[0]
+                self.assertTrue(text, start)
+                self.assertIn(SWEEP, text)
+                self.assertNotRegex(text, r"`get_session`")
+
+    def test_r2_01_section_73_names_the_one_targeted_worker_read(self):
+        s73 = " ".join(section(read("docs/ORCHESTRATION.md"), "### 7.3 ", "### 7.4").split())
+        self.assertRegex(s73, r"§7\.7\.3 `status_detail` read of one failed worker")
+
+    def test_r2_02_the_row_states_the_size_of_the_pr(self):
+        self.assertIn("About 270 changed lines", read("docs/tasks.toml"))
+        self.assertNotIn("About 210 changed lines", read("docs/tasks.toml"))
 
 
 class RoleTests(unittest.TestCase):
