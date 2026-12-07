@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.domain.account
 
+import dk.bjarkebjarke.tally.domain.account.DeleteAccountResult.Deleted
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountResult.Failed
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.Deletion
@@ -20,6 +21,7 @@ import dk.bjarkebjarke.tally.domain.session.SignOut
 data class DeleteAccountRun(
     val result: DeleteAccountResult,
     val wrote: Boolean,
+    /** The deletion marker (M1-32.4) is kept, so the deletion finishes at the next start; false once Deleted. */
     val resumes: Boolean,
 )
 
@@ -88,10 +90,10 @@ class DeleteAccount(
                 uid == null -> Failed
                 else -> reauthentication.signIn(signIn)
             }
-        if (before != null || uid == null) return DeleteAccountRun(before ?: Failed, wrote = false, resumes = false)
+        if (before != null || uid == null) return ended(uid, before ?: Failed, wrote = false)
         val marked = marker.uid() == uid
         val saved = marked || marker.save(uid)
-        return if (saved) run(uid, marked) else DeleteAccountRun(Failed, wrote = false, resumes = false)
+        return if (saved) run(uid, marked) else ended(uid, Failed, wrote = false)
     }
 
     /**
@@ -108,11 +110,7 @@ class DeleteAccount(
             }
 
             !connectivity.isOnline() -> {
-                DeleteAccountRun(
-                    DeleteAccountResult.NeedsConnection,
-                    wrote = false,
-                    resumes = false,
-                )
+                ended(uid, DeleteAccountResult.NeedsConnection, wrote = false)
             }
 
             else -> {
@@ -120,6 +118,13 @@ class DeleteAccount(
             }
         }
     }
+
+    /** The end of a run for [uid]: it resumes when the marker is of [uid] and the account is not gone. */
+    private suspend fun ended(
+        uid: String?,
+        result: DeleteAccountResult,
+        wrote: Boolean,
+    ) = DeleteAccountRun(result, wrote, resumes = uid != null && result != Deleted && marker.uid() == uid)
 
     /**
      * The steps after the recent sign-in for [uid], whose marker is saved. Transfer first deletes it (even after a
@@ -133,7 +138,7 @@ class DeleteAccount(
         val run = Run(uid)
         val result = run.leftHousehold() ?: run.gone()
         if (result == DeleteAccountResult.TransferFirst || (!run.wrote && !marked)) marker.delete()
-        return DeleteAccountRun(result, run.wrote, resumes = false)
+        return ended(uid, result, run.wrote)
     }
 
     /** One run's steps after the recent sign-in, for [uid]; [wrote] once it sent a write. */
