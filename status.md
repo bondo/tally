@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 8/13 (61%) | 5 |
+| M6 | Release | 9/13 (69%) | 4 |
 | MO | Owner backlog | 3/18 (16%) | 15 |
 
 ## M0 Foundation and process
@@ -444,7 +444,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-24 | Account deletion&#58; the AUTH-04 list steps in DeleteAccount's order, bound in the app graph, with th… | blocked | M2-40, M2-22 | implementer |  |
 | M2-40 | Data&#58; the AUTH-04 list calls over Firebase with emulator tests, not yet called by the account del… | blocked | M2-12, M2-21, M1-32 | implementer |  |
 | M2-25 | Data&#58; anonymise former members on an open list (M2.md L6, Q1 A) | blocked | M2-19, M2-13 | implementer |  |
-| M2-26 | Last-opened store (OQ-35, privacy Q13) | ready | M2-05 | implementer |  |
+| M2-26 | Last-opened store (OQ-35, privacy Q13) | in progress | M2-05 | implementer | [#677](https://github.com/bondo/tally/issues/677) |
 | M2-27 | Export domain&#58; JSON and CSV of every list I can see (OQ-38) | done | M2-04 | implementer |  |
 | M2-28 | Export data and UI&#58; Account row, JSON or CSV choice, the system file picker | blocked | M2-27, M2-19 | implementer |  |
 | M2-29 | Lists screen (LIST-01; wireframes 02, 03), replacing the M1 home | blocked | M2-18, M2-26 | implementer |  |
@@ -487,7 +487,7 @@ flowchart LR
     n18["M2-24 Account deletion: the AUTH-04 list step… (blocked)"]:::blocked
     n19["M2-40 Data: the AUTH-04 list calls over Fireb… (blocked)"]:::blocked
     n20["M2-25 Data: anonymise former members on a… (blocked)"]:::blocked
-    n21["M2-26 Last-opened store (OQ-35, privacy Q13) (ready)"]:::ready
+    n21["M2-26 Last-opened store (OQ-35, privacy Q13) (in progress)"]:::progress
     n22["M2-28 Export data and UI: Account row, JSON … (blocked)"]:::blocked
     n23["M2-29 Lists screen (LIST-01#59; wireframes 02,… (blocked)"]:::blocked
     n24["M2-30 Create, rename and delete list (LIST-0… (blocked)"]:::blocked
@@ -669,7 +669,7 @@ Not planned yet.
 
 Play internal track on each merge to main, then a signed APK on tag as a GitHub Release.
 
-**Progress:** 8/13 done (61%), 5 open.
+**Progress:** 9/13 done (69%), 4 open.
 
 ### Tasks
 
@@ -682,7 +682,7 @@ Play internal track on each merge to main, then a signed APK on tag as a GitHub 
 | M6-05.1 | M6-FU batch 1&#58; follow-ups #611 (play_gate.py unopenable runner file), #614 (static job headroom,… | done | none | implementer | [#644](https://github.com/bondo/tally/issues/644) |
 | M6-05.1.1 | ruff format, chunk 1&#58; the 16 small files in scripts/hooks (issue 40; about 370 changed lines) | done | none | implementer |  |
 | M6-05.1.1.1 | ruff format, chunk 2&#58; the 34 smallest unformatted files in scripts (issue 40; 406 changed lines) | ready | M6-05.1.1 | implementer |  |
-| M6-05.1.1.2 | ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture li… | in progress | M6-05.1.1, M1-205 | implementer | [#675](https://github.com/bondo/tally/issues/675) |
+| M6-05.1.1.2 | ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture li… | done | M6-05.1.1, M1-205 | implementer |  |
 | M6-05.1.2 | mypy --strict, step 1&#58; the twelve modules with the fewest errors, one per-module section each… | done | none | implementer |  |
 | M6-05.1.2.1 | mypy --strict, step 2a&#58; the next six modules with the fewest errors, one per-module section ea… | ready | M6-05.1.2 | implementer |  |
 | M6-05.1.2.2 | mypy --strict, step 2b&#58; the next six modules, one per-module section each (issue 40; about 105 e… | blocked | M6-05.1.2.1 | implementer |  |
@@ -696,15 +696,13 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M6-05.1.1.1 ruff format, chunk 2: the 34 smallest… (ready)"]:::ready
-    n1["M6-05.1.1.2 ruff format scripts/hooks/test_guards_… (in progress)"]:::progress
-    n2["M6-05.1.2.1 mypy --strict, step 2a: the next six … (ready)"]:::ready
-    n3["M6-05.1.2.2 mypy --strict, step 2b: the next six … (blocked)"]:::blocked
-    n4["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
+    n1["M6-05.1.2.1 mypy --strict, step 2a: the next six … (ready)"]:::ready
+    n2["M6-05.1.2.2 mypy --strict, step 2b: the next six … (blocked)"]:::blocked
+    n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
+    n1 --> n2
+    n0 --> n3
+    n1 --> n3
     n2 --> n3
-    n0 --> n4
-    n1 --> n4
-    n2 --> n4
-    n3 --> n4
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
