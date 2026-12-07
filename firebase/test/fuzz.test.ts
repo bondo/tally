@@ -56,15 +56,78 @@ test("the emulator and the model agree on every case", async () => {
     await fuzz(h.RULES, { numRuns, examples, ...(seed ? { seed: Number(seed), path } : {}) });
 });
 
+// The fuzz draws no -0 and no fraction, so the model's whole numbers on Create list (R1-01, R1-02)
+// are pinned here: the rules deny each of these (lists.test.ts).
+test.each<[string, m.Doc]>([
+    ["an itemCount of -0, a double", { itemCount: -0 }],
+    ["a haveCount of -0, a double", { haveCount: -0 }],
+    ["a schemaVersion of -0, a double", { schemaVersion: -0 }],
+    ["a schemaVersion of 1.5", { schemaVersion: 1.5 }],
+    ["a schemaVersion of 2 ** 53, which the SDK sends as a double", { schemaVersion: 2 ** 53 }],
+])("the model denies a list create with %s", (_what, changed) => {
+    const list: m.Doc = {
+        kind: "PLAIN",
+        name: "Food",
+        createdBy: "alice",
+        sharedWith: null,
+        schemaVersion: 1,
+        createdAt: m.NOW,
+        updatedAt: m.NOW,
+        itemCount: 0,
+        haveCount: 0,
+    };
+    const caller: m.Caller = { uid: "alice", auth: "verified" };
+    const write = (data: m.Doc): m.Request => ({
+        op: "commit",
+        writes: [{ op: "set", path: "lists/Kq3ZtW9xLm2RbV7nPc4D", data }],
+    });
+    expect(m.decide(new Map(), caller, write(list))).toBe("allowed");
+    expect(m.decide(new Map(), caller, write({ ...list, ...changed }))).toBe("denied");
+});
+
+// The same for a rename (R2-01, S2-01): a count or schemaVersion resent as -0 on a stored 0 changes
+// no key (affectedKeys(), and the model's only(), compare values), so the type checks deny it.
+test.each<[string, m.Doc]>([
+    ["itemCount", { itemCount: -0 }],
+    ["haveCount", { haveCount: -0 }],
+    ["schemaVersion", { schemaVersion: -0 }],
+])("the model denies a rename plus %s resent as -0, a double", (_what, changed) => {
+    const path = "lists/Kq3ZtW9xLm2RbV7nPc4D";
+    const stored: m.Doc = {
+        kind: "PLAIN",
+        name: "Food",
+        createdBy: "alice",
+        sharedWith: null,
+        schemaVersion: 0,
+        createdAt: m.T0,
+        updatedAt: m.T0,
+        itemCount: 0,
+        haveCount: 0,
+    };
+    const caller: m.Caller = { uid: "alice", auth: "verified" };
+    const rename = (data: m.Doc): m.Request => ({
+        op: "commit",
+        writes: [{ op: "update", path, data: { name: "Fish", updatedAt: m.NOW, ...data } }],
+    });
+    const world = new Map([[path, stored]]);
+    expect(m.decide(world, caller, rename({}))).toBe("allowed");
+    expect(m.decide(world, caller, rename(changed))).toBe("denied");
+});
+
 // The negative case (P17): each mutant weakens one condition of firestore.rules, so the rules
-// allow a case the model denies, which the fuzz must find. Measured again on the rules with both
-// M1-90's blank names and M1-11's templates: seed 1 finds each within 1726 cases (M1-90's at
-// 1228, and at 491 and 119 on seeds 2 and 3), seeds 2 and 3 within 8275; any of seeds 1 to 100
-// found #372's within 8672 on #372's rules (PR #372 has the reach per seed; not measured again).
-// All under the cap of 3 * RUNS.
+// allow a case the model denies, which the fuzz must find. Measured again with M2-07's list
+// templates and mutants: seed 1 finds each within 2222 cases but the household id of 21
+// characters, at 7927 (the list rows take draws from Create household; at 109 and 2016 on seeds 2
+// and 3), seeds 2 and 3 within 8275 (M1-90's at 21, 911 and 356); any of seeds 1 to 100 found
+// #372's within 8672 on #372's rules (PR #372 has the reach per seed; not measured again). All
+// under the cap of 3 * RUNS.
 const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
-    ["Create household: an id of 21 characters (P3)", "{20}$", "{20,21}$"],
+    [
+        "Create household: an id of 21 characters (P3)",
+        "hid.matches('^[A-Za-z0-9]{20}",
+        "hid.matches('^[A-Za-z0-9]{20,21}",
+    ],
     ["users doc: from one household to another (P5)", "(before == null && after", "(after"],
     ["Display name: any value (P4)", "&& validName(doc.displayName))", ")"],
     ["Display name update: the role too (P4)", "['displayName'])", "['displayName', 'role'])"],
@@ -162,6 +225,24 @@ const MUTANTS: [string, string, string][] = [
         "(household.deleted == false && household.ownerUid == request.auth.uid)\n        || cleansUp",
         "(household.deleted == false)\n        || cleansUp",
     ],
+    [
+        "Create list: an id of 21 characters (P3, L3)",
+        "lid.matches('^[A-Za-z0-9]{20}",
+        "lid.matches('^[A-Za-z0-9]{20,21}",
+    ],
+    ["Create list: shared at once (L3)", "list.sharedWith == null", "true"],
+    ["Create list: a count above 0 (L3)", "list.itemCount == 0", "list.itemCount >= 0"],
+    ["Create list: another kind (L3)", "list.kind in ['PLAIN', 'COLLECTION']", "true"],
+    ["Create list: an unknown key (P4)", "list.keys().hasOnly(keys)", "true"],
+    ["List names: 81 code points (L1)", "'(?s).{1,80}'", "'(?s).{1,81}'"],
+    [
+        "List read: anyone's (createdBy)",
+        "if signedIn() && resource.data.createdBy == request.auth.uid",
+        "if signedIn()",
+    ],
+    ["Rename: another user's list", "before.createdBy == request.auth.uid", "true"],
+    ["Rename: another shape's key", "hasOnly(['name', 'updatedAt'])", "size() > 0"],
+    ["Rename: updatedAt not the request time", "after.updatedAt == request.time &&", ""],
 ];
 
 // Each mutant's `from` occurs once in the rules, so a later rules edit cannot retarget it unseen.
