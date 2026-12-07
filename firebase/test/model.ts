@@ -4,6 +4,8 @@
 // cannot see a new path of an existing allow statement (M1-11's Leave, a member delete), and the
 // random cases may miss one: each path gets a template in fuzz.ts.
 
+import { createHash } from "node:crypto";
+
 export const NOW = Symbol("request.time"); // FieldValue.serverTimestamp() in a write
 export const T0 = new Date(0); // every stored timestamp, never request.time
 export type Value = string | number | boolean | null | Date | typeof NOW;
@@ -30,6 +32,11 @@ type Ctx = {
     where: Doc;
 };
 type Row = (x: Ctx & { old: Doc | undefined; doc: Doc }, ...ids: string[]) => boolean;
+
+// countedInvite of an invite's code (PLAN 3.1 Create invite, the invite cap): the upper-case hex
+// SHA-256, as hashing.sha256(code).toHexString() in the rules; the rules tests share it (M2-15).
+export const countedInvite = (code: string): string =>
+    createHash("sha256").update(code).digest("hex").toUpperCase();
 
 export const user = (uid: string): string => `users/${uid}`;
 export const household = (hid: string): string => `households/${hid}`;
