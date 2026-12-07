@@ -138,17 +138,17 @@ object CountedWrites {
     }
 
     /**
-     * Why [batch] was denied, from the [server] state read after the denial (see [ServerView]); [changedSince]: this
-     * client made a change of the same item after [batch] (M2-20 keeps a per-item change counter).
+     * Why [batch] was denied, from the [server] state read after the denial (see [ServerView]); [later]: this client's
+     * last change of the same item after [batch], null when none (M2-20 keeps it per item).
      */
     fun classify(
         batch: ItemBatch,
         server: ServerView,
-        changedSince: Boolean,
+        later: ItemChange?,
     ): DeniedWrite {
         if (server !is ServerView.Readable) return AccessLost
         val kind = byCounts(batch, server)
-        return if (changedSince && kind != ListFull) Superseded else kind
+        return if (later != null && kind != ListFull) Superseded else kind
     }
 
     private fun byCounts(

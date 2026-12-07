@@ -66,19 +66,20 @@ class CountedWritesTest :
                 Arb.int(-1..1),
                 Arb.boolean().orNull(),
                 Arb.int(0..2100),
-                Arb.boolean(),
-            ) { change, delta, have, count, since ->
+                anyChange.orNull(),
+            ) { change, delta, have, count, later ->
                 val batch = ItemBatch(change, ItemWrite.Update, 0, delta)
-                CountedWrites.classify(batch, ServerView.Unreadable, since) shouldBe AccessLost
-                CountedWrites.classify(batch, ServerView.Readable(count, have), since) shouldNotBe AccessLost
+                CountedWrites.classify(batch, ServerView.Unreadable, later) shouldBe AccessLost
+                CountedWrites.classify(batch, ServerView.Readable(count, have), later) shouldNotBe AccessLost
             }
         }
 
         // Benign: a double tick, untick, delete or Undo. Removed: PLAN 3.2's "this item was removed". Stale: a delete
         // planned before another phone's tick or untick. Rejected: the counts do not explain it (resent once, then
-        // dropped). Superseded: this phone changed the item again since, so only ListFull is still shown.
+        // dropped). Superseded: this phone changed the item again since, so only ListFull is still shown; a create only
+        // by a later delete, as a later tick or edit needs it (a refused Undo, L5, stays Rejected and is resent).
         test("a denial on a readable list, by the batch's view and the server's item and count") {
-            checkAll(Arb.boolean(), Arb.boolean()) { h, since ->
+            checkAll(Arb.boolean(), anyChange.orNull()) { h, later ->
                 val cases =
                     listOf(
                         Triple(SetHave("i", h) to !h, ServerView.Readable(5, h), Benign),
@@ -96,9 +97,10 @@ class CountedWritesTest :
                     )
                 for ((planned, view, kind) in cases) {
                     val batch = CountedWrites.batch(planned.first, planned.second)!!
-                    withClue("$batch on $view, changed since: $since") {
-                        CountedWrites.classify(batch, view, since) shouldBe
-                            if (since && kind != ListFull) Superseded else kind
+                    val superseded = later != null && (planned.first !is Create || later is Delete)
+                    withClue("$batch on $view, later: $later") {
+                        CountedWrites.classify(batch, view, later) shouldBe
+                            if (superseded && kind != ListFull) Superseded else kind
                     }
                 }
             }

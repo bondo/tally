@@ -212,20 +212,20 @@ private class Simulation(
             step shouldBeLessThan MAX_STEPS
             val replica = online.filter { it.queue.isNotEmpty() }.random(rnd)
             val batch = replica.id to replica.queue.removeFirst()
-            // A later queued change of the item is a change since the denied batch: that one wins (Superseded).
-            val since = replica.queue.any { it.change.itemId == batch.second.change.itemId }
-            (if (server.commit(batch.first, batch.second)) null else deny(batch, since))?.let(replica.queue::addLast)
+            // The phone's last queued change of the item, made after the denied batch (it may supersede it).
+            val later = replica.queue.lastOrNull { it.change.itemId == batch.second.change.itemId }?.change
+            (if (server.commit(batch.first, batch.second)) null else deny(batch, later))?.let(replica.queue::addLast)
         }
     }
 
     /** Checks one denial against the server state it was classified on; returns the stale batch planned again. */
     private fun deny(
         batch: Pair<Int, ItemBatch>,
-        since: Boolean,
+        later: ItemChange?,
     ): ItemBatch? {
         val change = batch.second.change
         val now = server.items[change.itemId]
-        val kind = CountedWrites.classify(batch.second, server.view(batch), since)
+        val kind = CountedWrites.classify(batch.second, server.view(batch), later)
         denials += change to kind
         kinds += kind
         withClue("replica ${batch.first}, $change, server have $now, itemCount ${server.itemCount}: $kind") {
@@ -282,9 +282,25 @@ class SyncSimulationTest :
                 server.commit(1, first) shouldBe true
                 server.commit(0, first) shouldBe false
                 server.commit(0, CountedWrites.batch(SetHave("x", !h), h)!!) shouldBe true
-                val kind = CountedWrites.classify(first, server.view(0 to first), changedSince = true)
+                val kind = CountedWrites.classify(first, server.view(0 to first), later = SetHave("x", !h))
                 val resend = CountedWrites.batch(first.change, server.items["x"])!!
                 if (kind == Stale || kind == Rejected) server.commit(0, resend)
+                withClue(kind) { server.items["x"] shouldBe !h }
+            }
+        }
+
+        // Offline, A deleted x (committed), tapped Undo naming an adder who has left (L5 denies it; the model has no L5
+        // rule, so the test skips it) and flipped x, denied as x is missing. The flip needs the Undo: no Superseded.
+        test("a denied Undo is resent when the same phone ticked or unticked the restored item since") {
+            checkAll(Arb.boolean()) { h ->
+                val server = Server(emptyMap(), replicas = 1)
+                val undo = CountedWrites.batch(Create("x", h), null)!!
+                val flip = CountedWrites.batch(SetHave("x", !h), h)!!
+                server.commit(0, flip) shouldBe false
+                val kind = CountedWrites.classify(undo, server.view(0 to undo), later = flip.change)
+                // Rejected: resent once with createdBy null; once it commits, M2-20 plans the later flip again.
+                if (kind == Rejected) server.commit(0, CountedWrites.batch(undo.change, null)!!) shouldBe true
+                CountedWrites.batch(flip.change, server.items["x"])?.let { server.commit(0, it) }
                 withClue(kind) { server.items["x"] shouldBe !h }
             }
         }
