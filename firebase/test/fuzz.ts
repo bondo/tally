@@ -66,9 +66,10 @@ const SEEN = {
     [`invites/${CODE2}`]: { ...INVITE, householdId: H2 },
 };
 
-// Lists (M2-07): alice's private list and bob's, stored, and her new one. Their ids are auto-ids
-// (P3, L3), so the id tweak tries the bounds of HIDS.
-const [L1, L2] = [H3, H2];
+// Lists (M2-07, M2-08), in the read world: alice's private list, bob's shared with his H1 and
+// with dan's tombstone H2, and her new one. Their ids are auto-ids (P3, L3), so the id tweak tries
+// the bounds of HIDS.
+const [L1, L2, L3] = [H3, H2, H1];
 const list = (lid: string): string => `lists/${lid}`;
 const STORED_LIST: m.Doc = {
     kind: "PLAIN",
@@ -88,14 +89,25 @@ const NEW_LIST: m.Doc = {
     itemCount: 0,
     haveCount: 0,
 };
-const LISTED = { [list(L1)]: STORED_LIST, [list(L2)]: { ...STORED_LIST, createdBy: BOB } };
+const LISTED = {
+    ...SEEN,
+    [list(L1)]: STORED_LIST,
+    [list(L2)]: { ...STORED_LIST, createdBy: BOB, sharedWith: H1 },
+    [list(L3)]: { ...STORED_LIST, createdBy: BOB, sharedWith: H2 },
+};
 const [EIGHTY, EIGHTY_ONE] = ["\u{1F3E0}".repeat(80), "a".repeat(81)]; // L1's bound, non-BMP
-// The list reads: each list, and queries without a filter, on createdBy (alice's, bob's) or kind.
+// The list reads: each list, and queries without a filter, on createdBy (alice's, bob's), kind or
+// sharedWith (H1, H2).
 const LIST_READS: m.Request[] = [
-    ...[L1, L2].map((lid) => ({ op: "get" as const, path: list(lid) })),
-    ...Array.of<m.Doc>({}, { createdBy: ALICE }, { createdBy: BOB }, { kind: "PLAIN" }).map(
-        (where) => ({ op: "list" as const, path: "lists", where }),
-    ),
+    ...[L1, L2, L3].map((lid) => ({ op: "get" as const, path: list(lid) })),
+    ...Array.of<m.Doc>(
+        {},
+        { createdBy: ALICE },
+        { createdBy: BOB },
+        { kind: "PLAIN" },
+        { sharedWith: H1 },
+        { sharedWith: H2 },
+    ).map((where) => ({ op: "list" as const, path: "lists", where })),
 ];
 
 // The n-th variant of a document: users doc holding null or an id, member doc of either role,
@@ -301,7 +313,8 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const read = reads[n % 3];
         return read ? { ...d, read } : { ...d, writes: [del(marker)] };
     },
-    // M2-07: each user (n % 4) reads alice's or bob's list, or queries them ((n >> 2) % 6).
+    // M2-07, M2-08: each user (n % 4) reads a list or queries them ((n >> 2) % 9): alice the
+    // creator of L1, removed from H1; bob H1's owner; carol its member; dan H2's tombstone member.
     "list: read": (n) => ({
         ...draft(UIDS[n % 4] ?? ALICE, LISTED),
         read: LIST_READS[(n >> 2) % LIST_READS.length],
@@ -322,13 +335,35 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         )[n % 8];
         return draft(ALICE, CAROLS, set(list(L1), { ...NEW_LIST, ...changed }));
     },
-    // M2-07, Update list shape 1: alice renames her list (the base case). By n % 8: bob renames it
-    // (1); a name of 80 code points, non-BMP (2), or of 81 (3); no updatedAt (4).
+    // M2-07, M2-08, Update list: alice renames her list (the base case). By n % 17: bob renames it
+    // (1); a name of 80 code points, non-BMP (2), or of 81 (3); no updatedAt (4); a rename of L2 by
+    // carol, a member (5), by alice, removed (6), of L3 by dan under the tombstone (7); shape 2:
+    // bob's stop-share of L2 (8) and of L3 (9), carol's (10), alice's share of L1 with H1, which she
+    // was removed from (11), bob's of L3 from H2 to his H1 (12), his stop-share of L2 plus a rename
+    // (13); L1 as carol's, her share with H1 (14), as dan's, his share with his tombstone H2 (15);
+    // carol's share of alice's private L1 with her H1 (16).
     "list: rename": (n) => {
-        const v = n % 8;
+        const v = n % 17;
         const name = [undefined, undefined, EIGHTY, EIGHTY_ONE][v] ?? "Groceries";
-        const data: m.Doc = v === 4 ? { name } : { name, updatedAt: m.NOW };
-        return draft(v === 1 ? BOB : ALICE, LISTED, up(list(L1), data));
+        const rename: m.Doc = v === 4 ? { name } : { name, updatedAt: m.NOW };
+        const share = (sharedWith: string | null): m.Doc => ({ sharedWith, updatedAt: m.NOW });
+        const cases: [string, string, m.Doc][] = [
+            [CAROL, L2, rename],
+            [ALICE, L2, rename],
+            [DAN, L3, rename],
+            [BOB, L2, share(null)],
+            [BOB, L3, share(null)],
+            [CAROL, L2, share(null)],
+            [ALICE, L1, share(H1)],
+            [BOB, L3, share(H1)],
+            [BOB, L2, { ...share(null), name: "Fish" }],
+            [CAROL, L1, share(H1)],
+            [DAN, L1, share(H2)],
+            [CAROL, L1, share(H1)],
+        ];
+        const [uid, lid, data] = cases[v - 5] ?? [v === 1 ? BOB : ALICE, L1, rename];
+        const own = v === 14 || v === 15 ? { [list(L1)]: { ...STORED_LIST, createdBy: uid } } : {};
+        return draft(uid, { ...LISTED, ...own }, up(list(lid), data));
     },
 };
 export const EXTENSIONS = Object.keys(TEMPLATES).filter((t) => t.startsWith("M1-"));

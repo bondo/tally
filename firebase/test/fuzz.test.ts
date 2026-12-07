@@ -118,7 +118,9 @@ test.each<[string, m.Doc]>([
 // allow a case the model denies, which the fuzz must find. Measured again with M2-07's list
 // templates and M2-15's invite cap as rows of their own: seed 1 finds each within 3741 cases
 // (Create list's unknown key; the invite cap's four within 2121), seeds 2 and 3 within 8275 (the
-// join's single use on seed 2, as before; M1-90's at 548, 1404 and 834); any of seeds 1 to 100
+// join's single use on seed 2, as before; M1-90's at 548, 1404 and 834). With M2-08's list world
+// and variants (no new template row), its read, rename and share mutants within 1063 cases on seeds
+// 1 to 3, measured on the merge with M2-15; any of seeds 1 to 100
 // found #372's within 8672 on #372's rules (PR #372 has the reach per seed; not measured again).
 // All under the cap of 3 * RUNS.
 const MUTANTS: [string, string, string][] = [
@@ -253,12 +255,33 @@ const MUTANTS: [string, string, string][] = [
     ["List names: 81 code points (L1)", "'(?s).{1,80}'", "'(?s).{1,81}'"],
     [
         "List read: anyone's (createdBy)",
-        "if signedIn() && resource.data.createdBy == request.auth.uid",
-        "if signedIn()",
+        "resource.data.createdBy == request.auth.uid ||",
+        "true ||",
     ],
-    ["Rename: another user's list", "before.createdBy == request.auth.uid", "true"],
+    [
+        "List read: a household's non-member (M(uid))",
+        "hid is string && exists(memberDoc(hid, request.auth.uid))",
+        "hid is string",
+    ],
+    [
+        "List read: a tombstone's member (LIVE)",
+        "request.auth.uid))\n        && get(householdDoc(hid)).data.deleted == false;",
+        "request.auth.uid));",
+    ],
+    ["Rename: another user's list", "(before.createdBy == request.auth.uid ||", "(true ||"],
     ["Rename: another shape's key", "hasOnly(['name', 'updatedAt'])", "size() > 0"],
     ["Rename: updatedAt not the request time", "after.updatedAt == request.time &&", ""],
+    [
+        "Share: a member's stop-share (createdBy)",
+        "&& before.createdBy == request.auth.uid\n            &&",
+        "\n            &&",
+    ],
+    [
+        "Share: from one household to another",
+        "(before.sharedWith == null && inLiveHousehold",
+        "(inLiveHousehold",
+    ],
+    ["Share: a rename too", "['sharedWith', 'updatedAt']", "['sharedWith', 'updatedAt', 'name']"],
 ];
 
 // Each mutant's `from` occurs once in the rules, so a later rules edit cannot retarget it unseen.

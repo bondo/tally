@@ -9,7 +9,8 @@ rules_version = '2';
 // M1-11: the soft delete, the owner's tombstone cleanup and P6 (a member's delete of their own
 // member doc under a tombstone). M1-11: Leave and Remove member (the member deletes, the removed
 // marker's writes, the owner's markers in a live household). M2-07: Create list and the creator's
-// get, query and rename (lists 1). Every later allow statement starts
+// get, query and rename (lists 1). M2-08: share and stop sharing, and the members' get, query and
+// rename (lists 2; spike block d). Every later allow statement starts
 // `if signedIn() && ...` (rules.test.ts checks it), and its allow tests go through verifiedOnly
 // (firebase/test/harness.ts), which fails unless an unverified token is denied.
 // Layout (docs/adr/0002-rules-spike.md): one allow statement per method of a match; in its function
@@ -350,16 +351,39 @@ service cloud.firestore {
       return list.itemCount is int && list.haveCount is int && list.schemaVersion is int;
     }
 
-    // Update list (PLAN 3.1), by its creator: shape (1), the rename, changes name (L1) and updatedAt,
-    // the request time, and nothing else, so kind, createdBy and createdAt never change and no list
-    // gets updatedBy (L3); an unchanged name with a new updatedAt is a rename too. The other shapes
-    // and the other callers come with M2-08, M2-10, M2-11 and M2-14.
+    // M(uid) and LIVE of a list's household (PLAN 3.1), two calls; `hid` is a sharedWith, a
+    // household id or null. Not a string (null included) fails before any call (P4: a path takes a
+    // number as a document id).
+    function inLiveHousehold(hid) {
+      return hid is string && exists(memberDoc(hid, request.auth.uid))
+        && get(householdDoc(hid)).data.deleted == false;
+    }
+
+    // Get and query a list (PLAN 3.1, LIST-01): its creator always, with no call; others only as a
+    // member of the live sharedWith household, two calls (spike d). Rules are not filters, so a
+    // query must fix createdBy as the caller or sharedWith as such a household.
+    function readsList() {
+      return resource.data.createdBy == request.auth.uid || inLiveHousehold(resource.data.sharedWith);
+    }
+
+    // Update list (PLAN 3.1): every update sets updatedAt to the request time, keeps the ints and is
+    // one shape, which changes only its own keys, so kind, createdBy and createdAt never change and
+    // no list gets updatedBy (L3). Shape (1), the rename: name (L1) and updatedAt (an unchanged name
+    // with a new updatedAt is a rename too), by the creator or a member of the live sharedWith
+    // household (OQ-3). Shape (2): sharedWith and updatedAt, by the creator only (VIS-02, VIS-04),
+    // from null to a household they are a member of while it is live, never from one household to
+    // another; or to null always, so the self-heal after a leave, a removal or a soft delete passes.
+    // The other shapes and callers come with M2-10, M2-11 and M2-14.
     function updatesList() {
       let before = resource.data;
       let after = request.resource.data;
-      return before.createdBy == request.auth.uid
-        && after.diff(before).affectedKeys().hasOnly(['name', 'updatedAt'])
-        && after.updatedAt == request.time && validListName(after.name) && listInts(after);
+      let changed = after.diff(before).affectedKeys();
+      return after.updatedAt == request.time && listInts(after)
+        && ((changed.hasOnly(['name', 'updatedAt']) && validListName(after.name)
+            && (before.createdBy == request.auth.uid || inLiveHousehold(before.sharedWith)))
+          || (changed.hasOnly(['sharedWith', 'updatedAt']) && before.createdBy == request.auth.uid
+            && (after.sharedWith == null
+              || (before.sharedWith == null && inLiveHousehold(after.sharedWith)))));
     }
 
     match /users/{uid} {
@@ -418,10 +442,10 @@ service cloud.firestore {
     }
 
     // Lists (PLAN 3.1): top level, so a list needs no household (OQ-1). Its creator gets it and
-    // queries on createdBy == uid (LIST-01; rules are not filters, so the query must fix it); M2-08
-    // adds the members of sharedWith. No household call on these paths.
+    // queries it on createdBy == uid, a member of the live sharedWith household on sharedWith == hid
+    // (readsList); the creator's paths make no household call.
     match /lists/{lid} {
-      allow get, list: if signedIn() && resource.data.createdBy == request.auth.uid;
+      allow get, list: if signedIn() && readsList();
       allow create: if signedIn() && createsList(lid);
       allow update: if signedIn() && updatesList();
     }

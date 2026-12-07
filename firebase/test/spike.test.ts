@@ -4,14 +4,12 @@ import {
     type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import firebase from "firebase/compat/app";
-import * as fs from "node:fs";
-import * as path from "node:path";
 import * as h from "./harness";
 
-// M1-09, the rules spike (PLAN 3.1 items a-e; docs/adr/0002-rules-spike.md) on the blocks of
-// spike.rules, inserted under the documents match of firestore.rules and never deployed. M1-12, M1-54,
-// M1-53 and M2 move each block into firestore.rules with its full tests; these stay as regression
-// tests, so every payload has its PLAN section 3 shape. Item (e) adds blocks that only make n calls.
+// M1-09, the rules spike (PLAN 3.1 items a-e; docs/adr/0002-rules-spike.md). M1-12, M1-54, M1-53 and
+// M2-08 moved blocks (a) to (d) into firestore.rules with their full tests, and M2-08 deleted
+// spike.rules; these stay as regression tests on firestore.rules, so every payload has its PLAN
+// section 3 shape. Item (e) inserts blocks, never deployed, that only make n calls.
 type Clients = Record<h.Client, h.Db>;
 type Query = firebase.firestore.Query;
 let env: RulesTestEnvironment;
@@ -84,8 +82,7 @@ const LIMIT_RULES = BLOCKS.map(
 const EVALUATION = `
     function unusedLet() { let x = ${calls("writeA", 10)}; return false; }
     function unusedArg(x) { return false; }`;
-const SPIKE = fs.readFileSync(path.join(__dirname, "spike.rules"), "utf8");
-const RULES = h.underDocuments(h.RULES, `\n${SPIKE}${EVALUATION}${LIMIT_RULES.join("")}`);
+const RULES = h.underDocuments(h.RULES, `${EVALUATION}${LIMIT_RULES.join("")}`);
 
 async function seed(docs: Record<string, object>): Promise<void> {
     await env.withSecurityRulesDisabled(async (admin) => {
