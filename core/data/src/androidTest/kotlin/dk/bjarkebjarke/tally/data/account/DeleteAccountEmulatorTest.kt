@@ -80,18 +80,18 @@ class DeleteAccountEmulatorTest {
             val eves = member(households.create("Eves")) // the last member of it
 
             signIn("Dan")
-            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Dan"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true, false), deleteAccount("Dan"))
             assertGone(dan)
 
             signIn("Bob") // a plain member leaves, with their invites
-            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Bob"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true, false), deleteAccount("Bob"))
             assertGone(bob, paths = listOf("households/$home/members/$bob", "invites/$bobsInvite"))
             signIn("Ann")
             assertEquals(mapOf(ann to listOf("owner", "Ann")), members(home))
             assertEquals(false, read("households/$home")["deleted"])
 
             signIn("Eve") // the last member: the household is deleted, its cleanup and the clear first
-            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Eve"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true, false), deleteAccount("Eve"))
             assertGone(eve, paths = listOf("households/$eves/members/$eve"))
             assertEquals(
                 listOf(true, ""),
@@ -109,7 +109,7 @@ class DeleteAccountEmulatorTest {
             assertEquals(Membership.Member(home), households.join(code))
             signIn("Ann")
 
-            assertEquals(DeleteAccountRun(DeleteAccountResult.TransferFirst, false), deleteAccount("Ann"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.TransferFirst, false, false), deleteAccount("Ann"))
 
             assertTrue(FirebaseEmulator.accountExists(ann))
             assertEquals(ann, auth.currentUser?.uid)
@@ -127,7 +127,7 @@ class DeleteAccountEmulatorTest {
             softDelete(home)
             assertTrue(read("households/$home/members/$ann").exists())
 
-            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Ann"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true, false), deleteAccount("Ann"))
 
             assertGone(ann, paths = listOf("households/$home/members/$ann"))
             assertEquals(true, withoutRules { read("households/$home")["deleted"] })
@@ -141,7 +141,7 @@ class DeleteAccountEmulatorTest {
             assertTrue(deletion.deleteUserDoc(cat))
             assertFalse(read("users/$cat").exists())
 
-            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Cat"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true, false), deleteAccount("Cat"))
 
             assertGone(cat)
         }
@@ -155,7 +155,10 @@ class DeleteAccountEmulatorTest {
             signIn("Ann")
             picker.answer = GoogleIdToken.Picked(googleToken("Dan"))
 
-            assertEquals(DeleteAccountRun(DeleteAccountResult.WrongAccount, false), deleteAccount("Ann", pick = false))
+            assertEquals(
+                DeleteAccountRun(DeleteAccountResult.WrongAccount, false, false),
+                deleteAccount("Ann", pick = false),
+            )
 
             assertEquals(ann, auth.currentUser?.uid)
             assertTrue(FirebaseEmulator.accountExists(ann))
