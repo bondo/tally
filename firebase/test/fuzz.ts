@@ -313,14 +313,15 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         )[n % 8];
         return draft(ALICE, CAROLS, set(list(L1), { ...NEW_LIST, ...changed }));
     },
-    // M2-07, M2-08, Update list: alice renames her list (the base case). By n % 16: bob renames it
+    // M2-07, M2-08, Update list: alice renames her list (the base case). By n % 17: bob renames it
     // (1); a name of 80 code points, non-BMP (2), or of 81 (3); no updatedAt (4); a rename of L2 by
     // carol, a member (5), by alice, removed (6), of L3 by dan under the tombstone (7); shape 2:
     // bob's stop-share of L2 (8) and of L3 (9), carol's (10), alice's share of L1 with H1, which she
     // was removed from (11), bob's of L3 from H2 to his H1 (12), his stop-share of L2 plus a rename
-    // (13); L1 as carol's, her share with H1 (14), as dan's, his share with his tombstone H2 (15).
+    // (13); L1 as carol's, her share with H1 (14), as dan's, his share with his tombstone H2 (15);
+    // carol's share of alice's private L1 with her H1 (16).
     "list: rename": (n) => {
-        const v = n % 16;
+        const v = n % 17;
         const name = [undefined, undefined, EIGHTY, EIGHTY_ONE][v] ?? "Groceries";
         const rename: m.Doc = v === 4 ? { name } : { name, updatedAt: m.NOW };
         const share = (sharedWith: string | null): m.Doc => ({ sharedWith, updatedAt: m.NOW });
@@ -336,9 +337,10 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             [BOB, L2, { ...share(null), name: "Fish" }],
             [CAROL, L1, share(H1)],
             [DAN, L1, share(H2)],
+            [CAROL, L1, share(H1)],
         ];
         const [uid, lid, data] = cases[v - 5] ?? [v === 1 ? BOB : ALICE, L1, rename];
-        const own = v > 13 ? { [list(L1)]: { ...STORED_LIST, createdBy: uid } } : {};
+        const own = v === 14 || v === 15 ? { [list(L1)]: { ...STORED_LIST, createdBy: uid } } : {};
         return draft(uid, { ...LISTED, ...own }, up(list(lid), data));
     },
 };

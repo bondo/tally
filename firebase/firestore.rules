@@ -332,9 +332,10 @@ service cloud.firestore {
     }
 
     // M(uid) and LIVE of a list's household (PLAN 3.1), two calls; `hid` is a sharedWith, a
-    // household id or null, and null fails before any call.
+    // household id or null. Not a string (null included) fails before any call (P4: a path takes a
+    // number as a document id).
     function inLiveHousehold(hid) {
-      return hid != null && exists(memberDoc(hid, request.auth.uid))
+      return hid is string && exists(memberDoc(hid, request.auth.uid))
         && get(householdDoc(hid)).data.deleted == false;
     }
 
@@ -350,8 +351,8 @@ service cloud.firestore {
     // no list gets updatedBy (L3). Shape (1), the rename: name (L1) and updatedAt (an unchanged name
     // with a new updatedAt is a rename too), by the creator or a member of the live sharedWith
     // household (OQ-3). Shape (2): sharedWith and updatedAt, by the creator only (VIS-02, VIS-04),
-    // from null to a household they are a member of while it is live (a string, P4: a path takes a
-    // number as a document id), never from one household to another; or to null always, so the
+    // from null to a household they are a member of while it is live, never from one household to
+    // another; or to null always, so the
     // self-heal after a leave, a removal or a soft delete passes. The other shapes and callers come
     // with M2-10, M2-11 and M2-14.
     function updatesList() {
@@ -363,8 +364,7 @@ service cloud.firestore {
             && (before.createdBy == request.auth.uid || inLiveHousehold(before.sharedWith)))
           || (changed.hasOnly(['sharedWith', 'updatedAt']) && before.createdBy == request.auth.uid
             && (after.sharedWith == null
-              || (before.sharedWith == null && after.sharedWith is string
-                && inLiveHousehold(after.sharedWith)))));
+              || (before.sharedWith == null && inLiveHousehold(after.sharedWith)))));
     }
 
     match /users/{uid} {

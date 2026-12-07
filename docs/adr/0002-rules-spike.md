@@ -11,10 +11,10 @@ accepted, and (e) every batch stays within the access-call limits: 10 `get`/`exi
 or write in a batch, and 20 per batch[^calls]. If (a) failed, invites would move under the household.
 
 ## How
-`firebase/test/spike.rules` holds one block per item, written from the PLAN 3.1 row with every access call of the row, in
-the layout of the Decision. `firebase/test/spike.test.ts` inserts the blocks under the documents match of
-`firebase/firestore.rules` and runs 46 allow and deny tests in one seeded world; item (e) adds blocks that only make n calls
-on n documents. The blocks are never deployed: `firestore.rules` is unchanged. A scratch mutation pass (each condition of the
+A test-only `spike.rules` held one block per item, written from the PLAN 3.1 row with every access call of the row, in
+the layout of the Decision. `firebase/test/spike.test.ts` inserted the blocks under the documents match of
+`firebase/firestore.rules` and ran 46 allow and deny tests in one seeded world; item (e) adds blocks that only make n calls
+on n documents. The blocks were never deployed: `firestore.rules` was unchanged (M1-09). A scratch mutation pass (each condition of the
 blocks dropped in turn), the self-review and review round 1 found five conditions no test caught; each now has a test.
 M2-08 moved the last block, (d), and deleted `spike.rules`: the (a) to (d) tests run on `firestore.rules` alone, and (e)
 still inserts its blocks.
