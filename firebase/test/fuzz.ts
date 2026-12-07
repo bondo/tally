@@ -43,6 +43,10 @@ const LATER = new Date("2999-01-01T00:00:00Z"); // after any request time: an un
 const [SOON, LATE] = [new Date(Date.now() + 6 * 86_400_000), new Date(Date.now() + 8 * 86_400_000)];
 const INVITE = { householdId: H1, householdName: "Home", createdBy: CAROL, expiresAt: LATER };
 const ASKED: m.Doc = { ...INVITE, createdAt: m.NOW, expiresAt: SOON }; // carol's invite create
+// The invite cap (M2-15): a window opened an hour before the run, live throughout it; the hash of
+// carol's invite.
+const OPENED = new Date(Date.now() - 3_600_000);
+const HASH = m.countedInvite(CODE);
 // The invite readers: each user with a verified email, and bob without one.
 const UNVERIFIED: m.Caller = { uid: BOB, auth: "unverified" };
 const JOINED: m.Doc[] = [{}, {}, {}, {}, { role: "owner" }, { joinedAt: m.T0 }, { color: 1 }];
@@ -179,6 +183,23 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             up(m.user(DAN), points(H1)),
         );
     },
+    // M2-15, the invite cap: carol counts her invite in bob's H1 with the window open and 5 in it,
+    // +1 (the base case). By n % 8: a new window, the household without the keys (1) or its window
+    // ended full (2); +1 to 21 (3); an early reset, a new window inside the live one (4); dan, not a
+    // member, +1 (5); +1 with the invite create, the app's batch (6); +1 to 20 (7).
+    "invite cap": (n) => {
+        const v = n % 8;
+        const count = v === 3 ? 20 : v === 7 ? 19 : 5;
+        const start = v === 2 ? m.T0 : OPENED;
+        const window: m.Doc =
+            v === 1 ? {} : { inviteWindow: start, invitesInWindow: count, countedInvite: HASH };
+        const world = { ...CAROLS, [m.household(H1)]: { ...LIVE, ...window } };
+        const counted = { invitesInWindow: count + 1, countedInvite: m.countedInvite(CODE3) };
+        const opened = { ...counted, inviteWindow: m.NOW, invitesInWindow: 1 };
+        const invite = v === 6 ? [set(`invites/${CODE3}`, ASKED)] : [];
+        const update = up(m.household(H1), [1, 2, 4].includes(v) ? opened : counted);
+        return draft(v === 5 ? DAN : CAROL, world, ...invite, update);
+    },
     // M1-95, once the soft delete's extension point: bob's soft delete of H1 (the base case); by
     // n % 8 under dan's tombstone H2: dan's cleanup of carol's member doc, alice's marker or the
     // invite (1 to 3), his get and list of the markers (4, 5); carol's own member doc deleted with
@@ -271,11 +292,14 @@ const STORED: Record<string, m.Value[]> = {
     displayName: ["Name", " "],
     name: ["Home", ""],
     expiresAt: [m.T0, LATER],
+    inviteWindow: [m.T0, OPENED],
+    invitesInWindow: [1, 19, 20],
+    countedInvite: [HASH, HASH.toLowerCase()],
 };
 // An `extra` key: one of PLAN section 3 for the collection that the write lacks (P4), or unknown.
 const KEYS: Record<string, string[]> = {
     users: ["householdId", "name"],
-    households: Object.keys(LIVE),
+    households: [...Object.keys(LIVE), "inviteWindow", "invitesInWindow", "countedInvite"],
     members: [...Object.keys(MEMBER), "viaInvite"],
     invites: Object.keys(ASKED),
 };
@@ -349,8 +373,9 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 
 // Row templates; Create household (most conditions: P1, P3, P4) is drawn 3x as often, read 2x.
 // Former extension points (the tombstone's soft delete, the join, M1-11's leave, remove member
-// and markers) share the ninth weight, so the other templates' draws stay as #372 measured them.
-const FORMER = ["tombstone", "join", "leave", "remove member", "markers"];
+// and markers) and later rows (M2-15's invite cap) share the ninth weight, so the other templates'
+// draws stay as #372 measured them.
+const FORMER = ["tombstone", "join", "leave", "remove member", "markers", "invite cap"];
 const ROWS = Object.keys(TEMPLATES).filter((t) => !EXTENSIONS.includes(t) && !FORMER.includes(t));
 const DRAWN = [...ROWS, "create household", "create household", "read"];
 export const cases = fc.record({
