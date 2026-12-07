@@ -3328,11 +3328,21 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2"
 title = "mypy --strict, step 2b: the next six modules, one per-module section each (issue 40; about 105 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M6-05.1.2.1"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.1: hooks/context_guard, hooks/prepush_scope, hooks/test_gitenv_isolation, test_pit_task (17 each), test_warnings_gate (18) and hooks/run_hook_tests (19); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1 (tasks.py next-id M6-05.1.2.2), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections"
+
+[[task]]
+id = "M6-05.1.2.2.1"
+title = "mypy --strict, step 2c: the next six modules, one per-module section each (issue 40; about 130 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.2.2"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2: hooks/test_guard_linter_dir (20), issue_forms (20), check_pages_deploy (21), check_ui_emulators (23), hooks/guards_reformat (23) and test_google_services_release_gate (25); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`, and drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (mypy's warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1 (tasks.py next-id M6-05.1.2.2.1), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections"
 
 [[task]]
 id = "M6-03"

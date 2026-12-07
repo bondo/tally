@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+from collections.abc import Callable
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 TASK = ":core:domain:compileKotlin"
@@ -57,7 +58,7 @@ BAD = {
 }
 
 
-def gradle(*args, init=None, task=TASK):
+def gradle(*args: str, init: str | None = None, task: str = TASK) -> tuple[int, str]:
     cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", "--no-daemon", *args]
     tmp = None
     if init is not None:
@@ -73,24 +74,25 @@ def gradle(*args, init=None, task=TASK):
                 time.sleep(10 * (attempt + 1))
                 continue
             return r.returncode, out
+        raise AssertionError("unreachable: the last attempt returns")
     finally:
         if tmp is not None:
             os.unlink(tmp.name)
 
 
 class WarningsGateTest(unittest.TestCase):
-    def test_clean_build_passes(self):
+    def test_clean_build_passes(self) -> None:
         rc, out = gradle("checkWarningsAsErrors")
         self.assertEqual(rc, 0, out)
 
-    def test_all_error_levels_are_accepted(self):
+    def test_all_error_levels_are_accepted(self) -> None:
         rc, out = gradle(
             "checkWarningsAsErrors",
             init="compilerOptions.freeCompilerArgs.add('-Xwarning-level=DEPRECATION:error, UNUSED_VARIABLE:error')",
         )
         self.assertEqual(rc, 0, out)
 
-    def test_flags_that_only_mention_warnings_are_accepted(self):
+    def test_flags_that_only_mention_warnings_are_accepted(self) -> None:
         # Issue 48's rules match prefixes (-Xsuppress-, -Xdont-warn, @), not any flag naming warnings or suppression.
         rc, out = gradle(
             "checkWarningsAsErrors",
@@ -98,13 +100,13 @@ class WarningsGateTest(unittest.TestCase):
         )
         self.assertEqual(rc, 0, out)
 
-    def test_broken_injection_is_not_mistaken_for_gate_rejection(self):
+    def test_broken_injection_is_not_mistaken_for_gate_rejection(self) -> None:
         # An injection that fails on its own (rc != 0, task path in the error) must not satisfy the negative tests.
         rc, out = gradle("checkWarningsAsErrors", init="compilerOptions.nope.set(true)")
         self.assertNotEqual(rc, 0, out)
         self.assertNotIn(GATE_MESSAGE, out)
 
-    def test_detekt_depends_on_gate(self):
+    def test_detekt_depends_on_gate(self) -> None:
         rc, out = gradle("detekt", "--dry-run")
         self.assertEqual(rc, 0, out)
         self.assertIn(":checkWarningsAsErrors", out)
@@ -113,7 +115,7 @@ class WarningsGateTest(unittest.TestCase):
             self.assertIn(f"{module}:tallyChecks SKIPPED", out)
             self.assertIn(f"{module}:checkWarningsAsErrors SKIPPED", out)
 
-    def test_each_module_checks_its_own_compile_tasks(self):
+    def test_each_module_checks_its_own_compile_tasks(self) -> None:
         rc, out = gradle(":app:checkWarningsAsErrors", init="compilerOptions.allWarningsAsErrors.set(false)", task=APP_TASK)
         self.assertNotEqual(rc, 0, out)
         self.assertIn(GATE_MESSAGE, out)
@@ -122,8 +124,8 @@ class WarningsGateTest(unittest.TestCase):
         self.assertEqual(rc, 0, out)
 
 
-def _make(name, statement):
-    def test(self):
+def _make(name: str, statement: str) -> Callable[[WarningsGateTest], None]:
+    def test(self: WarningsGateTest) -> None:
         rc, out = gradle("checkWarningsAsErrors", init=statement)
         self.assertNotEqual(rc, 0, f"gate accepted {name}:\n{out}")
         self.assertIn(GATE_MESSAGE, out, f"{name} failed for another reason, the gate did not reject it:\n{out}")
