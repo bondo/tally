@@ -23,7 +23,7 @@ LOCAL_ENV_VARS = (
 )
 
 
-def scrub():
+def scrub() -> None:
     for name in LOCAL_ENV_VARS:
         os.environ.pop(name, None)
     # Fixture repos set their own identity; the developer's global/system config (signing, hooks) must not apply (R12-52).

@@ -15,12 +15,13 @@ import json
 import os
 import subprocess
 import sys
+from typing import Any
 
 FIELDS = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 
 
-def usage_of(path):
-    last = {}
+def usage_of(path: str) -> dict[str, Any]:
+    last: dict[Any, tuple[str, dict[str, Any]]] = {}
     try:
         with open(path, encoding="utf-8") as f:
             for line in f:
@@ -33,7 +34,8 @@ def usage_of(path):
                     last[m.get("id") or o.get("uuid")] = (m.get("model", "unknown"), m["usage"])
     except OSError:
         return {"messages": 0, "total": dict.fromkeys(FIELDS, 0), "by_model": {}}
-    by_model, total = {}, dict.fromkeys(FIELDS, 0)
+    by_model: dict[str, dict[str, int]] = {}
+    total = dict.fromkeys(FIELDS, 0)
     for model, u in last.values():
         row = by_model.setdefault(model, dict.fromkeys(FIELDS, 0))
         for k in FIELDS:
@@ -44,7 +46,7 @@ def usage_of(path):
     return {"messages": len(last), "total": total, "by_model": by_model}
 
 
-def project_root(cwd):
+def project_root(cwd: str) -> str:
     env = os.environ.get("CLAUDE_PROJECT_DIR")
     if env and os.path.isdir(env):
         return env
@@ -57,7 +59,7 @@ def project_root(cwd):
     return cwd
 
 
-def main():
+def main() -> None:
     try:
         data = json.load(sys.stdin)
         sid = str(data["session_id"])

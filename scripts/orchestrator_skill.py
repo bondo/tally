@@ -18,7 +18,7 @@ RESOLVED = {"state_issue": "<STATE_ISSUE>", "session_id": "<PREDECESSOR>"}
 FENCE = r"^```[^\n]*\n(.*?)^```[ \t]*$"
 
 
-def read(path):
+def read(path: str | Path) -> str | None:
     try:
         return Path(path).read_text(encoding="utf-8")
     except OSError as e:
@@ -26,12 +26,12 @@ def read(path):
         return None
 
 
-def section(doc, number):
+def section(doc: str, number: str) -> str | None:
     m = re.search(rf"^### {re.escape(number)} .*?(?=^#{{1,3}} |\Z)", doc, re.S | re.M)
     return m.group(0) if m else None
 
 
-def check(doc=DOC, skill=SKILL):
+def check(doc: str | Path = DOC, skill: str | Path = SKILL) -> list[str]:
     doc_text, skill_text = read(doc), read(skill)
     if doc_text is None or skill_text is None:
         return ["a file to compare is missing"]
@@ -77,7 +77,7 @@ def check(doc=DOC, skill=SKILL):
     return found
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--doc", default=str(DOC))
     ap.add_argument("--skill", default=str(SKILL))

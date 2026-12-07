@@ -26,6 +26,8 @@ Usage:
                   the worker opens a draft PR on its first push
   --title TEXT    implementer with --branch: the title of a task id that is not a row of --tasks-toml yet (a new row), with exactly one --task; an
                   existing row's title always comes from the file, so a title for one is an error
+  --tasks-ref B   implementer: read the task rows from `git show origin/B:docs/tasks.toml` (a branch that adds its own task row, M1-208), instead of
+                  --tasks-toml (the two exclude each other); B is checked like --branch, and a ref that is not fetched is an error
   --inputs TEXT   implementer: the `Inputs:` text (required, at most 500 characters, never cut);  --batch NAME: default the task ids joined with `+`
   --collab FILE   more collaborator text (data, always quoted in a fence, 7.6)
   --doc FILE      the file that holds section 8 (default docs/ORCHESTRATION.md; tests)
@@ -41,6 +43,7 @@ import argparse
 import contextlib
 import json
 import re
+import subprocess
 import sys
 import tempfile
 import tomllib
@@ -285,6 +288,18 @@ def build(role, dest, a):
     return implementer(a, number, pr, branch)
 
 
+def git_show_tasks(ref):
+    """docs/tasks.toml as the remote branch `ref` has it (REST-free: the clone's origin/<ref>), or raises Problem."""
+    spec = f"origin/{ref}:docs/tasks.toml"
+    try:
+        done = subprocess.run(["git", "-C", str(ROOT), "show", spec], capture_output=True, text=True, check=False)
+    except OSError as e:
+        raise Problem(f"--tasks-ref {ref}: cannot run git ({e.strerror or e})") from None
+    if done.returncode != 0:
+        raise Problem(f"--tasks-ref {ref}: `git show {spec}` failed (is the branch fetched?)")
+    return done.stdout
+
+
 def implementer(a, number, pr, branch):
     """The values of the implementer block; number is None for a branch without a PR (--branch: pr is then {})."""
     if not a.task or not a.inputs:
@@ -292,10 +307,12 @@ def implementer(a, number, pr, branch):
     inputs = one_line(a.inputs)
     if len(inputs) > MAX_INPUTS:
         raise Problem(f"--inputs is {len(inputs)} characters, over the {MAX_INPUTS} limit: name the section or steps, not their text")
+    source = f"--tasks-ref {a.tasks_ref}" if a.tasks_ref is not None else f"--tasks-toml {a.tasks_toml}"
     try:
-        titles = {t["id"]: t["title"] for t in tomllib.loads(Path(a.tasks_toml).read_text(encoding="utf-8")).get("task", [])}
+        text = git_show_tasks(a.tasks_ref) if a.tasks_ref is not None else Path(a.tasks_toml).read_text(encoding="utf-8")
+        titles = {t["id"]: t["title"] for t in tomllib.loads(text).get("task", [])}
     except (OSError, tomllib.TOMLDecodeError, KeyError, TypeError, AttributeError) as e:
-        raise Problem(f"--tasks-toml {a.tasks_toml}: unreadable ({type(e).__name__})") from None
+        raise Problem(f"{source}: unreadable ({type(e).__name__})") from None
     title = one_line(a.title) if a.title is not None else None
     if title is not None and (len(a.task) != 1 or not title or a.task[0] in titles):
         raise Problem("--title: needs exactly one --task that is not a row of the tasks file yet, and a non-empty title")
@@ -304,7 +321,7 @@ def implementer(a, number, pr, branch):
             raise Problem(f"--task {tid}: not a task id")
         if tid not in titles:
             if title is None:
-                raise Problem(f"--task {tid}: not a row of {a.tasks_toml}" + (" (a new task row needs --title)" if number is None else ""))
+                raise Problem(f"--task {tid}: not a row of {source[source.index(' ') + 1:]}" + (" (a new task row needs --title)" if number is None else ""))
             titles[tid] = title
     return {"#N or none yet": f"#{number}" if number is not None else NO_PR, "PR #N or the PR": f"PR #{number}" if number is not None else "the PR",
             "branch": branch, "branch_slug": branch.replace("/", "-"), "orchestrator_session": a.orchestrator,
@@ -353,10 +370,16 @@ def main(argv=None):
     ap.add_argument("--inputs")
     ap.add_argument("--batch")
     ap.add_argument("--collab", metavar="FILE")
-    ap.add_argument("--tasks-toml", default=str(ROOT / "docs" / "tasks.toml"))
+    ap.add_argument("--tasks-toml")
+    ap.add_argument("--tasks-ref", metavar="B")
     ap.add_argument("--doc", default=str(ROOT / "docs" / "ORCHESTRATION.md"))
     a = ap.parse_args(argv)
+    if a.tasks_ref is not None and (a.role != "implementer" or a.tasks_toml is not None):
+        ap.error("--tasks-ref is for the implementer only and excludes --tasks-toml")
+    a.tasks_toml = a.tasks_toml if a.tasks_toml is not None else str(ROOT / "docs" / "tasks.toml")
     try:
+        if a.tasks_ref is not None and (not SAFE_RE.fullmatch(a.tasks_ref) or a.tasks_ref.startswith("-") or ".." in a.tasks_ref):
+            raise Problem("--tasks-ref: not a branch name (letters, digits and . _ / - only, 1 to 200 characters)")
         if not SESSION_RE.fullmatch(a.orchestrator):
             raise Problem("--orchestrator: not a session id")
         if a.collab is not None:

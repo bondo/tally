@@ -83,7 +83,41 @@ def ruff_config_problems(cfg):
     return problems
 
 
-def lint(source, requirements=None, uv=None):
+# What --strict switches on (`mypy --help`); mypy rejects `strict` itself inside a per-module section.
+STRICT_FLAGS = ["disallow_any_generics", "disallow_subclassing_any", "disallow_untyped_calls", "disallow_untyped_defs", "disallow_incomplete_defs",
+                "check_untyped_defs", "disallow_untyped_decorators", "warn_unused_ignores", "warn_return_any",
+                "no_implicit_reexport", "strict_equality", "extra_checks"]
+STRICT_MODULES = ["gitenv", "test_gitenv_hostile_config", "rules_readback", "session_end_metrics", "orchestrator_skill",
+                  "status_fetch", "tasks", "check_gradle_wrapper", "failing_tests", "test_guard_actionlint", "state_body", "test_spotless_gate"]
+
+
+def module_files(module):
+    """The scripts/**/<module>.py files mypy names `module` (the tree has no __init__.py, so the module name is the file stem)."""
+    if not re.fullmatch(r"\w+", module):
+        return []
+    found = []
+    for base, dirs, files in os.walk(os.path.join(ROOT, "scripts")):
+        dirs[:] = [d for d in dirs if d != "__pycache__"]
+        found += [os.path.join(base, f) for f in files if f == module + ".py"]
+    return found
+
+
+def mypy_sections(text):
+    """The per-module sections of mypy.ini as {module: {key: value}}."""
+    sections, current = {}, None
+    for ln in active_lines(text):
+        m = re.fullmatch(r"\[mypy-([\w.]+)\]", ln)
+        if m:
+            current = sections.setdefault(m.group(1), {})
+        elif ln == "[mypy]":
+            current = None
+        elif current is not None:
+            key, _, value = ln.partition("=")
+            current[key.strip()] = value.strip()
+    return sections
+
+
+def lint(source, requirements=None, uv=None, name="sample.py"):
     """Run lint_python.sh on a temp file holding `source`; returns (exit code, combined output).
     `uv` is LINT_PY_UV: "" means no uv (a mismatched pin fails, nothing reaches the network); None leaves the environment's own."""
     env = dict(os.environ)
@@ -92,7 +126,7 @@ def lint(source, requirements=None, uv=None):
     if requirements is not None:
         env["LINT_PY_REQUIREMENTS"] = requirements
     with tempfile.TemporaryDirectory() as tmp:
-        target = os.path.join(tmp, "sample.py")
+        target = os.path.join(tmp, name)
         with open(target, "w", encoding="utf-8") as f:
             f.write(source)
         done = subprocess.run([SCRIPT, target], cwd=ROOT, env=env, capture_output=True, text=True, check=False)
@@ -158,7 +192,22 @@ class Config(unittest.TestCase):
         text = read("mypy.ini")
         self.assertIn("[mypy]", text)
         for ln in active_lines(text):
-            self.assertRegex(ln, r"^(\[mypy\]|files\s*=\s*scripts|cache_dir\s*=\s*\S+)$", ln)
+            self.assertRegex(ln, r"^(\[mypy\]|\[mypy-[\w.]+\]|[a-z_]+\s*=\s*True|files\s*=\s*scripts|cache_dir\s*=\s*\S+)$", ln)
+
+    def test_the_twelve_strict_modules_have_exactly_a_strict_section(self):
+        self.assertEqual(mypy_sections(read("mypy.ini")), {m: dict.fromkeys(STRICT_FLAGS, "True") for m in STRICT_MODULES})
+
+    def test_every_strict_module_is_exactly_one_real_file(self):
+        """R1-01: a misnamed or renamed module would leave a dead section and silently drop strict mode for it."""
+        for module in STRICT_MODULES:
+            self.assertEqual(len(module_files(module)), 1, module)
+        for hostile in ("test_spotless_gates", "tasks_", "", "state_body.py", "../tasks"):
+            self.assertNotEqual(len(module_files(hostile)), 1, hostile)
+
+    def test_section_parser_negative_cases(self):
+        self.assertEqual(mypy_sections("[mypy]\nstrict = True\n"), {})
+        self.assertEqual(mypy_sections("[mypy-tasks]\nstrict = False\n"), {"tasks": {"strict": "False"}})
+        self.assertEqual(mypy_sections("[mypy-a.b]\nstrict = True\n[mypy]\nx = 1\n"), {"a.b": {"strict": "True"}})
 
     def test_tools_are_pinned_exactly(self):
         lines = active_lines(read("scripts", "requirements-lint.in"))
@@ -255,6 +304,14 @@ class Behaviour(unittest.TestCase):
             code, out = lint(CLEAN, requirements=reqs, uv="")
             self.assertNotEqual(code, 0, out)
             self.assertIn("ruff", out)
+
+    def test_an_unannotated_function_fails_in_a_strict_module_only(self):
+        source = "def add(a, b):\n    return a + b\n"
+        code, out = lint(source, name="state_body.py")
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("no-untyped-def", out)
+        code, out = lint(source, name="not_a_strict_module.py")
+        self.assertEqual(code, 0, out)
 
     def test_missing_requirements_file_fails(self):
         code, out = lint(CLEAN, requirements="/nonexistent/requirements.txt")
