@@ -792,6 +792,8 @@ flowchart LR
 - **owner to-do** [#651](https://github.com/bondo/tally/issues/651): &#91;owner&#93; MO-O3&#58; Check once on the real project what the email and password emulator tests reco…
 - **owner to-do** [#652](https://github.com/bondo/tally/issues/652): &#91;owner&#93; MO-O4&#58; Check once on the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#653](https://github.com/bondo/tally/issues/653): &#91;owner&#93; MO-O5&#58; Check once with a real Google sign-in which fields the Firebase Auth record keeps
+- **PR to merge** [#667](https://github.com/bondo/tally/issues/667): M2-06&#58; Domain&#58; counted item writes and the multi-replica sync simulation (#207, #39)
+- **PR to merge** [#675](https://github.com/bondo/tally/issues/675): M6-05.1.1.2&#58; ruff format scripts/hooks/test_guards_mentions.py (issue 40)
 - **task** M1-32: waits on M1-32.5.1, M1-32.6, M1-32.8
 - **task** M1-32.6: waits on M1-32.5.1
 - **task** M1-32.8: waits on M1-32.6
