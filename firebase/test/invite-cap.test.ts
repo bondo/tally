@@ -131,7 +131,7 @@ describe("The invite cap: a member's household update", () => {
         ["+2", LIVE, plusOne({ invitesInWindow: 3 })],
         ["a decrease", windowOf(HOUR, 5), plusOne({ invitesInWindow: 4 })],
         ["a count kept (countedInvite alone)", LIVE, { countedInvite: HASH }],
-        ["+1 once the window has ended", ENDED, plusOne({ invitesInWindow: 20 })],
+        ["+1 once the window has ended, 1 to 2", ENDED_ONE, plusOne()],
         ["+1 without the keys", {}, plusOne()],
         ["+1 moving the window forward", LIVE, plusOne({ inviteWindow: NOW })],
         ["+1 moving the window back", LIVE, plusOne({ inviteWindow: T0 })],
