@@ -153,7 +153,7 @@ function transfers(x: Ctx, old: Doc | undefined, d: Doc, hid: string): boolean {
 function countsInvite(x: Ctx, old: Doc | undefined, d: Doc, hid: string): boolean {
     const [start, count, next] = [old?.inviteWindow, old?.invitesInWindow, d.invitesInWindow];
     const hash = typeof d.countedInvite === "string" && /^[0-9A-F]{64}$/.test(d.countedInvite);
-    const counted = hash && d.countedInvite !== old?.countedInvite && next !== count;
+    const counted = hash && d.countedInvite !== old?.countedInvite;
     const open = start instanceof Date && Date.now() < start.getTime() + 86_400_000;
     const keys = ["invitesInWindow", "countedInvite"];
     const plusOne = open && typeof count === "number" && next === count + 1 && count < 20;

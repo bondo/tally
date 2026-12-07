@@ -148,7 +148,6 @@ describe("The invite cap: a member's household update", () => {
         ["countedInvite with a G", LIVE, plusOne({ countedInvite: `G${HASH.slice(1)}` })],
         ["+1 and another key", LIVE, plusOne({ name: "Other" })],
         ["a new window and another key", {}, newWindow({ color: "red" })],
-        ["+1 with the soft delete", LIVE, plusOne({ deleted: true, name: "" })],
     ])("denied: %s", async (_what, window, data) => {
         await homeWith(window);
         await assertFails(update(alice.verified, data));

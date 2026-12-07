@@ -185,12 +185,12 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
     },
     // M2-15, the invite cap: carol counts her invite in bob's H1 with the window open and 5 in it,
     // +1 (the base case: 0, 10 to 15). By n % 16: a new window, the household without the keys (1)
-    // or its window ended full (2); +1 to 21 (3); an early reset, a new window inside the live one
+    // or its window of one invite ended (2); +1 to 21 (3); an early reset, a new window inside the live one
     // (4); dan, not a member, +1 (5); +1 with the invite create, the app's batch (6); +1 to 20 (7);
     // +1 that moves the window forward to now (8) or back (9).
     "invite cap": (n) => {
         const v = n % 16;
-        const count = v === 3 ? 20 : v === 7 ? 19 : 5;
+        const count = v === 3 ? 20 : v === 7 ? 19 : v === 2 ? 1 : 5;
         const start = v === 2 ? m.T0 : OPENED;
         const window: m.Doc =
             v === 1 ? {} : { inviteWindow: start, invitesInWindow: count, countedInvite: HASH };

@@ -232,11 +232,11 @@ service cloud.firestore {
     // The invite cap (PLAN 3.1 Create invite, #204), 20 invites per fixed 24-hour window; countedInvite
     // is the hash of the counted code. +1: the stored window kept and live, the count up by 1 to at
     // most 20. A new window: without the keys or once it has ended, at the request time, a count of 1.
-    // Nothing else changes. Makes no call.
+    // Nothing else changes (a new window may keep a count of 1). Makes no call.
     function countsInvite(before, after) {
       let changed = after.diff(before).affectedKeys();
       return after.countedInvite is string && after.countedInvite.matches('^[0-9A-F]{64}$')
-        && changed.hasAll(['invitesInWindow', 'countedInvite']) && after.invitesInWindow is int
+        && changed.hasAll(['countedInvite']) && after.invitesInWindow is int
         && ((changed.hasOnly(['invitesInWindow', 'countedInvite']) && 'inviteWindow' in before
             && request.time < before.inviteWindow + duration.value(1, 'd')
             && after.invitesInWindow == before.invitesInWindow + 1 && after.invitesInWindow <= 20)
