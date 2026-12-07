@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.domain.household
 
+import java.math.BigInteger
 import java.security.MessageDigest
 import java.security.SecureRandom
 
@@ -40,16 +41,14 @@ object Invites {
     /** A window's length: 24 hours from its first invite. */
     const val WINDOW_MS = 24 * 60 * 60 * 1000L
 
-    private const val HEX = "0123456789ABCDEF"
-    private const val NIBBLE = 4
-    private const val LOW_NIBBLE = 0xF
+    private const val HASH_HEX_LENGTH = 64
+    private const val HEX = 16
 
     /** The household's `countedInvite` for [code]: its SHA-256 in upper-case hex, the rules' `hashing.sha256(code)`. */
-    fun countedInvite(code: String): String =
-        MessageDigest.getInstance("SHA-256").digest(code.toByteArray(Charsets.UTF_8)).joinToString("") { byte ->
-            val b = byte.toInt()
-            "${HEX[(b shr NIBBLE) and LOW_NIBBLE]}${HEX[b and LOW_NIBBLE]}"
-        }
+    fun countedInvite(code: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(code.toByteArray(Charsets.UTF_8))
+        return BigInteger(1, digest).toString(HEX).padStart(HASH_HEX_LENGTH, '0').uppercase()
+    }
 
     /**
      * Whether the next invite opens a new window rather than counting +1 in the current one, from the window start

@@ -110,10 +110,7 @@ class FirestoreHouseholds(
         }
     }
 
-    /**
-     * The invite and the household's count, one of PLAN 3.1's two shapes: a new window opened at the server's time, or
-     * +1 by increment (an absolute count would deny one of two members inviting at once); both set `countedInvite`.
-     */
+    /** The invite and the household's count: a new window at the server's time, or +1 by increment (PLAN 3.1). */
     private suspend fun countedInviteBatch(
         householdId: String,
         code: String,

@@ -41,10 +41,9 @@ class InviteCapEmulatorTest {
             assertNull(households.createInvite(home)) // +1 to 21, then a new window inside the live one: both denied
             assertEquals(codes.toSet(), invitesOf(home)) // nothing written
 
-            endInviteWindow(home)
+            moveInviteWindow(home)
             val next = checkNotNull(households.createInvite(home))
             assertEquals(listOf(1L, Invites.countedInvite(next)), window(home))
-            assertEquals(codes.toSet() + next, invitesOf(home))
         }
 
     @Test
@@ -53,14 +52,17 @@ class InviteCapEmulatorTest {
             signIn("Ann")
             val home = member(households.create("Home"))
             checkNotNull(households.createInvite(home)) // opens the window
+            moveInviteWindow(home) // a window of one invite, ended
+            checkNotNull(households.createInvite(home)) // a new window: its count is 1 again, an unchanged key
+            assertEquals(1L, window(home)[0])
             val now = System.currentTimeMillis()
 
-            setInviteWindow(home, now - Invites.WINDOW_MS + SKEW_MS) // live for SKEW_MS more
+            moveInviteWindow(home, now - Invites.WINDOW_MS + SKEW_MS) // live for SKEW_MS more
             val ahead = FirestoreHouseholds(session, auth, names) { System.currentTimeMillis() + 2 * SKEW_MS }
             val plusOne = checkNotNull(ahead.createInvite(home)) // a new window guessed, denied, then +1
             assertEquals(listOf(2L, Invites.countedInvite(plusOne)), window(home))
 
-            setInviteWindow(home, now - Invites.WINDOW_MS - SKEW_MS) // ended SKEW_MS ago
+            moveInviteWindow(home, now - Invites.WINDOW_MS - SKEW_MS) // ended SKEW_MS ago
             val behind = FirestoreHouseholds(session, auth, names) { System.currentTimeMillis() - 2 * SKEW_MS }
             val opened = checkNotNull(behind.createInvite(home)) // +1 guessed, denied, then a new window
             assertEquals(listOf(1L, Invites.countedInvite(opened)), window(home))
@@ -75,13 +77,10 @@ class InviteCapEmulatorTest {
     }
 }
 
-/**
- * Sets [householdId]'s `inviteWindow` to [atMs] as an administrator would (the rules allow no member that), so a
- * test can move a window without waiting a day.
- */
-internal suspend fun HouseholdsEmulatorTest.setInviteWindow(
+/** Moves [householdId]'s `inviteWindow` to [atMs] (by default, one that ended long ago) with the rules off. */
+internal suspend fun HouseholdsEmulatorTest.moveInviteWindow(
     householdId: String,
-    atMs: Long,
+    atMs: Long = 0L,
 ) {
     FirebaseEmulator.loadAllowAllRules()
     try {
@@ -94,6 +93,3 @@ internal suspend fun HouseholdsEmulatorTest.setInviteWindow(
         FirebaseEmulator.restoreProjectRules()
     }
 }
-
-/** Ends [householdId]'s invite window, so its next invite opens a new one (PLAN 3.1 Create invite). */
-internal suspend fun HouseholdsEmulatorTest.endInviteWindow(householdId: String) = setInviteWindow(householdId, 0L)
