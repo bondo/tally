@@ -125,20 +125,22 @@ Spørgsmål om dine data eller denne tekst: `tally@bjarkebjarke.dk`.
 `[Til godkendelse (MO-04, ejerens beslutning 7486787483): dette afsnit er et udkast, som ejeren skal godkende, ligesom
 resten af teksten (MO-O2).]`
 
-Tally er til personer på **13 år og derover** (målaldersgruppen i Google Play). Er du under 13, må du ikke bruge appen.
+Tally er beregnet til personer på **13 år og derover**, som bor i EU eller EØS (målaldersgruppen i Google Play er 13+).
+Teksten siger ikke noget om reglerne i andre lande. Er du under 13, bliver du bedt om ikke at bruge appen. Tally tjekker
+ikke nogens alder og stoler derfor på, at du følger det.
 
-- **Hvad Tally indsamler: det samme som for alle andre.** Tally indsamler de samme data fra alle brugere og behandler dem på samme
-  måde (afsnit 2 til 6). Der er ingen særskilt indsamling, profil eller indstilling for brugere under 18, og ingen
-  reklamer eller analyseværktøjer for nogen.
-- **Samtykke.** Tally behandler dine data for at levere den app, du har bedt om (afsnit 9); nedbrudsrapporter er det eneste,
-  Tally skal have dit ja til (afbryderen under Konto, afsnit 5). I Danmark kan du selv give et sådant samtykke fra 13 år.
-  Nogle andre EU-lande har sat alderen højere, til 14, 15 eller 16. Bor du i et af dem og er yngre end dets alder, skal en forælder eller værge
-  give samtykke til at slå nedbrudsrapporter til, eller du lader afbryderen stå slået fra (den er slået fra, indtil du
-  slår den til).
+- **Hvad Tally indsamler: det samme som for alle andre.** Tally indsamler de samme data fra alle brugere og behandler
+  dem på samme måde (afsnit 2 til 6). Der er ingen særskilt indsamling, profil eller indstilling for brugere under 18,
+  og ingen reklamer eller analyseværktøjer for nogen.
+- **Nedbrudsrapporter.** De er det eneste, Tally skal have dit ja til (afbryderen under Konto, afsnit 5), og de er
+  slået fra, indtil du slår dem til. Alderen, hvor du selv kan give dette samtykke, er 13 år i Danmark og højere, 14,
+  15 eller 16 år, i nogle andre EU-lande. For at gøre det enkelt: er du under 16, så slå kun nedbrudsrapporter til med
+  en forælders eller værges ja. Tally tjekker ikke det ja og stoler på dig.
 - **En forælder eller værge kan bede om sletning.** Du kan selv slette din konto i appen (afsnit 7). En forælder eller
-  værge kan også skrive til `tally@bjarkebjarke.dk` (afsnit 9) eller bruge siden til sletning, som afsnit 7 nævner, og
-  bede om, at kontoen og dens data slettes. De har også rettighederne i afsnit 9 (indsigt, rettelse, sletning, klage)
-  på dine vegne. `[Skal bekræftes (MO-04): hvad den ansvarlige beder om for at tjekke, at henvendelsen kommer fra
-  kontohaverens forælder eller værge.]`
+  værge kan også skrive til `tally@bjarkebjarke.dk` (afsnit 9) og bede om, at kontoen og dens data slettes; de har
+  rettighederne i afsnit 9 (indsigt, rettelse, sletning, klage) på dine vegne. Før den ansvarlige handler, beder
+  vedkommende om en måde at tjekke, at henvendelsen kommer fra kontohaverens forælder eller værge, og fortæller
+  kontohaveren pr. e-mail om henvendelsen.
+  `[Skal bekræftes (MO-04): hvad tjekket præcist er, og hvad kontohaveren får at vide.]`
 
 _Afsnit 1 til 9 godkendt 2026-12-06. Afsnit 10 afventer godkendelse._

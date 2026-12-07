@@ -3877,7 +3877,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decisions 7486787483 (Play target age 13+) and 7488018289 item 4 on #663. Docs only: section 10 of docs/privacy/privacy-en.md and privacy-da.md (same sections), marked for owner approval like MO-O2: the Danish digital consent age 13, other EU ages 14 to 16, what a minor gets (nothing is collected differently), how a parent asks for deletion (sections 7 and 9). Some other EU countries set the age higher, at 14, 15 or 16; others also use 13 (R1-01). The text still has one to-confirm marker: how the parent's request is checked"
+notes = "Owner decisions 7486787483 (Play target age 13+) and 7488018289 item 4 on #663. Docs only: section 10 of docs/privacy/privacy-en.md and privacy-da.md (same sections), marked for owner approval like MO-O2: the Danish digital consent age 13, other EU ages 14 to 16, what a minor gets (nothing is collected differently), how a parent asks for deletion (sections 7 and 9). Some other EU countries set the age higher, at 14, 15 or 16; others also use 13 (R1-01). Owner decision 7495806605 item 3 on #663 adds hedged wording: crash reports for under-16s only with a parent's OK (no verification claimed), a parent acts by email with a verification step and the account holder is told, the app is meant for the EU/EEA with no claim for other regimes, under 13 is a rule the user is asked to follow with no age check The text still has one to-confirm marker: what the parent check is and what the account holder is told"
 
 [[task]]
 id = "MO-04.1"
