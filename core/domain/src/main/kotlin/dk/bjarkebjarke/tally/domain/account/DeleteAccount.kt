@@ -20,6 +20,7 @@ import dk.bjarkebjarke.tally.domain.session.SignOut
 data class DeleteAccountRun(
     val result: DeleteAccountResult,
     val wrote: Boolean,
+    val resumes: Boolean,
 )
 
 /** What [DeleteAccount] does on this phone: the [marker] (M1-32.4), and the [signOut] steps after the Auth delete. */
@@ -87,10 +88,10 @@ class DeleteAccount(
                 uid == null -> Failed
                 else -> reauthentication.signIn(signIn)
             }
-        if (before != null || uid == null) return DeleteAccountRun(before ?: Failed, wrote = false)
+        if (before != null || uid == null) return DeleteAccountRun(before ?: Failed, wrote = false, resumes = false)
         val marked = marker.uid() == uid
         val saved = marked || marker.save(uid)
-        return if (saved) run(uid, marked) else DeleteAccountRun(Failed, wrote = false)
+        return if (saved) run(uid, marked) else DeleteAccountRun(Failed, wrote = false, resumes = false)
     }
 
     /**
@@ -102,9 +103,21 @@ class DeleteAccount(
     suspend fun resume(): DeleteAccountRun? {
         val uid = start.signedInUid()
         return when {
-            uid == null || marker.uid() != uid -> null
-            !connectivity.isOnline() -> DeleteAccountRun(DeleteAccountResult.NeedsConnection, wrote = false)
-            else -> run(uid, marked = true)
+            uid == null || marker.uid() != uid -> {
+                null
+            }
+
+            !connectivity.isOnline() -> {
+                DeleteAccountRun(
+                    DeleteAccountResult.NeedsConnection,
+                    wrote = false,
+                    resumes = false,
+                )
+            }
+
+            else -> {
+                run(uid, marked = true)
+            }
         }
     }
 
@@ -120,7 +133,7 @@ class DeleteAccount(
         val run = Run(uid)
         val result = run.leftHousehold() ?: run.gone()
         if (result == DeleteAccountResult.TransferFirst || (!run.wrote && !marked)) marker.delete()
-        return DeleteAccountRun(result, run.wrote)
+        return DeleteAccountRun(result, run.wrote, resumes = false)
     }
 
     /** One run's steps after the recent sign-in, for [uid]; [wrote] once it sent a write. */
