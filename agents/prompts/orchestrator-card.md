@@ -35,9 +35,8 @@ you do not remember.
    apply --issue N EDIT` (`--dry-run` first when unsure); by hand only for prose or an edit `apply` cannot express (orchestrator-state.md).
 4. Ready query (§4.3), the only way to pick work (`python3 -I scripts/orch_wake.py` gives the step 3 `validate`, the step 4 `ready` and `review` lists and the §7.6 item 1 inbox as one digest; `drift` and the comments since the handover stay as written): run it from the tasks ref, then `review` and `drift` (§4.4 for
    how a status changes).
-5. Collect results, cheapest first (§7.3): PR comments, `get_session`, `list_events` with `kinds:
-   ["result"]`; targeted `list_events` only when those do not explain a stall, a block or red CI.
-   Never read whole transcripts.
+5. Collect results, cheapest first (§7.3): PR comments (the full WORKER-RESULT is posted there; 7457791636 item 1), `get_session`,
+   `list_events` with `kinds: ["result"]`; targeted `list_events` only when those do not explain a stall, a block or red CI. No whole transcripts.
 6. Stalls and failures (§7.4): diagnose at once, one `send_message` nudge, respawn from `handoff/<branch>.md`. A
    limit failure is not a stall (§7.7.3). After two failed or stalled sessions in a row read both, log an
    incident and retry once with a changed brief; ask the owner after a third failure (§1.1).
@@ -65,7 +64,8 @@ you do not remember.
     Dependabot bumps or path-only app code; 7412178313 item 2), else one approver session per wake for all
     READY owner-only PRs in the approver's scope (§1.1; owner decision 7368963250 item 2; a security-rules,
     sync-merge or release PR keeps its own), else the owner's batch approval. Subscribe to PR activity only
-    once a PR is ready, never while it is a draft; read drafts' CI and comments at every check-in (7289078829 item 1).
+    when a PR's merge is next (READY and first in the merge order), not on READY and never while it is a draft; read every other PR at every
+    check-in (7457791636 item 1, narrowing 7289078829 item 1).
 12. Archive and metrics (§7.4, §6.1, §6.2): write each session's `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), then `archive_session`;
     keep an implementer until its PR merges. The weekly digest (R3), the review ledger and the R10 notes are in
     `orchestrator.md` and `docs/reviews/README.md` section 3.
@@ -74,7 +74,7 @@ you do not remember.
     what §3.3 lists; progress goes to the body or the PR.
 14. Re-schedule the one check-in with `send_later` (§1.1 cadence: 3 hours with nothing in flight, 45 minutes
     with work in flight; §7.1).
-15. Handover test (§5, §5.1): at about 50% of a 1M window (25% of a 200k window), at the next batch boundary
+15. Handover test (§5, §5.1): at about 30% of your context window (25% of a 200k window; 7457791636, not the 50% of 7269544123), at the next batch boundary
     (if no batch boundary comes before the hard stage, at the next step boundary), hand over; when
     `used_tokens` reads 0 it is unknown: hand over at the first batch boundary after about 40 wakes or 20
     spawned sessions; lineage depth 6 or more asks the owner (§5.1 step 5, §9 F3). Depth is `get_session` →
@@ -133,8 +133,8 @@ you do not remember.
   lock and never push.
 - Write a multi-line comment body to a file outside the checkout, post it with `-F body=@file`; a worker
   prompt says PR bodies only through the GitHub MCP tools (§7.8).
-- A worker's last action is a `send_message` with the one-line WORKER-RESULT; the full block is its PR comment
-  (§7.3). Ignore a findings comment that still starts with `ROUND IN PROGRESS`.
+- A worker posts the full WORKER-RESULT as its PR comment and `send_message`s you only when it is blocking or needs the owner (7457791636
+  item 1, §7.3). Ignore a findings comment that still starts with `ROUND IN PROGRESS`.
 
 ## Section pointers
 

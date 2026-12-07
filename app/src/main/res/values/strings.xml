@@ -91,7 +91,7 @@
     <string name="account_crash_body">Off until you turn it on. Helps fix crashes.</string>
     <string name="account_privacy">Privacy policy</string>
     <!-- Where the privacy text of this language is published (privacy Q10). -->
-    <string name="account_privacy_url">https://github.com/bondo/tally/blob/main/docs/privacy/privacy-en.md</string>
+    <string name="account_privacy_url">https://tally.bjarkebjarke.dk/privacy/en/</string>
     <!-- AUTH-11, OQ-26, wireframe 32: change password (M1-22.4). -->
     <string name="change_password_title">Change password</string>
     <string name="change_password_note">To keep your account safe, sign in again with your current password first.</string>

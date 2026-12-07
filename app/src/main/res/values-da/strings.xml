@@ -90,7 +90,7 @@
     <string name="account_crash_title">Send nedbrudsrapporter</string>
     <string name="account_crash_body">Slået fra, indtil du slår det til. Hjælper med at rette nedbrud.</string>
     <string name="account_privacy">Privatlivspolitik</string>
-    <string name="account_privacy_url">https://github.com/bondo/tally/blob/main/docs/privacy/privacy-da.md</string>
+    <string name="account_privacy_url">https://tally.bjarkebjarke.dk/privacy/da/</string>
     <!-- AUTH-11, OQ-26, wireframe 32: skift adgangskode (M1-22.4). -->
     <string name="change_password_title">Skift adgangskode</string>
     <string name="change_password_note">For at beskytte din konto skal du først logge ind igen med din nuværende adgangskode.</string>

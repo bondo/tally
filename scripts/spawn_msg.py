@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """The implementer, reviewer and approver spawn messages, filled from PR data (M1-161, M1-179, M1-180; owner decision 7269669470 group 3 on #431);
 the implementer message also for a new branch with no PR yet (M1-201; owner decision 7453628849 item 2 on #593).
+The implementer and reviewer messages tell the worker to post the full WORKER-RESULT on the PR and to send_message the orchestrator only when the
+result is blocking or needs the owner (owner decision 7457791636 item 1 on #640); that text is in the §8.2 and §8.3 blocks, not here.
 
 The template text lives in ONE place: the fenced blocks under `### 8.2` (implementer), `### 8.3` (reviewer)
 and `### 8.7` (approver) of docs/ORCHESTRATION.md. This script only reads it and fills its

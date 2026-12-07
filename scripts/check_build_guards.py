@@ -923,6 +923,20 @@ def aggregation_problems(root):
     return problems
 
 
+MODULE_CHECKS = "build-logic/src/main/kotlin/ModuleChecks.kt"
+TYPE_RESOLVED_DETEKT = ("detektMain", "detektTest", "detektDebugAndroidTest")
+
+
+def detekt_type_resolution_problems(root):
+    """M1-200: since detekt 2 many rules (LongParameterList, UnusedPrivate*, ...) run only with type resolution, so tallyChecks
+    (which the root detekt runs for every module) must depend on the module's type-resolved tasks, named as strings."""
+    if not os.path.isfile(os.path.join(root, *MODULE_CHECKS.split("/"))):
+        return []
+    named = set(re.findall(r'"([^"]+)"', strip(read(root, MODULE_CHECKS), kotlin=True)))
+    return [f'{MODULE_CHECKS}: tallyChecks does not depend on "{name}" (rules that need type resolution would not run)'
+            for name in TYPE_RESOLVED_DETEKT if name not in named]
+
+
 # -- 5. isolated projects (M1-98) --------------------------------------------------------------------------------------------------
 
 ISOLATED_PROJECTS = "org.gradle.unsafe.isolated-projects"
@@ -1014,7 +1028,7 @@ def isolated_projects_problems(root):
 def main(argv):
     root = os.path.abspath(argv[1]) if len(argv) > 1 else os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     problems = catalog_problems(root) + target_sdk_problems(root) + manifest_problems(root) + convention_problems(root) + aggregation_problems(root)
-    problems += isolated_projects_problems(root)
+    problems += isolated_projects_problems(root) + detekt_type_resolution_problems(root)
     if problems:
         for p in problems:
             print(f"build-guards: {p}")
