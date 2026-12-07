@@ -148,6 +148,29 @@ describe("Update list, shape 2: the creator shares and stops sharing (VIS-02, VI
         await assertFails(update(c(ALICE).verified, "alicePrivate", { ...share(HOME), ...extra }));
         await assertFails(update(c(ALICE).verified, "aliceShared", { ...share(null), ...extra }));
     });
+
+    // affectedKeys() takes an int 0 and a double -0 for the same value, so a share that resends a
+    // count or schemaVersion as a double changes no other key; the type checks deny it (R1-01).
+    describe("on lists with counts 0 and schemaVersion 0", () => {
+        const zero = { itemCount: 0, haveCount: 0, schemaVersion: 0 };
+        beforeEach(async () => {
+            await seed({
+                [listDoc("alicePrivate")]: { ...list(ALICE, null), ...zero },
+                [listDoc("aliceShared")]: { ...list(ALICE, HOME), ...zero },
+            });
+        });
+
+        test("verified only: a share and a stop-share", async () => {
+            await h.verifiedOnly(c(ALICE), (db) => update(db, "alicePrivate", share(HOME)));
+            await h.verifiedOnly(c(ALICE), (db) => update(db, "aliceShared", share(null)));
+        });
+
+        test.each(Object.keys(zero))("denied: plus %s resent as -0, a double", async (key) => {
+            const db = c(ALICE).verified;
+            await assertFails(update(db, "alicePrivate", { ...share(HOME), [key]: -0 }));
+            await assertFails(update(db, "aliceShared", { ...share(null), [key]: -0 }));
+        });
+    });
 });
 
 describe("Read list: a member of the live sharedWith household (LIST-01)", () => {
