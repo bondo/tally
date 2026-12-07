@@ -85,8 +85,7 @@ class Wiring(unittest.TestCase):
 
     def test_an_upload_step_is_reported(self):
         upload = (
-            "      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9\n"
-            "        with: { name: apk, path: app/build/outputs/apk/release }\n"
+            "      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9\n        with: { name: apk, path: app/build/outputs/apk/release }\n"
         )
         marker = "      - name: release build with R8"
         self.assertEqual(self.mutated(CI, marker, upload + marker), [JOB_PROBLEM])

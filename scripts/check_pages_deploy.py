@@ -23,8 +23,12 @@ BUILD = 'python3 -I scripts/build_site.py --out "$RUNNER_TEMP/site"'
 UPLOAD = "actions/upload-pages-artifact@"
 DEPLOY = "actions/deploy-pages@"
 STEPS = {"build": ["actions/checkout@", "actions/setup-python@", BUILD, UPLOAD], "deploy": [DEPLOY]}
-WITH = {"actions/checkout@": {"persist-credentials": False}, "actions/setup-python@": {"python-version": "3.13"},
-        UPLOAD: {"path": "${{ runner.temp }}/site", "include-hidden-files": True}, DEPLOY: None}
+WITH = {
+    "actions/checkout@": {"persist-credentials": False},
+    "actions/setup-python@": {"python-version": "3.13"},
+    UPLOAD: {"path": "${{ runner.temp }}/site", "include-hidden-files": True},
+    DEPLOY: None,
+}
 IDS = {DEPLOY: "deployment"}
 PERMISSIONS = {"build": {"contents": "read"}, "deploy": {"pages": "write", "id-token": "write"}}
 ENVIRONMENT = {"name": "github-pages", "url": "${{ steps.deployment.outputs.page_url }}"}
@@ -39,7 +43,7 @@ PAGES_ACTIONS = re.compile(r"actions/(?:deploy-pages|upload-pages-artifact|confi
 def _kind(s):
     uses = s.get("uses") or ""
     prefix = next((k for k in WITH if uses.startswith(k)), None)
-    return prefix if prefix and re.fullmatch(r"[0-9a-f]{40}", uses[len(prefix):]) else uses or s.get("run")
+    return prefix if prefix and re.fullmatch(r"[0-9a-f]{40}", uses[len(prefix) :]) else uses or s.get("run")
 
 
 def job_problems(name, job):

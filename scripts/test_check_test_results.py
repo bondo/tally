@@ -113,9 +113,7 @@ class Wiring(unittest.TestCase):
 
 
 def gradle(*args):
-    return subprocess.run(
-        [str(ROOT / "gradlew"), "-q", "--console=plain", *args], cwd=ROOT, capture_output=True, text=True
-    )
+    return subprocess.run([str(ROOT / "gradlew"), "-q", "--console=plain", *args], cwd=ROOT, capture_output=True, text=True)
 
 
 class GradleWiring(unittest.TestCase):

@@ -30,7 +30,7 @@ def report(*sources, empty=False):
         out += [f'<line nr="{n}" mi="{mi}" ci="{cv}" mb="0" cb="0"/>' for n, mi, cv in lines]
         out.append("</sourcefile></package>")
     if empty:
-        out.append("<counter type=\"LINE\" missed=\"0\" covered=\"0\"/>")
+        out.append('<counter type="LINE" missed="0" covered="0"/>')
     out.append("</report>")
     return "\n".join(out)
 

@@ -78,7 +78,7 @@ EXPECTED_KEYS = {
         ': "${TALLY_TEST_KEYSTORE_B64:?is empty}" "${GOOGLE_SERVICES_JSON:?is empty}"\n'
         "umask 077\n"
         'printf \'%s\' "$TALLY_TEST_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tally-test.p12"\n'
-        'printf \'%s\' "$GOOGLE_SERVICES_JSON" > app/google-services.json\n'
+        "printf '%s' \"$GOOGLE_SERVICES_JSON\" > app/google-services.json\n"
     ),
 }
 # The signer check fails the step when the APK is not signed with the key in the keystore (AGP ignoring the injected signing config
@@ -102,7 +102,7 @@ EXPECTED_SIGNED = {
         '  -Pandroid.injected.signing.key.password="$TALLY_TEST_KEYSTORE_PASSWORD" :app:assembleDebug\n'
         'keytool -exportcert -storetype PKCS12 -keystore "$RUNNER_TEMP/tally-test.p12" -storepass:env TALLY_TEST_KEYSTORE_PASSWORD'
         ' -alias tally-test -file "$RUNNER_TEMP/tally-test.cer"\n'
-        'want=$(sha256sum < "$RUNNER_TEMP/tally-test.cer" | cut -d \' \' -f 1)\n'
+        "want=$(sha256sum < \"$RUNNER_TEMP/tally-test.cer\" | cut -d ' ' -f 1)\n"
         'apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)\n'
         'certs=$("$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk)'
         ' || { printf \'%s\\n\' "$certs" "apksigner ($apksigner) failed" >&2; exit 1; }\n'
@@ -131,7 +131,15 @@ CHECK_CMD = "python3 -I scripts/check_debug_apk.py"
 VERIFY_STEPS = (f"step debug-apk-tests {TESTS_CMD}", f"step debug-apk {CHECK_CMD}")
 DOC_HEADING = "## Debug APK"
 DOC_PHRASES = (
-    "Artifacts", "tally-debug-", "real Firebase project", "stable test key", "M3-O2", "public artifact", "not a secret", "own device", "MO-O2",
+    "Artifacts",
+    "tally-debug-",
+    "real Firebase project",
+    "stable test key",
+    "M3-O2",
+    "public artifact",
+    "not a secret",
+    "own device",
+    "MO-O2",
 )
 # S1-03 on #470 (owner decision 7301488046 on #475): the repository is public, so no login gates the artifact.
 DOC_STALE = ("cannot reach the real Firebase project", "a GitHub login is needed")
@@ -140,15 +148,13 @@ UPLOAD_PROBLEM = (
     " and no upload besides it and the test-report one"
 )
 REPORT_PROBLEM = (
-    "ci.yml jobs.unit must have exactly one test-report actions/upload-artifact step (failure only),"
-    " equal to EXPECTED_REPORTS in check_debug_apk.py"
+    "ci.yml jobs.unit must have exactly one test-report actions/upload-artifact step (failure only), equal to EXPECTED_REPORTS in check_debug_apk.py"
 )
 REPORT_ORDER_PROBLEM = f"ci.yml jobs.unit: the step that runs {TEST_TASK} must come before the test-report upload step (failure() must see it fail)"
 SHA_PROBLEM = "ci.yml jobs.unit must have the short sha step (id: sha), equal to EXPECTED_SHA in check_debug_apk.py"
 ORDER_PROBLEM = f"ci.yml jobs.unit: the {BUILD_TASK} step must come before the sha step, and both before the upload step"
 ELSEWHERE_PROBLEM = (
-    "ci.yml: actions/upload-artifact outside the unit job and the screenshots job"
-    " (a pull request may publish test reports or diffs, never an APK)"
+    "ci.yml: actions/upload-artifact outside the unit job and the screenshots job (a pull request may publish test reports or diffs, never an APK)"
 )
 PERMISSIONS_PROBLEM = "ci.yml must keep the workflow `permissions: contents: read`, with no permissions of its own on the unit job"
 TRIGGER_PROBLEM = "ci.yml must trigger on pull_request and on push to main only"

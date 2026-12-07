@@ -104,7 +104,9 @@ class Wiring(unittest.TestCase):
             "quoted if on the job": ("  ui:\n    name: ui\n", "  ui:\n    name: ui\n    'if': false\n"),
             "no npm ci": ("run: npm ci --ignore-scripts --silent\n      - name: enable KVM", "run: npm install --silent\n      - name: enable KVM"),
             "npm ci runs install scripts": (
-                "run: npm ci --ignore-scripts --silent\n      - name: enable KVM", "run: npm ci --silent\n      - name: enable KVM"),
+                "run: npm ci --ignore-scripts --silent\n      - name: enable KVM",
+                "run: npm ci --silent\n      - name: enable KVM",
+            ),
             "no ui job": ("  ui:\n    name: ui\n", "  ui2:\n    name: ui\n"),
         }
         for name, (old, new) in mutations.items():
@@ -130,17 +132,18 @@ class Wiring(unittest.TestCase):
 
     def test_the_data_module_must_apply_the_android_library_convention(self):
         # M1-68 part B: :core:testing and the JUnit Platform come from the convention plugin, not the module build file.
-        for new in ("alias(libs.plugins.android.library)", "// alias(libs.plugins.tally.android.library)",
-                    "alias(libs.plugins.listicles.android.library)"):
+        for new in ("alias(libs.plugins.android.library)", "// alias(libs.plugins.tally.android.library)", "alias(libs.plugins.listicles.android.library)"):
             with self.subTest(new):
                 shutil.copy(ROOT / BUILD, self.root / BUILD)
                 got = self.mutated(BUILD, "alias(libs.plugins.tally.android.library)", new)
                 self.assertEqual(got, [c.CONVENTION_PROBLEM])
 
     def test_the_plugin_must_put_the_test_support_module_on_every_unit_test_classpath(self):
-        for old, new in (('dependencies.add("testImplementation", ', '// dependencies.add("testImplementation", '),
-                         ('dependencies.add("testImplementation", ', 'dependencies.add("implementation", '),
-                         ('TEST_SUPPORT = ":core:testing"', 'TEST_SUPPORT = ":core:other"')):
+        for old, new in (
+            ('dependencies.add("testImplementation", ', '// dependencies.add("testImplementation", '),
+            ('dependencies.add("testImplementation", ', 'dependencies.add("implementation", '),
+            ('TEST_SUPPORT = ":core:testing"', 'TEST_SUPPORT = ":core:other"'),
+        ):
             with self.subTest(new):
                 shutil.copy(ROOT / PLUGIN, self.root / PLUGIN)
                 self.assertEqual(self.mutated(PLUGIN, old, new), [c.CLASSPATH_PROBLEM])
