@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import time
 import unittest
+from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,9 +34,9 @@ NOT_CHECKED = {
 
 
 @contextlib.contextmanager
-def probes(files):
+def probes(files: dict[str, str]) -> Iterator[None]:
     """Writes the files (none may exist yet) and removes them and every directory they needed, whatever happens."""
-    made = []
+    made: list[Path] = []
     try:
         for rel, text in files.items():
             path = ROOT / rel
@@ -53,7 +54,7 @@ def probes(files):
                 p.unlink()
 
 
-def spotless_check():
+def spotless_check() -> tuple[int, str]:
     # --continue: the Kotlin and the Gradle-script checks both report, whichever fails first.
     cmd = [str(ROOT / "gradlew"), "-q", "--console=plain", "--no-daemon", "--continue", "spotlessCheck"]
     for attempt in range(5):
@@ -68,11 +69,11 @@ def spotless_check():
 
 
 class SpotlessGateTest(unittest.TestCase):
-    def test_clean_tree_passes(self):
+    def test_clean_tree_passes(self) -> None:
         rc, out = spotless_check()
         self.assertEqual(rc, 0, out)
 
-    def test_module_sources_and_gradle_scripts_are_checked(self):
+    def test_module_sources_and_gradle_scripts_are_checked(self) -> None:
         with probes(CHECKED):
             rc, out = spotless_check()
         self.assertNotEqual(rc, 0, out)
@@ -81,12 +82,12 @@ class SpotlessGateTest(unittest.TestCase):
             with self.subTest(rel=rel):
                 self.assertIn(rel, out)
 
-    def test_build_output_is_not_checked(self):
+    def test_build_output_is_not_checked(self) -> None:
         with probes(NOT_CHECKED):
             rc, out = spotless_check()
         self.assertEqual(rc, 0, out)
 
-    def test_probes_are_removed(self):
+    def test_probes_are_removed(self) -> None:
         with probes({"app/build/spotless-probe/x/SpotlessProbe.kt": BAD_KOTLIN}):
             self.assertTrue((ROOT / "app/build/spotless-probe/x/SpotlessProbe.kt").is_file())
         self.assertFalse((ROOT / "app/build/spotless-probe").exists())

@@ -26,7 +26,15 @@ SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
 # .gitattributes and .gitmodules change what the git commands the suite runs see (git grep -I, diffs in test repos).
 HOOK_SUITE_PREFIXES = ("scripts/", ".githooks/", ".claude/", ".github/", "agents/")
 HOOK_SUITE_FILES = {
-    "CLAUDE.md", "REVIEW.md", ".gitignore", ".gitattributes", ".gitmodules", "docs/PLAN.md", "docs/ORCHESTRATION.md", "docs/tasks.toml", "handoff/TEMPLATE.md",
+    "CLAUDE.md",
+    "REVIEW.md",
+    ".gitignore",
+    ".gitattributes",
+    ".gitmodules",
+    "docs/PLAN.md",
+    "docs/ORCHESTRATION.md",
+    "docs/tasks.toml",
+    "handoff/TEMPLATE.md",
     "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/TallyAppTest.kt",
 }
 HOOK_SUITE_GLOBS = ("core/*/build.gradle.kts",)

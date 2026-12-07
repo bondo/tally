@@ -88,9 +88,9 @@ class Round3(Base):
                 "IFS=$(printf _); X=git_push; $X --force origin work",
             ]
         )
-        self.allow(['while IFS= read -r line; do echo "$line"; done < f', "IFS=_; P=a_b; echo $P",
-                'git commit -m "handle IFS in the guard"',
-                "git log --grep=IFS"])
+        self.allow(
+            ['while IFS= read -r line; do echo "$line"; done < f', "IFS=_; P=a_b; echo $P", 'git commit -m "handle IFS in the guard"', "git log --grep=IFS"]
+        )
 
     def test_r3_04_env_split_string_with_expansions_comments_and_blanks_env_knows(self):
         self.deny(
@@ -127,8 +127,9 @@ class Round3(Base):
     def test_the_field_rules_of_the_splitter_lead_trail_and_empty_values(self):
         self.deny(['P="x "; git commit -m $P-n'])  # a trailing blank ends the word: the literal -n is a flag of its own
         # 'P="-m "; git commit $P -n' and 'E=""; git commit -m $E -n' are denied, as on main: main's verdict is the floor (test_guard_hardening4)
-        self.allow(['P=" -n"; git commit -m $P', "export IFS=_; P=a; git status $P",
-                    'P="--force origin"; git push "$P"$Q work'])  # a quoted $P in a mixed word stays one word
+        self.allow(
+            ['P=" -n"; git commit -m $P', "export IFS=_; P=a; git status $P", 'P="--force origin"; git push "$P"$Q work']
+        )  # a quoted $P in a mixed word stays one word
 
     def test_r3_07_only_the_expanded_text_splits_and_it_joins_the_literal_text_next_to_it(self):
         self.deny(['A=" --no-verify"; git commit -m "a -- b"$A', 'A=" --force"; git push -o "x -- y"$A origin work'])

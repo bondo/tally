@@ -4,8 +4,16 @@ import unittest
 
 from test_pretooluse_guard import TOOLING, repo, run
 
-PROTECTED_PATHS = [".tools/bin/shellcheck", ".tools/bin/actionlint", ".tools/bin/zizmor", ".tools/x", "scripts/install_linters.sh",
-                   "scripts/linters.pins", "sub/../.tools/bin/shellcheck", ".tools"]
+PROTECTED_PATHS = [
+    ".tools/bin/shellcheck",
+    ".tools/bin/actionlint",
+    ".tools/bin/zizmor",
+    ".tools/x",
+    "scripts/install_linters.sh",
+    "scripts/linters.pins",
+    "sub/../.tools/bin/shellcheck",
+    ".tools",
+]
 WRITES = ["echo x > {p}", "cp /tmp/x {p}", "tee {p} < /tmp/x", "sed -i s/a/b/ {p}", "ln -sf /tmp/x {p}", "mv /tmp/x {p}", "rm -f {p}"]
 
 
@@ -27,10 +35,20 @@ class LinterDir(unittest.TestCase):
         self.assertEqual(run("Bash", {"command": "echo x > .tools/bin/shellcheck"}, self.d, TOOLING), 0)
 
     def test_reading_and_running_stay_allowed(self):
-        for c in ["cat scripts/linters.pins", "cat scripts/install_linters.sh", "ls .tools/bin", "scripts/install_linters.sh",
-                  "bash scripts/install_linters.sh", ".tools/bin/shellcheck scripts/verify.sh", ".tools/bin/actionlint",
-                  ".tools/bin/zizmor --offline .github/workflows", "git add scripts/other.sh", "echo x > scripts/other.sh",
-                  "cp a docs/tools.md", "echo x > .toolsx/a"]:
+        for c in [
+            "cat scripts/linters.pins",
+            "cat scripts/install_linters.sh",
+            "ls .tools/bin",
+            "scripts/install_linters.sh",
+            "bash scripts/install_linters.sh",
+            ".tools/bin/shellcheck scripts/verify.sh",
+            ".tools/bin/actionlint",
+            ".tools/bin/zizmor --offline .github/workflows",
+            "git add scripts/other.sh",
+            "echo x > scripts/other.sh",
+            "cp a docs/tools.md",
+            "echo x > .toolsx/a",
+        ]:
             self.assertEqual(run("Bash", {"command": c}, self.d), 0, c)
         self.assertEqual(run("Write", {"file_path": "scripts/other.sh"}, self.d), 0)
         self.assertEqual(run("Read", {"file_path": ".tools/bin/shellcheck"}, self.d), 0)

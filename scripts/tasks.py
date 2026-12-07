@@ -47,8 +47,10 @@ import re
 import subprocess
 import sys
 import tomllib
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 DEFAULT_FILE = "docs/tasks.toml"
 STATUSES = ("todo", "done", "dropped", "parked")  # parked: deferred by an owner decision, never ready (M1-194)
@@ -439,7 +441,7 @@ def find_cycle(graph: Graph) -> list[str] | None:
     return None
 
 
-def load_github(issues: list[dict] | None, prs: list[dict] | None) -> tuple[dict, dict, set[int], dict]:
+def load_github(issues: list[dict[str, Any]] | None, prs: list[dict[str, Any]] | None) -> tuple[dict[int, str], dict[str, str], set[int], dict[str, set[str]]]:
     """Return (issue number -> issue state, owner task id from title -> issue state, merged PR numbers).
 
     Issue state is "open", "completed" or "not_planned" (any close reason other than completed). Several
@@ -471,7 +473,7 @@ def load_github(issues: list[dict] | None, prs: list[dict] | None) -> tuple[dict
     return by_number, by_title, merged, title_states
 
 
-def owner_issue_state(t: Task, by_number: dict, by_title: dict) -> str | None:
+def owner_issue_state(t: Task, by_number: dict[int, str], by_title: dict[str, str]) -> str | None:
     """Combined GitHub state of a task's issues (linked by number or by title): open > completed > not_planned."""
     states = {s for s in (by_number.get(t.issue) if t.issue is not None else None, by_title.get(t.id)) if s}
     for st in ("open", "completed", "not_planned"):
@@ -480,7 +482,8 @@ def owner_issue_state(t: Task, by_number: dict, by_title: dict) -> str | None:
     return None
 
 
-def derive(graph: Graph, issues=None, prs=None, claimed=(), in_review=()) -> dict[str, dict]:
+def derive(graph: Graph, issues: list[dict[str, Any]] | None = None, prs: list[dict[str, Any]] | None = None,
+           claimed: Iterable[str] = (), in_review: Iterable[str] = ()) -> dict[str, dict[str, Any]]:
     """Derived state per task: done | dropped | parked | claimed | in-review | ready | blocked, plus unmet dependencies."""
     by_number, by_title, merged, _ = load_github(issues, prs)
     claimed, in_review = set(claimed), set(in_review)
@@ -494,7 +497,7 @@ def derive(graph: Graph, issues=None, prs=None, claimed=(), in_review=()) -> dic
             return True
         return t.pr is not None and t.pr in merged
 
-    out: dict[str, dict] = {}
+    out: dict[str, dict[str, Any]] = {}
     for t in graph.tasks:
         def satisfied(tid: str) -> bool:
             return graph.by_id[tid].status == "dropped" or finished(graph.by_id[tid])
@@ -528,7 +531,7 @@ def derive(graph: Graph, issues=None, prs=None, claimed=(), in_review=()) -> dic
     return out
 
 
-def drift(graph: Graph, issues=None, prs=None) -> list[str]:
+def drift(graph: Graph, issues: list[dict[str, Any]] | None = None, prs: list[dict[str, Any]] | None = None) -> list[str]:
     by_number, by_title, merged, title_states = load_github(issues, prs)
     msgs: list[str] = []
     for t in graph.tasks:
@@ -551,7 +554,7 @@ def drift(graph: Graph, issues=None, prs=None) -> list[str]:
     return msgs
 
 
-def owner_drift(graph: Graph, issues=None, prs=None) -> list[str]:
+def owner_drift(graph: Graph, issues: list[dict[str, Any]] | None = None, prs: list[dict[str, Any]] | None = None) -> list[str]:
     """Owner tasks that are `todo` while GitHub says they are finished (#92): a linked issue is closed, whatever the
     reason, or the task's PR is merged. Only owner tasks: nobody else carries their status edit. Empty without input."""
     if issues is None and prs is None:
@@ -582,7 +585,7 @@ class FollowUp:
     conflicts: list[str] = field(default_factory=list)  # label prefixes that appear more than once
 
 
-def load_followups(items: list[dict] | None) -> list[FollowUp]:
+def load_followups(items: list[dict[str, Any]] | None) -> list[FollowUp]:
     """Open issues labelled `follow-up`. Labels may be strings or {"name": ...} objects."""
     out: list[FollowUp] = []
     for it in items or []:
@@ -678,7 +681,7 @@ class InputError(Exception):
     pass
 
 
-def read_json(path: str | None) -> list[dict] | None:
+def read_json(path: str | None) -> list[dict[str, Any]] | None:
     """Accept an array, {"items": [...]}, an array of such pages (gh --paginate --slurp), or JSON lines."""
     if not path:
         return None
@@ -690,7 +693,7 @@ def read_json(path: str | None) -> list[dict] | None:
     except json.JSONDecodeError:
         data = [json.loads(line) for line in text.splitlines() if line.strip()]
     pages = data if isinstance(data, list) else [data]
-    out: list[dict] = []
+    out: list[dict[str, Any]] = []
     for page in pages:
         if isinstance(page, dict) and "items" in page and "number" not in page:
             out.extend(page["items"])

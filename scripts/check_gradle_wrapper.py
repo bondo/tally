@@ -10,6 +10,7 @@ Run: python3 -I scripts/check_gradle_wrapper.py  (exit 1 and one line per proble
 
 import re
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 PROPS = ("gradle", "wrapper", "gradle-wrapper.properties")
@@ -25,12 +26,12 @@ LINE_BREAK = re.compile(r"\r\n|\r|\n")
 LINE_RE = re.compile(r"[ \t\f]*([^ \t\f=:]+)[ \t\f]*[=:]?[ \t\f]*(.*)")
 
 
-def _continues(line):
+def _continues(line: str) -> bool:
     """True if the line ends in an odd number of backslashes: java.util.Properties joins it with the next line."""
     return (len(line) - len(line.rstrip("\\"))) % 2 == 1
 
 
-def _logical_lines(text):
+def _logical_lines(text: str) -> Iterator[str]:
     """The logical lines of a .properties text: comment and blank lines dropped, continued lines joined (leading blanks of the
     continuation line removed, as Java does), so a key folded into the previous property is not seen as a key of its own."""
     physical = iter(LINE_BREAK.split(text))
@@ -43,9 +44,9 @@ def _logical_lines(text):
         yield line
 
 
-def _values(text):
+def _values(text: str) -> dict[str, list[str]]:
     """key -> list of raw values of the active logical lines of a .properties text."""
-    found = {}
+    found: dict[str, list[str]] = {}
     for line in _logical_lines(text):
         match = LINE_RE.fullmatch(line)
         if match:
@@ -53,7 +54,7 @@ def _values(text):
     return found
 
 
-def check_properties(text):
+def check_properties(text: str) -> list[str]:
     values = _values(text)
     problems = []
     sums = values.get(SUM_KEY, [])
@@ -74,7 +75,7 @@ def check_properties(text):
     return problems
 
 
-def main(root):
+def main(root: str | Path) -> int:
     path = Path(root).joinpath(*PROPS)
     if not path.is_file():
         print(f"gradle-wrapper: {'/'.join(PROPS)} not found")
