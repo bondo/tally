@@ -39,7 +39,7 @@ spare (the join's member create: 7 of 10).
 | Join (M1-54) | member create 7, invite delete 3, users-doc set 2 (P5) = 12 | yes, the largest fixed batch |
 | Create household (M1-10) | household 2, owner member doc 6 (the household `let`, then the row's `!exists`), users-doc set 2 = 10 | yes |
 | Transfer (M1-53) | household update 4, each role update 2 = 8 | yes |
-| Create invite (M1-12, M2-15) | invite create: membership 1, household 1 (LIVE, P2's name) = 2; household update (the invite cap, M(uid)) 1; = 3 | yes |
+| Create invite (M1-12, M2-15, M2-15.1) | invite create: membership 1, household 1 (LIVE, P2's name), household after the batch 1 (the invite cap's count) = 3; household update (the invite cap, M(uid)) 1; = 4 | yes |
 | Query invites (M1-12) or lists on `sharedWith` (M2-08) | membership 1, household 1 (LIVE or `O(uid)`) = 2 | yes |
 | Create list; the creator's get, `createdBy == uid` query and rename (M2-07); stop sharing (M2-08) | 0 | yes |
 | A member's get and rename of a shared list; the creator's share (M2-08) | membership 1, household 1 (LIVE) = 2 | yes |
