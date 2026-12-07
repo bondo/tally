@@ -86,7 +86,7 @@
 <path d="M424 166 H438" class="edge s5 crit" data-from="M1-32.8" data-to="M1-32" marker-end="url(#ac5)"/>
 <path d="M829 166 H845" class="edge s0 crit" data-from="M1-47" data-to="M1-48" marker-end="url(#ac0)"/>
 <path d="M966 166 H985" class="edge s1 crit" data-from="M1-48" data-to="M1-FU" marker-end="url(#ac1)"/>
-<text x="34" y="140" class="fg h">M1 Accounts and households: 228/238 done, 10 open</text>
+<text x="34" y="140" class="fg h">M1 Accounts and households: 229/239 done, 10 open</text>
 <text x="34" y="274" class="fg h">M2 Inventory lists: 7/43 done, 36 open</text>
 <text x="34" y="638" class="fg h">M6 Release: 8/13 done, 5 open</text>
 <text x="34" y="774" class="fg h">MO Owner backlog: 3/18 done, 15 open</text>
@@ -137,7 +137,7 @@
 <g data-id="M2-39" data-state="blocked"><title>M2-39: R8 milestone quality review for M2 (issue 65 review catalogue) (blocked)</title><rect x="1396" y="452" width="120" height="24" rx="4" class="nd-blocked"/><rect x="1402" y="460" width="8" height="8" class="warn mk-blocked"/><text x="1416" y="469" class="fg n">M2-39</text></g>
 <g data-id="M2-FU" data-state="blocked"><title>M2-FU: Follow-up burn-down for M2 (blocked)</title><rect x="1530" y="452" width="120" height="24" rx="4" class="nd-blocked"/><rect x="1536" y="460" width="8" height="8" class="warn mk-blocked"/><text x="1550" y="469" class="fg n">M2-FU</text></g>
 <g data-id="M6-05.1.1.1" data-state="ready"><title>M6-05.1.1.1: ruff format, chunk 2: the 34 smallest unformatted files in scripts (issue 40; 406 changed lines) (ready)</title><rect x="34" y="652" width="120" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="664" r="4.5" class="ok mk-ready"/><text x="54" y="669" class="fg n">M6-05.1.1.1</text></g>
-<g data-id="M6-05.1.1.2" data-state="ready"><title>M6-05.1.1.2: ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture li… (ready)</title><rect x="34" y="684" width="120" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="696" r="4.5" class="ok mk-ready"/><text x="54" y="701" class="fg n">M6-05.1.1.2</text></g>
+<g data-id="M6-05.1.1.2" data-state="review"><title>M6-05.1.1.2: ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture li… (in progress)</title><rect x="34" y="684" width="120" height="24" rx="4" class="nd-review"/><polygon points="39,700 49,700 44,691" class="info mk-progress"/><text x="54" y="701" class="fg n">M6-05.1.1.2</text></g>
 <g data-id="M6-05.1.2.1" data-state="ready"><title>M6-05.1.2.1: mypy --strict, step 2a: the next six modules with the fewest errors, one per-module section ea… (ready)</title><rect x="34" y="716" width="120" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="728" r="4.5" class="ok mk-ready"/><text x="54" y="733" class="fg n">M6-05.1.2.1</text></g>
 <g data-id="M6-05.1.2.2" data-state="blocked"><title>M6-05.1.2.2: mypy --strict, step 2b: the next six modules, one per-module section each (issue 40; about 105 e… (blocked)</title><rect x="169" y="716" width="120" height="24" rx="4" class="nd-blocked"/><rect x="175" y="724" width="8" height="8" class="warn mk-blocked"/><text x="189" y="733" class="fg n">M6-05.1.2.2</text></g>
 <g data-id="M6-FU" data-state="blocked"><title>M6-FU: Follow-up burn-down for M6 (blocked)</title><rect x="304" y="684" width="120" height="24" rx="4" class="nd-blocked"/><rect x="310" y="692" width="8" height="8" class="warn mk-blocked"/><text x="324" y="701" class="fg n">M6-FU</text></g>
@@ -178,5 +178,5 @@
 <text x="24" y="1060" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1080" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1100" class="muted s">87 transitive arrows hidden.</text>
-<text x="24" y="1120" class="muted s">Also not drawn: 353 dependencies on done or dropped tasks, 0 on whole milestones.</text>
+<text x="24" y="1120" class="muted s">Also not drawn: 354 dependencies on done or dropped tasks, 0 on whole milestones.</text>
 </svg>
