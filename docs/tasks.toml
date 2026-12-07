@@ -4066,6 +4066,17 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7379631488 items 2 to 4 on #520: the approver approves every owner-only PR merge (process files, including changes to who may approve or merge what; sync-merge PRs after the second-reviewer pass; PRs that implement design or product changes). The owner is asked only for settings outside git, network allowlists, licence and permission acceptances and .claude permissions and settings (a PR touching .claude/ stays with the owner); the veto stays. Written into ORCHESTRATION 1.1 and 7.5, the orchestrator, approver and card prompts, roles.yaml and the prompt_rules.py pins. Tooling env, owner merge"
 
+[[task]]
+id = "M1-208"
+title = "Tooling: script the mechanical orchestrator steps (agent_metrics.py pacing line over state issues, spawn_msg.py --tasks-ref)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-191", "M1-201"]
+pr = 672
+notes = "Owner decision 7464932794 on #663 (make the orchestrator cheaper), second of three rows. agent_metrics.py pacing: --live-json FILE (a list of {session_id, role, cost_usd}; a live session that already has a posted row counts once), the last-24-h orchestrator and worker totals, O derived from them unless --orchestrator-rate is given, r default $4, and --line, which prints the one-line pacing text in the shape of 7464798328 (t, H, S with its posted and live parts, B, R, R/H, O, r, the formula cap and its clamp, the 24 h burn); the existing parser and pacing figures are reused, offline over saved gh api comment lists. spawn_msg.py: --tasks-ref B reads the task rows from git show origin/B:docs/tasks.toml, for a task row that the PR adds itself (the M1-207 PR edits the 8.2 and 8.3 text in parallel; this change does not touch it). No fetch mode: the saved gh api files are the input. Tests first in test_agent_metrics.py (PacingLineTests) and test_spawn_msg.py (TasksRefTest). Tooling env"
+
 # slot 9
 [[task]]
 id = "M1-199"
