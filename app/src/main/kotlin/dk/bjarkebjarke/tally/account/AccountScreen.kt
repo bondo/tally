@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -54,6 +55,7 @@ import dk.bjarkebjarke.tally.domain.account.AccountProfile
 fun AccountRoute(
     viewModel: AccountViewModel,
     yourName: YourNameViewModel,
+    deleteAccount: DeleteAccountViewModel,
     onBack: () -> Unit,
     onChangePassword: () -> Unit,
     modifier: Modifier = Modifier,
@@ -73,6 +75,7 @@ fun AccountRoute(
             viewModel::setCrashReports,
             onChangePassword,
             viewModel::passwordChangedShown,
+            deleteAccount::start,
         )
     val nameActions = YourNameActions(yourName::edit, yourName::nameChanged, yourName::save, yourName::cancel)
     AccountScreen(state, actions, name, nameActions, modifier)
@@ -80,8 +83,9 @@ fun AccountRoute(
 
 /**
  * Wireframe 18: who is signed in, "Your name" (wireframe 43, M1-39.4), "Change password" for a password account
- * (M1-22.3), "Sign out" and the privacy link (privacy Q10). M1-19, M1-23 and M1-32 add their rows. The sign-out
- * question is wireframe 39 or 45; a failed sign-out and "Password changed" are snackbars, reported shown at once.
+ * (M1-22.3), "Sign out", the privacy link (privacy Q10) and "Delete account" (AUTH-04, M1-32.6; its dialogs are
+ * M1-32.6.2). M1-19 and M1-23 add their rows. The sign-out question is wireframe 39 or 45; a failed sign-out and
+ * "Password changed" are snackbars, reported shown at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,34 +122,25 @@ fun AccountScreen(
             HorizontalDivider()
             YourNameRow(name.saved, nameActions.onEdit)
             if (state.profile.hasPassword) {
-                RowText(
+                ActionRow(
                     R.string.account_change_password,
                     null,
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button, onClick = actions.onChangePassword)
-                        .heightIn(min = Sizes.listRowMin)
-                        .padding(horizontal = Sizes.screenGutter, vertical = Spacing.s),
+                    onClick = actions.onChangePassword,
                 )
             }
-            RowText(
+            ActionRow(
                 R.string.account_sign_out,
                 R.string.account_sign_out_body,
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = !state.signingOut, role = Role.Button, onClick = actions.onSignOut)
-                    .heightIn(min = Sizes.listRowMin)
-                    .padding(horizontal = Sizes.screenGutter, vertical = Spacing.s),
+                !state.signingOut,
+                onClick = actions.onSignOut,
             )
             CrashReportsRow(state.sendCrashReports, actions.onCrashReports)
-            RowText(
-                R.string.account_privacy,
+            ActionRow(R.string.account_privacy, null) { openLink(uriHandler::openUri, privacyUrl) }
+            ActionRow(
+                R.string.account_delete,
                 null,
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { openLink(uriHandler::openUri, privacyUrl) }
-                    .heightIn(min = Sizes.listRowMin)
-                    .padding(horizontal = Sizes.screenGutter, vertical = Spacing.s),
+                titleColor = MaterialTheme.colorScheme.error,
+                onClick = actions.onDeleteAccount,
             )
         }
     }
@@ -223,17 +218,37 @@ fun avatarInitialOf(
     profile: AccountProfile,
 ): String = saved?.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: initialOf(profile)
 
+/** A touchable row of Account: [title] over an optional [body]. */
+@Composable
+private fun ActionRow(
+    title: Int,
+    body: Int?,
+    enabled: Boolean = true,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
+    onClick: () -> Unit,
+) = RowText(
+    title,
+    body,
+    Modifier
+        .fillMaxWidth()
+        .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        .heightIn(min = Sizes.listRowMin)
+        .padding(horizontal = Sizes.screenGutter, vertical = Spacing.s),
+    titleColor,
+)
+
 @Composable
 private fun RowText(
     title: Int,
     body: Int?,
     modifier: Modifier = Modifier,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier, verticalArrangement = Arrangement.Center) {
         Text(
             stringResource(title),
-            color = colors.onSurface,
+            color = titleColor,
             style = MaterialTheme.typography.bodyLarge,
         )
         body?.let {

@@ -1921,8 +1921,8 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-22", "M1-21", "M1-32.1", "M1-32.2", "M1-32.3", "M1-32.4", "M1-32.5", "M1-32.5.1", "M1-32.6", "M1-32.7", "M1-32.8"]
-notes = "Split 2026-12-06 (size: about 1500 counted lines in full) into M1-32.1 (the recent sign-in), M1-32.2 (the deletion order in the domain; split from M1-32.1 by size), M1-32.3 (the Firebase calls and the emulator tests), M1-32.4 (resume at the next start), M1-32.5 (the view model), M1-32.5.1 (its other results and the next-start message; split from M1-32.5 by size), M1-32.6 (the row, the dialogs and the strings) and M1-32.7 (check(), split from M1-32.2 by size), and M1-32.8 (the start's resume, split from M1-32.4 by size); this row stays todo until all nine are done, then it is done with the last of them. Its notes before the split: The page site/delete-account/ names this screen by account_title and the delete button by its own label; the delete-account string must match the page (or extend the label test in scripts/test_build_site.py then), en and da (M1-20.4 R1-03)."
+depends_on = ["M1-22", "M1-21", "M1-32.1", "M1-32.2", "M1-32.3", "M1-32.4", "M1-32.5", "M1-32.5.1", "M1-32.6", "M1-32.6.1", "M1-32.6.2", "M1-32.7", "M1-32.8"]
+notes = "Split 2026-12-06 (size: about 1500 counted lines in full) into M1-32.1 (the recent sign-in), M1-32.2 (the deletion order in the domain; split from M1-32.1 by size), M1-32.3 (the Firebase calls and the emulator tests), M1-32.4 (resume at the next start), M1-32.5 (the view model), M1-32.5.1 (its other results and the next-start message; split from M1-32.5 by size), M1-32.6 (the row, split by size into M1-32.6.2, the dialogs and the strings, and M1-32.6.1, their goldens) and M1-32.7 (check(), split from M1-32.2 by size), and M1-32.8 (the start's resume, split from M1-32.4 by size); this row stays todo until all eleven are done, then it is done with the last of them. Its notes before the split: The page site/delete-account/ names this screen by account_title and the delete button by its own label; the delete-account string must match the page (or extend the label test in scripts/test_build_site.py then), en and da (M1-20.4 R1-03)."
 
 [[task]]
 id = "M1-32.1"
@@ -1991,13 +1991,33 @@ notes = "Split from M1-32.5 (size). The results M1-32.5 shows as Failed get thei
 
 [[task]]
 id = "M1-32.6"
-title = "Delete account row, dialogs and strings (wireframes 18, 19, 38)"
+title = "Delete account row on Account and the Account route's Go to household link (wireframe 18)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.5", "M1-32.5.1", "M1-32.4"]
+notes = "Split from M1-32 (size). The Delete account row on Account (wireframe 18), the dialogs of wireframes 19 and 38 and the password prompt of the recent sign-in (it has no wireframe; the owner was asked on #635: follow wireframe 32's intro line and Current password field with show/hide unless the owner decides otherwise), Go to household to the household screen, strings en and da, Compose tests and goldens (light and dark, en and da, Danish light at 200 % font scale; may split off by size). The page site/delete-account/ names the button by its label: the delete-account string must match it (Delete account, Slet konto), checked by extending the label test in scripts/test_build_site.py (M1-20.4 R1-03). Split again 2026-12-07 (PR #696 above 500 counted lines): this row keeps the Delete account row (account_delete, the label test), its wiring to the view model, TallyApp's third account callback that opens the household screen, and the Account goldens; the dialogs of wireframes 19 and 38, the password prompt and their strings are M1-32.6.2, their goldens M1-32.6.1"
+
+[[task]]
+id = "M1-32.6.2"
+title = "Delete account dialogs and strings (wireframes 19, 38 and the password prompt)"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-32.5", "M1-32.5.1", "M1-32.4"]
-notes = "Split from M1-32 (size). The Delete account row on Account (wireframe 18), the dialogs of wireframes 19 and 38 and the password prompt of the recent sign-in (it has no wireframe; the owner was asked on #635: follow wireframe 32's intro line and Current password field with show/hide unless the owner decides otherwise), Go to household to the household screen, strings en and da, Compose tests and goldens (light and dark, en and da, Danish light at 200 % font scale; may split off by size). The page site/delete-account/ names the button by its label: the delete-account string must match it (Delete account, Slet konto), checked by extending the label test in scripts/test_build_site.py (M1-20.4 R1-03)"
+depends_on = ["M1-32.6"]
+notes = "Split from M1-32.6 (size: PR #696 came to 687 changed lines). Recover the work from commit 46d1f4aecae868325c31833bc8680c7d4655baa4 of PR #696 (git fetch origin pull/696/head; the branch is deleted at the merge, the PR ref stays): DeleteAccountDialogs.kt and DeleteAccountActions.kt (the confirm of wireframe 19, transfer first of wireframe 38 with Go to household, the password prompt following wireframe 32, the error lines and the next-start message), the delete_account_* strings en and da, DeleteAccountDialogsTest, and Account's wiring (DeleteAccountViewModel into AccountRoute and AccountScreens, the dialogs in AccountScreen, onGoToHousehold to the household screen over M1-32.6's third account callback). Test-first again"
+
+[[task]]
+id = "M1-32.6.1"
+title = "Delete account dialogs: goldens (wireframes 19 and 38, the password prompt)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-32.6.2"]
+notes = "Split from M1-32.6 (size). Goldens of the confirm (wireframe 19), transfer first (wireframe 38), the password prompt with a wrong password and the error message, over the Account screen, in light and dark in English and Danish and Danish light at 200 % font scale (the pattern of YourNameDialogScreenshotTest). M1-32.6.2 has the Compose tests of the dialogs"
 
 [[task]]
 id = "M1-32.7"
@@ -2016,8 +2036,8 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-32.4", "M1-32.5", "M1-32.6"]
-notes = "Split from M1-32.4 (size). M1-32.4 added DeleteAccount.resume() (null when there is no marker of the signed-in uid) and the marker; nothing calls it yet. The start (StartViewModel, P10) calls it once per start for the signed-in uid before the gates: Deleted shows sign-in (AUTH-04); SignInAgain asks for the recent sign-in by the account's method (M1-32.6's password prompt, or the Google picker) and then runs DeleteAccount(signIn); TransferFirst goes on to the gates with the transfer-first message (wireframe 38). Decide what NeedsConnection and Failed show before the gates (the name gate, AUTH-12, would make a new users doc, which the next start's resume deletes again): a retry with the message that the deletion finishes at the next start, en and da. The signal (DeleteAccountRun `resumes`) and the message that the deletion finishes at the next start are M1-32.5.1's (added by #671). Compose and view-model tests, goldens"
+depends_on = ["M1-32.4", "M1-32.5", "M1-32.6", "M1-32.6.2"]
+notes = "Split from M1-32.4 (size). M1-32.4 added DeleteAccount.resume() (null when there is no marker of the signed-in uid) and the marker; nothing calls it yet. The start (StartViewModel, P10) calls it once per start for the signed-in uid before the gates: Deleted shows sign-in (AUTH-04); SignInAgain asks for the recent sign-in by the account's method (M1-32.6.2's password prompt, or the Google picker) and then runs DeleteAccount(signIn); TransferFirst goes on to the gates with the transfer-first message (wireframe 38). Decide what NeedsConnection and Failed show before the gates (the name gate, AUTH-12, would make a new users doc, which the next start's resume deletes again): a retry with the message that the deletion finishes at the next start, en and da. The signal (DeleteAccountRun `resumes`) and the message that the deletion finishes at the next start are M1-32.5.1's (added by #671). Compose and view-model tests, goldens"
 
 [[task]]
 id = "M1-23"
@@ -3378,11 +3398,41 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2"
 title = "mypy --strict, step 2b: the next six modules, one per-module section each (issue 40; about 105 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M6-05.1.2.1"]
-notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.1: hooks/context_guard, hooks/prepush_scope, hooks/test_gitenv_isolation, test_pit_task (17 each), test_warnings_gate (18) and hooks/run_hook_tests (19); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1 (tasks.py next-id M6-05.1.2.2), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections"
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.1: hooks/context_guard, hooks/prepush_scope, hooks/test_gitenv_isolation, test_pit_task (17 each), test_warnings_gate (18) and hooks/run_hook_tests (19); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1 (tasks.py next-id M6-05.1.2.2), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections. Outcome: test_pit_task moved to M6-05.1.2.2.3 (guard false positive, M6-05.1.2.2.2); this step made five modules strict, not six"
+
+[[task]]
+id = "M6-05.1.2.2.1"
+title = "mypy --strict, step 2c: the next six modules, one per-module section each (issue 40; about 130 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.2.2"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2: hooks/test_guard_linter_dir (20), issue_forms (20), check_pages_deploy (21), check_ui_emulators (23), hooks/guards_reformat (23) and test_google_services_release_gate (25); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`, and drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (mypy's warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1 (tasks.py next-id M6-05.1.2.2.1), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.2.2.2"
+title = "guards.sh: a line whose only change is added type annotations is not a removed check setting"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.2.2"]
+notes = "Tooling env (scripts/guards.sh is a process file), owner merge. Found by M6-05.1.2.2 (blocked result to orchestrator #118; PR 679 hit the same rule earlier): the pre-push guard's 'removed check setting' rule keys a removed line by its whole text, so annotating `def run_fixture(self, test_source, threshold, task=\":fakes:pitest\"):` in scripts/test_pit_task.py (threshold is a parameter name) counts as a removal and refuses the push, and so will any later mypy --strict step that annotates a line naming threshold, error, fatal and the like. Fix, test first with negative cases: a changed line whose old and new text are the same once parameter and return annotations are dropped is a kept line, not a removed setting; a changed value, a dropped keyword or a deleted line still fails. Do not weaken the other rules"
+
+[[task]]
+id = "M6-05.1.2.2.3"
+title = "mypy --strict: test_pit_task.py"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.2.2", "M6-05.1.2.2.2"]
+notes = "Tooling env (mypy.ini is owner-controlled), owner merge. test_pit_task (17 errors) was dropped from M6-05.1.2.2 because the pre-push guard refuses its annotated run_fixture line (M6-05.1.2.2.2). Same method: annotate, add the [mypy-test_pit_task] section and the STRICT_MODULES entry in scripts/test_lint_python.py (test first). Its Gradle retry loop (gradle()) needs `raise AssertionError(\"unreachable: the last attempt returns\")` after the loop, as in test_warnings_gate (M6-05.1.2.2). The PR that makes the last module strict (sets strict = True globally and drops the sections) comes after this row"
 
 [[task]]
 id = "M6-03"

@@ -41,7 +41,7 @@ fun TallyApp(
     pendingInvite: String? = null,
     join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
     onInviteClose: () -> Unit = {},
-    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit) -> Unit)? = null,
+    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
 ) {
@@ -68,7 +68,8 @@ fun TallyApp(
  * changed step replaces the stack, so Back never returns to a passed gate; with one entry, system Back leaves the app.
  * The home pushes the household screen ([household], M1-19.3) or Account ([account], M1-123, opened by the avatar
  * that shows [avatarInitial]; without [account] there is no avatar), and their Back pops to the home. Account pushes
- * [changePassword] (M1-22.3), whose Back returns to Account. Behind a household notice the home shows the avatar too,
+ * [changePassword] (M1-22.3), whose Back returns to Account, or the household screen (wireframe 38's "Go to
+ * household", M1-32.6), whose Back returns to the home. Behind a household notice the home shows the avatar too,
  * inert like its household icon, so the top bar does not change on OK.
  * A [pendingInvite] (the code of an opened invite link, M1-20) puts the join screen ([join]) over the home, and only
  * over the home: the sign-in, verification and name gates come first and the code waits; closing it is [onInviteClose].
@@ -86,7 +87,7 @@ fun TallyApp(
     pendingInvite: String? = null,
     join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
     onInviteClose: () -> Unit = {},
-    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit) -> Unit)? = null,
+    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
     onAcknowledgeNotice: () -> Unit = {},
@@ -135,7 +136,11 @@ fun TallyApp(
                             entry<HouseholdKey> { household { close(Opened.Household) } }
                             entry<JoinKey> { key -> join(key.code, onInviteClose) }
                             entry<AccountKey> {
-                                account?.invoke({ close(Opened.Account) }) { opened = Opened.ChangePassword }
+                                account?.invoke(
+                                    { close(Opened.Account) },
+                                    { opened = Opened.ChangePassword },
+                                    { opened = Opened.Household },
+                                )
                             }
                             entry<ChangePasswordKey> { changePassword { close(Opened.ChangePassword) } }
                         },

@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.currentStateAsState
 class AccountScreens(
     private val account: AccountViewModel,
     private val yourName: YourNameViewModel,
+    private val deleteAccount: DeleteAccountViewModel,
     private val changePassword: ChangePasswordViewModel,
 ) {
     @Composable
@@ -28,7 +29,7 @@ class AccountScreens(
             if (form.changed) changed()
             if (onTop) changePassword.closed()
         }
-        AccountRoute(account, yourName, onBack, onChangePassword)
+        AccountRoute(account, yourName, deleteAccount, onBack, onChangePassword)
     }
 
     @Composable
