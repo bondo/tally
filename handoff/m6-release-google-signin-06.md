@@ -1,4 +1,4 @@
-# Handoff: M6-06 (branch m6/release-google-signin-06)
+# Handoff: MO-05 (was proposed as M6-06; from 7488933223) (branch m6/release-google-signin-06)
 
 Delete this file in the PR's final commit (squash merge keeps it off `main`).
 
@@ -7,17 +7,20 @@ Google sign-in on the Play internal build: picker shows, then back to sign-in wi
 Find the cause with evidence, then fix test-first.
 
 ## Done
-- Task rows M6-06 (todo, depends on M6-O6) and owner row M6-O6 in docs/tasks.toml; the investigation result is in M6-06's notes.
+- Task rows MO-05 (todo, depends on MO-O15) and owner row MO-O15 in docs/tasks.toml (milestone MO, docs/milestones/MO.md); the investigation result is in MO-05's notes.
 - R8 ruled out as the cause (local `:app:assembleRelease -Ptally.allowStandInRelease=true`): see the PR's WORKER-RESULT comment.
 
 ## Next (in order)
-1. Wait for M6-O6 (the owner's logcat status code, the installed APK's signer SHA-1s, the OAuth clients' project).
-2. If it is a Google Cloud / Firebase config mismatch: the owner fixes it; this PR then only marks M6-06 done (or dropped) with the cause in its notes.
+1. Wait for MO-O15 (the owner's logcat status code, the installed APK's signer SHA-1s, the OAuth clients' project).
+2. If it is a Google Cloud / Firebase config mismatch: the owner fixes it; this PR then only marks MO-05 done (or dropped) with the cause in its notes.
 3. If Firebase shows a sign-in at the time of the try: the stop is after Firebase; look at the start gates in the app.
 
 ## Decisions made
 - No code fix guessed: the app cannot tell a user's cancel from a Play services refusal, because credentials-play-services-auth 1.6.0
   turns every RESULT_CANCELED into GetCredentialCancellationException before it reads the returned Status.
+
+- Ids: the orchestrator moved the rows to milestone MO as MO-05 and MO-O15 (M6-O6 is MO-O10's retired id; docs/milestones/MO.md
+  puts a new owner task and the agent task that waits on it in MO). The branch name stays.
 
 ## Open findings
 - none
