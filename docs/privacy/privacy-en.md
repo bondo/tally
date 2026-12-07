@@ -130,15 +130,15 @@ Tally does not check anyone's age, so it relies on you to follow this.
 - **What Tally collects: the same as for everyone.** Tally collects the same data from every user and handles it the
   same way (sections 2 to 6). There is no separate collection, profile or setting for users under 18, and no ads or
   analytics for anyone.
-- **Crash reports.** They are the only thing Tally needs your OK for (the switch in Account, section 5), and they are
-  off until you turn them on. The age at which you can agree to this yourself is 13 in Denmark and higher, 14, 15 or
-  16, in some other EU countries. To keep it simple, if you are under 16, turn crash reports on only with a parent's
+- **Crash reports.** They are off until you turn them on (the switch in Account, section 5). In Denmark you can consent
+  to online services yourself from 13; in some other EU countries the age is higher, 14, 15 or 16. To keep it simple, if you are under 16, turn crash reports on only with a parent's
   or guardian's OK. Tally does not check that OK; it relies on you.
 - **A parent or guardian can ask for deletion.** You can delete your account yourself in the app (section 7). A parent
   or guardian can also write to `tally@bjarkebjarke.dk` (section 9) and ask for the account and its data to be
-  deleted; they have the rights in section 9 (access, correction, deletion, complaint) on your behalf. Before acting,
+  deleted; they can also ask to use the rights in section 9 (access, correction, deletion, complaint) on your behalf. Before acting,
   the person responsible asks for a way to check that the request comes from the parent or guardian of the account
   holder, and tells the account holder by email about the request.
-  `[To confirm (MO-04): what exactly the check is, and what the account holder is told.]`
+  `[To confirm (MO-04): what exactly the check is, and what the account holder is told; whether the consent age covers crash reports, and
+  whether the contract basis holds for users under 18.]`
 
 _Sections 1 to 9 approved 2026-12-06. Section 10 awaits approval._

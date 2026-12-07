@@ -132,15 +132,15 @@ ikke nogens alder og stoler derfor på, at du følger det.
 - **Hvad Tally indsamler: det samme som for alle andre.** Tally indsamler de samme data fra alle brugere og behandler
   dem på samme måde (afsnit 2 til 6). Der er ingen særskilt indsamling, profil eller indstilling for brugere under 18,
   og ingen reklamer eller analyseværktøjer for nogen.
-- **Nedbrudsrapporter.** De er det eneste, Tally skal have dit ja til (afbryderen under Konto, afsnit 5), og de er
-  slået fra, indtil du slår dem til. Alderen, hvor du selv kan give dette samtykke, er 13 år i Danmark og højere, 14,
-  15 eller 16 år, i nogle andre EU-lande. For at gøre det enkelt: er du under 16, så slå kun nedbrudsrapporter til med
+- **Nedbrudsrapporter.** De er slået fra, indtil du slår dem til (afbryderen under Konto, afsnit 5). I Danmark kan du
+  selv give samtykke til onlinetjenester fra 13 år; i nogle andre EU-lande er alderen højere, 14, 15 eller 16 år. For at gøre det enkelt: er du under 16, så slå kun nedbrudsrapporter til med
   en forælders eller værges ja. Tally tjekker ikke det ja og stoler på dig.
 - **En forælder eller værge kan bede om sletning.** Du kan selv slette din konto i appen (afsnit 7). En forælder eller
-  værge kan også skrive til `tally@bjarkebjarke.dk` (afsnit 9) og bede om, at kontoen og dens data slettes; de har
-  rettighederne i afsnit 9 (indsigt, rettelse, sletning, klage) på dine vegne. Før den ansvarlige handler, beder
+  værge kan også skrive til `tally@bjarkebjarke.dk` (afsnit 9) og bede om, at kontoen og dens data slettes; de kan
+  også bede om at bruge rettighederne i afsnit 9 (indsigt, rettelse, sletning, klage) på dine vegne. Før den ansvarlige handler, beder
   vedkommende om en måde at tjekke, at henvendelsen kommer fra kontohaverens forælder eller værge, og fortæller
   kontohaveren pr. e-mail om henvendelsen.
-  `[Skal bekræftes (MO-04): hvad tjekket præcist er, og hvad kontohaveren får at vide.]`
+  `[Skal bekræftes (MO-04): hvad tjekket præcist er, og hvad kontohaveren får at vide; om samtykkealderen gælder for nedbrudsrapporter, og om
+  aftalen som grundlag holder for brugere under 18.]`
 
 _Afsnit 1 til 9 godkendt 2026-12-06. Afsnit 10 afventer godkendelse._
