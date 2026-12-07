@@ -96,6 +96,23 @@ class HomeNavigationTest {
         compose.onNodeWithText(HOUSEHOLD).assertExists()
     }
 
+    /** M1-32.6 (wireframe 38): Account's "Go to household" opens the household screen; Back returns to the home. */
+    @Test
+    fun accountsGoToHouseholdOpensTheHouseholdScreenAndBackReturnsToTheHome() {
+        compose.setContent {
+            TallyApp(
+                StartUiState.Ready(StartStep.Home),
+                household = { onBack -> Button(onBack) { Text(HOUSEHOLD) } },
+                account = { _, _, onHousehold -> Button(onHousehold) { Text("go to household stub") } },
+            )
+        }
+        compose.onNodeWithContentDescription(context.getString(R.string.account_open)).performClick()
+        compose.onNodeWithText("go to household stub").performClick()
+        compose.onNodeWithText(HOUSEHOLD).assertExists()
+        compose.onNodeWithText(HOUSEHOLD).performClick() // the stub's Back
+        compose.onNodeWithText(home).assertExists()
+    }
+
     @Test
     fun noOtherStepHasTheIcon() {
         show(StartStep.SignIn)

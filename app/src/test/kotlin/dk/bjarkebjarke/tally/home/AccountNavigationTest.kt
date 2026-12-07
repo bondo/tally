@@ -46,7 +46,7 @@ class AccountNavigationTest {
     private var state by mutableStateOf<StartUiState>(StartUiState.Ready(StartStep.Home))
 
     private var accountBack: () -> Unit = {}
-    private val accountStub: @Composable (() -> Unit, () -> Unit) -> Unit = { onBack, onChangePassword ->
+    private val accountStub: @Composable (() -> Unit, () -> Unit, () -> Unit) -> Unit = { onBack, onChangePassword, _ ->
         accountBack = onBack
         Column {
             Button(onBack) { Text(ACCOUNT) }

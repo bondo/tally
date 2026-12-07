@@ -1993,11 +1993,21 @@ notes = "Split from M1-32.5 (size). The results M1-32.5 shows as Failed get thei
 id = "M1-32.6"
 title = "Delete account row, dialogs and strings (wireframes 18, 19, 38)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32.5", "M1-32.5.1", "M1-32.4"]
 notes = "Split from M1-32 (size). The Delete account row on Account (wireframe 18), the dialogs of wireframes 19 and 38 and the password prompt of the recent sign-in (it has no wireframe; the owner was asked on #635: follow wireframe 32's intro line and Current password field with show/hide unless the owner decides otherwise), Go to household to the household screen, strings en and da, Compose tests and goldens (light and dark, en and da, Danish light at 200 % font scale; may split off by size). The page site/delete-account/ names the button by its label: the delete-account string must match it (Delete account, Slet konto), checked by extending the label test in scripts/test_build_site.py (M1-20.4 R1-03)"
+
+[[task]]
+id = "M1-32.6.1"
+title = "Delete account dialogs: goldens (wireframes 19 and 38, the password prompt)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-32.6"]
+notes = "Split from M1-32.6 (size). Goldens of the confirm (wireframe 19), transfer first (wireframe 38), the password prompt with a wrong password and the error message, over the Account screen, in light and dark in English and Danish and Danish light at 200 % font scale (the pattern of YourNameDialogScreenshotTest), and the Account screen's goldens with the Delete account row. M1-32.6 has the Compose tests of the dialogs and the row"
 
 [[task]]
 id = "M1-32.7"

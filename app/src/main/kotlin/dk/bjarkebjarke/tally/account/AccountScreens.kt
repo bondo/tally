@@ -14,12 +14,14 @@ import androidx.lifecycle.compose.currentStateAsState
 class AccountScreens(
     private val account: AccountViewModel,
     private val yourName: YourNameViewModel,
+    private val deleteAccount: DeleteAccountViewModel,
     private val changePassword: ChangePasswordViewModel,
 ) {
     @Composable
     internal fun Account(
         onBack: () -> Unit,
         onChangePassword: () -> Unit,
+        onGoToHousehold: () -> Unit,
     ) {
         val form = changePassword.uiState.collectAsStateWithLifecycle().value
         val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -28,7 +30,7 @@ class AccountScreens(
             if (form.changed) changed()
             if (onTop) changePassword.closed()
         }
-        AccountRoute(account, yourName, onBack, onChangePassword)
+        AccountRoute(account, yourName, deleteAccount, onBack, onChangePassword, onGoToHousehold)
     }
 
     @Composable

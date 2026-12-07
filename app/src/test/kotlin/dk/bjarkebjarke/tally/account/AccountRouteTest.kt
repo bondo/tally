@@ -49,7 +49,11 @@ class AccountRouteTest {
 
     @Test
     fun eachOpeningReadsTheAccountSignedInNow() {
-        compose.setContent { TallyTheme(false) { if (shown) AccountRoute(account, yourName, {}, {}) } }
+        compose.setContent {
+            TallyTheme(
+                false,
+            ) { if (shown) AccountRoute(account, yourName, idleDeleteAccountViewModel(connectivity), {}, {}, {}) }
+        }
         profiles.profile = alex
         shown = false
         compose.waitForIdle()
