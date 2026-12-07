@@ -103,7 +103,8 @@ enum class DeniedWrite {
     /**
      * This client changed the item again after the denied batch (queued, sent or answered: the SDK sends a phone's
      * batches without waiting for the answers, so the read can show that change). It says what the client wants now:
-     * no resend and no message. Never for [ListFull] or [AccessLost], which are still shown.
+     * no resend and no message. Never for [ListFull] or [AccessLost], which are still shown. A create only by a later
+     * delete: a later tick or edit needs it, so a [Rejected] Undo is resent and M2-20 then sends those again.
      */
     Superseded,
 
@@ -148,7 +149,8 @@ object CountedWrites {
     ): DeniedWrite {
         if (server !is ServerView.Readable) return AccessLost
         val kind = byCounts(batch, server)
-        return if (later != null && kind != ListFull) Superseded else kind
+        val superseded = later != null && (batch.write != ItemWrite.Create || later is ItemChange.Delete)
+        return if (superseded && kind != ListFull) Superseded else kind
     }
 
     private fun byCounts(
