@@ -154,6 +154,22 @@ const MUTANTS: [string, string, string][] = [
         "return household.deleted == false && household.ownerUid == request.auth.uid\n        && keys",
         "return household.ownerUid == request.auth.uid\n        && keys",
     ],
+    ["Invite cap: a 21st invite in a window", "after.invitesInWindow <= 20", "true"],
+    [
+        "Invite cap: an early reset, a new window inside the live one",
+        "|| request.time >= before.inviteWindow + duration.value(1, 'd'))",
+        "|| true)",
+    ],
+    [
+        "Invite cap: counted by a non-member (M(uid))",
+        "(countsInvite(before, after) && exists(memberDoc(hid, request.auth.uid)))",
+        "countsInvite(before, after)",
+    ],
+    [
+        "Invite cap: +1 that moves the window",
+        "changed.hasOnly(['invitesInWindow', 'countedInvite']) &&",
+        "changed.hasOnly(['inviteWindow', 'invitesInWindow', 'countedInvite']) &&",
+    ],
     ["Marker: another field (P4)", "keys.hasOnly(['removedAt'])", "true"],
     ["Marker: of a non-member (M(target))", "&& exists(memberDoc(hid, uid)) &&", "&&"],
     ["Marker: the target still a member", "&& !existsAfter(memberDoc(hid, uid))", ""],
