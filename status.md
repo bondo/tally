@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 7/11 (63%) | 4 |
+| M6 | Release | 8/13 (61%) | 5 |
 | MO | Owner backlog | 3/18 (16%) | 15 |
 
 ## M0 Foundation and process
@@ -419,7 +419,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-04 | Domain&#58; list and item models and validation (list name 1-80, item name 1-200, years 1900 to c… | done | none | implementer |  |
 | M2-05 | Domain&#58; item order per type, show only missing, progress, duplicate-name hint, overview order | done | M2-04 | implementer |  |
 | M2-06 | Domain&#58; counted item writes and the multi-replica sync simulation (#207, #39) | in progress | M2-04 | implementer | [#667](https://github.com/bondo/tally/issues/667) |
-| M2-07 | Rules&#58; create list, the creator's read, query and rename (lists 1) | ready | M2-03 | implementer |  |
+| M2-07 | Rules&#58; create list, the creator's read, query and rename (lists 1) | in progress | M2-03 | implementer | [#674](https://github.com/bondo/tally/issues/674) |
 | M2-08 | Rules&#58; share, stop sharing, members' access and the sharedWith query (lists 2; spike d) | blocked | M2-07 | implementer |  |
 | M2-09 | Rules&#58; items, fields and access (lists/{lid}/items/{iid}; counters come in M2-10) | blocked | M2-08 | implementer |  |
 | M2-10 | Rules&#58; counted item writes and the 2,000-item cap (itemCount, haveCount, countedItem) | blocked | M2-09 | implementer |  |
@@ -463,7 +463,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-06 Domain: counted item writes and the … (in progress)"]:::progress
-    n2["M2-07 Rules: create list, the creator's read,… (ready)"]:::ready
+    n2["M2-07 Rules: create list, the creator's read,… (in progress)"]:::progress
     n3["M2-08 Rules: share, stop sharing, members' … (blocked)"]:::blocked
     n4["M2-09 Rules: items, fields and access (lists… (blocked)"]:::blocked
     n5["M2-10 Rules: counted item writes and the 2,… (blocked)"]:::blocked
@@ -668,7 +668,7 @@ Not planned yet.
 
 Play internal track on each merge to main, then a signed APK on tag as a GitHub Release.
 
-**Progress:** 7/11 done (63%), 4 open.
+**Progress:** 8/13 done (61%), 5 open.
 
 ### Tasks
 
@@ -682,9 +682,11 @@ Play internal track on each merge to main, then a signed APK on tag as a GitHub 
 | M6-05.1.1 | ruff format, chunk 1&#58; the 16 small files in scripts/hooks (issue 40; about 370 changed lines) | done | none | implementer |  |
 | M6-05.1.1.1 | ruff format, chunk 2&#58; the 34 smallest unformatted files in scripts (issue 40; 406 changed lines) | ready | M6-05.1.1 | implementer |  |
 | M6-05.1.1.2 | ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture li… | ready | M6-05.1.1, M1-205 | implementer |  |
-| M6-05.1.2 | mypy --strict, step 1&#58; the twelve modules with the fewest errors, one per-module section each… | in progress | none | implementer | [#668](https://github.com/bondo/tally/issues/668) |
+| M6-05.1.2 | mypy --strict, step 1&#58; the twelve modules with the fewest errors, one per-module section each… | done | none | implementer |  |
+| M6-05.1.2.1 | mypy --strict, step 2a&#58; the next six modules with the fewest errors, one per-module section ea… | ready | M6-05.1.2 | implementer |  |
+| M6-05.1.2.2 | mypy --strict, step 2b&#58; the next six modules, one per-module section each (issue 40; about 105 e… | blocked | M6-05.1.2.1 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.2, M6-05.1.2, M6-03 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-03 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -694,11 +696,14 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.1 ruff format, chunk 2: the 34 smallest… (ready)"]:::ready
     n1["M6-05.1.1.2 ruff format scripts/hooks/test_guards_… (ready)"]:::ready
-    n2["M6-05.1.2 mypy --strict, step 1: the twelve mo… (in progress)"]:::progress
-    n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
-    n0 --> n3
-    n1 --> n3
+    n2["M6-05.1.2.1 mypy --strict, step 2a: the next six … (ready)"]:::ready
+    n3["M6-05.1.2.2 mypy --strict, step 2b: the next six … (blocked)"]:::blocked
+    n4["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
+    n0 --> n4
+    n1 --> n4
+    n2 --> n4
+    n3 --> n4
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -786,8 +791,7 @@ flowchart LR
 - **owner to-do** [#651](https://github.com/bondo/tally/issues/651): &#91;owner&#93; MO-O3&#58; Check once on the real project what the email and password emulator tests reco…
 - **owner to-do** [#652](https://github.com/bondo/tally/issues/652): &#91;owner&#93; MO-O4&#58; Check once on the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#653](https://github.com/bondo/tally/issues/653): &#91;owner&#93; MO-O5&#58; Check once with a real Google sign-in which fields the Firebase Auth record keeps
-- **PR to merge** [#668](https://github.com/bondo/tally/issues/668): M6-05.1.2&#58; mypy --strict, step 1 (twelve modules)
-- **PR to merge** [#672](https://github.com/bondo/tally/issues/672): M1-208&#58; script the pacing line and the task row from a branch
+- **PR to merge** [#671](https://github.com/bondo/tally/issues/671): M1-32.5&#58; Delete account view model
 - **task** M1-32: waits on M1-32.5, M1-32.6, M1-32.8
 - **task** M1-32.6: waits on M1-32.5
 - **task** M1-32.8: waits on M1-32.5, M1-32.6
