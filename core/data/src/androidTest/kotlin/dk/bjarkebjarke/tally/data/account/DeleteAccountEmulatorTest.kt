@@ -94,8 +94,10 @@ class DeleteAccountEmulatorTest {
             assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true, false), deleteAccount("Eve"))
             assertGone(eve, paths = listOf("households/$eves/members/$eve"))
             assertEquals(
-                listOf(true, ""),
-                withoutRules { listOf("deleted", "name").map { read("households/$eves")[it] } },
+                listOf(true, "", null, eve), // the tombstone keeps no uid but ownerUid (Q1 A, M2-16)
+                withoutRules {
+                    listOf("deleted", "name", "createdBy", "ownerUid").map { read("households/$eves")[it] }
+                },
             )
         }
 

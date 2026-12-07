@@ -220,7 +220,7 @@ service cloud.firestore {
     // ownerUid before the write, never M(uid)). The soft delete (Delete household), no call: deleted
     // false -> true, the name cleared (#205) and createdBy null after it (Q1 A, M2-16), nothing
     // else, so no household name, a street address say, outlives the household, and its tombstone
-    // keeps only the owner's uid; from then on the household is a tombstone for good.
+    // keeps no uid but ownerUid; from then on the household is a tombstone for good.
     // Transfer ownership: only ownerUid changes, to a member before and after the batch, after
     // which the old owner's role is member and the new owner's owner, so the batch holds both role
     // updates (no partial transfer). The new ownerUid is a string (P4): a path takes a number as a

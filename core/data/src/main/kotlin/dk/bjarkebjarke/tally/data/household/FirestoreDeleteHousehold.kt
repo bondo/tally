@@ -40,8 +40,8 @@ internal class FirestoreDeleteHousehold(
 
     /**
      * One try, as [deletionRefusal] allows it: one update sets `deleted`, clears the name (#205) and nulls `createdBy`
-     * (Q1 A, M2-16), nothing else (PLAN 3.1 Delete household), so the tombstone keeps only `ownerUid`; null when it was
-     * denied, to be tried again.
+     * (Q1 A, M2-16), nothing else (PLAN 3.1 Delete household), so the tombstone keeps no uid but `ownerUid`; null
+     * when it was denied, to be tried again.
      */
     private suspend fun softDeleteOnce(
         uid: String,
