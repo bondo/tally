@@ -55,6 +55,7 @@ const windowOf = (ago: number, count: number): Fields => ({
 });
 const LIVE = windowOf(HOUR, 1); // opened an hour ago, one invite counted
 const ENDED = windowOf(DAY + 60_000, 20); // opened a day and a minute ago, full
+const ENDED_ONE = windowOf(DAY + 60_000, 1); // a new window keeps invitesInWindow at 1
 // The app's two shapes (PLAN 3.1): +1 with increment(1), a new window with serverTimestamp().
 const plusOne = (fields: Fields = {}): Fields => ({
     invitesInWindow: PLUS_ONE,
@@ -119,6 +120,7 @@ describe("The invite cap: a member's household update", () => {
         ["the 20th as 20", () => alice, windowOf(HOUR, 19), plusOne({ invitesInWindow: 20 })],
         ["+1 a minute before the window ends", () => alice, windowOf(DAY - 60_000, 5), plusOne()],
         ["a new window a day and a minute after a full one", () => alice, ENDED, newWindow()],
+        ["a new window after a window of one invite", () => alice, ENDED_ONE, newWindow()],
     ])("verified only: %s", async (_what, caller, window, data) => {
         await homeWith(window);
         await h.verifiedOnly(caller(), (db) => update(db, data));
@@ -136,8 +138,8 @@ describe("The invite cap: a member's household update", () => {
         ["an early reset: a new window inside the live one", windowOf(HOUR, 20), newWindow()],
         ["an early reset a minute before the window ends", windowOf(DAY - 60_000, 20), newWindow()],
         ["a new window with a count of 0", {}, newWindow({ invitesInWindow: 0 })],
-        ["a new window with a count of 2", {}, newWindow({ invitesInWindow: 2 })],
-        ["a new window at a stored time", {}, newWindow({ inviteWindow: T0 })],
+        ["a new window with a count of 2", ENDED, newWindow({ invitesInWindow: 2 })],
+        ["a new window at a stored time", ENDED, newWindow({ inviteWindow: T0 })],
         ["a new window without countedInvite", {}, { inviteWindow: NOW, invitesInWindow: 1 }],
         ["a new window without its count", {}, { inviteWindow: NOW, countedInvite: HASH }],
         ["+1 without countedInvite", LIVE, { invitesInWindow: PLUS_ONE }],
