@@ -1,6 +1,6 @@
 # Privatliv i Tally
 
-> Godkendt af ejeren (opgave MO-O2, OQ-30). Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
+> Godkendt af ejeren (opgave MO-O2, OQ-30), undtagen afsnit 10, et udkast der afventer godkendelse (opgave MO-04). Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
 > Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet. Den engelske tekst er `privacy-en.md`; de har de
 > samme afsnit.
 
@@ -127,12 +127,12 @@ resten af teksten (MO-O2).]`
 
 Tally er til personer på **13 år og derover** (målaldersgruppen i Google Play). Er du under 13, må du ikke bruge appen.
 
-- **Hvad der ændrer sig for dig: ingenting.** Tally indsamler de samme data fra alle brugere og behandler dem på samme
+- **Hvad Tally indsamler: det samme som for alle andre.** Tally indsamler de samme data fra alle brugere og behandler dem på samme
   måde (afsnit 2 til 6). Der er ingen særskilt indsamling, profil eller indstilling for brugere under 18, og ingen
   reklamer eller analyseværktøjer for nogen.
-- **Samtykke.** Tally behandler dine data for at levere den app, du har bedt om (afsnit 9); kun nedbrudsrapporter
-  bygger på dit samtykke (afbryderen under Konto, afsnit 5). I Danmark kan du selv give et sådant samtykke fra 13 år.
-  Andre EU-lande har sat alderen til 14, 15 eller 16. Bor du i et af dem og er yngre, skal en forælder eller værge
+- **Samtykke.** Tally behandler dine data for at levere den app, du har bedt om (afsnit 9); nedbrudsrapporter er det eneste,
+  Tally skal have dit ja til (afbryderen under Konto, afsnit 5). I Danmark kan du selv give et sådant samtykke fra 13 år.
+  Nogle andre EU-lande har sat alderen højere, til 14, 15 eller 16. Bor du i et af dem og er yngre end dets alder, skal en forælder eller værge
   give samtykke til at slå nedbrudsrapporter til, eller du lader afbryderen stå slået fra (den er slået fra, indtil du
   slår den til).
 - **En forælder eller værge kan bede om sletning.** Du kan selv slette din konto i appen (afsnit 7). En forælder eller
@@ -141,4 +141,4 @@ Tally er til personer på **13 år og derover** (målaldersgruppen i Google Play
   på dine vegne. `[Skal bekræftes (MO-04): hvad den ansvarlige beder om for at tjekke, at henvendelsen kommer fra
   kontohaverens forælder eller værge.]`
 
-_Godkendt 2026-12-06._
+_Afsnit 1 til 9 godkendt 2026-12-06. Afsnit 10 afventer godkendelse._

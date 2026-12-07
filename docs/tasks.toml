@@ -3877,7 +3877,17 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decisions 7486787483 (Play target age 13+) and 7488018289 item 4 on #663. Docs only: section 10 of docs/privacy/privacy-en.md and privacy-da.md (same sections), marked for owner approval like MO-O2: the Danish digital consent age 13, other EU ages 14 to 16, what changes for a minor (nothing is collected differently), how a parent asks for deletion (sections 7 and 9). The text still has one to-confirm marker: how the parent's request is checked"
+notes = "Owner decisions 7486787483 (Play target age 13+) and 7488018289 item 4 on #663. Docs only: section 10 of docs/privacy/privacy-en.md and privacy-da.md (same sections), marked for owner approval like MO-O2: the Danish digital consent age 13, other EU ages 14 to 16, what a minor gets (nothing is collected differently), how a parent asks for deletion (sections 7 and 9). Some other EU countries set the age higher, at 14, 15 or 16; others also use 13 (R1-01). The text still has one to-confirm marker: how the parent's request is checked"
+
+[[task]]
+id = "MO-04.1"
+title = "Privacy text: once the owner approves section 10, remove its draft marker and set the approval date (en and da)"
+milestone = "MO"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["MO-04"]
+notes = "From R1-02 of PR 693. MO-04 adds section 10 marked as a draft (`[To approve (MO-04) ...]` / `[Til godkendelse (MO-04) ...]`), and the header and footer of both files say sections 1 to 9 are approved. When the owner approves section 10 (the approver gate on docs/privacy paths), this row removes that marker, changes the header and footer to plain 'Approved <date>' / 'Godkendt <date>' as MO-O2 did, and keeps the `[To confirm (MO-04) ...]` marker. Docs only. If the owner approves inside PR 693 before it merges, the PR does this and this row is dropped"
 
 [[task]]
 id = "MO-FU"
