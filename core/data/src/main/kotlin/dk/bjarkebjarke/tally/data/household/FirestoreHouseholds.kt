@@ -81,7 +81,12 @@ class FirestoreHouseholds(
         }
     }
 
-    /** The household's name copied from the server (P2), created now by the caller, expiring as [Invites] says. */
+    /**
+     * The household's name copied from the server (P2), created now by the caller, expiring as [Invites] says, in one
+     * batch with the household update that counts it (PLAN 3.1 Create invite, the invite cap, M2-15): a new window or
+     * +1, as [Invites.opensWindow] guesses from the household doc and the phone's clock; a denied guess is tried once
+     * with the other shape. When both are denied nothing was written.
+     */
     override suspend fun createInvite(householdId: String): String? {
         val uid = auth.currentUser?.uid ?: return null
         val db = session.firestore()
@@ -92,11 +97,41 @@ class FirestoreHouseholds(
             val expiresAt = Timestamp(Date(Invites.expiresAt(clock())))
             val invite = mapOf(HOUSEHOLD_ID to householdId, "createdBy" to uid, "expiresAt" to expiresAt)
             val fields = invite + mapOf("createdAt" to NOW, "householdName" to household.getString("name"))
-            started { db.document("$INVITES/$code").set(fields) }.await()
+            val opens = Invites.opensWindow(household.getTimestamp(INVITE_WINDOW)?.toDate()?.time, clock())
+            try {
+                countedInviteBatch(householdId, code, fields, opens)
+            } catch (denied: FirebaseFirestoreException) {
+                if (denied.code != PERMISSION_DENIED) throw denied
+                countedInviteBatch(householdId, code, fields, !opens)
+            }
             code
         } catch (expected: FirebaseFirestoreException) {
             null
         }
+    }
+
+    /** The invite and the household's count: a new window at the server's time, or +1 by increment (PLAN 3.1). */
+    private suspend fun countedInviteBatch(
+        householdId: String,
+        code: String,
+        invite: Map<String, Any?>,
+        opensWindow: Boolean,
+    ) {
+        val db = session.firestore()
+        val count =
+            if (opensWindow) {
+                mapOf(INVITE_WINDOW to NOW, INVITES_IN_WINDOW to 1)
+            } else {
+                mapOf(INVITES_IN_WINDOW to FieldValue.increment(1))
+            }
+        val counted = count + ("countedInvite" to Invites.countedInvite(code))
+        started {
+            db
+                .batch()
+                .set(db.document("$INVITES/$code"), invite)
+                .update(db.document("$HOUSEHOLDS/$householdId"), counted)
+                .commit()
+        }.await()
     }
 
     /**
@@ -222,6 +257,8 @@ class FirestoreHouseholds(
     private companion object {
         /** The server's time of the write, which the rules compare with `request.time`. */
         val NOW: FieldValue = FieldValue.serverTimestamp()
+        const val INVITE_WINDOW = "inviteWindow"
+        const val INVITES_IN_WINDOW = "invitesInWindow"
     }
 }
 

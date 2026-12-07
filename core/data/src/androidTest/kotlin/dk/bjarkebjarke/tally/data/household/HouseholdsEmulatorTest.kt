@@ -519,6 +519,7 @@ class HouseholdsEmulatorTest {
             val code = checkNotNull(households.createInvite(home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
+            moveInviteWindow(home) // Ann's 2 and Bob's 19 would be 21 in one window (M2-15)
             repeat(LEAVER_INVITES) { checkNotNull(households.createInvite(home)) } // two pages and a full batch
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
 
