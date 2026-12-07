@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 11/16 (68%) | 5 |
+| M6 | Release | 12/19 (63%) | 7 |
 | MO | Owner backlog | 7/18 (38%) | 11 |
 
 ## M0 Foundation and process
@@ -663,7 +663,7 @@ Not planned yet.
 
 Play internal track on each merge to main, then a signed APK on tag as a GitHub Release.
 
-**Progress:** 11/16 done (68%), 5 open.
+**Progress:** 12/19 done (63%), 7 open.
 
 ### Tasks
 
@@ -682,9 +682,12 @@ Play internal track on each merge to main, then a signed APK on tag as a GitHub 
 | M6-05.1.1.2 | ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture li… | done | M6-05.1.1, M1-205 | implementer |  |
 | M6-05.1.2 | mypy --strict, step 1&#58; the twelve modules with the fewest errors, one per-module section each… | done | none | implementer |  |
 | M6-05.1.2.1 | mypy --strict, step 2a&#58; the next six modules with the fewest errors, one per-module section ea… | done | M6-05.1.2 | implementer |  |
-| M6-05.1.2.2 | mypy --strict, step 2b&#58; the next six modules, one per-module section each (issue 40; about 105 e… | in progress | M6-05.1.2.1 | implementer | [#691](https://github.com/bondo/tally/issues/691) |
+| M6-05.1.2.2 | mypy --strict, step 2b&#58; the next six modules, one per-module section each (issue 40; about 105 e… | done | M6-05.1.2.1 | implementer |  |
+| M6-05.1.2.2.1 | mypy --strict, step 2c&#58; the next six modules, one per-module section each (issue 40; about 130 e… | ready | M6-05.1.2.2 | implementer |  |
+| M6-05.1.2.2.2 | guards.sh&#58; a line whose only change is added type annotations is not a removed check setting | ready | M6-05.1.2.2 | implementer |  |
+| M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | blocked | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-03 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -695,12 +698,17 @@ flowchart LR
     n0["M6-05.1.1.1.1 ruff format, chunk 3: the 10 next-sma… (ready)"]:::ready
     n1["M6-05.1.1.3 ruff format scripts/play_upload.py tog… (ready)"]:::ready
     n2["M6-05.1.1.4 ruff format scripts/repo_slug.py toget… (ready)"]:::ready
-    n3["M6-05.1.2.2 mypy --strict, step 2b: the next six … (in progress)"]:::progress
-    n4["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
-    n0 --> n4
-    n1 --> n4
-    n2 --> n4
-    n3 --> n4
+    n3["M6-05.1.2.2.1 mypy --strict, step 2c: the next six … (ready)"]:::ready
+    n4["M6-05.1.2.2.2 guards.sh: a line whose only change is… (ready)"]:::ready
+    n5["M6-05.1.2.2.3 mypy --strict: test_pit_task.py (blocked)"]:::blocked
+    n6["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
+    n4 --> n5
+    n0 --> n6
+    n1 --> n6
+    n2 --> n6
+    n3 --> n6
+    n4 --> n6
+    n5 --> n6
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -781,7 +789,6 @@ flowchart LR
 - **owner to-do** [#689](https://github.com/bondo/tally/issues/689): &#91;owner&#93; MO-O3&#58; Check once in the real project what the email and password emulator tests reco…
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#695](https://github.com/bondo/tally/issues/695): &#91;owner&#93; MO-O15&#58; Find out what Google Play services refuses when Google sign-in fails on the Pla…
-- **PR to merge** [#691](https://github.com/bondo/tally/issues/691): M6-05.1.2.2&#58; mypy --strict, step 2b&#58; five more modules (issue 40)
 - **PR to merge** [#692](https://github.com/bondo/tally/issues/692): M2-16&#58; the household soft delete also nulls createdBy (Q1 A)
 - **task** M1-32: waits on M1-32.6.1, M1-32.6.2, M1-32.8
 - **task** M1-32.6.1: waits on M1-32.6.2
