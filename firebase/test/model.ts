@@ -4,6 +4,8 @@
 // cannot see a new path of an existing allow statement (M1-11's Leave, a member delete), and the
 // random cases may miss one: each path gets a template in fuzz.ts.
 
+import { createHash } from "node:crypto";
+
 export const NOW = Symbol("request.time"); // FieldValue.serverTimestamp() in a write
 export const T0 = new Date(0); // every stored timestamp, never request.time
 export type Value = string | number | boolean | null | Date | typeof NOW;
@@ -30,6 +32,11 @@ type Ctx = {
     where: Doc;
 };
 type Row = (x: Ctx & { old: Doc | undefined; doc: Doc }, ...ids: string[]) => boolean;
+
+// countedInvite of an invite's code (PLAN 3.1 Create invite, the invite cap): the upper-case hex
+// SHA-256, as hashing.sha256(code).toHexString() in the rules; the rules tests share it (M2-15).
+export const countedInvite = (code: string): string =>
+    createHash("sha256").update(code).digest("hex").toUpperCase();
 
 export const user = (uid: string): string => `users/${uid}`;
 export const household = (hid: string): string => `households/${hid}`;
@@ -141,6 +148,24 @@ function transfers(x: Ctx, old: Doc | undefined, d: Doc, hid: string): boolean {
     return owner && isMember(x.before, hid, to) && isMember(x.after, hid, to) && roles;
 }
 
+// The invite cap (M2-15, PLAN 3.1 Create invite): a member of the live household counts an invite,
+// +1 in the live window to at most 20, or a new window now once the window has ended or without
+// one; countedInvite a new hash (64 upper-case hex characters); nothing else changes.
+function countsInvite(x: Ctx, old: Doc | undefined, d: Doc, hid: string): boolean {
+    const [start, count, next] = [old?.inviteWindow, old?.invitesInWindow, d.invitesInWindow];
+    const hash = typeof d.countedInvite === "string" && /^[0-9A-F]{64}$/.test(d.countedInvite);
+    const counted = hash && d.countedInvite !== old?.countedInvite;
+    const open = start instanceof Date && Date.now() < start.getTime() + 86_400_000;
+    const keys = ["invitesInWindow", "countedInvite"];
+    const plusOne = open && typeof count === "number" && next === count + 1 && count < 20;
+    const fresh = (start === undefined || (start instanceof Date && !open)) && next === 1;
+    const shape =
+        (plusOne && only(old, d, keys)) ||
+        (fresh && d.inviteWindow === NOW && only(old, d, ["inviteWindow", ...keys]));
+    const member = x.signedIn && old?.deleted === false && isMember(x.before, hid, x.uid);
+    return member && counted && shape;
+}
+
 // Create invite: a member of the live household as createdBy, now, the household's name (P2), an
 // expiry within 7 days, a code of that household and a 22-character secret (P3, #243), the keys (P4).
 function createsInvite(x: Ctx, d: Doc, code: string): boolean {
@@ -232,12 +257,14 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             return x.signedIn && /^[A-Za-z0-9]{20}$/.test(hid) && shape && values && own;
         },
         // Transfer ownership, or the soft delete (M1-95): the owner of the live household sets
-        // deleted and clears the name (#205), nothing else.
+        // deleted and clears the name (#205), nothing else; or a member counts an invite (M2-15).
         update: (x, hid) => {
             const owner = x.signedIn && x.old?.deleted === false && x.old.ownerUid === x.uid;
             const soft = x.doc.deleted === true && x.doc.name === "";
             const softDelete = owner && soft && only(x.old, x.doc, ["deleted", "name"]);
-            return softDelete || transfers(x, x.old, x.doc, hid);
+            return (
+                softDelete || transfers(x, x.old, x.doc, hid) || countsInvite(x, x.old, x.doc, hid)
+            );
         },
     },
     "households/{hid}/members/{uid}": {

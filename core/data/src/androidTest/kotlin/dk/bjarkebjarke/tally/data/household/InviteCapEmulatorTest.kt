@@ -1,0 +1,92 @@
+package dk.bjarkebjarke.tally.data.household
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.Timestamp
+import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.domain.household.Invites
+import kotlinx.coroutines.tasks.await
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.Date
+
+/**
+ * M2-15 against the Auth and Firestore emulators (`ui` job) with the project's rules: the invite cap (PLAN 3.1 Create
+ * invite) over [FirestoreHouseholds], each invite counted in the household's window in its own batch, with the users
+ * and helpers of [HouseholdsEmulatorTest] as the fixture. The rules' own allow and deny cases are in `firebase/test`.
+ */
+@RunWith(AndroidJUnit4::class)
+class InviteCapEmulatorTest {
+    private val on = HouseholdsEmulatorTest()
+
+    @Before
+    fun setUp() = on.setUp()
+
+    @After
+    fun tearDown() = on.tearDown()
+
+    private fun fixture(block: suspend HouseholdsEmulatorTest.() -> Unit) = on.emulatorTest { on.block() }
+
+    @Test
+    fun twentyInvitesFillTheWindowTheTwentyFirstIsRefusedAndANewWindowOpensOnceItHasEnded() =
+        fixture {
+            signIn("Ann")
+            val home = member(households.create("Home"))
+            val codes = List(Invites.CAP) { checkNotNull(households.createInvite(home)) }
+            assertEquals(listOf(Invites.CAP.toLong(), Invites.countedInvite(codes.last())), window(home))
+
+            assertNull(households.createInvite(home)) // +1 to 21, then a new window inside the live one: both denied
+            assertEquals(codes.toSet(), invitesOf(home)) // nothing written
+
+            moveInviteWindow(home)
+            val next = checkNotNull(households.createInvite(home))
+            assertEquals(listOf(1L, Invites.countedInvite(next)), window(home))
+        }
+
+    @Test
+    fun aWrongGuessOfTheWindowIsTriedOnceMoreWithTheOtherShape() =
+        fixture {
+            signIn("Ann")
+            val home = member(households.create("Home"))
+            checkNotNull(households.createInvite(home)) // opens the window
+            moveInviteWindow(home) // a window of one invite, ended
+            checkNotNull(households.createInvite(home)) // a new window: its count is 1 again, an unchanged key
+            assertEquals(1L, window(home)[0])
+            val now = System.currentTimeMillis()
+
+            moveInviteWindow(home, now - Invites.WINDOW_MS + SKEW_MS) // live for SKEW_MS more
+            val ahead = FirestoreHouseholds(session, auth, names) { System.currentTimeMillis() + 2 * SKEW_MS }
+            val plusOne = checkNotNull(ahead.createInvite(home)) // a new window guessed, denied, then +1
+            assertEquals(listOf(2L, Invites.countedInvite(plusOne)), window(home))
+
+            moveInviteWindow(home, now - Invites.WINDOW_MS - SKEW_MS) // ended SKEW_MS ago
+            val behind = FirestoreHouseholds(session, auth, names) { System.currentTimeMillis() - 2 * SKEW_MS }
+            val opened = checkNotNull(behind.createInvite(home)) // +1 guessed, denied, then a new window
+            assertEquals(listOf(1L, Invites.countedInvite(opened)), window(home))
+        }
+
+    private suspend fun HouseholdsEmulatorTest.window(householdId: String) =
+        read("households/$householdId").let { listOf(it.getLong("invitesInWindow"), it.getString("countedInvite")) }
+
+    private companion object {
+        /** Well inside the 1-hour expiry margin of [Invites.LIFETIME_MS], and above any skew of the phone's clock. */
+        const val SKEW_MS = 20 * 60_000L
+    }
+}
+
+/** Moves [householdId]'s `inviteWindow` to [atMs] (by default, one that ended long ago) with the rules off. */
+internal suspend fun HouseholdsEmulatorTest.moveInviteWindow(
+    householdId: String,
+    atMs: Long = 0L,
+) {
+    val household = session.firestore().document("households/$householdId")
+    FirebaseEmulator.loadAllowAllRules()
+    try {
+        household.update("inviteWindow", Timestamp(Date(atMs))).await()
+    } finally {
+        FirebaseEmulator.restoreProjectRules()
+    }
+}

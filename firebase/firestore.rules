@@ -216,24 +216,44 @@ service cloud.firestore {
         && getAfter(user).data.householdId == hid;
     }
 
-    // The household update (PLAN 3.1), by the owner of the live household (O(uid): ownerUid before
-    // the write, never M(uid)), two paths. The soft delete (Delete household), no call: deleted
+    // The household update (PLAN 3.1) of the live household, three paths. Two by its owner (O(uid):
+    // ownerUid before the write, never M(uid)). The soft delete (Delete household), no call: deleted
     // false -> true and the name cleared (#205), nothing else, so no household name, a street
     // address say, outlives the household; from then on the household is a tombstone for good.
     // Transfer ownership: only ownerUid changes, to a member before and after the batch, after
     // which the old owner's role is member and the new owner's owner, so the batch holds both role
     // updates (no partial transfer). The new ownerUid is a string (P4): a path takes a number as a
-    // document id.
+    // document id. The third, by any member (M(uid), one call): the invite cap's count (Create
+    // invite, M2-15; countsInvite).
     function updatesHousehold(hid) {
       let before = resource.data;
       let after = request.resource.data;
-      return before.deleted == false && before.ownerUid == request.auth.uid
-        && ((after.deleted == true && after.name == ''
-            && after.diff(before).affectedKeys().hasOnly(['deleted', 'name']))
-          || (after.ownerUid is string && after.diff(before).affectedKeys().hasOnly(['ownerUid'])
-            && exists(memberDoc(hid, after.ownerUid)) && existsAfter(memberDoc(hid, after.ownerUid))
-            && getAfter(memberDoc(hid, before.ownerUid)).data.role == 'member'
-            && getAfter(memberDoc(hid, after.ownerUid)).data.role == 'owner'));
+      return before.deleted == false
+        && ((before.ownerUid == request.auth.uid
+          && ((after.deleted == true && after.name == ''
+              && after.diff(before).affectedKeys().hasOnly(['deleted', 'name']))
+            || (after.ownerUid is string && after.diff(before).affectedKeys().hasOnly(['ownerUid'])
+              && exists(memberDoc(hid, after.ownerUid)) && existsAfter(memberDoc(hid, after.ownerUid))
+              && getAfter(memberDoc(hid, before.ownerUid)).data.role == 'member'
+              && getAfter(memberDoc(hid, after.ownerUid)).data.role == 'owner')))
+          || (countsInvite(before, after) && exists(memberDoc(hid, request.auth.uid))));
+    }
+
+    // The invite cap (PLAN 3.1 Create invite, #204), 20 invites per fixed 24-hour window; countedInvite
+    // is the hash of the counted code. +1: the stored window kept and live, the count up by 1 to at
+    // most 20. A new window: without the keys or once it has ended, at the request time, a count of 1.
+    // Nothing else changes (a new window may keep a count of 1). Makes no call.
+    function countsInvite(before, after) {
+      let changed = after.diff(before).affectedKeys();
+      return after.countedInvite is string && after.countedInvite.matches('^[0-9A-F]{64}$')
+        && changed.hasAll(['countedInvite']) && after.invitesInWindow is int
+        && ((changed.hasOnly(['invitesInWindow', 'countedInvite']) && 'inviteWindow' in before
+            && request.time < before.inviteWindow + duration.value(1, 'd')
+            && after.invitesInWindow == before.invitesInWindow + 1 && after.invitesInWindow <= 20)
+          || (changed.hasOnly(['inviteWindow', 'invitesInWindow', 'countedInvite'])
+            && (!('inviteWindow' in before)
+              || request.time >= before.inviteWindow + duration.value(1, 'd'))
+            && after.inviteWindow == request.time && after.invitesInWindow == 1));
     }
 
     // A member doc update (PLAN 3.1) while the household is live; an update implies the doc. Two
