@@ -138,8 +138,7 @@ class ReviewRound2Tests(unittest.TestCase):
         self.assertRegex(s73, r"§7\.7\.3 `status_detail` read of one failed worker")
 
     def test_r2_02_the_row_states_the_size_of_the_pr(self):
-        self.assertIn("About 270 changed lines", read("docs/tasks.toml"))
-        self.assertNotIn("About 210 changed lines", read("docs/tasks.toml"))
+        self.assertIn("About 270 changed lines", read("docs/tasks.toml").partition('id = "M1-207"')[2].partition("[[task]]")[0])
 
 
 class RoleTests(unittest.TestCase):

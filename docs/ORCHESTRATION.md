@@ -492,7 +492,7 @@ and stops. A session that finds a lower-id claim than its own does the same.
 | **Predecessor alive but silent** (stalled, or a handover comment is missing) | `send_message` once: "post your handover comment". Nothing at the next check-in, or the session is `working` with a stale `Updated:`: **ask the owner** (§1.1). On the owner's go-ahead, `interrupt_session` the predecessor, wait until it is idle, then proceed as in the dead case |
 | **PR subscription refused** ("already watching") | The old holder still has it. Don't loop. If the holder is dead, `unsubscribe_pr_activity` can't be called on its behalf: ask the owner to archive that session, then retry once |
 | **Two orchestrators found** (state body edited by someone who isn't named in `Orchestrator:`) | Arbitration above. The loser logs a `stale-state` incident |
-| **Predecessor's workers** | They keep running. Verify each with `get_session`, adopt their rows, and schedule check-ins (5.2 step 6). Workers never wake the successor on failure |
+| **Predecessor's workers** | They keep running. Verify each with one session sweep (`agents/prompts/session-sweep.md`, §7.3), adopt their rows, and schedule check-ins (5.2 step 6). Workers never wake the successor on failure |
 
 ### 5.4 Rotating the state issue (owner decision 7076313976)
 
@@ -703,7 +703,7 @@ Ignore a findings comment that still starts with `ROUND IN PROGRESS`: the round 
 
 The orchestrator collects results in this order, from cheapest to most expensive:
 1. Read PR comments (durable, and visible to a successor too).
-2. Session state from one **session sweep** (`agents/prompts/session-sweep.md`; owner decision 7464932794 on #663): a subagent the orchestrator starts with its Agent tool (role `session-sweep`, model haiku) that calls `get_session` / `list_sessions` itself and returns ONE line per session (id, role, status, bucket, context %, cost_usd, last action in at most 15 words, needs_action). The orchestrator's own context never holds raw replies: its cost is about calls times context size, and cached context re-read on every call was most of it. Own session only (§7.7.1, lineage depth): `get_session` directly.
+2. Session state from one **session sweep** (`agents/prompts/session-sweep.md`; owner decision 7464932794 on #663): a subagent the orchestrator starts with its Agent tool (role `session-sweep`, model haiku) that calls `get_session` / `list_sessions` itself and returns ONE line per session (id, role, status, bucket, context %, cost_usd, last action in at most 15 words, needs_action). The orchestrator's own context never holds raw replies: its cost is about calls times context size, and cached context re-read on every call was most of it. Own session only (§7.7.1, lineage depth): `get_session` directly; the one other direct read is the §7.7.3 `status_detail` read of one failed worker, a targeted diagnosis like a targeted `list_events`.
 3. `list_events` with `kinds: ["result"]` and a small `limit`.
 4. Targeted `list_events` (a `kinds` filter, a small `limit`) when steps 1-3 do not explain the state, and before an escalation decision; never whole transcripts.
 
@@ -897,7 +897,7 @@ but say so in the `Usage:` line.
 1. `get_session` (own) and redo §7.7.1: if the state is still **limit reached** or **near limit (5-hour)**, set `Usage:` to the new
    `paused until HH:MM UTC`, post one line, `send_later` at the new `resetsAt` + 5 minutes (60 minutes from now if `resetsAt` is missing or already past, as in §7.7.2 step 1),
    delete the old reminder, whether or not it fired, and stop. Otherwise continue.
-2. For each session on the `interrupted:` and `limit-failed:` lines of the newest `PAUSED` comment: `get_session`. Skip a session whose `WORKER-RESULT` is already posted (collect it instead, §7.3). `send_message` the others
+2. For each session on the `interrupted:` and `limit-failed:` lines of the newest `PAUSED` comment: one session sweep over those ids (`agents/prompts/session-sweep.md`, §7.3). Skip a session whose `WORKER-RESULT` is already posted (collect it instead, §7.3). `send_message` the others
    "usage limit reset: continue from your last pushed commit and finish your task" (priority `later`). Reviewers: "re-check your
    findings comment and finish the round". A session that has gone (archived, no longer reachable) is a normal dead worker (§7.4),
    respawned from `handoff/<branch>.md` and the pushed branch. Resume implementers before reviewers.
@@ -910,7 +910,7 @@ but say so in the `Usage:` line.
 * **Concurrency:** a pipeline-flow rule (§7.1), never a cost control.
 * **Track cost per round and per window:** the session row (§6.1, reviewer sessions are one per round) carries `cost_usd`. Once
   `scripts/agent_metrics.py` (M0.5-13) has produced `docs/agent-metrics.csv`, sum it; for rounds not saved there yet sum the `metrics:session` comments.
-  At each pause, put the cost of the sessions active in the closing window (summed from `get_session` usage, never estimated) in the
+  At each pause, put the cost of the sessions active in the closing window (summed from the `cost_usd` of a session sweep, `agents/prompts/session-sweep.md` §7.3, never estimated) in the
   `usage-limit` incident row's `impact`. The window is from `resetsAt` minus 5 hours (`five_hour`) or from the last `RESUMED` comment (any other `rateLimitType`), up to now. Compare the running window cost with the last two such rows at every wake: when it passes the
   smaller one, set `Usage:` to **near limit (5-hour, forecast)** early (§7.7.1: no new workers, an extra check-in; the second look reads `rate_limit_info` only, so a forecast never pauses by itself). The numbers are a rough forecast; `rate_limit_info` decides.
 
