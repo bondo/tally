@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 232/242 (95%) | 10 |
+| M1 | Accounts and households | 233/242 (96%) | 9 |
 | M2 | Inventory lists | 10/43 (23%) | 33 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 232/242 done (95%), 10 open.
+**Progress:** 233/242 done (96%), 9 open.
 
 ### Tasks
 
@@ -358,7 +358,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-198 | Tooling&#58; the Gradle gate self-tests get their own CI job (selftests), so the static job's 30 minu… | done | none | implementer |  |
 | M1-188 | Process&#58; the approver takes every owner-only PR merge (owner decision 7379631488 on #520) | done | none | implementer |  |
 | M1-208 | Tooling&#58; script the mechanical orchestrator steps (agent_metrics.py pacing line over state issues… | done | M1-191, M1-201 | implementer | [#672](https://github.com/bondo/tally/issues/672) |
-| M1-209 | Analysis&#58; orchestrator cost per hour against the handover point | ready | M1-207 | implementer |  |
+| M1-209 | Analysis&#58; orchestrator cost per hour against the handover point | done | M1-207 | implementer |  |
 | M1-199 | Regenerate gradle/verification-metadata.xml and drop stale entries | done | none | implementer |  |
 | M1-189 | Process&#58; move the D5 collaborator-side merge texts (ORCHESTRATION §1.1 collaborator paragraph and… | done | M1-188 | implementer |  |
 
@@ -377,7 +377,6 @@ flowchart LR
     n6["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n7["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n8["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n9["M1-209 Analysis: orchestrator cost per hour ag… (ready)"]:::ready
     n1 --> n0
     n2 --> n0
     n1 --> n2
@@ -393,7 +392,6 @@ flowchart LR
     n3 --> n6
     n4 --> n6
     n5 --> n6
-    n9 --> n6
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -774,10 +772,11 @@ flowchart LR
 - **owner to-do** [#651](https://github.com/bondo/tally/issues/651): &#91;owner&#93; MO-O3&#58; Check once on the real project what the email and password emulator tests reco…
 - **owner to-do** [#652](https://github.com/bondo/tally/issues/652): &#91;owner&#93; MO-O4&#58; Check once on the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#653](https://github.com/bondo/tally/issues/653): &#91;owner&#93; MO-O5&#58; Check once with a real Google sign-in which fields the Firebase Auth record keeps
+- **PR to merge** [#676](https://github.com/bondo/tally/issues/676): M2-15&#58; invite cap, the household update and the app's batch
 - **PR to merge** [#678](https://github.com/bondo/tally/issues/678): M6-05.1.1.1&#58; ruff format, chunk 2 (33 files in scripts)
 - **task** M1-32: waits on M1-32.6, M1-32.8
 - **task** M1-32.8: waits on M1-32.6
 - **task** M1-23: waits on M1-32
 - **task** M1-47: waits on M1-23, M1-32
 - **task** M1-48: waits on M1-23, M1-32, M1-47
-- **task** M1-FU: waits on M1-32, M1-32.6, M1-32.8 +4
+- **task** M1-FU: waits on M1-32, M1-32.6, M1-32.8 +3
