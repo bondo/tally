@@ -4,6 +4,8 @@ import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
+import dk.bjarkebjarke.tally.domain.account.DeletionPhone
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
@@ -14,6 +16,7 @@ import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
+import dk.bjarkebjarke.tally.testing.FakeDeletionMarker
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
@@ -101,6 +104,7 @@ class DeleteAccountViewModelTest {
     private val passwords = FakePasswordAuthentication()
     private val credentials = FakeGoogleCredentials()
     private val profiles = FakeAccountProfiles(PASSWORD_ACCOUNT)
+    private val marker = FakeDeletionMarker()
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -116,12 +120,15 @@ class DeleteAccountViewModelTest {
                 FakeHouseholds(),
                 server,
                 Reauthentication(passwords, credentials, server),
-                SignOut(
-                    connectivity,
-                    FakeLocalUserData(),
-                    FakeAuthentication(),
-                    credentials,
-                    CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher()),
+                DeletionPhone(
+                    SignOut(
+                        connectivity,
+                        DeletionMarkerLocalUserData(FakeLocalUserData(), marker),
+                        FakeAuthentication(),
+                        credentials,
+                        CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher()),
+                    ),
+                    marker,
                 ),
             ),
             profiles,
