@@ -1147,7 +1147,7 @@ class OwnerBatchTests(unittest.TestCase):
                  "edited": approval_comment(f"#{N}@{C1[:7]}", edited=True), "#150": approval_comment(f"#{N}@{C1[:7]}", issue=150)}
         for name, comment in cases.items():
             with self.subTest(name):
-                self.refused(batch_api(comment=comment), r"approval comment.*(owner|not on the state issue #657|edited)")
+                self.refused(batch_api(comment=comment), r"approval comment.*(owner|not on the state issue #663|edited)")
 
     def test_anything_but_update_branch_merges_of_main_after_the_approved_sha_is_refused(self):
         merge = commit(M2, [M1, MAIN2], "Merge branch 'main' into x")
@@ -1271,20 +1271,20 @@ class StateIssueRotationTests(unittest.TestCase):
         self.assertTrue(prev is None or (type(prev) is int and 0 < prev != cur), prev)
         self.assertEqual(merge_ready.state_issues(), (cur,) if prev is None else (cur, prev))
 
-    def test_the_pointer_is_the_state_issue_after_the_rotation_from_640_to_657(self):  # rotation decision: #640 comment 7460792535
-        self.assertEqual((merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE), (657, 640))
-        self.assertEqual(merge_ready.state_issues(), (657, 640))
+    def test_the_pointer_is_the_state_issue_after_the_rotation_from_657_to_663(self):  # rotation decision: #657 comment 7462913389
+        self.assertEqual((merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE), (663, 657))
+        self.assertEqual(merge_ready.state_issues(), (663, 657))
 
-    def test_with_the_real_pointer_657_and_640_count_and_any_third_issue_is_refused(self):
-        for issue in (657, 640):
+    def test_with_the_real_pointer_663_and_657_count_and_any_third_issue_is_refused(self):
+        for issue in (663, 657):
             with self.subTest(issue=issue):
                 code, text, merged = self.code(approval_comment(self.OK, issue=issue))
                 self.assertEqual((code, len(merged)), (0, 1), text)
-        for issue in (593, 582, 545, 539, 520, 490, 475, 455, 431, 399, 15, 592, 594, 639, 641, 656, 658, 6400, 6570, 64, 65, 1):
+        for issue in (640, 593, 582, 545, 539, 520, 490, 475, 455, 431, 399, 15, 592, 594, 639, 641, 656, 658, 662, 664, 6400, 6570, 6630, 64, 65, 66, 1):
             with self.subTest(refused=issue):
                 code, text, merged = self.code(approval_comment(self.OK, issue=issue))
                 self.assertEqual((code, merged), (1, []), text)
-                self.assertRegex(text, r"not on the state issue #657 or the previous state issue #640")
+                self.assertRegex(text, r"not on the state issue #663 or the previous state issue #657")
 
     def test_a_bad_pointer_refuses_every_approval(self):  # a typo in the rotation PR must fail closed, not open
         for cur, prev in ((15, 15), (0, None), (None, 15), ("15", None), (True, None), (400, "15"), (400, 0), (-1, 15)):
