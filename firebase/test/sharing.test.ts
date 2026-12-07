@@ -41,7 +41,7 @@ const household = (ownerUid: string, deleted: boolean): Fields => ({
     ...{ name: deleted ? "" : "Home", createdBy: ownerUid, createdAt: T0, ownerUid, deleted },
 });
 const membership = (role: string): Fields => ({ role, displayName: "Name", joinedAt: T0 });
-const list = (createdBy: string, sharedWith: string | null): Fields => ({
+const list = (createdBy: string, sharedWith: unknown): Fields => ({
     ...{ kind: "PLAIN", name: "List", createdBy, sharedWith, schemaVersion: 1 },
     ...{ createdAt: T0, updatedAt: T0, itemCount: 2, haveCount: 1 },
 });
@@ -56,6 +56,7 @@ const LISTS: Record<string, Fields> = {
     tomShared: list(TOM, TOMB), // not yet unshared after the soft delete
     danShared: list(DAN, TOMB),
     danPrivate: list(DAN, null),
+    eveNumbered: list(EVE, NUMBERED), // a number, which no write can store (P4)
 };
 const share = (sharedWith: unknown): Fields => ({ sharedWith, updatedAt: NOW });
 const RENAME: Fields = { name: "Food", updatedAt: NOW };
@@ -169,6 +170,7 @@ describe("Read list: a member of the live sharedWith household (LIST-01)", () =>
         ["a member of another household", ALICE, "eveShared"],
         ["a tombstone member, his member doc still there", DAN, "tomShared"],
         ["a member of the creator's household, of a private list", CAROL, "alicePrivate"],
+        ["a member of a household whose id is a number, not the list's", ALICE, "eveNumbered"],
     ])("denied: the get by %s", async (_what, uid, lid) => {
         await assertFails(c(uid).verified.doc(listDoc(lid)).get());
     });
@@ -213,6 +215,11 @@ describe("Update list, shape 1: a member's rename (OQ-3)", () => {
         ["a rename to a blank name", { name: "   ", updatedAt: NOW }],
     ])("denied: a member's %s", async (_what, data) => {
         await assertFails(update(c(CAROL).verified, "aliceShared", data));
+    });
+
+    // Only the creator check denies it: the list is private and the household hers and live.
+    test("denied: a member's share of the creator's private list with her own household", async () => {
+        await assertFails(update(c(CAROL).verified, "alicePrivate", share(HOME)));
     });
 
     test.each<[string, string, string]>([
