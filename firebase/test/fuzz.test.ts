@@ -237,6 +237,16 @@ const MUTANTS: [string, string, string][] = [
         "changed.hasOnly(['invitesInWindow', 'countedInvite']) &&",
         "changed.hasOnly(['inviteWindow', 'invitesInWindow', 'countedInvite']) &&",
     ],
+    [
+        "Invite create: without the household's count (M2-15.1)",
+        "countsInvite(before, after) && after.countedInvite",
+        "after.countedInvite",
+    ],
+    [
+        "Invite create: a count of another code (M2-15.1)",
+        "after.countedInvite == hashing.sha256(code).toHexString()",
+        "after.countedInvite is string",
+    ],
     ["Marker: another field (P4)", "keys.hasOnly(['removedAt'])", "true"],
     ["Marker: of a non-member (M(target))", "&& exists(memberDoc(hid, uid)) &&", "&&"],
     ["Marker: the target still a member", "&& !existsAfter(memberDoc(hid, uid))", ""],

@@ -5,6 +5,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import firebase from "firebase/compat/app";
 import * as h from "./harness";
+import { countedInvite } from "./model";
 
 // M1-12 (PLAN 3.1): the invite rows, each while the household is live. Create invite (P2, P3 #243,
 // P4); read one invite, by any verified user with the code (HH-03); query invites, as the owner
@@ -80,8 +81,17 @@ const fresh = (fields: Fields = {}): Fields => ({
 });
 const without = (fields: Fields, key: string): Fields =>
     Object.fromEntries(Object.entries(fields).filter(([k]) => k !== key));
-const create = (db: h.Db, c: string, data = fresh()): Promise<void> =>
-    db.doc(inviteDoc(c)).set(data);
+// The app's batch (M2-15.1): the invite create and its household's update that counts it, a new
+// window (no household here has one), so a create test's denial is the invite's own.
+function create(db: h.Db, c: string, data = fresh()): Promise<void> {
+    const hid = typeof data.householdId === "string" ? data.householdId : HOME;
+    const counted = { inviteWindow: NOW, invitesInWindow: 1, countedInvite: countedInvite(c) };
+    return db
+        .batch()
+        .set(db.doc(inviteDoc(c)), data)
+        .update(db.doc(`households/${hid}`), counted)
+        .commit();
+}
 
 // Documents set, or deleted where null, with rules off.
 async function seed(docs: Record<string, Fields | null>): Promise<void> {

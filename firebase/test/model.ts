@@ -167,7 +167,9 @@ function countsInvite(x: Ctx, old: Doc | undefined, d: Doc, hid: string): boolea
 }
 
 // Create invite: a member of the live household as createdBy, now, the household's name (P2), an
-// expiry within 7 days, a code of that household and a 22-character secret (P3, #243), the keys (P4).
+// expiry within 7 days, a code of that household and a 22-character secret (P3, #243), the keys (P4);
+// and (M2-15.1) the household counted in the same request, one of countsInvite's two shapes from
+// before to after it, its countedInvite the hash of this code, so one count admits one invite.
 function createsInvite(x: Ctx, d: Doc, code: string): boolean {
     const hid = String(d.householdId);
     const keys = keysAre(d, [
@@ -186,7 +188,10 @@ function createsInvite(x: Ctx, d: Doc, code: string): boolean {
     const home = x.before.get(household(hid));
     const own =
         live(x.before, hid) && d.householdName === home?.name && isMember(x.before, hid, x.uid);
-    return x.signedIn && keys && id && values && own;
+    const after = x.after.get(household(hid)) ?? {};
+    const counted =
+        countsInvite(x, home, after, hid) && after.countedInvite === countedInvite(code);
+    return x.signedIn && keys && id && values && own && counted;
 }
 
 // A whole number, as `is int` in the rules: the SDK sends -0 and an unsafe integer as a double.
