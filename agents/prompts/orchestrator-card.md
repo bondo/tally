@@ -35,8 +35,8 @@ you do not remember.
    apply --issue N EDIT` (`--dry-run` first when unsure); by hand only for prose or an edit `apply` cannot express (orchestrator-state.md).
 4. Ready query (§4.3), the only way to pick work (`python3 -I scripts/orch_wake.py` gives the step 3 `validate`, the step 4 `ready` and `review` lists and the §7.6 item 1 inbox as one digest; `drift` and the comments since the handover stay as written): run it from the tasks ref, then `review` and `drift` (§4.4 for
    how a status changes).
-5. Collect results, cheapest first (§7.3): PR comments (the full WORKER-RESULT is posted there; 7457791636 item 1), then one session sweep (`agents/prompts/session-sweep.md`, a haiku subagent, one line per session), never raw `get_session` in your own context,
-   `list_events` with `kinds: ["result"]`; targeted `list_events` only when those do not explain a stall, a block or red CI. No whole transcripts.
+5. Collect results, cheapest first (§7.3): PR comments (the full WORKER-RESULT is posted there; 7457791636 item 1), then one session sweep (`agents/prompts/session-sweep.md`, a haiku subagent, one line per session; never raw `get_session` in your own context),
+   then `list_events` with `kinds: ["result"]`; targeted `list_events` only when those do not explain a stall, a block or red CI. No whole transcripts.
 6. Stalls and failures (§7.4): diagnose at once, one `send_message` nudge, respawn from `handoff/<branch>.md`. A
    limit failure is not a stall (§7.7.3). After two failed or stalled sessions in a row read both, log an
    incident and retry once with a changed brief; ask the owner after a third failure (§1.1).

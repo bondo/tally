@@ -3992,7 +3992,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7464932794 on #663 (orchestrators were about $9.65/h of a $28/h burn, 7464798328: cost is about calls times context size). New agents/prompts/session-sweep.md (mode sweep: one compact line per session; mode archive: metrics:session rows from scripts/agent_metrics.py session-row, one comment on the state issue, then archive_session), role session-sweep in roles.yaml (haiku, no .claude/ definition), named in the card (steps 5 and 12) and in ORCHESTRATION 5.2, 6.1, 7.3 and 7.4; the line that a routine result sends no message in implementer.md, reviewer.md and the 8.2 and 8.3 texts spawn_msg.py prints (7457791636 item 1). Tests first: test_session_sweep.py and test_spawn_msg.py. About 330 changed lines. Tooling env (process files), approver merge"
+notes = "Owner decision 7464932794 on #663 (orchestrators were about $9.65/h of a $28/h burn, 7464798328: cost is about calls times context size). New agents/prompts/session-sweep.md (mode sweep: one compact line per session; mode archive: metrics:session rows from scripts/agent_metrics.py session-row, one comment on the state issue, then archive_session), role session-sweep in roles.yaml (haiku, no .claude/ definition), named in the card (steps 5 and 12) and in ORCHESTRATION 5.2, 6.1, 7.3 and 7.4; the line that a routine result sends no message in implementer.md, reviewer.md and the 8.2 and 8.3 texts spawn_msg.py prints (7457791636 item 1). Tests first: test_session_sweep.py and test_spawn_msg.py. About 210 changed lines. Tooling env (process files), approver merge"
 
 [[task]]
 id = "M1-197"
