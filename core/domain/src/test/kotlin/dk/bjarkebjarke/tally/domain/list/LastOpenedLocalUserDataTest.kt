@@ -8,10 +8,6 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.boolean
-import io.kotest.property.arbitrary.int
-import io.kotest.property.arbitrary.list
-import io.kotest.property.arbitrary.long
-import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.set
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
@@ -50,31 +46,6 @@ class LastOpenedLocalUserDataTest :
                 runCurrent()
 
                 store.times shouldBe emptyMap()
-            }
-        }
-
-        test("opening a list keeps the latest time per list; pruning keeps exactly the visible lists") {
-            checkAll(Arb.list(Arb.int(0..4).map { "list$it" }, 0..8), Arb.set(Arb.int(0..4).map { "list$it" }, 0..5)) {
-                opens,
-                visible,
-                ->
-                val store = FakeLastOpenedStore()
-                opens.forEachIndexed { at, id -> store.save(id, at.toLong()) shouldBe true }
-                store.times shouldBe opens.withIndex().associate { (at, id) -> id to at.toLong() }
-
-                store.retain(visible) shouldBe true
-
-                store.times.keys shouldBe opens.toSet().intersect(visible)
-                store.all() shouldBe store.times
-            }
-        }
-
-        test("a failed write changes nothing") {
-            checkAll(Arb.long(), Arb.set(ids, 0..4)) { at, existing ->
-                val store = FakeLastOpenedStore(existing.associateWith { 1L }, writeFails = true)
-                store.save("new", at) shouldBe false
-                store.retain(emptySet()) shouldBe false
-                store.times shouldBe existing.associateWith { 1L }
             }
         }
     })

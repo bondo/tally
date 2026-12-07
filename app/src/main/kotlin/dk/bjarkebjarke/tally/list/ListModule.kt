@@ -1,7 +1,9 @@
 package dk.bjarkebjarke.tally.list
 
 import android.content.Context
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import dagger.Module
 import dagger.Provides
@@ -12,6 +14,7 @@ import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import java.io.File
 import javax.inject.Singleton
 
 /**
@@ -28,8 +31,14 @@ object ListModule {
         dispatchers: AppDispatchers,
     ): LastOpenedStore =
         DataStoreLastOpenedStore(
-            PreferenceDataStoreFactory.create(scope = CoroutineScope(dispatchers.io + SupervisorJob())) {
+            lastOpenedDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
                 context.preferencesDataStoreFile("last_opened")
             },
         )
 }
+
+/** The last-opened DataStore over [file], one way for the app and its tests. */
+fun lastOpenedDataStore(
+    scope: CoroutineScope,
+    file: () -> File,
+): DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = scope, produceFile = file)
