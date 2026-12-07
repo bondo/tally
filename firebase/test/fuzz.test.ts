@@ -56,6 +56,34 @@ test("the emulator and the model agree on every case", async () => {
     await fuzz(h.RULES, { numRuns, examples, ...(seed ? { seed: Number(seed), path } : {}) });
 });
 
+// The fuzz draws no -0 and no fraction, so the model's whole numbers on Create list (R1-01, R1-02)
+// are pinned here: the rules deny each of these (lists.test.ts).
+test.each<[string, m.Doc]>([
+    ["an itemCount of -0, a double", { itemCount: -0 }],
+    ["a haveCount of -0, a double", { haveCount: -0 }],
+    ["a schemaVersion of -0, a double", { schemaVersion: -0 }],
+    ["a schemaVersion of 1.5", { schemaVersion: 1.5 }],
+])("the model denies a list create with %s", (_what, changed) => {
+    const list: m.Doc = {
+        kind: "PLAIN",
+        name: "Food",
+        createdBy: "alice",
+        sharedWith: null,
+        schemaVersion: 1,
+        createdAt: m.NOW,
+        updatedAt: m.NOW,
+        itemCount: 0,
+        haveCount: 0,
+    };
+    const caller: m.Caller = { uid: "alice", auth: "verified" };
+    const write = (data: m.Doc): m.Request => ({
+        op: "commit",
+        writes: [{ op: "set", path: "lists/Kq3ZtW9xLm2RbV7nPc4D", data }],
+    });
+    expect(m.decide(new Map(), caller, write(list))).toBe("allowed");
+    expect(m.decide(new Map(), caller, write({ ...list, ...changed }))).toBe("denied");
+});
+
 // The negative case (P17): each mutant weakens one condition of firestore.rules, so the rules
 // allow a case the model denies, which the fuzz must find. Measured again with M2-07's list
 // templates and mutants: seed 1 finds each within 2222 cases but the household id of 21

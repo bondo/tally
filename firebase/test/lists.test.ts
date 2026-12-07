@@ -132,7 +132,12 @@ describe("Create list", () => {
         ["a name of Unicode spaces only", { ...created(), name: " 　" }],
         ["a name of control characters only", { ...created(), name: "\u0001\u0085" }],
         ["a name that is no string", { ...created(), name: 42 }],
-        ["a schemaVersion that is no whole number", { ...created(), schemaVersion: "1" }],
+        // Whole numbers (PLAN 3.1 field validation, types): the JS SDK sends -0 as a double.
+        ["an itemCount of -0, a double", { ...created(), itemCount: -0 }],
+        ["a haveCount of -0, a double", { ...created(), haveCount: -0 }],
+        ["a schemaVersion of -0, a double", { ...created(), schemaVersion: -0 }],
+        ["a schemaVersion that is no whole number", { ...created(), schemaVersion: 1.5 }],
+        ["a schemaVersion that is no number", { ...created(), schemaVersion: "1" }],
         ["createdAt not the request time", { ...created(), createdAt: T0 }],
         ["updatedAt not the request time", { ...created(), updatedAt: T0 }],
     ])("denied: a list with %s", async (_what, data) => {
