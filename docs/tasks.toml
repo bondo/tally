@@ -3027,7 +3027,7 @@ notes = "M2.md L18. App-private DataStore of list id to time, written when a lis
 id = "M2-27"
 title = "Export domain: JSON and CSV of every list I can see (OQ-38)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-04"]
@@ -3265,23 +3265,63 @@ notes = "Batch row for the M6-FU burn-down, derived from M6-05 (the id M6-FU.1 d
 
 [[task]]
 id = "M6-05.1.1"
-title = "ruff format, chunk 1: the 17 small files in scripts/hooks (issue 40; 383 changed lines)"
+title = "ruff format, chunk 1: the 16 small files in scripts/hooks (issue 40; about 370 changed lines)"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Tooling env (scripts/hooks is a process path), owner merge. Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/hooks/{test_tasks_wiring,stop_verify_guard,test_run_hook_tests,prepush_scope,test_guard_hardening3,context_guard,test_gitenv_isolation,gitenv,golden_label,test_wiring,run_hook_tests,test_prepush_hook,test_guard_linter_dir,test_install_linters,test_guard_wrapper_forms,test_mark_ready}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still about 383 changed lines and the hook tests still pass. This PR adds the next chunk's row as M6-05.1.1.1 (tasks.py next-id M6-05.1.1), sized at about 400 changed lines or less. Six files are above 400 changed lines alone and cannot be split by file: scripts/prompt_rules.py (2505), test_prompt_rules.py (1817), hooks/test_guards_sh.py (1306), hooks/test_guards_cli_flags.py (796), hooks/test_guards_runner_options.py (747), test_merge_ready.py (734); they wait for an owner decision on a format-only exception (needs_owner on PR 644). test_guards_mentions.py was left out of this chunk: formatted, its fixture lines are read by scripts/guards.sh as removed check settings (M6-05.1.1.2)"
+
+[[task]]
+id = "M6-05.1.1.1"
+title = "ruff format, chunk 2: the 34 smallest unformatted files in scripts (issue 40; 406 changed lines)"
 milestone = "M6"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = []
-notes = "Tooling env (scripts/hooks is a process path), owner merge. Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/hooks/{test_tasks_wiring,stop_verify_guard,test_run_hook_tests,prepush_scope,test_guard_hardening3,context_guard,test_gitenv_isolation,gitenv,golden_label,test_wiring,test_guards_mentions,run_hook_tests,test_prepush_hook,test_guard_linter_dir,test_install_linters,test_guard_wrapper_forms,test_mark_ready}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still about 383 changed lines and the hook tests still pass. This PR adds the next chunk's row as M6-05.1.1.1 (tasks.py next-id M6-05.1.1), sized at about 400 changed lines or less. Six files are above 400 changed lines alone and cannot be split by file: scripts/prompt_rules.py (2505), test_prompt_rules.py (1817), hooks/test_guards_sh.py (1306), hooks/test_guards_cli_flags.py (796), hooks/test_guards_runner_options.py (747), test_merge_ready.py (734); they wait for an owner decision on a format-only exception (needs_owner on PR 644)"
+depends_on = ["M6-05.1.1"]
+notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{test_check_play_internal,check_java_api_level,test_coverage_impact,test_check_release_smoke,test_check_gradle_wrapper,test_check_test_results,wireframes_safety,check_ui_emulators,docs_check,test_lint_python,test_warnings_gate,check_ci_hardening,check_nix_shell,status_publish,test_check_ci_hardening,test_docs_check,test_issue_forms,check_pages_deploy,check_rules_deploy,test_collab_inbox,test_dependency_floors,test_check_ui_emulators,test_java_api_level_gate,coverage_impact,test_status_workflow,test_wireframes_safety,check_debug_apk,test_release_build_gate,test_orchestrator_skill,test_owner_drift_check,play_upload,test_check_debug_apk,test_check_nix_shell,accident_check}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still about 406 changed lines and the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1 (tasks.py next-id M6-05.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. hooks/test_guards_mentions.py is left out (M6-05.1.1.2)."
+
+[[task]]
+id = "M6-05.1.1.2"
+title = "ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture lines (issue 40; 23 changed lines)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.1", "M1-205"]
+notes = "Waits for PR 661 (M1-205, owner decision 7460627820 item 4 on #640: guards.sh accepts a formatter's rewrap). ruff format changes 23 lines; before #661, guards.sh reads two of them as removed check settings. Tooling env (scripts/hooks is a process path), owner merge. Found in M6-05.1.1 (PR 656): `ruff format` re-quotes one string of test_guards_mentions.py and joins a `BUILD_GUARDS_526 = ...` line, both fixture text about check settings. Do not work around it with a suppression"
 
 [[task]]
 id = "M6-05.1.2"
 title = "mypy --strict, step 1: the twelve modules with the fewest errors, one per-module section each (issue 40; about 110 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Tooling env (mypy.ini is owner-controlled, see CODEOWNERS; scripts/hooks is a process path), owner merge. Annotate scripts/hooks/gitenv.py, hooks/test_gitenv_hostile_config.py, rules_readback.py, hooks/session_end_metrics.py, orchestrator_skill.py, status_fetch.py, tasks.py, check_gradle_wrapper.py, failing_tests.py, hooks/test_guard_actionlint.py, state_body.py and test_spotless_gate.py until `mypy --strict` is clean on them (about 110 errors today), and turn strict on for exactly them with per-module sections in mypy.ini (test first: a test that the sections are there and that an unannotated function in one of them fails scripts/lint_python.sh). Add each strict module's `# type: ignore[code]  # justified: <reason>` only with a real reason. This PR adds the next step's row as M6-05.1.2.1 (tasks.py next-id M6-05.1.2), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections"
+
+[[task]]
+id = "M6-05.1.2.1"
+title = "mypy --strict, step 2a: the next six modules with the fewest errors, one per-module section each (issue 40; about 80 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.2"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2 (mypy cannot set strict per module: each [mypy-<module>] section spells out the flags --strict switches on, except the global-only warn_redundant_casts; scripts/test_lint_python.py holds STRICT_MODULES and STRICT_FLAGS, test first). Measure with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`: this step takes test_gitignore_secrets (8), hooks/stop_verify_guard (13), check_pit_config (14), test_test_settings_gate (14), dependency_floors (16) and test_java_api_level_gate (16); each section is 12 lines, so the step stays near 400 changed lines (R1-02 of PR 668). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. The next part is the row M6-05.1.2.2 (already added by the PR for M6-05.1.2, so this PR adds no row); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections"
+
+[[task]]
+id = "M6-05.1.2.2"
+title = "mypy --strict, step 2b: the next six modules, one per-module section each (issue 40; about 105 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.2.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.1: hooks/context_guard, hooks/prepush_scope, hooks/test_gitenv_isolation, test_pit_task (17 each), test_warnings_gate (18) and hooks/run_hook_tests (19); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1 (tasks.py next-id M6-05.1.2.2), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections"
 
 [[task]]
 id = "M6-03"
