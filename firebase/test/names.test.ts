@@ -4,8 +4,9 @@ import * as m from "./model";
 
 // M1-90 (PLAN 3.1 field validation, P4): one definition of a blank name for the rules and the app. A
 // code point is blank when it is U+0000 to U+0020 (what the rules' trim() strips) or Unicode
-// White_Space; a name is blank when all its code points are. The rules (validName), the model and
-// core/domain's Validation each hold it; Validation's property tests check every code point there.
+// White_Space; a name is blank when all its code points are. The rules (notBlank, which validName
+// and validListName call), the model and core/domain's Validation each hold it; Validation's
+// property tests check every code point there.
 let env: RulesTestEnvironment;
 let dbs: Record<h.Client, h.Db>;
 
@@ -59,10 +60,11 @@ test("the model calls a name of one code point blank exactly when the PLAN does"
     expect(mismatches((c) => !m.validName(String.fromCodePoint(c)))).toEqual([]);
 });
 
-// validName's blank regex in firestore.rules, read as written: a class of \x{..} escapes and ranges.
+// notBlank's regex in firestore.rules (validName and validListName call it), read as written: a
+// class of \x{..} escapes and ranges.
 test("the rules' blank regex lists exactly the PLAN's code points", () => {
     const escapes = /\\\\x\{([0-9A-F]+)\}(?:-\\\\x\{([0-9A-F]+)\})?/g;
-    const body = /function validName\(name\) \{([\s\S]*?)\n {4}\}/.exec(h.RULES)?.[1] ?? "";
+    const body = /function notBlank\(name\) \{([\s\S]*?)\n {4}\}/.exec(h.RULES)?.[1] ?? "";
     const set = /!name\.matches\('\[(.*?)\]\*'\)/.exec(body)?.[1] ?? "";
     expect(set.replace(escapes, "")).toBe("");
     const listed = new Set(
@@ -96,8 +98,8 @@ describe("on the emulator, through the users doc", () => {
         });
     });
 
-    // validName is the one check of every name (users doc, household, display names), so one path
-    // stands for all; each path's own deny rows are in its test file.
+    // notBlank is the one blank check of every name (users doc, household, display and list
+    // names), so one path stands for all; each path's own deny rows are in its test file.
     test("a name of one blank code point is denied, of one next to them allowed", async () => {
         const got: string[] = [];
         for (const c of [...BLANK, ...NEIGHBOURS]) {

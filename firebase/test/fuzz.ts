@@ -62,6 +62,38 @@ const SEEN = {
     [`invites/${CODE2}`]: { ...INVITE, householdId: H2 },
 };
 
+// Lists (M2-07): alice's private list and bob's, stored, and her new one. Their ids are auto-ids
+// (P3, L3), so the id tweak tries the bounds of HIDS.
+const [L1, L2] = [H3, H2];
+const list = (lid: string): string => `lists/${lid}`;
+const STORED_LIST: m.Doc = {
+    kind: "PLAIN",
+    name: "Food",
+    createdBy: ALICE,
+    sharedWith: null,
+    schemaVersion: 1,
+    createdAt: m.T0,
+    updatedAt: m.T0,
+    itemCount: 2,
+    haveCount: 1,
+};
+const NEW_LIST: m.Doc = {
+    ...STORED_LIST,
+    createdAt: m.NOW,
+    updatedAt: m.NOW,
+    itemCount: 0,
+    haveCount: 0,
+};
+const LISTED = { [list(L1)]: STORED_LIST, [list(L2)]: { ...STORED_LIST, createdBy: BOB } };
+const [EIGHTY, EIGHTY_ONE] = ["\u{1F3E0}".repeat(80), "a".repeat(81)]; // L1's bound, non-BMP
+// The list reads: each list, and queries without a filter, on createdBy (alice's, bob's) or kind.
+const LIST_READS: m.Request[] = [
+    ...[L1, L2].map((lid) => ({ op: "get" as const, path: list(lid) })),
+    ...Array.of<m.Doc>({}, { createdBy: ALICE }, { createdBy: BOB }, { kind: "PLAIN" }).map(
+        (where) => ({ op: "list" as const, path: "lists", where }),
+    ),
+];
+
 // The n-th variant of a document: users doc holding null or an id, member doc of either role,
 // household live or a tombstone of any owner.
 function variant(path: string, n: number): m.Doc {
@@ -247,6 +279,35 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const read = reads[n % 3];
         return read ? { ...d, read } : { ...d, writes: [del(marker)] };
     },
+    // M2-07: each user (n % 4) reads alice's or bob's list, or queries them ((n >> 2) % 6).
+    "list: read": (n) => ({
+        ...draft(UIDS[n % 4] ?? ALICE, LISTED),
+        read: LIST_READS[(n >> 2) % LIST_READS.length],
+    }),
+    // M2-07, Create list: alice's new private plain list (the base case). By n % 8: a collection
+    // (1); a name of 80 code points, non-BMP (2), or of 81 (3); a kind outside the two (4); a count
+    // above 0 (5, 6); sharedWith a household (7), bob's, which she is no member of.
+    "list: create": (n) => {
+        const changed = Array.of<m.Doc>(
+            {},
+            { kind: "COLLECTION" },
+            { name: EIGHTY },
+            { name: EIGHTY_ONE },
+            { kind: "PACKING" },
+            { itemCount: 1 },
+            { haveCount: 1 },
+            { sharedWith: H1 },
+        )[n % 8];
+        return draft(ALICE, CAROLS, set(list(L1), { ...NEW_LIST, ...changed }));
+    },
+    // M2-07, Update list shape 1: alice renames her list (the base case). By n % 8: bob renames it
+    // (1); a name of 80 code points, non-BMP (2), or of 81 (3); no updatedAt (4).
+    "list: rename": (n) => {
+        const v = n % 8;
+        const name = [undefined, undefined, EIGHTY, EIGHTY_ONE][v] ?? "Groceries";
+        const data: m.Doc = v === 4 ? { name } : { name, updatedAt: m.NOW };
+        return draft(v === 1 ? BOB : ALICE, LISTED, up(list(L1), data));
+    },
 };
 export const EXTENSIONS = Object.keys(TEMPLATES).filter((t) => t.startsWith("M1-"));
 
@@ -278,6 +339,7 @@ const KEYS: Record<string, string[]> = {
     households: Object.keys(LIVE),
     members: [...Object.keys(MEMBER), "viaInvite"],
     invites: Object.keys(ASKED),
+    lists: [...m.LIST_KEYS, "countedItem", "deleting", "updatedBy"],
 };
 
 const KINDS = "value value value field field field rename rename clone clone drop extra op id omit";
@@ -349,7 +411,8 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 
 // Row templates; Create household (most conditions: P1, P3, P4) is drawn 3x as often, read 2x.
 // Former extension points (the tombstone's soft delete, the join, M1-11's leave, remove member
-// and markers) share the ninth weight, so the other templates' draws stay as #372 measured them.
+// and markers) share the ninth weight, so the other templates' draws stay as #372 measured them;
+// M2-07's list templates are rows of their own (fuzz.test.ts has the reach measured with them).
 const FORMER = ["tombstone", "join", "leave", "remove member", "markers"];
 const ROWS = Object.keys(TEMPLATES).filter((t) => !EXTENSIONS.includes(t) && !FORMER.includes(t));
 const DRAWN = [...ROWS, "create household", "create household", "read"];
