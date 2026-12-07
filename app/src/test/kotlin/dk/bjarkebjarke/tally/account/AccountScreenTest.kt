@@ -61,6 +61,7 @@ class AccountScreenTest {
                         onCrashReports = { calls += "crash:$it" },
                         onChangePassword = { calls += "changePassword" },
                         onPasswordChangedShown = { calls += "passwordChangedShown" },
+                        onDeleteAccount = { calls += "deleteAccount" },
                     ),
                     name,
                     YourNameActions({}, {}, {}, {}),
@@ -88,6 +89,25 @@ class AccountScreenTest {
         compose.onNodeWithText("Log ud").assertExists()
         compose.onNodeWithText("Fjerner dine lister fra denne telefon").assertExists()
         compose.onNodeWithText("Privatlivspolitik").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theDeleteAccountRowStartsTheDeletion() {
+        show()
+        compose
+            .onNodeWithText("Delete account")
+            .performScrollTo()
+            .assertHasClickAction()
+            .performClick()
+        calls shouldBe listOf("deleteAccount")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theDeleteAccountRowInDanish() {
+        show()
+        compose.onNodeWithText("Slet konto").assertExists()
     }
 
     @Test
