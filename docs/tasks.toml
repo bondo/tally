@@ -3790,10 +3790,11 @@ notes = "Owner decision 7436548042. Google requires the first bundle of a new ap
 id = "MO-O12"
 title = "Play upload service account with testing-track release rights only, reached from CI by Workload Identity Federation"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-O11", "MO-O14", "M1-O19"]
+issue = 687
 notes = "Owner decision 7436548042; keyless, set up like the rules deploy (M1-O19). Google Cloud project tally-c1a15: enable the Google Play Android Developer API; a new service account (for example play-upload) with no IAM role on the project; a roles/iam.workloadIdentityUser binding on that account for the single subject principal://iam.googleapis.com/projects/1094840243106/locations/global/workloadIdentityPools/github/subject/repo:bondo/tally:environment:play-internal (a job in an environment has that sub; M1-O19 already maps google.subject=assertion.sub), not M1-O19's repository-wide principalSet, so no job of another workflow on main (pages, rules deploy) can impersonate it; no JSON key is created or stored. If the provider's attribute condition has #426's optional clause assertion.environment=='firebase-prod', widen it to allow play-internal too, or the upload fails. Play Console, Users and permissions: invite the service account's email with access to Tally only and the app permission to release to testing tracks (no production release, no store listing, no financial data). GitHub: two play-internal environment variables (environment variables reach only jobs in their environment, so firebase-prod's copy is not visible there): WIF_PROVIDER, the same value as in firebase-prod (#426 step 4), and PLAY_WIF_SERVICE_ACCOUNT = the account's email. Setting both turns the upload of M6-03 on; set them after the first manual release has rolled out (MO-O11, MO-O14): the API accepts only draft releases while the app is a draft app. Owner decision 7452274390 item 2: before setting them, change M1-O19's binding of the Firebase rules service account from the repository-wide principalSet to the single subject principal://iam.googleapis.com/projects/1094840243106/locations/global/workloadIdentityPools/github/subject/repo:bondo/tally:environment:firebase-prod (no separate pool): the upload job runs repository code with an OIDC token (sub ...:environment:play-internal), which must not reach the rules account (R1-01 and S1-01 on #626). was M6-O8 (7453732821)"
 
 [[task]]
