@@ -39,8 +39,9 @@ internal class FirestoreDeleteHousehold(
     }
 
     /**
-     * One try, as [deletionRefusal] allows it: one update sets `deleted` and clears the name, nothing else (PLAN 3.1
-     * Delete household, #205); null when it was denied, to be tried again.
+     * One try, as [deletionRefusal] allows it: one update sets `deleted`, clears the name (#205) and nulls `createdBy`
+     * (Q1 A, M2-16), nothing else (PLAN 3.1 Delete household), so the tombstone keeps only `ownerUid`; null when it was
+     * denied, to be tried again.
      */
     private suspend fun softDeleteOnce(
         uid: String,
@@ -48,7 +49,8 @@ internal class FirestoreDeleteHousehold(
     ): Deletion? =
         deletionRefusal(householdForWrite(session, names, householdId), uid) ?: try {
             val db = session.firestore()
-            started { db.document("$HOUSEHOLDS/$householdId").update(mapOf("deleted" to true, "name" to "")) }.await()
+            val soft = mapOf("deleted" to true, "name" to "", "createdBy" to null)
+            started { db.document("$HOUSEHOLDS/$householdId").update(soft) }.await()
             Deletion.Deleted
         } catch (expected: FirebaseFirestoreException) {
             if (expected.code == PERMISSION_DENIED) null else Deletion.Failed
