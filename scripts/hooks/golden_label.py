@@ -32,8 +32,21 @@ ZERO = "0" * 40
 SHA = re.compile(r"[0-9a-f]{40}", re.ASCII)
 BRANCH = re.compile(r"[A-Za-z0-9._/-]{1,200}", re.ASCII)
 # Variables that would point gh at another repository or host, or change the form of its output.
-DROPPED = ("GH_REPO", "GH_HOST", "GITHUB_REPOSITORY", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN", "GH_DEBUG", "DEBUG",
-           "GH_PAGER", "PAGER", "GH_FORCE_TTY", "CLICOLOR_FORCE", "CLICOLOR", "GH_TELEMETRY")
+DROPPED = (
+    "GH_REPO",
+    "GH_HOST",
+    "GITHUB_REPOSITORY",
+    "GH_ENTERPRISE_TOKEN",
+    "GITHUB_ENTERPRISE_TOKEN",
+    "GH_DEBUG",
+    "DEBUG",
+    "GH_PAGER",
+    "PAGER",
+    "GH_FORCE_TTY",
+    "CLICOLOR_FORCE",
+    "CLICOLOR",
+    "GH_TELEMETRY",
+)
 TIMEOUT = 60
 
 
@@ -69,7 +82,7 @@ def pushed_branch(stdin: str, root: Path) -> str:
         raise Refused(f"{local_ref[:100]!r} is not pushed to the same branch name ({remote_ref[:100]!r}); push with `git push`")
     if not remote_ref.startswith("refs/heads/"):
         raise Refused(f"not a branch push: {remote_ref[:100]!r}")
-    branch = remote_ref[len("refs/heads/"):]
+    branch = remote_ref[len("refs/heads/") :]
     if not BRANCH.fullmatch(branch) or ".." in branch or branch.startswith(("/", "-")):
         raise Refused(f"branch name not supported: {branch[:100]!r}")
     if not SHA.fullmatch(local_sha) or local_sha == ZERO:
@@ -97,8 +110,7 @@ def ask_gh(slug: str, branch: str) -> str:
     owner = slug.split("/")[0]
     env = {k: v for k, v in os.environ.items() if k not in DROPPED}
     env.update(GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1", NO_COLOR="1")
-    cmd = ["gh", "api", "--hostname", HOST, "-X", "GET", f"repos/{slug}/pulls", "-f", "state=open", "-f", f"head={owner}:{branch}",
-           "-f", "per_page=100"]
+    cmd = ["gh", "api", "--hostname", HOST, "-X", "GET", f"repos/{slug}/pulls", "-f", "state=open", "-f", f"head={owner}:{branch}", "-f", "per_page=100"]
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=TIMEOUT, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired) as e:

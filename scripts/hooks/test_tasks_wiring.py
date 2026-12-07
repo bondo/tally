@@ -93,7 +93,7 @@ class RunsNegativeCases(unittest.TestCase):
         self.assertTrue(runs(f"        run: {TASKS_VALIDATE}\n", TASKS_VALIDATE))
 
     def test_step_inside_a_branch_is_not_top_level(self):
-        nested = f"if [ \"$FAST\" = 0 ]; then\n  step t {TASKS_VALIDATE}\nelse\n  echo skip\nfi\n"
+        nested = f'if [ "$FAST" = 0 ]; then\n  step t {TASKS_VALIDATE}\nelse\n  echo skip\nfi\n'
         self.assertFalse(top_level_step(nested, TASKS_VALIDATE))
         self.assertTrue(top_level_step(f"step t {TASKS_VALIDATE}\n", TASKS_VALIDATE))
         self.assertFalse(top_level_step(f"# step t {TASKS_VALIDATE}\n", TASKS_VALIDATE))
