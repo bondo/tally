@@ -1352,5 +1352,39 @@ class HandoverMetricsRowTests(unittest.TestCase):
         self.assertIn("first check-in", card)
 
 
+class HandoverMetricsFixRound1Tests(unittest.TestCase):
+    """Review round 1 of #686: the re-run is a tracked task, checkin_turns has one definition, the line has one form."""
+
+    WORDS = "scheduled check-in wakes after the first one"
+
+    def doc(self, name):
+        return (ROOT / name).read_text(encoding="utf-8")
+
+    def test_the_rerun_of_the_analysis_is_a_todo_task_that_depends_on_m1_210_and_m1_210_names_it(self):
+        tasks = {t["id"]: t for t in tomllib.loads(self.doc("docs/tasks.toml"))["task"]}
+        rerun = [t for t in tasks.values() if "orchestrator-handover-point" in t["notes"] and t["id"] != "M1-210"
+                 and "M1-210" in t.get("depends_on", [])]
+        self.assertEqual(len(rerun), 1)
+        self.assertEqual((rerun[0]["status"], rerun[0]["depends_on"]), ("todo", ["M1-210"]))
+        self.assertIn("about 10", rerun[0]["notes"])
+        self.assertIn("7485531888", rerun[0]["notes"])
+        self.assertIn(rerun[0]["id"], tasks["M1-210"]["notes"])
+
+    def test_checkin_turns_is_defined_once_in_6_1_and_the_same_words_stand_in_5_2_and_the_card(self):
+        orch = self.doc("docs/ORCHESTRATION.md")
+        s61 = orch.split("### 6.1", 1)[1].split("### 6.2", 1)[0]
+        s52 = orch.split("### 5.2", 1)[1].split("### 5.3", 1)[0]
+        for name, text in (("6.1", s61), ("5.2", s52), ("card", self.doc("agents/prompts/orchestrator-card.md"))):
+            self.assertIn(self.WORDS, text, name)
+        self.assertIn("PR and child-session event wakes do not count", s61)
+        self.assertNotIn("between the two", s61)
+        self.assertEqual(len(self.doc("agents/prompts/orchestrator-card.md").splitlines()) <= 160, True)
+
+    def test_5_1_says_the_line_stands_alone_and_the_card_does_not_confirm_30_percent(self):
+        s51 = self.doc("docs/ORCHESTRATION.md").split("### 5.1", 1)[1].split("### 5.2", 1)[0]
+        self.assertIn("on a line of its own, no bullet, indent or backticks", s51)
+        self.assertNotIn("the point itself unchanged", self.doc("agents/prompts/orchestrator-card.md"))
+
+
 if __name__ == "__main__":
     unittest.main()
