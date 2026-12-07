@@ -3846,6 +3846,16 @@ depends_on = ["MO-02", "MO-O6"]
 notes = "Decision B (PLAN section 8: assetlinks.json lists the SHA-256 of every release key). Since the Play internal track comes first (owner decision 7436548042), MO-02 writes the file with the Play app signing key (MO-O13); this row adds the GitHub release key's SHA-256 from MO-O6, test-first in scripts/test_build_site.py (both fingerprints, in the format MO-02 fixed). was M6-04 (7453732821)"
 
 [[task]]
+id = "MO-04"
+title = "Privacy text: a section for users aged 13 to 17 (Play target age 13+)"
+milestone = "MO"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decisions 7486787483 (Play target age 13+) and 7488018289 item 4 on #663. Docs only: section 10 of docs/privacy/privacy-en.md and privacy-da.md (same sections), marked for owner approval like MO-O2: the Danish digital consent age 13, other EU ages 14 to 16, what changes for a minor (nothing is collected differently), how a parent asks for deletion (sections 7 and 9). The text still has one to-confirm marker: how the parent's request is checked"
+
+[[task]]
 id = "MO-FU"
 title = "Follow-up burn-down for MO"
 milestone = "MO"
