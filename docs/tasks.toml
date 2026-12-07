@@ -2918,11 +2918,31 @@ notes = "Done-when rules tests, area:security-rules. Allow: the owner (O(uid)) s
 id = "M2-15"
 title = "Rules and data: invite cap of 20 per household per 24-hour window (Create invite batch)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-03"]
 notes = "M2.md L8, area:security-rules. Household keys inviteWindow, invitesInWindow and countedInvite (PLAN 3.1 Create invite); the invite create requires the household change and getAfter(household).countedInvite == hashing.sha256(code).toHexString(); a member's household update changes only those keys, +1 within the live window with inviteWindow unchanged, or a new window at request.time only when the keys are missing or the window has ended. Rules tests: allow the 20th, a new window after 24 hours, a household without the keys; deny the 21st, a decrease, an early reset (a new window inside a live window), a +1 that moves inviteWindow forward or back, an update of countedInvite alone, a new window with a count other than 1 or a time other than request.time, two invite creates with one +1, a countedInvite of another code or not 64 upper-case hex characters, a change by a non-member or under a tombstone. PLAN 3.1 Create invite supersedes the shorter M2.md L8 wording. FirestoreHouseholds' create invite writes the household update in the same batch (increment(1) or serverTimestamp(); the hash in Kotlin, upper-case hex; the rules tests and model.ts share one TypeScript helper, Node's SHA-256 upper-cased) and retries once with the other window shape on a denial; emulator test, which also proves the app's hash against the rules. When both shapes are denied and the household doc shows 20 in a live window, the app says the invite limit is reached until the window ends (new en and da strings, not 'Try again'), with a ViewModel test. Touches M1 code (M1-18). Also update firebase/test/model.ts and fuzz.ts (invite create and the household update), so the M1-06 fuzzer keeps agreeing. ~400; if the PR (tests first, then all of it) would pass 400, split allow-then-require: M2-15 keeps the household keys rule, its tests, the app batch and the model's household path (invite creates without the update still allowed, so M1's emulator tests stay green); a derived row (tasks.py next-id M2-15) adds the invite create's requirement (getAfter, including the countedInvite == hashing.sha256(code) equality), its deny tests 'an invite create without the household update', 'two invite creates with one +1' and 'a countedInvite of another code', and the model's createsInvite; the invite-limit message (en and da strings, the ViewModel state and its test) may move to a further derived row"
+
+[[task]]
+id = "M2-15.1"
+title = "Rules: the invite create requires the household's invite-cap update (getAfter, countedInvite == the hash of its code)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-15"]
+notes = "Split from M2-15 (allow-then-require, its notes). area:security-rules. createsInvite also checks the two shapes with get(household) and getAfter(household) and getAfter(household).data.countedInvite == hashing.sha256(code).toHexString() (PLAN 3.1 Create invite). Deny tests: an invite create without the household update, two invite creates with one +1, a countedInvite of another code (countedInvite in firebase/test/model.ts is the shared helper). model.ts createsInvite and the fuzz's invite: create template write the update too (M2-15 added the invite cap template and the household path); the M2-15 emulator test InviteCapEmulatorTest then proves the app's hash against the rules"
+
+[[task]]
+id = "M2-15.2"
+title = "App: the invite limit message (both window shapes denied, 20 in a live window)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-15"]
+notes = "Split from M2-15 (its notes). When FirestoreHouseholds' create invite has both shapes denied and the household doc shows Invites.CAP in a live window, the app says the household's invite limit is reached until the window ends, with the time (new en and da strings, not 'Try again'); Households.createInvite answers that state instead of null; the ViewModel state and its test; the emulator test of the 21st (InviteCapEmulatorTest) checks it"
 
 [[task]]
 id = "M2-16"
@@ -3171,7 +3191,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-16", "M2-17", "M2-18", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02"]
 notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04, the read counter against the M2-18 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
@@ -3789,40 +3809,44 @@ notes = "Owner decision 7436548042. keytool -genkeypair: PKCS12, RSA 4096 (Play'
 id = "MO-O11"
 title = "Create the app in Play Console with Play App Signing on; upload the first AAB by hand to the internal track"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M6-O5", "MO-O10", "M6-03"]
+issue = 650
 notes = "Owner decision 7436548042. Google requires the first bundle of a new app to be uploaded in Play Console by hand before the API can upload. Steps: run the play-internal workflow by hand (Actions, workflow_dispatch on main, M6-03) to get the AAB signed with the upload key as a one-day artifact (Play refuses unsigned bundles); create the app Tally in Play Console; create an internal testing release with Play App Signing on and the key Google generates (do not upload the GitHub key or the upload key as the app signing key); upload the AAB (its package dk.bjarkebjarke.tally is fixed from then on); add the owner's own Google account to the internal testers. Rolling the release out needs the declarations of MO-O14. A tester other than the owner is the first external tester (the PLAN section 7 gate applies). was M6-O7 (7453732821)"
 
 [[task]]
 id = "MO-O12"
 title = "Play upload service account with testing-track release rights only, reached from CI by Workload Identity Federation"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-O11", "MO-O14", "M1-O19"]
+issue = 687
 notes = "Owner decision 7436548042; keyless, set up like the rules deploy (M1-O19). Google Cloud project tally-c1a15: enable the Google Play Android Developer API; a new service account (for example play-upload) with no IAM role on the project; a roles/iam.workloadIdentityUser binding on that account for the single subject principal://iam.googleapis.com/projects/1094840243106/locations/global/workloadIdentityPools/github/subject/repo:bondo/tally:environment:play-internal (a job in an environment has that sub; M1-O19 already maps google.subject=assertion.sub), not M1-O19's repository-wide principalSet, so no job of another workflow on main (pages, rules deploy) can impersonate it; no JSON key is created or stored. If the provider's attribute condition has #426's optional clause assertion.environment=='firebase-prod', widen it to allow play-internal too, or the upload fails. Play Console, Users and permissions: invite the service account's email with access to Tally only and the app permission to release to testing tracks (no production release, no store listing, no financial data). GitHub: two play-internal environment variables (environment variables reach only jobs in their environment, so firebase-prod's copy is not visible there): WIF_PROVIDER, the same value as in firebase-prod (#426 step 4), and PLAY_WIF_SERVICE_ACCOUNT = the account's email. Setting both turns the upload of M6-03 on; set them after the first manual release has rolled out (MO-O11, MO-O14): the API accepts only draft releases while the app is a draft app. Owner decision 7452274390 item 2: before setting them, change M1-O19's binding of the Firebase rules service account from the repository-wide principalSet to the single subject principal://iam.googleapis.com/projects/1094840243106/locations/global/workloadIdentityPools/github/subject/repo:bondo/tally:environment:firebase-prod (no separate pool): the upload job runs repository code with an OIDC token (sub ...:environment:play-internal), which must not reach the rules account (R1-01 and S1-01 on #626). was M6-O8 (7453732821)"
 
 [[task]]
 id = "MO-O13"
 title = "Register the Play app signing key's SHA-1/SHA-256 in Firebase and App Check; post the SHA-256 for assetlinks.json"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-O11"]
+issue = 683
 notes = "Owner decision 7436548042. After MO-O11, Play Console (Test and release, App integrity, App signing) shows the app signing key's certificate. Firebase console, project settings, Android app dk.bjarkebjarke.tally: add its SHA-1 and SHA-256 (Google sign-in in Play builds; App Check's Play Integrity provider, MO-O8). Play Console, App integrity: link the Google Cloud project tally-c1a15 for the Play Integrity API (MO-O1 enables the API). Post both fingerprints (public values) on this to-do's issue: assetlinks.json is a repo file, which MO-02 writes with that SHA-256 (decision B: it lists every release key). The upload key's fingerprints are not registered: only the key that signs what users install counts. was M6-O9 (7453732821)"
 
 [[task]]
 id = "MO-O14"
 title = "Play Console declarations for an internal release: privacy policy link, data safety, content rating, other app content"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-O11"]
+issue = 684
 notes = "Owner decision 7436548042. Play Console, Policy and programs, App content. Privacy policy: https://tally.bjarkebjarke.dk/privacy/en/ (rendered from docs/privacy/privacy-en.md by M1-170; Danish at /privacy/da/). Data safety: answer from docs/privacy (section 2 what is stored, 3 who sees it, 4 where it is, 5 crash reports only when turned on, 6 App Check, 7 deletion in the app and at https://tally.bjarkebjarke.dk/delete-account/); no ads, no analytics. Content rating (the IARC questionnaire), target audience, ads (none), app access (sign-in required), and any other form Play lists as required before a release. Check the data safety answers again when the privacy text changes or is approved (MO-O2). was M6-O10 (7453732821)"
 
 [[task]]
