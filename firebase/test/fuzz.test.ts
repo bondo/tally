@@ -120,7 +120,8 @@ test.each<[string, m.Doc]>([
 // (Create list's unknown key; the invite cap's four within 2121), seeds 2 and 3 within 8275 (the
 // join's single use on seed 2, as before; M1-90's at 548, 1404 and 834); any of seeds 1 to 100
 // found #372's within 8672 on #372's rules (PR #372 has the reach per seed; not measured again).
-// All under the cap of 3 * RUNS.
+// M2-16's createdBy mutant: 1775, 624 and 4574 cases on seeds 1 to 3. All under the cap of
+// 3 * RUNS.
 const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [

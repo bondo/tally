@@ -236,7 +236,9 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
     // M1-95, once the soft delete's extension point: bob's soft delete of H1, createdBy nulled
     // (M2-16; the base case); by n % 8 under dan's tombstone H2: dan's cleanup of carol's member
     // doc, alice's marker or the invite (1 to 3), his get and list of the markers (4, 5); carol's
-    // own member doc deleted with her users-doc clear (P6), there (6) or already gone (7).
+    // own member doc deleted with her users-doc clear (P6), there (6) or already gone (7). The soft
+    // delete (0) by (n >> 3) % 4: the base case (0, 3); createdBy kept, not written (1); on a
+    // household whose createdBy is already null, not written (2).
     tombstone: (n) => {
         const v = n % 8;
         const marker = `${m.household(H2)}/removed/${ALICE}`;
@@ -252,8 +254,14 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             { op: "list", path: `${m.household(H2)}/removed` },
         ];
         const gone = [m.member(H2, CAROL), marker, `invites/${CODE2}`][v - 1];
-        const soft = { deleted: true, name: "", createdBy: null }; // Q1 A (M2-16): createdBy nulled
-        if (v === 0) return draft(BOB, HOME, up(m.household(H1), soft));
+        const s = (n >> 3) % 4;
+        const soft: m.Doc = {
+            deleted: true,
+            name: "",
+            ...(s === 1 || s === 2 ? {} : { createdBy: null }),
+        };
+        const home = { ...HOME, [m.household(H1)]: { ...LIVE, createdBy: s === 2 ? null : BOB } };
+        if (v === 0) return draft(BOB, home, up(m.household(H1), soft));
         if (v === 4 || v === 5) return { ...draft(DAN, world), read: reads[v - 4] };
         if (gone !== undefined) return draft(DAN, world, del(gone));
         return draft(CAROL, world, del(m.member(H2, CAROL)), up(m.user(CAROL), points(null)));

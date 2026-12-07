@@ -9,7 +9,8 @@ rules_version = '2';
 // M1-11: the soft delete, the owner's tombstone cleanup and P6 (a member's delete of their own
 // member doc under a tombstone). M1-11: Leave and Remove member (the member deletes, the removed
 // marker's writes, the owner's markers in a live household). M2-07: Create list and the creator's
-// get, query and rename (lists 1). Every later allow statement starts
+// get, query and rename (lists 1). M2-16: the soft delete nulls createdBy (Q1 A). Every later
+// allow statement starts
 // `if signedIn() && ...` (rules.test.ts checks it), and its allow tests go through verifiedOnly
 // (firebase/test/harness.ts), which fails unless an unverified token is denied.
 // Layout (docs/adr/0002-rules-spike.md): one allow statement per method of a match; in its function
@@ -217,8 +218,9 @@ service cloud.firestore {
 
     // The household update (PLAN 3.1) of the live household, three paths. Two by its owner (O(uid):
     // ownerUid before the write, never M(uid)). The soft delete (Delete household), no call: deleted
-    // false -> true and the name cleared (#205), nothing else, so no household name, a street
-    // address say, outlives the household; from then on the household is a tombstone for good.
+    // false -> true, the name cleared (#205) and createdBy null after it (Q1 A, M2-16), nothing
+    // else, so no household name, a street address say, outlives the household, and its tombstone
+    // keeps only the owner's uid; from then on the household is a tombstone for good.
     // Transfer ownership: only ownerUid changes, to a member before and after the batch, after
     // which the old owner's role is member and the new owner's owner, so the batch holds both role
     // updates (no partial transfer). The new ownerUid is a string (P4): a path takes a number as a
@@ -229,8 +231,8 @@ service cloud.firestore {
       let after = request.resource.data;
       return before.deleted == false
         && ((before.ownerUid == request.auth.uid
-          && ((after.deleted == true && after.name == ''
-              && after.diff(before).affectedKeys().hasOnly(['deleted', 'name']))
+          && ((after.deleted == true && after.name == '' && after.createdBy == null
+              && after.diff(before).affectedKeys().hasOnly(['deleted', 'name', 'createdBy']))
             || (after.ownerUid is string && after.diff(before).affectedKeys().hasOnly(['ownerUid'])
               && exists(memberDoc(hid, after.ownerUid)) && existsAfter(memberDoc(hid, after.ownerUid))
               && getAfter(memberDoc(hid, before.ownerUid)).data.role == 'member'
