@@ -1,0 +1,108 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.AccessLost
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Benign
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ItemRemoved
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ListFull
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Rejected
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Stale
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Superseded
+import dk.bjarkebjarke.tally.domain.list.ItemChange.Create
+import dk.bjarkebjarke.tally.domain.list.ItemChange.Delete
+import dk.bjarkebjarke.tally.domain.list.ItemChange.Edit
+import dk.bjarkebjarke.tally.domain.list.ItemChange.SetHave
+import io.kotest.assertions.withClue
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.boolean
+import io.kotest.property.arbitrary.choice
+import io.kotest.property.arbitrary.constant
+import io.kotest.property.arbitrary.int
+import io.kotest.property.arbitrary.map
+import io.kotest.property.arbitrary.orNull
+import io.kotest.property.checkAll
+
+private val anyChange: Arb<ItemChange> =
+    Arb.choice(
+        Arb.boolean().map { SetHave("i", it) },
+        Arb.constant(Edit("i")),
+        Arb.constant(Delete("i")),
+        Arb.boolean().map { Create("i", it) },
+    )
+
+class CountedWritesTest :
+    FunSpec({
+        // Property: the deltas are the item's change in the view, the list is written for all but an edit (L2), and a
+        // change that changes nothing in the view plans no batch (the rules would deny it).
+        test("planned deltas equal the change of the view's recount, and a no-op plans nothing") {
+            checkAll(anyChange, Arb.boolean().orNull()) { change, have ->
+                val after = afterChange(change, have)
+                val noop = if (change is Create) have != null else have == null || (change is SetHave && have == after)
+                val b = CountedWrites.batch(change, have)
+                withClue("$change on $have: $b") {
+                    (b == null) shouldBe noop
+                    if (b != null) {
+                        b.itemCountDelta shouldBe after.exists() - have.exists()
+                        b.haveCountDelta shouldBe after.counted() - have.counted()
+                        b.writesList shouldBe (change !is Edit)
+                        b.countedItem shouldBe (if (change is Edit) null else "i")
+                    }
+                }
+            }
+        }
+
+        // L8: 2,000 items per list; the 2,001st add is denied and the UI says the list is full.
+        test("a list is full at 2,000 items") {
+            CountedWrites.MAX_ITEMS shouldBe 2000
+            listOf(0, 1999, 2000, 2001).map(CountedWrites::isFull) shouldBe listOf(false, false, true, true)
+        }
+
+        // M2.md L2, SYNC-02: only an unreadable list is access lost; a denial on a readable list never is.
+        test("access lost exactly when the list is unreadable") {
+            checkAll(
+                anyChange,
+                Arb.int(-1..1),
+                Arb.boolean().orNull(),
+                Arb.int(0..2100),
+                anyChange.orNull(),
+            ) { change, delta, have, count, later ->
+                val batch = ItemBatch(change, ItemWrite.Update, 0, delta)
+                CountedWrites.classify(batch, ServerView.Unreadable, later) shouldBe AccessLost
+                CountedWrites.classify(batch, ServerView.Readable(count, have), later) shouldNotBe AccessLost
+            }
+        }
+
+        // Benign: a double tick, untick, delete or Undo. Removed: PLAN 3.2's "this item was removed". Stale: a delete
+        // planned before another phone's tick or untick. Rejected: the counts do not explain it (resent once, then
+        // dropped). Superseded: this phone changed the item again since, so only ListFull is still shown; a create only
+        // by a later delete, as a later tick or edit needs it (a refused Undo, L5, stays Rejected and is resent).
+        test("a denial on a readable list, by the batch's view and the server's item and count") {
+            checkAll(Arb.boolean(), anyChange.orNull()) { h, later ->
+                val cases =
+                    listOf(
+                        Triple(SetHave("i", h) to !h, ServerView.Readable(5, h), Benign),
+                        Triple(SetHave("i", h) to !h, ServerView.Readable(5, !h), Rejected),
+                        Triple(SetHave("i", h) to !h, ServerView.Readable(5, null), ItemRemoved),
+                        Triple(Edit("i") to h, ServerView.Readable(5, h), Rejected),
+                        Triple(Edit("i") to h, ServerView.Readable(5, null), ItemRemoved),
+                        Triple(Delete("i") to h, ServerView.Readable(5, !h), Stale),
+                        Triple(Delete("i") to h, ServerView.Readable(5, h), Rejected),
+                        Triple(Delete("i") to h, ServerView.Readable(5, null), Benign),
+                        Triple(Create("i", h) to null, ServerView.Readable(2000, !h), Benign),
+                        Triple(Create("i", h) to null, ServerView.Readable(2000, null), ListFull),
+                        Triple(Create("i", h) to null, ServerView.Readable(2100, null), ListFull),
+                        Triple(Create("i", h) to null, ServerView.Readable(1999, null), Rejected),
+                    )
+                for ((planned, view, kind) in cases) {
+                    val batch = CountedWrites.batch(planned.first, planned.second)!!
+                    val superseded = later != null && (planned.first !is Create || later is Delete)
+                    withClue("$batch on $view, later: $later") {
+                        CountedWrites.classify(batch, view, later) shouldBe
+                            if (superseded && kind != ListFull) Superseded else kind
+                    }
+                }
+            }
+        }
+    })

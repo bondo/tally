@@ -8,7 +8,8 @@ rules_version = '2';
 // joiner's member doc and invite delete, in one batch with the users-doc set). M1-95, split from
 // M1-11: the soft delete, the owner's tombstone cleanup and P6 (a member's delete of their own
 // member doc under a tombstone). M1-11: Leave and Remove member (the member deletes, the removed
-// marker's writes, the owner's markers in a live household). Every later allow statement starts
+// marker's writes, the owner's markers in a live household). M2-07: Create list and the creator's
+// get, query and rename (lists 1). Every later allow statement starts
 // `if signedIn() && ...` (rules.test.ts checks it), and its allow tests go through verifiedOnly
 // (firebase/test/harness.ts), which fails unless an unverified token is denied.
 // Layout (docs/adr/0002-rules-spike.md): one allow statement per method of a match; in its function
@@ -48,13 +49,21 @@ service cloud.firestore {
 
     // A name (PLAN 3.1 field validation, P4): 1-50 code points, not blank. The first regex counts
     // them (`.` is one code point; (?s) lets it match a line break too). Not size(): on the emulator it
-    // counts UTF-16 units, 100 for 50 non-BMP characters (option A, #15 comment 7083518706). Blank
-    // (M1-90): every code point is U+0000 to U+0020, which trim() strips, or Unicode White_Space,
-    // which trim() keeps above U+0020; the app's Validation removes the same code points from both
-    // ends of a name before it writes it.
+    // counts UTF-16 units, 100 for 50 non-BMP characters (option A, #15 comment 7083518706).
     function validName(name) {
-      return name is string && name.matches('(?s).{1,50}')
-        && !name.matches('[\\x{0}-\\x{20}\\x{85}\\x{A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}]*');
+      return name is string && name.matches('(?s).{1,50}') && notBlank(name);
+    }
+
+    // A list name (M2 plan L1): the same, 1-80 code points.
+    function validListName(name) {
+      return name is string && name.matches('(?s).{1,80}') && notBlank(name);
+    }
+
+    // Not blank (M1-90): some code point is neither U+0000 to U+0020, which trim() strips, nor
+    // Unicode White_Space, which trim() keeps above U+0020; the app's Validation removes the same
+    // code points from both ends of a name before it writes it.
+    function notBlank(name) {
+      return !name.matches('[\\x{0}-\\x{20}\\x{85}\\x{A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}]*');
     }
 
     // The users doc (PLAN 3.1, P9): householdId, always present, and name, optional.
@@ -318,6 +327,41 @@ service cloud.firestore {
           && getAfter(memberDoc(invite.householdId, request.auth.uid)).data.viaInvite == code);
     }
 
+    // Create list (PLAN 3.1, M2 plan L3): the caller creates a private list (sharedWith null) whose
+    // id is a Firestore auto-id (P3), with the nine keys (P4), counts 0 and no countedItem or
+    // deleting, a kind of the two and a list name (L1). No household call.
+    function createsList(lid) {
+      let list = request.resource.data;
+      let keys = ['kind', 'name', 'createdBy', 'sharedWith', 'schemaVersion', 'createdAt',
+        'updatedAt', 'itemCount', 'haveCount'];
+      return lid.matches('^[A-Za-z0-9]{20}$')
+        && list.keys().hasAll(keys) && list.keys().hasOnly(keys)
+        && list.kind in ['PLAIN', 'COLLECTION'] && validListName(list.name)
+        && list.createdBy == request.auth.uid && list.sharedWith == null
+        && listInts(list)
+        && list.createdAt == request.time && list.updatedAt == request.time
+        && list.itemCount == 0 && list.haveCount == 0;
+    }
+
+    // The ints of a list after every write (PLAN 3.1 field validation, types): == 0 also holds for
+    // a double, -0 say, which increments keep, and affectedKeys() takes an int resent as a double of
+    // the same value for no change, so each update shape checks them as well.
+    function listInts(list) {
+      return list.itemCount is int && list.haveCount is int && list.schemaVersion is int;
+    }
+
+    // Update list (PLAN 3.1), by its creator: shape (1), the rename, changes name (L1) and updatedAt,
+    // the request time, and nothing else, so kind, createdBy and createdAt never change and no list
+    // gets updatedBy (L3); an unchanged name with a new updatedAt is a rename too. The other shapes
+    // and the other callers come with M2-08, M2-10, M2-11 and M2-14.
+    function updatesList() {
+      let before = resource.data;
+      let after = request.resource.data;
+      return before.createdBy == request.auth.uid
+        && after.diff(before).affectedKeys().hasOnly(['name', 'updatedAt'])
+        && after.updatedAt == request.time && validListName(after.name) && listInts(after);
+    }
+
     match /users/{uid} {
       allow get: if isCaller(uid);
       allow create: if isCaller(uid) && validUser(request.resource.data)
@@ -371,6 +415,15 @@ service cloud.firestore {
       allow list: if signedIn() && listsInvites();
       allow create: if signedIn() && createsInvite(code);
       allow delete: if signedIn() && deletesInvite(code);
+    }
+
+    // Lists (PLAN 3.1): top level, so a list needs no household (OQ-1). Its creator gets it and
+    // queries on createdBy == uid (LIST-01; rules are not filters, so the query must fix it); M2-08
+    // adds the members of sharedWith. No household call on these paths.
+    match /lists/{lid} {
+      allow get, list: if signedIn() && resource.data.createdBy == request.auth.uid;
+      allow create: if signedIn() && createsList(lid);
+      allow update: if signedIn() && updatesList();
     }
 
     // The app config document (PLAN 3, START-01): anyone reads it, even signed out, so an old app

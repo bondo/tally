@@ -47,9 +47,10 @@ export const marker = (hid: string, uid: string): string => `households/${hid}/r
 // what Firestore's trim() strips, or Unicode White_Space; a name is blank when all of them are.
 const blank = (c: string): boolean =>
     (c.codePointAt(0) ?? 0) <= 0x20 || /^\p{White_Space}$/u.test(c);
-export function validName(v: Value | undefined): boolean {
+// L1 (M2 plan): a list name the same, up to 80 code points.
+export function validName(v: Value | undefined, max = 50): boolean {
     const points = typeof v === "string" ? Array.from(v) : [];
-    return points.length <= 50 && points.some((c) => !blank(c));
+    return points.length <= max && points.some((c) => !blank(c));
 }
 
 const keysAre = (d: Doc, keys: string[]): boolean =>
@@ -188,6 +189,36 @@ function createsInvite(x: Ctx, d: Doc, code: string): boolean {
     return x.signedIn && keys && id && values && own;
 }
 
+// A whole number, as `is int` in the rules: the SDK sends -0 and an unsafe integer as a double.
+const whole = (v: Value | undefined): boolean => Number.isSafeInteger(v) && !Object.is(v, -0);
+// The ints of a list after every write (listInts in the rules).
+const listInts = (d: Doc): boolean =>
+    whole(d.itemCount) && whole(d.haveCount) && whole(d.schemaVersion);
+
+// Create list (L3): an auto-id (P3), the nine keys (P4), a kind, a list name (L1), the caller as
+// creator, private, a whole-number schemaVersion, created and changed now, counts 0.
+export const LIST_KEYS = [
+    "kind",
+    "name",
+    "createdBy",
+    "sharedWith",
+    "schemaVersion",
+    "createdAt",
+    "updatedAt",
+    "itemCount",
+    "haveCount",
+];
+function createsList(x: Ctx, d: Doc, lid: string): boolean {
+    const keys = keysAre(d, LIST_KEYS);
+    const kind = d.kind === "PLAIN" || d.kind === "COLLECTION";
+    const own = d.createdBy === x.uid && d.sharedWith === null;
+    const values = kind && validName(d.name, 80) && listInts(d);
+    const fresh = d.createdAt === NOW && d.updatedAt === NOW;
+    const counts = d.itemCount === 0 && d.haveCount === 0;
+    const id = /^[A-Za-z0-9]{20}$/.test(lid);
+    return x.signedIn && id && keys && values && own && fresh && counts;
+}
+
 export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
     // Only that user, verified or not (AUTH-06, HH-03); created holding no household; deleted only
     // holding none, or when there is no doc (M1-08's rule, not in PLAN 3.1 yet: a repeated delete).
@@ -310,6 +341,18 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
                 expired ||
                 joiner;
             return (x.signedIn && live(x.before, hid) && who) || cleanup(x, hid);
+        },
+    },
+    // Lists (M2-07): the creator gets them, queries them on createdBy == uid, creates them
+    // (createsList) and renames them (Update list shape 1): name (L1) and updatedAt, now, only.
+    "lists/{lid}": {
+        get: (x) => x.signedIn && x.old?.createdBy === x.uid,
+        list: (x) => x.signedIn && x.where.createdBy === x.uid,
+        create: (x, lid) => createsList(x, x.doc, lid),
+        update: (x) => {
+            const rename = only(x.old, x.doc, ["name", "updatedAt"]) && x.doc.updatedAt === NOW;
+            const values = validName(x.doc.name, 80) && listInts(x.doc);
+            return x.signedIn && x.old?.createdBy === x.uid && rename && values;
         },
     },
     // Anyone, even signed out (START-01); no client writes.
