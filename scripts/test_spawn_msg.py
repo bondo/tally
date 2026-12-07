@@ -92,6 +92,10 @@ def run(*argv):
     return code, out.getvalue(), err.getvalue()
 
 
+# M1-207: a routine result sends no message (owner decision 7457791636 item 1); the line stands alone so a worker cannot read it as part of another sentence.
+ROUTINE_LINE = "A routine result (status done, needs_owner none) sends no message: post the WORKER-RESULT on the PR and stop."
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -373,6 +377,17 @@ class ResultDeliveryTest(Base):
         for out in (self.implementer(), self.reviewer()):
             self.assertNotIn("Your last action: send_message to " + ORCH + " with the compact one-line WORKER-RESULT.", out)
             self.assertNotRegex(out, r"last action: send_message")
+
+    def test_a_routine_result_sends_no_message_as_a_line_of_its_own(self):  # M1-207: two implementers messaged routine results
+        for out in (self.implementer(), self.reviewer()):
+            self.assertIn(ROUTINE_LINE, out.splitlines())
+
+    def test_a_template_without_that_line_prints_without_it(self):
+        doc = REAL_DOC.read_text(encoding="utf-8")
+        self.assertIn(ROUTINE_LINE, doc.partition("### 8.2")[2].partition("### 8.3")[0].splitlines())
+        stale = self.dir / "old.md"
+        stale.write_text(doc.replace(ROUTINE_LINE + "\n", ""), encoding="utf-8")
+        self.assertNotIn(ROUTINE_LINE, self.spawn(*ARGS, "--doc", str(stale))[1])
 
     def test_the_orchestrator_session_is_still_named_for_a_blocking_result(self):
         for out in (self.implementer(), self.reviewer()):

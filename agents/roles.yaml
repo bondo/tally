@@ -101,6 +101,15 @@ roles:
     effort: medium
     session: subagent
     definition: .claude/agents/ci-triage.md
+  # M1-207 (owner decision 7464932794 on #663): the orchestrator's own get_session reads cost about calls x context, so it starts this subagent
+  # with its Agent tool (model haiku, general-purpose, no .claude/agents definition) and gets one line per session back. Haiku: the job is calling
+  # get_session / list_sessions, copying fields into a fixed line and running scripts/agent_metrics.py session-row, which takes every number from
+  # the saved reply, so nothing here needs judgment; the retro moves it to sonnet if its rows or lines show errors.
+  session-sweep:
+    model: haiku
+    effort: medium
+    session: subagent, started by the orchestrator per sweep (modes sweep and archive); calls get_session, list_sessions and archive_session itself
+    prompt: agents/prompts/session-sweep.md
   retro:
     model: opus
     effort: high
