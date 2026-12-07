@@ -44,6 +44,7 @@ class Workflow(unittest.TestCase):
     def test_only_a_push_to_main_and_a_manual_run_trigger_it(self):
         def on(w):
             return w[True]  # PyYAML reads the key `on` as True
+
         for trigger in ("pull_request", "pull_request_target", "workflow_run", "schedule", "release", "workflow_call"):
             with self.subTest(trigger):
                 self.flagged(lambda w, t=trigger: on(w).update({t: None}), "triggers")

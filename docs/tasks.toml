@@ -3306,13 +3306,43 @@ notes = "Tooling env (scripts/hooks is a process path), owner merge. Mechanical,
 
 [[task]]
 id = "M6-05.1.1.1"
-title = "ruff format, chunk 2: the 34 smallest unformatted files in scripts (issue 40; 406 changed lines)"
+title = "ruff format, chunk 2: the 33 smallest unformatted files in scripts (issue 40; 415 changed lines)"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.1"]
+notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{test_check_play_internal,check_java_api_level,test_coverage_impact,test_check_release_smoke,test_check_gradle_wrapper,test_check_test_results,wireframes_safety,check_ui_emulators,docs_check,test_lint_python,test_warnings_gate,check_ci_hardening,check_nix_shell,status_publish,test_check_ci_hardening,test_docs_check,test_issue_forms,check_pages_deploy,check_rules_deploy,test_collab_inbox,test_dependency_floors,test_check_ui_emulators,test_java_api_level_gate,coverage_impact,test_status_workflow,test_wireframes_safety,check_debug_apk,test_release_build_gate,test_orchestrator_skill,test_owner_drift_check,test_check_debug_apk,test_check_nix_shell,accident_check}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 415 changed lines and the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1 (tasks.py next-id M6-05.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. hooks/test_guards_mentions.py is left out (M6-05.1.1.2); scripts/play_upload.py is left out (M6-05.1.1.3: formatting changes its sha256, which scripts/check_rules_deploy.py pins as PLAY_SCRIPT_SHA256)."
+
+[[task]]
+id = "M6-05.1.1.1.1"
+title = "ruff format, chunk 3: the 10 next-smallest unformatted files in scripts (issue 40; 363 changed lines)"
 milestone = "M6"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
+depends_on = ["M6-05.1.1.1"]
+notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{test_rules_readback,orch_wake,collab_inbox,test_lint_workflows,status_fetch,test_status_publish,check_gradle_repos,test_check_pit_config,test_design_tokens,test_session_sweep}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 363 changed lines (measured with `git diff --no-index --numstat` on formatted copies, as the PR diff counts) and the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1.1 (tasks.py next-id M6-05.1.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. hooks/test_guards_mentions.py is left out (M6-05.1.1.2); scripts/design_tokens.py (61 changed lines) was dropped to stay under 400 and goes to the following chunk; scripts/repo_slug.py is left out (M6-05.1.1.4: a protected process file pinned as REPO_SLUG_SHA256)."
+
+[[task]]
+id = "M6-05.1.1.3"
+title = "ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed lines)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "high"
 depends_on = ["M6-05.1.1"]
-notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{test_check_play_internal,check_java_api_level,test_coverage_impact,test_check_release_smoke,test_check_gradle_wrapper,test_check_test_results,wireframes_safety,check_ui_emulators,docs_check,test_lint_python,test_warnings_gate,check_ci_hardening,check_nix_shell,status_publish,test_check_ci_hardening,test_docs_check,test_issue_forms,check_pages_deploy,check_rules_deploy,test_collab_inbox,test_dependency_floors,test_check_ui_emulators,test_java_api_level_gate,coverage_impact,test_status_workflow,test_wireframes_safety,check_debug_apk,test_release_build_gate,test_orchestrator_skill,test_owner_drift_check,play_upload,test_check_debug_apk,test_check_nix_shell,accident_check}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still about 406 changed lines and the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1 (tasks.py next-id M6-05.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. hooks/test_guards_mentions.py is left out (M6-05.1.1.2)."
+notes = "Found in M6-05.1.1.1: scripts/check_rules_deploy.py pins the sha256 of scripts/play_upload.py (PLAY_SCRIPT_SHA256, the script runs with the id-token of play-internal.yml), so formatting it fails rules-deploy-tests until the pin is updated. The pin is a reviewed security gate: needs an owner review of the new hash. Release area: second reviewer (PLAN 9.1); the reviewer checks that play_upload.py is AST-identical to the pinned version and recomputes the new hash. Do not work around it with a suppression"
+
+[[task]]
+id = "M6-05.1.1.4"
+title = "ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lines)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M6-05.1.1"]
+notes = "Found in the M6-05.1.1.1 review (round 3, R3-01). Tooling env (TALLY_TASK=tooling: scripts/repo_slug.py is in PROTECTED and its pin is in scripts/hooks/pretooluse_guard.py, a process path), owner merge. merge_ready.py imports scripts/repo_slug.py, which is pinned as REPO_SLUG_SHA256 (checked by merge_ready_is_pinned and by test_content_pins in scripts/hooks/test_guard_merge_ready.py). ruff format changes the file (+22/-8), the old pin then no longer matches, and the merge path (`python3 -I scripts/merge_ready.py`) is denied. Format the file and update REPO_SLUG_SHA256 in the same PR (ORCHESTRATION: an edit of the file updates its pin in the same tooling PR). Risk high: merge-path guard. Do not work around it with a suppression"
 
 [[task]]
 id = "M6-05.1.1.2"
@@ -3939,6 +3969,16 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7452728764 item 1 on #593: Dependabot group #537 was closed because compose-rules needs detekt 2; migrate detekt and its config/baseline-free rules, then let Dependabot propose the group again"
 
+[[task]]
+id = "M1-210"
+title = "Orchestrator handover metrics: context % at startup and at handover, check-in turns"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-209"]
+notes = "Owner decision 7485531888 on #663 (keep the 50 % handover point of 7465274043 and measure it; the docs' 30 % reverting to 50 % is a separate tooling follow-up). The orchestrator handover comment carries one `handover-metrics:` line (context % at the first check-in, context % at handover, check-in turns), and the metrics:session row gets the optional columns context_pct_first_checkin, context_pct_handover and checkin_turns (scripts/agent_metrics.py, session-row with arguments or --handover-comment), written in ORCHESTRATION 5.1, 5.2, 6.1 and orchestrator-card step 15. Tests first in test_agent_metrics.py. Re-running docs/proposals/orchestrator-handover-point.md over about 10 sessions is the row M1-211. Tooling env, process files"
+
 # slot 1
 [[task]]
 id = "M1-191"
@@ -3959,6 +3999,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7453628849 item 2 on #593: the orchestrator hand-wrote the ORCHESTRATION 8.2 block for new tasks because spawn_msg.py refused without --pr or --offline; implementer --branch B (excludes --pr and --offline; reviewer and approver refuse it) fills the same 8.2 block with the PR written 'none yet', and a task id not in tasks.toml needs --title in this mode; test first with negative cases. Tooling env"
+[[task]]
+id = "M1-211"
+title = "Analysis: re-run the orchestrator handover-point analysis over about 10 sessions with the handover columns"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-210"]
+notes = "Owner decision 7485531888 item 2 on #663: once about 10 orchestrator metrics:session rows carry context_pct_first_checkin, context_pct_handover and checkin_turns (M1-210), re-run docs/proposals/orchestrator-handover-point.md over them (cost per context % and the % added per check-in, (handover - first check-in) / check-in turns) and put the result to the owner. Analysis only: no rule or roles.yaml change without the owner's decision, and the 30 % to 50 % docs follow-up is separate. Size about 100 changed lines"
+
 # slot 2
 [[task]]
 id = "M1-192"

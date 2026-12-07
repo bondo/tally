@@ -9,9 +9,13 @@ import unittest
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 IMAGE_URL = "https://raw.githubusercontent.com/bondo/tally/status/status.svg"
-TESTS = ("python3 -I scripts/test_status_visual.py", "python3 -I scripts/test_status_page.py",
-         "python3 -I scripts/test_status_publish.py", "python3 -I scripts/test_status_graph.py",
-         "python3 -I scripts/test_status_workflow.py")
+TESTS = (
+    "python3 -I scripts/test_status_visual.py",
+    "python3 -I scripts/test_status_page.py",
+    "python3 -I scripts/test_status_publish.py",
+    "python3 -I scripts/test_status_graph.py",
+    "python3 -I scripts/test_status_workflow.py",
+)
 GRAPH_URL = "https://raw.githubusercontent.com/bondo/tally/status/status-graph.svg"
 PAGE_URL = "https://github.com/bondo/tally/blob/status/status.md"
 JOB_PERMISSIONS = ["checks: read", "contents: write", "issues: read", "pull-requests: read"]
@@ -38,7 +42,7 @@ def block(text, key, indent):
     for i, ln in enumerate(lines):
         if re.fullmatch(rf" {{{indent}}}{re.escape(key)}:\s*(#.*)?", ln):
             out = []
-            for nxt in lines[i + 1:]:
+            for nxt in lines[i + 1 :]:
                 if nxt.strip() and len(nxt) - len(nxt.lstrip()) <= indent:
                     break
                 out.append(nxt)
@@ -56,7 +60,7 @@ def run_scripts(text):
         indent, rest = len(m.group(1)), m.group(2)
         if rest.strip() in ("|", ">", "|-", ">-"):
             body = []
-            for nxt in lines[i + 1:]:
+            for nxt in lines[i + 1 :]:
                 if nxt.strip() and len(nxt) - len(nxt.lstrip()) <= indent:
                     break
                 body.append(nxt)
@@ -71,7 +75,7 @@ def step_after(text, marker):
     lines = text.splitlines()
     start = next((i for i, ln in enumerate(lines) if marker in ln), None)
     out = []
-    for ln in lines[start + 1:] if start is not None else []:
+    for ln in lines[start + 1 :] if start is not None else []:
         if ln.strip().startswith("- "):
             break
         out.append(ln.strip())

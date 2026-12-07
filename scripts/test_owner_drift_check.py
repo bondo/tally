@@ -77,8 +77,7 @@ depends_on = []
 
 def slurp(*items, total=None, incomplete=False):
     """One search/issues page as `gh api --paginate --slurp` prints it."""
-    return json.dumps([{"total_count": len(items) if total is None else total,
-                        "incomplete_results": incomplete, "items": list(items)}])
+    return json.dumps([{"total_count": len(items) if total is None else total, "incomplete_results": incomplete, "items": list(items)}])
 
 
 class OwnerDriftScriptTest(unittest.TestCase):
@@ -105,10 +104,15 @@ class OwnerDriftScriptTest(unittest.TestCase):
             (d / "prs.json").write_text(prs)
             (d / "tasks.toml").write_text(tasks)
             env = {
-                "PATH": f"{d / 'bin'}:{os.environ['PATH']}", "HOME": str(d),
-                "FAKE_GH_LOG": str(d / "gh.log"), "FAKE_GH_ISSUES": str(d / "issues.json"),
-                "FAKE_GH_PRS": str(d / "prs.json"), "FAKE_GH_FAILS": str(fails),
-                "OWNER_DRIFT_TASKS": str(d / "tasks.toml"), "OWNER_DRIFT_RETRIES": retries, "OWNER_DRIFT_SLEEP": "0",
+                "PATH": f"{d / 'bin'}:{os.environ['PATH']}",
+                "HOME": str(d),
+                "FAKE_GH_LOG": str(d / "gh.log"),
+                "FAKE_GH_ISSUES": str(d / "issues.json"),
+                "FAKE_GH_PRS": str(d / "prs.json"),
+                "FAKE_GH_FAILS": str(fails),
+                "OWNER_DRIFT_TASKS": str(d / "tasks.toml"),
+                "OWNER_DRIFT_RETRIES": retries,
+                "OWNER_DRIFT_SLEEP": "0",
             }
             if repo is not None:
                 env["GITHUB_REPOSITORY"] = repo
@@ -131,8 +135,10 @@ class OwnerDriftScriptTest(unittest.TestCase):
         self.assertTrue(calls and all("repo:acme/widgets" in c for c in calls), calls)
 
     def test_without_github_repository_it_searches_the_origin_remote_of_its_checkout(self):
-        for remote, slug in (("git@github.com:bondo/listicles2.git", "bondo/listicles2"),
-                             ("https://github.com/octo-org/renamed-repo", "octo-org/renamed-repo")):
+        for remote, slug in (
+            ("git@github.com:bondo/listicles2.git", "bondo/listicles2"),
+            ("https://github.com/octo-org/renamed-repo", "octo-org/renamed-repo"),
+        ):
             code, out, calls = self.run_script(slurp({"number": 12, "title": "", "state": "open"}), repo=None, remote=remote)
             self.assertEqual(code, 0, out)
             self.assertTrue(calls and all(f"repo:{slug} " in c for c in calls), calls)

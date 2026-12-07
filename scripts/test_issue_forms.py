@@ -119,7 +119,10 @@ class IssueFormTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "yaml.py").write_text("raise ImportError('no yaml')\n")
             r = subprocess.run(
-                [sys.executable, "-S", str(script)], cwd=d, capture_output=True, text=True,
+                [sys.executable, "-S", str(script)],
+                cwd=d,
+                capture_output=True,
+                text=True,
                 env={"PYTHONPATH": d},
             )
         self.assertEqual(r.returncode, 1)
@@ -179,9 +182,7 @@ class ShapeTests(unittest.TestCase):
         self.rejects(GOOD + bad, "required")
 
     def test_required_checkbox_option_satisfies_required_rule(self):
-        only = GOOD.split("  - type: textarea")[0] + CHECKBOXES.replace(
-            "label: I agree", "label: I agree\n          required: true"
-        )
+        only = GOOD.split("  - type: textarea")[0] + CHECKBOXES.replace("label: I agree", "label: I agree\n          required: true")
         self.assertEqual(check(only), [])
 
     def test_duplicate_labels_across_fields_rejected(self):

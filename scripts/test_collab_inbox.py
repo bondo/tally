@@ -296,8 +296,7 @@ class TimeTests(unittest.TestCase):
 
     def test_extreme_times_are_a_value_error_not_an_overflow(self):
         # Issue 66: near datetime.min the cursor arithmetic (UTC conversion, minus one second) overflowed.
-        for bad in ("0001-01-01T00:00:00Z", "0001-01-01T00:00:00+01:00", "1969-12-31T23:59:59Z",
-                    "9999-12-31T23:59:59-01:00"):
+        for bad in ("0001-01-01T00:00:00Z", "0001-01-01T00:00:00+01:00", "1969-12-31T23:59:59Z", "9999-12-31T23:59:59-01:00"):
             with self.subTest(fetched_at=bad), self.assertRaises(ValueError) as ctx:
                 digest([], fetched_at=bad)
             self.assertIn("fetched_at", str(ctx.exception))
@@ -643,7 +642,10 @@ class CountTests(unittest.TestCase):
 class CliTests(unittest.TestCase):
     def run_cli(self, *args, stdin=None):
         return subprocess.run(
-            [sys.executable, "-I", str(SCRIPT), *args], input=stdin, capture_output=True, text=True,
+            [sys.executable, "-I", str(SCRIPT), *args],
+            input=stdin,
+            capture_output=True,
+            text=True,
         )
 
     def write(self, d, name, data):
@@ -662,8 +664,7 @@ class CliTests(unittest.TestCase):
 
     def test_gh_paginate_slurp_shape_list_of_lists_is_flattened(self):
         with tempfile.TemporaryDirectory() as d:
-            f = self.write(d, "p.json", [[comment(1, "alex", 7, "COLLABORATOR", "page one")],
-                                         [comment(2, "alex", 7, "COLLABORATOR", "page two")]])
+            f = self.write(d, "p.json", [[comment(1, "alex", 7, "COLLABORATOR", "page one")], [comment(2, "alex", 7, "COLLABORATOR", "page two")]])
             r = self.run_cli("--since", SINCE, f)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("page one", r.stdout)
@@ -702,8 +703,7 @@ class CliTests(unittest.TestCase):
         self.assertNotIn("Traceback", r.stderr)
 
     def test_extreme_fetched_at_exits_2_with_a_message(self):
-        for bad in ("0001-01-01T00:00:00Z", "0001-01-01T00:00:00+01:00", "1969-12-31T23:59:59Z",
-                    "9999-12-31T23:59:59-01:00"):
+        for bad in ("0001-01-01T00:00:00Z", "0001-01-01T00:00:00+01:00", "1969-12-31T23:59:59Z", "9999-12-31T23:59:59-01:00"):
             with self.subTest(fetched_at=bad):
                 r = self.run_cli("--since", SINCE, "--fetched-at", bad, "-", stdin="[]")
                 self.assertEqual(r.returncode, 2, r.stderr)

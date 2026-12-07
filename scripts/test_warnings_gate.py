@@ -40,8 +40,9 @@ BAD = {
     "warning-level-comma-list-split": "compilerOptions.freeCompilerArgs.addAll(['-Xwarning-level', 'DEPRECATION:disabled,UNUSED_VARIABLE:error'])",
     "warning-level-comma-list-spaces": "compilerOptions.freeCompilerArgs.add('-Xwarning-level=DEPRECATION:disabled , UNUSED_VARIABLE:error')",
     "warning-level-trailing-comma": "compilerOptions.freeCompilerArgs.add('-Xwarning-level=DEPRECATION:disabled,')",
-    "warning-level-repeated-then-error": ("compilerOptions.freeCompilerArgs.addAll("
-                                         "['-Xwarning-level=DEPRECATION:disabled', '-Xwarning-level=DEPRECATION:error'])"),
+    "warning-level-repeated-then-error": (
+        "compilerOptions.freeCompilerArgs.addAll(['-Xwarning-level=DEPRECATION:disabled', '-Xwarning-level=DEPRECATION:error'])"
+    ),
     "warning-level-empty-value": "compilerOptions.freeCompilerArgs.add('-Xwarning-level=')",
     "warning-level-bare-last": "compilerOptions.freeCompilerArgs.add('-Xwarning-level')",
     "warning-level-uppercase-error": "compilerOptions.freeCompilerArgs.add('-Xwarning-level=DEPRECATION:ERROR')",

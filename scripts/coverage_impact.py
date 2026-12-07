@@ -134,8 +134,20 @@ def diff_since(base):
         top = git("rev-parse", "--show-toplevel").strip()
         merge_base = git("merge-base", base, "HEAD", top=top).strip()
         changed = changed_lines(
-            git("-c", "core.quotePath=false", "diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", "--src-prefix=a/", "--dst-prefix=b/",
-                "--no-relative", merge_base, top=top)
+            git(
+                "-c",
+                "core.quotePath=false",
+                "diff",
+                "-U0",
+                "--no-color",
+                "--no-ext-diff",
+                "--no-renames",
+                "--src-prefix=a/",
+                "--dst-prefix=b/",
+                "--no-relative",
+                merge_base,
+                top=top,
+            )
         )
         for name in git("ls-files", "--others", "--exclude-standard", "-z", top=top).split("\0"):
             file = Path(top) / name

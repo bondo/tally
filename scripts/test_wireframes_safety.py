@@ -67,7 +67,7 @@ class UnsafePatternsFail(unittest.TestCase):
         self.assertEqual(lines(t), [5])
 
     def test_message_names_the_line_and_the_remedy(self):
-        (line, msg), = ws.check(js("app.innerHTML = location.hash;"))
+        ((line, msg),) = ws.check(js("app.innerHTML = location.hash;"))
         self.assertEqual(line, 4)
         self.assertIn("textContent", msg)
         self.assertIn("location", msg)
@@ -133,7 +133,7 @@ class SanitizerMustWrapTheWholeValue(unittest.TestCase):
     def test_whole_value_forms_that_pass(self):
         t = js(
             "const one = params.get('s');\nconst a = one === 'x' ? 'yes' : 'no';\nconst b = one.includes('x');\nconst c = LIST.find(x => x.id === one);\n"
-            "app.innerHTML = `<p class=\"${a}\">${b}${c.name}</p>`;"
+            'app.innerHTML = `<p class="${a}">${b}${c.name}</p>`;'
         )
         self.assertEqual(ws.check(t), [])
 
@@ -287,8 +287,16 @@ class PageHelpers(unittest.TestCase):
         return self.run_js(f"sameOriginUrl({json.dumps(value)}, {json.dumps(self.BASE)}, {json.dumps(self.DEFAULT)})")
 
     def test_other_origin_urls_are_replaced_by_the_default(self):
-        for bad in ("https://evil.example/t.json", "http://localhost:9999/t.json", "//evil.example/t.json", "http://localhost.evil.example/t.json",
-                    "javascript:alert(1)", "data:application/json,{}", "file:///etc/passwd", "http://user@evil.example/t.json"):
+        for bad in (
+            "https://evil.example/t.json",
+            "http://localhost:9999/t.json",
+            "//evil.example/t.json",
+            "http://localhost.evil.example/t.json",
+            "javascript:alert(1)",
+            "data:application/json,{}",
+            "file:///etc/passwd",
+            "http://user@evil.example/t.json",
+        ):
             self.assertEqual(self.same_origin(bad), self.DEFAULT, bad)
 
     def test_same_origin_urls_are_kept(self):

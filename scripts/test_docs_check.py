@@ -88,8 +88,10 @@ class GoodDocs(Base):
         self.assertEqual(self.repo({"docs/A.md": "`[x](nope.md)`\n"}).check(), [])
 
     def test_allowlisted_planned_path(self):
-        r = self.repo({"docs/A.md": "Later: `docs/milestones/M1.md` and [x](later.md).\n"},
-                      allow="docs/milestones/M1.md  # planned: M1-01\ndocs/later.md  # planned: M1-02\n")
+        r = self.repo(
+            {"docs/A.md": "Later: `docs/milestones/M1.md` and [x](later.md).\n"},
+            allow="docs/milestones/M1.md  # planned: M1-01\ndocs/later.md  # planned: M1-02\n",
+        )
         self.assertEqual(r.check(), [])
 
     def test_allowlist_comments_and_blank_lines(self):
@@ -266,8 +268,7 @@ class ReferenceDefinitions(Base):
 
 class Cli(Base):
     def run_cli(self, repo):
-        return subprocess.run([sys.executable, "-I", str(SCRIPT), "--root", str(repo.root)],
-                              capture_output=True, text=True, check=False)
+        return subprocess.run([sys.executable, "-I", str(SCRIPT), "--root", str(repo.root)], capture_output=True, text=True, check=False)
 
     def test_exit_zero_when_clean(self):
         res = self.run_cli(self.repo({"docs/A.md": "ok\n"}))
