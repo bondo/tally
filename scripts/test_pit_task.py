@@ -89,7 +89,7 @@ class FixtureTest {
 """
 
 
-def gradle(*args: str, init: str | None = None) -> tuple[int, str]:
+def gradle(*args, init=None):
     cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", "--no-daemon", *(["-I", init] if init else []), *args]
     # Retry only Maven/Gradle 429 (rate limit) so a throttled download is not read as a test failure.
     for attempt in range(5):
@@ -99,17 +99,16 @@ def gradle(*args: str, init: str | None = None) -> tuple[int, str]:
             time.sleep(10 * (attempt + 1))
             continue
         return r.returncode, out
-    raise AssertionError("unreachable: the last attempt returns")
 
 
-def write(path: str, text: str) -> None:
+def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
 
 
 class PitTaskTest(unittest.TestCase):
-    def run_fixture(self, test_source: str, threshold: int, task: str = ":fakes:pitest") -> tuple[int, str, list[str], str]:
+    def run_fixture(self, test_source, threshold, task=":fakes:pitest"):
         with tempfile.TemporaryDirectory() as d:
             write(os.path.join(d, "build.gradle.kts"), BUILD % threshold)
             write(os.path.join(d, "src", "main", "kotlin", "fixture", "Main.kt"), MAIN)
@@ -129,7 +128,7 @@ class PitTaskTest(unittest.TestCase):
                     xml_text = f.read()
             return rc, out, names, xml_text
 
-    def test_tests_that_kill_every_mutant_pass_and_write_xml_and_html_reports(self) -> None:
+    def test_tests_that_kill_every_mutant_pass_and_write_xml_and_html_reports(self):
         rc, out, names, xml = self.run_fixture(STRONG_TEST, 80)
         self.assertEqual(rc, 0, out)
         self.assertIn("mutations.xml", names)
@@ -140,27 +139,27 @@ class PitTaskTest(unittest.TestCase):
         self.assertIn("<mutatedClass>fixture.MainKt</mutatedClass>", xml)
         self.assertNotIn("<mutatedClass>fixture.FixtureTest", xml)
 
-    def test_a_surviving_mutant_below_the_threshold_fails_the_task(self) -> None:
+    def test_a_surviving_mutant_below_the_threshold_fails_the_task(self):
         rc, out, _, xml = self.run_fixture(WEAK_TEST, 80)
         self.assertNotEqual(rc, 0, out)
         self.assertIn("status='SURVIVED'", xml, "the task failed before PIT ran, not on the threshold:\n" + out)
         self.assertIn("threshold", out.lower())
         self.assertIn("80", out)
 
-    def test_the_threshold_decides(self) -> None:
+    def test_the_threshold_decides(self):
         # The same weak tests pass when the threshold is 0, so the failure above is the threshold and nothing else.
         rc, out, _, xml = self.run_fixture(WEAK_TEST, 0)
         self.assertEqual(rc, 0, out)
         self.assertIn("status='SURVIVED'", xml)
 
-    def test_a_test_that_fails_fails_the_task(self) -> None:
+    def test_a_test_that_fails_fails_the_task(self):
         failing = STRONG_TEST.replace("assertEquals(6, twice(3))", "assertEquals(7, twice(3))")
         rc, out, _, _ = self.run_fixture(failing, 0)
         self.assertNotEqual(rc, 0, out)
 
 
 class DomainWiring(unittest.TestCase):
-    def test_koverVerify_still_depends_on_domain_pitest(self) -> None:
+    def test_koverVerify_still_depends_on_domain_pitest(self):
         rc, out = gradle("koverVerify", "--dry-run")
         self.assertEqual(rc, 0, out)
         self.assertIn(":core:domain:pitest", out)
