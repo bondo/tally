@@ -179,12 +179,12 @@ STATE = obj({
 })
 
 
-def implementers(data: dict, branch: str) -> list[str]:
+def implementers(data: dict[str, Any], branch: str) -> list[str]:
     """Ids of the implementer sessions on `branch`: the holder of a branch row that names none."""
     return [s["id"] for s in data["sessions"] if s["role"] == "implementer" and s.get("branch") == branch]
 
 
-def normalize(data: dict) -> list[str]:
+def normalize(data: dict[str, Any]) -> list[str]:
     """Fill the omitted row fields in place (an omitted holder is the one implementer on the branch); the errors it cannot fill."""
     errs = []
     for row in data["sessions"]:
@@ -201,7 +201,7 @@ def normalize(data: dict) -> list[str]:
     return errs
 
 
-def cross_checks(data: dict) -> list[str]:
+def cross_checks(data: dict[str, Any]) -> list[str]:
     """Rules across rows; only called once the shape is valid."""
     errs = normalize(data)
     for key, label, name in (("sessions", "session", "id"), ("branches", "branch", "name")):
@@ -222,7 +222,7 @@ def cross_checks(data: dict) -> list[str]:
     return errs
 
 
-def no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict:
+def no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     keys = [k for k, _ in pairs]
     dup = sorted({k for k in keys if keys.count(k) > 1})
     if dup:
@@ -243,7 +243,7 @@ def find_block(lines: list[str]) -> tuple[int, int]:
     return opens[0], close
 
 
-def parse(text: str) -> tuple[list[str], int, int, dict]:
+def parse(text: str) -> tuple[list[str], int, int, dict[str, Any]]:
     if not text.strip():
         raise StateError(["the body is empty (a failed gh call?); refusing to read it as no state"])
     lines = re.split(r"\r\n|\r|\n", text)  # CommonMark line ends only, not str.splitlines()' U+2028, U+0085 (R1-01)
@@ -269,14 +269,14 @@ def parse(text: str) -> tuple[list[str], int, int, dict]:
     return lines, start, end, data
 
 
-def load(text: str) -> dict:
+def load(text: str) -> dict[str, Any]:
     """The validated state; raises StateError with every problem found."""
     return parse(text)[3]
 
 
-def lean(data: dict) -> dict:
+def lean(data: dict[str, Any]) -> dict[str, Any]:
     """The canonical lean form: row fields at their default (and a holder the sessions already imply) are left out."""
-    def row(r: dict, order: tuple[str, ...], defaults: dict) -> dict:
+    def row(r: dict[str, Any], order: tuple[str, ...], defaults: dict[str, Any]) -> dict[str, Any]:
         return {k: r[k] for k in order if k in r and (k not in defaults or r[k] != defaults[k])}
 
     out = dict(data)
@@ -295,7 +295,7 @@ def lean(data: dict) -> dict:
     return out
 
 
-def dump(data: dict) -> str:
+def dump(data: dict[str, Any]) -> str:
     """Canonical block content: one top-level key per line, one list item per line, empty row fields left out."""
     rows = []
     for k, v in lean(data).items():
@@ -307,7 +307,7 @@ def dump(data: dict) -> str:
     return "{\n" + ",\n".join(rows) + "\n}"
 
 
-def summary(d: dict) -> str:
+def summary(d: dict[str, Any]) -> str:
     o, fu = d["orchestrator"], d["follow_ups"]
     pred = f"`{o['predecessor']}`" if o["predecessor"] else "none"
     out = [
@@ -392,7 +392,7 @@ Gh = Callable[..., str]
 NULLABLE_ROW_FIELDS = frozenset({"branch", "pr", "holder", "reviewed_through", "unreviewed_since"})  # a null is a value for these
 
 
-def merge_rows(rows: Any, patches: Any, field: str) -> list:
+def merge_rows(rows: Any, patches: Any, field: str) -> list[Any]:
     """`rows` with each patch row merged into the row of the same key (added when there is none; {key: K, remove: true} drops it).
     A null clears a field that has no null value of its own (a session's note); on a required field the check then reports it missing."""
     key = ROW_KEYS[field]
@@ -430,7 +430,7 @@ def merge_rows(rows: Any, patches: Any, field: str) -> list:
     return out
 
 
-def apply_edit(raw: dict, edit: Any) -> dict:
+def apply_edit(raw: dict[str, Any], edit: Any) -> dict[str, Any]:
     """The block `raw` (as written, before `load` fills anything) with `edit` laid over it; the input stays unchanged."""
     if not isinstance(edit, dict):
         raise StateError([f"the edit must be a JSON object, got {json.dumps(edit)[:60]}"])

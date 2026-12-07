@@ -14,7 +14,9 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any
 
 API = "https://firebaserules.googleapis.com/v1/"
 RELEASE = "cloud.firestore"
@@ -27,7 +29,7 @@ class ApiError(Exception):
     pass
 
 
-def get_json(path, token, opener=urllib.request.urlopen):
+def get_json(path: str, token: str, opener: Callable[..., Any] = urllib.request.urlopen) -> Any:
     req = urllib.request.Request(API + path, headers={"Authorization": f"Bearer {token}", "Accept": "application/json"})
     try:
         with opener(req, timeout=TIMEOUT) as resp:
@@ -39,7 +41,7 @@ def get_json(path, token, opener=urllib.request.urlopen):
         raise ApiError(f"{type(e).__name__} on {path}") from None
 
 
-def compare(project, local, get):
+def compare(project: str, local: str, get: Callable[[str], Any]) -> tuple[list[str], str | None]:
     """(problems, released ruleset name); no problems when the release serves exactly `local`."""
     try:
         release = get(f"projects/{project}/releases/{RELEASE}")
@@ -62,7 +64,7 @@ def compare(project, local, get):
     return [], name
 
 
-def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
+def main(argv: list[str] | None = None, env: Mapping[str, str] = os.environ, opener: Callable[..., Any] = urllib.request.urlopen) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--project", required=True)
     parser.add_argument("--rules", required=True)
