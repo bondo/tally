@@ -59,10 +59,11 @@ test("the model calls a name of one code point blank exactly when the PLAN does"
     expect(mismatches((c) => !m.validName(String.fromCodePoint(c)))).toEqual([]);
 });
 
-// validName's blank regex in firestore.rules, read as written: a class of \x{..} escapes and ranges.
+// notBlank's regex in firestore.rules (validName and validListName call it), read as written: a
+// class of \x{..} escapes and ranges.
 test("the rules' blank regex lists exactly the PLAN's code points", () => {
     const escapes = /\\\\x\{([0-9A-F]+)\}(?:-\\\\x\{([0-9A-F]+)\})?/g;
-    const body = /function validName\(name\) \{([\s\S]*?)\n {4}\}/.exec(h.RULES)?.[1] ?? "";
+    const body = /function notBlank\(name\) \{([\s\S]*?)\n {4}\}/.exec(h.RULES)?.[1] ?? "";
     const set = /!name\.matches\('\[(.*?)\]\*'\)/.exec(body)?.[1] ?? "";
     expect(set.replace(escapes, "")).toBe("");
     const listed = new Set(
