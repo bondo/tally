@@ -302,7 +302,7 @@ it as --live-usd (added to S, 7140524328).
 --live-json FILE replaces --live-usd: a JSON list of {session_id, role, cost_usd} for the live sessions (from get_session); a live
 session that already has a posted row counts once (the row). The last 24 h of orchestrator and worker cost (posted rows and live
 sessions; role "orchestrator" against every other role) gives O when --orchestrator-rate is not given; r defaults to $4.
---line prints the one-line pacing text of the state issue (the shape of 7464798328) instead of the figures; with --live-usd it needs
+--line prints the one-line pacing text of the state issue (the shape of 7464798328) instead of the figures. --live-usd needs
 --orchestrator-rate (a lump of live cost has no role, so it cannot be part of the derived O).
 The 24 h window is its own: rows posted in the last 24 h count in O and the burn even when they precede the week start.
 Comments with no metrics block are ignored; a malformed block, a row with no
@@ -519,7 +519,7 @@ def pacing_line(v, worker_arg, worker_given):
             f"R/H \u2248 {_usd(v['per_hour'], 1)}/h; {o_text}; r = {rate} ({'given' if worker_given else 'default'}) "
             f"\u2192 formula cap = floor(({_fixed(v['per_hour'], 2)} \u2212 {_fixed(v['orch'], 2)}) / {worker_arg}) = {result}. "
             f"Burn over the last 24 h \u2248 {_usd(total, 0)}/h (orchestrators {_usd(v['orch_24h'] / 24, 1)}/h, "
-            f"workers {_usd(v['worker_24h'] / 24, 1)}/h).\n")
+            f"workers {_usd(v['worker_24h'] / 24, 1)}/h{'; the live lump is not in it' if v['live_lump'] else ''}).\n")
 
 
 def pacing_main(argv):
@@ -536,8 +536,8 @@ def pacing_main(argv):
     live.add_argument("--live-json", metavar="FILE", help="the live sessions as a JSON list of {session_id, role, cost_usd}")
     ap.add_argument("--line", action="store_true", help="print the one-line pacing text of the state issue instead of the figures")
     args = ap.parse_args(argv)
-    if args.line and args.orchestrator_rate is None and MONEY.match(args.live_usd) and Fraction(args.live_usd) > 0:
-        ap.error("--line with --live-usd needs --orchestrator-rate: a lump of live cost has no role, so it cannot be part of the derived O "
+    if args.orchestrator_rate is None and MONEY.match(args.live_usd) and Fraction(args.live_usd) > 0:
+        ap.error("--live-usd needs --orchestrator-rate: a lump of live cost has no role, so it cannot be part of the derived O "
                  "(or use --live-json)")
     worker_arg = args.worker_rate or DEFAULT_WORKER_RATE
     try:
