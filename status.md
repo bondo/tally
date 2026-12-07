@@ -233,7 +233,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-32.4 | Delete account&#58; resume at the next start | done | M1-32.3 | implementer | [#666](https://github.com/bondo/tally/issues/666) |
 | M1-32.5 | Delete account view model | done | M1-32.2, M1-32.3, M1-32.7 | implementer | [#671](https://github.com/bondo/tally/issues/671) |
 | M1-32.5.1 | Delete account view model&#58; the other results and the next-start message | done | M1-32.5, M1-32.4 | implementer |  |
-| M1-32.6 | Delete account row, dialogs and strings (wireframes 18, 19, 38) | ready | M1-32.5, M1-32.5.1, M1-32.4 | implementer |  |
+| M1-32.6 | Delete account row, dialogs and strings (wireframes 18, 19, 38) | in progress | M1-32.5, M1-32.5.1, M1-32.4 | implementer | [#696](https://github.com/bondo/tally/issues/696) |
 | M1-32.7 | Delete account&#58; check() before the confirm (transfer first, wireframe 38) | done | M1-32.2 | implementer |  |
 | M1-32.8 | Delete account&#58; finish at the start (the resume before the start gates) | blocked | M1-32.4, M1-32.5, M1-32.6 | implementer |  |
 | M1-23 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3 | implementer |  |
@@ -369,7 +369,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n1["M1-32.6 Delete account row, dialogs and string… (ready)"]:::ready
+    n1["M1-32.6 Delete account row, dialogs and string… (in progress)"]:::progress
     n2["M1-32.8 Delete account: finish at the start (th… (blocked)"]:::blocked
     n3["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n4["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
