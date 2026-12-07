@@ -2818,11 +2818,11 @@ notes = "M2.md L12. ITEM-05 order (plain: name; collection: release year, none l
 id = "M2-06"
 title = "Domain: counted item writes and the multi-replica sync simulation (#207, #39)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-04"]
-notes = "M2.md L2, area:sync-merge. Pure functions: the batch for each item change (counter deltas, countedItem, whether the list is written; a counted batch never carries a name or year change, PLAN 3.1 Items, with a property test), and the classification of a denied write (benign double toggle or double delete, list full, item removed, access lost; a denied delete step of a deleting list is finished, never access lost). Randomized property tests (#39): several replicas make offline changes (tick, untick, delete, Undo, add, edit) on one list, a server model applies their batches in random order with the L2 rule checks; then itemCount and haveCount equal a recount, all replicas equal the server, and a denied batch is never classified as access lost while the list is readable. Whole numbers only. Closes #39 and the domain half of #207"
+notes = "M2.md L2, area:sync-merge. Pure functions: the batch for each item change (counter deltas, countedItem, whether the list is written; a counted batch never carries a name or year change, PLAN 3.1 Items, with a property test), and the classification of a denied write (benign double toggle or double delete, list full, item removed, access lost). Randomized property tests (#39): several replicas make offline changes (tick, untick, delete, Undo, add, edit) on one list, a server model applies their batches in random order with the L2 rule checks; then itemCount and haveCount equal a recount, all replicas equal the server, and a denied batch is never classified as access lost while the list is readable. Whole numbers only. Closes #39 and the domain half of #207"
 
 [[task]]
 id = "M2-07"
@@ -2962,7 +2962,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-19", "M2-12"]
-notes = "area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write on a readable list is benign (M2-06). Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
+notes = "area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write is classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache), keeping its later changes of each item (classify takes the last) for Superseded (this client changed the item again since: neither resent nor shown; a create only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, M2-20 plans all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included; Stale is planned again and resent; Rejected is resent once, an Undo with createdBy null, then dropped); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). M2-20 owns the handling after a denial (resends, replays, the per-item record, messages) and settles it with emulator tests. Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
 
 [[task]]
 id = "M2-21"
