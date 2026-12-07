@@ -3279,7 +3279,7 @@ milestone = "M6"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M6-05.1.1"]
+depends_on = ["M6-05.1.1", "M1-205"]
 notes = "Waits for PR 661 (M1-205, owner decision 7460627820 item 4 on #640: guards.sh accepts a formatter's rewrap). ruff format changes 23 lines; before #661, guards.sh reads two of them as removed check settings. Tooling env (scripts/hooks is a process path), owner merge. Found in M6-05.1.1 (PR 656): `ruff format` re-quotes one string of test_guards_mentions.py and joins a `BUILD_GUARDS_526 = ...` line, both fixture text about check settings. Do not work around it with a suppression"
 
 [[task]]
