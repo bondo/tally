@@ -109,8 +109,16 @@ private fun DeleteAccountUiState.checked(check: DeleteAccountCheck): DeleteAccou
 private fun DeleteAccountUiState.finished(
     run: DeleteAccountRun,
     submitted: DeleteAccountUiState,
+): DeleteAccountUiState {
+    val ended = ended(run.result, submitted)
+    return if (ended.error != null) ended.copy(finishesAtNextStart = run.resumes) else ended
+}
+
+private fun DeleteAccountUiState.ended(
+    result: DeleteAccountResult,
+    submitted: DeleteAccountUiState,
 ): DeleteAccountUiState =
-    when (run.result) {
+    when (result) {
         DeleteAccountResult.Deleted -> {
             DeleteAccountUiState()
         }
@@ -128,18 +136,25 @@ private fun DeleteAccountUiState.finished(
             copy(busy = false)
         }
 
-        else -> {
-            copy(busy = false, error = run.result.error(), finishesAtNextStart = run.resumes)
+        DeleteAccountResult.WrongAccount -> {
+            copy(busy = false, error = DeleteAccountError.WrongAccount)
         }
-    }
 
-private fun DeleteAccountResult.error(): DeleteAccountError =
-    when (this) {
-        DeleteAccountResult.WrongAccount -> DeleteAccountError.WrongAccount
-        DeleteAccountResult.SignInAgain -> DeleteAccountError.SignInAgain
-        DeleteAccountResult.TooManyAttempts -> DeleteAccountError.TooManyAttempts
-        DeleteAccountResult.NeedsConnection -> DeleteAccountError.NeedsConnection
-        else -> DeleteAccountError.Failed
+        DeleteAccountResult.SignInAgain -> {
+            copy(busy = false, error = DeleteAccountError.SignInAgain)
+        }
+
+        DeleteAccountResult.TooManyAttempts -> {
+            copy(busy = false, error = DeleteAccountError.TooManyAttempts)
+        }
+
+        DeleteAccountResult.NeedsConnection -> {
+            copy(busy = false, error = DeleteAccountError.NeedsConnection)
+        }
+
+        else -> {
+            copy(busy = false, error = DeleteAccountError.Failed)
+        }
     }
 
 /** Which dialog shows: none, transfer first (wireframe 38), the confirm (wireframe 19) or the password prompt. */
