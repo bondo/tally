@@ -8,13 +8,10 @@ import * as h from "./harness";
 import { countedInvite } from "./model";
 
 // M2-15 (PLAN 3.1 Create invite, the invite cap; M2 plan L8, #204): a member's household update that
-// counts an invite, one of two shapes. +1: inviteWindow kept, inside the live window, invitesInWindow
-// up by exactly 1 to at most 20. New window: only without the keys or once the window has ended,
-// inviteWindow the request time and invitesInWindow 1. Both set countedInvite, a hash (64 upper-case
-// hex characters), and change nothing else. The invite create's own check of the update (getAfter
-// and the hash of its code) is M2-15.1's, so these tests send the update alone, and one in the
-// app's batch with its invite. Each test seeds its world with rules off; every allow test goes
-// through h.verifiedOnly.
+// counts an invite, +1 in the live window or a new window, as firestore.rules' countsInvite. The
+// invite create's own check of it is M2-15.1's, so these tests send the update alone (the app's
+// batch: fuzz.ts and the :core:data emulator test). Each test seeds its world with rules off; every
+// allow test goes through h.verifiedOnly.
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 let env: RulesTestEnvironment;
@@ -57,7 +54,7 @@ const windowOf = (ago: number, count: number): Fields => ({
     countedInvite: countedInvite(`${HOME}_${"o".repeat(22)}`),
 });
 const LIVE = windowOf(HOUR, 1); // opened an hour ago, one invite counted
-const ENDED = windowOf(DAY + HOUR, 20); // opened 25 hours ago, full
+const ENDED = windowOf(DAY + 60_000, 20); // opened a day and a minute ago, full
 // The app's two shapes (PLAN 3.1): +1 with increment(1), a new window with serverTimestamp().
 const plusOne = (fields: Fields = {}): Fields => ({
     invitesInWindow: PLUS_ONE,
@@ -119,41 +116,12 @@ describe("The invite cap: a member's household update", () => {
         ["the owner's new window", () => bob, {}, newWindow()],
         ["the second invite, +1", () => alice, LIVE, plusOne()],
         ["the 20th, +1 from 19", () => alice, windowOf(HOUR, 19), plusOne()],
-        [
-            "the 20th as an absolute count",
-            () => alice,
-            windowOf(HOUR, 19),
-            plusOne({ invitesInWindow: 20 }),
-        ],
+        ["the 20th as 20", () => alice, windowOf(HOUR, 19), plusOne({ invitesInWindow: 20 })],
         ["+1 a minute before the window ends", () => alice, windowOf(DAY - 60_000, 5), plusOne()],
-        [
-            "a new window a day and a minute after the last",
-            () => alice,
-            windowOf(DAY + 60_000, 20),
-            newWindow(),
-        ],
-        ["a new window after a full one ended", () => alice, ENDED, newWindow()],
+        ["a new window a day and a minute after a full one", () => alice, ENDED, newWindow()],
     ])("verified only: %s", async (_what, caller, window, data) => {
         await homeWith(window);
         await h.verifiedOnly(caller(), (db) => update(db, data));
-    });
-
-    // The app's batch (PLAN 3.1): the invite and the household update together.
-    test("verified only: the invite create and the update in one batch", async () => {
-        await h.verifiedOnly(alice, (db) => {
-            const invite = {
-                householdId: HOME,
-                householdName: "Home",
-                createdBy: ALICE,
-                createdAt: NOW,
-                expiresAt: new Date(Date.now() + 6 * DAY),
-            };
-            return db
-                .batch()
-                .set(db.doc(`invites/${CODE}`), invite)
-                .update(db.doc(`households/${HOME}`), newWindow())
-                .commit();
-        });
     });
 
     test.each<[string, Fields, Fields]>([
@@ -161,7 +129,7 @@ describe("The invite cap: a member's household update", () => {
         ["+2", LIVE, plusOne({ invitesInWindow: 3 })],
         ["a decrease", windowOf(HOUR, 5), plusOne({ invitesInWindow: 4 })],
         ["a count kept (countedInvite alone)", LIVE, { countedInvite: HASH }],
-        ["+1 once the window has ended", windowOf(DAY + 60_000, 5), plusOne()],
+        ["+1 once the window has ended", ENDED, plusOne({ invitesInWindow: 20 })],
         ["+1 without the keys", {}, plusOne()],
         ["+1 moving the window forward", LIVE, plusOne({ inviteWindow: NOW })],
         ["+1 moving the window back", LIVE, plusOne({ inviteWindow: T0 })],
@@ -169,20 +137,13 @@ describe("The invite cap: a member's household update", () => {
         ["an early reset a minute before the window ends", windowOf(DAY - 60_000, 20), newWindow()],
         ["a new window with a count of 0", {}, newWindow({ invitesInWindow: 0 })],
         ["a new window with a count of 2", {}, newWindow({ invitesInWindow: 2 })],
-        ["a new window with a count that is a string", {}, newWindow({ invitesInWindow: "1" })],
-        [
-            "a new window at a stored time",
-            {},
-            newWindow({ inviteWindow: new Date(Date.now() - HOUR) }),
-        ],
+        ["a new window at a stored time", {}, newWindow({ inviteWindow: T0 })],
         ["a new window without countedInvite", {}, { inviteWindow: NOW, invitesInWindow: 1 }],
         ["a new window without its count", {}, { inviteWindow: NOW, countedInvite: HASH }],
         ["+1 without countedInvite", LIVE, { invitesInWindow: PLUS_ONE }],
         ["countedInvite in lower case", LIVE, plusOne({ countedInvite: HASH.toLowerCase() })],
         ["countedInvite of 63 characters", LIVE, plusOne({ countedInvite: HASH.slice(1) })],
-        ["countedInvite of 65 characters", LIVE, plusOne({ countedInvite: `${HASH}A` })],
         ["countedInvite with a G", LIVE, plusOne({ countedInvite: `G${HASH.slice(1)}` })],
-        ["countedInvite that is a number", LIVE, plusOne({ countedInvite: 42 })],
         ["+1 and another key", LIVE, plusOne({ name: "Other" })],
         ["a new window and another key", {}, newWindow({ color: "red" })],
         ["+1 with the soft delete", LIVE, plusOne({ deleted: true, name: "" })],

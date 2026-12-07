@@ -46,7 +46,7 @@ const ASKED: m.Doc = { ...INVITE, createdAt: m.NOW, expiresAt: SOON }; // carol'
 // The invite cap (M2-15): a window opened an hour before the run, live throughout it; the hash of
 // carol's invite.
 const OPENED = new Date(Date.now() - 3_600_000);
-const HASH = m.countedInvite(CODE);
+const [HASH, HASH3] = [m.countedInvite(CODE), m.countedInvite(CODE3)];
 // The invite readers: each user with a verified email, and bob without one.
 const UNVERIFIED: m.Caller = { uid: BOB, auth: "unverified" };
 const JOINED: m.Doc[] = [{}, {}, {}, {}, { role: "owner" }, { joinedAt: m.T0 }, { color: 1 }];
@@ -196,11 +196,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             v === 1 ? {} : { inviteWindow: start, invitesInWindow: count, countedInvite: HASH };
         const world = { ...CAROLS, [m.household(H1)]: { ...LIVE, ...window } };
         const moved: m.Doc = v === 8 || v === 9 ? { inviteWindow: v === 8 ? m.NOW : m.T0 } : {};
-        const counted = {
-            invitesInWindow: count + 1,
-            countedInvite: m.countedInvite(CODE3),
-            ...moved,
-        };
+        const counted = { invitesInWindow: count + 1, countedInvite: HASH3, ...moved };
         const opened = { ...counted, inviteWindow: m.NOW, invitesInWindow: 1 };
         const invite = v === 6 ? [set(`invites/${CODE3}`, ASKED)] : [];
         const update = up(m.household(H1), [1, 2, 4].includes(v) ? opened : counted);

@@ -155,19 +155,14 @@ function countsInvite(x: Ctx, old: Doc | undefined, d: Doc, hid: string): boolea
     const hash = typeof d.countedInvite === "string" && /^[0-9A-F]{64}$/.test(d.countedInvite);
     const counted = hash && d.countedInvite !== old?.countedInvite && next !== count;
     const open = start instanceof Date && Date.now() < start.getTime() + 86_400_000;
-    const plusOne =
-        open &&
-        typeof count === "number" &&
-        next === count + 1 &&
-        count < 20 &&
-        only(old, d, ["invitesInWindow", "countedInvite"]);
-    const fresh =
-        (start === undefined || (start instanceof Date && !open)) &&
-        d.inviteWindow === NOW &&
-        next === 1 &&
-        only(old, d, ["inviteWindow", "invitesInWindow", "countedInvite"]);
+    const keys = ["invitesInWindow", "countedInvite"];
+    const plusOne = open && typeof count === "number" && next === count + 1 && count < 20;
+    const fresh = (start === undefined || (start instanceof Date && !open)) && next === 1;
+    const shape =
+        (plusOne && only(old, d, keys)) ||
+        (fresh && d.inviteWindow === NOW && only(old, d, ["inviteWindow", ...keys]));
     const member = x.signedIn && old?.deleted === false && isMember(x.before, hid, x.uid);
-    return member && counted && (plusOne || fresh);
+    return member && counted && shape;
 }
 
 // Create invite: a member of the live household as createdBy, now, the household's name (P2), an
