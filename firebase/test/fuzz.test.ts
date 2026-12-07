@@ -237,12 +237,29 @@ const MUTANTS: [string, string, string][] = [
     ["List names: 81 code points (L1)", "'(?s).{1,80}'", "'(?s).{1,81}'"],
     [
         "List read: anyone's (createdBy)",
-        "if signedIn() && resource.data.createdBy == request.auth.uid",
-        "if signedIn()",
+        "resource.data.createdBy == request.auth.uid ||",
+        "true ||",
     ],
-    ["Rename: another user's list", "before.createdBy == request.auth.uid", "true"],
+    [
+        "List read: a household's non-member (M(uid))",
+        "hid != null && exists(memberDoc(hid, request.auth.uid))",
+        "hid != null",
+    ],
+    [
+        "List read: a tombstone's member (LIVE)",
+        "request.auth.uid))\n        && get(householdDoc(hid)).data.deleted == false;",
+        "request.auth.uid));",
+    ],
+    ["Rename: another user's list", "(before.createdBy == request.auth.uid ||", "(true ||"],
     ["Rename: another shape's key", "hasOnly(['name', 'updatedAt'])", "size() > 0"],
     ["Rename: updatedAt not the request time", "after.updatedAt == request.time &&", ""],
+    [
+        "Share: a member's stop-share (createdBy)",
+        "&& before.createdBy == request.auth.uid\n            &&",
+        "\n            &&",
+    ],
+    ["Share: from one household to another", "(before.sharedWith == null && after", "(after"],
+    ["Share: a rename too", "['sharedWith', 'updatedAt']", "['sharedWith', 'updatedAt', 'name']"],
 ];
 
 // Each mutant's `from` occurs once in the rules, so a later rules edit cannot retarget it unseen.
