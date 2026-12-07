@@ -66,8 +66,8 @@ const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [
         "Create household: an id of 21 characters (P3)",
-        "hid.matches('^[A-Za-z0-9]{20}$')",
-        "hid.matches('^[A-Za-z0-9]{20,21}$')",
+        "hid.matches('^[A-Za-z0-9]{20}",
+        "hid.matches('^[A-Za-z0-9]{20,21}",
     ],
     ["users doc: from one household to another (P5)", "(before == null && after", "(after"],
     ["Display name: any value (P4)", "&& validName(doc.displayName))", ")"],
@@ -168,8 +168,8 @@ const MUTANTS: [string, string, string][] = [
     ],
     [
         "Create list: an id of 21 characters (P3, L3)",
-        "lid.matches('^[A-Za-z0-9]{20}$')",
-        "lid.matches('^[A-Za-z0-9]{20,21}$')",
+        "lid.matches('^[A-Za-z0-9]{20}",
+        "lid.matches('^[A-Za-z0-9]{20,21}",
     ],
     ["Create list: shared at once (L3)", "list.sharedWith == null", "true"],
     ["Create list: a count above 0 (L3)", "list.itemCount == 0", "list.itemCount >= 0"],
