@@ -28,7 +28,10 @@ private val secrets = strings(22, SECRET_ALPHABET)
 // Outside [A-Za-z0-9_-]: what a link could carry instead, a path separator included.
 private val foreign = Arb.element("/", ".", "=", "+", "%", " ", "\n", "é", " ", "😀")
 
-/** M1-18, M1-100 (PLAN 3.1 Create invite, Join, P3, #243): invite codes, their form and their expiry. */
+/**
+ * M1-18, M1-100 (PLAN 3.1 Create invite, Join, P3, #243): invite codes, their form and their expiry; M2-15: the invite
+ * cap's hash and window.
+ */
 class InvitesTest :
     FunSpec({
         test("a new code is the household id, '_' and a 22-character secret, and its own household's") {
@@ -68,6 +71,29 @@ class InvitesTest :
                 "$HOUSEHOLD-$secret",
                 "${HOUSEHOLD}_$secret\n",
             ).forEach { Invites.isWellFormed(it) shouldBe false }
+        }
+
+        test("countedInvite is the code's SHA-256 in upper-case hex, as the rules' hashing.sha256") {
+            Invites.countedInvite("") shouldBe "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+            Invites.countedInvite("abc") shouldBe "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"
+            val random = SecureRandom()
+            checkAll(householdIds) { id ->
+                val (code, other) = List(2) { Invites.newCode(id, random) }
+                Regex("[0-9A-F]{64}").matches(Invites.countedInvite(code)) shouldBe true
+                Invites.countedInvite(code) shouldBe Invites.countedInvite(code)
+                (Invites.countedInvite(code) == Invites.countedInvite(other)) shouldBe (code == other)
+            }
+        }
+
+        test("a new window opens without one or once 24 hours have passed; inside it the count goes up") {
+            Invites.CAP shouldBe 20
+            Invites.WINDOW_MS shouldBe 24 * HOUR_MS
+            checkAll(Arb.long(0L..4_102_444_800_000L), Arb.long(0L..2 * 24 * HOUR_MS)) { start, elapsed ->
+                Invites.opensWindow(null, start + elapsed) shouldBe true
+                Invites.opensWindow(start, start + elapsed) shouldBe (elapsed >= 24 * HOUR_MS)
+            }
+            Invites.opensWindow(0L, 24 * HOUR_MS - 1) shouldBe false
+            Invites.opensWindow(0L, 24 * HOUR_MS) shouldBe true
         }
 
         test("an invite expires 7 days minus a 1-hour margin after it is made") {
