@@ -25,7 +25,7 @@ private val ids = Arb.string(1..8)
 @OptIn(ExperimentalCoroutinesApi::class)
 class LastOpenedLocalUserDataTest :
     FunSpec({
-        test("clear: the phone's data, then the times only after a clear that worked; false if either failed") {
+        test("clear: the phone's data, then the times, also after a failed clear; false if either failed") {
             checkAll(Arb.boolean(), Arb.boolean(), Arb.set(ids, 0..5)) { clearFails, deleteFails, opened ->
                 val steps = mutableListOf<String>()
                 val store = FakeLastOpenedStore(opened.associateWith { 7L }, deleteFails = deleteFails, steps = steps)
@@ -33,8 +33,8 @@ class LastOpenedLocalUserDataTest :
 
                 userData.clear() shouldBe (!clearFails && !deleteFails)
 
-                steps shouldBe listOf("clear", "cleared") + listOfNotNull("clearLastOpened".takeUnless { clearFails })
-                store.times shouldBe if (clearFails || deleteFails) opened.associateWith { 7L } else emptyMap()
+                steps shouldBe listOf("clear", "cleared", "clearLastOpened")
+                store.times shouldBe if (deleteFails) opened.associateWith { 7L } else emptyMap()
             }
         }
 

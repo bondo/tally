@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.domain.list
 
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /**
  * When each list was last opened on this phone (M2.md L18, OQ-35, privacy Q13): app-private, list id to epoch
@@ -25,11 +27,20 @@ interface LastOpenedStore {
     suspend fun clear(): Boolean
 }
 
-/** The phone's [userData] and the [store]: the sign-out steps and the signed-out cleanup delete the times too. */
+/**
+ * The phone's [userData] and the [store]: the sign-out steps and the signed-out cleanup delete the times too (M2-26),
+ * so no list id outlives a sign-out. Cleared after the phone's data, and also when that failed: nothing here is worth
+ * keeping for a user who is leaving, and SignedOutCleanup clears again. False if either failed. Once started it
+ * finishes, also for a cancelled caller.
+ */
 class LastOpenedLocalUserData(
     private val userData: LocalUserData,
     private val store: LastOpenedStore,
 ) : LocalUserData by userData {
-    /** Stub: reads the times and leaves them (the next commit deletes them). */
-    override suspend fun clear(): Boolean = userData.clear().also { store.all() }
+    override suspend fun clear(): Boolean =
+        withContext(NonCancellable) {
+            val cleared = userData.clear()
+            val deleted = store.clear()
+            cleared && deleted
+        }
 }
