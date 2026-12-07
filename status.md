@@ -670,7 +670,7 @@ Play internal track on each merge to main, then a signed APK on tag as a GitHub 
 | M6-05.1.1.2 | ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture li… | done | M6-05.1.1, M1-205 | implementer |  |
 | M6-05.1.2 | mypy --strict, step 1&#58; the twelve modules with the fewest errors, one per-module section each… | done | none | implementer |  |
 | M6-05.1.2.1 | mypy --strict, step 2a&#58; the next six modules with the fewest errors, one per-module section ea… | done | M6-05.1.2 | implementer |  |
-| M6-05.1.2.2 | mypy --strict, step 2b&#58; the next six modules, one per-module section each (issue 40; about 105 e… | ready | M6-05.1.2.1 | implementer |  |
+| M6-05.1.2.2 | mypy --strict, step 2b&#58; the next six modules, one per-module section each (issue 40; about 105 e… | in progress | M6-05.1.2.1 | implementer | [#691](https://github.com/bondo/tally/issues/691) |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-03 | implementer |  |
 
@@ -681,7 +681,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M6-05.1.1.1 ruff format, chunk 2: the 34 smallest… (in progress)"]:::progress
-    n1["M6-05.1.2.2 mypy --strict, step 2b: the next six … (ready)"]:::ready
+    n1["M6-05.1.2.2 mypy --strict, step 2b: the next six … (in progress)"]:::progress
     n2["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n0 --> n2
     n1 --> n2

@@ -165,8 +165,8 @@
 <text x="60" y="1574" class="info">in progress #678</text>
 <text x="180" y="1574" class="fg h">M6-05.1.…</text>
 <text x="262" y="1574" class="fg">ruff format, chunk 2: the 34 smallest unformatted files in scripts (issue 40…</text>
-<circle cx="44" cy="1590" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1594" class="ok">ready</text>
+<polygon points="39,1594 49,1594 44,1585" class="info mk-progress"/>
+<text x="60" y="1594" class="info">in progress #691</text>
 <text x="180" y="1594" class="fg h">M6-05.1.…</text>
 <text x="262" y="1594" class="fg">mypy --strict, step 2b: the next six modules, one per-module section each (i…</text>
 <rect x="40" y="1606" width="8" height="8" class="warn mk-blocked"/>
