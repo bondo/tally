@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 235/246 (95%) | 11 |
-| M2 | Inventory lists | 12/45 (26%) | 33 |
+| M2 | Inventory lists | 13/45 (28%) | 32 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -414,7 +414,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 12/45 done (26%), 33 open.
+**Progress:** 13/45 done (28%), 32 open.
 
 ### Tasks
 
@@ -439,7 +439,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-15 | Rules and data&#58; invite cap of 20 per household per 24-hour window (Create invite batch) | done | M2-03 | implementer |  |
 | M2-15.1 | Rules&#58; the invite create requires the household's invite-cap update (getAfter, countedInvite == the… | ready | M2-15 | implementer |  |
 | M2-15.2 | App&#58; the invite limit message (both window shapes denied, 20 in a live window) | ready | M2-15 | implementer |  |
-| M2-16 | Rules and data&#58; the household soft delete also nulls createdBy (M2.md L7, Q1 A) | in progress | M2-O1, M2-03 | implementer | [#692](https://github.com/bondo/tally/issues/692) |
+| M2-16 | Rules and data&#58; the household soft delete also nulls createdBy (M2.md L7, Q1 A) | done | M2-O1, M2-03 | implementer |  |
 | M2-17 | Rules fuzzing&#58; extend the M1-06 reference model and fuzzer to lists and items | blocked | M2-11, M2-12, M2-14 | implementer |  |
 | M2-18 | Data&#58; lists 1, create, rename, the overview listeners and the read-cost estimate | ready | M2-04, M2-08 | implementer |  |
 | M2-19 | Data&#58; items 1, the open list's listener, add and edit | blocked | M2-18, M2-06, M2-10 | implementer |  |
@@ -481,78 +481,104 @@ flowchart LR
     n6["M2-14 Rules: list parts of HH-05, HH-06 and A… (blocked)"]:::blocked
     n7["M2-15.1 Rules: the invite create requires the h… (ready)"]:::ready
     n8["M2-15.2 App: the invite limit message (both … (ready)"]:::ready
-    n9["M2-16 Rules and data: the household soft dele… (in progress)"]:::progress
-    n10["M2-17 Rules fuzzing: extend the M1-06 refere… (blocked)"]:::blocked
-    n11["M2-18 Data: lists 1, create, rename, the ove… (ready)"]:::ready
-    n12["M2-19 Data: items 1, the open list's listene… (blocked)"]:::blocked
-    n13["M2-20 Data: items 2, counted tick and delete… (blocked)"]:::blocked
-    n14["M2-21 Data: share, stop sharing and the resu… (blocked)"]:::blocked
-    n15["M2-22 Data: list parts of Leave and the self-… (blocked)"]:::blocked
-    n16["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
-    n17["M2-24 Account deletion: the AUTH-04 list step… (blocked)"]:::blocked
-    n18["M2-40 Data: the AUTH-04 list calls over Fireb… (blocked)"]:::blocked
-    n19["M2-25 Data: anonymise former members on a… (blocked)"]:::blocked
-    n20["M2-28 Export data and UI: Account row, JSON … (blocked)"]:::blocked
-    n21["M2-29 Lists screen (LIST-01#59; wireframes 02,… (blocked)"]:::blocked
-    n22["M2-30 Create, rename and delete list (LIST-0… (blocked)"]:::blocked
-    n23["M2-31 Open list: sorted items, progress, sho… (blocked)"]:::blocked
-    n24["M2-32 Add and edit item (ITEM-01, ITEM-02#59;… (blocked)"]:::blocked
-    n25["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
-    n26["M2-34 Share and stop sharing (VIS-02, VIS-04#59;… (blocked)"]:::blocked
-    n27["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (blocked)"]:::blocked
-    n28["M2-36 Done-when: two-client sync UI test (S… (blocked)"]:::blocked
-    n29["M2-37 Privacy text en/da and the stories wor… (blocked)"]:::blocked
-    n30["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n31["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n32["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n33["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::ext
+    n9["M2-17 Rules fuzzing: extend the M1-06 refere… (blocked)"]:::blocked
+    n10["M2-18 Data: lists 1, create, rename, the ove… (ready)"]:::ready
+    n11["M2-19 Data: items 1, the open list's listene… (blocked)"]:::blocked
+    n12["M2-20 Data: items 2, counted tick and delete… (blocked)"]:::blocked
+    n13["M2-21 Data: share, stop sharing and the resu… (blocked)"]:::blocked
+    n14["M2-22 Data: list parts of Leave and the self-… (blocked)"]:::blocked
+    n15["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
+    n16["M2-24 Account deletion: the AUTH-04 list step… (blocked)"]:::blocked
+    n17["M2-40 Data: the AUTH-04 list calls over Fireb… (blocked)"]:::blocked
+    n18["M2-25 Data: anonymise former members on a… (blocked)"]:::blocked
+    n19["M2-28 Export data and UI: Account row, JSON … (blocked)"]:::blocked
+    n20["M2-29 Lists screen (LIST-01#59; wireframes 02,… (blocked)"]:::blocked
+    n21["M2-30 Create, rename and delete list (LIST-0… (blocked)"]:::blocked
+    n22["M2-31 Open list: sorted items, progress, sho… (blocked)"]:::blocked
+    n23["M2-32 Add and edit item (ITEM-01, ITEM-02#59;… (blocked)"]:::blocked
+    n24["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
+    n25["M2-34 Share and stop sharing (VIS-02, VIS-04#59;… (blocked)"]:::blocked
+    n26["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (blocked)"]:::blocked
+    n27["M2-36 Done-when: two-client sync UI test (S… (blocked)"]:::blocked
+    n28["M2-37 Privacy text en/da and the stories wor… (blocked)"]:::blocked
+    n29["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n30["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n31["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n32["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::ext
+    n20 --> n0
     n21 --> n0
     n22 --> n0
     n23 --> n0
     n24 --> n0
     n25 --> n0
     n26 --> n0
-    n27 --> n0
-    n20 --> n0
+    n19 --> n0
     n1 --> n2
     n2 --> n3
     n2 --> n4
     n4 --> n5
-    n10 --> n5
+    n9 --> n5
     n3 --> n6
-    n3 --> n10
-    n4 --> n10
-    n6 --> n10
+    n3 --> n9
+    n4 --> n9
+    n6 --> n9
+    n10 --> n11
+    n2 --> n11
     n11 --> n12
-    n2 --> n12
+    n4 --> n12
     n12 --> n13
-    n4 --> n13
+    n3 --> n13
     n13 --> n14
-    n3 --> n14
+    n6 --> n14
     n14 --> n15
-    n6 --> n15
-    n15 --> n16
-    n18 --> n17
-    n15 --> n17
-    n4 --> n18
-    n14 --> n18
-    n33 --> n18
-    n12 --> n19
-    n5 --> n19
-    n12 --> n20
-    n11 --> n21
-    n23 --> n22
-    n14 --> n22
-    n21 --> n23
-    n13 --> n23
+    n17 --> n16
+    n14 --> n16
+    n4 --> n17
+    n13 --> n17
+    n32 --> n17
+    n11 --> n18
+    n5 --> n18
+    n11 --> n19
+    n10 --> n20
+    n22 --> n21
+    n13 --> n21
+    n20 --> n22
+    n12 --> n22
+    n22 --> n23
     n23 --> n24
-    n24 --> n25
+    n21 --> n25
     n22 --> n26
-    n23 --> n27
-    n23 --> n28
-    n17 --> n29
-    n19 --> n29
+    n22 --> n27
+    n16 --> n28
+    n18 --> n28
+    n19 --> n28
     n20 --> n29
+    n21 --> n29
+    n22 --> n29
+    n23 --> n29
+    n24 --> n29
+    n25 --> n29
+    n26 --> n29
+    n19 --> n29
+    n1 --> n30
+    n2 --> n30
+    n3 --> n30
+    n4 --> n30
+    n5 --> n30
+    n6 --> n30
+    n7 --> n30
+    n8 --> n30
+    n9 --> n30
+    n10 --> n30
+    n11 --> n30
+    n12 --> n30
+    n13 --> n30
+    n14 --> n30
+    n15 --> n30
+    n16 --> n30
+    n18 --> n30
+    n19 --> n30
+    n20 --> n30
     n21 --> n30
     n22 --> n30
     n23 --> n30
@@ -560,7 +586,9 @@ flowchart LR
     n25 --> n30
     n26 --> n30
     n27 --> n30
-    n20 --> n30
+    n28 --> n30
+    n29 --> n30
+    n17 --> n30
     n1 --> n31
     n2 --> n31
     n3 --> n31
@@ -578,6 +606,7 @@ flowchart LR
     n15 --> n31
     n16 --> n31
     n17 --> n31
+    n18 --> n31
     n19 --> n31
     n20 --> n31
     n21 --> n31
@@ -590,38 +619,6 @@ flowchart LR
     n28 --> n31
     n29 --> n31
     n30 --> n31
-    n18 --> n31
-    n1 --> n32
-    n2 --> n32
-    n3 --> n32
-    n4 --> n32
-    n5 --> n32
-    n6 --> n32
-    n7 --> n32
-    n8 --> n32
-    n9 --> n32
-    n10 --> n32
-    n11 --> n32
-    n12 --> n32
-    n13 --> n32
-    n14 --> n32
-    n15 --> n32
-    n16 --> n32
-    n17 --> n32
-    n18 --> n32
-    n19 --> n32
-    n20 --> n32
-    n21 --> n32
-    n22 --> n32
-    n23 --> n32
-    n24 --> n32
-    n25 --> n32
-    n26 --> n32
-    n27 --> n32
-    n28 --> n32
-    n29 --> n32
-    n30 --> n32
-    n31 --> n32
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -789,7 +786,7 @@ flowchart LR
 - **owner to-do** [#689](https://github.com/bondo/tally/issues/689): &#91;owner&#93; MO-O3&#58; Check once in the real project what the email and password emulator tests reco…
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#695](https://github.com/bondo/tally/issues/695): &#91;owner&#93; MO-O15&#58; Find out what Google Play services refuses when Google sign-in fails on the Pla…
-- **PR to merge** [#692](https://github.com/bondo/tally/issues/692): M2-16&#58; the household soft delete also nulls createdBy (Q1 A)
+- **PR to merge** [#697](https://github.com/bondo/tally/issues/697): MO-02&#58; assetlinks.json with the Play app signing keys
 - **task** M1-32: waits on M1-32.6.1, M1-32.6.2, M1-32.8
 - **task** M1-32.6.1: waits on M1-32.6.2
 - **task** M1-32.8: waits on M1-32.6.2
