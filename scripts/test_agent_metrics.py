@@ -1317,6 +1317,13 @@ class HandoverMetricsRowTests(unittest.TestCase):
             self.assertEqual((code, out), (1, ""), comment)
             self.assertTrue("handover" in err or "context_pct" in err or "checkin_turns" in err, (comment, err))
 
+    def test_a_bulleted_indented_or_backticked_line_is_rejected_and_the_error_says_the_form(self):
+        for form in ("- " + self.LINE, "* " + self.LINE, "  " + self.LINE, "`" + self.LINE + "`", "> " + self.LINE):
+            code, out, err = self.cli_with([], f"Handover.\n{form}\n")
+            self.assertEqual((code, out), (1, ""), form)
+            self.assertIn("handover-metrics:", err, form)
+            self.assertIn("on a line of its own, no bullet, indent or backticks", err, form)
+
     def test_a_line_inside_a_code_fence_is_not_the_line(self):
         code, out, err = self.cli_with([], "```\n" + self.LINE + "\n```\n")
         self.assertEqual((code, out), (1, ""))
