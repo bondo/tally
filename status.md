@@ -429,7 +429,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-15 | Rules and data&#58; invite cap of 20 per household per 24-hour window (Create invite batch) | done | M2-03 | implementer |  |
 | M2-15.1 | Rules&#58; the invite create requires the household's invite-cap update (getAfter, countedInvite == the… | ready | M2-15 | implementer |  |
 | M2-15.2 | App&#58; the invite limit message (both window shapes denied, 20 in a live window) | ready | M2-15 | implementer |  |
-| M2-16 | Rules and data&#58; the household soft delete also nulls createdBy (M2.md L7, Q1 A) | ready | M2-O1, M2-03 | implementer |  |
+| M2-16 | Rules and data&#58; the household soft delete also nulls createdBy (M2.md L7, Q1 A) | in progress | M2-O1, M2-03 | implementer | [#692](https://github.com/bondo/tally/issues/692) |
 | M2-17 | Rules fuzzing&#58; extend the M1-06 reference model and fuzzer to lists and items | blocked | M2-11, M2-12, M2-14 | implementer |  |
 | M2-18 | Data&#58; lists 1, create, rename, the overview listeners and the read-cost estimate | blocked | M2-04, M2-08 | implementer |  |
 | M2-19 | Data&#58; items 1, the open list's listener, add and edit | blocked | M2-18, M2-06, M2-10 | implementer |  |
@@ -472,7 +472,7 @@ flowchart LR
     n7["M2-14 Rules: list parts of HH-05, HH-06 and A… (blocked)"]:::blocked
     n8["M2-15.1 Rules: the invite create requires the h… (ready)"]:::ready
     n9["M2-15.2 App: the invite limit message (both … (ready)"]:::ready
-    n10["M2-16 Rules and data: the household soft dele… (ready)"]:::ready
+    n10["M2-16 Rules and data: the household soft dele… (in progress)"]:::progress
     n11["M2-17 Rules fuzzing: extend the M1-06 refere… (blocked)"]:::blocked
     n12["M2-18 Data: lists 1, create, rename, the ove… (blocked)"]:::blocked
     n13["M2-19 Data: items 1, the open list's listene… (blocked)"]:::blocked
@@ -769,7 +769,7 @@ flowchart LR
 - **owner to-do** [#688](https://github.com/bondo/tally/issues/688): &#91;owner&#93; MO-O5&#58; Check once with a real Google sign-in which fields the Firebase Auth record keep…
 - **owner to-do** [#689](https://github.com/bondo/tally/issues/689): &#91;owner&#93; MO-O3&#58; Check once in the real project what the email and password emulator tests reco…
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
-- **PR to merge** [#682](https://github.com/bondo/tally/issues/682): M2-08&#58; Rules&#58; share, stop sharing, members' access and the sharedWith query (lists 2; spike d)
+- **owner to-do** [#695](https://github.com/bondo/tally/issues/695): &#91;owner&#93; MO-O15&#58; Find out what Google Play services refuses when Google sign-in fails on the Pla…
 - **task** M1-32: waits on M1-32.6, M1-32.8
 - **task** M1-32.8: waits on M1-32.6
 - **task** M1-23: waits on M1-32
