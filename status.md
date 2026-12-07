@@ -728,7 +728,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O13 | Register the Play app signing key's SHA-1/SHA-256 in Firebase and App Check; post the SHA-256 for a… | done | MO-O11 | owner |  |
 | MO-O14 | Play Console declarations for an internal release&#58; privacy policy link, data safety, content rating… | done | MO-O11 | owner |  |
 | MO-01 | Privacy text&#58; replace the MO-O5 to-confirm marker in section 2 (en and da) with what the real … | blocked | MO-O5 | implementer |  |
-| MO-02 | assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the a… | ready | M1-20.4, MO-O13 | implementer |  |
+| MO-02 | assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the a… | in progress | M1-20.4, MO-O13 | implementer | [#697](https://github.com/bondo/tally/issues/697) |
 | MO-03 | assetlinks.json also lists the GitHub release key's SHA-256 | blocked | MO-02, MO-O6 | implementer |  |
 | MO-FU | Follow-up burn-down for MO | blocked | MO-01, MO-02, MO-03 | implementer |  |
 
@@ -746,7 +746,7 @@ flowchart LR
     n5["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::owner
     n6["MO-O9 Adopt Git LFS for screenshot goldens (d… (owner to-do)"]:::owner
     n7["MO-01 Privacy text: replace the MO-O5 to-con… (blocked)"]:::blocked
-    n8["MO-02 assetlinks.json under site/.well-know… (ready)"]:::ready
+    n8["MO-02 assetlinks.json under site/.well-know… (in progress)"]:::progress
     n9["MO-03 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
     n10["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
     n3 --> n6
@@ -775,8 +775,7 @@ flowchart LR
 - **owner to-do** [#689](https://github.com/bondo/tally/issues/689): &#91;owner&#93; MO-O3&#58; Check once in the real project what the email and password emulator tests reco…
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#695](https://github.com/bondo/tally/issues/695): &#91;owner&#93; MO-O15&#58; Find out what Google Play services refuses when Google sign-in fails on the Pla…
-- **PR to merge** [#691](https://github.com/bondo/tally/issues/691): M6-05.1.2.2&#58; mypy --strict, step 2b&#58; five more modules (issue 40)
-- **PR to merge** [#692](https://github.com/bondo/tally/issues/692): M2-16&#58; the household soft delete also nulls createdBy (Q1 A)
+- **PR to merge** [#696](https://github.com/bondo/tally/issues/696): M1-32.6&#58; Delete account row on Account (wireframe 18)
 - **task** M1-32: waits on M1-32.6, M1-32.8
 - **task** M1-32.8: waits on M1-32.6
 - **task** M1-23: waits on M1-32
