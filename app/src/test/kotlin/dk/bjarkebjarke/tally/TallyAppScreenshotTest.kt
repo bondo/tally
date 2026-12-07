@@ -31,28 +31,28 @@ class TallyAppScreenshotTest {
     @Config(qualifiers = "en-$DEVICE")
     fun englishLight() =
         capture("TallyApp_en_light.png") {
-            TallyApp(HOME, darkTheme = false, avatarInitial = { "S" }, account = { _, _ -> })
+            TallyApp(HOME, darkTheme = false, avatarInitial = { "S" }, account = { _, _, _ -> })
         }
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
     fun englishDark() =
         capture("TallyApp_en_dark.png") {
-            TallyApp(HOME, darkTheme = true, avatarInitial = { "S" }, account = { _, _ -> })
+            TallyApp(HOME, darkTheme = true, avatarInitial = { "S" }, account = { _, _, _ -> })
         }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
     fun danishLight() =
         capture("TallyApp_da_light.png") {
-            TallyApp(HOME, darkTheme = false, avatarInitial = { "S" }, account = { _, _ -> })
+            TallyApp(HOME, darkTheme = false, avatarInitial = { "S" }, account = { _, _, _ -> })
         }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
     fun danishDark() =
         capture("TallyApp_da_dark.png") {
-            TallyApp(HOME, darkTheme = true, avatarInitial = { "S" }, account = { _, _ -> })
+            TallyApp(HOME, darkTheme = true, avatarInitial = { "S" }, account = { _, _, _ -> })
         }
 
     @Test
@@ -62,7 +62,7 @@ class TallyAppScreenshotTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(LocalDensity.current.density, fontScale = FONT_SCALE_200),
             ) {
-                TallyApp(HOME, darkTheme = false, avatarInitial = { "S" }, account = { _, _ -> })
+                TallyApp(HOME, darkTheme = false, avatarInitial = { "S" }, account = { _, _, _ -> })
             }
         }
 

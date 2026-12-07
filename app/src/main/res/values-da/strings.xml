@@ -104,6 +104,8 @@
     <string name="change_password_button">Skift adgangskode</string>
     <string name="change_password_wrong">Forkert adgangskode.</string>
     <string name="change_password_failed">Kunne ikke ændre adgangskoden. Prøv igen.</string>
+    <!-- AUTH-04, wireframe 18: Slet konto (M1-32.6). account_delete matcher site/delete-account. -->
+    <string name="account_delete">Slet konto</string>
     <string name="sign_out_question_title">Log ud?</string>
     <string name="sign_out_not_sent">Nogle ændringer er ikke sendt endnu. Hvis du logger ud nu, går de tabt.</string>
     <string name="sign_out_may_not_be_sent">Ændringer, du har lavet, er måske ikke sendt endnu. Hvis du logger ud nu, kan de gå tabt.</string>

@@ -57,7 +57,12 @@ class AccountScreensTest {
             ),
         )
     private val screens =
-        AccountScreens(account, YourNameViewModel(FakeProfileRepository(), connectivity), changePassword)
+        AccountScreens(
+            account,
+            YourNameViewModel(FakeProfileRepository(), connectivity),
+            idleDeleteAccountViewModel(connectivity),
+            changePassword,
+        )
 
     private fun typeAndChange(new: String) {
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("old password 1")
@@ -68,7 +73,7 @@ class AccountScreensTest {
         compose.setContent {
             TallyApp(
                 StartUiState.Ready(StartStep.Home),
-                account = { onBack, onChangePassword -> screens.Account(onBack, onChangePassword) },
+                account = { onBack, onChangePassword, _ -> screens.Account(onBack, onChangePassword) },
                 changePassword = { onClose -> screens.ChangePassword(onClose) },
                 avatarInitial = { "S" },
             )

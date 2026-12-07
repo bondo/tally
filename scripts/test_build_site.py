@@ -343,6 +343,21 @@ class InviteAndDeletionPages(unittest.TestCase):
             with self.subTest(lang):
                 self.assertTrue(self.names_account(text, lang, self.account_title(lang)))
 
+    def delete_label(self, lang):
+        folder = "values" if lang == "en" else "values-da"
+        text = (ROOT / "app" / "src" / "main" / "res" / folder / "strings.xml").read_text(encoding="utf-8")
+        found = re.search(r'<string name="account_delete">([^<]+)</string>', text)
+        return found[1] if found else None
+
+    def test_the_deletion_page_names_the_delete_button_as_the_app_does(self):
+        # M1-32.6 (M1-20.4 R1-03): the page's button label is the app's, so the page and the screen cannot drift apart.
+        text = self.page("delete-account", "index.html")
+        for lang in ("en", "da"):
+            with self.subTest(lang):
+                label = self.delete_label(lang)
+                self.assertIsNotNone(label)
+                self.assertTrue(self.names_account(text, lang, label))
+
     def test_the_account_label_check_fails_for_a_different_label(self):
         text = self.page("delete-account", "index.html")
         self.assertFalse(self.names_account(text, "en", "Profile"))
