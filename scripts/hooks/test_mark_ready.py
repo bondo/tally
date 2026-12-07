@@ -145,9 +145,36 @@ class MarkReady(unittest.TestCase):
             self.assertIn("origin", p.stderr)
 
     def test_rejects_bad_input_without_calling_gh(self):
-        bad = ["", "abc", "0", "012", "-1", "+1", "1.5", "1234567", "12 13", "12/merge", "12/../../x", "1;rm -rf x", "1&&id", "1|id",
-               "$(id)", "`id`", "12\n", "\n12", "12\n13", "1\n; gh api -X PUT x", "٣", "１２", "12 -X PUT", "-X", "--input", "--hostname=x",
-               "12/ccr/ready_for_review", f"repos/{OLD_SLUG}/pulls/12/merge"]
+        bad = [
+            "",
+            "abc",
+            "0",
+            "012",
+            "-1",
+            "+1",
+            "1.5",
+            "1234567",
+            "12 13",
+            "12/merge",
+            "12/../../x",
+            "1;rm -rf x",
+            "1&&id",
+            "1|id",
+            "$(id)",
+            "`id`",
+            "12\n",
+            "\n12",
+            "12\n13",
+            "1\n; gh api -X PUT x",
+            "٣",
+            "１２",
+            "12 -X PUT",
+            "-X",
+            "--input",
+            "--hostname=x",
+            "12/ccr/ready_for_review",
+            f"repos/{OLD_SLUG}/pulls/12/merge",
+        ]
         for arg in bad:
             if os.path.exists(self.out):
                 os.remove(self.out)
@@ -176,8 +203,13 @@ class MarkReady(unittest.TestCase):
         self.assertTrue(all(len(b) == 1 for b in blocks.values()), blocks)
         self.assertEqual(blocks["mark-ready.sh"], blocks["update-branch.sh"])
         for url in [*test_repo_slug.PARSED, *test_repo_slug.UNPARSABLE]:
-            p = subprocess.run(["bash", "-pc", 'remote="$1"\n' + blocks["mark-ready.sh"][0] + 'printf "%s" "$repo"', "x", url], capture_output=True, text=True,
-                               env={"PATH": "/usr/bin:/bin"}, timeout=30)
+            p = subprocess.run(
+                ["bash", "-pc", 'remote="$1"\n' + blocks["mark-ready.sh"][0] + 'printf "%s" "$repo"', "x", url],
+                capture_output=True,
+                text=True,
+                env={"PATH": "/usr/bin:/bin"},
+                timeout=30,
+            )
             self.assertEqual((p.returncode, p.stdout), (0, repo_slug.slug_from_url(url) or ""), repr(url))
 
     def test_a_gitfile_in_scripts_cannot_swap_the_checkout_whose_remote_names_the_repository(self):
@@ -189,8 +221,14 @@ class MarkReady(unittest.TestCase):
                 root = fixture_checkout(self.tmp.name, {name: GH_DIRS_LINE.sub(lambda _: f'gh_dirs="{self.fixed}"', read_wrapper(name))})
                 with open(os.path.join(root, "scripts", ".git"), "w", encoding="utf-8") as f:
                     f.write(f"gitdir: {os.path.join(other, '.git')}\n")
-                p = subprocess.run(["bash", f"scripts/{name}", *args], capture_output=True, text=True, cwd=root, timeout=30,
-                                   env={"PATH": "/usr/bin:/bin", "FAKE_GH_OUT": self.out})
+                p = subprocess.run(
+                    ["bash", f"scripts/{name}", *args],
+                    capture_output=True,
+                    text=True,
+                    cwd=root,
+                    timeout=30,
+                    env={"PATH": "/usr/bin:/bin", "FAKE_GH_OUT": self.out},
+                )
                 self.assertEqual(p.returncode, 0, p.stderr)
                 with open(self.out, encoding="utf-8") as f:
                     self.assertEqual(f.read().splitlines()[3], f"repos/{SLUG}/pulls/5/{tail}")

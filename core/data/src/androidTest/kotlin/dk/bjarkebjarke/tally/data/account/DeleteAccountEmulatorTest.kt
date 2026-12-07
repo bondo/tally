@@ -11,6 +11,8 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountResult
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountRun
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import dk.bjarkebjarke.tally.domain.account.DeletionMarker
+import dk.bjarkebjarke.tally.domain.account.DeletionPhone
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.account.RecentSignIn
 import dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData
@@ -47,6 +49,7 @@ class DeleteAccountEmulatorTest {
     private val picker = Picker()
     private val scope = testScope()
     private val deletion by lazy { FirebaseAccountDeletion(on.auth, on.session) }
+    private val marker = Marker()
 
     /** The dispatcher is a parameter (detekt InjectDispatcher), as in AppDispatchers; the default is the real one. */
     private fun testScope(dispatcher: CoroutineDispatcher = Dispatchers.Default) =
@@ -235,7 +238,7 @@ class DeleteAccountEmulatorTest {
             households = households,
             deletion = deletion,
             reauthentication = Reauthentication(FirebasePasswordAuthentication(auth), picker, deletion),
-            signOut = signOut,
+            phone = DeletionPhone(signOut, marker),
         )(RecentSignIn.Google)
     }
 
@@ -267,6 +270,17 @@ class DeleteAccountEmulatorTest {
         override suspend fun idToken() = answer
 
         override suspend fun clearCredentialState() = Unit
+    }
+
+    /** The deletion marker (M1-32.4) in memory; the app keeps it in app-private preferences. */
+    private class Marker : DeletionMarker {
+        private var marked: String? = null
+
+        override suspend fun uid() = marked
+
+        override suspend fun save(uid: String) = true.also { marked = uid }
+
+        override suspend fun delete() = true.also { marked = null }
     }
 
     private companion object {

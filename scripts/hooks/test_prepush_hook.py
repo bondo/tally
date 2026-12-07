@@ -61,8 +61,7 @@ class PrePushHook(unittest.TestCase):
     def push(self, stdin=None, **env):
         stdin = f"refs/heads/b {self.rev()} refs/heads/b {self.base}\n" if stdin is None else stdin
         e = dict(os.environ, STUB_LOG=self.log, **env)
-        r = subprocess.run(["bash", os.path.join(self.repo, ".githooks", "pre-push")], input=stdin, cwd=self.repo, env=e,
-                           capture_output=True, text=True)
+        r = subprocess.run(["bash", os.path.join(self.repo, ".githooks", "pre-push")], input=stdin, cwd=self.repo, env=e, capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
 
     def gradle_called(self):
@@ -111,8 +110,14 @@ class PrePushHook(unittest.TestCase):
         self.stub("scripts/guards.sh", 'printf "%s\\n" "$@" > "$STUB_LOG.args"; cat > "$STUB_LOG.in"')
         self.commit("docs/a.md", "x")
         stdin = f"refs/heads/b {self.rev()} refs/heads/b {self.base}\n"
-        r = subprocess.run(["bash", os.path.join(self.repo, ".githooks", "pre-push"), "origin", "https://github.com/o/r.git"], input=stdin,
-                           cwd=self.repo, env=dict(os.environ, STUB_LOG=self.log), capture_output=True, text=True)
+        r = subprocess.run(
+            ["bash", os.path.join(self.repo, ".githooks", "pre-push"), "origin", "https://github.com/o/r.git"],
+            input=stdin,
+            cwd=self.repo,
+            env=dict(os.environ, STUB_LOG=self.log),
+            capture_output=True,
+            text=True,
+        )
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         with open(self.log + ".args") as f:
             self.assertEqual(f.read(), "--pre-push\nhttps://github.com/o/r.git\n")
@@ -136,8 +141,10 @@ class PrePushHook(unittest.TestCase):
         subprocess.run(["git", "init", "-q", sentinel], check=True)
         # The runner starts the tests in an empty cwd (R2-01), so the probe names its own throwaway repo as cwd: without a leaked
         # GIT_DIR it writes there, with one it writes to the sentinel.
-        probe = ("import os, subprocess, unittest\n\nclass T(unittest.TestCase):\n    def test_x(self):\n"
-                 "        subprocess.run(['git', 'config', 'leak.probe', '1'], check=True, cwd=os.path.dirname(os.path.abspath(__file__)))\n")
+        probe = (
+            "import os, subprocess, unittest\n\nclass T(unittest.TestCase):\n    def test_x(self):\n"
+            "        subprocess.run(['git', 'config', 'leak.probe', '1'], check=True, cwd=os.path.dirname(os.path.abspath(__file__)))\n"
+        )
         with open(os.path.join(self.repo, "scripts", "hooks", "test_stub.py"), "w") as f:
             f.write(probe)
         self.commit(".githooks/note.md", "x")
@@ -196,8 +203,13 @@ class PrePushHook(unittest.TestCase):
     def test_unknown_or_empty_ranges_run_the_hook_tests(self):
         self.commit("app/src/main/A.kt", "x")
         self.hook_test(passes=False)
-        for stdin in ("nonsense\n", "", f"refs/heads/b {self.rev()} refs/heads/b {'1' * 40}\n",
-                      f"refs/heads/b {self.rev()} refs/heads/b {self.rev()}\n", f"refs/heads/b {self.rev()} refs/heads/b {ZERO}\n"):
+        for stdin in (
+            "nonsense\n",
+            "",
+            f"refs/heads/b {self.rev()} refs/heads/b {'1' * 40}\n",
+            f"refs/heads/b {self.rev()} refs/heads/b {self.rev()}\n",
+            f"refs/heads/b {self.rev()} refs/heads/b {ZERO}\n",
+        ):
             with self.subTest(stdin):
                 rc, out = self.push(stdin=stdin)
                 self.assertNotEqual(rc, 0, out)

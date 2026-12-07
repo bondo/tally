@@ -121,14 +121,18 @@ def main():
     if pct >= hard:
         if os.path.exists(flag):
             return
-        msg = (f"CONTEXT {pct}% (limit {hard}%). Finish the current step only, then: write handoff/<branch>.md from "
-               "handoff/TEMPLATE.md, commit it, and end the session. Do not start new work.")
+        msg = (
+            f"CONTEXT {pct}% (limit {hard}%). Finish the current step only, then: write handoff/<branch>.md from "
+            "handoff/TEMPLATE.md, commit it, and end the session. Do not start new work."
+        )
         marks = (flag, soft_flag)
     elif soft is not None and pct >= soft:
         if os.path.exists(soft_flag):
             return
-        msg = (f"CONTEXT {pct}% (step-boundary limit {soft}%, hard limit {hard}%). At the next step boundary: write handoff/<branch>.md "
-               "from handoff/TEMPLATE.md, commit it, and end the session. Do not start a new step after that.")
+        msg = (
+            f"CONTEXT {pct}% (step-boundary limit {soft}%, hard limit {hard}%). At the next step boundary: write handoff/<branch>.md "
+            "from handoff/TEMPLATE.md, commit it, and end the session. Do not start a new step after that."
+        )
         marks = (soft_flag,)
     else:
         return

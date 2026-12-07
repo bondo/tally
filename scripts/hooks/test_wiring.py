@@ -269,9 +269,11 @@ class RolesYaml(unittest.TestCase):
     def test_the_plan_role_table_gives_the_second_reviewer_high_effort_in_three_areas(self):  # owner decision 7153510972 item 1
         row = next(line for line in read("docs", "PLAN.md").splitlines() if line.startswith("| **Second reviewer**"))
         self.assertTrue(self.second_reviewer_row_is_high_in_three_areas(row), row)
-        for stale in ("| **Second reviewer** | Opus / high (max for `risk:high` and `area:security-rules`) | x security-rules sync-merge release |",
-                      "| **Second reviewer** | Opus / high | for `risk:high` and the protected areas |",
-                      "| **Second reviewer** | Opus / high | security-rules and sync-merge only |"):
+        for stale in (
+            "| **Second reviewer** | Opus / high (max for `risk:high` and `area:security-rules`) | x security-rules sync-merge release |",
+            "| **Second reviewer** | Opus / high | for `risk:high` and the protected areas |",
+            "| **Second reviewer** | Opus / high | security-rules and sync-merge only |",
+        ):
             self.assertFalse(self.second_reviewer_row_is_high_in_three_areas(stale), stale)
 
     def test_fallback_set_keeps_the_pre_pilot_values(self):
@@ -373,6 +375,8 @@ class GitEnvImports(unittest.TestCase):
                 src = read("scripts", "hooks", name)
                 if re.search(r"""\[\s*["']git["']|"git",|subprocess""", src):
                     self.assertRegex(src, r"(?m)^import gitenv", name)
+
+
 class DarkThemeUiTest(unittest.TestCase):
     def test_ui_test_inspects_rendered_pixels_for_both_themes(self):
         """R9-09: a text-presence assertion passes whatever the theme; the test must read pixels and compare both themes."""
@@ -474,8 +478,16 @@ class M011Alignment(unittest.TestCase):
 
     def test_findings_format_carries_area_recommend_and_deferred(self):
         review = read("REVIEW.md")
-        self.has(review, '"area"', '"recommend"', '"recommend_reason"', "security-rules | sync-merge | release | process | general",
-                 "`deferred`", "`ready_deferred`", "docs/FOLLOW-UPS.md")
+        self.has(
+            review,
+            '"area"',
+            '"recommend"',
+            '"recommend_reason"',
+            "security-rules | sync-merge | release | process | general",
+            "`deferred`",
+            "`ready_deferred`",
+            "docs/FOLLOW-UPS.md",
+        )
         self.assertNotIn('"disposition"', review)
 
     def test_reviewer_recommends_and_never_decides(self):

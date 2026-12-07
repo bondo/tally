@@ -21,7 +21,7 @@ def forms(name, args):
     call = f"scripts/{name} {args}"
     out = [f"noglob {call}", f"stdbuf --output L {call}", f"stdbuf --input L {call}", f"stdbuf --error 0 {call}"]  # R3-01
     out += [f"{pre} {call}" for pre in ("timeout 5", "time", "nice", "nohup", "stdbuf -oL", "command", "builtin", "xargs")]  # the documented strip list
-    out += [f"scrip\"\"ts/{name}\"\"{ESC}\n{args} $'{ESC}E'", f"scripts{ESC}/{name}''{ESC}\n{args} $'{ESC}v'", f"scrip\"\"ts/{name} {args} $'{ESC}E'"]  # R3-03
+    out += [f'scrip""ts/{name}""{ESC}\n{args} $\'{ESC}E\'', f"scripts{ESC}/{name}''{ESC}\n{args} $'{ESC}v'", f"scrip\"\"ts/{name} {args} $'{ESC}E'"]  # R3-03
     return out
 
 
@@ -62,9 +62,12 @@ class WrapperForms(unittest.TestCase):
     def test_a_plain_name_plus_equals_or_indexed_statement_keeps_the_tracked_value(self):  # R4-01: behave as main does
         dirty = dirty_repo()
         cases = (
-            (self.d, "FOO=--force; FOO+=; git push $FOO origin work"), (self.d, "FOO=--force; FOO+=''; git push $FOO origin work"),
-            (self.d, "FOO=--force; FOO[1]=x; git push $FOO origin work"), (self.d, "X=--no-veri; X+=fy; git commit $X -m x"),
-            (self.d, "B=--mirr; B+=or; git push $B origin"), (dirty, "OPTS=--hard; OPTS+=' HEAD'; git reset $OPTS"),
+            (self.d, "FOO=--force; FOO+=; git push $FOO origin work"),
+            (self.d, "FOO=--force; FOO+=''; git push $FOO origin work"),
+            (self.d, "FOO=--force; FOO[1]=x; git push $FOO origin work"),
+            (self.d, "X=--no-veri; X+=fy; git commit $X -m x"),
+            (self.d, "B=--mirr; B+=or; git push $B origin"),
+            (dirty, "OPTS=--hard; OPTS+=' HEAD'; git reset $OPTS"),
             (dirty, "OPTS=--hard; OPTS[1]=HEAD; git reset $OPTS"),
         )
         for d, c in cases:
@@ -75,7 +78,7 @@ class WrapperForms(unittest.TestCase):
 
     def test_the_lexer_failure_fallback_sees_a_wrapper_name_hidden_by_quotes_or_written_without_scripts_slash(self):  # R4-02
         for name, args in WRAPPERS:
-            hidden = (f"scrip\"\"ts/{name[:3]}\"\"{name[3:]} {args} 'x", f"cd scripts && ./{name} {args} 'x")
+            hidden = (f'scrip""ts/{name[:3]}""{name[3:]} {args} \'x', f"cd scripts && ./{name} {args} 'x")
             for c in hidden:
                 with self.subTest(c=c):
                     with self.assertRaises(ValueError, msg="the test must reach the fallback"):
@@ -89,8 +92,17 @@ class WrapperForms(unittest.TestCase):
     def test_a_translated_string_word_is_still_an_expansion_the_guard_cannot_read(self):  # R5-01: main's behaviour, the $" branch is reverted
         dirty = dirty_repo()
         cases = [(dirty, c) for c in ('git reset $"x"', 'X=$"x"; git reset $X', 'git checkout $"x"', 'git clean $"x"', 'git restore --staged $"x"')]
-        cases += [(self.d, c) for c in ('git $"y" --force origin work', 'git -C . $"y" --force origin work', '$"g" push --force origin work',
-                                        'git push origin $"z"', 'git push origin HEAD:$"z"', 'git push origin $"w"')]
+        cases += [
+            (self.d, c)
+            for c in (
+                'git $"y" --force origin work',
+                'git -C . $"y" --force origin work',
+                '$"g" push --force origin work',
+                'git push origin $"z"',
+                'git push origin HEAD:$"z"',
+                'git push origin $"w"',
+            )
+        ]
         for d, c in cases:
             for env in (None, TOOLING):
                 with self.subTest(c=c, env=env):
@@ -98,10 +110,18 @@ class WrapperForms(unittest.TestCase):
 
     def test_a_quoted_or_escaped_name_plus_equals_word_is_a_command_not_an_assignment(self):  # R5-02: main's behaviour, bash runs it as a path
         git = "/usr/bin/git"
-        cases = [(self.d, c) for c in (f'"FOO+={git}" push --force origin work', f"'FOO+={git}' push --force origin work",
-                                       f"FOO{ESC}+={git} push --force origin work", f'"FOO[1]={git}" push --force origin work',
-                                       f'"FOO+={git}" commit --no-verify -m x', f'"FOO+={git}" -c core.hooksPath=/x commit -m x',
-                                       """"A+=/bin/bash" -c 'git push --force origin work'""")]
+        cases = [
+            (self.d, c)
+            for c in (
+                f'"FOO+={git}" push --force origin work',
+                f"'FOO+={git}' push --force origin work",
+                f"FOO{ESC}+={git} push --force origin work",
+                f'"FOO[1]={git}" push --force origin work',
+                f'"FOO+={git}" commit --no-verify -m x',
+                f'"FOO+={git}" -c core.hooksPath=/x commit -m x',
+                """"A+=/bin/bash" -c 'git push --force origin work'""",
+            )
+        ]
         cases.append((dirty_repo(), f'"FOO+={git}" reset --hard'))
         for d, c in cases:
             for env in (None, TOOLING):
