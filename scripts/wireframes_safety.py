@@ -57,9 +57,7 @@ _READS_BODY = re.compile(r"\.(?:json|text|formData|blob|arrayBuffer)\s*\(")
 _FUNCTION = re.compile(r"\bfunction\s+(" + _ID + r")\s*\(")
 _ARROW_CONST = re.compile(r"\b(?:const|let|var)\s+(" + _ID + r")\s*=\s*(?:async\s*)?(?:\(|(" + _ID + r")\s*=>)")
 _CALL = re.compile(r"(?<![\w$.])(" + _ID + r")\s*\(")
-_ARRAY_CALLBACK = re.compile(
-    r"\.(?:map|forEach|filter|find|findLast|some|every|flatMap|reduce|sort)\s*\(\s*(?:async\s*)?(?:\(([^()]*)\)|(" + _ID + r"))\s*=>"
-)
+_ARRAY_CALLBACK = re.compile(r"\.(?:map|forEach|filter|find|findLast|some|every|flatMap|reduce|sort)\s*\(\s*(?:async\s*)?(?:\(([^()]*)\)|(" + _ID + r"))\s*=>")
 _BOOL_METHODS = ("includes", "test", "has", "some", "every", "indexOf", "startsWith", "endsWith", "findIndex")
 _ELEM_METHODS = ("find", "filter", "findLast")
 _LITERAL_TERNARY = re.compile(r"[^?]*\?\s*(?:'[^'\\]*'|\"[^\"\\]*\")\s*:\s*(?:'[^'\\]*'|\"[^\"\\]*\")")

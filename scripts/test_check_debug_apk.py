@@ -200,7 +200,7 @@ class Wiring(unittest.TestCase):
         cleanup = self.cleanup(ci)
         self.assertEqual(cleanup["run"], 'rm -f "$RUNNER_TEMP/tally-test.p12" "$RUNNER_TEMP/tally-test.cer" app/google-services.json')
         for step in (keys, signed, cleanup):
-            self.assertNotIn("echo \"$TALLY", step["run"])
+            self.assertNotIn('echo "$TALLY', step["run"])
             self.assertNotIn("set -x", step["run"])
         self.assertEqual(c.problems(ROOT), [])
 
@@ -257,8 +257,13 @@ class Wiring(unittest.TestCase):
                     path.write_text(f"#!/bin/sh\n{body}\n")
                     path.chmod(0o755)
                 summary = root / "summary"
-                env = {"PATH": f"{stubs}:{os.environ['PATH']}", "ANDROID_HOME": str(root / "sdk"), "RUNNER_TEMP": str(root / "temp"),
-                       "GITHUB_STEP_SUMMARY": str(summary), "TALLY_TEST_KEYSTORE_PASSWORD": pw}
+                env = {
+                    "PATH": f"{stubs}:{os.environ['PATH']}",
+                    "ANDROID_HOME": str(root / "sdk"),
+                    "RUNNER_TEMP": str(root / "temp"),
+                    "GITHUB_STEP_SUMMARY": str(summary),
+                    "TALLY_TEST_KEYSTORE_PASSWORD": pw,
+                }
                 done = subprocess.run(["bash", "-e", "-c", run], cwd=root / "work", env=env, capture_output=True, text=True)
                 self.assertNotIn(password, done.stdout + done.stderr)
                 return done.returncode, summary.read_text() if summary.exists() else "", done.stdout + done.stderr
@@ -274,14 +279,20 @@ class Wiring(unittest.TestCase):
                 self.assertIn(want, summary)
         for name, (args, shown) in {
             "keytool fails (its error is on stdout)": (
-                {"keytool": "echo 'keytool error: java.lang.Exception: Alias <tally-test> does not exist'; exit 1"}, ["Alias <tally-test>"]),
+                {"keytool": "echo 'keytool error: java.lang.Exception: Alias <tally-test> does not exist'; exit 1"},
+                ["Alias <tally-test>"],
+            ),
             "keytool writes no certificate": ({"keytool": "exit 0"}, []),
             "apksigner missing": ({"signer": None}, []),
             "apksigner fails (its error is on stderr)": (
-                {"signer": apksigner("DOES NOT VERIFY\nERROR: Missing META-INF/MANIFEST.MF", 1, " >&2")}, ["DOES NOT VERIFY", "apksigner ("]),
+                {"signer": apksigner("DOES NOT VERIFY\nERROR: Missing META-INF/MANIFEST.MF", 1, " >&2")},
+                ["DOES NOT VERIFY", "apksigner ("],
+            ),
             "apksigner fails though it names the key": ({"signer": apksigner(BUILD_TOOLS_37.format(want), 1)}, ["apksigner ("]),
             "keytool writes no certificate and apksigner names no digest (pipefail)": (
-                {"keytool": "exit 0", "signer": apksigner("Signer certificate: none")}, []),
+                {"keytool": "exit 0", "signer": apksigner("Signer certificate: none")},
+                [],
+            ),
             "another signer": ({"signer": apksigner(BUILD_TOOLS_37.format(other))}, [want, other]),
             "a second signer with another key": ({"signer": apksigner(BUILD_TOOLS_37_V3.format(want, other))}, [want, other]),
             "a format with no SHA-256 line": ({"signer": apksigner("Signer certificate: " + want)}, [want, "none", "Signer certificate"]),
@@ -346,7 +357,9 @@ class Wiring(unittest.TestCase):
             "signed: another alias": (edit(signed, "run", "key.alias=tally-test ", "key.alias=tally "), c.SIGNED_PROBLEM),
             "signed: another key password": (add_env(signed, "KEY_PASSWORD", "${{ secrets.KEY_PASSWORD }}"), c.SIGNED_PROBLEM),
             "signed: the password as an expression in run": (
-                edit(signed, "run", '"$TALLY_TEST_KEYSTORE_PASSWORD"', '"${{ secrets.TALLY_TEST_KEYSTORE_PASSWORD }}"'), c.SIGNED_PROBLEM),
+                edit(signed, "run", '"$TALLY_TEST_KEYSTORE_PASSWORD"', '"${{ secrets.TALLY_TEST_KEYSTORE_PASSWORD }}"'),
+                c.SIGNED_PROBLEM,
+            ),
             "signed: the build cache on (pull requests restore it)": (edit(signed, "run", " --no-build-cache", ""), c.SIGNED_PROBLEM),
             "signed: continue-on-error": (set_key(signed, "continue-on-error", True), c.SIGNED_PROBLEM),
             "signed: removed": (remove(signed), c.SIGNED_PROBLEM),

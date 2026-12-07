@@ -329,8 +329,13 @@ class Rules(unittest.TestCase):
         sha = "3d3c42e5aac5ba805825da76410c181273ba90b1"
         use = f"actions/checkout@{sha} # v7.0.1"
         for name in (CI, STATUS, CODEQL):
-            for label, bad in (("tag", "actions/checkout@v7"), ("branch", "actions/checkout@main"), ("short sha", "actions/checkout@3d3c42e # v7.0.1"),
-                               ("no comment", f"actions/checkout@{sha}"), ("comment without a version", f"actions/checkout@{sha} # latest")):
+            for label, bad in (
+                ("tag", "actions/checkout@v7"),
+                ("branch", "actions/checkout@main"),
+                ("short sha", "actions/checkout@3d3c42e # v7.0.1"),
+                ("no comment", f"actions/checkout@{sha}"),
+                ("comment without a version", f"actions/checkout@{sha} # latest"),
+            ):
                 with self.subTest(name=name, bad=label):
                     self.setUp()
                     self.flagged(self.edit(name, use, bad), "actions/checkout", "pinned")

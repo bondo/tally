@@ -44,7 +44,7 @@ EXPECTED_UI = {
         },
         {
             "name": "enable KVM",
-            "run": "echo 'KERNEL==\"kvm\", GROUP=\"kvm\", MODE=\"0666\", OPTIONS+=\"static_node=kvm\"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules\n"
+            "run": 'echo \'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"\' | sudo tee /etc/udev/rules.d/99-kvm4all.rules\n'
             "sudo udevadm control --reload-rules\nsudo udevadm trigger --name-match=kvm\n",
         },
         {
@@ -65,8 +65,7 @@ DATA_COMPILE = ":core:data:assembleDebugAndroidTest"
 PLUGIN = "build-logic/src/main/kotlin/Conventions.kt"
 CONVENTION_PROBLEM = ":core:data must apply alias(libs.plugins.tally.android.library), which gives its unit tests :core:testing (#217 item 3)"
 JUNIT_PROBLEM = (
-    "Conventions.kt must run every Test task on the JUnit Platform (useJUnitPlatform()), "
-    "or the :core:testing network block never installs (#217 item 3)"
+    "Conventions.kt must run every Test task on the JUnit Platform (useJUnitPlatform()), or the :core:testing network block never installs (#217 item 3)"
 )
 CLASSPATH_PROBLEM = 'Conventions.kt must add :core:testing to every module\'s testImplementation (TEST_SUPPORT = ":core:testing"; #217 item 3)'
 

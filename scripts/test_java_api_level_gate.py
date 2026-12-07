@@ -18,12 +18,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 CHECKER_MESSAGE = "java-api-level:"
 
 KOTLIN = {
-    "StreamToList": (
-        "package probe\nfun streamToList(s: java.util.stream.Stream<String>): List<String> = s.toList()\n"
-    ),
-    "NonNullElse": (
-        "package probe\nfun nonNullElse(a: String?): String = java.util.Objects.requireNonNullElse(a, \"x\")\n"
-    ),
+    "StreamToList": ("package probe\nfun streamToList(s: java.util.stream.Stream<String>): List<String> = s.toList()\n"),
+    "NonNullElse": ('package probe\nfun nonNullElse(a: String?): String = java.util.Objects.requireNonNullElse(a, "x")\n'),
 }
 JAVA_API_26 = (
     "package probe;\n"
@@ -31,7 +27,7 @@ JAVA_API_26 = (
     "    public static String f(String a) {\n"
     "        Runnable r = () -> { };\n"
     "        r.run();\n"
-    "        return java.util.Objects.requireNonNull(a) + \"/\" + java.time.LocalDate.now() + java.util.Arrays.asList(1, 2).stream().count();\n"
+    '        return java.util.Objects.requireNonNull(a) + "/" + java.time.LocalDate.now() + java.util.Arrays.asList(1, 2).stream().count();\n'
     "    }\n"
     "}\n"
 )
@@ -99,9 +95,7 @@ class JavaApiLevelGateTest(unittest.TestCase):
     def test_min_sdk_comes_from_the_app(self) -> None:
         # Stream.toList is API 34: with the app's minSdk raised to 34 (an init script only; the guards forbid it in a build file)
         # the same source passes, so the check reads the app's minSdk and not a copy of its own.
-        rc, out = gradle(
-            "checkJavaApiLevel", kotlin={"StreamToList": KOTLIN["StreamToList"]}, app_statement="p.android.defaultConfig.minSdk = 34"
-        )
+        rc, out = gradle("checkJavaApiLevel", kotlin={"StreamToList": KOTLIN["StreamToList"]}, app_statement="p.android.defaultConfig.minSdk = 34")
         self.assertEqual(rc, 0, out)
         self.assertIn(CHECKER_MESSAGE, out)
 
@@ -131,6 +125,7 @@ class JavaApiLevelGateTest(unittest.TestCase):
         self.assertNotEqual(rc, 0, out)
         self.assertIn("cannot check", out)
         self.assertIn("/nonexistent/data/api-versions.xml", out)
+
 
 if __name__ == "__main__":
     unittest.main()

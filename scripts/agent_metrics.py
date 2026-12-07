@@ -45,6 +45,9 @@ INT = re.compile(r"^(0|[1-9][0-9]*)$")  # ASCII digits only: \d would accept e.g
 MONEY = re.compile(r"^[0-9]+(\.[0-9]+)?$")
 DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 REVIEW_ID = re.compile(r"^R(1|[3-9]|1[0-2])$")  # R1..R12; R2 is not ledgered (docs/reviews/README.md 5.1)
+# a context percentage: 0 to 100, one decimal place at most, no leading zero (M1-210)
+PERCENT = re.compile(r"^(100(\.0)?|([0-9]|[1-9][0-9])(\.[0-9])?)$")
+PERCENT_FIELDS = ("context_pct_first_checkin", "context_pct_handover")
 # run_ref: a PR number, an ISO week (2026-W47) or a milestone (M1, M0.5)
 RUN_REF = re.compile(r"^([1-9][0-9]*|[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])|M[0-9]+(\.[0-9]+)?)$")
 REVIEW_MAX_LEN = 32
@@ -53,7 +56,8 @@ REVIEW_MAX_LEN = 32
 SESSION_REQ = ["date", "batch", "pr", "tasks", "role", "session_id", "model", "effort", "result", "cost_usd",
                "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "handoffs",
                "verify_fails_before_push", "ci_red_runs"]
-SESSION_OPT = ["env", "post_cap_commits", "owner_interventions"]
+HANDOVER_COLUMNS = ["context_pct_first_checkin", "context_pct_handover", "checkin_turns"]  # M1-210
+SESSION_OPT = ["env", "post_cap_commits", "owner_interventions", *HANDOVER_COLUMNS]
 ROUND_REQ = ["date", "batch", "pr", "round", "reviewer_session", "base_sha", "head_sha", "blocker", "major",
              "minor", "nit", "disputed", "withdrawn", "deferred", "verdict"]
 INCIDENT_REQ = ["date", "batch", "session_id", "kind", "impact", "recovery", "prevention"]
@@ -74,12 +78,13 @@ RENAME = {"incident": {"kind": "incident_kind"}}  # `kind` would clash with the 
 INT_FIELDS = {"pr", "round", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens",
               "handoffs", "verify_fails_before_push", "ci_red_runs", "post_cap_commits", "owner_interventions",
               "blocker", "major", "minor", "nit", "disputed", "withdrawn", "deferred", "findings", "acted_on",
-              "ignored", "bug", "caused_by"}
+              "ignored", "bug", "caused_by", "checkin_turns"}
 
 COLUMNS = (["row_type", "date", "batch", "pr", "tasks", "role", "session_id", "model", "effort", "env", "result",
             "cost_usd", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "handoffs",
-            "verify_fails_before_push", "ci_red_runs", "post_cap_commits", "owner_interventions", "round",
-            "reviewer_session", "base_sha", "head_sha", "blocker", "major", "minor", "nit", "disputed",
+            "verify_fails_before_push", "ci_red_runs", "post_cap_commits", "owner_interventions",
+            "context_pct_first_checkin", "context_pct_handover", "checkin_turns", "round", "reviewer_session",
+            "base_sha", "head_sha", "blocker", "major", "minor", "nit", "disputed",
             "withdrawn", "deferred", "verdict", "incident_kind", "impact", "recovery", "prevention",
             "review_id", "run_ref", "findings", "acted_on", "ignored", "window_end", "bug", "caused_by", "area"])
 TYPE_ORDER = {"session": 0, "round": 1, "incident": 2, "review": 3, "escaped": 4}
@@ -162,6 +167,10 @@ def _check_values(kind, row):
             problems.append(f"{field} starts with {value[0]!r} (spreadsheet formula risk)")
         if field in INT_FIELDS and value and not INT.match(value):
             problems.append(f"{field} {value!r} is not a whole number")
+    for field in PERCENT_FIELDS:
+        value = row.get(field, "")
+        if value and not PERCENT.match(value):
+            problems.append(f"{field} {value!r} is not a percentage from 0 to 100 with one decimal at most (no %, ~ or sign)")
     cost = row.get("cost_usd", "")
     if cost and not MONEY.match(cost):
         problems.append(f"cost_usd {cost!r} is not a plain decimal number (no ~, $, sign or exponent)")
@@ -576,7 +585,34 @@ A usage field that is missing or not a number is an error naming it. A session w
 every figure zero) is an error: write no row. A served model that is not the configured one is noted on stderr (a bare
 family alias such as opus pins no version, so only a change of family is seen then); log the model-fallback incident row
 (6.3) yourself. The row is checked by the same parser that reads it back, then printed; on any error nothing is printed (exit 1)."""
-SESSION_ROW_COLUMNS = SESSION_REQ[:8] + ["env"] + SESSION_REQ[8:] + ["post_cap_commits", "owner_interventions"]  # the 6.1 order
+SESSION_ROW_COLUMNS = (SESSION_REQ[:8] + ["env"] + SESSION_REQ[8:] + ["post_cap_commits", "owner_interventions"]
+                       + HANDOVER_COLUMNS)  # the 6.1 order
+HANDOVER_LINE = re.compile(r"^handover-metrics:[ \t]*(.*?)[ \t]*$")
+HANDOVER_KEYS = (("first_checkin_pct", "context_pct_first_checkin"), ("handover_pct", "context_pct_handover"),
+                 ("checkin_turns", "checkin_turns"))
+
+
+def handover_figures(text):
+    """({column: value}, error) from the one `handover-metrics:` line of a handover comment (outside code fences):
+    `handover-metrics: first_checkin_pct=16 handover_pct=47.5 checkin_turns=8`, each value a figure or `unknown`
+    (an empty column). Checked later by the row parser."""
+    found, fenced = [], False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        elif not fenced and (m := HANDOVER_LINE.match(line)):
+            found.append(m.group(1))
+    if not found:
+        return None, ("the handover comment has no `handover-metrics:` line (first_checkin_pct=N handover_pct=N checkin_turns=N), "
+                      "on a line of its own, no bullet, indent or backticks")
+    if len(set(found)) > 1:
+        return None, "the handover comment has two different `handover-metrics:` lines"
+    parts = found[0].split()
+    want = [k for k, _ in HANDOVER_KEYS]
+    pairs = [p.partition("=") for p in parts]
+    if [k for k, _, _ in pairs] != want or any(not v for _, _, v in pairs):
+        return None, f"the handover-metrics line must be exactly {' '.join(k + '=N' for k in want)} (N a figure or unknown), in that order"
+    return {col: ("" if v == "unknown" else v) for (_, col), (_, _, v) in zip(HANDOVER_KEYS, pairs, strict=True)}, None
 USAGE_FIELDS = {  # column -> accepted usage names, the first being the canonical one
     "cost_usd": ("cost_usd", "total_cost_usd"),
     "input_tokens": ("input_tokens",),
@@ -643,7 +679,7 @@ def session_row(reply, meta):
            "role": meta["role"], "session_id": session_id, "model": served,
            "effort": effort if isinstance(effort, str) else "", "env": meta.get("env", ""), "result": meta["result"],
            **figures, **{k: meta.get(k, "") for k in ("handoffs", "verify_fails_before_push", "ci_red_runs",
-                                                         "post_cap_commits", "owner_interventions")}}
+                                                         "post_cap_commits", "owner_interventions", *HANDOVER_COLUMNS)}}
     columns = SESSION_ROW_COLUMNS
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
@@ -673,7 +709,26 @@ def session_row_main(argv):
     ap.add_argument("--ci-red-runs", dest="ci_red_runs", default="")
     ap.add_argument("--post-cap-commits", default="")
     ap.add_argument("--owner-interventions", default="")
+    ap.add_argument("--context-pct-first-checkin", dest="context_pct_first_checkin", default="",
+                    help="an orchestrator's context %% at its first check-in (0 to 100, one decimal at most)")
+    ap.add_argument("--context-pct-handover", dest="context_pct_handover", default="",
+                    help="an orchestrator's context %% at its handover")
+    ap.add_argument("--checkin-turns", dest="checkin_turns", default="", help="an orchestrator's check-in turns")
+    ap.add_argument("--handover-comment", metavar="FILE", default="",
+                    help="the saved handover comment: its handover-metrics line fills the three figures above "
+                         "(an argument wins)")
     args = ap.parse_args(argv)
+    meta = vars(args)
+    if args.handover_comment:
+        try:
+            figures, error = handover_figures(Path(args.handover_comment).read_text(encoding="utf-8"))
+        except OSError as e:
+            print(f"{args.handover_comment}: cannot read ({e.strerror})", file=sys.stderr)
+            return 1
+        if error:
+            print(f"{args.handover_comment}: {error}", file=sys.stderr)
+            return 1
+        meta = {**figures, **{k: v for k, v in meta.items() if k in figures and v}, **{k: v for k, v in meta.items() if k not in figures}}
     try:
         reply = json.loads(Path(args.reply).read_text(encoding="utf-8"), parse_float=Decimal)
     except OSError as e:
@@ -685,7 +740,7 @@ def session_row_main(argv):
     if not isinstance(reply, dict):
         print(f"{args.reply}: expected a JSON object (a get_session reply)", file=sys.stderr)
         return 1
-    text, notes, errors = session_row(reply, vars(args))
+    text, notes, errors = session_row(reply, meta)
     for line in notes:
         print(line, file=sys.stderr)
     if errors:

@@ -195,6 +195,10 @@ const whole = (v: Value | undefined): boolean => Number.isSafeInteger(v) && !Obj
 const listInts = (d: Doc): boolean =>
     whole(d.itemCount) && whole(d.haveCount) && whole(d.schemaVersion);
 
+// A list's household, as the caller sees it: M(uid) and LIVE of a stored or queried sharedWith.
+const shares = (x: Ctx, hid: Value | undefined): boolean =>
+    typeof hid === "string" && isMember(x.before, hid, x.uid) && live(x.before, hid);
+
 // Create list (L3): an auto-id (P3), the nine keys (P4), a kind, a list name (L1), the caller as
 // creator, private, a whole-number schemaVersion, created and changed now, counts 0.
 export const LIST_KEYS = [
@@ -345,16 +349,24 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             return (x.signedIn && live(x.before, hid) && who) || cleanup(x, hid);
         },
     },
-    // Lists (M2-07): the creator gets them, queries them on createdBy == uid, creates them
-    // (createsList) and renames them (Update list shape 1): name (L1) and updatedAt, now, only.
+    // Lists (M2-07, M2-08): the creator gets them and queries them on createdBy == uid, a member of
+    // the live sharedWith household on sharedWith == hid; the creator creates them (createsList).
+    // Update list: the rename (shape 1), name (L1) and updatedAt, by the creator or such a member;
+    // sharedWith and updatedAt (shape 2), by the creator, null to her live household or to null.
     "lists/{lid}": {
-        get: (x) => x.signedIn && x.old?.createdBy === x.uid,
-        list: (x) => x.signedIn && x.where.createdBy === x.uid,
+        get: (x) => x.signedIn && (x.old?.createdBy === x.uid || shares(x, x.old?.sharedWith)),
+        list: (x) => x.signedIn && (x.where.createdBy === x.uid || shares(x, x.where.sharedWith)),
         create: (x, lid) => createsList(x, x.doc, lid),
         update: (x) => {
-            const rename = only(x.old, x.doc, ["name", "updatedAt"]) && x.doc.updatedAt === NOW;
-            const values = validName(x.doc.name, 80) && listInts(x.doc);
-            return x.signedIn && x.old?.createdBy === x.uid && rename && values;
+            const own = x.old?.createdBy === x.uid;
+            const now = x.doc.updatedAt === NOW && listInts(x.doc);
+            const rename = only(x.old, x.doc, ["name", "updatedAt"]) && validName(x.doc.name, 80);
+            const to = x.doc.sharedWith;
+            const share = to === null || (x.old?.sharedWith === null && shares(x, to));
+            const shape2 = only(x.old, x.doc, ["sharedWith", "updatedAt"]) && own && share;
+            return (
+                x.signedIn && now && ((rename && (own || shares(x, x.old?.sharedWith))) || shape2)
+            );
         },
     },
     // Anyone, even signed out (START-01); no client writes.
