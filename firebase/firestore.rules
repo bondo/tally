@@ -325,7 +325,8 @@ service cloud.firestore {
 
     // Update list (PLAN 3.1), by its creator: shape (1), the rename, changes name (L1) and updatedAt,
     // the request time, and nothing else, so kind, createdBy and createdAt never change and no list
-    // gets updatedBy (L3). The other shapes and a member's update come with M2-08, M2-10, M2-11.
+    // gets updatedBy (L3); an unchanged name with a new updatedAt is a rename too. The other shapes
+    // and the other callers come with M2-08, M2-10, M2-11 and M2-14.
     function updatesList() {
       let before = resource.data;
       let after = request.resource.data;

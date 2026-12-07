@@ -4,8 +4,9 @@ import * as m from "./model";
 
 // M1-90 (PLAN 3.1 field validation, P4): one definition of a blank name for the rules and the app. A
 // code point is blank when it is U+0000 to U+0020 (what the rules' trim() strips) or Unicode
-// White_Space; a name is blank when all its code points are. The rules (validName), the model and
-// core/domain's Validation each hold it; Validation's property tests check every code point there.
+// White_Space; a name is blank when all its code points are. The rules (notBlank, which validName
+// and validListName call), the model and core/domain's Validation each hold it; Validation's
+// property tests check every code point there.
 let env: RulesTestEnvironment;
 let dbs: Record<h.Client, h.Db>;
 
@@ -97,8 +98,8 @@ describe("on the emulator, through the users doc", () => {
         });
     });
 
-    // validName is the one check of every name (users doc, household, display names), so one path
-    // stands for all; each path's own deny rows are in its test file.
+    // notBlank is the one blank check of every name (users doc, household, display and list
+    // names), so one path stands for all; each path's own deny rows are in its test file.
     test("a name of one blank code point is denied, of one next to them allowed", async () => {
         const got: string[] = [];
         for (const c of [...BLANK, ...NEIGHBOURS]) {

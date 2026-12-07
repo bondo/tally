@@ -286,7 +286,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
     }),
     // M2-07, Create list: alice's new private plain list (the base case). By n % 8: a collection
     // (1); a name of 80 code points, non-BMP (2), or of 81 (3); a kind outside the two (4); a count
-    // above 0 (5, 6); sharedWith her household (7).
+    // above 0 (5, 6); sharedWith a household (7), bob's, which she is no member of.
     "list: create": (n) => {
         const changed = Array.of<m.Doc>(
             {},

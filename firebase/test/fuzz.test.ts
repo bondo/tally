@@ -64,7 +64,11 @@ test("the emulator and the model agree on every case", async () => {
 // All under the cap of 3 * RUNS.
 const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
-    ["Create household: an id of 21 characters (P3)", "hid.matches('^[A-Za-z0-9]{20}$')", "true"],
+    [
+        "Create household: an id of 21 characters (P3)",
+        "hid.matches('^[A-Za-z0-9]{20}$')",
+        "hid.matches('^[A-Za-z0-9]{20,21}$')",
+    ],
     ["users doc: from one household to another (P5)", "(before == null && after", "(after"],
     ["Display name: any value (P4)", "&& validName(doc.displayName))", ")"],
     ["Display name update: the role too (P4)", "['displayName'])", "['displayName', 'role'])"],
@@ -162,7 +166,11 @@ const MUTANTS: [string, string, string][] = [
         "(household.deleted == false && household.ownerUid == request.auth.uid)\n        || cleansUp",
         "(household.deleted == false)\n        || cleansUp",
     ],
-    ["Create list: an id of 21 characters (P3, L3)", "lid.matches('^[A-Za-z0-9]{20}$')", "true"],
+    [
+        "Create list: an id of 21 characters (P3, L3)",
+        "lid.matches('^[A-Za-z0-9]{20}$')",
+        "lid.matches('^[A-Za-z0-9]{20,21}$')",
+    ],
     ["Create list: shared at once (L3)", "list.sharedWith == null", "true"],
     ["Create list: a count above 0 (L3)", "list.itemCount == 0", "list.itemCount >= 0"],
     ["Create list: another kind (L3)", "list.kind in ['PLAIN', 'COLLECTION']", "true"],
