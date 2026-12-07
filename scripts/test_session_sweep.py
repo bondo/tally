@@ -68,6 +68,54 @@ class PromptTests(unittest.TestCase):
                 self.assertRegex(text, rf"(?i)never[^.\n]*{stale}")
 
 
+class ReviewRound1Tests(unittest.TestCase):
+    """Fix round of PR #673 (R1-01 to R1-09)."""
+
+    def test_r1_01_ci_runs_the_test_file_too(self):
+        self.assertIn("python3 -I scripts/test_session_sweep.py", read(".github/workflows/ci.yml"))
+        self.assertIn("python3 -I scripts/test_session_sweep.py", read("scripts/verify.sh"))
+
+    def test_r1_02_fallback_is_a_change_of_family_not_an_alias(self):
+        text = " ".join(read(SWEEP).split())
+        self.assertRegex(text, r"`fallback` only when the model family of `last_served_model` differs from `configured_model`")
+        self.assertRegex(text, r"an alias such as `opus`, `sonnet` or `haiku` that is served by its own family is no fallback")
+
+    def test_r1_03_the_all_live_sweep_reads_each_session_with_get_session(self):
+        sweep = " ".join(section(read(SWEEP), "## Mode: sweep", "## Mode: archive").split())
+        self.assertRegex(sweep, r"call `get_session` on each kept session and build the line from that reply")
+        self.assertRegex(sweep, r"`list_sessions` rows (?:hold|have) no context or cost")
+
+    def test_r1_04_the_model_note_of_session_row_reaches_the_orchestrator(self):
+        archive = " ".join(section(read(SWEEP), "## Mode: archive", "## ").split())
+        self.assertRegex(archive, r"copy any stderr line of `session-row` into that id's report line as `model note: \.\.\.`")
+        doc = read("docs/ORCHESTRATION.md")
+        for start, end in (("### 6.1 ", "### 6.2"), ("### 7.4 ", "### 7.5")):
+            with self.subTest(section=start):
+                self.assertRegex(" ".join(section(doc, start, end).split()), r"model note.{0,200}incident row")
+
+    def test_r1_05_no_text_still_has_the_orchestrator_read_workers_itself(self):
+        self.assertIn(SWEEP, read("agents/prompts/orchestrator.md"))
+        doc = read("docs/ORCHESTRATION.md")
+        self.assertIn(SWEEP, section(doc, "### 5.1 ", "### 5.2"))
+        self.assertIn(SWEEP, re.search(r"^\* \*\*Post-spawn check\*\*.*?(?=^\* )", doc, re.S | re.M).group(0))
+
+    def test_r1_06_the_saved_reply_has_an_absolute_path_and_is_copied_unchanged(self):
+        text = read(SWEEP)
+        self.assertIn("/tmp/sweep-<id>.json", text)
+        self.assertNotIn("$TMPDIR", text)
+        self.assertIn("never edit or round a number", text)
+
+    def test_r1_07_the_bucket_prefix_to_strip_is_the_real_one(self):
+        self.assertIn("`SESSION_STATUS_BUCKET_`", read(SWEEP))
+
+    def test_r1_08_the_row_states_the_real_size(self):
+        self.assertIn("About 210 changed lines", read("docs/tasks.toml"))
+        self.assertNotIn("About 330 changed lines", read("docs/tasks.toml"))
+
+    def test_r1_09_step_5_does_not_read_as_forbidding_list_events(self):
+        self.assertNotRegex(" ".join(card_step(5).split()), r"own context, `list_events`")
+
+
 class RoleTests(unittest.TestCase):
     def role(self):
         roles = read("agents/roles.yaml")
