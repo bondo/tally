@@ -11,11 +11,13 @@ accepted, and (e) every batch stays within the access-call limits: 10 `get`/`exi
 or write in a batch, and 20 per batch[^calls]. If (a) failed, invites would move under the household.
 
 ## How
-`firebase/test/spike.rules` holds one block per item, written from the PLAN 3.1 row with every access call of the row, in
-the layout of the Decision. `firebase/test/spike.test.ts` inserts the blocks under the documents match of
-`firebase/firestore.rules` and runs 46 allow and deny tests in one seeded world; item (e) adds blocks that only make n calls
-on n documents. The blocks are never deployed: `firestore.rules` is unchanged. A scratch mutation pass (each condition of the
+A test-only `spike.rules` held one block per item, written from the PLAN 3.1 row with every access call of the row, in
+the layout of the Decision. `firebase/test/spike.test.ts` inserted the blocks under the documents match of
+`firebase/firestore.rules` and ran 46 allow and deny tests in one seeded world; item (e) adds blocks that only make n calls
+on n documents. The blocks were never deployed: `firestore.rules` was unchanged (M1-09). A scratch mutation pass (each condition of the
 blocks dropped in turn), the self-review and review round 1 found five conditions no test caught; each now has a test.
+M2-08 moved the last block, (d), and deleted `spike.rules`: the (a) to (d) tests run on `firestore.rules` alone, and (e)
+still inserts its blocks.
 
 ## Results
 | Item | Result |
@@ -39,7 +41,8 @@ spare (the join's member create: 7 of 10).
 | Transfer (M1-53) | household update 4, each role update 2 = 8 | yes |
 | Create invite (M1-12, M2-15) | invite create: membership 1, household 1 (LIVE, P2's name) = 2; household update (the invite cap, M(uid)) 1; = 3 | yes |
 | Query invites (M1-12) or lists on `sharedWith` (M2-08) | membership 1, household 1 (LIVE or `O(uid)`) = 2 | yes |
-| Create list; the creator's get, `createdBy == uid` query and rename (M2-07) | 0 | yes |
+| Create list; the creator's get, `createdBy == uid` query and rename (M2-07); stop sharing (M2-08) | 0 | yes |
+| A member's get and rename of a shared list; the creator's share (M2-08) | membership 1, household 1 (LIVE) = 2 | yes |
 | Delete an invite (M1-12) | creator's, owner's or tombstone cleanup's 1, a member's expired cleanup 2, the joiner's 3 | yes |
 | P6 delete and users-doc clear (M1-95); display name (M1-10, M1-39) | 2; 1 | yes |
 | Leave (M1-11, M1-31) | member delete 1, users-doc clear 1, each own invite 1, each + margin 1 = 4 + 2k | k ≤ 8 |
@@ -52,7 +55,8 @@ spare (the join's member create: 7 of 10).
 * Some conditions are checked twice in one batch, so no test can isolate them: in the join `invite.householdId == hid` (the
   invite delete's `getAfter`), `LIVE` in the member create and the invite delete (the users-doc set's P5 check) and
   `exists(users/uid)` (a `get()` of no document fails); in the transfer `LIVE` and `O(uid)` on both documents and `M(new)`
-  before and after (the role checks); in the list query `sharedWith != null`. They stay, as PLAN 3.1 has them, so each rule
+  before and after (the role checks); in the list read and share, `hid is string` for a null `sharedWith` (a number is
+  isolated in `firebase/test/sharing.test.ts`). They stay, as PLAN 3.1 has them, so each rule
   holds on its own; their deny tests in M1-53 and M1-54 pass through either check. M1-53 still isolates the transfer's
   `LIVE` and `O(uid)` on each document, in worlds the app never makes (a member's cached role already `owner` while
   `ownerUid` is unchanged); `M(new)` cannot be isolated even so. M1-54 isolates the join's `invite.householdId == hid` the
