@@ -3779,10 +3779,11 @@ notes = "Owner decision 7436548042. keytool -genkeypair: PKCS12, RSA 4096 (Play'
 id = "MO-O11"
 title = "Create the app in Play Console with Play App Signing on; upload the first AAB by hand to the internal track"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M6-O5", "MO-O10", "M6-03"]
+issue = 650
 notes = "Owner decision 7436548042. Google requires the first bundle of a new app to be uploaded in Play Console by hand before the API can upload. Steps: run the play-internal workflow by hand (Actions, workflow_dispatch on main, M6-03) to get the AAB signed with the upload key as a one-day artifact (Play refuses unsigned bundles); create the app Tally in Play Console; create an internal testing release with Play App Signing on and the key Google generates (do not upload the GitHub key or the upload key as the app signing key); upload the AAB (its package dk.bjarkebjarke.tally is fixed from then on); add the owner's own Google account to the internal testers. Rolling the release out needs the declarations of MO-O14. A tester other than the owner is the first external tester (the PLAN section 7 gate applies). was M6-O7 (7453732821)"
 
 [[task]]
@@ -3803,6 +3804,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-O11"]
+issue = 683
 notes = "Owner decision 7436548042. After MO-O11, Play Console (Test and release, App integrity, App signing) shows the app signing key's certificate. Firebase console, project settings, Android app dk.bjarkebjarke.tally: add its SHA-1 and SHA-256 (Google sign-in in Play builds; App Check's Play Integrity provider, MO-O8). Play Console, App integrity: link the Google Cloud project tally-c1a15 for the Play Integrity API (MO-O1 enables the API). Post both fingerprints (public values) on this to-do's issue: assetlinks.json is a repo file, which MO-02 writes with that SHA-256 (decision B: it lists every release key). The upload key's fingerprints are not registered: only the key that signs what users install counts. was M6-O9 (7453732821)"
 
 [[task]]
@@ -3813,6 +3815,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-O11"]
+issue = 684
 notes = "Owner decision 7436548042. Play Console, Policy and programs, App content. Privacy policy: https://tally.bjarkebjarke.dk/privacy/en/ (rendered from docs/privacy/privacy-en.md by M1-170; Danish at /privacy/da/). Data safety: answer from docs/privacy (section 2 what is stored, 3 who sees it, 4 where it is, 5 crash reports only when turned on, 6 App Check, 7 deletion in the app and at https://tally.bjarkebjarke.dk/delete-account/); no ads, no analytics. Content rating (the IARC questionnaire), target audience, ads (none), app access (sign-in required), and any other form Play lists as required before a release. Check the data safety answers again when the privacy text changes or is approved (MO-O2). was M6-O10 (7453732821)"
 
 [[task]]
