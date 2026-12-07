@@ -22,6 +22,12 @@ data class DeleteAccountRun(
     val wrote: Boolean,
 )
 
+/** What [DeleteAccount] does on this phone: the [marker] (M1-32.4), and the [signOut] steps after the Auth delete. */
+class DeletionPhone(
+    val signOut: SignOut,
+    val marker: DeletionMarker,
+)
+
 /** What "Delete account" shows first (AUTH-04): the confirm (wireframe 19) or transfer first (wireframe 38). */
 enum class DeleteAccountCheck { Confirm, TransferFirst, NeedsConnection, Failed }
 
@@ -35,7 +41,8 @@ enum class DeleteAccountCheck { Confirm, TransferFirst, NeedsConnection, Failed 
  * Offline nothing is asked and nothing written (SYNC-03). An owner with other members transfers first (wireframe 38),
  * with nothing written unless another member made the caller owner during their leave; the membership of one who joins
  * between the read and the Delete household is deleted with it, as in Delete household. M2 adds the list steps: the
- * anonymising before the leave, the own lists after it.
+ * anonymising before the leave, the own lists after it. M1-32.4: the marker saved between the sign-in and the first
+ * write lets the next start go on ([resume]).
  */
 class DeleteAccount(
     private val connectivity: Connectivity,
@@ -43,8 +50,11 @@ class DeleteAccount(
     private val households: Households,
     private val deletion: AccountDeletion,
     private val reauthentication: Reauthentication,
-    private val signOut: SignOut,
+    phone: DeletionPhone,
 ) {
+    private val signOut = phone.signOut
+    private val marker = phone.marker
+
     /** Before the confirm (wireframe 19): an owner with other members transfers first (wireframe 38). */
     suspend fun check(): DeleteAccountCheck {
         if (!connectivity.isOnline()) return DeleteAccountCheck.NeedsConnection
@@ -68,7 +78,7 @@ class DeleteAccount(
             false
         }
 
-    /** The deletion after [signIn]; also the way to go on after a run that ended in anything but Deleted. */
+    /** The deletion after [signIn], then the marker's save; also how to go on after a run that did not end Deleted. */
     suspend operator fun invoke(signIn: RecentSignIn): DeleteAccountRun {
         val uid = start.signedInUid()
         val before =
@@ -78,8 +88,38 @@ class DeleteAccount(
                 else -> reauthentication.signIn(signIn)
             }
         if (before != null || uid == null) return DeleteAccountRun(before ?: Failed, wrote = false)
+        val marked = marker.uid() == uid
+        val saved = marked || marker.save(uid)
+        return if (saved) run(uid, marked) else DeleteAccountRun(Failed, wrote = false)
+    }
+
+    /**
+     * M1-32.4, at the start before the gates: the deletion of the signed-in user that the marker says may have
+     * written, from where it stopped, without asking for the sign-in (when Firebase wants one, SignInAgain: the user
+     * signs in again and [invoke] goes on). Null when nobody is signed in or the marker is of no one or another uid:
+     * nothing to finish. Offline it needs a connection, with nothing written and the marker kept.
+     */
+    suspend fun resume(): DeleteAccountRun? {
+        val uid = start.signedInUid()
+        return when {
+            uid == null || marker.uid() != uid -> null
+            !connectivity.isOnline() -> DeleteAccountRun(DeleteAccountResult.NeedsConnection, wrote = false)
+            else -> run(uid, marked = true)
+        }
+    }
+
+    /**
+     * The steps after the recent sign-in for [uid], whose marker is saved. Transfer first deletes it (even after a
+     * write), as does a run that wrote nothing unless an earlier run did ([marked]); after Deleted the sign-out does.
+     * A failed delete keeps it: the next start then resumes a deletion the user asked for.
+     */
+    private suspend fun run(
+        uid: String,
+        marked: Boolean,
+    ): DeleteAccountRun {
         val run = Run(uid)
         val result = run.leftHousehold() ?: run.gone()
+        if (result == DeleteAccountResult.TransferFirst || (!run.wrote && !marked)) marker.delete()
         return DeleteAccountRun(result, run.wrote)
     }
 
