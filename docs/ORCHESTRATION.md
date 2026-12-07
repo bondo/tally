@@ -420,7 +420,7 @@ successor takes them over only after the outgoing one has released them.
 ### 5.1 Outgoing orchestrator checklist
 
 1. Finish or abandon the current step. Leave no half-sent message and no spawn without a row in the body.
-2. Refresh every running worker's status (`get_session`). Record cost for idle workers.
+2. Refresh every running worker's status and cost through one session sweep (`agents/prompts/session-sweep.md`, §7.3), not raw `get_session` calls in your own context.
 3. Rewrite the state body from the template (§3): fill every field of the block (§3.1; `next` concrete), `render` and `validate --comments N` it. A `rotate:` line means the handover is a rotation: do §5.4 too.
 4. Post a `handover` log comment: what changed since the last handover, open questions, anything
    you suspect is stale, the id of every trigger **this session created** (`list_triggers`, only those whose `persistent_session_id` is you or that
@@ -443,7 +443,7 @@ successor takes them over only after the outgoing one has released them.
    (owner decision 7269669470 group 1 on #431), then the state body, then the comments since the last `handover`.
    Don't read predecessor transcripts. If there is no `handover` comment, or the predecessor
    isn't what the lock says, go to §5.3 first.
-2. Check that the state is true. For each session row, run `get_session`. For each branch row, compare
+2. Check that the state is true. For the session rows, run one session sweep (`agents/prompts/session-sweep.md`, a subagent started with the Agent tool, §7.3) and compare its lines with the rows, not raw `get_session` calls in your own context. For each branch row, compare
    `git ls-remote` HEAD against the recorded SHA. Scan PRs touched since the last handover for `accepted:` comments carrying a `metrics:round` block and copy them into the log. Run the ready query (§4.3), the `review` list and `drift`.
    Note what you corrected.
 3. Recreate the reminders listed in the handover comment, bound to yourself, with a new check-in of your own at the §1.1 cadence.
@@ -492,7 +492,7 @@ and stops. A session that finds a lower-id claim than its own does the same.
 | **Predecessor alive but silent** (stalled, or a handover comment is missing) | `send_message` once: "post your handover comment". Nothing at the next check-in, or the session is `working` with a stale `Updated:`: **ask the owner** (§1.1). On the owner's go-ahead, `interrupt_session` the predecessor, wait until it is idle, then proceed as in the dead case |
 | **PR subscription refused** ("already watching") | The old holder still has it. Don't loop. If the holder is dead, `unsubscribe_pr_activity` can't be called on its behalf: ask the owner to archive that session, then retry once |
 | **Two orchestrators found** (state body edited by someone who isn't named in `Orchestrator:`) | Arbitration above. The loser logs a `stale-state` incident |
-| **Predecessor's workers** | They keep running. Verify each with `get_session`, adopt their rows, and schedule check-ins (5.2 step 6). Workers never wake the successor on failure |
+| **Predecessor's workers** | They keep running. Verify each with one session sweep (`agents/prompts/session-sweep.md`, §7.3), adopt their rows, and schedule check-ins (5.2 step 6). Workers never wake the successor on failure |
 
 ### 5.4 Rotating the state issue (owner decision 7076313976)
 
@@ -539,7 +539,7 @@ date,batch,pr,tasks,role,session_id,model,effort,env,result,cost_usd,input_token
 {date},{batch},{pr},{task ids space-separated},reviewer,{session_id},{last_served_model},high,{normal|tooling},done,{cost},{in},{out},{cache_r},{cache_w},0,,,,
 ```
 
-Write the row with `python3 -I scripts/agent_metrics.py session-row <reply.json>` on the saved `get_session` reply of the idle session; it prints the block above and checks it with the parser that reads it back. It reads `external_metadata.usage`: `cost_usd`, `input_tokens`, `output_tokens`, `cache_read_tokens` and `cache_write_tokens` (it also accepts `total_cost_usd`, `cache_read_input_tokens` and `cache_creation_input_tokens`), `last_served_model`, the session `id` and `session_context.effort_level`. You pass only what the reply does not hold: `--date`, `--batch`, `--role`, `--result` and, when known, `--pr`, `--tasks`, `--env` and the optional counts. A session with no turns gets no row.
+The session sweep in mode archive (`agents/prompts/session-sweep.md`, §7.4) does this for the sessions the orchestrator names; a `model note:` in its report is the cue to write the model-fallback incident row (§6.3). Write the row with `python3 -I scripts/agent_metrics.py session-row <reply.json>` on the saved `get_session` reply of the idle session; it prints the block above and checks it with the parser that reads it back. It reads `external_metadata.usage`: `cost_usd`, `input_tokens`, `output_tokens`, `cache_read_tokens` and `cache_write_tokens` (it also accepts `total_cost_usd`, `cache_read_input_tokens` and `cache_creation_input_tokens`), `last_served_model`, the session `id` and `session_context.effort_level`. You pass only what the reply does not hold: `--date`, `--batch`, `--role`, `--result` and, when known, `--pr`, `--tasks`, `--env` and the optional counts. A session with no turns gets no row.
 `model` is `last_served_model`. If it differs from `configured_model`, say so in an incident row.
 `env` is the environment kind. `post_cap_commits` counts commits this session pushed after the 4-round cap; `owner_interventions` counts owner decisions this session's work needed. Both are per session, so sums over rows do not double-count. Unknown values stay empty; `env`, `post_cap_commits` and `owner_interventions` may be absent from older comments.
 
@@ -606,7 +606,7 @@ When a batch closes, record rounds, findings per round, total cost and incidents
   (`TALLY_TASK=tooling`); everything else uses the normal one. The task's `notes` names it. A wrong pick blocks the worker.
 * **Smoke task** (retro R10): whenever an environment's setup script changes, run a fresh-session smoke task first (SDK present,
   `scripts/verify.sh --fast` passes) before spawning real work on it.
-* **Post-spawn check**: about 8 minutes after each spawn, check the worker with `get_session` (status bucket). This is
+* **Post-spawn check**: about 8 minutes after each spawn, check the worker's status bucket with a session sweep (`agents/prompts/session-sweep.md`, §7.3). This is
   short and separate from the orchestrator's own check-in, and skipped when your own check-in is due within 30 minutes of the spawn: that check-in does the post-spawn check (7289078829 item 2).
 * **Merge conflicts after a squash-merged stacked PR**: the worker takes `main` in with a **merge commit** (never a rebase
   or force-push). A worker prompt that asks for a force-push is denied by the auto-mode classifier; do not write one.
@@ -703,7 +703,7 @@ Ignore a findings comment that still starts with `ROUND IN PROGRESS`: the round 
 
 The orchestrator collects results in this order, from cheapest to most expensive:
 1. Read PR comments (durable, and visible to a successor too).
-2. `get_session` status bucket.
+2. Session state from one **session sweep** (`agents/prompts/session-sweep.md`; owner decision 7464932794 on #663): a subagent the orchestrator starts with its Agent tool (role `session-sweep`, model haiku) that calls `get_session` / `list_sessions` itself and returns ONE line per session (id, role, status, bucket, context %, cost_usd, last action in at most 15 words, needs_action). The orchestrator's own context never holds raw replies: its cost is about calls times context size, and cached context re-read on every call was most of it. Own session only (§7.7.1, lineage depth): `get_session` directly; the one other direct read is the §7.7.3 `status_detail` read of one failed worker, a targeted diagnosis like a targeted `list_events`.
 3. `list_events` with `kinds: ["result"]` and a small `limit`.
 4. Targeted `list_events` (a `kinds` filter, a small `limit`) when steps 1-3 do not explain the state, and before an escalation decision; never whole transcripts.
 
@@ -721,7 +721,7 @@ The orchestrator collects results in this order, from cheapest to most expensive
 | Two worker sessions in a row fail or stall | Read both with targeted `list_events`, log an incident, retry once with a changed brief; ask the owner after a third failure (§1.1). Usage-limit failures are not counted (§7.7.3) |
 | Failures with a usage-limit message (the 5-hour limit) | Confirm with the detection step of §7.7.3, then run the pause protocol (§7.7.2) if not already paused. Do not respawn: after the reset, resume with `send_message` (§7.7.4). A limit failure never counts toward the two-failure stop rule above, and is not a `dead-session`. |
 
-**Archive** (`archive_session`) each worker, reviewer and planner session as soon as you are done with it (result read, no follow-up planned) and its `metrics:session` row (§6.1) is written; keep an implementer until its PR is merged or handed elsewhere.
+**Archive** (`archive_session`) each worker, reviewer and planner session as soon as you are done with it (result read, no follow-up planned) and its `metrics:session` row (§6.1) is written; keep an implementer until its PR is merged or handed elsewhere. The orchestrator does both through the session sweep in mode archive (`agents/prompts/session-sweep.md`): it writes each row from the saved `get_session` reply, posts the rows in one comment on the state issue, then archives; no row, no archive; a `model note:` in its report line means the orchestrator writes the incident row (§6.3).
 **Sweep** after every handover (§5.2 step 7): the new orchestrator archives every finished worker, reviewer, planner and previous-orchestrator session of this project; it keeps itself and any session still running or with unpushed work, and never archives a session that does not clearly belong to this project (it lists it for the owner).
 
 ### 7.5 Pull requests and the merge request
@@ -897,7 +897,7 @@ but say so in the `Usage:` line.
 1. `get_session` (own) and redo §7.7.1: if the state is still **limit reached** or **near limit (5-hour)**, set `Usage:` to the new
    `paused until HH:MM UTC`, post one line, `send_later` at the new `resetsAt` + 5 minutes (60 minutes from now if `resetsAt` is missing or already past, as in §7.7.2 step 1),
    delete the old reminder, whether or not it fired, and stop. Otherwise continue.
-2. For each session on the `interrupted:` and `limit-failed:` lines of the newest `PAUSED` comment: `get_session`. Skip a session whose `WORKER-RESULT` is already posted (collect it instead, §7.3). `send_message` the others
+2. For each session on the `interrupted:` and `limit-failed:` lines of the newest `PAUSED` comment: one session sweep over those ids (`agents/prompts/session-sweep.md`, §7.3). Skip a session whose `WORKER-RESULT` is already posted (collect it instead, §7.3). `send_message` the others
    "usage limit reset: continue from your last pushed commit and finish your task" (priority `later`). Reviewers: "re-check your
    findings comment and finish the round". A session that has gone (archived, no longer reachable) is a normal dead worker (§7.4),
    respawned from `handoff/<branch>.md` and the pushed branch. Resume implementers before reviewers.
@@ -910,7 +910,7 @@ but say so in the `Usage:` line.
 * **Concurrency:** a pipeline-flow rule (§7.1), never a cost control.
 * **Track cost per round and per window:** the session row (§6.1, reviewer sessions are one per round) carries `cost_usd`. Once
   `scripts/agent_metrics.py` (M0.5-13) has produced `docs/agent-metrics.csv`, sum it; for rounds not saved there yet sum the `metrics:session` comments.
-  At each pause, put the cost of the sessions active in the closing window (summed from `get_session` usage, never estimated) in the
+  At each pause, put the cost of the sessions active in the closing window (summed from the `cost_usd` of a session sweep, `agents/prompts/session-sweep.md` §7.3, never estimated) in the
   `usage-limit` incident row's `impact`. The window is from `resetsAt` minus 5 hours (`five_hour`) or from the last `RESUMED` comment (any other `rateLimitType`), up to now. Compare the running window cost with the last two such rows at every wake: when it passes the
   smaller one, set `Usage:` to **near limit (5-hour, forecast)** early (§7.7.1: no new workers, an extra check-in; the second look reads `rate_limit_info` only, so a forecast never pauses by itself). The numbers are a rough forecast; `rate_limit_info` decides.
 
@@ -980,6 +980,7 @@ Before each push, run the §7.6 item 2(e) check on the commits on your branch th
 Routine follow-ups from the orchestrator on your own branch (merging main with a merge commit, the fix round of a review of your PR, PR-body refreshes) are part of this task (owner decision 7242447401 item 1 on #399).
 Orchestrator session: {orchestrator_session}.
 Finish: post the full WORKER-RESULT block (docs/ORCHESTRATION.md §7.3) as a comment on {PR #N or the PR}; the orchestrator collects it at its check-ins (owner decision 7457791636 item 1). Send_message to {orchestrator_session} with the compact one-line WORKER-RESULT only when the result is blocking (status blocked or failed) or needs the owner (needs_owner is not "none"), as your last action; otherwise send no message.
+A routine result (status done, needs_owner none) sends no message: post the WORKER-RESULT on the PR and stop.
 ```
 
 ### 8.3 Reviewer
@@ -996,6 +997,7 @@ Write findings incrementally: post the one PR comment as soon as the first findi
 and edit that same comment as findings accumulate (still ONE comment), so a usage-limit interruption (§7.7) loses nothing.
 When the round is done, remove that line: the final edit of that one comment holds the REVIEW.md json block, then the full WORKER-RESULT block
 (docs/ORCHESTRATION.md §7.3; owner decision 7457791636 item 1). Orchestrator session: {orchestrator_session}. Send_message to {orchestrator_session} with the compact one-line WORKER-RESULT only when the result is blocking (status blocked or failed) or needs the owner (needs_owner is not "none"), as your last action; otherwise send no message.
+A routine result (status done, needs_owner none) sends no message: post the WORKER-RESULT on the PR and stop.
 ```
 
 ### 8.4 One-off task (planner, retro, process review)
