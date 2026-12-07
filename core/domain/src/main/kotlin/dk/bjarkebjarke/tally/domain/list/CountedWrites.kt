@@ -104,7 +104,9 @@ enum class DeniedWrite {
      * This client changed the item again after the denied batch (queued, sent or answered: the SDK sends a phone's
      * batches without waiting for the answers, so the read can show that change). It says what the client wants now:
      * no resend and no message. Never for [ListFull] or [AccessLost], which are still shown. A create only by a later
-     * delete: a later tick or edit needs it, so a [Rejected] Undo is resent and M2-20 then sends those again.
+     * delete: a later tick or edit needs it, so a [Rejected] Undo is resent. Once the item exists again, whether by
+     * that resend or by another phone's restore, M2-20 plans all of this client's later ticks and edits of it again on
+     * the server state, in order, [Superseded] ones included. M2-20 owns that rule.
      */
     Superseded,
 
