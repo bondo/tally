@@ -10,8 +10,11 @@ Find the cause with evidence, then fix test-first.
 - Task rows MO-05 (todo, depends on MO-O15) and owner row MO-O15 in docs/tasks.toml (milestone MO, docs/milestones/MO.md); the investigation result is in MO-05's notes.
 - R8 ruled out as the cause (local `:app:assembleRelease -Ptally.allowStandInRelease=true`): see the PR's WORKER-RESULT comment.
 
+- MO-O15 (issue #695) step 1, from the owner via the orchestrator: no sign-in reaches Firebase Users, also with a second, new
+  Google account, so Play services refuses before Firebase (step 3 below is ruled out). The adb evidence is still pending.
+
 ## Next (in order)
-1. Wait for MO-O15 (the owner's logcat status code, the installed APK's signer SHA-1s, the OAuth clients' project).
+1. Wait for MO-O15 (#695): the owner's logcat status code, the installed APK's signer SHA-1s, the OAuth clients' project.
 2. If it is a Google Cloud / Firebase config mismatch: the owner fixes it; this PR then only marks MO-05 done (or dropped) with the cause in its notes.
 3. If Firebase shows a sign-in at the time of the try: the stop is after Firebase; look at the start gates in the app.
 

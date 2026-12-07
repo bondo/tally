@@ -3761,6 +3761,7 @@ assignee = "owner"
 risk = "normal"
 depends_on = []
 notes = "From MO-05's investigation (owner decision 7488933223 on #663); the steps are in that PR's WORKER-RESULT comment. (1) adb logcat -c, try Google sign-in on the Play build, then adb logcat -d and look for the Google Play services auth lines (a status code such as 10 DEVELOPER_ERROR or 12500). (2) adb shell pm path dk.bjarkebjarke.tally, adb pull that base.apk, apksigner verify --print-certs -v: the SHA-1 of every signer the phone sees, compared with the Android OAuth clients. (3) Those OAuth clients are in the Google Cloud project of the web client (client_type 3) in the GOOGLE_SERVICES_JSON secret. (4) Firebase console, Authentication, Users: whether that Google account shows a sign-in at the time of the try (if it does, the stop is after Firebase and MO-05 looks again in the app)"
+issue = 695
 
 [[task]]
 id = "MO-01"
