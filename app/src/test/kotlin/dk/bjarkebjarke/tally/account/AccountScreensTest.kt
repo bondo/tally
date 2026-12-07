@@ -73,9 +73,7 @@ class AccountScreensTest {
         compose.setContent {
             TallyApp(
                 StartUiState.Ready(StartStep.Home),
-                account = { onBack, onChangePassword, onHousehold ->
-                    screens.Account(onBack, onChangePassword, onHousehold)
-                },
+                account = { onBack, onChangePassword, _ -> screens.Account(onBack, onChangePassword) },
                 changePassword = { onClose -> screens.ChangePassword(onClose) },
                 avatarInitial = { "S" },
             )

@@ -21,7 +21,6 @@ class AccountScreens(
     internal fun Account(
         onBack: () -> Unit,
         onChangePassword: () -> Unit,
-        onGoToHousehold: () -> Unit,
     ) {
         val form = changePassword.uiState.collectAsStateWithLifecycle().value
         val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -30,7 +29,7 @@ class AccountScreens(
             if (form.changed) changed()
             if (onTop) changePassword.closed()
         }
-        AccountRoute(account, yourName, deleteAccount, onBack, onChangePassword, onGoToHousehold)
+        AccountRoute(account, yourName, deleteAccount, onBack, onChangePassword)
     }
 
     @Composable

@@ -52,7 +52,7 @@ class AccountRouteTest {
         compose.setContent {
             TallyTheme(
                 false,
-            ) { if (shown) AccountRoute(account, yourName, idleDeleteAccountViewModel(connectivity), {}, {}, {}) }
+            ) { if (shown) AccountRoute(account, yourName, idleDeleteAccountViewModel(connectivity), {}, {}) }
         }
         profiles.profile = alex
         shown = false
