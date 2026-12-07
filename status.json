@@ -1,8 +1,8 @@
 {
-  "blockers": 14,
+  "blockers": 13,
   "current_milestone": "M1",
   "followups": 71,
-  "generated_at": "2026-12-07T14:35:31Z",
+  "generated_at": "2026-12-07T14:44:51Z",
   "milestones": [
     {
       "done": 28,
@@ -53,7 +53,7 @@
       "total": 13
     },
     {
-      "done": 3,
+      "done": 4,
       "id": "MO",
       "title": "Owner backlog",
       "total": 18
