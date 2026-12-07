@@ -116,11 +116,11 @@ test.each<[string, m.Doc]>([
 
 // The negative case (P17): each mutant weakens one condition of firestore.rules, so the rules
 // allow a case the model denies, which the fuzz must find. Measured again with M2-07's list
-// templates and mutants: seed 1 finds each within 2222 cases but the household id of 21
-// characters, at 7927 (the list rows take draws from Create household; at 109 and 2016 on seeds 2
-// and 3), seeds 2 and 3 within 8275 (M1-90's at 21, 911 and 356); any of seeds 1 to 100 found
-// #372's within 8672 on #372's rules (PR #372 has the reach per seed; not measured again). All
-// under the cap of 3 * RUNS.
+// templates and M2-15's invite cap as rows of their own: seed 1 finds each within 3741 cases
+// (Create list's unknown key; the invite cap's four within 2121), seeds 2 and 3 within 8275 (the
+// join's single use on seed 2, as before; M1-90's at 548, 1404 and 834); any of seeds 1 to 100
+// found #372's within 8672 on #372's rules (PR #372 has the reach per seed; not measured again).
+// All under the cap of 3 * RUNS.
 const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [
