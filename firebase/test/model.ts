@@ -253,11 +253,13 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             return x.signedIn && /^[A-Za-z0-9]{20}$/.test(hid) && shape && values && own;
         },
         // Transfer ownership, or the soft delete (M1-95): the owner of the live household sets
-        // deleted and clears the name (#205), nothing else; or a member counts an invite (M2-15).
+        // deleted, clears the name (#205) and leaves createdBy null (Q1 A, M2-16), nothing else; or
+        // a member counts an invite (M2-15).
         update: (x, hid) => {
             const owner = x.signedIn && x.old?.deleted === false && x.old.ownerUid === x.uid;
-            const soft = x.doc.deleted === true && x.doc.name === "";
-            const softDelete = owner && soft && only(x.old, x.doc, ["deleted", "name"]);
+            const soft = x.doc.deleted === true && x.doc.name === "" && x.doc.createdBy === null;
+            const keys = ["deleted", "name", "createdBy"];
+            const softDelete = owner && soft && only(x.old, x.doc, keys);
             return (
                 softDelete || transfers(x, x.old, x.doc, hid) || countsInvite(x, x.old, x.doc, hid)
             );

@@ -160,6 +160,7 @@ const MUTANTS: [string, string, string][] = [
         "return household.deleted == true;",
     ],
     ["Soft delete: the name kept (#205)", "after.name == ''", "after.name is string"],
+    ["Soft delete: createdBy kept (Q1 A, M2-16)", "&& after.createdBy == null", ""],
     [
         "P6: another member's doc under a tombstone",
         "(uid == request.auth.uid && household.deleted",
