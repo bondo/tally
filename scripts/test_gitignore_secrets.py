@@ -113,29 +113,29 @@ def tracked_google_services(root: Path) -> list[str]:
 
 
 class Ignored(unittest.TestCase):
-    def test_secret_paths_are_ignored(self):
+    def test_secret_paths_are_ignored(self) -> None:
         for path in MUST_IGNORE:
             with self.subTest(path=path):
                 self.assertTrue(check_ignore(path), f"{path} must be git-ignored")
 
 
 class NotIgnored(unittest.TestCase):
-    def test_ordinary_paths_are_not_ignored(self):
+    def test_ordinary_paths_are_not_ignored(self) -> None:
         for path in MUST_NOT_IGNORE:
             with self.subTest(path=path):
                 self.assertFalse(check_ignore(path), f"{path} must not be git-ignored")
 
-    def test_no_tracked_file_is_ignored(self):
+    def test_no_tracked_file_is_ignored(self) -> None:
         self.assertEqual(tracked_ignored(), set())
 
 
 class NoTrackedFirebaseConfig(unittest.TestCase):
     """M1-30 (M1.md section 1): no google-services.json is ever committed; the build generates a stand-in instead."""
 
-    def test_no_google_services_json_is_tracked(self):
+    def test_no_google_services_json_is_tracked(self) -> None:
         self.assertEqual(tracked_google_services(ROOT), [])
 
-    def test_a_force_added_one_is_found_and_look_alikes_are_not(self):
+    def test_a_force_added_one_is_found_and_look_alikes_are_not(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             env = clean_env()
             subprocess.run(["git", "init", "-q", "--template=", tmp], env=env, capture_output=True, check=True)
@@ -149,7 +149,7 @@ class NoTrackedFirebaseConfig(unittest.TestCase):
 class IndependentOfDeveloperMachine(unittest.TestCase):
     """A global excludes file must not change the answers: one set by core.excludesFile and the default one in XDG_CONFIG_HOME/git/ignore."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         excludes = Path(tmp.name) / "excludes"
@@ -164,10 +164,10 @@ class IndependentOfDeveloperMachine(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_global_excludes_do_not_hide_a_missing_pattern(self):
+    def test_global_excludes_do_not_hide_a_missing_pattern(self) -> None:
         self.assertFalse(check_ignore("poison-1.txt"))
 
-    def test_global_excludes_do_not_hide_a_tracked_ignored_file(self):
+    def test_global_excludes_do_not_hide_a_tracked_ignored_file(self) -> None:
         self.assertEqual(tracked_ignored(), set())
 
 

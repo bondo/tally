@@ -40,11 +40,11 @@ PLUGIN_NEEDS = (
 )
 
 
-def active(text):
+def active(text: str) -> str:
     return "\n".join(ln for ln in text.splitlines() if not ln.strip().startswith(("//", "#")))
 
 
-def problems(domain, root, verify, ci, plugin, catalog):
+def problems(domain: str, root: str, verify: str, ci: str, plugin: str, catalog: str) -> list[str]:
     out = []
     d, r, v, w = active(domain), active(root), active(verify), active(ci)
     p, c = active(plugin), active(catalog)
@@ -94,12 +94,12 @@ def problems(domain, root, verify, ci, plugin, catalog):
     return out
 
 
-def read(*parts):
+def read(*parts: str) -> str:
     with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
         return f.read()
 
 
-def main():
+def main() -> int:
     found = problems(
         read("core", "domain", "build.gradle.kts"),
         read("build.gradle.kts"),

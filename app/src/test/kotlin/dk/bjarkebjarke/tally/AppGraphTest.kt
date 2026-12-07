@@ -35,6 +35,8 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.list.LastOpenedLocalUserData
+import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
@@ -49,6 +51,7 @@ import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
+import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
 import dk.bjarkebjarke.tally.session.StartedActivity
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -132,6 +135,9 @@ class AppGraphTest {
 
     @Inject
     lateinit var userData: LocalUserData
+
+    @Inject
+    lateinit var lastOpenedStore: LastOpenedStore
 
     @Inject
     lateinit var firestoreSession: FirestoreSession
@@ -285,7 +291,10 @@ class AppGraphTest {
         session.shouldBeInstanceOf<FirebaseAuthentication>()
         authentication shouldBeSameInstanceAs session
         userData.shouldBeInstanceOf<DeletionMarkerLocalUserData>()
-        val household = field<LocalUserData>(userData, "userData").shouldBeInstanceOf<HouseholdLocalUserData>()
+        val lastOpened = field<LocalUserData>(userData, "userData").shouldBeInstanceOf<LastOpenedLocalUserData>()
+        field<LastOpenedStore>(lastOpened, "store").shouldBeInstanceOf<DataStoreLastOpenedStore>()
+        field<LastOpenedStore>(lastOpened, "store") shouldBeSameInstanceAs lastOpenedStore
+        val household = field<LocalUserData>(lastOpened, "userData").shouldBeInstanceOf<HouseholdLocalUserData>()
         field<LocalUserData>(household, "firestore") shouldBeSameInstanceAs firestoreSession
         field<SelfHealNotices>(household, "notices") shouldBeSameInstanceAs notices
     }
