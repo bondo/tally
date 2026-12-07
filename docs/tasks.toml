@@ -3885,6 +3885,16 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7452728764 item 1 on #593: Dependabot group #537 was closed because compose-rules needs detekt 2; migrate detekt and its config/baseline-free rules, then let Dependabot propose the group again"
 
+[[task]]
+id = "M1-210"
+title = "Orchestrator handover metrics: context % at startup and at handover, check-in turns"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-209"]
+notes = "Owner decision 7485531888 on #663 (keep the 50 % handover point of 7465274043 and measure it; the docs' 30 % reverting to 50 % is a separate tooling follow-up). The orchestrator handover comment carries one `handover-metrics:` line (context % at the first check-in, context % at handover, check-in turns), and the metrics:session row gets the optional columns context_pct_first_checkin, context_pct_handover and checkin_turns (scripts/agent_metrics.py, session-row with arguments or --handover-comment), written in ORCHESTRATION 5.1, 5.2, 6.1 and orchestrator-card step 15. Tests first in test_agent_metrics.py. Re-running docs/proposals/orchestrator-handover-point.md over about 10 sessions is a follow-up row. Tooling env, process files"
+
 # slot 1
 [[task]]
 id = "M1-191"

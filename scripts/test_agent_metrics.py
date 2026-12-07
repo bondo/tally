@@ -1194,5 +1194,162 @@ class SessionRowTests(unittest.TestCase):
                 self.assertEqual(int(row[f]), usage[f], (f, usage))
 
 
+HANDOVER_COLS = ("context_pct_first_checkin", "context_pct_handover", "checkin_turns")
+HANDOVER_HDR = SESSION_HDR + "," + ",".join(HANDOVER_COLS)
+
+
+class HandoverMetricsParseTests(unittest.TestCase):
+    """M1-210 (owner decision 7485531888 on #663): three optional metrics:session columns, the context % at the first
+    check-in and at handover (tenths allowed, 0 to 100) and the number of check-in turns (a whole number)."""
+
+    def parse(self, first="", handover="", turns=""):
+        return run(block("session", HANDOVER_HDR, f"{S1},{first},{handover},{turns}"))
+
+    def test_the_three_figures_are_read_and_kept_in_the_output_columns(self):
+        rows, errors = self.parse("16", "47.5", "8")
+        self.assertEqual(errors, [])
+        self.assertEqual([rows[0][c] for c in HANDOVER_COLS], ["16", "47.5", "8"])
+        for c in HANDOVER_COLS:
+            self.assertIn(c, am.COLUMNS)
+
+    def test_a_row_without_the_columns_or_with_empty_ones_still_parses(self):
+        rows, errors = run(block("session", SESSION_HDR, S1))
+        self.assertEqual(errors, [])
+        self.assertEqual([rows[0][c] for c in HANDOVER_COLS], ["", "", ""])
+        rows, errors = self.parse()
+        self.assertEqual((errors, [rows[0][c] for c in HANDOVER_COLS]), ([], ["", "", ""]))
+
+    def test_the_edges_of_the_percent_range_are_accepted(self):
+        for value in ("0", "0.0", "0.1", "9", "9.9", "10", "99.9", "100", "100.0"):
+            self.assertEqual(self.parse(value, value, "0")[1], [], value)
+
+    def test_a_percent_outside_zero_to_hundred_or_not_a_plain_number_is_rejected(self):
+        for value in ("101", "100.1", "-1", "27.65", "1e1", "30 %", "30%", "abc", "00", "07", ".5", "5.", "1,5", "NaN", "=1"):
+            for slot in (0, 1):
+                args = ["", "", ""]
+                args[slot] = value
+                errors = self.parse(*args)[1]
+                self.assertTrue(errors, (value, slot))
+                self.assertIn(HANDOVER_COLS[slot], errors[0], (value, slot))
+
+    def test_check_in_turns_is_a_whole_number(self):
+        for value in ("-1", "1.5", "x", "1e2", "01"):
+            errors = self.parse("", "", value)[1]
+            self.assertTrue(errors, value)
+            self.assertIn("checkin_turns", errors[0])
+
+    def test_the_figures_are_not_estimates(self):
+        for value in ("~30", "about 30", "30?"):
+            self.assertTrue(self.parse(value)[1], value)
+
+    def test_property_random_percents_in_tenths_round_trip_and_all_others_fail(self):
+        rng = random.Random(210)
+        for _ in range(80):
+            tenths = rng.randint(0, 1000)
+            text = f"{tenths // 10}.{tenths % 10}"
+            rows, errors = self.parse(text, text, str(rng.randint(0, 500)))
+            self.assertEqual(errors, [], text)
+            self.assertEqual(Fraction(rows[0]["context_pct_handover"]), Fraction(tenths, 10))
+            over = f"{rng.randint(101, 999)}.{rng.randint(0, 9)}"
+            self.assertTrue(self.parse(over)[1], over)
+            self.assertTrue(self.parse("", f"{rng.randint(0, 100)}.{rng.randint(10, 99)}")[1])
+
+
+class HandoverMetricsRowTests(unittest.TestCase):
+    """session-row: the figures come as arguments, or from the `handover-metrics:` line of a saved handover comment
+    (ORCHESTRATION 5.1 step 4); the row prints them in the 6.1 header."""
+
+    LINE = "handover-metrics: first_checkin_pct=16 handover_pct=47.5 checkin_turns=8"
+    ID, USAGE, META = SessionRowTests.ID, SessionRowTests.USAGE, SessionRowTests.META
+    reply, cli, parsed = SessionRowTests.reply, SessionRowTests.cli, SessionRowTests.parsed
+
+    def cli_with(self, extra, comment=None):
+        with tempfile.TemporaryDirectory() as d:
+            argv = list(extra)
+            if comment is not None:
+                path = Path(d, "handover.txt")
+                path.write_text(comment, encoding="utf-8")
+                argv += ["--handover-comment", str(path)]
+            return self.cli(self.reply(), [*self.META, *argv])
+
+    def test_the_arguments_fill_the_three_columns(self):
+        code, out, err = self.cli_with(["--context-pct-first-checkin", "16", "--context-pct-handover", "47.5",
+                                        "--checkin-turns", "8"])
+        self.assertEqual((code, err), (0, ""))
+        row = self.parsed(out)
+        self.assertEqual([row[c] for c in HANDOVER_COLS], ["16", "47.5", "8"])
+
+    def test_without_them_the_columns_stay_empty(self):
+        row = self.parsed(self.cli(self.reply())[1])
+        self.assertEqual([row[c] for c in HANDOVER_COLS], ["", "", ""])
+
+    def test_the_header_names_the_three_columns_after_owner_interventions(self):
+        header = self.cli(self.reply())[1].splitlines()[1].split(",")
+        self.assertEqual(header[-4:], ["owner_interventions", *HANDOVER_COLS])
+
+    def test_the_handover_comment_line_fills_the_columns(self):
+        code, out, err = self.cli_with([], f"Handover.\n\n{self.LINE}\n\nOpen questions: none.\n")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual([self.parsed(out)[c] for c in HANDOVER_COLS], ["16", "47.5", "8"])
+
+    def test_unknown_in_the_line_leaves_that_column_empty(self):
+        line = "handover-metrics: first_checkin_pct=unknown handover_pct=31 checkin_turns=unknown"
+        code, out, _ = self.cli_with([], line + "\n")
+        self.assertEqual(code, 0)
+        self.assertEqual([self.parsed(out)[c] for c in HANDOVER_COLS], ["", "31", ""])
+
+    def test_an_argument_wins_over_the_line(self):
+        code, out, _ = self.cli_with(["--checkin-turns", "9"], self.LINE + "\n")
+        self.assertEqual(code, 0)
+        self.assertEqual([self.parsed(out)[c] for c in HANDOVER_COLS], ["16", "47.5", "9"])
+
+    def test_a_comment_without_the_line_two_different_lines_or_a_malformed_line_is_an_error(self):
+        bad = ["Handover with no figures.\n",
+               self.LINE + "\n" + self.LINE.replace("=8", "=9") + "\n",
+               "handover-metrics: first_checkin_pct=16 handover_pct=47.5\n",
+               "handover-metrics: first_checkin_pct=16 handover_pct=47.5 checkin_turns=8 extra=1\n",
+               "handover-metrics: handover_pct=47.5 first_checkin_pct=16 checkin_turns=8\n",
+               "handover-metrics: first_checkin_pct=101 handover_pct=47.5 checkin_turns=8\n",
+               "handover-metrics: first_checkin_pct=16 handover_pct=47.5 checkin_turns=x\n",
+               "handover-metrics: first_checkin_pct=~16 handover_pct=47.5 checkin_turns=8\n"]
+        for comment in bad:
+            code, out, err = self.cli_with([], comment)
+            self.assertEqual((code, out), (1, ""), comment)
+            self.assertIn("handover", err, comment)
+
+    def test_a_line_inside_a_code_fence_is_not_the_line(self):
+        code, out, err = self.cli_with([], "```\n" + self.LINE + "\n```\n")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("handover-metrics", err)
+
+    def test_a_missing_comment_file_is_an_error(self):
+        code, out, err = self.cli(self.reply(), [*self.META, "--handover-comment", "/nonexistent/handover.txt"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("handover.txt", err)
+
+    def test_bad_argument_values_print_nothing(self):
+        for extra in (["--context-pct-first-checkin", "101"], ["--context-pct-handover", "30 %"],
+                      ["--checkin-turns", "-1"], ["--checkin-turns", "x"]):
+            code, out, err = self.cli_with(extra)
+            self.assertEqual((code, out), (1, ""), extra)
+            self.assertNotEqual(err, "", extra)
+
+    def test_the_printed_row_is_what_orchestration_6_1_shows(self):
+        section = (ROOT / "docs/ORCHESTRATION.md").read_text(encoding="utf-8").split("### 6.1", 1)[1].split("###", 1)[0]
+        for name in HANDOVER_COLS:
+            self.assertIn(name, section)
+        self.assertIn("--handover-comment", section)
+
+    def test_the_handover_text_names_the_line_and_the_orchestration_rules_use_it(self):
+        text = (ROOT / "docs/ORCHESTRATION.md").read_text(encoding="utf-8")
+        s51 = text.split("### 5.1", 1)[1].split("### 5.2", 1)[0]
+        s52 = text.split("### 5.2", 1)[1].split("### 5.3", 1)[0]
+        self.assertIn("handover-metrics: first_checkin_pct=", s51)
+        self.assertIn("--handover-comment", s52)
+        card = (ROOT / "agents/prompts/orchestrator-card.md").read_text(encoding="utf-8")
+        self.assertIn("handover-metrics:", card)
+        self.assertIn("first check-in", card)
+
+
 if __name__ == "__main__":
     unittest.main()
