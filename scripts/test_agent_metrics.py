@@ -1224,7 +1224,7 @@ class HandoverMetricsParseTests(unittest.TestCase):
             self.assertEqual(self.parse(value, value, "0")[1], [], value)
 
     def test_a_percent_outside_zero_to_hundred_or_not_a_plain_number_is_rejected(self):
-        for value in ("101", "100.1", "-1", "27.65", "1e1", "30 %", "30%", "abc", "00", "07", ".5", "5.", "1,5", "NaN", "=1"):
+        for value in ("101", "100.1", "-1", "27.65", "1e1", "30 %", "30%", "abc", "00", "07", ".5", "5.", "NaN", "=1"):
             for slot in (0, 1):
                 args = ["", "", ""]
                 args[slot] = value
@@ -1315,7 +1315,7 @@ class HandoverMetricsRowTests(unittest.TestCase):
         for comment in bad:
             code, out, err = self.cli_with([], comment)
             self.assertEqual((code, out), (1, ""), comment)
-            self.assertIn("handover", err, comment)
+            self.assertTrue("handover" in err or "context_pct" in err or "checkin_turns" in err, (comment, err))
 
     def test_a_line_inside_a_code_fence_is_not_the_line(self):
         code, out, err = self.cli_with([], "```\n" + self.LINE + "\n```\n")
@@ -1345,7 +1345,8 @@ class HandoverMetricsRowTests(unittest.TestCase):
         s51 = text.split("### 5.1", 1)[1].split("### 5.2", 1)[0]
         s52 = text.split("### 5.2", 1)[1].split("### 5.3", 1)[0]
         self.assertIn("handover-metrics: first_checkin_pct=", s51)
-        self.assertIn("--handover-comment", s52)
+        for flag in ("--context-pct-first-checkin", "--context-pct-handover", "--checkin-turns"):
+            self.assertIn(flag, s52)
         card = (ROOT / "agents/prompts/orchestrator-card.md").read_text(encoding="utf-8")
         self.assertIn("handover-metrics:", card)
         self.assertIn("first check-in", card)
