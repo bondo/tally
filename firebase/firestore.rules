@@ -309,7 +309,8 @@ service cloud.firestore {
 
     // Create list (PLAN 3.1, M2 plan L3): the caller creates a private list (sharedWith null) whose
     // id is a Firestore auto-id (P3), with the nine keys (P4), counts 0 and no countedItem or
-    // deleting, a kind of the two and a list name (L1). No household call.
+    // deleting, a kind of the two and a list name (L1). No household call. The counts and
+    // schemaVersion are ints: == 0 also holds for a double, -0 say, which increments keep.
     function createsList(lid) {
       let list = request.resource.data;
       let keys = ['kind', 'name', 'createdBy', 'sharedWith', 'schemaVersion', 'createdAt',
@@ -320,7 +321,8 @@ service cloud.firestore {
         && list.createdBy == request.auth.uid && list.sharedWith == null
         && list.schemaVersion is int
         && list.createdAt == request.time && list.updatedAt == request.time
-        && list.itemCount == 0 && list.haveCount == 0;
+        && list.itemCount is int && list.itemCount == 0
+        && list.haveCount is int && list.haveCount == 0;
     }
 
     // Update list (PLAN 3.1), by its creator: shape (1), the rename, changes name (L1) and updatedAt,

@@ -164,6 +164,9 @@ function createsInvite(x: Ctx, d: Doc, code: string): boolean {
     return x.signedIn && keys && id && values && own;
 }
 
+// A whole number, as `is int` in the rules: the SDK sends -0 as a double.
+const whole = (v: Value | undefined): boolean => Number.isInteger(v) && !Object.is(v, -0);
+
 // Create list (L3): an auto-id (P3), the nine keys (P4), a kind, a list name (L1), the caller as
 // creator, private, a whole-number schemaVersion, created and changed now, counts 0.
 export const LIST_KEYS = [
@@ -181,9 +184,9 @@ function createsList(x: Ctx, d: Doc, lid: string): boolean {
     const keys = keysAre(d, LIST_KEYS);
     const kind = d.kind === "PLAIN" || d.kind === "COLLECTION";
     const own = d.createdBy === x.uid && d.sharedWith === null;
-    const values = kind && validName(d.name, 80) && Number.isInteger(d.schemaVersion);
+    const values = kind && validName(d.name, 80) && whole(d.schemaVersion);
     const fresh = d.createdAt === NOW && d.updatedAt === NOW;
-    const counts = d.itemCount === 0 && d.haveCount === 0;
+    const counts = Object.is(d.itemCount, 0) && Object.is(d.haveCount, 0); // whole: not -0
     const id = /^[A-Za-z0-9]{20}$/.test(lid);
     return x.signedIn && id && keys && values && own && fresh && counts;
 }
