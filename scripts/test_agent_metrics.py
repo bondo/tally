@@ -958,6 +958,30 @@ class PacingLineTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("plus 0 live sessions ≈ $0.00)", out)
 
+    def test_figures_mode_needs_an_orchestrator_rate_with_a_live_usd_lump_too(self):
+        """R2-01: the same rule without --line; an explicit O or a zero lump is accepted."""
+        with tempfile.TemporaryDirectory() as d:
+            empty = Path(d, "c.json")
+            empty.write_text("[]", encoding="utf-8")
+            base = ["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "2976", str(empty)]
+            err = io.StringIO()
+            with redirect_stderr(err), self.assertRaises(SystemExit) as cm:
+                am.main(["pacing", "--live-usd", "58.76", *base[1:]])
+            self.assertEqual(cm.exception.code, 2)
+            self.assertIn("--orchestrator-rate", err.getvalue())
+            for extra in (["--live-usd", "58.76", "--orchestrator-rate", "3"], ["--live-usd", "0"]):
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    self.assertEqual(am.main([*base[:1], *extra, *base[1:]]), 0, extra)
+                self.assertIn("cap: ", out.getvalue())
+
+    def test_the_burn_says_when_a_live_lump_is_left_out_of_it(self):
+        """R2-02."""
+        _, out, _ = self.run_line([], live=None, extra=["--live-usd", "58.76", "--orchestrator-rate", "3"])
+        self.assertIn("workers $0.0/h; the live lump is not in it).", out)
+        _, out, _ = self.run_line([], live=None)
+        self.assertNotIn("live lump", out)
+
     def test_the_formula_shows_r_over_h_with_two_decimals_so_the_arithmetic_agrees_with_the_result(self):
         """R1-03: floor((12.6 - 4.64) / 4) would read as 1, the exact 12.64 gives 2."""
         code, out, _ = self.run_line([], live=None, resets="2026-12-12T02:00:00Z", now="2026-12-08T08:00:00Z", budget="1264",
