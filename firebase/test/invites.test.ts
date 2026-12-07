@@ -17,7 +17,9 @@ import { countedInvite } from "./model";
 // No test can isolate these (a scratch mutation pass dropped each condition in turn): on create,
 // hasAll (each key's value has its own check) and `expiresAt is timestamp` (any other type fails the
 // comparison with request.time); LIVE on the owner's delete path (M1-95's cleanup allows the owner
-// the same delete under a tombstone).
+// the same delete under a tombstone). Since M2-15.1, LIVE and M(uid) on create: the count the create
+// requires changes the household, which only a member's update of the live household may do, so
+// the batch's household update denies too (the rows below show the create's own conditions).
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 type Query = firebase.firestore.Query;
@@ -82,7 +84,8 @@ const fresh = (fields: Fields = {}): Fields => ({
 const without = (fields: Fields, key: string): Fields =>
     Object.fromEntries(Object.entries(fields).filter(([k]) => k !== key));
 // The app's batch (M2-15.1): the invite create and its household's update that counts it, a new
-// window (no household here has one), so a create test's denial is the invite's own.
+// window (no household here has one), so a member's create in a live household is denied only by
+// the invite's own conditions.
 function create(db: h.Db, c: string, data = fresh()): Promise<void> {
     const hid = typeof data.householdId === "string" ? data.householdId : HOME;
     const counted = { inviteWindow: NOW, invitesInWindow: 1, countedInvite: countedInvite(c) };
@@ -253,7 +256,7 @@ describe("Create invite", () => {
         await assertFails(create(alice.verified, code(prefix, "n"), fresh({ householdId: hid })));
     });
 
-    // M(uid) of householdId: a member only.
+    // M(uid) of householdId: a member only (the household update denies these too, M2-15.1).
     test.each<[string, () => h.Db, string]>([
         ["a user in no household", () => frank.verified, FRANK],
         ["a removed member, his householdId still pointing at it", () => gus.verified, GUS],
@@ -263,7 +266,7 @@ describe("Create invite", () => {
     });
 
     // LIVE (PLAN 3.1): erin's member doc is still there and the name is the tombstone's (""), so only
-    // LIVE can deny.
+    // LIVE can deny, on the create and on the household update (M2-15.1).
     test("denied: a create under a tombstone", async () => {
         const data = fresh({ householdId: TOMB, householdName: "", createdBy: ERIN });
         await assertFails(create(erin.verified, code(TOMB, "n"), data));

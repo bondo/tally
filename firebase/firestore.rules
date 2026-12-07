@@ -279,7 +279,9 @@ service cloud.firestore {
     // on its own (no data goes into the pattern), so a deleted code can be created again only for
     // its own household (P3, #243). The same batch counts it (M2-15.1): the household update is one
     // of countsInvite's shapes, its countedInvite the hash of this code, so one count admits one
-    // invite. Three calls: the household before and after the batch, the membership.
+    // invite. A member cannot re-create the household's last counted code (its hash would not
+    // change); the app's codes are fresh. Three calls: the household before and after the batch, the
+    // membership.
     function createsInvite(code) {
       let invite = request.resource.data;
       let household = get(householdDoc(invite.householdId)).data;
