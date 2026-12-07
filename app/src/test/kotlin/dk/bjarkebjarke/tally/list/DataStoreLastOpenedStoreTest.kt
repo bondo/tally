@@ -20,7 +20,10 @@ class DataStoreLastOpenedStoreTest {
     @get:Rule val folder = TemporaryFolder()
     private val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
 
-    @After fun stop() = scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+    @After
+    fun stop() {
+        scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+    }
 
     private fun dataStore(name: String = "times") =
         PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("$name.preferences_pb") }
@@ -28,11 +31,11 @@ class DataStoreLastOpenedStoreTest {
     private fun store(dataStore: DataStore<Preferences> = dataStore()) = DataStoreLastOpenedStore(dataStore)
 
     @Test
-    fun nothingAtFirst() = runBlocking { store().all() shouldBe emptyMap() }
+    fun nothingAtFirst() = runBlocking<Unit> { store().all() shouldBe emptyMap() }
 
     @Test
     fun aSavedTimeKeepsTheLatestPerList() =
-        runBlocking {
+        runBlocking<Unit> {
             val store = store()
             store.save("a", 1) shouldBe true
             store.save("b", 2) shouldBe true
@@ -42,7 +45,7 @@ class DataStoreLastOpenedStoreTest {
 
     @Test
     fun theTimesSurviveARestart() =
-        runBlocking {
+        runBlocking<Unit> {
             val first = dataStore()
             store(first).save("a", 5)
             scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
@@ -57,7 +60,7 @@ class DataStoreLastOpenedStoreTest {
 
     @Test
     fun retainKeepsOnlyTheVisibleLists() =
-        runBlocking {
+        runBlocking<Unit> {
             val store = store()
             store.save("a", 1)
             store.save("b", 2)
@@ -70,7 +73,7 @@ class DataStoreLastOpenedStoreTest {
 
     @Test
     fun clearDeletesEveryEntryAlsoWhenThereWasNone() =
-        runBlocking {
+        runBlocking<Unit> {
             val store = store()
             store.clear() shouldBe true
             store.save("a", 1)
@@ -81,7 +84,7 @@ class DataStoreLastOpenedStoreTest {
 
     @Test
     fun aFailedWriteAnswersFalseAndChangesNothing() =
-        runBlocking {
+        runBlocking<Unit> {
             val real = dataStore()
             store(real).save("a", 1)
             val failing =
