@@ -118,7 +118,9 @@ test.each<[string, m.Doc]>([
 // allow a case the model denies, which the fuzz must find. Measured again with M2-07's list
 // templates and mutants: seed 1 finds each within 2222 cases but the household id of 21
 // characters, at 7927 (the list rows take draws from Create household; at 109 and 2016 on seeds 2
-// and 3), seeds 2 and 3 within 8275 (M1-90's at 21, 911 and 356); any of seeds 1 to 100 found
+// and 3), seeds 2 and 3 within 8275 (M1-90's at 21, 911 and 356). M2-08's list world and
+// variants, measured with its mutants: the list mutants within 465 cases on seeds 1 to 3, the
+// household id of 21 characters unchanged (no new template row); any of seeds 1 to 100 found
 // #372's within 8672 on #372's rules (PR #372 has the reach per seed; not measured again). All
 // under the cap of 3 * RUNS.
 const MUTANTS: [string, string, string][] = [
