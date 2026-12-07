@@ -302,7 +302,9 @@ it as --live-usd (added to S, 7140524328).
 --live-json FILE replaces --live-usd: a JSON list of {session_id, role, cost_usd} for the live sessions (from get_session); a live
 session that already has a posted row counts once (the row). The last 24 h of orchestrator and worker cost (posted rows and live
 sessions; role "orchestrator" against every other role) gives O when --orchestrator-rate is not given; r defaults to $4.
---line prints the one-line pacing text of the state issue (the shape of 7464798328) instead of the figures.
+--line prints the one-line pacing text of the state issue (the shape of 7464798328) instead of the figures; with --live-usd it needs
+--orchestrator-rate (a lump of live cost has no role, so it cannot be part of the derived O).
+The 24 h window is its own: rows posted in the last 24 h count in O and the burn even when they precede the week start.
 Comments with no metrics block are ignored; a malformed block, a row with no
 usable cost_usd or a session_id seen twice is an error (exit 1, nothing printed), never a silent zero.
 
@@ -450,11 +452,11 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
                     if week_start <= created <= now:
                         posted += Fraction(row["cost_usd"])
                         counted += 1
-                        if created > day_start:
-                            day["orchestrator" if row["role"] == "orchestrator" else "worker"] += Fraction(row["cost_usd"])
+                    if day_start < created <= now:  # its own window: the first day after a reset still holds last week's rows
+                        day["orchestrator" if row["role"] == "orchestrator" else "worker"] += Fraction(row["cost_usd"])
     if errors:
         return None, errors
-    live_count = 0
+    live_lump, live_count = live, 0
     for sid, role, cost in live_sessions:
         if sid not in seen:
             live += cost
@@ -468,7 +470,7 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
     raw = math.floor((per_hour - orch) / worker_rate)
     floor = 1 if spent * 10 < budget * 9 else 0
     return {"week_start": week_start, "now": now, "resets_at": resets_at, "hours": hours, "counted": counted, "posted": posted,
-            "live": live, "live_count": live_count, "spent": spent, "budget": budget, "target": target, "remaining": remaining,
+            "live": live, "live_lump": live_lump, "live_count": live_count, "spent": spent, "budget": budget, "target": target, "remaining": remaining,
             "per_hour": per_hour, "orch": orch, "orch_given": orch_rate is not None, "worker_rate": worker_rate,
             "orch_24h": day["orchestrator"], "worker_24h": day["worker"], "raw": raw, "floor": floor,
             "cap": max(floor, min(10, raw))}, []
@@ -500,6 +502,7 @@ def pacing_line(v, worker_arg, worker_given):
         o_text = f"O = {_usd(v['orch'], 2)}/h (given)"
     else:
         o_text = f"O \u2248 {_usd(v['orch'], 2)}/h (orchestrator {_usd(v['orch_24h'], 2)} over the last 24 h)"
+    live_words = "live sessions" if v["live_lump"] and not l_n else f"{l_n} live session{'' if l_n == 1 else 's'}"
     t = _fixed(v["target"], 2)
     result = f"{v['raw']} \u2192 "
     if v["cap"] == v["raw"]:
@@ -511,10 +514,10 @@ def pacing_line(v, worker_arg, worker_given):
     return (f"pacing {stamp(v['now'])}: resetsAt {stamp(v['resets_at'])}; t = {t} "
             f"({'within 24 h of the reset' if v['hours'] <= 24 else 'more than 24 h left'}), H = {_fixed(v['hours'], 1)} h. "
             f"S \u2248 {_usd(v['spent'], 0, True)} ({s_n} metrics:session row{'' if s_n == 1 else 's'} posted since "
-            f"{stamp(v['week_start'])} = {_usd(v['posted'], 2, True)}, plus {l_n} live session{'' if l_n == 1 else 's'} \u2248 "
+            f"{stamp(v['week_start'])} = {_usd(v['posted'], 2, True)}, plus {live_words} \u2248 "
             f"{_usd(v['live'], 2)}). B = {_usd(v['budget'], 0, True)}. R = {t}\u00b7B \u2212 S \u2248 {_usd(v['remaining'], 0, True)}, "
             f"R/H \u2248 {_usd(v['per_hour'], 1)}/h; {o_text}; r = {rate} ({'given' if worker_given else 'default'}) "
-            f"\u2192 formula cap = floor(({_fixed(v['per_hour'], 1)} \u2212 {_fixed(v['orch'], 2)}) / {worker_arg}) = {result}. "
+            f"\u2192 formula cap = floor(({_fixed(v['per_hour'], 2)} \u2212 {_fixed(v['orch'], 2)}) / {worker_arg}) = {result}. "
             f"Burn over the last 24 h \u2248 {_usd(total, 0)}/h (orchestrators {_usd(v['orch_24h'] / 24, 1)}/h, "
             f"workers {_usd(v['worker_24h'] / 24, 1)}/h).\n")
 
@@ -533,6 +536,9 @@ def pacing_main(argv):
     live.add_argument("--live-json", metavar="FILE", help="the live sessions as a JSON list of {session_id, role, cost_usd}")
     ap.add_argument("--line", action="store_true", help="print the one-line pacing text of the state issue instead of the figures")
     args = ap.parse_args(argv)
+    if args.line and args.orchestrator_rate is None and MONEY.match(args.live_usd) and Fraction(args.live_usd) > 0:
+        ap.error("--line with --live-usd needs --orchestrator-rate: a lump of live cost has no role, so it cannot be part of the derived O "
+                 "(or use --live-json)")
     worker_arg = args.worker_rate or DEFAULT_WORKER_RATE
     try:
         orch = None if args.orchestrator_rate is None else _fraction(args.orchestrator_rate, "--orchestrator-rate", positive=False)

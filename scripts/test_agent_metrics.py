@@ -941,9 +941,15 @@ class PacingLineTests(unittest.TestCase):
 
     def test_live_usd_needs_an_orchestrator_rate_for_the_line_and_is_worded_without_a_session_count(self):
         """R1-02: a lump of live cost has no role, so it cannot be part of the derived O."""
-        code, out, err = self.run_line([], live=None, extra=["--live-usd", "58.76"])
-        self.assertEqual((code, out), (1, ""))
-        self.assertIn("--orchestrator-rate", err)
+        with tempfile.TemporaryDirectory() as d:
+            empty = Path(d, "c.json")
+            empty.write_text("[]", encoding="utf-8")
+            err = io.StringIO()
+            with redirect_stderr(err), self.assertRaises(SystemExit) as cm:
+                am.main(["pacing", "--line", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "2976",
+                         "--live-usd", "58.76", str(empty)])
+        self.assertEqual(cm.exception.code, 2)
+        self.assertIn("--orchestrator-rate", err.getvalue())
         code, out, err = self.run_line([], live=None, extra=["--live-usd", "58.76", "--orchestrator-rate", "3"])
         self.assertEqual((code, err), (0, ""))
         self.assertIn("plus live sessions ≈ $58.76)", out)
