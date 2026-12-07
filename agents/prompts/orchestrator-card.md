@@ -79,7 +79,7 @@ you do not remember.
     `used_tokens` reads 0 it is unknown: hand over at the first batch boundary after about 40 wakes or 20
     spawned sessions; lineage depth 6 or more asks the owner (§5.1 step 5, §9 F3). Depth is `get_session` →
     `lineage.depth` read on your own session, never the predecessor's plus one; an owner-started orchestrator
-    reads 0 (owner decision 7292827906). The successor does §5.2 and uses the bootstrap prompt of §8.1.
+    reads 0 (owner decision 7292827906). The successor does §5.2 and uses the bootstrap prompt of §8.1. Measure it (owner decision 7485531888 on #663): note your context % at your first check-in and count your scheduled check-in wakes after the first one, and put both, with the % at handover, in the one `handover-metrics: first_checkin_pct=N handover_pct=N checkin_turns=N` line of your `handover` comment (§5.1 step 4; `unknown`, never an estimate); the sweep copies them into your predecessor's `metrics:session` row (§6.1).
 
 ## Hard rules
 
