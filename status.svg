@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2606" viewBox="0 0 880 2606" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 231/242; M2 Inventory lists 8/43; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 9/13; MO Owner backlog 3/18), 0 PRs waiting, 13 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2606" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2606" viewBox="0 0 880 2606" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 231/242; M2 Inventory lists 9/43; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 9/13; MO Owner backlog 3/18), 1 PRs waiting, 13 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2606" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-07 07:55 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-07 11:35 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 71. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -34,8 +34,8 @@
 <text x="180" y="438" class="fg h">M1-32</text>
 <text x="262" y="438" class="fg">Account: delete account (AUTH-04) with recent sign-in, resumable</text>
 <text x="262" y="452" class="muted s">waits on M1-32.5.1, M1-32.6, M1-32.8</text>
-<circle cx="44" cy="468" r="4.5" class="ok mk-ready"/>
-<text x="60" y="472" class="ok">ready</text>
+<polygon points="39,472 49,472 44,463" class="info mk-progress"/>
+<text x="60" y="472" class="info">in progress #679</text>
 <text x="180" y="472" class="fg h">M1-32.5.1</text>
 <text x="262" y="472" class="fg">Delete account view model: the other results and the next-start message</text>
 <rect x="40" y="484" width="8" height="8" class="warn mk-blocked"/>
@@ -82,70 +82,70 @@
 <text x="262" y="736" class="fg">Analysis: orchestrator cost per hour against the handover point</text>
 <rect x="24" y="760" width="832" height="484" rx="6" class="card"/>
 <text x="40" y="784" class="fg h">M2 Inventory lists</text>
-<text x="840" y="784" class="fg" text-anchor="end">18%  8/43</text>
+<text x="840" y="784" class="fg" text-anchor="end">20%  9/43</text>
 <text x="40" y="802" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="814" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="814" width="119" height="8" rx="3" class="bar"/>
+<rect x="40" y="814" width="133" height="8" rx="3" class="bar"/>
 <polyline points="40,842 43,845 48,838" class="tick mk-done"/>
-<text x="60" y="846" class="ok">8 done</text>
+<text x="60" y="846" class="ok">9 done</text>
 <polygon points="39,862 44,857 49,862 44,867" class="bad mk-owner"/>
 <text x="60" y="866" class="bad">owner to-do</text>
 <text x="180" y="866" class="fg h">M2-O2</text>
 <text x="262" y="866" class="fg">R10 device notes for M2 (docs/reviews/README.md 3.5)</text>
 <text x="262" y="880" class="muted s">waits on M2-29, M2-30, M2-31 +5</text>
-<polygon points="39,900 49,900 44,891" class="info mk-progress"/>
-<text x="60" y="900" class="info">in progress #674</text>
-<text x="180" y="900" class="fg h">M2-07</text>
-<text x="262" y="900" class="fg">Rules: create list, the creator&apos;s read, query and rename (lists 1)</text>
+<circle cx="44" cy="896" r="4.5" class="ok mk-ready"/>
+<text x="60" y="900" class="ok">ready</text>
+<text x="180" y="900" class="fg h">M2-08</text>
+<text x="262" y="900" class="fg">Rules: share, stop sharing, members&apos; access and the sharedWith query (lists …</text>
 <rect x="40" y="912" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="920" class="warn">blocked</text>
-<text x="180" y="920" class="fg h">M2-08</text>
-<text x="262" y="920" class="fg">Rules: share, stop sharing, members&apos; access and the sharedWith query (lists …</text>
-<text x="262" y="934" class="muted s">waits on M2-07</text>
+<text x="180" y="920" class="fg h">M2-09</text>
+<text x="262" y="920" class="fg">Rules: items, fields and access (lists/{lid}/items/{iid}; counters come in …</text>
+<text x="262" y="934" class="muted s">waits on M2-08</text>
 <rect x="40" y="946" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="954" class="warn">blocked</text>
-<text x="180" y="954" class="fg h">M2-09</text>
-<text x="262" y="954" class="fg">Rules: items, fields and access (lists/{lid}/items/{iid}; counters come in …</text>
-<text x="262" y="968" class="muted s">waits on M2-08</text>
+<text x="180" y="954" class="fg h">M2-10</text>
+<text x="262" y="954" class="fg">Rules: counted item writes and the 2,000-item cap (itemCount, haveCount, co…</text>
+<text x="262" y="968" class="muted s">waits on M2-09</text>
 <rect x="40" y="980" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="988" class="warn">blocked</text>
-<text x="180" y="988" class="fg h">M2-10</text>
-<text x="262" y="988" class="fg">Rules: counted item writes and the 2,000-item cap (itemCount, haveCount, co…</text>
-<text x="262" y="1002" class="muted s">waits on M2-09</text>
+<text x="180" y="988" class="fg h">M2-11</text>
+<text x="262" y="988" class="fg">Rules: two-phase list delete (deleting flag; #208)</text>
+<text x="262" y="1002" class="muted s">waits on M2-10</text>
 <rect x="40" y="1014" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1022" class="warn">blocked</text>
-<text x="180" y="1022" class="fg h">M2-11</text>
-<text x="262" y="1022" class="fg">Rules: two-phase list delete (deleting flag; #208)</text>
+<text x="180" y="1022" class="fg h">M2-12</text>
+<text x="262" y="1022" class="fg">Rules: Undo create with the original adder, and the own-uid anonymise</text>
 <text x="262" y="1036" class="muted s">waits on M2-10</text>
 <rect x="40" y="1048" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1056" class="warn">blocked</text>
-<text x="180" y="1056" class="fg h">M2-12</text>
-<text x="262" y="1056" class="fg">Rules: Undo create with the original adder, and the own-uid anonymise</text>
-<text x="262" y="1070" class="muted s">waits on M2-10</text>
+<text x="180" y="1056" class="fg h">M2-13</text>
+<text x="262" y="1056" class="fg">Rules: anonymise former members (M2.md L6, Q1 A) and its PLAN 3.1 and 3.2…</text>
+<text x="262" y="1070" class="muted s">waits on M2-12, M2-17</text>
 <rect x="40" y="1082" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1090" class="warn">blocked</text>
-<text x="180" y="1090" class="fg h">M2-13</text>
-<text x="262" y="1090" class="fg">Rules: anonymise former members (M2.md L6, Q1 A) and its PLAN 3.1 and 3.2…</text>
-<text x="262" y="1104" class="muted s">waits on M2-12, M2-17</text>
-<rect x="40" y="1116" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="1124" class="warn">blocked</text>
-<text x="180" y="1124" class="fg h">M2-14</text>
-<text x="262" y="1124" class="fg">Rules: list parts of HH-05, HH-06 and AUTH-04 (owner&apos;s unshare in Remove, eac…</text>
-<text x="262" y="1138" class="muted s">waits on M2-08, M2-11</text>
-<polygon points="39,1158 49,1158 44,1149" class="info mk-progress"/>
-<text x="60" y="1158" class="info">in progress #676</text>
-<text x="180" y="1158" class="fg h">M2-15</text>
-<text x="262" y="1158" class="fg">Rules and data: invite cap of 20 per household per 24-hour window (Create inv…</text>
-<circle cx="44" cy="1174" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1178" class="ok">ready</text>
-<text x="180" y="1178" class="fg h">M2-16</text>
-<text x="262" y="1178" class="fg">Rules and data: the household soft delete also nulls createdBy (M2.md L7, Q1 …</text>
+<text x="180" y="1090" class="fg h">M2-14</text>
+<text x="262" y="1090" class="fg">Rules: list parts of HH-05, HH-06 and AUTH-04 (owner&apos;s unshare in Remove, eac…</text>
+<text x="262" y="1104" class="muted s">waits on M2-08, M2-11</text>
+<polygon points="39,1124 49,1124 44,1115" class="info mk-progress"/>
+<text x="60" y="1124" class="info">in progress #676</text>
+<text x="180" y="1124" class="fg h">M2-15</text>
+<text x="262" y="1124" class="fg">Rules and data: invite cap of 20 per household per 24-hour window (Create inv…</text>
+<circle cx="44" cy="1140" r="4.5" class="ok mk-ready"/>
+<text x="60" y="1144" class="ok">ready</text>
+<text x="180" y="1144" class="fg h">M2-16</text>
+<text x="262" y="1144" class="fg">Rules and data: the household soft delete also nulls createdBy (M2.md L7, Q1 …</text>
+<rect x="40" y="1156" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1164" class="warn">blocked</text>
+<text x="180" y="1164" class="fg h">M2-17</text>
+<text x="262" y="1164" class="fg">Rules fuzzing: extend the M1-06 reference model and fuzzer to lists and items</text>
+<text x="262" y="1178" class="muted s">waits on M2-11, M2-12, M2-14</text>
 <rect x="40" y="1190" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1198" class="warn">blocked</text>
-<text x="180" y="1198" class="fg h">M2-17</text>
-<text x="262" y="1198" class="fg">Rules fuzzing: extend the M1-06 reference model and fuzzer to lists and items</text>
-<text x="262" y="1212" class="muted s">waits on M2-11, M2-12, M2-14</text>
-<text x="60" y="1232" class="muted">+23 more open tasks</text>
+<text x="180" y="1198" class="fg h">M2-18</text>
+<text x="262" y="1198" class="fg">Data: lists 1, create, rename, the overview listeners and the read-cost esti…</text>
+<text x="262" y="1212" class="muted s">waits on M2-08</text>
+<text x="60" y="1232" class="muted">+22 more open tasks</text>
 <rect x="24" y="1256" width="832" height="98" rx="6" class="card"/>
 <text x="40" y="1280" class="fg h">M3 Packing rules (domain)</text>
 <text x="840" y="1280" class="fg" text-anchor="end">100%  2/2</text>
@@ -170,8 +170,8 @@
 <rect x="40" y="1576" width="443" height="8" rx="3" class="bar"/>
 <polyline points="40,1604 43,1607 48,1600" class="tick mk-done"/>
 <text x="60" y="1608" class="ok">9 done</text>
-<circle cx="44" cy="1624" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1628" class="ok">ready</text>
+<polygon points="39,1628 49,1628 44,1619" class="info mk-progress"/>
+<text x="60" y="1628" class="info">in progress #678</text>
 <text x="180" y="1628" class="fg h">M6-05.1.…</text>
 <text x="262" y="1628" class="fg">ruff format, chunk 2: the 34 smallest unformatted files in scripts (issue 40…</text>
 <circle cx="44" cy="1644" r="4.5" class="ok mk-ready"/>
@@ -254,14 +254,16 @@
 <text x="24" y="2216" class="fg h">Owner queue</text>
 <text x="856" y="2216" class="muted s" text-anchor="end">open PRs that are not drafts</text>
 <line x1="24" y1="2224" x2="856" y2="2224" class="rule"/>
-<text x="24" y="2248" class="muted">No open PRs waiting for the owner.</text>
+<text x="24" y="2248" class="fg h">#677</text>
+<text x="80" y="2248" class="fg">M2-26: Last-opened store (OQ-35, privacy Q13)</text>
+<text x="856" y="2248" class="warn" text-anchor="end">CI pending</text>
 <text x="24" y="2282" class="fg h">BLOCKERS</text>
 <text x="856" y="2282" class="muted s" text-anchor="end">13 open</text>
 <line x1="24" y1="2290" x2="856" y2="2290" class="rule"/>
 <text x="24" y="2314" class="bad">owner to-do</text>
 <text x="120" y="2314" class="fg h">#120</text>
 <text x="190" y="2314" class="fg">[owner] MO-O7: Register a free limited-distribution Andr…</text>
-<text x="856" y="2314" class="muted" text-anchor="end">19d</text>
+<text x="856" y="2314" class="muted" text-anchor="end">20d</text>
 <text x="24" y="2336" class="bad">owner to-do</text>
 <text x="120" y="2336" class="fg h">#377</text>
 <text x="190" y="2336" class="fg">[owner] MO-O6: Create the GitHub release key; register it…</text>
