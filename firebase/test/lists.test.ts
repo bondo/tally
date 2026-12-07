@@ -229,6 +229,29 @@ describe("Update list, shape 1: the creator's rename", () => {
         await assertFails(rename(alice.verified, { ...data, updatedAt: NOW }));
     });
 
+    // affectedKeys() takes an int 0 and a double -0 for the same value, so a rename that resends a
+    // count or schemaVersion as a double changes no key; the type checks deny it (R2-01, S2-01).
+    describe("on a list with counts 0 and schemaVersion 0", () => {
+        beforeEach(async () => {
+            await env.withSecurityRulesDisabled(async (admin) => {
+                const zero = { ...stored(ALICE), itemCount: 0, haveCount: 0, schemaVersion: 0 };
+                await admin.firestore().doc(listDoc(MINE)).set(zero);
+            });
+        });
+
+        test("verified only: a rename", async () => {
+            await h.verifiedOnly(alice, (db) => rename(db, { name: "Food", updatedAt: NOW }));
+        });
+
+        test.each<[string, Fields]>([
+            ["itemCount", { itemCount: -0 }],
+            ["haveCount", { haveCount: -0 }],
+            ["schemaVersion", { schemaVersion: -0 }],
+        ])("denied: a rename plus %s resent as -0, a double", async (_what, data) => {
+            await assertFails(rename(alice.verified, { name: "Food", updatedAt: NOW, ...data }));
+        });
+    });
+
     test.each<[string, unknown]>([
         ["81 characters", `${EIGHTY}a`],
         ["81 non-BMP code points", `${NON_BMP}\u{1F3E0}`],

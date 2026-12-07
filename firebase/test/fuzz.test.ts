@@ -63,6 +63,7 @@ test.each<[string, m.Doc]>([
     ["a haveCount of -0, a double", { haveCount: -0 }],
     ["a schemaVersion of -0, a double", { schemaVersion: -0 }],
     ["a schemaVersion of 1.5", { schemaVersion: 1.5 }],
+    ["a schemaVersion of 2 ** 53, which the SDK sends as a double", { schemaVersion: 2 ** 53 }],
 ])("the model denies a list create with %s", (_what, changed) => {
     const list: m.Doc = {
         kind: "PLAIN",
@@ -82,6 +83,35 @@ test.each<[string, m.Doc]>([
     });
     expect(m.decide(new Map(), caller, write(list))).toBe("allowed");
     expect(m.decide(new Map(), caller, write({ ...list, ...changed }))).toBe("denied");
+});
+
+// The same for a rename (R2-01, S2-01): a count or schemaVersion resent as -0 on a stored 0 changes
+// no key (affectedKeys(), and the model's only(), compare values), so the type checks deny it.
+test.each<[string, m.Doc]>([
+    ["itemCount", { itemCount: -0 }],
+    ["haveCount", { haveCount: -0 }],
+    ["schemaVersion", { schemaVersion: -0 }],
+])("the model denies a rename plus %s resent as -0, a double", (_what, changed) => {
+    const path = "lists/Kq3ZtW9xLm2RbV7nPc4D";
+    const stored: m.Doc = {
+        kind: "PLAIN",
+        name: "Food",
+        createdBy: "alice",
+        sharedWith: null,
+        schemaVersion: 0,
+        createdAt: m.T0,
+        updatedAt: m.T0,
+        itemCount: 0,
+        haveCount: 0,
+    };
+    const caller: m.Caller = { uid: "alice", auth: "verified" };
+    const rename = (data: m.Doc): m.Request => ({
+        op: "commit",
+        writes: [{ op: "update", path, data: { name: "Fish", updatedAt: m.NOW, ...data } }],
+    });
+    const world = new Map([[path, stored]]);
+    expect(m.decide(world, caller, rename({}))).toBe("allowed");
+    expect(m.decide(world, caller, rename(changed))).toBe("denied");
 });
 
 // The negative case (P17): each mutant weakens one condition of firestore.rules, so the rules
