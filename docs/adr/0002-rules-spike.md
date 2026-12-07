@@ -54,7 +54,8 @@ spare (the join's member create: 7 of 10).
 * Some conditions are checked twice in one batch, so no test can isolate them: in the join `invite.householdId == hid` (the
   invite delete's `getAfter`), `LIVE` in the member create and the invite delete (the users-doc set's P5 check) and
   `exists(users/uid)` (a `get()` of no document fails); in the transfer `LIVE` and `O(uid)` on both documents and `M(new)`
-  before and after (the role checks); in the list query `sharedWith != null`. They stay, as PLAN 3.1 has them, so each rule
+  before and after (the role checks); in the list read and share, `hid is string` for a null `sharedWith` (a number is
+  isolated in `firebase/test/sharing.test.ts`). They stay, as PLAN 3.1 has them, so each rule
   holds on its own; their deny tests in M1-53 and M1-54 pass through either check. M1-53 still isolates the transfer's
   `LIVE` and `O(uid)` on each document, in worlds the app never makes (a member's cached role already `owner` while
   `ownerUid` is unchanged); `M(new)` cannot be isolated even so. M1-54 isolates the join's `invite.householdId == hid` the
