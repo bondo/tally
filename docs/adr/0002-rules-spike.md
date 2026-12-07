@@ -37,7 +37,8 @@ spare (the join's member create: 7 of 10).
 | Join (M1-54) | member create 7, invite delete 3, users-doc set 2 (P5) = 12 | yes, the largest fixed batch |
 | Create household (M1-10) | household 2, owner member doc 6 (the household `let`, then the row's `!exists`), users-doc set 2 = 10 | yes |
 | Transfer (M1-53) | household update 4, each role update 2 = 8 | yes |
-| Create invite (M1-12); query invites (M1-12) or lists on `sharedWith` (M2-08) | membership 1, household 1 (LIVE, P2's name or `O(uid)`) = 2 | yes |
+| Create invite (M1-12, M2-15) | invite create: membership 1, household 1 (LIVE, P2's name) = 2; household update (the invite cap, M(uid)) 1; = 3 | yes |
+| Query invites (M1-12) or lists on `sharedWith` (M2-08) | membership 1, household 1 (LIVE or `O(uid)`) = 2 | yes |
 | Create list; the creator's get, `createdBy == uid` query and rename (M2-07) | 0 | yes |
 | Delete an invite (M1-12) | creator's, owner's or tombstone cleanup's 1, a member's expired cleanup 2, the joiner's 3 | yes |
 | P6 delete and users-doc clear (M1-95); display name (M1-10, M1-39) | 2; 1 | yes |
