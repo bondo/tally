@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 9/13 (69%) | 4 |
+| M6 | Release | 10/13 (76%) | 3 |
 | MO | Owner backlog | 3/18 (16%) | 15 |
 
 ## M0 Foundation and process
@@ -425,7 +425,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-05 | Domain&#58; item order per type, show only missing, progress, duplicate-name hint, overview order | done | M2-04 | implementer |  |
 | M2-06 | Domain&#58; counted item writes and the multi-replica sync simulation (#207, #39) | done | M2-04 | implementer |  |
 | M2-07 | Rules&#58; create list, the creator's read, query and rename (lists 1) | done | M2-03 | implementer |  |
-| M2-08 | Rules&#58; share, stop sharing, members' access and the sharedWith query (lists 2; spike d) | ready | M2-07 | implementer |  |
+| M2-08 | Rules&#58; share, stop sharing, members' access and the sharedWith query (lists 2; spike d) | in progress | M2-07 | implementer | [#682](https://github.com/bondo/tally/issues/682) |
 | M2-09 | Rules&#58; items, fields and access (lists/{lid}/items/{iid}; counters come in M2-10) | blocked | M2-08 | implementer |  |
 | M2-10 | Rules&#58; counted item writes and the 2,000-item cap (itemCount, haveCount, countedItem) | blocked | M2-09 | implementer |  |
 | M2-11 | Rules&#58; two-phase list delete (deleting flag; #208) | blocked | M2-10 | implementer |  |
@@ -467,7 +467,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
-    n1["M2-08 Rules: share, stop sharing, members' … (ready)"]:::ready
+    n1["M2-08 Rules: share, stop sharing, members' … (in progress)"]:::progress
     n2["M2-09 Rules: items, fields and access (lists… (blocked)"]:::blocked
     n3["M2-10 Rules: counted item writes and the 2,… (blocked)"]:::blocked
     n4["M2-11 Rules: two-phase list delete (deleting… (blocked)"]:::blocked
@@ -660,7 +660,7 @@ Not planned yet.
 
 Play internal track on each merge to main, then a signed APK on tag as a GitHub Release.
 
-**Progress:** 9/13 done (69%), 4 open.
+**Progress:** 10/13 done (76%), 3 open.
 
 ### Tasks
 
@@ -675,8 +675,8 @@ Play internal track on each merge to main, then a signed APK on tag as a GitHub 
 | M6-05.1.1.1 | ruff format, chunk 2&#58; the 34 smallest unformatted files in scripts (issue 40; 406 changed lines) | in progress | M6-05.1.1 | implementer | [#678](https://github.com/bondo/tally/issues/678) |
 | M6-05.1.1.2 | ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture li… | done | M6-05.1.1, M1-205 | implementer |  |
 | M6-05.1.2 | mypy --strict, step 1&#58; the twelve modules with the fewest errors, one per-module section each… | done | none | implementer |  |
-| M6-05.1.2.1 | mypy --strict, step 2a&#58; the next six modules with the fewest errors, one per-module section ea… | ready | M6-05.1.2 | implementer |  |
-| M6-05.1.2.2 | mypy --strict, step 2b&#58; the next six modules, one per-module section each (issue 40; about 105 e… | blocked | M6-05.1.2.1 | implementer |  |
+| M6-05.1.2.1 | mypy --strict, step 2a&#58; the next six modules with the fewest errors, one per-module section ea… | done | M6-05.1.2 | implementer |  |
+| M6-05.1.2.2 | mypy --strict, step 2b&#58; the next six modules, one per-module section each (issue 40; about 105 e… | ready | M6-05.1.2.1 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-03 | implementer |  |
 
@@ -687,13 +687,10 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M6-05.1.1.1 ruff format, chunk 2: the 34 smallest… (in progress)"]:::progress
-    n1["M6-05.1.2.1 mypy --strict, step 2a: the next six … (ready)"]:::ready
-    n2["M6-05.1.2.2 mypy --strict, step 2b: the next six … (blocked)"]:::blocked
-    n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
+    n1["M6-05.1.2.2 mypy --strict, step 2b: the next six … (ready)"]:::ready
+    n2["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
+    n0 --> n2
     n1 --> n2
-    n0 --> n3
-    n1 --> n3
-    n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -782,6 +779,7 @@ flowchart LR
 - **owner to-do** [#652](https://github.com/bondo/tally/issues/652): &#91;owner&#93; MO-O4&#58; Check once on the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#653](https://github.com/bondo/tally/issues/653): &#91;owner&#93; MO-O5&#58; Check once with a real Google sign-in which fields the Firebase Auth record keeps
 - **PR to merge** [#676](https://github.com/bondo/tally/issues/676): M2-15&#58; invite cap, the household update and the app's batch
+- **PR to merge** [#678](https://github.com/bondo/tally/issues/678): M6-05.1.1.1&#58; ruff format, chunk 2 (33 files in scripts)
 - **task** M1-32: waits on M1-32.5.1, M1-32.6, M1-32.8
 - **task** M1-32.6: waits on M1-32.5.1
 - **task** M1-32.8: waits on M1-32.6
