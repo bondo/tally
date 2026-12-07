@@ -7,6 +7,7 @@ are wired, the ci.yml Nix installer step keeps its https-only curl flags and a s
 in scripts/check_ci_hardening.py), and M1.md R7 does not claim there is no firebase/.firebaserc (it names only the demo project).
 --live: runs both entry points and compares `firebase --version` with the lockfile (the CI `firebase` job runs it, verify.sh when nix exists).
 """
+
 import json
 import os
 import re
@@ -97,7 +98,7 @@ def installer_problems(ci):
     out = []
     m = re.search(r"curl\b[^\n]*", step)
     curl = m.group(0) if m else ""
-    if not re.search(r'https://releases\.nixos\.org/nix/nix-(\d+\.\d+\.\d+)/', curl):
+    if not re.search(r"https://releases\.nixos\.org/nix/nix-(\d+\.\d+\.\d+)/", curl):
         out.append("ci.yml: the Nix installer must be downloaded with curl from https://releases.nixos.org/nix/nix-X.Y.Z/")
     for flag in ("--proto", "--proto-redir"):
         if not re.search(rf"{flag}\s+'?=https'?(?=\s)", curl):
@@ -106,11 +107,11 @@ def installer_problems(ci):
         out.append("ci.yml: the Nix installer download needs curl --retry")
     sha = re.search(r'(?m)^[^#\n]*echo\s+"[0-9a-f]{64}\s+\S+"\s*\|\s*sha256sum\s+(?:-c|--check)\b[^\n]*$', step)
     if sha is None:
-        out.append("ci.yml: the Nix installer archive must be checked with `echo \"<64 hex sha256>  <file>\" | sha256sum --check`")
+        out.append('ci.yml: the Nix installer archive must be checked with `echo "<64 hex sha256>  <file>" | sha256sum --check`')
     else:
         if "||" in sha.group(0):
             out.append("ci.yml: the Nix installer checksum result must not be ignored (|| ...)")
-        run = re.search(r"(?m)^[^#\n]*\binstall\b", step[sha.end():])
+        run = re.search(r"(?m)^[^#\n]*\binstall\b", step[sha.end() :])
         before = re.search(r"(?m)^[^#\n]*\bsh\b[^\n]*/install\b", step[: sha.start()])
         if run is None or before:
             out.append("ci.yml: the Nix installer must run after its sha256 check")

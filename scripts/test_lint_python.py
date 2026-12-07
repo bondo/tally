@@ -19,7 +19,7 @@ PIN = re.compile(r"^[A-Za-z0-9_.-]+==[0-9][0-9A-Za-z.]*$")
 LOCK_PIN = re.compile(r"^([A-Za-z0-9_.-]+)==([0-9][0-9A-Za-z.]*) \\$")  # a pip-compile --generate-hashes entry: name==X.Y.Z, then the hash lines
 INSTALL_LINT = "pip install --require-hashes -r scripts/requirements-lint.txt"
 HASH = "--hash=sha256:" + "0123456789abcdef" * 4
-CLEAN = 'def add(a: int, b: int) -> int:\n    return a + b\n'
+CLEAN = "def add(a: int, b: int) -> int:\n    return a + b\n"
 # One deliberate violation per selected rule family, and one for mypy. Each must fail the script and name its rule.
 VIOLATIONS = {
     "F401": "import os\n",
@@ -84,13 +84,40 @@ def ruff_config_problems(cfg):
 
 
 # What --strict switches on (`mypy --help`); mypy rejects `strict` itself inside a per-module section.
-STRICT_FLAGS = ["disallow_any_generics", "disallow_subclassing_any", "disallow_untyped_calls", "disallow_untyped_defs", "disallow_incomplete_defs",
-                "check_untyped_defs", "disallow_untyped_decorators", "warn_unused_ignores", "warn_return_any",
-                "no_implicit_reexport", "strict_equality", "extra_checks"]
-STRICT_MODULES = ["gitenv", "test_gitenv_hostile_config", "rules_readback", "session_end_metrics", "orchestrator_skill",
-                  "status_fetch", "tasks", "check_gradle_wrapper", "failing_tests", "test_guard_actionlint", "state_body", "test_spotless_gate",
-                  "test_gitignore_secrets", "stop_verify_guard", "check_pit_config", "test_test_settings_gate", "dependency_floors",
-                  "test_java_api_level_gate"]
+STRICT_FLAGS = [
+    "disallow_any_generics",
+    "disallow_subclassing_any",
+    "disallow_untyped_calls",
+    "disallow_untyped_defs",
+    "disallow_incomplete_defs",
+    "check_untyped_defs",
+    "disallow_untyped_decorators",
+    "warn_unused_ignores",
+    "warn_return_any",
+    "no_implicit_reexport",
+    "strict_equality",
+    "extra_checks",
+]
+STRICT_MODULES = [
+    "gitenv",
+    "test_gitenv_hostile_config",
+    "rules_readback",
+    "session_end_metrics",
+    "orchestrator_skill",
+    "status_fetch",
+    "tasks",
+    "check_gradle_wrapper",
+    "failing_tests",
+    "test_guard_actionlint",
+    "state_body",
+    "test_spotless_gate",
+    "test_gitignore_secrets",
+    "stop_verify_guard",
+    "check_pit_config",
+    "test_test_settings_gate",
+    "dependency_floors",
+    "test_java_api_level_gate",
+]
 
 
 def module_files(module):
@@ -179,8 +206,7 @@ class Config(unittest.TestCase):
                 self.assertNotEqual(ruff_config_problems(cfg), [])
 
     def test_ruff_default_target_covers_every_python_file_in_scripts(self):
-        done = subprocess.run(["ruff", "check", "--config", "ruff.toml", "--show-files", "scripts"], cwd=ROOT,
-                              capture_output=True, text=True, check=False)
+        done = subprocess.run(["ruff", "check", "--config", "ruff.toml", "--show-files", "scripts"], cwd=ROOT, capture_output=True, text=True, check=False)
         listed = {os.path.relpath(ln.strip(), ROOT) for ln in done.stdout.splitlines() if ln.strip()}
         expected = set()
         for base, dirs, files in os.walk(os.path.join(ROOT, "scripts")):

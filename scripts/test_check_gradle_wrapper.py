@@ -225,9 +225,7 @@ class RealRepo(unittest.TestCase):
     def test_main_fails_on_properties_without_a_sum(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "gradle" / "wrapper").mkdir(parents=True)
-            (Path(tmp) / "gradle" / "wrapper" / "gradle-wrapper.properties").write_text(
-                GOOD.replace(f"distributionSha256Sum={SUM}\n", ""), encoding="utf-8"
-            )
+            (Path(tmp) / "gradle" / "wrapper" / "gradle-wrapper.properties").write_text(GOOD.replace(f"distributionSha256Sum={SUM}\n", ""), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(c.main(tmp), 1)
                 self.assertEqual(c.main(Path(tmp) / "nowhere"), 1)

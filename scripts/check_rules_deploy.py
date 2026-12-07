@@ -63,8 +63,7 @@ TESTS = "npm test --silent"
 DEPLOY = 'npx --no-install firebase deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive'
 READBACK = 'python3 -I scripts/rules_readback.py --project "$PROJECT_ID" --rules firebase/firestore.rules'
 # A re-run of an older run must not put back stale rules: the checked-out file must still be the one on main.
-FRESH = ('test "$(gh api "repos/$REPO/contents/firebase/firestore.rules?ref=main" --jq .sha)"'
-         ' = "$(git rev-parse HEAD:firebase/firestore.rules)"')
+FRESH = 'test "$(gh api "repos/$REPO/contents/firebase/firestore.rules?ref=main" --jq .sha)" = "$(git rev-parse HEAD:firebase/firestore.rules)"'
 PROJECT_ENV = {"PROJECT_ID": "${{ vars.FIREBASE_PROJECT_ID }}"}
 STEPS = {
     "test": ["actions/checkout@", "actions/setup-java@", "actions/setup-node@", INSTALL, TESTS],
@@ -94,7 +93,7 @@ COMMANDS = ("python3 -I scripts/test_rules_readback.py", "python3 -I scripts/tes
 def _kind(s):
     uses = s.get("uses") or ""
     prefix = next((k for k in WITH if uses.startswith(k)), None)
-    return prefix if prefix and re.fullmatch(r"[0-9a-f]{40}", uses[len(prefix):]) else uses or s.get("run")
+    return prefix if prefix and re.fullmatch(r"[0-9a-f]{40}", uses[len(prefix) :]) else uses or s.get("run")
 
 
 def job_problems(name, job):
@@ -263,8 +262,9 @@ def other_problem(text, id_token_job=None):
     w = w if isinstance(w, dict) else {}
     jobs = w.get("jobs") if isinstance(w.get("jobs"), dict) else {}
     # id_token_job may hold an id-token key, never write-all
-    scopes = [w.get("permissions")] + [j.get("permissions") for n, j in jobs.items() if isinstance(j, dict)
-                                       and not (n == id_token_job and isinstance(j.get("permissions"), dict))]
+    scopes = [w.get("permissions")] + [
+        j.get("permissions") for n, j in jobs.items() if isinstance(j, dict) and not (n == id_token_job and isinstance(j.get("permissions"), dict))
+    ]
     if any(map(_grants_id_token, scopes)):
         return "permissions grant id-token (write-all or an id-token key)"
     if id_token_job in jobs and not (set(w) <= {"name", True, "permissions", "concurrency", "jobs"} and _only_deploys_pages(jobs[id_token_job])):

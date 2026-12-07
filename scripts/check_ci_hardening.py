@@ -189,8 +189,11 @@ def requirements_problems(root):
 
 
 def _pip_install_problems(where, code):
-    return [f"{where}: only `{INSTALL_CI}` or `{INSTALL_LINT}` may run pip install (hash-locked, issue 189 item 5), not `{ln.strip()}`"
-            for ln in code.splitlines() if PIP_INSTALL.search(ln) and ln.strip() not in INSTALLS]
+    return [
+        f"{where}: only `{INSTALL_CI}` or `{INSTALL_LINT}` may run pip install (hash-locked, issue 189 item 5), not `{ln.strip()}`"
+        for ln in code.splitlines()
+        if PIP_INSTALL.search(ln) and ln.strip() not in INSTALLS
+    ]
 
 
 def workflow_problems(root):

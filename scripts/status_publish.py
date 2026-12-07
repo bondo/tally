@@ -53,8 +53,11 @@ def _attempt(repo, svg, js, remote, branch, md=None, graph=None):
         git(repo, "fetch", "--quiet", remote, ref)
         parent = git(repo, "rev-parse", "FETCH_HEAD").stdout.strip()
         old = git(repo, "show", f"{parent}:status.svg", ok=(0, 128))
-        if old.returncode == 0 and status_visual.same_ignoring_stamp(old.stdout, svg) and all(
-                _same(repo, parent, name, content) for name, content in (("status.md", md), ("status-graph.svg", graph))):
+        if (
+            old.returncode == 0
+            and status_visual.same_ignoring_stamp(old.stdout, svg)
+            and all(_same(repo, parent, name, content) for name, content in (("status.md", md), ("status-graph.svg", graph)))
+        ):
             return "unchanged"
         outcome = "updated"
     if parent:  # no page or graph this time: keep the one already on the branch rather than delete it

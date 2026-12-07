@@ -109,8 +109,16 @@ def _recorded(label, number, sha, comments, owner):
     return False
 
 
-SHAPES = {"open-prs": list, "merged-prs": list, "closed-issues": list, "state-comments": list,
-          "pr-checks": dict, "pr-commits": dict, "pr-branches": dict, "agent-branches": list}
+SHAPES = {
+    "open-prs": list,
+    "merged-prs": list,
+    "closed-issues": list,
+    "state-comments": list,
+    "pr-checks": dict,
+    "pr-commits": dict,
+    "pr-branches": dict,
+    "agent-branches": list,
+}
 VALUE_TYPES = {"pr-checks": list, "pr-commits": list, "pr-branches": int, "agent-branches": str}
 
 
@@ -148,7 +156,7 @@ def _well_formed(name, items, problems, where=""):
     for i, x in enumerate(items):
         why = _entry_problem(name, x)
         if why:
-            problems.append(f"{_file(name)} {where}entry {i}{f' (#{x['number']})' if isinstance(x, dict) and 'number' in x else ''} {why}; it is not judged")
+            problems.append(f"{_file(name)} {where}entry {i}{f' (#{x["number"]})' if isinstance(x, dict) and 'number' in x else ''} {why}; it is not judged")
         else:
             kept.append(x)
     return kept
@@ -164,8 +172,11 @@ def usable(raw):
         v = raw[name]
         items = list(v.values()) if isinstance(v, dict) else v
         want = VALUE_TYPES.get(name, dict)
-        if not isinstance(v, shape) or not all(isinstance(x, want) and not isinstance(x, bool) for x in items) or (
-                want is list and not all(isinstance(y, dict) for x in items for y in x)):
+        if (
+            not isinstance(v, shape)
+            or not all(isinstance(x, want) and not isinstance(x, bool) for x in items)
+            or (want is list and not all(isinstance(y, dict) for x in items for y in x))
+        ):
             problems.append(f"{_file(name)} has the wrong shape (a {shape.__name__} of {want.__name__}s expected); it is not judged")
         elif name == "pr-commits":
             inputs[name] = {k: _well_formed(name, commits, problems, f"PR #{k} ") for k, commits in v.items()}
@@ -193,8 +204,12 @@ def check(inputs, since, owner=merge_ready.OWNER):
     if "closed-issues" in inputs:
         _closed(inputs["closed-issues"], since, owner, hits, problems)
     if "state-comments" in inputs:  # (c) on the open PRs and on those merged since the cursor (their label steered the CI that passed them)
-        _labelled([*inputs.get("open-prs", []), *(p for p in inputs.get("merged-prs", []) if _since(p.get("merged_at"), since))],
-                  inputs["state-comments"], owner, hits)
+        _labelled(
+            [*inputs.get("open-prs", []), *(p for p in inputs.get("merged-prs", []) if _since(p.get("merged_at"), since))],
+            inputs["state-comments"],
+            owner,
+            hits,
+        )
     for p in inputs.get("open-prs", []):
         n, head = p.get("number"), p.get("head") or {}
         if "pr-branches" in inputs:
