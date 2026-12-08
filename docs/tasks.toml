@@ -3753,7 +3753,7 @@ depends_on = ["MO-O11"]
 notes = "Owner decision 7436548042. Play Console, Policy and programs, App content. Privacy policy: https://tally.bjarkebjarke.dk/privacy/en/ (rendered from docs/privacy/privacy-en.md by M1-170; Danish at /privacy/da/). Data safety: answer from docs/privacy (section 2 what is stored, 3 who sees it, 4 where it is, 5 crash reports only when turned on, 6 App Check, 7 deletion in the app and at https://tally.bjarkebjarke.dk/delete-account/); no ads, no analytics. Content rating (the IARC questionnaire), target audience, ads (none), app access (sign-in required), and any other form Play lists as required before a release. Check the data safety answers again when the privacy text changes or is approved (MO-O2). was M6-O10 (7453732821)"
 
 [[task]]
-id = "MO-O15"
+id = "MO-O16"
 title = "Read why Google sign-in stops on the Play build: logcat status and the installed APK's signing certificates (for MO-05)"
 milestone = "MO"
 status = "todo"
@@ -3800,8 +3800,8 @@ milestone = "MO"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["MO-O15"]
-notes = "From owner decision 7488933223 on #663. Release area: second reviewer. On the Play internal build the account picker shows, then the app is back on sign-in with no message; the debug APK and email sign-in work. Investigation (PR from m6/release-google-signin-06): the local R8 release build keeps everything on the path: CredentialProviderPlayServicesImpl (the only class reached by name, through CredentialProviderFactory's Class.forName, kept by the library's consumer rule), HiddenActivity and its Theme.Hidden, default_web_client_id, the googleid classes; the shipped dex catches NoCredentialException, GetCredentialCancellationException and GetCredentialException as three classes (R8 merges only the uncaught GetCredential exceptions). No reflection or class-name lookup in credentials, credentials-play-services-auth or googleid 1.2.1. The silent path is in credentials-play-services-auth 1.6.0: CredentialProviderController.maybeReportErrorResultCodeGet turns any RESULT_CANCELED from Google's sign-in activity into GetCredentialCancellationException('activity is cancelled by the user.') before the returned Status is read, so a Play services refusal after the pick (as for a signing certificate it does not match to an Android OAuth client of the web client's project) reaches the app as a cancel the user cannot be told about. Waits on MO-O15; the code or config fix follows from what it shows"
+depends_on = ["MO-O16"]
+notes = "From owner decision 7488933223 on #663. Release area: second reviewer. On the Play internal build the account picker shows, then the app is back on sign-in with no message; the debug APK and email sign-in work. Investigation (PR from m6/release-google-signin-06): the local R8 release build keeps everything on the path: CredentialProviderPlayServicesImpl (the only class reached by name, through CredentialProviderFactory's Class.forName, kept by the library's consumer rule), HiddenActivity and its Theme.Hidden, default_web_client_id, the googleid classes; the shipped dex catches NoCredentialException, GetCredentialCancellationException and GetCredentialException as three classes (R8 merges only the uncaught GetCredential exceptions). No reflection or class-name lookup in credentials, credentials-play-services-auth or googleid 1.2.1. The silent path is in credentials-play-services-auth 1.6.0: CredentialProviderController.maybeReportErrorResultCodeGet turns any RESULT_CANCELED from Google's sign-in activity into GetCredentialCancellationException('activity is cancelled by the user.') before the returned Status is read, so a Play services refusal after the pick (as for a signing certificate it does not match to an Android OAuth client of the web client's project) reaches the app as a cancel the user cannot be told about. Waits on MO-O16; the code or config fix follows from what it shows"
 
 [[task]]
 id = "MO-FU"
