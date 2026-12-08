@@ -2804,6 +2804,16 @@ depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33
 notes = "One issue per milestone from M2 (M0.5-25), assigned to the owner, mentioning the collaborator, rubric as the template; 3-5 feedback issues; the owner's scores decide"
 
 [[task]]
+id = "M2-O3"
+title = "Decide the #713 startup fixes from the CI before figures: gate semantics for fixes 2a and 2b, and whether optional fixes 3 and 5 go ahead"
+milestone = "M2"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-44"]
+notes = "Owner decision 7517172417 on #663 and result 7517137672 on #713; docs/milestones/M2.md section 6. After M2-44's first main run posts the before figures on #713, the owner decides: M2-45 (fix 2a, update gate: a below-minimum app with a stale stored minimum can show the home for about one round trip before the Update screen; START-01 and P10 wording), M2-46 (fix 2b, self-heal off the first frame: the removal or deletion notice appears over a home that has already rendered; HH-06 and P10 wording), and whether the optional M2-47 (fix 3, SplashScreen) and M2-48 (fix 5) go ahead; a fix the owner declines is dropped. Fix 2c is M2-23 (#574, owner decision 7325527346). Fix 4 (Baseline and Startup Profiles) stays in M6 (M2-39 notes). The orchestrator opens the owner-todo issue"
+
+[[task]]
 id = "M2-03"
 title = "PLAN amendments from the M2 plan: lists data model, names, counters, caps, two-phase delete, Undo create, call budget (docs)"
 milestone = "M2"
@@ -3031,8 +3041,8 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-22"]
-notes = "area:sync-merge. The owner sets sharedWith = null on the removed member's lists (query sharedWith == hid and createdBy == target, pages of 6) before deleting the marker, after the Remove batch and in the owner-start marker resume; a denied unshare (rejoined, household deleted) deletes the marker instead. #574: the owner's marker work runs after the start's first value, in the application scope, with tests for the first value before the delete and a failed delete running again at the next start. Emulator tests. Closes #574"
+depends_on = ["M2-22", "M2-44"]
+notes = "area:sync-merge. The owner sets sharedWith = null on the removed member's lists (query sharedWith == hid and createdBy == target, pages of 6) before deleting the marker, after the Remove batch and in the owner-start marker resume; a denied unshare (rejoined, household deleted) deletes the marker instead. #574: the owner's marker work runs after the start's first value, in the application scope, with tests for the first value before the delete and a failed delete running again at the next start. Emulator tests. Closes #574. The #574 part is #713 fix 2c: measure before and after with the M2-44 startup job (sets P and P-RTT, base and head in one run), figures in the PR body (owner rule 7517126875)"
 
 [[task]]
 id = "M2-24"
@@ -3102,7 +3112,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-18", "M2-26"]
-notes = "LIST-01: own and shared lists, private or shared marker, the creator's display name on others' lists, progress 'n of m' under the name from the list counts, last-opened order, empty state with Create list; same top bar as M1 (Q1 A of M1). Compose tests per criterion, goldens"
+notes = "LIST-01: own and shared lists, private or shared marker, the creator's display name on others' lists, progress 'n of m' under the name from the list counts, last-opened order, empty state with Create list; same top bar as M1 (Q1 A of M1). Compose tests per criterion, goldens. #713 (M2-41): fully drawn also waits for the overview's first value (cache or server); if M2-41 has landed first, this row adds that condition with a Compose test"
 
 [[task]]
 id = "M2-30"
@@ -3215,6 +3225,86 @@ depends_on = ["M2-O1", "M2-24", "M2-25", "M2-26", "M2-28"]
 notes = "docs/privacy section 2 and 7 (en and da): the export (OQ-38), the anonymise answer and kept uids (privacy Q4, Q8, Q11, 7082747493; Q1), the last-opened line (Q13) checked against M2-26; replace the M2 to-confirm markers. docs/product/stories.md: the checkbox label line (L13), HH-05/HH-06 'added by a former member' per Q2, SYNC-02's test time (L16). Product docs: owner-only (approver)"
 
 [[task]]
+id = "M2-41"
+title = "Startup measurement 1: report fully drawn when the start root is Ready, and trace sections for the gates (#713 fix 1)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "#713 fix 1 (result 7517137672; owner decisions 7517126875 and 7517172417 on #663), part 1 of 4 of the startup measurement (M2-41, M2-42, M2-43, M2-44; docs/milestones/M2.md section 6). Instrumentation only, no behaviour change. TallyApp reports fully drawn (activity-compose ReportDrawnWhen or FullyDrawnReporter) once StartUiState is Ready, never while Loading; once M2-29's Lists screen is the home, fully drawn also waits for the overview's first value (cache or server): whichever of M2-41 and M2-29 lands second adds that condition (M2-29's notes say so). Async trace sections (androidx.tracing, in :app, because core/domain stays pure Kotlin) from the subscription of each StartViewModel gate source to its first value: gate:update, gate:selfHeal, gate:emailVerified, gate:name; and app:onCreate around TallyApplication's Firebase, App Check and crash-report setup. Tests first: a Compose test that the report fires on Ready and not while Loading; a unit test that a traced flow ends its section on the first value and on cancellation. No figures of its own: TotalTime staying within noise is checked by M2-44's first run. About 150 changed lines with tests. Normal env"
+
+[[task]]
+id = "M2-42"
+title = "Startup measurement 2: a benchmark build type (release-like, debug-signed) on the Firebase emulator suite, with a sign-in route for CI"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "#713, part 2 of 4 of the startup measurement (docs/milestones/M2.md section 6). Risk high and second reviewer (PLAN 9.1, release area): a build type beside release and the M1-30 stand-in gate. A `benchmark` build type: initWith(release) (R8 and resource shrinking on, not debuggable), signed with the debug key, matchingFallbacks release, `<profileable android:shell=\"true\"/>` in src/benchmark's manifest; the demo-tally stand-in allowed for this build type only (M1-30 gate and its tests: release without google-services.json still fails; bundleRelease and play-internal.yml never build benchmark). In src/benchmark only, like src/debug's AppCheckFactoryModule: Auth and Firestore on the emulator suite at 10.0.2.2 (ports from firebase/firebase.json), an App Check factory that makes no network call (the emulator suite does not check App Check), and a route for M2-43's script to sign in once (preferred: testTagsAsResourceId on the email sign-in screen so the script drives the real screen with uiautomator; else a benchmark-only entry that is never in release). Tests first, with negative cases: release's merged manifest and dex hold no emulator host, no profileable flag and no sign-in entry; the benchmark variant builds with the stand-in. The CI figures leave out App Check and real network round trips: M2-43's delayed set covers the round trips, and each fix PR says what the figures cannot show. About 300 changed lines. Normal env unless a file it changes is a process path (then tooling env and owner merge)"
+
+[[task]]
+id = "M2-43"
+title = "Startup measurement 3: scripts/startup_measure.py, cold starts with compiled code reset to fully drawn, median of several runs"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-41", "M2-42"]
+notes = "#713, part 3 of 4 of the startup measurement (docs/milestones/M2.md section 6). Tooling env (TALLY_TASK=tooling: its tests are wired into ci.yml, a process file under .github/), owner merge. Python standard library only; test-first with a fake adb and a fake emulator REST server (no device in tests), negative cases, wired into verify.sh and CI. Against a running Android emulator and the Firebase emulator suite (project demo-tally): seeds a household owner (the slow path: self-heal plus the owner's marker list) through the Auth and Firestore emulator REST APIs (users/{uid} with householdId, households/{hid} with ownerUid, members/{uid} as owner; `Authorization: Bearer owner`), installs one or two benchmark APKs (M2-42), signs in once through M2-42's route and waits for the home. Per run: force-stop, `cmd package compile --reset` (compiled code reset, as after an update), clear logcat, `am start -W`, wait for the `Fully drawn` line (30 s without it is a failed run, reported, never dropped), read TotalTime and Fully drawn. Sets: P (online), P-RTT (`adb emu network delay` to a fixed delay so the gates' server round trips show; if the delay does not reach the emulator-suite traffic, the PR says so and keeps P only) and O (airplane mode, the offline start). 10 runs per set, the first discarded; median, min and max of the other 9 per metric; with two APKs (base and head) the runs alternate on the same emulator. Output: JSON and a markdown table for the job summary; one Perfetto trace per set optional (M2-41's gate sections). The same script runs against the owner's phone over adb (no seeding, signed in by hand). About 350 changed lines with tests"
+
+[[task]]
+id = "M2-44"
+title = "Startup measurement 4: CI workflow that measures the cold start on a GitHub runner emulator and uploads the figures"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-43"]
+notes = "#713, part 4 of 4 of the startup measurement (owner decision 7517172417 on #663: measure on a GitHub runner first; docs/milestones/M2.md section 6). A workflow change is a process file (.github/): tooling env (TALLY_TASK=tooling) and owner-only merge. Emulator choice (M2.md S2): reactivecircus/android-emulator-runner, pinned as in ci.yml's ui job, same image (API 34 google_apis x86_64, Play services as on a phone), same KVM step and the same `firebase emulators:exec --only auth,firestore --project demo-tally` wrapper; not a Gradle managed device. A new .github/workflows/startup.yml (not ci.yml, so ci.yml's frozen jobs and required checks stay as they are; not a required check), triggers: workflow_dispatch, push to main when app/, core/ or gradle/ change, and pull_request labelled measure:startup (the orchestrator creates the label). It builds :app:assembleBenchmark for the head and, on a pull request, for the merge base with main, and runs M2-43's script on both in one emulator (runs alternate), so a fix PR gets before and after from one run. permissions: contents: read; no secrets. Figures: the job summary table and an uploaded artifact (startup-figures: JSON, the table, traces; 30 days); no PR comment (that needs a write token). Test first: a check script in the style of scripts/check_ui_emulators.py (job shape, pinned actions, image, permissions, triggers) with negative cases, in verify.sh and CI. Done when merged and the figures of the first main run are posted on #713 as the before figures (no startup fix starts before that, 7517172417). About 250 changed lines"
+
+[[task]]
+id = "M2-45"
+title = "Update gate emits the stored minimum first, then the fetched one, so the first frame does not wait for config/app (#713 fix 2a)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-44", "M2-O3"]
+notes = "#713 fix 2a. Needs the owner's sign-off on the gate semantics first (M2-O3: START-01 and P10 wording; a below-minimum app with a stale stored minimum can show the home for about one round trip before the Update screen). MinVersion's gate emits store.last() at once, then the fetched value; the Update screen shows when either says the app is below the minimum. Tests first: a virtual-time StartViewModel test that Ready arrives while the config read never answers (the regression guard for the network wait), a stale stored minimum switching to Update when the fetch arrives, and the offline start without the 5 s wait. Updates START-01 (docs/product/stories.md) and P10 (docs/milestones/M1.md) to the owner's wording (product docs: owner-only approver). Measure before and after with the M2-44 startup job (sets P, P-RTT and O; base and head in one run); figures (median, min and max of Fully drawn and TotalTime per set) in the PR body (owner rule 7517126875). About 200 changed lines"
+
+[[task]]
+id = "M2-46"
+title = "Self-heal off the first frame: pending() emits no notice first and runs its server reads in the background (#713 fix 2b)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-44", "M2-O3", "M2-45"]
+notes = "#713 fix 2b. Risk high: the start-up self-heal clears membership and deletes the member doc (M1-102 was high). Needs the owner's sign-off on the gate semantics first (M2-O3: HH-06 and P10 wording; the removal or deletion notice appears over a home that has already rendered). SelfHealNotices.pending() emits null at once, runs the users, members and households reads (Source.SERVER) in the application scope and raises the notice when it arrives (StartStep.Notice already draws the home behind the dialog); once per process and forget() at sign-out stay as they are. Fix 2c (the owner's marker list off the first value) is M2-23 (#574). M2-22 and M2-23 also change SelfHeal: the orchestrator does not run them in parallel with this row; whichever lands later rebases. After M2-45 so each fix has its own before and after. Tests first: Ready while the self-heal reads never answer; the notice after Ready; a removed member still gets the notice and the clear; sign-out while a heal is pending. Updates HH-06 and P10 wording as the owner decided (owner-only approver). Measure before and after with the M2-44 startup job (sets P and P-RTT; base and head in one run); figures in the PR body (owner rule 7517126875). About 250 changed lines"
+
+[[task]]
+id = "M2-47"
+title = "Optional: SplashScreen over the Loading state, with a ceiling (#713 fix 3)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-44", "M2-O3", "M2-46"]
+notes = "#713 fix 3, optional: M2-O3 decides whether it goes ahead (dropped otherwise). androidx.core:core-splashscreen, Theme.Tally.Starting in values/ and values-night/, installSplashScreen().setKeepOnScreenCondition while the start state is Loading, with a ceiling (about 2 s, then the Loading surface shows) so a long wait is not a frozen icon. No strings. After M2-46 (a dropped M2-45 or M2-46 counts as done), since the Loading state is then short and the ceiling can be chosen from the figures. Tests first: Robolectric tests of the keep condition and the ceiling. Measure before and after with the M2-44 startup job: TotalTime and Fully drawn must stay within noise (it changes perceived time only); figures in the PR body (owner rule 7517126875). About 120 changed lines"
+
+[[task]]
+id = "M2-48"
+title = "Optional: create the account view models only on the Account screen, and apply the stored crash-report choice off the main thread (#713 fix 5)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-44", "M2-O3"]
+notes = "#713 fix 5, optional: M2-O3 decides whether it goes ahead (dropped otherwise). MainActivity creates AccountScreens' four view models (Account, YourName, DeleteAccount, ChangePassword) only inside the Account entry, so YourNameViewModel's listener no longer starts in onCreate; TallyApplication runs crashReports.applyStored() off the main thread, still before any report can be sent (privacy Q3: a test that nothing is sent before the stored choice is applied). Tests first. Measure before and after with the M2-44 startup job; the expected saving is tens of ms, so use a 30-run set or the Perfetto MainActivity.onCreate slice and say if it is within noise; figures in the PR body (owner rule 7517126875). About 150 changed lines"
+
+[[task]]
 id = "M2-38"
 title = "R12 screens vs wireframes for M2 (issue 65 review catalogue)"
 milestone = "M2"
@@ -3231,8 +3321,8 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02"]
-notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04, the read counter against the M2-18 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles and the Compose stability report (checklist follow-up 6) need M2's screens"
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48"]
+notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04, the read counter against the M2-18 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
 id = "M2-FU"
