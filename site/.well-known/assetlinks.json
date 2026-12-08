@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dk.bjarkebjarke.tally",
+      "sha256_cert_fingerprints": [
+        "CB:65:0A:EB:01:BC:34:C0:E2:2C:6C:25:64:BB:04:F5:97:EC:19:40:B1:B6:6A:EB:3D:B6:49:95:41:3B:B1:0D",
+        "5F:81:B6:E1:55:4E:37:64:5F:B9:33:8A:32:42:DF:73:39:52:04:C0:FC:CB:07:FB:51:46:83:18:FA:D8:80:3D"
+      ]
+    }
+  }
+]
