@@ -161,7 +161,7 @@ val testLicenseeGate =
             listOf(
                 "com.google.firebase:firebase-auth:25.0.0",
                 "com.google.firebase:firebase-auth-interop:20.0.0",
-                "com.google.android.gms:play-services-auth:21.1.1",
+                "com.google.android.gms:play-services-auth:22.0.0",
                 "com.google.android.gms:play-services-auth-api-phone:18.0.2",
                 "com.google.android.gms:play-services-auth-base:18.0.10",
                 "com.google.android.gms:play-services-auth-blockstore:16.4.0",
