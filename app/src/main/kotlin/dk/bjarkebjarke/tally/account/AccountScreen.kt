@@ -58,6 +58,7 @@ fun AccountRoute(
     deleteAccount: DeleteAccountViewModel,
     onBack: () -> Unit,
     onChangePassword: () -> Unit,
+    onGoToHousehold: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,14 +79,27 @@ fun AccountRoute(
             deleteAccount::start,
         )
     val nameActions = YourNameActions(yourName::edit, yourName::nameChanged, yourName::save, yourName::cancel)
-    AccountScreen(state, actions, name, nameActions, modifier)
+    val deleting by deleteAccount.uiState.collectAsStateWithLifecycle()
+    val deleteActions =
+        DeleteAccountActions(
+            deleteAccount::cancel,
+            deleteAccount::confirm,
+            deleteAccount::passwordChanged,
+            deleteAccount::submitPassword,
+            deleteAccount::togglePasswordShown,
+            {
+                deleteAccount.cancel()
+                onGoToHousehold()
+            },
+        )
+    AccountScreen(state, actions, name, nameActions, modifier, deleting, deleteActions)
 }
 
 /**
  * Wireframe 18: who is signed in, "Your name" (wireframe 43, M1-39.4), "Change password" for a password account
  * (M1-22.3), "Sign out", the privacy link (privacy Q10) and "Delete account" (AUTH-04, M1-32.6; its dialogs are
- * M1-32.6.2). M1-19 and M1-23 add their rows. The sign-out question is wireframe 39 or 45; a failed sign-out and
- * "Password changed" are snackbars, reported shown at once.
+ * [DeleteAccountDialogs] of [deleting]). M1-19 and M1-23 add their rows. The sign-out question is wireframe 39 or 45;
+ * a failed sign-out and "Password changed" are snackbars, reported shown at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,6 +109,8 @@ fun AccountScreen(
     name: YourNameUiState,
     nameActions: YourNameActions,
     modifier: Modifier = Modifier,
+    deleting: DeleteAccountUiState = DeleteAccountUiState(),
+    deleteActions: DeleteAccountActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
 ) {
     val snackbar = remember { SnackbarHostState() }
     SnackbarMessage(snackbar, state.failed, R.string.account_sign_out_failed, actions.onFailureShown)
@@ -146,6 +162,7 @@ fun AccountScreen(
     }
     state.question?.let { SignOutQuestionDialog(it, actions) }
     name.editing?.let { YourNameDialog(it, nameActions) }
+    DeleteAccountDialogs(deleting, deleteActions)
 }
 
 /** No browser (or a restricted profile) makes the handler throw; the screen stays as it is. */
