@@ -56,7 +56,7 @@ class AccountRouteTest {
         compose.setContent {
             TallyTheme(
                 false,
-            ) { if (shown) AccountRoute(account, yourName, deleteAccount, {}, {}) }
+            ) { if (shown) AccountRoute(account, yourName, deleteAccount, {}, {}, {}) }
         }
         profiles.profile = alex
         shown = false
@@ -70,10 +70,23 @@ class AccountRouteTest {
     /** M1-32.6 (R1-01): the Delete account row starts the check, which the idle server answers with the confirm. */
     @Test
     fun theDeleteAccountRowStartsTheCheck() {
-        compose.setContent { TallyTheme(false) { AccountRoute(account, yourName, deleteAccount, {}, {}) } }
+        compose.setContent { TallyTheme(false) { AccountRoute(account, yourName, deleteAccount, {}, {}, {}) } }
         deleteAccount.uiState.value.step shouldBe DeleteAccountStep.None
         compose.onNodeWithText("Delete account").performScrollTo().performClick()
         compose.waitForIdle()
         deleteAccount.uiState.value.step shouldBe DeleteAccountStep.Confirm
+    }
+
+    /** M1-32.6.2: the route draws the dialog of the view model's step, and its Cancel empties it. */
+    @Test
+    fun theRouteShowsTheConfirmDialogAndCancelClosesIt() {
+        compose.setContent { TallyTheme(false) { AccountRoute(account, yourName, deleteAccount, {}, {}, {}) } }
+        compose.onNodeWithText("Delete account").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Delete your account?").assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Delete your account?").assertDoesNotExist()
+        deleteAccount.uiState.value.step shouldBe DeleteAccountStep.None
     }
 }
