@@ -122,8 +122,10 @@ test.each<[string, m.Doc]>([
 // and variants (no new template row), its read, rename and share mutants within 1063 cases on seeds
 // 1 to 3, measured on the merge with M2-15; any of seeds 1 to 100
 // found #372's within 8672 on #372's rules (PR #372 has the reach per seed; not measured again).
-// M2-16's createdBy mutant: 1775, 624 and 4574 cases on seeds 1 to 3. All under the cap of
-// 3 * RUNS.
+// M2-16's createdBy mutant: 1775, 624 and 4574 cases on seeds 1 to 3. M2-15.1's (the invite
+// create's count): its count dropped 1067, 559 and 1463, the hash of another code 128, 147 and 671;
+// with its code variants, P3's another household's code 1357, 494 and 171, a secret of 21 or 23
+// characters 524, 14 and 2488. All under the cap of 3 * RUNS.
 const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [

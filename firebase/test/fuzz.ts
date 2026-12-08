@@ -173,11 +173,13 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         caller: READERS[n % READERS.length] ?? UNVERIFIED,
         read: INVITE_READS[Math.floor(n / READERS.length) % INVITE_READS.length],
     }),
-    // With H1's count, a new window, in the batch (M2-15.1). By n % 16: the base case (0, 10 to 15);
+    // With H1's count, a new window, in the batch (M2-15.1). By n % 16: the base case (0, 12 to 15);
     // an expiry after 7 days, now or past (1 to 3); the household a tombstone that keeps its name, so
     // P2 holds (4); alice's own, not a member (5); without the count, CODE's hash stored in a live
     // window (6); a count of CODE3's hash (7); CODE3 created too, with the one count (8); +1 in a
-    // live window of 5 (9).
+    // live window of 5 (9); a secret of 21 characters (10) or a code of H2 (11), each counted by its
+    // own hash, so only the code check (P3) denies (the id tweaks no longer reach it: the count names
+    // CODE).
     "invite: create": (n) => {
         const v = n % 16;
         const expiresAt = ([SOON, LATE, m.NOW, m.T0] as const)[v] ?? SOON;
@@ -189,8 +191,10 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
                 : {};
         const world = { ...CAROLS, [m.household(H1)]: { ...LIVE, deleted: v === 4, ...open } };
         const asked: m.Doc = { ...ASKED, createdBy: by, expiresAt };
-        const codes = v === 8 ? [CODE, CODE3] : [CODE];
-        const counted: m.Doc = { invitesInWindow: 1, countedInvite: v === 7 ? HASH3 : HASH };
+        const code = v === 10 ? CODE.slice(0, -1) : v === 11 ? CODE2 : CODE;
+        const codes = v === 8 ? [code, CODE3] : [code];
+        const hash = v === 7 ? HASH3 : m.countedInvite(code);
+        const counted: m.Doc = { invitesInWindow: 1, countedInvite: hash };
         const count = up(
             m.household(H1),
             v === 9 ? { ...counted, invitesInWindow: 6 } : { ...counted, inviteWindow: m.NOW },
