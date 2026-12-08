@@ -14,7 +14,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 12/19 (63%) | 7 |
-| MO | Owner backlog | 7/18 (38%) | 11 |
+| MO | Owner backlog | 8/18 (44%) | 10 |
 
 ## M0 Foundation and process
 
@@ -437,7 +437,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-13 | Rules&#58; anonymise former members (M2.md L6, Q1 A) and its PLAN 3.1 and 3.2 rows | blocked | M2-12, M2-O1, M2-17 | implementer |  |
 | M2-14 | Rules&#58; list parts of HH-05, HH-06 and AUTH-04 (owner's unshare in Remove, each batch order) | blocked | M2-08, M2-11 | implementer |  |
 | M2-15 | Rules and data&#58; invite cap of 20 per household per 24-hour window (Create invite batch) | done | M2-03 | implementer |  |
-| M2-15.1 | Rules&#58; the invite create requires the household's invite-cap update (getAfter, countedInvite == the… | ready | M2-15 | implementer |  |
+| M2-15.1 | Rules&#58; the invite create requires the household's invite-cap update (getAfter, countedInvite == the… | in progress | M2-15 | implementer | [#699](https://github.com/bondo/tally/issues/699) |
 | M2-15.2 | App&#58; the invite limit message (both window shapes denied, 20 in a live window) | ready | M2-15 | implementer |  |
 | M2-16 | Rules and data&#58; the household soft delete also nulls createdBy (M2.md L7, Q1 A) | done | M2-O1, M2-03 | implementer |  |
 | M2-17 | Rules fuzzing&#58; extend the M1-06 reference model and fuzzer to lists and items | blocked | M2-11, M2-12, M2-14 | implementer |  |
@@ -479,7 +479,7 @@ flowchart LR
     n4["M2-12 Rules: Undo create with the original a… (blocked)"]:::blocked
     n5["M2-13 Rules: anonymise former members (M… (blocked)"]:::blocked
     n6["M2-14 Rules: list parts of HH-05, HH-06 and A… (blocked)"]:::blocked
-    n7["M2-15.1 Rules: the invite create requires the h… (ready)"]:::ready
+    n7["M2-15.1 Rules: the invite create requires the h… (in progress)"]:::progress
     n8["M2-15.2 App: the invite limit message (both … (ready)"]:::ready
     n9["M2-17 Rules fuzzing: extend the M1-06 refere… (blocked)"]:::blocked
     n10["M2-18 Data: lists 1, create, rename, the ove… (ready)"]:::ready
@@ -718,7 +718,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 7/18 done (38%), 11 open.
+**Progress:** 8/18 done (44%), 10 open.
 
 ### Tasks
 
@@ -739,7 +739,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O13 | Register the Play app signing key's SHA-1/SHA-256 in Firebase and App Check; post the SHA-256 for a… | done | MO-O11 | owner |  |
 | MO-O14 | Play Console declarations for an internal release&#58; privacy policy link, data safety, content rating… | done | MO-O11 | owner |  |
 | MO-01 | Privacy text&#58; replace the MO-O5 to-confirm marker in section 2 (en and da) with what the real … | blocked | MO-O5 | implementer |  |
-| MO-02 | assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the a… | in progress | M1-20.4, MO-O13 | implementer | [#697](https://github.com/bondo/tally/issues/697) |
+| MO-02 | assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the a… | done | M1-20.4, MO-O13 | implementer |  |
 | MO-03 | assetlinks.json also lists the GitHub release key's SHA-256 | blocked | MO-02, MO-O6 | implementer |  |
 | MO-FU | Follow-up burn-down for MO | blocked | MO-01, MO-02, MO-03 | implementer |  |
 
@@ -757,16 +757,13 @@ flowchart LR
     n5["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::owner
     n6["MO-O9 Adopt Git LFS for screenshot goldens (d… (owner to-do)"]:::owner
     n7["MO-01 Privacy text: replace the MO-O5 to-con… (blocked)"]:::blocked
-    n8["MO-02 assetlinks.json under site/.well-know… (in progress)"]:::progress
-    n9["MO-03 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
-    n10["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
+    n8["MO-03 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
+    n9["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
     n3 --> n6
     n2 --> n7
+    n3 --> n8
+    n7 --> n9
     n8 --> n9
-    n3 --> n9
-    n7 --> n10
-    n8 --> n10
-    n9 --> n10
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -786,7 +783,6 @@ flowchart LR
 - **owner to-do** [#689](https://github.com/bondo/tally/issues/689): &#91;owner&#93; MO-O3&#58; Check once in the real project what the email and password emulator tests reco…
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#695](https://github.com/bondo/tally/issues/695): &#91;owner&#93; MO-O15&#58; Find out what Google Play services refuses when Google sign-in fails on the Pla…
-- **PR to merge** [#697](https://github.com/bondo/tally/issues/697): MO-02&#58; assetlinks.json with the Play app signing keys
 - **task** M1-32: waits on M1-32.6.1, M1-32.6.2, M1-32.8
 - **task** M1-32.6.1: waits on M1-32.6.2
 - **task** M1-32.8: waits on M1-32.6.2
