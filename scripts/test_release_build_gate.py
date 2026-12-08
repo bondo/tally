@@ -115,8 +115,25 @@ class UploadSigning(unittest.TestCase):
     @classmethod
     def make_key(cls, alias, name):
         path = cls.tmp / name
-        keytool("-genkeypair", "-storetype", "PKCS12", "-keystore", str(path), "-storepass", cls.password, "-alias", alias,
-                "-keyalg", "RSA", "-keysize", "2048", "-validity", "2", "-dname", "CN=Tally throwaway test key")
+        keytool(
+            "-genkeypair",
+            "-storetype",
+            "PKCS12",
+            "-keystore",
+            str(path),
+            "-storepass",
+            cls.password,
+            "-alias",
+            alias,
+            "-keyalg",
+            "RSA",
+            "-keysize",
+            "2048",
+            "-validity",
+            "2",
+            "-dname",
+            "CN=Tally throwaway test key",
+        )
         return path
 
     def env(self, keystore=None, password=None):

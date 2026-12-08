@@ -88,8 +88,9 @@ class Tree:
     def _git_files(self):
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}  # a hook's GIT_DIR must not leak in
         try:
-            res = subprocess.run(["git", "-C", str(self.root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-                                 capture_output=True, env=env, check=False)
+            res = subprocess.run(
+                ["git", "-C", str(self.root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"], capture_output=True, env=env, check=False
+            )
         except OSError:
             return None
         if res.returncode != 0:

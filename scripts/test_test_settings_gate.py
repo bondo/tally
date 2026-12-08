@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+from collections.abc import Callable
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 MODULES = (":app", ":core:data", ":core:domain", ":core:testing")
@@ -38,7 +39,7 @@ BAD = {
 }
 
 
-def gradle(*args, init=None):
+def gradle(*args: str, init: tuple[str, str] | None = None) -> tuple[int, str]:
     cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", "--no-daemon", *args]
     tmp = None
     if init is not None:
@@ -54,36 +55,37 @@ def gradle(*args, init=None):
                 time.sleep(10 * (attempt + 1))
                 continue
             return r.returncode, out
+        raise AssertionError("unreachable: the last attempt returns")
     finally:
         if tmp is not None:
             os.unlink(tmp.name)
 
 
-def module_of(task):
+def module_of(task: str) -> str:
     return task.rsplit(":", 1)[0]
 
 
 class TestSettingsGateTest(unittest.TestCase):
-    def test_clean_build_passes_in_every_module(self):
+    def test_clean_build_passes_in_every_module(self) -> None:
         rc, out = gradle(*(m + ":checkTestSettings" for m in MODULES))
         self.assertEqual(rc, 0, out)
 
-    def test_every_test_task_depends_on_its_module_check(self):
+    def test_every_test_task_depends_on_its_module_check(self) -> None:
         for task in TEST_TASKS:
             with self.subTest(task=task):
                 rc, out = gradle(task, "--dry-run")
                 self.assertEqual(rc, 0, out)
                 self.assertIn(module_of(task) + ":checkTestSettings SKIPPED", out)
 
-    def test_broken_injection_is_not_mistaken_for_gate_rejection(self):
+    def test_broken_injection_is_not_mistaken_for_gate_rejection(self) -> None:
         # An injection that fails on its own (rc != 0, task path in the error) must not satisfy the negative tests.
         rc, out = gradle(":core:domain:checkTestSettings", init=(":core:domain:test", "failOnNoDiscoveredTests.nope()"))
         self.assertNotEqual(rc, 0, out)
         self.assertNotIn(GATE_MESSAGE, out)
 
 
-def _make(name, task, statement):
-    def test(self):
+def _make(name: str, task: str, statement: str) -> Callable[[unittest.TestCase], None]:
+    def test(self: unittest.TestCase) -> None:
         rc, out = gradle(module_of(task) + ":checkTestSettings", init=(task, statement))
         self.assertNotEqual(rc, 0, f"gate accepted {name}:\n{out}")
         self.assertIn(GATE_MESSAGE, out, f"{name} failed for another reason, the gate did not reject it:\n{out}")

@@ -15,15 +15,19 @@ ROOT = Path(__file__).resolve().parent.parent
 REAL_DOC = (ROOT / "docs" / "ORCHESTRATION.md").read_text(encoding="utf-8")
 REAL_SKILL = (ROOT / ".claude" / "skills" / "orchestrator" / "SKILL.md").read_text(encoding="utf-8")
 BOOT = "You are the orchestrator. Read state issue #{state_issue}. Predecessor: {session_id}."
-DOC = ("### 5.1 Outgoing\n\n"
-       "4. Post a handover comment; it does not carry the §8.1 prompt (it says: start with /orchestrator).\n"
-       "5. Spawn the successor (the owner types /orchestrator).\n\n"
-       "### 8.1 Orchestrator bootstrap\n\nThe owner types /orchestrator.\n\n"
-       f"```\n{BOOT}\n```\n\n### 8.2 Implementer\n")
-SKILL = ("---\nname: orchestrator\ndescription: Start the orchestrator.\ndisable-model-invocation: true\n---\n"
-         "STATE_ISSUE is read from scripts/merge_ready.py; the predecessor from the Orchestrator: line: the first backticked id,\n"
-         "not the one after \"predecessor\".\n\n## Bootstrap\n\n"
-         "```\nYou are the orchestrator. Read state issue #<STATE_ISSUE>. Predecessor: <PREDECESSOR>.\n```\n")
+DOC = (
+    "### 5.1 Outgoing\n\n"
+    "4. Post a handover comment; it does not carry the §8.1 prompt (it says: start with /orchestrator).\n"
+    "5. Spawn the successor (the owner types /orchestrator).\n\n"
+    "### 8.1 Orchestrator bootstrap\n\nThe owner types /orchestrator.\n\n"
+    f"```\n{BOOT}\n```\n\n### 8.2 Implementer\n"
+)
+SKILL = (
+    "---\nname: orchestrator\ndescription: Start the orchestrator.\ndisable-model-invocation: true\n---\n"
+    "STATE_ISSUE is read from scripts/merge_ready.py; the predecessor from the Orchestrator: line: the first backticked id,\n"
+    'not the one after "predecessor".\n\n## Bootstrap\n\n'
+    "```\nYou are the orchestrator. Read state issue #<STATE_ISSUE>. Predecessor: <PREDECESSOR>.\n```\n"
+)
 
 
 def problems(doc=DOC, skill=SKILL):

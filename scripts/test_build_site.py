@@ -343,6 +343,21 @@ class InviteAndDeletionPages(unittest.TestCase):
             with self.subTest(lang):
                 self.assertTrue(self.names_account(text, lang, self.account_title(lang)))
 
+    def delete_label(self, lang):
+        folder = "values" if lang == "en" else "values-da"
+        text = (ROOT / "app" / "src" / "main" / "res" / folder / "strings.xml").read_text(encoding="utf-8")
+        found = re.search(r'<string name="account_delete">([^<]+)</string>', text)
+        return found[1] if found else None
+
+    def test_the_deletion_page_names_the_delete_button_as_the_app_does(self):
+        # M1-32.6 (M1-20.4 R1-03): the page's button label is the app's, so the page and the screen cannot drift apart.
+        text = self.page("delete-account", "index.html")
+        for lang in ("en", "da"):
+            with self.subTest(lang):
+                label = self.delete_label(lang)
+                self.assertIsNotNone(label)
+                self.assertTrue(self.names_account(text, lang, label))
+
     def test_the_account_label_check_fails_for_a_different_label(self):
         text = self.page("delete-account", "index.html")
         self.assertFalse(self.names_account(text, "en", "Profile"))
@@ -368,10 +383,34 @@ class InviteAndDeletionPages(unittest.TestCase):
         index = self.page("index.html")
         self.assertIn('href="delete-account/"', index)
 
-    def test_no_assetlinks_until_the_release_key_exists(self):
-        # MO-O13 (the Play app signing key, the first release key: owner decision 7436548042) is not done: a placeholder
-        # fingerprint would make Android verify the wrong key.
-        self.assertFalse((ROOT / "site" / ".well-known" / "assetlinks.json").exists())
+    def test_assetlinks_lists_the_play_app_signing_keys(self):
+        # MO-02, PLAN decision B: the Play app signing key (classical and post-quantum, #683) is the first release key.
+        import json
+
+        path = ROOT / "site" / ".well-known" / "assetlinks.json"
+        self.assertTrue(path.exists())
+        data = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]["relation"], ["delegate_permission/common.handle_all_urls"])
+        target = data[0]["target"]
+        self.assertEqual(target["namespace"], "android_app")
+        self.assertEqual(target["package_name"], "dk.bjarkebjarke.tally")
+        fingerprints = target["sha256_cert_fingerprints"]
+        self.assertEqual(
+            fingerprints,
+            [
+                "CB:65:0A:EB:01:BC:34:C0:E2:2C:6C:25:64:BB:04:F5:97:EC:19:40:B1:B6:6A:EB:3D:B6:49:95:41:3B:B1:0D",
+                "5F:81:B6:E1:55:4E:37:64:5F:B9:33:8A:32:42:DF:73:39:52:04:C0:FC:CB:07:FB:51:46:83:18:FA:D8:80:3D",
+            ],
+        )
+        for fp in fingerprints:
+            self.assertRegex(fp, r"^([0-9A-F]{2}:){31}[0-9A-F]{2}$")
+        self.assertEqual(len(set(fingerprints)), len(fingerprints))
+
+    def test_assetlinks_is_served_by_the_build(self):
+        out = Path(self.tmp.name) / "real-out"
+        b.build(out, ROOT / "site", ROOT / "docs" / "privacy")
+        self.assertEqual((out / ".well-known" / "assetlinks.json").read_bytes(), (ROOT / "site" / ".well-known" / "assetlinks.json").read_bytes())
 
     def test_the_pages_are_script_free_and_external_free(self):
         for rel in ("invite/index.html", "404.html", "delete-account/index.html"):

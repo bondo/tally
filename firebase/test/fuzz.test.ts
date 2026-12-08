@@ -56,15 +56,83 @@ test("the emulator and the model agree on every case", async () => {
     await fuzz(h.RULES, { numRuns, examples, ...(seed ? { seed: Number(seed), path } : {}) });
 });
 
+// The fuzz draws no -0 and no fraction, so the model's whole numbers on Create list (R1-01, R1-02)
+// are pinned here: the rules deny each of these (lists.test.ts).
+test.each<[string, m.Doc]>([
+    ["an itemCount of -0, a double", { itemCount: -0 }],
+    ["a haveCount of -0, a double", { haveCount: -0 }],
+    ["a schemaVersion of -0, a double", { schemaVersion: -0 }],
+    ["a schemaVersion of 1.5", { schemaVersion: 1.5 }],
+    ["a schemaVersion of 2 ** 53, which the SDK sends as a double", { schemaVersion: 2 ** 53 }],
+])("the model denies a list create with %s", (_what, changed) => {
+    const list: m.Doc = {
+        kind: "PLAIN",
+        name: "Food",
+        createdBy: "alice",
+        sharedWith: null,
+        schemaVersion: 1,
+        createdAt: m.NOW,
+        updatedAt: m.NOW,
+        itemCount: 0,
+        haveCount: 0,
+    };
+    const caller: m.Caller = { uid: "alice", auth: "verified" };
+    const write = (data: m.Doc): m.Request => ({
+        op: "commit",
+        writes: [{ op: "set", path: "lists/Kq3ZtW9xLm2RbV7nPc4D", data }],
+    });
+    expect(m.decide(new Map(), caller, write(list))).toBe("allowed");
+    expect(m.decide(new Map(), caller, write({ ...list, ...changed }))).toBe("denied");
+});
+
+// The same for a rename (R2-01, S2-01): a count or schemaVersion resent as -0 on a stored 0 changes
+// no key (affectedKeys(), and the model's only(), compare values), so the type checks deny it.
+test.each<[string, m.Doc]>([
+    ["itemCount", { itemCount: -0 }],
+    ["haveCount", { haveCount: -0 }],
+    ["schemaVersion", { schemaVersion: -0 }],
+])("the model denies a rename plus %s resent as -0, a double", (_what, changed) => {
+    const path = "lists/Kq3ZtW9xLm2RbV7nPc4D";
+    const stored: m.Doc = {
+        kind: "PLAIN",
+        name: "Food",
+        createdBy: "alice",
+        sharedWith: null,
+        schemaVersion: 0,
+        createdAt: m.T0,
+        updatedAt: m.T0,
+        itemCount: 0,
+        haveCount: 0,
+    };
+    const caller: m.Caller = { uid: "alice", auth: "verified" };
+    const rename = (data: m.Doc): m.Request => ({
+        op: "commit",
+        writes: [{ op: "update", path, data: { name: "Fish", updatedAt: m.NOW, ...data } }],
+    });
+    const world = new Map([[path, stored]]);
+    expect(m.decide(world, caller, rename({}))).toBe("allowed");
+    expect(m.decide(world, caller, rename(changed))).toBe("denied");
+});
+
 // The negative case (P17): each mutant weakens one condition of firestore.rules, so the rules
-// allow a case the model denies, which the fuzz must find. Measured again on the rules with both
-// M1-90's blank names and M1-11's templates: seed 1 finds each within 1726 cases (M1-90's at
-// 1228, and at 491 and 119 on seeds 2 and 3), seeds 2 and 3 within 8275; any of seeds 1 to 100
+// allow a case the model denies, which the fuzz must find. Measured again with M2-07's list
+// templates and M2-15's invite cap as rows of their own: seed 1 finds each within 3741 cases
+// (Create list's unknown key; the invite cap's four within 2121), seeds 2 and 3 within 8275 (the
+// join's single use on seed 2, as before; M1-90's at 548, 1404 and 834). With M2-08's list world
+// and variants (no new template row), its read, rename and share mutants within 1063 cases on seeds
+// 1 to 3, measured on the merge with M2-15; any of seeds 1 to 100
 // found #372's within 8672 on #372's rules (PR #372 has the reach per seed; not measured again).
-// All under the cap of 3 * RUNS.
+// M2-16's createdBy mutant: 1775, 624 and 4574 cases on seeds 1 to 3. M2-15.1's (the invite
+// create's count): its count dropped 1067, 559 and 1463, the hash of another code 128, 147 and 671;
+// with its code variants, P3's another household's code 1357, 494 and 171, a secret of 21 or 23
+// characters 524, 14 and 2488. All under the cap of 3 * RUNS.
 const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
-    ["Create household: an id of 21 characters (P3)", "{20}$", "{20,21}$"],
+    [
+        "Create household: an id of 21 characters (P3)",
+        "hid.matches('^[A-Za-z0-9]{20}",
+        "hid.matches('^[A-Za-z0-9]{20,21}",
+    ],
     ["users doc: from one household to another (P5)", "(before == null && after", "(after"],
     ["Display name: any value (P4)", "&& validName(doc.displayName))", ")"],
     ["Display name update: the role too (P4)", "['displayName'])", "['displayName', 'role'])"],
@@ -97,6 +165,7 @@ const MUTANTS: [string, string, string][] = [
         "return household.deleted == true;",
     ],
     ["Soft delete: the name kept (#205)", "after.name == ''", "after.name is string"],
+    ["Soft delete: createdBy kept (Q1 A, M2-16)", "&& after.createdBy == null", ""],
     [
         "P6: another member's doc under a tombstone",
         "(uid == request.auth.uid && household.deleted",
@@ -154,6 +223,32 @@ const MUTANTS: [string, string, string][] = [
         "return household.deleted == false && household.ownerUid == request.auth.uid\n        && keys",
         "return household.ownerUid == request.auth.uid\n        && keys",
     ],
+    ["Invite cap: a 21st invite in a window", "after.invitesInWindow <= 20", "true"],
+    [
+        "Invite cap: an early reset, a new window inside the live one",
+        "|| request.time >= before.inviteWindow + duration.value(1, 'd'))",
+        "|| true)",
+    ],
+    [
+        "Invite cap: counted by a non-member (M(uid))",
+        "(countsInvite(before, after) && exists(memberDoc(hid, request.auth.uid)))",
+        "countsInvite(before, after)",
+    ],
+    [
+        "Invite cap: +1 that moves the window",
+        "changed.hasOnly(['invitesInWindow', 'countedInvite']) &&",
+        "changed.hasOnly(['inviteWindow', 'invitesInWindow', 'countedInvite']) &&",
+    ],
+    [
+        "Invite create: without the household's count (M2-15.1)",
+        "countsInvite(before, after) && after.countedInvite",
+        "after.countedInvite",
+    ],
+    [
+        "Invite create: a count of another code (M2-15.1)",
+        "after.countedInvite == hashing.sha256(code).toHexString()",
+        "after.countedInvite is string",
+    ],
     ["Marker: another field (P4)", "keys.hasOnly(['removedAt'])", "true"],
     ["Marker: of a non-member (M(target))", "&& exists(memberDoc(hid, uid)) &&", "&&"],
     ["Marker: the target still a member", "&& !existsAfter(memberDoc(hid, uid))", ""],
@@ -162,6 +257,45 @@ const MUTANTS: [string, string, string][] = [
         "(household.deleted == false && household.ownerUid == request.auth.uid)\n        || cleansUp",
         "(household.deleted == false)\n        || cleansUp",
     ],
+    [
+        "Create list: an id of 21 characters (P3, L3)",
+        "lid.matches('^[A-Za-z0-9]{20}",
+        "lid.matches('^[A-Za-z0-9]{20,21}",
+    ],
+    ["Create list: shared at once (L3)", "list.sharedWith == null", "true"],
+    ["Create list: a count above 0 (L3)", "list.itemCount == 0", "list.itemCount >= 0"],
+    ["Create list: another kind (L3)", "list.kind in ['PLAIN', 'COLLECTION']", "true"],
+    ["Create list: an unknown key (P4)", "list.keys().hasOnly(keys)", "true"],
+    ["List names: 81 code points (L1)", "'(?s).{1,80}'", "'(?s).{1,81}'"],
+    [
+        "List read: anyone's (createdBy)",
+        "resource.data.createdBy == request.auth.uid ||",
+        "true ||",
+    ],
+    [
+        "List read: a household's non-member (M(uid))",
+        "hid is string && exists(memberDoc(hid, request.auth.uid))",
+        "hid is string",
+    ],
+    [
+        "List read: a tombstone's member (LIVE)",
+        "request.auth.uid))\n        && get(householdDoc(hid)).data.deleted == false;",
+        "request.auth.uid));",
+    ],
+    ["Rename: another user's list", "(before.createdBy == request.auth.uid ||", "(true ||"],
+    ["Rename: another shape's key", "hasOnly(['name', 'updatedAt'])", "size() > 0"],
+    ["Rename: updatedAt not the request time", "after.updatedAt == request.time &&", ""],
+    [
+        "Share: a member's stop-share (createdBy)",
+        "&& before.createdBy == request.auth.uid\n            &&",
+        "\n            &&",
+    ],
+    [
+        "Share: from one household to another",
+        "(before.sharedWith == null && inLiveHousehold",
+        "(inLiveHousehold",
+    ],
+    ["Share: a rename too", "['sharedWith', 'updatedAt']", "['sharedWith', 'updatedAt', 'name']"],
 ];
 
 // Each mutant's `from` occurs once in the rules, so a later rules edit cannot retarget it unseen.

@@ -43,6 +43,10 @@ const LATER = new Date("2999-01-01T00:00:00Z"); // after any request time: an un
 const [SOON, LATE] = [new Date(Date.now() + 6 * 86_400_000), new Date(Date.now() + 8 * 86_400_000)];
 const INVITE = { householdId: H1, householdName: "Home", createdBy: CAROL, expiresAt: LATER };
 const ASKED: m.Doc = { ...INVITE, createdAt: m.NOW, expiresAt: SOON }; // carol's invite create
+// The invite cap (M2-15): a window opened an hour before the run, live throughout it; the hash of
+// carol's invite.
+const OPENED = new Date(Date.now() - 3_600_000);
+const [HASH, HASH3] = [m.countedInvite(CODE), m.countedInvite(CODE3)];
 // The invite readers: each user with a verified email, and bob without one.
 const UNVERIFIED: m.Caller = { uid: BOB, auth: "unverified" };
 const JOINED: m.Doc[] = [{}, {}, {}, {}, { role: "owner" }, { joinedAt: m.T0 }, { color: 1 }];
@@ -61,6 +65,50 @@ const SEEN = {
     [`invites/${CODE}`]: INVITE,
     [`invites/${CODE2}`]: { ...INVITE, householdId: H2 },
 };
+
+// Lists (M2-07, M2-08), in the read world: alice's private list, bob's shared with his H1 and
+// with dan's tombstone H2, and her new one. Their ids are auto-ids (P3, L3), so the id tweak tries
+// the bounds of HIDS.
+const [L1, L2, L3] = [H3, H2, H1];
+const list = (lid: string): string => `lists/${lid}`;
+const STORED_LIST: m.Doc = {
+    kind: "PLAIN",
+    name: "Food",
+    createdBy: ALICE,
+    sharedWith: null,
+    schemaVersion: 1,
+    createdAt: m.T0,
+    updatedAt: m.T0,
+    itemCount: 2,
+    haveCount: 1,
+};
+const NEW_LIST: m.Doc = {
+    ...STORED_LIST,
+    createdAt: m.NOW,
+    updatedAt: m.NOW,
+    itemCount: 0,
+    haveCount: 0,
+};
+const LISTED = {
+    ...SEEN,
+    [list(L1)]: STORED_LIST,
+    [list(L2)]: { ...STORED_LIST, createdBy: BOB, sharedWith: H1 },
+    [list(L3)]: { ...STORED_LIST, createdBy: BOB, sharedWith: H2 },
+};
+const [EIGHTY, EIGHTY_ONE] = ["\u{1F3E0}".repeat(80), "a".repeat(81)]; // L1's bound, non-BMP
+// The list reads: each list, and queries without a filter, on createdBy (alice's, bob's), kind or
+// sharedWith (H1, H2).
+const LIST_READS: m.Request[] = [
+    ...[L1, L2, L3].map((lid) => ({ op: "get" as const, path: list(lid) })),
+    ...Array.of<m.Doc>(
+        {},
+        { createdBy: ALICE },
+        { createdBy: BOB },
+        { kind: "PLAIN" },
+        { sharedWith: H1 },
+        { sharedWith: H2 },
+    ).map((where) => ({ op: "list" as const, path: "lists", where })),
+];
 
 // The n-th variant of a document: users doc holding null or an id, member doc of either role,
 // household live or a tombstone of any owner.
@@ -125,14 +173,34 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         caller: READERS[n % READERS.length] ?? UNVERIFIED,
         read: INVITE_READS[Math.floor(n / READERS.length) % INVITE_READS.length],
     }),
-    // By n % 16: the base case (0, 6 to 15); an expiry after 7 days, now or past (1 to 3); the
-    // household a tombstone that keeps its name, so P2 holds (4); alice's own, not a member (5).
+    // With H1's count, a new window, in the batch (M2-15.1). By n % 16: the base case (0, 12 to 15);
+    // an expiry after 7 days, now or past (1 to 3); the household a tombstone that keeps its name, so
+    // P2 holds (4); alice's own, not a member (5); without the count, CODE's hash stored in a live
+    // window (6); a count of CODE3's hash (7); CODE3 created too, with the one count (8); +1 in a
+    // live window of 5 (9); a secret of 21 characters (10) or a code of H2 (11), each counted by its
+    // own hash, so only the code check (P3) denies (the id tweaks no longer reach it: the count names
+    // CODE).
     "invite: create": (n) => {
         const v = n % 16;
         const expiresAt = ([SOON, LATE, m.NOW, m.T0] as const)[v] ?? SOON;
         const by = v === 5 ? ALICE : CAROL;
-        const world = { ...CAROLS, [m.household(H1)]: { ...LIVE, deleted: v === 4 } };
-        return draft(by, world, set(`invites/${CODE}`, { ...ASKED, createdBy: by, expiresAt }));
+        const stored = v === 6 ? HASH : HASH3; // 6: CODE's own, as for a re-created code (P3)
+        const open: m.Doc =
+            v === 6 || v === 9
+                ? { inviteWindow: OPENED, invitesInWindow: 5, countedInvite: stored }
+                : {};
+        const world = { ...CAROLS, [m.household(H1)]: { ...LIVE, deleted: v === 4, ...open } };
+        const asked: m.Doc = { ...ASKED, createdBy: by, expiresAt };
+        const code = v === 10 ? CODE.slice(0, -1) : v === 11 ? CODE2 : CODE;
+        const codes = v === 8 ? [code, CODE3] : [code];
+        const hash = v === 7 ? HASH3 : m.countedInvite(code);
+        const counted: m.Doc = { invitesInWindow: 1, countedInvite: hash };
+        const count = up(
+            m.household(H1),
+            v === 9 ? { ...counted, invitesInWindow: 6 } : { ...counted, inviteWindow: m.NOW },
+        );
+        const creates = codes.map((c) => set(`invites/${c}`, asked));
+        return draft(by, world, ...creates, ...(v === 6 ? [] : [count]));
     },
     // By n % 16, carol's invite deleted by: her (0, 7 to 15); the owner (1); dan, a plain member,
     // once it has expired or before (2, 3); alice, not a member, once expired (4); under a
@@ -179,10 +247,30 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             up(m.user(DAN), points(H1)),
         );
     },
-    // M1-95, once the soft delete's extension point: bob's soft delete of H1 (the base case); by
-    // n % 8 under dan's tombstone H2: dan's cleanup of carol's member doc, alice's marker or the
-    // invite (1 to 3), his get and list of the markers (4, 5); carol's own member doc deleted with
-    // her users-doc clear (P6), there (6) or already gone (7).
+    // M2-15, the invite cap: carol's +1 in bob's H1, the window open with 5 (base: 0, 10 to 15). By
+    // n % 16: a new window without the keys (1) or after a window of one ended (2); +1 to 21 (3), to
+    // 20 (7); a new window inside the live one (4); dan, no member, +1 (5); with the invite create,
+    // the app's batch (6); +1 that moves the window forward to now (8) or back (9).
+    "invite cap": (n) => {
+        const v = n % 16;
+        const count = v === 3 ? 20 : v === 7 ? 19 : v === 2 ? 1 : 5;
+        const start = v === 2 ? m.T0 : OPENED;
+        const window: m.Doc =
+            v === 1 ? {} : { inviteWindow: start, invitesInWindow: count, countedInvite: HASH };
+        const world = { ...CAROLS, [m.household(H1)]: { ...LIVE, ...window } };
+        const moved: m.Doc = v === 8 || v === 9 ? { inviteWindow: v === 8 ? m.NOW : m.T0 } : {};
+        const counted = { invitesInWindow: count + 1, countedInvite: HASH3, ...moved };
+        const opened = { ...counted, inviteWindow: m.NOW, invitesInWindow: 1 };
+        const invite = v === 6 ? [set(`invites/${CODE3}`, ASKED)] : [];
+        const update = up(m.household(H1), [1, 2, 4].includes(v) ? opened : counted);
+        return draft(v === 5 ? DAN : CAROL, world, ...invite, update);
+    },
+    // M1-95, once the soft delete's extension point: bob's soft delete of H1, createdBy nulled
+    // (M2-16; the base case); by n % 8 under dan's tombstone H2: dan's cleanup of carol's member
+    // doc, alice's marker or the invite (1 to 3), his get and list of the markers (4, 5); carol's
+    // own member doc deleted with her users-doc clear (P6), there (6) or already gone (7). The soft
+    // delete (0) by (n >> 3) % 4: the base case (0, 3); createdBy kept, not written (1); on a
+    // household whose createdBy is already null, not written (2).
     tombstone: (n) => {
         const v = n % 8;
         const marker = `${m.household(H2)}/removed/${ALICE}`;
@@ -198,7 +286,14 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             { op: "list", path: `${m.household(H2)}/removed` },
         ];
         const gone = [m.member(H2, CAROL), marker, `invites/${CODE2}`][v - 1];
-        if (v === 0) return draft(BOB, HOME, up(m.household(H1), { deleted: true, name: "" }));
+        const s = (n >> 3) % 4;
+        const soft: m.Doc = {
+            deleted: true,
+            name: "",
+            ...(s === 1 || s === 2 ? {} : { createdBy: null }),
+        };
+        const home = { ...HOME, [m.household(H1)]: { ...LIVE, createdBy: s === 2 ? null : BOB } };
+        if (v === 0) return draft(BOB, home, up(m.household(H1), soft));
         if (v === 4 || v === 5) return { ...draft(DAN, world), read: reads[v - 4] };
         if (gone !== undefined) return draft(DAN, world, del(gone));
         return draft(CAROL, world, del(m.member(H2, CAROL)), up(m.user(CAROL), points(null)));
@@ -247,6 +342,58 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const read = reads[n % 3];
         return read ? { ...d, read } : { ...d, writes: [del(marker)] };
     },
+    // M2-07, M2-08: each user (n % 4) reads a list or queries them ((n >> 2) % 9): alice the
+    // creator of L1, removed from H1; bob H1's owner; carol its member; dan H2's tombstone member.
+    "list: read": (n) => ({
+        ...draft(UIDS[n % 4] ?? ALICE, LISTED),
+        read: LIST_READS[(n >> 2) % LIST_READS.length],
+    }),
+    // M2-07, Create list: alice's new private plain list (the base case). By n % 8: a collection
+    // (1); a name of 80 code points, non-BMP (2), or of 81 (3); a kind outside the two (4); a count
+    // above 0 (5, 6); sharedWith a household (7), bob's, which she is no member of.
+    "list: create": (n) => {
+        const changed = Array.of<m.Doc>(
+            {},
+            { kind: "COLLECTION" },
+            { name: EIGHTY },
+            { name: EIGHTY_ONE },
+            { kind: "PACKING" },
+            { itemCount: 1 },
+            { haveCount: 1 },
+            { sharedWith: H1 },
+        )[n % 8];
+        return draft(ALICE, CAROLS, set(list(L1), { ...NEW_LIST, ...changed }));
+    },
+    // M2-07, M2-08, Update list: alice renames her list (the base case). By n % 17: bob renames it
+    // (1); a name of 80 code points, non-BMP (2), or of 81 (3); no updatedAt (4); a rename of L2 by
+    // carol, a member (5), by alice, removed (6), of L3 by dan under the tombstone (7); shape 2:
+    // bob's stop-share of L2 (8) and of L3 (9), carol's (10), alice's share of L1 with H1, which she
+    // was removed from (11), bob's of L3 from H2 to his H1 (12), his stop-share of L2 plus a rename
+    // (13); L1 as carol's, her share with H1 (14), as dan's, his share with his tombstone H2 (15);
+    // carol's share of alice's private L1 with her H1 (16).
+    "list: rename": (n) => {
+        const v = n % 17;
+        const name = [undefined, undefined, EIGHTY, EIGHTY_ONE][v] ?? "Groceries";
+        const rename: m.Doc = v === 4 ? { name } : { name, updatedAt: m.NOW };
+        const share = (sharedWith: string | null): m.Doc => ({ sharedWith, updatedAt: m.NOW });
+        const cases: [string, string, m.Doc][] = [
+            [CAROL, L2, rename],
+            [ALICE, L2, rename],
+            [DAN, L3, rename],
+            [BOB, L2, share(null)],
+            [BOB, L3, share(null)],
+            [CAROL, L2, share(null)],
+            [ALICE, L1, share(H1)],
+            [BOB, L3, share(H1)],
+            [BOB, L2, { ...share(null), name: "Fish" }],
+            [CAROL, L1, share(H1)],
+            [DAN, L1, share(H2)],
+            [CAROL, L1, share(H1)],
+        ];
+        const [uid, lid, data] = cases[v - 5] ?? [v === 1 ? BOB : ALICE, L1, rename];
+        const own = v === 14 || v === 15 ? { [list(L1)]: { ...STORED_LIST, createdBy: uid } } : {};
+        return draft(uid, { ...LISTED, ...own }, up(list(lid), data));
+    },
 };
 export const EXTENSIONS = Object.keys(TEMPLATES).filter((t) => t.startsWith("M1-"));
 
@@ -271,13 +418,17 @@ const STORED: Record<string, m.Value[]> = {
     displayName: ["Name", " "],
     name: ["Home", ""],
     expiresAt: [m.T0, LATER],
+    inviteWindow: [m.T0, OPENED],
+    invitesInWindow: [1, 19, 20],
+    countedInvite: [HASH, HASH.toLowerCase()],
 };
 // An `extra` key: one of PLAN section 3 for the collection that the write lacks (P4), or unknown.
 const KEYS: Record<string, string[]> = {
     users: ["householdId", "name"],
-    households: Object.keys(LIVE),
+    households: [...Object.keys(LIVE), "inviteWindow", "invitesInWindow", "countedInvite"],
     members: [...Object.keys(MEMBER), "viaInvite"],
     invites: Object.keys(ASKED),
+    lists: [...m.LIST_KEYS, "countedItem", "deleting", "updatedBy"],
 };
 
 const KINDS = "value value value field field field rename rename clone clone drop extra op id omit";
@@ -349,7 +500,8 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 
 // Row templates; Create household (most conditions: P1, P3, P4) is drawn 3x as often, read 2x.
 // Former extension points (the tombstone's soft delete, the join, M1-11's leave, remove member
-// and markers) share the ninth weight, so the other templates' draws stay as #372 measured them.
+// and markers) share the ninth weight, so the other templates' draws stay as #372 measured them;
+// M2-07's list templates and M2-15's invite cap are rows of their own (fuzz.test.ts: the reach).
 const FORMER = ["tombstone", "join", "leave", "remove member", "markers"];
 const ROWS = Object.keys(TEMPLATES).filter((t) => !EXTENSIONS.includes(t) && !FORMER.includes(t));
 const DRAWN = [...ROWS, "create household", "create household", "read"];

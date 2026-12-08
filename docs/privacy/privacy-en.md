@@ -1,6 +1,6 @@
 # Privacy in Tally
 
-> Approved by the owner (task MO-O2, OQ-30). Not legal advice, and not a claim that the app meets any law. Text in
+> Approved by the owner (task MO-O2, OQ-30), except section 10, a draft awaiting approval (task MO-04). Not legal advice, and not a claim that the app meets any law. Text in
 > `[To confirm ...]` is still to be confirmed. The Danish text is `privacy-da.md`; both have the same sections.
 
 ## 1. Who is responsible
@@ -118,4 +118,27 @@ Why Tally handles your data: to provide the app you asked for (a contract), and,
 
 Questions about your data or this text: `tally@bjarkebjarke.dk`.
 
-_Approved 2026-12-06._
+## 10. If you are 13 to 17
+
+`[To approve (MO-04, owner decision 7486787483): this section is a draft for the owner to approve, like the rest of
+this text (MO-O2).]`
+
+Tally is meant for people aged **13 and older** who live in the EU or the EEA (the target age in Google Play is 13+).
+This text makes no statement about the rules of other countries. If you are under 13, you are asked not to use the app.
+Tally does not check anyone's age, so it relies on you to follow this.
+
+- **What Tally collects: the same as for everyone.** Tally collects the same data from every user and handles it the
+  same way (sections 2 to 6). There is no separate collection, profile or setting for users under 18, and no ads or
+  analytics for anyone.
+- **Crash reports.** They are off until you turn them on (the switch in Account, section 5). In Denmark you can consent
+  to online services yourself from 13; in some other EU countries the age is higher, 14, 15 or 16. To keep it simple, if you are under 16, turn crash reports on only with a parent's
+  or guardian's OK. Tally does not check that OK; it relies on you.
+- **A parent or guardian can ask for deletion.** You can delete your account yourself in the app (section 7). A parent
+  or guardian can also write to `tally@bjarkebjarke.dk` (section 9) and ask for the account and its data to be
+  deleted; they can also ask to use the rights in section 9 (access, correction, deletion, complaint) on your behalf. Before acting,
+  the person responsible asks for a way to check that the request comes from the parent or guardian of the account
+  holder, and tells the account holder by email about the request.
+  `[To confirm (MO-04): what exactly the check is, and what the account holder is told; whether the consent age covers crash reports, and
+  whether the contract basis holds for users under 18.]`
+
+_Sections 1 to 9 approved 2026-12-06. Section 10 awaits approval._

@@ -15,7 +15,9 @@ import re
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from datetime import datetime, UTC
+from typing import Any
 
 REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 ISSUE_LABELS = (("owner-todo", "all"), ("needs-owner", "open"), ("blocked", "open"), ("follow-up", "open"))
@@ -28,7 +30,7 @@ class FetchError(Exception):
     pass
 
 
-def gh_api(path):
+def gh_api(path: str) -> Any:
     """GET a REST path with gh; list endpoints are paginated and flattened into one list."""
     res = subprocess.run(["gh", "api", "--paginate", "--slurp", path], capture_output=True, text=True)
     if res.returncode != 0:
@@ -46,7 +48,7 @@ def gh_api(path):
     return data
 
 
-def ci_state(runs):
+def ci_state(runs: list[dict[str, Any]]) -> str:
     runs = [r for r in runs if r.get("name") != OWN_CHECK]
     if not runs:
         return "none"
@@ -57,13 +59,13 @@ def ci_state(runs):
     return "passing"
 
 
-def trusted(pr, repo):
+def trusted(pr: dict[str, Any], repo: str) -> bool:
     """Same-repository PRs, or PRs whose author has Write-or-better: an outsider's fork PR never reaches the README."""
     head = (pr.get("head") or {}).get("repo") or {}
     return str(head.get("full_name", "")).lower() == repo.lower() or pr.get("author_association") in TRUSTED
 
 
-def fetch(api, repo, sleep=time.sleep):
+def fetch(api: Callable[[str], Any], repo: str, sleep: Callable[[float], None] = time.sleep) -> dict[str, Any]:
     if not isinstance(repo, str) or not REPO.fullmatch(repo) or ".." in repo:
         raise FetchError("--repo must look like OWNER/NAME")
     prs = []
@@ -96,7 +98,7 @@ def fetch(api, repo, sleep=time.sleep):
             "outside_questions": len(outside), "issues": [issues[k] for k in sorted(issues)]}
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Fetch status inputs from the GitHub REST API.")
     ap.add_argument("--repo", required=True)
     ap.add_argument("--out", required=True)

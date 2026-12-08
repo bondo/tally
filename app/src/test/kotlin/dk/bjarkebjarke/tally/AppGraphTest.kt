@@ -7,6 +7,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.internal.GeneratedComponentManager
 import dagger.hilt.internal.GeneratedComponentManagerHolder
+import dk.bjarkebjarke.tally.account.PreferencesDeletionMarker
 import dk.bjarkebjarke.tally.connectivity.AndroidConnectivity
 import dk.bjarkebjarke.tally.data.account.FirebaseAccountDeletion
 import dk.bjarkebjarke.tally.data.account.FirestoreNameState
@@ -21,6 +22,8 @@ import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
+import dk.bjarkebjarke.tally.domain.account.DeletionMarker
+import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.config.MinVersionStore
@@ -32,6 +35,8 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.list.LastOpenedLocalUserData
+import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
@@ -46,6 +51,7 @@ import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
+import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
 import dk.bjarkebjarke.tally.session.StartedActivity
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -129,6 +135,9 @@ class AppGraphTest {
 
     @Inject
     lateinit var userData: LocalUserData
+
+    @Inject
+    lateinit var lastOpenedStore: LastOpenedStore
 
     @Inject
     lateinit var firestoreSession: FirestoreSession
@@ -281,9 +290,13 @@ class AppGraphTest {
         hilt.inject()
         session.shouldBeInstanceOf<FirebaseAuthentication>()
         authentication shouldBeSameInstanceAs session
-        userData.shouldBeInstanceOf<HouseholdLocalUserData>()
-        field<LocalUserData>(userData, "firestore") shouldBeSameInstanceAs firestoreSession
-        field<SelfHealNotices>(userData, "notices") shouldBeSameInstanceAs notices
+        userData.shouldBeInstanceOf<DeletionMarkerLocalUserData>()
+        val lastOpened = field<LocalUserData>(userData, "userData").shouldBeInstanceOf<LastOpenedLocalUserData>()
+        field<LastOpenedStore>(lastOpened, "store").shouldBeInstanceOf<DataStoreLastOpenedStore>()
+        field<LastOpenedStore>(lastOpened, "store") shouldBeSameInstanceAs lastOpenedStore
+        val household = field<LocalUserData>(lastOpened, "userData").shouldBeInstanceOf<HouseholdLocalUserData>()
+        field<LocalUserData>(household, "firestore") shouldBeSameInstanceAs firestoreSession
+        field<SelfHealNotices>(household, "notices") shouldBeSameInstanceAs notices
     }
 
     /** M1-32.3: Delete account is built from the app's Firebase classes, over its one Firestore session and picker. */
@@ -302,6 +315,14 @@ class AppGraphTest {
         ).shouldBeInstanceOf<FirebasePasswordAuthentication>()
         field<GoogleCredentials>(reauthentication, "credentials") shouldBeSameInstanceAs credentials
         field<AccountDeletion>(reauthentication, "deletion").shouldBeInstanceOf<FirebaseAccountDeletion>()
+    }
+
+    /** M1-32.4: the deletion saves the marker in app-private preferences, and the sign-out's clear deletes that one. */
+    @Test
+    fun theDeletionAndTheSignOutShareOneMarker() {
+        hilt.inject()
+        val marker = field<DeletionMarker>(deleteAccount, "marker").shouldBeInstanceOf<PreferencesDeletionMarker>()
+        field<DeletionMarker>(userData, "marker") shouldBeSameInstanceAs marker
     }
 
     /** M1-88: the graph builds [googleSignIn] and [signOut] too; SignInAndSignOutWiringTest checks what they use. */
@@ -353,7 +374,7 @@ class AppGraphTest {
     }
 
     /**
-     * M1-202: the application scope runs on Default, and both preference files are read and written on IO, as before
+     * M1-202: the application scope runs on Default, and the preference files are read and written on IO, as before
      * the dispatchers were injected (detekt InjectDispatcher). By name, so this test names no dispatcher itself.
      */
     @Test
@@ -362,6 +383,8 @@ class AppGraphTest {
         scope.coroutineContext[ContinuationInterceptor].toString() shouldBe "Dispatchers.Default"
         field<CoroutineDispatcher>(nameStore, "io").toString() shouldBe "Dispatchers.IO"
         field<CoroutineDispatcher>(minVersionStore, "io").toString() shouldBe "Dispatchers.IO"
+        val marker = field<DeletionMarker>(deleteAccount, "marker")
+        field<CoroutineDispatcher>(marker, "io").toString() shouldBe "Dispatchers.IO"
     }
 }
 

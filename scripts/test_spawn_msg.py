@@ -92,6 +92,10 @@ def run(*argv):
     return code, out.getvalue(), err.getvalue()
 
 
+# M1-207: a routine result sends no message (owner decision 7457791636 item 1); the line stands alone so a worker cannot read it as part of another sentence.
+ROUTINE_LINE = "A routine result (status done, needs_owner none) sends no message: post the WORKER-RESULT on the PR and stop."
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -271,6 +275,78 @@ SECTION_ONLY_WHEN = r"only when the result is blocking \(status blocked or faile
 ONLY_WHEN = r"only when the result is blocking \(status blocked or failed\) or needs the owner \(needs_owner is not \"none\"\)"
 
 
+class TasksRefTest(Base):
+    """M1-208: `implementer --tasks-ref B` reads the task rows from origin/B:docs/tasks.toml (a row the PR adds itself)."""
+    BRANCH_TOML = TASKS_TOML + '\n[[task]]\nid = "M1-208"\ntitle = "Tooling: a row only the branch has"\nmilestone = "M1"\nstatus = "done"\nnotes = "n"\n'
+
+    def make_repo(self, branch="m1/pacing-208", text=None):
+        repo = self.dir / "repo"
+        repo.mkdir()
+        env = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
+               "GIT_COMMITTER_EMAIL": "t@example.com", "PATH": "/usr/bin:/bin:/usr/local/bin", "HOME": str(self.dir)}
+        for argv in (["init", "-q"], ["config", "commit.gpgsign", "false"]):
+            subprocess.run(["git", "-C", str(repo), *argv], check=True, env=env)
+        (repo / "docs").mkdir()
+        (repo / "docs" / "tasks.toml").write_text(self.BRANCH_TOML if text is None else text, encoding="utf-8")
+        for argv in (["add", "."], ["commit", "-q", "-m", "x"], ["update-ref", f"refs/remotes/origin/{branch}", "HEAD"]):
+            subprocess.run(["git", "-C", str(repo), *argv], check=True, env=env)
+        return repo
+
+    def spawn_ref(self, repo, *extra):
+        with mock.patch.object(spawn_msg, "ROOT", repo):
+            return run("implementer", "--orchestrator", ORCH, "--doc", str(REAL_DOC), "--branch", "m1/pacing-208",
+                       "--tasks-ref", "m1/pacing-208", *extra)
+
+    def test_a_row_only_the_branch_has_is_read_from_its_ref_without_a_title(self):
+        code, out, err = self.spawn_ref(self.make_repo(), "--task", "M1-208", "--inputs", "x")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn('Tasks: M1-208 "Tooling: a row only the branch has" (docs/tasks.toml).', out)
+
+    def test_rows_of_the_ref_are_used_for_every_task_not_the_local_file(self):
+        code, out, _ = self.spawn_ref(self.make_repo(), "--task", "M1-9", "--task", "M1-208", "--inputs", "x")
+        self.assertEqual(code, 0)
+        self.assertIn('M1-9 "Tooling: the nine"; M1-208 "Tooling: a row only the branch has"', out)
+
+    def test_a_task_that_is_in_neither_the_ref_is_an_error(self):
+        code, out, err = self.spawn_ref(self.make_repo(), "--task", "M1-999", "--inputs", "x")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("M1-999", err)
+
+    def test_a_ref_that_is_not_fetched_or_has_no_tasks_file_is_an_error_naming_it(self):
+        repo = self.make_repo(branch="other")
+        code, out, err = self.spawn_ref(repo, "--task", "M1-208", "--inputs", "x")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("--tasks-ref m1/pacing-208", err)
+        self.assertNotIn("Traceback", err)
+
+    def test_a_ref_whose_file_is_not_toml_is_an_error(self):
+        code, out, err = self.spawn_ref(self.make_repo(text="[[task"), "--task", "M1-208", "--inputs", "x")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("--tasks-ref", err)
+
+    def test_a_bad_ref_name_is_refused(self):
+        for ref in ("", "has space", "a;b", "$(x)", "..", "x" * 201):
+            code, out, err = run("implementer", "--orchestrator", ORCH, "--doc", str(REAL_DOC), "--branch", "m1/x-1",
+                                 "--tasks-ref", ref, "--task", "M1-9", "--inputs", "x")
+            self.assertEqual((code, out), (1, ""), repr(ref))
+            self.assertIn("--tasks-ref", err)
+
+    def test_tasks_ref_with_tasks_toml_or_for_other_roles_is_a_usage_error(self):
+        for argv in (("implementer", "--branch", "m1/x-1", "--tasks-ref", "m1/x-1", "--tasks-toml", str(self.dir / "tasks.toml")),
+                     ("reviewer", "--tasks-ref", "m1/x-1"), ("approver", "--tasks-ref", "m1/x-1")):
+            with self.assertRaises(SystemExit) as cm, redirect_stderr(io.StringIO()):
+                run(argv[0], "--orchestrator", ORCH, *argv[1:])
+            self.assertEqual(cm.exception.code, 2, argv)
+
+    def test_the_message_text_is_the_same_as_with_a_tasks_file(self):
+        repo = self.make_repo()
+        (self.dir / "tasks208.toml").write_text(self.BRANCH_TOML, encoding="utf-8")
+        _, via_ref, _ = self.spawn_ref(repo, "--task", "M1-208", "--inputs", "x")
+        _, via_file, _ = run("implementer", "--orchestrator", ORCH, "--doc", str(REAL_DOC), "--branch", "m1/pacing-208",
+                             "--tasks-toml", str(self.dir / "tasks208.toml"), "--task", "M1-208", "--inputs", "x")
+        self.assertEqual(via_ref, via_file)
+
+
 class ResultDeliveryTest(Base):
     """Owner decision 7457791636 item 1 on #640: a worker posts the full WORKER-RESULT on the PR and messages the orchestrator only when the result is
     blocking or needs the owner. The real section 8.2 and 8.3 blocks are read (the script copies no template text)."""
@@ -301,6 +377,17 @@ class ResultDeliveryTest(Base):
         for out in (self.implementer(), self.reviewer()):
             self.assertNotIn("Your last action: send_message to " + ORCH + " with the compact one-line WORKER-RESULT.", out)
             self.assertNotRegex(out, r"last action: send_message")
+
+    def test_a_routine_result_sends_no_message_as_a_line_of_its_own(self):  # M1-207: two implementers messaged routine results
+        for out in (self.implementer(), self.reviewer()):
+            self.assertIn(ROUTINE_LINE, out.splitlines())
+
+    def test_a_template_without_that_line_prints_without_it(self):
+        doc = REAL_DOC.read_text(encoding="utf-8")
+        self.assertIn(ROUTINE_LINE, doc.partition("### 8.2")[2].partition("### 8.3")[0].splitlines())
+        stale = self.dir / "old.md"
+        stale.write_text(doc.replace(ROUTINE_LINE + "\n", ""), encoding="utf-8")
+        self.assertNotIn(ROUTINE_LINE, self.spawn(*ARGS, "--doc", str(stale))[1])
 
     def test_the_orchestrator_session_is_still_named_for_a_blocking_result(self):
         for out in (self.implementer(), self.reviewer()):

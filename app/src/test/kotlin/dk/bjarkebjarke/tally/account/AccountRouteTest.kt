@@ -4,6 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.SignOut
@@ -45,11 +48,16 @@ class AccountRouteTest {
             ),
         )
     private val yourName = YourNameViewModel(FakeProfileRepository(), connectivity)
+    private val deleteAccount = idleDeleteAccountViewModel(connectivity)
     private var shown by mutableStateOf(true)
 
     @Test
     fun eachOpeningReadsTheAccountSignedInNow() {
-        compose.setContent { TallyTheme(false) { if (shown) AccountRoute(account, yourName, {}, {}) } }
+        compose.setContent {
+            TallyTheme(
+                false,
+            ) { if (shown) AccountRoute(account, yourName, deleteAccount, {}, {}, {}) }
+        }
         profiles.profile = alex
         shown = false
         compose.waitForIdle()
@@ -57,5 +65,43 @@ class AccountRouteTest {
         shown = true
         compose.waitForIdle()
         account.uiState.value.profile shouldBe alex
+    }
+
+    /** M1-32.6 (R1-01): the Delete account row starts the check, which the idle server answers with the confirm. */
+    @Test
+    fun theDeleteAccountRowStartsTheCheck() {
+        compose.setContent { TallyTheme(false) { AccountRoute(account, yourName, deleteAccount, {}, {}, {}) } }
+        deleteAccount.uiState.value.step shouldBe DeleteAccountStep.None
+        compose.onNodeWithText("Delete account").performScrollTo().performClick()
+        compose.waitForIdle()
+        deleteAccount.uiState.value.step shouldBe DeleteAccountStep.Confirm
+    }
+
+    /** M1-32.6.2: the route draws the dialog of the view model's step, and its Cancel empties it. */
+    @Test
+    fun theRouteShowsTheConfirmDialogAndCancelClosesIt() {
+        compose.setContent { TallyTheme(false) { AccountRoute(account, yourName, deleteAccount, {}, {}, {}) } }
+        compose.onNodeWithText("Delete account").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Delete your account?").assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Delete your account?").assertDoesNotExist()
+        deleteAccount.uiState.value.step shouldBe DeleteAccountStep.None
+    }
+
+    /** M1-32.6.2 (R1-01, wireframe 38): Go to household closes the dialog and opens the household screen, once. */
+    @Test
+    fun goToHouseholdClosesTheDialogAndOpensTheHousehold() {
+        val transfer = idleDeleteAccountViewModel(connectivity, ownerWithMembers = true)
+        var opened = 0
+        compose.setContent { TallyTheme(false) { AccountRoute(account, yourName, transfer, {}, {}, { opened++ }) } }
+        compose.onNodeWithText("Delete account").performScrollTo().performClick()
+        compose.waitForIdle()
+        transfer.uiState.value.step shouldBe DeleteAccountStep.TransferFirst
+        compose.onNodeWithText("Go to household").performClick()
+        compose.waitForIdle()
+        opened shouldBe 1
+        transfer.uiState.value.step shouldBe DeleteAccountStep.None
     }
 }

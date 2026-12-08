@@ -11,6 +11,8 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountResult
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountRun
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import dk.bjarkebjarke.tally.domain.account.DeletionMarker
+import dk.bjarkebjarke.tally.domain.account.DeletionPhone
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.account.RecentSignIn
 import dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData
@@ -47,6 +49,7 @@ class DeleteAccountEmulatorTest {
     private val picker = Picker()
     private val scope = testScope()
     private val deletion by lazy { FirebaseAccountDeletion(on.auth, on.session) }
+    private val marker = Marker()
 
     /** The dispatcher is a parameter (detekt InjectDispatcher), as in AppDispatchers; the default is the real one. */
     private fun testScope(dispatcher: CoroutineDispatcher = Dispatchers.Default) =
@@ -77,22 +80,24 @@ class DeleteAccountEmulatorTest {
             val eves = member(households.create("Eves")) // the last member of it
 
             signIn("Dan")
-            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Dan"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true, false), deleteAccount("Dan"))
             assertGone(dan)
 
             signIn("Bob") // a plain member leaves, with their invites
-            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Bob"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true, false), deleteAccount("Bob"))
             assertGone(bob, paths = listOf("households/$home/members/$bob", "invites/$bobsInvite"))
             signIn("Ann")
             assertEquals(mapOf(ann to listOf("owner", "Ann")), members(home))
             assertEquals(false, read("households/$home")["deleted"])
 
             signIn("Eve") // the last member: the household is deleted, its cleanup and the clear first
-            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Eve"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true, false), deleteAccount("Eve"))
             assertGone(eve, paths = listOf("households/$eves/members/$eve"))
             assertEquals(
-                listOf(true, ""),
-                withoutRules { listOf("deleted", "name").map { read("households/$eves")[it] } },
+                listOf(true, "", null, eve), // the tombstone keeps no uid but ownerUid (Q1 A, M2-16)
+                withoutRules {
+                    listOf("deleted", "name", "createdBy", "ownerUid").map { read("households/$eves")[it] }
+                },
             )
         }
 
@@ -106,7 +111,7 @@ class DeleteAccountEmulatorTest {
             assertEquals(Membership.Member(home), households.join(code))
             signIn("Ann")
 
-            assertEquals(DeleteAccountRun(DeleteAccountResult.TransferFirst, false), deleteAccount("Ann"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.TransferFirst, false, false), deleteAccount("Ann"))
 
             assertTrue(FirebaseEmulator.accountExists(ann))
             assertEquals(ann, auth.currentUser?.uid)
@@ -124,7 +129,7 @@ class DeleteAccountEmulatorTest {
             softDelete(home)
             assertTrue(read("households/$home/members/$ann").exists())
 
-            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Ann"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true, false), deleteAccount("Ann"))
 
             assertGone(ann, paths = listOf("households/$home/members/$ann"))
             assertEquals(true, withoutRules { read("households/$home")["deleted"] })
@@ -138,7 +143,7 @@ class DeleteAccountEmulatorTest {
             assertTrue(deletion.deleteUserDoc(cat))
             assertFalse(read("users/$cat").exists())
 
-            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true), deleteAccount("Cat"))
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true, false), deleteAccount("Cat"))
 
             assertGone(cat)
         }
@@ -152,7 +157,10 @@ class DeleteAccountEmulatorTest {
             signIn("Ann")
             picker.answer = GoogleIdToken.Picked(googleToken("Dan"))
 
-            assertEquals(DeleteAccountRun(DeleteAccountResult.WrongAccount, false), deleteAccount("Ann", pick = false))
+            assertEquals(
+                DeleteAccountRun(DeleteAccountResult.WrongAccount, false, false),
+                deleteAccount("Ann", pick = false),
+            )
 
             assertEquals(ann, auth.currentUser?.uid)
             assertTrue(FirebaseEmulator.accountExists(ann))
@@ -235,7 +243,7 @@ class DeleteAccountEmulatorTest {
             households = households,
             deletion = deletion,
             reauthentication = Reauthentication(FirebasePasswordAuthentication(auth), picker, deletion),
-            signOut = signOut,
+            phone = DeletionPhone(signOut, marker),
         )(RecentSignIn.Google)
     }
 
@@ -267,6 +275,17 @@ class DeleteAccountEmulatorTest {
         override suspend fun idToken() = answer
 
         override suspend fun clearCredentialState() = Unit
+    }
+
+    /** The deletion marker (M1-32.4) in memory; the app keeps it in app-private preferences. */
+    private class Marker : DeletionMarker {
+        private var marked: String? = null
+
+        override suspend fun uid() = marked
+
+        override suspend fun save(uid: String) = true.also { marked = uid }
+
+        override suspend fun delete() = true.also { marked = null }
     }
 
     private companion object {

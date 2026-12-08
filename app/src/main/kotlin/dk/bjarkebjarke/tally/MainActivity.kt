@@ -13,6 +13,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import dk.bjarkebjarke.tally.account.AccountScreens
 import dk.bjarkebjarke.tally.account.AccountViewModel
 import dk.bjarkebjarke.tally.account.ChangePasswordViewModel
+import dk.bjarkebjarke.tally.account.DeleteAccountViewModel
 import dk.bjarkebjarke.tally.account.YourNameViewModel
 import dk.bjarkebjarke.tally.account.avatarInitialOf
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
@@ -60,6 +61,7 @@ class MainActivity : ComponentActivity() {
     private val accountModel: AccountViewModel by viewModels()
     private val yourNameModel: YourNameViewModel by viewModels()
     private val changePasswordModel: ChangePasswordViewModel by viewModels()
+    private val deleteAccountModel: DeleteAccountViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -105,7 +107,7 @@ class MainActivity : ComponentActivity() {
         // M1-88: Credential Manager opens Google's account picker in this activity while it is started.
         lifecycle.addObserver(startedActivity)
         enableEdgeToEdge()
-        val accountScreens = AccountScreens(accountModel, yourNameModel, changePasswordModel)
+        val accountScreens = AccountScreens(accountModel, yourNameModel, deleteAccountModel, changePasswordModel)
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
@@ -115,7 +117,9 @@ class MainActivity : ComponentActivity() {
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
-                account = { onBack, onChangePassword -> accountScreens.Account(onBack, onChangePassword) },
+                account = { onBack, onChangePassword, onHousehold ->
+                    accountScreens.Account(onBack, onChangePassword, onHousehold)
+                },
                 changePassword = { onClose -> accountScreens.ChangePassword(onClose) },
                 avatarInitial = { avatarInitialOf(yourName.saved, profiles.current()) },
                 verifyEmail = {

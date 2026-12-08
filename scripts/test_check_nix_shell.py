@@ -147,15 +147,24 @@ class Static(unittest.TestCase):
     def test_shell_nix_is_required_and_must_use_the_nixpkgs_flake_lock_pins(self):
         # Without flakes, shell.nix must still use the nixpkgs flake.lock pins: a second pin could drift.
         self.assertTrue(self.check(shell=""))
-        for old, new in (("./flake.lock", "./other.lock"), ("builtins.fetchTarball", "builtins.fetchGit"), ("sha256 = locked.narHash;", ""),
-                         ("builtins.fromJSON", "builtins.fromTOML"), ("url = locked.url;", f'url = "{URL}";')):
+        for old, new in (
+            ("./flake.lock", "./other.lock"),
+            ("builtins.fetchTarball", "builtins.fetchGit"),
+            ("sha256 = locked.narHash;", ""),
+            ("builtins.fromJSON", "builtins.fromTOML"),
+            ("url = locked.url;", f'url = "{URL}";'),
+        ):
             with self.subTest(old=old):
                 self.assertTrue(self.check(shell=GOOD_SHELL.replace(old, new)))
 
     def test_verify_wiring_is_required(self):
         live = "  step nix-shell-live python3 -I scripts/check_nix_shell.py --live\n"
-        for old, new in (("step nix-shell-tests", "# step nix-shell-tests"), ("step nix-shell python3", "step other python3"), (live, ""),
-                         ("--live\n", "--live || true\n")):
+        for old, new in (
+            ("step nix-shell-tests", "# step nix-shell-tests"),
+            ("step nix-shell python3", "step other python3"),
+            (live, ""),
+            ("--live\n", "--live || true\n"),
+        ):
             verify = GOOD_VERIFY.replace(old, new)
             with self.subTest(old=old):
                 self.assertTrue(self.check(verify=verify))
@@ -193,8 +202,14 @@ class Installer(unittest.TestCase):
                 self.assertTrue(self.edit(old, new))
 
     def test_checksum_line_is_required_full_sha256_and_not_ignored(self):
-        for old, new in ((SHA_LINE, ""), (SHA, SHA[:63]), (SHA, "g" * 64), ("sha256sum --check --status -", "cat"),
-                         (f'echo "{SHA}', f'# echo "{SHA}'), ("sha256sum --check --status -", "sha256sum --check --status - || true")):
+        for old, new in (
+            (SHA_LINE, ""),
+            (SHA, SHA[:63]),
+            (SHA, "g" * 64),
+            ("sha256sum --check --status -", "cat"),
+            (f'echo "{SHA}', f'# echo "{SHA}'),
+            ("sha256sum --check --status -", "sha256sum --check --status - || true"),
+        ):
             with self.subTest(old=old[:20], new=new[:20]):
                 self.assertTrue(self.edit(old, new))
 

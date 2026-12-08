@@ -104,6 +104,20 @@
     <string name="change_password_button">Skift adgangskode</string>
     <string name="change_password_wrong">Forkert adgangskode.</string>
     <string name="change_password_failed">Kunne ikke ændre adgangskoden. Prøv igen.</string>
+    <!-- AUTH-04, wireframes 18, 19 og 38: Slet konto (M1-32.6, M1-32.6.2). account_delete matcher site/delete-account. -->
+    <string name="account_delete">Slet konto</string>
+    <string name="delete_account_title">Slet din konto?</string>
+    <string name="delete_account_body">Din konto og alle lister, du har oprettet, private og delte, slettes. Husstandens medlemmer mister de lister, du har delt. Det kan ikke fortrydes.</string>
+    <string name="delete_account_cancel">Annuller</string>
+    <string name="delete_account_ok">OK</string>
+    <string name="delete_account_transfer_title">Overdrag ejerskab først</string>
+    <string name="delete_account_transfer_body">Du er husstandens ejer, og der er andre medlemmer. Gør et andet medlem til husstandens ejer, og slet så din konto. Intet er slettet.</string>
+    <string name="delete_account_go_to_household">Gå til husstanden</string>
+    <string name="delete_account_password_note">For at beskytte din konto skal du først logge ind igen med din nuværende adgangskode.</string>
+    <string name="delete_account_failed">Kunne ikke slette din konto. Prøv igen.</string>
+    <string name="delete_account_wrong_account">Det er ikke den Google-konto, du loggede ind med.</string>
+    <string name="delete_account_sign_in_again">Af hensyn til din sikkerhed skal du logge ind igen og så slette din konto.</string>
+    <string name="delete_account_finishes_at_next_start">Sletningen bliver færdig, næste gang du åbner Tally.</string>
     <string name="sign_out_question_title">Log ud?</string>
     <string name="sign_out_not_sent">Nogle ændringer er ikke sendt endnu. Hvis du logger ud nu, går de tabt.</string>
     <string name="sign_out_may_not_be_sent">Ændringer, du har lavet, er måske ikke sendt endnu. Hvis du logger ud nu, kan de gå tabt.</string>

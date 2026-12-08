@@ -35,7 +35,7 @@ THRESHOLDS_SMALL = (40, 60)  # the same for a window of up to SMALL_WINDOW_MAX
 FIELDS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
 
 
-def last_usage(path):
+def last_usage(path: str) -> int | None:
     """Context tokens of the last main-thread assistant record, reading only the end of the file."""
     try:
         with open(path, "rb") as f:
@@ -56,19 +56,19 @@ def last_usage(path):
         if o.get("type") != "assistant" or o.get("isSidechain") or not isinstance(m, dict) or not isinstance(m.get("usage"), dict):
             continue
         u = m["usage"]
-        total = sum(u[k] for k in FIELDS if isinstance(u.get(k), int))
+        total: int = sum(u[k] for k in FIELDS if isinstance(u.get(k), int))
         if total > 0:
             return total
     return None
 
 
-def positive_int(value):
+def positive_int(value: object) -> int | None:
     """int(value) when it is a plain positive integer, else None (garbage falls back to the default)."""
     s = str(value).strip() if value is not None else ""
     return int(s) if re.fullmatch(r"[0-9]+", s) and int(s) > 0 else None  # ASCII digits only: int("\u00b2") raises
 
 
-def window_of(base="", sid=""):
+def window_of(base: str = "", sid: str = "") -> int:
     """The window the status line recorded for this session (<base>/<sid>.window), else TALLY_CONTEXT_WINDOW, else 1,000,000.
     (PostToolUse input has no window field; only the statusline JSON does, so the statusline records it. Garbage is ignored.)"""
     recorded = None
@@ -77,20 +77,20 @@ def window_of(base="", sid=""):
     return recorded or positive_int(os.environ.get("TALLY_CONTEXT_WINDOW")) or DEFAULT_WINDOW
 
 
-def stages(window):
+def stages(window: int) -> tuple[int | None, int]:
     """(step-boundary %, hard %) for this window; TALLY_CONTEXT_THRESHOLD replaces the hard stage and drops the soft one."""
     soft, hard = THRESHOLDS_SMALL if window <= SMALL_WINDOW_MAX else THRESHOLDS_LARGE
     override = positive_int(os.environ.get("TALLY_CONTEXT_THRESHOLD"))
     return (None, override) if override else (soft, hard)
 
 
-def remove(base, *names):
+def remove(base: str, *names: str) -> None:
     for name in names:
         with contextlib.suppress(FileNotFoundError):
             os.remove(os.path.join(base, name))
 
 
-def main():
+def main() -> None:
     data = json.load(sys.stdin)
     if data.get("agent_id"):  # PostToolUse also fires inside subagents: neither warn them nor use up the main reminder
         return
@@ -121,14 +121,18 @@ def main():
     if pct >= hard:
         if os.path.exists(flag):
             return
-        msg = (f"CONTEXT {pct}% (limit {hard}%). Finish the current step only, then: write handoff/<branch>.md from "
-               "handoff/TEMPLATE.md, commit it, and end the session. Do not start new work.")
-        marks = (flag, soft_flag)
+        msg = (
+            f"CONTEXT {pct}% (limit {hard}%). Finish the current step only, then: write handoff/<branch>.md from "
+            "handoff/TEMPLATE.md, commit it, and end the session. Do not start new work."
+        )
+        marks: tuple[str, ...] = (flag, soft_flag)
     elif soft is not None and pct >= soft:
         if os.path.exists(soft_flag):
             return
-        msg = (f"CONTEXT {pct}% (step-boundary limit {soft}%, hard limit {hard}%). At the next step boundary: write handoff/<branch>.md "
-               "from handoff/TEMPLATE.md, commit it, and end the session. Do not start a new step after that.")
+        msg = (
+            f"CONTEXT {pct}% (step-boundary limit {soft}%, hard limit {hard}%). At the next step boundary: write handoff/<branch>.md "
+            "from handoff/TEMPLATE.md, commit it, and end the session. Do not start a new step after that."
+        )
         marks = (soft_flag,)
     else:
         return

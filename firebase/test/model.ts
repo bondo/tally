@@ -4,6 +4,8 @@
 // cannot see a new path of an existing allow statement (M1-11's Leave, a member delete), and the
 // random cases may miss one: each path gets a template in fuzz.ts.
 
+import { createHash } from "node:crypto";
+
 export const NOW = Symbol("request.time"); // FieldValue.serverTimestamp() in a write
 export const T0 = new Date(0); // every stored timestamp, never request.time
 export type Value = string | number | boolean | null | Date | typeof NOW;
@@ -31,6 +33,11 @@ type Ctx = {
 };
 type Row = (x: Ctx & { old: Doc | undefined; doc: Doc }, ...ids: string[]) => boolean;
 
+// countedInvite of an invite's code (PLAN 3.1 Create invite, the invite cap): the upper-case hex
+// SHA-256, as hashing.sha256(code).toHexString() in the rules; the rules tests share it (M2-15).
+export const countedInvite = (code: string): string =>
+    createHash("sha256").update(code).digest("hex").toUpperCase();
+
 export const user = (uid: string): string => `users/${uid}`;
 export const household = (hid: string): string => `households/${hid}`;
 export const member = (hid: string, uid: string): string => `households/${hid}/members/${uid}`;
@@ -40,9 +47,10 @@ export const marker = (hid: string, uid: string): string => `households/${hid}/r
 // what Firestore's trim() strips, or Unicode White_Space; a name is blank when all of them are.
 const blank = (c: string): boolean =>
     (c.codePointAt(0) ?? 0) <= 0x20 || /^\p{White_Space}$/u.test(c);
-export function validName(v: Value | undefined): boolean {
+// L1 (M2 plan): a list name the same, up to 80 code points.
+export function validName(v: Value | undefined, max = 50): boolean {
     const points = typeof v === "string" ? Array.from(v) : [];
-    return points.length <= 50 && points.some((c) => !blank(c));
+    return points.length <= max && points.some((c) => !blank(c));
 }
 
 const keysAre = (d: Doc, keys: string[]): boolean =>
@@ -140,8 +148,28 @@ function transfers(x: Ctx, old: Doc | undefined, d: Doc, hid: string): boolean {
     return owner && isMember(x.before, hid, to) && isMember(x.after, hid, to) && roles;
 }
 
+// The invite cap (M2-15, PLAN 3.1 Create invite): a member of the live household counts an invite,
+// +1 in the live window to at most 20, or a new window now once the window has ended or without
+// one; countedInvite a new hash (64 upper-case hex characters); nothing else changes.
+function countsInvite(x: Ctx, old: Doc | undefined, d: Doc, hid: string): boolean {
+    const [start, count, next] = [old?.inviteWindow, old?.invitesInWindow, d.invitesInWindow];
+    const hash = typeof d.countedInvite === "string" && /^[0-9A-F]{64}$/.test(d.countedInvite);
+    const counted = hash && d.countedInvite !== old?.countedInvite;
+    const open = start instanceof Date && Date.now() < start.getTime() + 86_400_000;
+    const keys = ["invitesInWindow", "countedInvite"];
+    const plusOne = open && typeof count === "number" && next === count + 1 && count < 20;
+    const fresh = (start === undefined || (start instanceof Date && !open)) && next === 1;
+    const shape =
+        (plusOne && only(old, d, keys)) ||
+        (fresh && d.inviteWindow === NOW && only(old, d, ["inviteWindow", ...keys]));
+    const member = x.signedIn && old?.deleted === false && isMember(x.before, hid, x.uid);
+    return member && counted && shape;
+}
+
 // Create invite: a member of the live household as createdBy, now, the household's name (P2), an
-// expiry within 7 days, a code of that household and a 22-character secret (P3, #243), the keys (P4).
+// expiry within 7 days, a code of that household and a 22-character secret (P3, #243), the keys (P4);
+// and (M2-15.1) the household counted in the same request, one of countsInvite's two shapes from
+// before to after it, its countedInvite the hash of this code, so one count admits one invite.
 function createsInvite(x: Ctx, d: Doc, code: string): boolean {
     const hid = String(d.householdId);
     const keys = keysAre(d, [
@@ -160,7 +188,44 @@ function createsInvite(x: Ctx, d: Doc, code: string): boolean {
     const home = x.before.get(household(hid));
     const own =
         live(x.before, hid) && d.householdName === home?.name && isMember(x.before, hid, x.uid);
-    return x.signedIn && keys && id && values && own;
+    const after = x.after.get(household(hid)) ?? {};
+    const counted =
+        countsInvite(x, home, after, hid) && after.countedInvite === countedInvite(code);
+    return x.signedIn && keys && id && values && own && counted;
+}
+
+// A whole number, as `is int` in the rules: the SDK sends -0 and an unsafe integer as a double.
+const whole = (v: Value | undefined): boolean => Number.isSafeInteger(v) && !Object.is(v, -0);
+// The ints of a list after every write (listInts in the rules).
+const listInts = (d: Doc): boolean =>
+    whole(d.itemCount) && whole(d.haveCount) && whole(d.schemaVersion);
+
+// A list's household, as the caller sees it: M(uid) and LIVE of a stored or queried sharedWith.
+const shares = (x: Ctx, hid: Value | undefined): boolean =>
+    typeof hid === "string" && isMember(x.before, hid, x.uid) && live(x.before, hid);
+
+// Create list (L3): an auto-id (P3), the nine keys (P4), a kind, a list name (L1), the caller as
+// creator, private, a whole-number schemaVersion, created and changed now, counts 0.
+export const LIST_KEYS = [
+    "kind",
+    "name",
+    "createdBy",
+    "sharedWith",
+    "schemaVersion",
+    "createdAt",
+    "updatedAt",
+    "itemCount",
+    "haveCount",
+];
+function createsList(x: Ctx, d: Doc, lid: string): boolean {
+    const keys = keysAre(d, LIST_KEYS);
+    const kind = d.kind === "PLAIN" || d.kind === "COLLECTION";
+    const own = d.createdBy === x.uid && d.sharedWith === null;
+    const values = kind && validName(d.name, 80) && listInts(d);
+    const fresh = d.createdAt === NOW && d.updatedAt === NOW;
+    const counts = d.itemCount === 0 && d.haveCount === 0;
+    const id = /^[A-Za-z0-9]{20}$/.test(lid);
+    return x.signedIn && id && keys && values && own && fresh && counts;
 }
 
 export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
@@ -197,12 +262,16 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             return x.signedIn && /^[A-Za-z0-9]{20}$/.test(hid) && shape && values && own;
         },
         // Transfer ownership, or the soft delete (M1-95): the owner of the live household sets
-        // deleted and clears the name (#205), nothing else.
+        // deleted, clears the name (#205) and leaves createdBy null (Q1 A, M2-16), nothing else; or
+        // a member counts an invite (M2-15).
         update: (x, hid) => {
             const owner = x.signedIn && x.old?.deleted === false && x.old.ownerUid === x.uid;
-            const soft = x.doc.deleted === true && x.doc.name === "";
-            const softDelete = owner && soft && only(x.old, x.doc, ["deleted", "name"]);
-            return softDelete || transfers(x, x.old, x.doc, hid);
+            const soft = x.doc.deleted === true && x.doc.name === "" && x.doc.createdBy === null;
+            const keys = ["deleted", "name", "createdBy"];
+            const softDelete = owner && soft && only(x.old, x.doc, keys);
+            return (
+                softDelete || transfers(x, x.old, x.doc, hid) || countsInvite(x, x.old, x.doc, hid)
+            );
         },
     },
     "households/{hid}/members/{uid}": {
@@ -283,6 +352,26 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
                 expired ||
                 joiner;
             return (x.signedIn && live(x.before, hid) && who) || cleanup(x, hid);
+        },
+    },
+    // Lists (M2-07, M2-08): the creator gets them and queries them on createdBy == uid, a member of
+    // the live sharedWith household on sharedWith == hid; the creator creates them (createsList).
+    // Update list: the rename (shape 1), name (L1) and updatedAt, by the creator or such a member;
+    // sharedWith and updatedAt (shape 2), by the creator, null to her live household or to null.
+    "lists/{lid}": {
+        get: (x) => x.signedIn && (x.old?.createdBy === x.uid || shares(x, x.old?.sharedWith)),
+        list: (x) => x.signedIn && (x.where.createdBy === x.uid || shares(x, x.where.sharedWith)),
+        create: (x, lid) => createsList(x, x.doc, lid),
+        update: (x) => {
+            const own = x.old?.createdBy === x.uid;
+            const now = x.doc.updatedAt === NOW && listInts(x.doc);
+            const rename = only(x.old, x.doc, ["name", "updatedAt"]) && validName(x.doc.name, 80);
+            const to = x.doc.sharedWith;
+            const share = to === null || (x.old?.sharedWith === null && shares(x, to));
+            const shape2 = only(x.old, x.doc, ["sharedWith", "updatedAt"]) && own && share;
+            return (
+                x.signedIn && now && ((rename && (own || shares(x, x.old?.sharedWith))) || shape2)
+            );
         },
     },
     // Anyone, even signed out (START-01); no client writes.

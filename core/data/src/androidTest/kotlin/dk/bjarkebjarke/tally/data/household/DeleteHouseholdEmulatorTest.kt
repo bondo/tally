@@ -60,8 +60,18 @@ class DeleteHouseholdEmulatorTest {
             assertEquals(HouseholdFacts.NoHousehold, start.read(ann))
             assertNull(SelfHealNotices(start, names).pending().first()) // no HH-06 state for the owner
 
-            signIn("Bob") // the tombstone, its name cleared; Bob's start raises HH-06 (M1-31.1)
-            assertEquals(listOf(true, ""), read("households/$home").let { listOf(it["deleted"], it["name"]) })
+            signIn("Bob") // the tombstone: name cleared, createdBy null (Q1 A); Bob's start raises HH-06 (M1-31.1)
+            val tombstone = read("households/$home")
+            assertEquals(
+                listOf(true, "", true, null, ann),
+                listOf(
+                    tombstone["deleted"],
+                    tombstone["name"],
+                    "createdBy" in tombstone,
+                    tombstone["createdBy"],
+                    tombstone["ownerUid"],
+                ),
+            )
             assertEquals(HouseholdFacts.InHousehold(home, false, HouseholdDoc.Tombstone(ann)), start.read(bob))
         }
 

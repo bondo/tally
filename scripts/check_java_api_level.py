@@ -61,7 +61,7 @@ class CheckError(Exception):
 def level(text, where):
     m = LEVEL.fullmatch(text.strip()) if text else None
     if not m:
-        raise CheckError(f"{where}: unreadable since=\"{text}\"")
+        raise CheckError(f'{where}: unreadable since="{text}"')
     return (int(m.group(1)), int(m.group(2) or 0))
 
 

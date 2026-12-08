@@ -1362,9 +1362,22 @@ if [ "$STAGED" = 0 ]; then
     d2why=none  # only worked out when the diff removes maxIssues from the detekt config
     d2diff=$(git diff -U0 "$MB" HEAD -- "$DETEKT_CFG")  # read first: under pipefail `git diff | grep -q` can die of SIGPIPE
     grep -q '^-.*maxIssues' <<<"$d2diff" && d2why=$(detekt2why "$MB")
-    git diff -U0 "$MB" HEAD -- "${DSPEC[@]}" | awk -v MOVED="$moved" -v D2WHY="$d2why" -v D2KEY="a/$DETEKT_CFG|maxIssues: N" "$MOVE_FN"'
+    rdiff=$(git diff -U0 "$MB" HEAD -- "${DSPEC[@]}") || bad "git diff failed"
+    refmt=$(python3 -I scripts/hooks/guards_reformat.py "$MB" HEAD <<<"$rdiff" 2>/dev/null) || refmt=,  # no list: every hunk keeps the line rules
+    printf '%s\n' "$rdiff" | awk -v REFMT="$refmt" -v MOVED="$moved" -v D2WHY="$d2why" -v D2KEY="a/$DETEKT_CFG|maxIssues: N" "$MOVE_FN"'
       function norm(l,   n) { sub(/^[-+]/, "", l); gsub(/^[ \t]+|[ \t]+$/, "", l); return l }
       function num(l) { if (match(l, /[0-9]+/)) return substr(l, RSTART, RLENGTH) + 0; return -1 }
+      # M1-205 (owner decision 7460627820 item 4 on #640; PR 661 rounds 1 and 2): a formatter (ruff format) rewraps, re-quotes or joins
+      # lines of a Python file, so the line key above no longer matches while the code is still there. REFMT lists the hunks of the diff
+      # that scripts/hooks/guards_reformat.py reads as a pure reformat: the hunks of a .py file whose whole old and whole new text give
+      # the same tokens once blank lines, the width of indentation, line breaks inside brackets, the quote style, the trailing comma of a
+      # call or display and the parentheses around a lone string are set aside. A removed line passes when every hunk it was removed in
+      # is one of them. Every other file, and a file with any other change, keeps the line rules.
+      function reformat(k,   n, a, i) {
+        n = split(RH[k], a, ",")
+        for (i = 1; i <= n; i++) if (a[i] != "" && !index(REFMT, "," a[i] ",")) return 0
+        return 1
+      }
       function testpath(p) {
         return (p ~ /(^|\/)test_[^\/]*\.py$|_test\.py$/ || p ~ /^[ab]\/([^\/]+|core\/[^\/]+)\/src\/(test|androidTest|testFixtures|[a-z]+Test)\/.*\.(kt|java)$/)
       }
@@ -1391,6 +1404,7 @@ if [ "$STAGED" = 0 ]; then
         ispy = (NF == 4 && $3 ~ /\.py$/ && $4 ~ /\.py$/ && !testpath($3) && !testpath($4))
         next
       }
+      /^@@/ { hk++ }
       /^(---|\+\+\+)/ { next }
       {
         # A test function NAME is not a check setting (owner decision, #15). Only in test files, the declared name
@@ -1441,12 +1455,13 @@ if [ "$STAGED" = 0 ]; then
       (file ~ /(jest|vitest|vite)\.config\.[^\/]*$|nycrc[^\/]*$|c8rc[^\/]*$/ && kw ~ /^[-+][ \t]*["\047]?(branches|functions|lines|statements)["\047]?[ \t]*:[ \t]*[0-9]/) {
         l = norm($0); key = file "|" l; gsub(/[0-9]+/, "N", key); n = num(norm(body))
         if (mkey != "") { key = file "|" mkey; n = -1; mc[key] += substr($0, 1, 1) == "-" ? 1 : -1 }  # each copy counts (PR 379 R1-01)
-        if (substr($0, 1, 1) == "-") { rem[key] = l; remn[key] = n; remf[key] = file } else { add[key] = l; addn[key] = n }
+        if (substr($0, 1, 1) == "-") { rem[key] = l; remn[key] = n; remf[key] = file; RH[key] = RH[key] hk "," } else { add[key] = l; addn[key] = n }
       }
       END {
         for (k in rem) {
           if (!(k in add) && moved(remf[k], rem[k])) print "guard: note: check setting moved into build-logic: " rem[k]
           else if (k == D2KEY && !(k in add) && rem[k] == "maxIssues: 0" && D2WHY == "") print "guard: note: maxIssues: 0 removed with the detekt 2 config"
+          else if ((!(k in add) || mc[k] > 0) && reformat(k)) print "guard: note: check setting kept through a reformat: " rem[k]
           else if (!(k in add) || mc[k] > 0) {
             print "guard: removed check setting: " rem[k]; bad = 1
             if (k == D2KEY && !(k in add) && rem[k] == "maxIssues: 0") print "guard: note: maxIssues: 0 may go only with the detekt 2 config: " D2WHY

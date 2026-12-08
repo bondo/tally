@@ -26,13 +26,21 @@ SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
 # .gitattributes and .gitmodules change what the git commands the suite runs see (git grep -I, diffs in test repos).
 HOOK_SUITE_PREFIXES = ("scripts/", ".githooks/", ".claude/", ".github/", "agents/")
 HOOK_SUITE_FILES = {
-    "CLAUDE.md", "REVIEW.md", ".gitignore", ".gitattributes", ".gitmodules", "docs/PLAN.md", "docs/ORCHESTRATION.md", "docs/tasks.toml", "handoff/TEMPLATE.md",
+    "CLAUDE.md",
+    "REVIEW.md",
+    ".gitignore",
+    ".gitattributes",
+    ".gitmodules",
+    "docs/PLAN.md",
+    "docs/ORCHESTRATION.md",
+    "docs/tasks.toml",
+    "handoff/TEMPLATE.md",
     "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/TallyAppTest.kt",
 }
 HOOK_SUITE_GLOBS = ("core/*/build.gradle.kts",)
 
 
-def hook_tests_scope(paths):
+def hook_tests_scope(paths: list[str]) -> str:
     """`run` when one of the changed paths can affect the hook suite, else `skip`. No paths, or an odd one, means run."""
     if not paths:
         return "run"
@@ -46,7 +54,7 @@ def hook_tests_scope(paths):
     return "skip"
 
 
-def classify(paths):
+def classify(paths: list[str]) -> str:
     for p in paths:
         if ".." in p.split("/"):
             return "android"
@@ -58,12 +66,12 @@ def classify(paths):
     return "skip"
 
 
-def run_git(*args):
+def run_git(*args: str) -> str | None:
     r = subprocess.run(["git", *args], capture_output=True, text=True)
     return r.stdout.strip() if r.returncode == 0 else None
 
 
-def changed_paths(local, remote):
+def changed_paths(local: str, remote: str) -> list[str] | None:
     """Paths changed by pushing `local` over `remote`; None when unknown (the caller builds)."""
     if remote == ZERO:
         base = run_git("merge-base", "refs/remotes/origin/main", local)
@@ -78,12 +86,12 @@ def changed_paths(local, remote):
     return None if out is None else [p for p in out.split("\0") if p]
 
 
-def paths_mode():
+def paths_mode() -> None:
     paths = [p for p in sys.stdin.read().splitlines() if p.strip()]
     print(classify(paths) if paths else "android")
 
 
-def pushed_paths(text):
+def pushed_paths(text: str) -> list[str] | None:
     """Every path the pushed refs change; None when unknown (no lines, a malformed line or an unreadable range)."""
     paths, seen = [], False
     for line in text.splitlines():
@@ -101,7 +109,7 @@ def pushed_paths(text):
     return paths if seen else None
 
 
-def main():
+def main() -> None:
     if sys.argv[1:] == ["--paths"]:
         return paths_mode()
     paths = pushed_paths(sys.stdin.read())

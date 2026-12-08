@@ -35,8 +35,8 @@ you do not remember.
    apply --issue N EDIT` (`--dry-run` first when unsure); by hand only for prose or an edit `apply` cannot express (orchestrator-state.md).
 4. Ready query (§4.3), the only way to pick work (`python3 -I scripts/orch_wake.py` gives the step 3 `validate`, the step 4 `ready` and `review` lists and the §7.6 item 1 inbox as one digest; `drift` and the comments since the handover stay as written): run it from the tasks ref, then `review` and `drift` (§4.4 for
    how a status changes).
-5. Collect results, cheapest first (§7.3): PR comments (the full WORKER-RESULT is posted there; 7457791636 item 1), `get_session`,
-   `list_events` with `kinds: ["result"]`; targeted `list_events` only when those do not explain a stall, a block or red CI. No whole transcripts.
+5. Collect results, cheapest first (§7.3): PR comments (the full WORKER-RESULT is posted there; 7457791636 item 1), then one session sweep (`agents/prompts/session-sweep.md`, a haiku subagent, one line per session; never raw `get_session` in your own context),
+   then `list_events` with `kinds: ["result"]`; targeted `list_events` only when those do not explain a stall, a block or red CI. No whole transcripts.
 6. Stalls and failures (§7.4): diagnose at once, one `send_message` nudge, respawn from `handoff/<branch>.md`. A
    limit failure is not a stall (§7.7.3). After two failed or stalled sessions in a row read both, log an
    incident and retry once with a changed brief; ask the owner after a third failure (§1.1).
@@ -66,7 +66,7 @@ you do not remember.
     sync-merge or release PR keeps its own), else the owner's batch approval. Subscribe to PR activity only
     when a PR's merge is next (READY and first in the merge order), not on READY and never while it is a draft; read every other PR at every
     check-in (7457791636 item 1, narrowing 7289078829 item 1).
-12. Archive and metrics (§7.4, §6.1, §6.2): write each session's `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), then `archive_session`;
+12. Archive and metrics (§7.4, §6.1, §6.2): write each session's `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), then `archive_session`, both through the session sweep (mode archive, `agents/prompts/session-sweep.md`);
     keep an implementer until its PR merges. The weekly digest (R3), the review ledger and the R10 notes are in
     `orchestrator.md` and `docs/reviews/README.md` section 3.
 13. Write the state (§3, §3.3): edit the JSON block (`sessions` with their task ids, `branches`, `triggers`,
@@ -79,7 +79,7 @@ you do not remember.
     `used_tokens` reads 0 it is unknown: hand over at the first batch boundary after about 40 wakes or 20
     spawned sessions; lineage depth 6 or more asks the owner (§5.1 step 5, §9 F3). Depth is `get_session` →
     `lineage.depth` read on your own session, never the predecessor's plus one; an owner-started orchestrator
-    reads 0 (owner decision 7292827906). The successor does §5.2 and uses the bootstrap prompt of §8.1.
+    reads 0 (owner decision 7292827906). The successor does §5.2 and uses the bootstrap prompt of §8.1. Measure it (owner decision 7485531888 on #663): note your context % at your first check-in and count your scheduled check-in wakes after the first one, and put both, with the % at handover, in the one `handover-metrics: first_checkin_pct=N handover_pct=N checkin_turns=N` line of your `handover` comment (§5.1 step 4; `unknown`, never an estimate); the sweep copies them into your predecessor's `metrics:session` row (§6.1).
 
 ## Hard rules
 

@@ -8,7 +8,10 @@ rules_version = '2';
 // joiner's member doc and invite delete, in one batch with the users-doc set). M1-95, split from
 // M1-11: the soft delete, the owner's tombstone cleanup and P6 (a member's delete of their own
 // member doc under a tombstone). M1-11: Leave and Remove member (the member deletes, the removed
-// marker's writes, the owner's markers in a live household). Every later allow statement starts
+// marker's writes, the owner's markers in a live household). M2-07: Create list and the creator's
+// get, query and rename (lists 1). M2-08: share and stop sharing, and the members' get, query and
+// rename (lists 2; spike block d). M2-16: the soft delete nulls createdBy (Q1 A). M2-15.1: the
+// invite create requires the invite cap's count in its batch. Every later allow statement starts
 // `if signedIn() && ...` (rules.test.ts checks it), and its allow tests go through verifiedOnly
 // (firebase/test/harness.ts), which fails unless an unverified token is denied.
 // Layout (docs/adr/0002-rules-spike.md): one allow statement per method of a match; in its function
@@ -48,13 +51,21 @@ service cloud.firestore {
 
     // A name (PLAN 3.1 field validation, P4): 1-50 code points, not blank. The first regex counts
     // them (`.` is one code point; (?s) lets it match a line break too). Not size(): on the emulator it
-    // counts UTF-16 units, 100 for 50 non-BMP characters (option A, #15 comment 7083518706). Blank
-    // (M1-90): every code point is U+0000 to U+0020, which trim() strips, or Unicode White_Space,
-    // which trim() keeps above U+0020; the app's Validation removes the same code points from both
-    // ends of a name before it writes it.
+    // counts UTF-16 units, 100 for 50 non-BMP characters (option A, #15 comment 7083518706).
     function validName(name) {
-      return name is string && name.matches('(?s).{1,50}')
-        && !name.matches('[\\x{0}-\\x{20}\\x{85}\\x{A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}]*');
+      return name is string && name.matches('(?s).{1,50}') && notBlank(name);
+    }
+
+    // A list name (M2 plan L1): the same, 1-80 code points.
+    function validListName(name) {
+      return name is string && name.matches('(?s).{1,80}') && notBlank(name);
+    }
+
+    // Not blank (M1-90): some code point is neither U+0000 to U+0020, which trim() strips, nor
+    // Unicode White_Space, which trim() keeps above U+0020; the app's Validation removes the same
+    // code points from both ends of a name before it writes it.
+    function notBlank(name) {
+      return !name.matches('[\\x{0}-\\x{20}\\x{85}\\x{A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}]*');
     }
 
     // The users doc (PLAN 3.1, P9): householdId, always present, and name, optional.
@@ -206,24 +217,45 @@ service cloud.firestore {
         && getAfter(user).data.householdId == hid;
     }
 
-    // The household update (PLAN 3.1), by the owner of the live household (O(uid): ownerUid before
-    // the write, never M(uid)), two paths. The soft delete (Delete household), no call: deleted
-    // false -> true and the name cleared (#205), nothing else, so no household name, a street
-    // address say, outlives the household; from then on the household is a tombstone for good.
+    // The household update (PLAN 3.1) of the live household, three paths. Two by its owner (O(uid):
+    // ownerUid before the write, never M(uid)). The soft delete (Delete household), no call: deleted
+    // false -> true, the name cleared (#205) and createdBy null after it (Q1 A, M2-16), nothing
+    // else, so no household name, a street address say, outlives the household, and its tombstone
+    // keeps no uid but ownerUid; from then on the household is a tombstone for good.
     // Transfer ownership: only ownerUid changes, to a member before and after the batch, after
     // which the old owner's role is member and the new owner's owner, so the batch holds both role
     // updates (no partial transfer). The new ownerUid is a string (P4): a path takes a number as a
-    // document id.
+    // document id. The third, by any member (M(uid), one call): the invite cap's count (Create
+    // invite, M2-15; countsInvite).
     function updatesHousehold(hid) {
       let before = resource.data;
       let after = request.resource.data;
-      return before.deleted == false && before.ownerUid == request.auth.uid
-        && ((after.deleted == true && after.name == ''
-            && after.diff(before).affectedKeys().hasOnly(['deleted', 'name']))
-          || (after.ownerUid is string && after.diff(before).affectedKeys().hasOnly(['ownerUid'])
-            && exists(memberDoc(hid, after.ownerUid)) && existsAfter(memberDoc(hid, after.ownerUid))
-            && getAfter(memberDoc(hid, before.ownerUid)).data.role == 'member'
-            && getAfter(memberDoc(hid, after.ownerUid)).data.role == 'owner'));
+      return before.deleted == false
+        && ((before.ownerUid == request.auth.uid
+          && ((after.deleted == true && after.name == '' && after.createdBy == null
+              && after.diff(before).affectedKeys().hasOnly(['deleted', 'name', 'createdBy']))
+            || (after.ownerUid is string && after.diff(before).affectedKeys().hasOnly(['ownerUid'])
+              && exists(memberDoc(hid, after.ownerUid)) && existsAfter(memberDoc(hid, after.ownerUid))
+              && getAfter(memberDoc(hid, before.ownerUid)).data.role == 'member'
+              && getAfter(memberDoc(hid, after.ownerUid)).data.role == 'owner')))
+          || (countsInvite(before, after) && exists(memberDoc(hid, request.auth.uid))));
+    }
+
+    // The invite cap (PLAN 3.1 Create invite, #204), 20 invites per fixed 24-hour window; countedInvite
+    // is the hash of the counted code. +1: the stored window kept and live, the count up by 1 to at
+    // most 20. A new window: without the keys or once it has ended, at the request time, a count of 1.
+    // Nothing else changes (a new window may keep a count of 1). Makes no call.
+    function countsInvite(before, after) {
+      let changed = after.diff(before).affectedKeys();
+      return after.countedInvite is string && after.countedInvite.matches('^[0-9A-F]{64}$')
+        && changed.hasAll(['countedInvite']) && after.invitesInWindow is int
+        && ((changed.hasOnly(['invitesInWindow', 'countedInvite']) && 'inviteWindow' in before
+            && request.time < before.inviteWindow + duration.value(1, 'd')
+            && after.invitesInWindow == before.invitesInWindow + 1 && after.invitesInWindow <= 20)
+          || (changed.hasOnly(['inviteWindow', 'invitesInWindow', 'countedInvite'])
+            && (!('inviteWindow' in before)
+              || request.time >= before.inviteWindow + duration.value(1, 'd'))
+            && after.inviteWindow == request.time && after.invitesInWindow == 1));
     }
 
     // A member doc update (PLAN 3.1) while the household is live; an update implies the doc. Two
@@ -244,7 +276,11 @@ service cloud.firestore {
     // Create invite (PLAN 3.1): a member of the live household, as createdBy, the household's name
     // copied (P2), expiring within 7 days. The code is <householdId>_<22-character secret>, checked
     // on its own (no data goes into the pattern), so a deleted code can be created again only for
-    // its own household (P3, #243).
+    // its own household (P3, #243). The same batch counts it (M2-15.1): the household update is one
+    // of countsInvite's shapes, its countedInvite the hash of this code, so one count admits one
+    // invite. A member cannot re-create the household's last counted code (its hash would not
+    // change); the app's codes are fresh. Three calls: the household before and after the batch, the
+    // membership.
     function createsInvite(code) {
       let invite = request.resource.data;
       let household = get(householdDoc(invite.householdId)).data;
@@ -256,7 +292,14 @@ service cloud.firestore {
         && invite.expiresAt is timestamp
         && invite.expiresAt <= request.time + duration.value(7, 'd')
         && household.deleted == false && invite.householdName == household.name
-        && exists(memberDoc(invite.householdId, request.auth.uid));
+        && exists(memberDoc(invite.householdId, request.auth.uid))
+        && countedFor(code, household, getAfter(householdDoc(invite.householdId)).data);
+    }
+
+    // The invite cap's count of an invite create (M2-15.1): the household's update in its batch, from
+    // `before` to `after`, is one of countsInvite's shapes and names this code's hash. Makes no call.
+    function countedFor(code, before, after) {
+      return countsInvite(before, after) && after.countedInvite == hashing.sha256(code).toHexString();
     }
 
     // Read one invite (PLAN 3.1): any verified user (they need the code, HH-03) while the household
@@ -296,6 +339,64 @@ service cloud.firestore {
         || (household.deleted == false
           && !exists(memberDoc(invite.householdId, request.auth.uid))
           && getAfter(memberDoc(invite.householdId, request.auth.uid)).data.viaInvite == code);
+    }
+
+    // Create list (PLAN 3.1, M2 plan L3): the caller creates a private list (sharedWith null) whose
+    // id is a Firestore auto-id (P3), with the nine keys (P4), counts 0 and no countedItem or
+    // deleting, a kind of the two and a list name (L1). No household call.
+    function createsList(lid) {
+      let list = request.resource.data;
+      let keys = ['kind', 'name', 'createdBy', 'sharedWith', 'schemaVersion', 'createdAt',
+        'updatedAt', 'itemCount', 'haveCount'];
+      return lid.matches('^[A-Za-z0-9]{20}$')
+        && list.keys().hasAll(keys) && list.keys().hasOnly(keys)
+        && list.kind in ['PLAIN', 'COLLECTION'] && validListName(list.name)
+        && list.createdBy == request.auth.uid && list.sharedWith == null
+        && listInts(list)
+        && list.createdAt == request.time && list.updatedAt == request.time
+        && list.itemCount == 0 && list.haveCount == 0;
+    }
+
+    // The ints of a list after every write (PLAN 3.1 field validation, types): == 0 also holds for
+    // a double, -0 say, which increments keep, and affectedKeys() takes an int resent as a double of
+    // the same value for no change, so each update shape checks them as well.
+    function listInts(list) {
+      return list.itemCount is int && list.haveCount is int && list.schemaVersion is int;
+    }
+
+    // M(uid) and LIVE of a list's household (PLAN 3.1), two calls; `hid` is a sharedWith, a
+    // household id or null. Not a string (null included) fails before any call (P4: a path takes a
+    // number as a document id).
+    function inLiveHousehold(hid) {
+      return hid is string && exists(memberDoc(hid, request.auth.uid))
+        && get(householdDoc(hid)).data.deleted == false;
+    }
+
+    // Get and query a list (PLAN 3.1, LIST-01): its creator always, with no call; others only as a
+    // member of the live sharedWith household, two calls (spike d). Rules are not filters, so a
+    // query must fix createdBy as the caller or sharedWith as such a household.
+    function readsList() {
+      return resource.data.createdBy == request.auth.uid || inLiveHousehold(resource.data.sharedWith);
+    }
+
+    // Update list (PLAN 3.1): every update sets updatedAt to the request time, keeps the ints and is
+    // one shape, which changes only its own keys, so kind, createdBy and createdAt never change and
+    // no list gets updatedBy (L3). Shape (1), the rename: name (L1) and updatedAt (an unchanged name
+    // with a new updatedAt is a rename too), by the creator or a member of the live sharedWith
+    // household (OQ-3). Shape (2): sharedWith and updatedAt, by the creator only (VIS-02, VIS-04),
+    // from null to a household they are a member of while it is live, never from one household to
+    // another; or to null always, so the self-heal after a leave, a removal or a soft delete passes.
+    // The other shapes and callers come with M2-10, M2-11 and M2-14.
+    function updatesList() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let changed = after.diff(before).affectedKeys();
+      return after.updatedAt == request.time && listInts(after)
+        && ((changed.hasOnly(['name', 'updatedAt']) && validListName(after.name)
+            && (before.createdBy == request.auth.uid || inLiveHousehold(before.sharedWith)))
+          || (changed.hasOnly(['sharedWith', 'updatedAt']) && before.createdBy == request.auth.uid
+            && (after.sharedWith == null
+              || (before.sharedWith == null && inLiveHousehold(after.sharedWith)))));
     }
 
     match /users/{uid} {
@@ -351,6 +452,15 @@ service cloud.firestore {
       allow list: if signedIn() && listsInvites();
       allow create: if signedIn() && createsInvite(code);
       allow delete: if signedIn() && deletesInvite(code);
+    }
+
+    // Lists (PLAN 3.1): top level, so a list needs no household (OQ-1). Its creator gets it and
+    // queries it on createdBy == uid, a member of the live sharedWith household on sharedWith == hid
+    // (readsList); the creator's paths make no household call.
+    match /lists/{lid} {
+      allow get, list: if signedIn() && readsList();
+      allow create: if signedIn() && createsList(lid);
+      allow update: if signedIn() && updatesList();
     }
 
     // The app config document (PLAN 3, START-01): anyone reads it, even signed out, so an old app

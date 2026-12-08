@@ -143,7 +143,7 @@ class HouseholdsEmulatorTest {
             session
                 .firestore()
                 .document("households/$home")
-                .update("deleted", true, "name", "")
+                .update("deleted", true, "name", "", "createdBy", null)
                 .await()
             signIn("Bob")
             assertEquals(InviteLookup.Unusable, households.invite(open))
@@ -244,7 +244,7 @@ class HouseholdsEmulatorTest {
             session
                 .firestore()
                 .document("households/$home")
-                .update("deleted", true, "name", "")
+                .update("deleted", true, "name", "", "createdBy", null)
                 .await()
             signIn("Bob")
             names.save(HouseholdNameCopy(home, "Home"))
@@ -519,6 +519,7 @@ class HouseholdsEmulatorTest {
             val code = checkNotNull(households.createInvite(home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
+            moveInviteWindow(home) // Ann's 2 and Bob's 19 would be 21 in one window (M2-15)
             repeat(LEAVER_INVITES) { checkNotNull(households.createInvite(home)) } // two pages and a full batch
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
 
@@ -614,12 +615,15 @@ class HouseholdsEmulatorTest {
             .await()
     }
 
-    /** Delete household's soft delete (PLAN 3.1), as the signed-in owner: the tombstone, its name cleared. */
+    /**
+     * Delete household's soft delete (PLAN 3.1), as the signed-in owner: the tombstone, its name cleared and its
+     * `createdBy` null (Q1 A).
+     */
     internal suspend fun softDelete(householdId: String) {
         session
             .firestore()
             .document("households/$householdId")
-            .update("deleted", true, "name", "")
+            .update("deleted", true, "name", "", "createdBy", null)
             .await()
     }
 

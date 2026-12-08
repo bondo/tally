@@ -14,6 +14,7 @@ import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
+import dk.bjarkebjarke.tally.testing.FakeDeletionMarker
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
@@ -33,11 +34,15 @@ private const val ME = "me"
 private const val OTHER = "other"
 private const val HOME = "home"
 private val PASSWORD = RecentSignIn.Password("correct horse battery")
-private val SIGNED_OUT = listOf("clear", "cleared", "signOut", "clearCredentialState")
+private val SIGNED_OUT = listOf("clear", "cleared", "deleteMarker", "signOut", "clearCredentialState")
+private val SIGNED_IN = listOf("reauthenticate", "saveMarker")
 private val GONE = listOf("deleteUserDoc", "deleteAuthUser")
-private val DELETED = DeleteAccountRun(Deleted, wrote = true)
+private val DELETED = DeleteAccountRun(Deleted, wrote = true, resumes = false)
 
-private fun nothingWritten(result: DeleteAccountResult) = DeleteAccountRun(result, wrote = false)
+private fun nothingWritten(
+    result: DeleteAccountResult,
+    resumes: Boolean = false,
+) = DeleteAccountRun(result, wrote = false, resumes = resumes)
 
 /** The process ends right after a write; thrown as the only exception the interfaces let through. */
 private class Crash : CancellationException("crash")
@@ -174,11 +179,12 @@ private val scenarios: Map<String, Pair<() -> Server, List<String>>> =
         "another's tombstone" to ({ Server(deleted = true) } to listOf("deleteOwnMember", "clearHouseholdId")),
     )
 
-/** One phone over [server]; its fakes and the server share the server's steps. */
+/** One phone over [server]; its fakes and the server share the server's steps. A restart keeps the [marker]. */
 private class DeletingPhone(
     val server: Server,
     scope: CoroutineScope,
     online: Boolean = true,
+    val marker: FakeDeletionMarker = FakeDeletionMarker(steps = server.steps),
 ) {
     val steps = server.steps
     val passwords = FakePasswordAuthentication(steps = steps)
@@ -192,7 +198,16 @@ private class DeletingPhone(
             server,
             server,
             Reauthentication(passwords, google, server),
-            SignOut(connectivity, userData, FakeAuthentication(steps = steps), google, scope),
+            DeletionPhone(
+                SignOut(
+                    connectivity,
+                    DeletionMarkerLocalUserData(userData, marker),
+                    FakeAuthentication(steps = steps),
+                    google,
+                    scope,
+                ),
+                marker,
+            ),
         )
 }
 
@@ -205,8 +220,9 @@ class DeleteAccountTest :
                     val phone = DeletingPhone(start.first(), backgroundScope)
                     withClue(name) {
                         phone.delete(PASSWORD) shouldBe DELETED
-                        phone.steps shouldBe listOf("reauthenticate") + start.second + GONE + SIGNED_OUT
+                        phone.steps shouldBe SIGNED_IN + start.second + GONE + SIGNED_OUT
                         phone.server.accountGone()
+                        phone.marker.saved shouldBe null
                     }
                 }
             }
@@ -218,7 +234,8 @@ class DeleteAccountTest :
                 owner.delete.check() shouldBe DeleteAccountCheck.TransferFirst
                 owner.steps shouldBe emptyList()
                 owner.delete(PASSWORD) shouldBe nothingWritten(DeleteAccountResult.TransferFirst)
-                owner.steps shouldBe listOf("reauthenticate")
+                owner.steps shouldBe SIGNED_IN + "deleteMarker"
+                owner.marker.saved shouldBe null
                 val offline = DeletingPhone(Server(), backgroundScope, online = false)
                 offline.delete(RecentSignIn.Google) shouldBe nothingWritten(DeleteAccountResult.NeedsConnection)
                 offline.steps shouldBe emptyList()
@@ -233,21 +250,30 @@ class DeleteAccountTest :
                 closed.google.answer = GoogleIdToken.Cancelled
                 closed.delete(RecentSignIn.Google) shouldBe nothingWritten(DeleteAccountResult.Cancelled)
                 closed.steps shouldBe listOf("idToken")
+                listOf(offline, signedOut, wrong, closed).forEach { it.marker.saved shouldBe null }
             }
         }
 
         test(
-            "P7, from every start: a crash after any write but the Auth user's, then a run again, deletes the account",
+            "P7, from every start: a crash after any write, then the next start finishes the deletion, with no sign-in",
         ) {
             checkAll(Exhaustive.collection(scenarios.keys)) { name ->
                 runTest {
-                    (scenarios.getValue(name).second + "deleteUserDoc").forEach {
+                    (scenarios.getValue(name).second + GONE).forEach {
                         val server = scenarios.getValue(name).first().apply { crashAfter = it }
+                        val authGone = it == "deleteAuthUser" // nobody signed in: SignedOutCleanup's clear deletes it
                         withClue("$name, crash after $it") {
-                            shouldThrow<Crash> { DeletingPhone(server, backgroundScope).delete(RecentSignIn.Google) }
+                            val crashed = DeletingPhone(server, backgroundScope)
+                            shouldThrow<Crash> { crashed.delete(RecentSignIn.Google) }
+                            crashed.marker.saved shouldBe ME
                             server.crashAfter = null
-                            DeletingPhone(server, backgroundScope).delete(RecentSignIn.Google) shouldBe DELETED
+                            val crashedAt = server.steps.size
+                            val restarted = DeletingPhone(server, backgroundScope, marker = crashed.marker)
+                            restarted.delete.resume() shouldBe DELETED.takeUnless { authGone }
                             server.accountGone()
+                            restarted.marker.saved shouldBe ME.takeIf { authGone }
+                            val signIn = listOf("reauthenticate", "idToken")
+                            server.steps.drop(crashedAt).filter { s -> s in signIn } shouldBe emptyList()
                         }
                     }
                 }
@@ -260,11 +286,13 @@ class DeleteAccountTest :
                     (scenarios.getValue(name).second + GONE).forEach {
                         val server = scenarios.getValue(name).first().apply { refused = setOf(it) }
                         withClue("$name, $it refused") {
-                            DeletingPhone(server, backgroundScope).delete(PASSWORD) shouldBe
-                                DeleteAccountRun(Failed, wrote = true)
+                            val failed = DeletingPhone(server, backgroundScope)
+                            failed.delete(PASSWORD) shouldBe DeleteAccountRun(Failed, wrote = true, resumes = true)
                             server.authUser shouldBe true
+                            failed.marker.saved shouldBe ME
                             server.refused = emptySet()
-                            DeletingPhone(server, backgroundScope).delete(PASSWORD) shouldBe DELETED
+                            DeletingPhone(server, backgroundScope, marker = failed.marker).delete.resume() shouldBe
+                                DELETED
                         }
                     }
                 }
@@ -281,12 +309,19 @@ class DeleteAccountTest :
             runTest {
                 expected.forEach { (answer, result) ->
                     val server = Server().apply { authAnswer = answer }
+                    val phone = DeletingPhone(server, backgroundScope)
                     withClue(answer) {
-                        DeletingPhone(server, backgroundScope).delete(PASSWORD) shouldBe DeleteAccountRun(result, true)
+                        phone.delete(PASSWORD) shouldBe DeleteAccountRun(result, wrote = true, resumes = true)
                         server.authUser shouldBe true
+                        phone.marker.saved shouldBe ME
+                        // At the next start, the same answer; for a stale sign-in, the user is asked to sign in again.
+                        val restarted = DeletingPhone(server, backgroundScope, marker = phone.marker)
+                        restarted.delete.resume() shouldBe DeleteAccountRun(result, wrote = true, resumes = true)
+                        restarted.marker.saved shouldBe ME
                     }
                     server.authAnswer = DeletionAnswer.Done
-                    DeletingPhone(server, backgroundScope).delete(PASSWORD) shouldBe DELETED
+                    DeletingPhone(server, backgroundScope, marker = phone.marker).delete(PASSWORD) shouldBe DELETED
+                    phone.marker.saved shouldBe null
                 }
             }
         }
@@ -295,20 +330,24 @@ class DeleteAccountTest :
             runTest {
                 val unread = DeletingPhone(Server().apply { reads = false }, backgroundScope)
                 unread.delete(PASSWORD) shouldBe nothingWritten(Failed)
-                unread.steps shouldBe listOf("reauthenticate")
-                val unlisted = Server(owner = ME).apply { membersRead = false }
-                DeletingPhone(unlisted, backgroundScope).delete(PASSWORD) shouldBe nothingWritten(Failed)
-                val stuck = Server().apply { this.stuck = true }
-                DeletingPhone(stuck, backgroundScope).delete(PASSWORD) shouldBe DeleteAccountRun(Failed, wrote = true)
-                stuck.readCount shouldBe WRITE_ATTEMPTS
+                unread.steps shouldBe SIGNED_IN + "deleteMarker"
+                unread.marker.saved shouldBe null
+                val unlisted = DeletingPhone(Server(owner = ME).apply { membersRead = false }, backgroundScope)
+                unlisted.delete(PASSWORD) shouldBe nothingWritten(Failed)
+                unlisted.marker.saved shouldBe null
+                val stuck = DeletingPhone(Server().apply { this.stuck = true }, backgroundScope)
+                stuck.delete(PASSWORD) shouldBe DeleteAccountRun(Failed, wrote = true, resumes = true)
+                stuck.server.readCount shouldBe WRITE_ATTEMPTS
+                stuck.marker.saved shouldBe ME
                 DeletingPhone(Server().apply { disagree = 1 }, backgroundScope).delete(PASSWORD) shouldBe DELETED
-                val transferred = Server().apply { transferOnLeave = true }
-                DeletingPhone(transferred, backgroundScope).delete(PASSWORD) shouldBe
-                    DeleteAccountRun(DeleteAccountResult.TransferFirst, wrote = true)
+                val transferred = DeletingPhone(Server().apply { transferOnLeave = true }, backgroundScope)
+                transferred.delete(PASSWORD) shouldBe
+                    DeleteAccountRun(DeleteAccountResult.TransferFirst, wrote = true, resumes = false)
+                transferred.marker.saved shouldBe null
                 val elsewhere = DeletingPhone(Server(owner = ME, members = mutableSetOf(ME)), backgroundScope)
                 elsewhere.server.deletedElsewhere = true
                 elsewhere.delete(PASSWORD) shouldBe DELETED
-                elsewhere.steps shouldBe listOf("reauthenticate", "cleanUp", "clearHouseholdId") + GONE + SIGNED_OUT
+                elsewhere.steps shouldBe SIGNED_IN + listOf("cleanUp", "clearHouseholdId") + GONE + SIGNED_OUT
             }
         }
 
@@ -339,8 +378,75 @@ class DeleteAccountTest :
                 val phone = DeletingPhone(Server(), backgroundScope)
                 phone.userData.clearFails = true
                 phone.delete(PASSWORD) shouldBe DELETED
-                phone.steps.takeLast(4) shouldBe SIGNED_OUT
+                phone.steps.takeLast(4) shouldBe SIGNED_OUT - "deleteMarker"
+                phone.marker.saved shouldBe ME // signed out: resume() ignores it; SignedOutCleanup clears
                 phone.server.accountGone()
+            }
+        }
+
+        test("M1-32.4: the marker is saved after the sign-in, before the first write; a failed save writes nothing") {
+            runTest {
+                val phone = DeletingPhone(Server(), backgroundScope)
+                phone.marker.saveFails = true
+                phone.delete(PASSWORD) shouldBe nothingWritten(Failed)
+                phone.steps shouldBe SIGNED_IN
+                phone.server.members shouldBe setOf(ME, OTHER)
+            }
+        }
+
+        test(
+            "M1-32.4: after a run that wrote, a run again keeps the marker when it writes nothing, but transfer first",
+        ) {
+            runTest {
+                val first = DeletingPhone(Server().apply { refused = setOf("leave") }, backgroundScope)
+                first.delete(PASSWORD) shouldBe DeleteAccountRun(Failed, wrote = true, resumes = true)
+                first.server.reads = false
+                val again = DeletingPhone(first.server, backgroundScope, marker = first.marker)
+                again.delete(PASSWORD) shouldBe nothingWritten(Failed, resumes = true)
+                again.marker.saved shouldBe ME
+                again.delete.resume() shouldBe nothingWritten(Failed, resumes = true)
+                again.marker.saved shouldBe ME
+                DeletingPhone(first.server, backgroundScope, online = false, marker = first.marker).run {
+                    delete.resume() shouldBe nothingWritten(DeleteAccountResult.NeedsConnection, resumes = true)
+                    delete(PASSWORD) shouldBe nothingWritten(DeleteAccountResult.NeedsConnection, resumes = true)
+                    marker.saved shouldBe ME
+                }
+                val refused = DeletingPhone(first.server, backgroundScope, marker = first.marker)
+                refused.passwords.reauthenticateAnswer = PasswordAnswer.Refused
+                refused.delete(PASSWORD) shouldBe nothingWritten(DeleteAccountResult.WrongPassword, resumes = true)
+                refused.marker.saved shouldBe ME
+                // Transfer first deletes it all the same: the user transfers first.
+                first.server.reads = true
+                first.server.owner = ME
+                again.delete.resume() shouldBe nothingWritten(DeleteAccountResult.TransferFirst)
+                again.marker.saved shouldBe null
+            }
+        }
+
+        test("M1-32.4: no marker, a marker of another uid, or nobody signed in: the start resumes nothing") {
+            runTest {
+                listOf(null to true, OTHER to true, ME to false).forEach { (marked, signedIn) ->
+                    val server = Server().apply { authUser = signedIn }
+                    val phone = DeletingPhone(server, backgroundScope, marker = FakeDeletionMarker(marked))
+                    withClue("marker $marked, signed in $signedIn") {
+                        phone.delete.resume() shouldBe null
+                        phone.steps shouldBe emptyList()
+                        phone.marker.saved shouldBe marked
+                    }
+                }
+            }
+        }
+
+        test("M1-32.4: a run writing nothing replaces another uid's marker, then deletes it; a failed delete keeps") {
+            runTest {
+                listOf(false, true).forEach { deleteFails ->
+                    val server = Server().apply { reads = false }
+                    val marker = FakeDeletionMarker(OTHER, deleteFails = deleteFails, steps = server.steps)
+                    val phone = DeletingPhone(server, backgroundScope, marker = marker)
+                    phone.delete(PASSWORD) shouldBe nothingWritten(Failed, resumes = deleteFails)
+                    phone.steps shouldBe SIGNED_IN + "deleteMarker"
+                    marker.saved shouldBe ME.takeIf { deleteFails } // the next start resumes the deletion asked for
+                }
             }
         }
     })

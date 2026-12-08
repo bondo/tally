@@ -368,6 +368,8 @@ jobs:
         run: python3 -I scripts/test_accident_check.py
       - name: spawn_msg.py tests (M1-161)
         run: python3 -I scripts/test_spawn_msg.py
+      - name: session sweep prompt and wiring tests (M1-207)
+        run: python3 -I scripts/test_session_sweep.py
       - name: orchestrator skill tests (M1-190)
         run: python3 -I scripts/test_orchestrator_skill.py
       - name: orchestrator skill equals ORCHESTRATION 8.1 (M1-190)

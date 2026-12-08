@@ -14,9 +14,13 @@ import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
+import dk.bjarkebjarke.tally.domain.account.DeletionMarker
+import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.list.LastOpenedLocalUserData
+import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.ClearBeforeSignIn
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
@@ -73,12 +77,21 @@ object SessionModule {
     @Singleton
     fun firestoreSession(): FirestoreSession = FirestoreSession()
 
-    /** M1-186: the sign-out's clear also deletes the household-name copy and forgets the self-heal's notice. */
+    /**
+     * M1-186: the sign-out's clear also deletes the household-name copy and the notice; M2-26: then the last-opened
+     * times; M1-32.4: then the marker.
+     */
     @Provides
     fun localUserData(
         session: FirestoreSession,
         notices: SelfHealNotices,
-    ): LocalUserData = HouseholdLocalUserData(session, notices)
+        lastOpened: LastOpenedStore,
+        marker: DeletionMarker,
+    ): LocalUserData =
+        DeletionMarkerLocalUserData(
+            LastOpenedLocalUserData(HouseholdLocalUserData(session, notices), lastOpened),
+            marker,
+        )
 
     /** The account picker opens in MainActivity while it is started ([StartedActivity]). */
     @Provides

@@ -1,0 +1,51 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
+import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
+import dk.bjarkebjarke.tally.testing.FakeLocalUserData
+import dk.bjarkebjarke.tally.testing.FakeSessionState
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.boolean
+import io.kotest.property.arbitrary.set
+import io.kotest.property.arbitrary.string
+import io.kotest.property.checkAll
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+
+private val ids = Arb.string(1..8)
+
+/** M2-26 (L18, privacy Q13): the last-opened times are app-private, pruned to visible lists, gone at sign-out. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class LastOpenedLocalUserDataTest :
+    FunSpec({
+        test("clear: the phone's data, then the times, also after a failed clear; false if either failed") {
+            checkAll(Arb.boolean(), Arb.boolean(), Arb.set(ids, 0..5)) { clearFails, deleteFails, opened ->
+                val steps = mutableListOf<String>()
+                val store = FakeLastOpenedStore(opened.associateWith { 7L }, deleteFails = deleteFails, steps = steps)
+                val userData = LastOpenedLocalUserData(FakeLocalUserData(clearFails = clearFails, steps = steps), store)
+
+                userData.clear() shouldBe (!clearFails && !deleteFails)
+
+                steps shouldBe listOf("clear", "cleared", "clearLastOpened")
+                store.times shouldBe if (deleteFails) opened.associateWith { 7L } else emptyMap()
+            }
+        }
+
+        test("a sign-out Firebase made by itself leaves no entry (SignedOutCleanup)") {
+            runTest {
+                val store = FakeLastOpenedStore(mapOf("groceries" to 5L))
+                val session = FakeSessionState(signedIn = true)
+                SignedOutCleanup(session, LastOpenedLocalUserData(FakeLocalUserData(), store), backgroundScope).start()
+                runCurrent()
+                store.times shouldBe mapOf("groceries" to 5L)
+
+                session.signedIn = false
+                runCurrent()
+
+                store.times shouldBe emptyMap()
+            }
+        }
+    })

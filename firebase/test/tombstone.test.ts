@@ -8,9 +8,10 @@ import firebase from "firebase/compat/app";
 import * as h from "./harness";
 
 // M1-95, split from M1-11 (PLAN 3.1 Delete household; #199, #205): the owner's soft delete, which
-// must clear the name; no rule deletes a household doc, live or a tombstone; under a tombstone the
-// owner's cleanup (get, list and delete of the members, the removed markers and the household's
-// invites, one rule each) and a member's delete of their own member doc (P6), and no other write.
+// must clear the name and (M2-16, Q1 A) leave createdBy null; no rule deletes a household doc,
+// live or a tombstone; under a tombstone the owner's cleanup (get, list and delete of the members,
+// the removed markers and the household's invites, one rule each) and a member's delete of their
+// own member doc (P6), and no other write.
 // Leave and Remove member are M1-11's (leave.test.ts), but for its marker write under a tombstone;
 // the transfer, the join, a member's invite create and the own display name under a tombstone are
 // denied in their own files. Each test seeds its world with rules off; every allow test goes
@@ -49,8 +50,8 @@ const invite = (c: string): string => `invites/${c}`;
 const user = (uid: string): string => `users/${uid}`;
 const membership = (role: string): Fields => ({ role, displayName: "Name", joinedAt: T0 });
 const LIVE: Fields = { name: "Home", createdBy: BOB, createdAt: T0, ownerUid: BOB, deleted: false };
-// The soft delete as the app sends it (#205: the name cleared).
-const SOFT: Fields = { deleted: true, name: "" };
+// The soft delete as the app sends it (#205: the name cleared; Q1 A, M2-16: createdBy nulled).
+const SOFT: Fields = { deleted: true, name: "", createdBy: null };
 // A stored invite of the tombstone (or `householdId`), open for a day or (expiresIn < 0) expired.
 const stored = (createdBy: string, expiresIn = DAY, householdId = TOMB): Fields => ({
     householdId,
@@ -120,13 +121,19 @@ beforeEach(async () => {
 });
 
 describe("Delete household: the soft delete", () => {
-    // #205: deleted false -> true and the name cleared, nothing else; createdBy may be null.
-    test.each<[string, Fields]>([
-        ["created by its owner", {}],
-        ["created by null", { createdBy: null }],
-    ])("verified only: the owner's, on a household %s", async (_what, fields) => {
+    // #205: deleted false -> true and the name cleared; Q1 A (M2-16): createdBy null after it;
+    // nothing else. On a household whose createdBy is already null it need not be written.
+    test.each<[string, Fields, Fields]>([
+        ["created by its owner", {}, SOFT],
+        ["created by null", { createdBy: null }, SOFT],
+        [
+            "created by null, createdBy not written",
+            { createdBy: null },
+            { deleted: true, name: "" },
+        ],
+    ])("verified only: the owner's, on a household %s", async (_what, fields, data) => {
         await seed({ [household(HOME)]: { ...LIVE, ...fields } });
-        await h.verifiedOnly(bob, (db) => db.doc(household(HOME)).update(SOFT));
+        await h.verifiedOnly(bob, (db) => db.doc(household(HOME)).update(data));
     });
 
     // O(uid): the name is cleared, so only the caller check can deny.
@@ -138,11 +145,15 @@ describe("Delete household: the soft delete", () => {
     });
 
     test.each<[string, Fields]>([
-        ["the name kept", { deleted: true }],
-        ["another name, not cleared", { deleted: true, name: "Gone" }],
-        ["the name cleared, deleted still false", { name: "" }],
+        ["the name kept", { deleted: true, createdBy: null }],
+        ["another name, not cleared", { ...SOFT, name: "Gone" }],
+        ["the name cleared, deleted still false", { name: "", createdBy: null }],
+        ["createdBy kept (Q1 A)", { deleted: true, name: "" }],
+        ["createdBy another uid", { ...SOFT, createdBy: ALICE }],
+        ["createdBy its stored uid, written", { ...SOFT, createdBy: BOB }],
+        ["createdBy removed", { ...SOFT, createdBy: firebase.firestore.FieldValue.delete() }],
         ["ownerUid changed too", { ...SOFT, ownerUid: ALICE }],
-        ["createdBy nulled too", { ...SOFT, createdBy: null }],
+        ["ownerUid nulled too", { ...SOFT, ownerUid: null }],
         ["createdAt changed too", { ...SOFT, createdAt: NOW }],
         ["an unknown field", { ...SOFT, color: "red" }],
     ])("denied: the owner's soft delete with %s", async (_what, data) => {
@@ -247,8 +258,9 @@ describe("P6: a member deletes their own member doc under the tombstone", () => 
 });
 
 // PLAN 3.1: under a tombstone nothing is written but the cleanup deletes and P6; the cleanup only
-// reads, lists and deletes. LIVE alone denies the invite, which names the tombstone's name, and
-// Remove member's marker of erin, whose member doc the cleanup deletes in the same batch (M1-11).
+// reads, lists and deletes. LIVE and the missing count (M2-15.1) deny the invite, which names the
+// tombstone's name, and LIVE alone denies Remove member's marker of erin, whose member doc the
+// cleanup deletes in the same batch (M1-11).
 const ASKED: Fields = { ...stored(DAN), householdName: "", createdAt: NOW };
 const removes = (uid: string) => (db: h.Db) =>
     db

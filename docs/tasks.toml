@@ -1921,8 +1921,8 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-22", "M1-21", "M1-32.1", "M1-32.2", "M1-32.3", "M1-32.4", "M1-32.5", "M1-32.6", "M1-32.7"]
-notes = "Split 2026-12-06 (size: about 1500 counted lines in full) into M1-32.1 (the recent sign-in), M1-32.2 (the deletion order in the domain; split from M1-32.1 by size), M1-32.3 (the Firebase calls and the emulator tests), M1-32.4 (resume at the next start), M1-32.5 (the view model), M1-32.6 (the row, the dialogs and the strings) and M1-32.7 (check(), split from M1-32.2 by size); this row stays todo until all seven are done, then it is done with the last of them. Its notes before the split: The page site/delete-account/ names this screen by account_title and the delete button by its own label; the delete-account string must match the page (or extend the label test in scripts/test_build_site.py then), en and da (M1-20.4 R1-03)."
+depends_on = ["M1-22", "M1-21", "M1-32.1", "M1-32.2", "M1-32.3", "M1-32.4", "M1-32.5", "M1-32.5.1", "M1-32.6", "M1-32.6.1", "M1-32.6.2", "M1-32.7", "M1-32.8"]
+notes = "Split 2026-12-06 (size: about 1500 counted lines in full) into M1-32.1 (the recent sign-in), M1-32.2 (the deletion order in the domain; split from M1-32.1 by size), M1-32.3 (the Firebase calls and the emulator tests), M1-32.4 (resume at the next start), M1-32.5 (the view model), M1-32.5.1 (its other results and the next-start message; split from M1-32.5 by size), M1-32.6 (the row, split by size into M1-32.6.2, the dialogs and the strings, and M1-32.6.1, their goldens) and M1-32.7 (check(), split from M1-32.2 by size), and M1-32.8 (the start's resume, split from M1-32.4 by size); this row stays todo until all eleven are done, then it is done with the last of them. Its notes before the split: The page site/delete-account/ names this screen by account_title and the delete button by its own label; the delete-account string must match the page (or extend the label test in scripts/test_build_site.py then), en and da (M1-20.4 R1-03)."
 
 [[task]]
 id = "M1-32.1"
@@ -1961,31 +1961,63 @@ notes = "Split from M1-32 (size). AccountDeletion over Auth and Firestore: re-au
 id = "M1-32.4"
 title = "Delete account: resume at the next start"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32.3"]
-notes = "Split from M1-32 (size). A crash after the users-doc delete leaves an Auth user without users/{uid}, and the name gate (AUTH-12) would make a new one. So: an app-private marker for the uid, saved after the recent sign-in and before the first write and deleted by the sign-out steps; at the next start for that uid DeleteAccount runs again before the start gates. When Firebase then wants a recent sign-in again (about 5 minutes after the last), the user is asked to sign in again to finish. A run that ends before any write (the sign-in refused, transfer first, offline, the first household read failed) deletes the marker, so the next start does not delete without asking; a run that ended after a write keeps it, and its failure message says the deletion finishes at the next start (DeleteAccountRun.wrote tells the two apart; it covers one run only, so a run again after a run that wrote keeps the marker even when it wrote nothing itself). Transfer first deletes the marker even after a write (a member made the caller owner during their leave): the user transfers first. DeleteAccount.invoke always signs in again first and has no step between the sign-in and the first write, so this row adds a resume entry without the re-auth (asking for the sign-in only at SignInAgain) and the save point after the re-auth, with their tests (R1-03 of #641). Tests: a crash after each write, restart, the account is gone; a run that wrote nothing leaves no marker; a marker of another uid does nothing"
+pr = 666
+notes = "Split from M1-32 (size). A crash after the users-doc delete leaves an Auth user without users/{uid}, and the name gate (AUTH-12) would make a new one. So: an app-private marker for the uid, saved after the recent sign-in and before the first write and deleted by the sign-out steps; at the next start for that uid DeleteAccount runs again before the start gates. When Firebase then wants a recent sign-in again (about 5 minutes after the last), the user is asked to sign in again to finish. A run that ends before any write (the sign-in refused, transfer first, offline, the first household read failed) deletes the marker, so the next start does not delete without asking; a run that ended after a write keeps it, and its failure message says the deletion finishes at the next start (DeleteAccountRun.wrote tells the two apart; it covers one run only, so a run again after a run that wrote keeps the marker even when it wrote nothing itself). Transfer first deletes the marker even after a write (a member made the caller owner during their leave): the user transfers first. DeleteAccount.invoke always signs in again first and has no step between the sign-in and the first write, so this row adds a resume entry without the re-auth (asking for the sign-in only at SignInAgain) and the save point after the re-auth, with their tests (R1-03 of #641). Tests: a crash after each write, restart, the account is gone; a run that wrote nothing leaves no marker; a marker of another uid does nothing. Done here: the marker, the save point, resume() and the sign-out's delete; the start's call and its screens are M1-32.8"
 
 [[task]]
 id = "M1-32.5"
 title = "Delete account view model"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32.2", "M1-32.3", "M1-32.7"]
-notes = "Split from M1-32 (size). DeleteAccountViewModel over DeleteAccount: Delete account runs check(): transfer first (wireframe 38, OK and Go to household) or the confirm (wireframe 19); Delete account in the confirm asks for the recent sign-in by the account's method (AccountProfile.hasPassword: the password; else the Google picker), then runs the deletion, one at a time, with its results (wrong password, wrong Google account, cancelled picker, needs a connection, sign in again, transfer first, failed); after Deleted the root shows sign-in (AUTH-04). A phone with no Google account is Failed from Reauthentication (M1-32.1 self-review R0-04): decide whether it needs its own message. The second factor is M1-23"
+pr = 671
+notes = "Split from M1-32 (size). DeleteAccountViewModel over DeleteAccount: Delete account runs check(): transfer first (wireframe 38, OK and Go to household) or the confirm (wireframe 19); Delete account in the confirm asks for the recent sign-in by the account's method (AccountProfile.hasPassword: the password; else the Google picker), then runs the deletion, one at a time; Deleted empties the form (the root shows sign-in, AUTH-04), a wrong password marks its field, transfer first shows wireframe 38, and every other result shows Failed until M1-32.5.1. Split again (PR #671 came to 578 counted lines): the messages of the other results and the next-start message are M1-32.5.1. The second factor is M1-23"
 
 [[task]]
-id = "M1-32.6"
-title = "Delete account row, dialogs and strings (wireframes 18, 19, 38)"
+id = "M1-32.5.1"
+title = "Delete account view model: the other results and the next-start message"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32.5", "M1-32.4"]
-notes = "Split from M1-32 (size). The Delete account row on Account (wireframe 18), the dialogs of wireframes 19 and 38 and the password prompt of the recent sign-in (it has no wireframe; the owner was asked on #635: follow wireframe 32's intro line and Current password field with show/hide unless the owner decides otherwise), Go to household to the household screen, strings en and da, Compose tests and goldens (light and dark, en and da, Danish light at 200 % font scale; may split off by size). The page site/delete-account/ names the button by its label: the delete-account string must match it (Delete account, Slet konto), checked by extending the label test in scripts/test_build_site.py (M1-20.4 R1-03)"
+notes = "Split from M1-32.5 (size). The results M1-32.5 shows as Failed get their own state: wrong Google account, a closed picker (no message), sign in again, too many attempts, needs a connection after the confirm, each on the step it happened on, with a run again that goes on; the show/hide of the password prompt (wireframe 32's field) and the phone with no Google account (Failed from Reauthentication, no message of its own: M1-32.1 R0-04). The failure message says the deletion finishes at the next start when the deletion marker (M1-32.4) is kept after the run: after a run that wrote, and after a run again that wrote nothing while an earlier run's marker stays (DeleteAccountRun.wrote is false then). This row adds that signal to the domain: a DeleteAccountRun field such as `resumes`, true when the marker is kept, with its DeleteAccountTest cases (R1-03 of #666; #666's M1-32.5 row text moves here). It waits for #666 (M1-32.4), whose DeleteAccountRun change it extends. About 250 counted lines"
+
+[[task]]
+id = "M1-32.6"
+title = "Delete account row on Account and the Account route's Go to household link (wireframe 18)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.5", "M1-32.5.1", "M1-32.4"]
+notes = "Split from M1-32 (size). The Delete account row on Account (wireframe 18), the dialogs of wireframes 19 and 38 and the password prompt of the recent sign-in (it has no wireframe; the owner was asked on #635: follow wireframe 32's intro line and Current password field with show/hide unless the owner decides otherwise), Go to household to the household screen, strings en and da, Compose tests and goldens (light and dark, en and da, Danish light at 200 % font scale; may split off by size). The page site/delete-account/ names the button by its label: the delete-account string must match it (Delete account, Slet konto), checked by extending the label test in scripts/test_build_site.py (M1-20.4 R1-03). Split again 2026-12-07 (PR #696 above 500 counted lines): this row keeps the Delete account row (account_delete, the label test), its wiring to the view model, TallyApp's third account callback that opens the household screen, and the Account goldens; the dialogs of wireframes 19 and 38, the password prompt and their strings are M1-32.6.2, their goldens M1-32.6.1"
+
+[[task]]
+id = "M1-32.6.2"
+title = "Delete account dialogs and strings (wireframes 19, 38 and the password prompt)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.6"]
+notes = "Split from M1-32.6 (size: PR #696 came to 687 changed lines). Recover the work from commit 46d1f4aecae868325c31833bc8680c7d4655baa4 of PR #696 (git fetch origin pull/696/head; the branch is deleted at the merge, the PR ref stays): DeleteAccountDialogs.kt and DeleteAccountActions.kt (the confirm of wireframe 19, transfer first of wireframe 38 with Go to household, the password prompt following wireframe 32, the error lines and the next-start message), the delete_account_* strings en and da, DeleteAccountDialogsTest, and Account's wiring (DeleteAccountViewModel into AccountRoute and AccountScreens, the dialogs in AccountScreen, onGoToHousehold to the household screen over M1-32.6's third account callback). Test-first again"
+
+[[task]]
+id = "M1-32.6.1"
+title = "Delete account dialogs: goldens (wireframes 19 and 38, the password prompt)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-32.6.2"]
+notes = "Split from M1-32.6 (size). Goldens of the confirm (wireframe 19), transfer first (wireframe 38), the password prompt with a wrong password and the error message, over the Account screen, in light and dark in English and Danish and Danish light at 200 % font scale (the pattern of YourNameDialogScreenshotTest). M1-32.6.2 has the Compose tests of the dialogs"
 
 [[task]]
 id = "M1-32.7"
@@ -1996,6 +2028,16 @@ assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32.2"]
 notes = "Split from M1-32.2 (size). DeleteAccount.check() and DeleteAccountCheck, from the parked DeleteAccount.kt of #635 (5990ba3) with its tests from 4b0bb6f (git fetch origin pull/635/head; the check test and the check line of the owner-with-members test), over DeleteAccountTest's server model: offline NeedsConnection with nothing asked, signed out or a failed household or members read Failed, the owner of a live household with other members TransferFirst (AccountDeletion.hasOtherMembers), everyone else Confirm (no household, a plain member, the last member, removed, a tombstone). About 80 counted lines"
+
+[[task]]
+id = "M1-32.8"
+title = "Delete account: finish at the start (the resume before the start gates)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.4", "M1-32.5", "M1-32.6", "M1-32.6.2"]
+notes = "Split from M1-32.4 (size). M1-32.4 added DeleteAccount.resume() (null when there is no marker of the signed-in uid) and the marker; nothing calls it yet. The start (StartViewModel, P10) calls it once per start for the signed-in uid before the gates: Deleted shows sign-in (AUTH-04); SignInAgain asks for the recent sign-in by the account's method (M1-32.6.2's password prompt, or the Google picker) and then runs DeleteAccount(signIn); TransferFirst goes on to the gates with the transfer-first message (wireframe 38). Decide what NeedsConnection and Failed show before the gates (the name gate, AUTH-12, would make a new users doc, which the next start's resume deletes again): a retry with the message that the deletion finishes at the next start, en and da. The signal (DeleteAccountRun `resumes`) and the message that the deletion finishes at the next start are M1-32.5.1's (added by #671). Compose and view-model tests, goldens"
 
 [[task]]
 id = "M1-23"
@@ -2745,11 +2787,11 @@ notes = "Owner decision 7453732821 item 2 on #593: no longer waits for milestone
 id = "M2-O1"
 title = "Answer the M2 planning questions Q1-Q3 (docs/milestones/M2.md section 3)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
-notes = "Q1 anonymise gap and kept uids (A: lazy anonymise of former members, M2-13, M2-16, M2-25; B: those three are dropped), Q2 item adder in the UI, Q3 the post-v1 undo/redo reading. The orchestrator opens the owner-todo issue"
+notes = "Q1 anonymise gap and kept uids (A: lazy anonymise of former members, M2-13, M2-16, M2-25; B: those three are dropped), Q2 item adder in the UI, Q3 the post-v1 undo/redo reading. The orchestrator opens the owner-todo issue. Answered by owner decision 7459231100 on #640: Q1 A, Q2 A, Q3 A"
 
 [[task]]
 id = "M2-O2"
@@ -2758,17 +2800,18 @@ milestone = "M2"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
+depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
 notes = "One issue per milestone from M2 (M0.5-25), assigned to the owner, mentioning the collaborator, rubric as the template; 3-5 feedback issues; the owner's scores decide"
 
 [[task]]
 id = "M2-03"
 title = "PLAN amendments from the M2 plan: lists data model, names, counters, caps, two-phase delete, Undo create, call budget (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = []
+pr = 646
 notes = "Docs only, area:security-rules. M2.md L1-L5 and L8-L11 into PLAN 3 (lists fields, no lists.updatedBy, auto-id), 3.1 (list and item rows, item counter rule, the 2,000 cap, invite window, deleting flag, Undo createdBy, own-uid anonymise; the former-member half and L7 stay pointers to M2-13 and M2-16), 3.2 (correct 'concurrent changes both count': increments count real state changes; the benign double-toggle denial), 3.3 (progress from stored counters; L9 keeps the residual with its reason). Write the rows so each rules task can cite them"
 
 [[task]]
@@ -2785,7 +2828,7 @@ notes = "M2.md L1. Pure Kotlin in core/domain: ListKind PLAIN/COLLECTION, the li
 id = "M2-05"
 title = "Domain: item order per type, show only missing, progress, duplicate-name hint, overview order"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-04"]
@@ -2795,31 +2838,31 @@ notes = "M2.md L12. ITEM-05 order (plain: name; collection: release year, none l
 id = "M2-06"
 title = "Domain: counted item writes and the multi-replica sync simulation (#207, #39)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-04"]
-notes = "M2.md L2, area:sync-merge. Pure functions: the batch for each item change (counter deltas, countedItem, whether the list is written), and the classification of a denied write (benign double toggle or double delete, list full, item removed, access lost). Randomized property tests (#39): several replicas make offline changes (tick, untick, delete, Undo, add, edit) on one list, a server model applies their batches in random order with the L2 rule checks; then itemCount and haveCount equal a recount, all replicas equal the server, and a denied batch is never classified as access lost while the list is readable. Whole numbers only. Closes #39 and the domain half of #207"
+notes = "M2.md L2, area:sync-merge. Pure functions: the batch for each item change (counter deltas, countedItem, whether the list is written; a counted batch never carries a name or year change, PLAN 3.1 Items, with a property test), and the classification of a denied write (benign double toggle or double delete, list full, item removed, access lost). Randomized property tests (#39): several replicas make offline changes (tick, untick, delete, Undo, add, edit) on one list, a server model applies their batches in random order with the L2 rule checks; then itemCount and haveCount equal a recount, all replicas equal the server, and a denied batch is never classified as access lost while the list is readable. Whole numbers only. Closes #39 and the domain half of #207"
 
 [[task]]
 id = "M2-07"
 title = "Rules: create list, the creator's read, query and rename (lists 1)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-03"]
-notes = "area:security-rules. Tests first in firebase/test. Allow: create with counts 0 and the L3 keys, an auto-id, kind PLAIN or COLLECTION, name 1-80 (exactly 80, non-BMP), the creator's get, the query createdBy == uid, a rename. Deny (done-when): another user's get of a private list, the query without the createdBy filter, a create with sharedWith set, a count above 0, an unknown key, createdBy another uid, kind changed, 81 code points, blank names, an unverified token (verifiedOnly). ADR 0002 (e) rows"
+notes = "area:security-rules. Tests first in firebase/test. Allow: create with counts 0 and the L3 keys, an auto-id, kind PLAIN or COLLECTION, name 1-80 (exactly 80, non-BMP), the creator's get, the query createdBy == uid, a rename. Deny (done-when): another user's get of a private list, the query without the createdBy filter, a create with sharedWith set, a count above 0, an unknown key, createdBy another uid, kind changed, 81 code points, blank names, an unverified token (verifiedOnly), another user's rename of a private list, a rename plus another shape's key, an update without updatedAt == request.time, an added updatedBy key, a creator's change of createdBy or createdAt (PLAN 3.1 Update list). ADR 0002 (e) rows"
 
 [[task]]
 id = "M2-08"
 title = "Rules: share, stop sharing, members' access and the sharedWith query (lists 2; spike d)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-07"]
-notes = "area:security-rules. VIS-01..04: the creator shares (null -> own household, M(uid), LIVE) and stops sharing (-> null, always); a member of sharedWith reads, queries (sharedWith == hid) and renames; deny a member's stop-share, any change of createdBy, sharedWith or kind by a member, a non-member's read and query, a removed member, a list shared with another household, a read under a tombstone, and the end-to-end case (tombstone deleted with rules off, id re-created, read a list still shared: deny). Moves spike block (d) into firestore.rules and deletes spike.rules and its insertion (ADR 0002 decision)"
+notes = "area:security-rules. VIS-01..04: the creator shares (null -> own household, M(uid), LIVE) and stops sharing (-> null, always); a member of sharedWith reads, queries (sharedWith == hid) and renames; deny a member's stop-share, any change of createdBy, sharedWith or kind by a member, a non-member's read and query, a removed member, a list shared with another household, a read under a tombstone, a member's rename plus a sharedWith change, a rename by a non-member and by a removed member, a tombstone member (member doc still there after the soft delete, seeded with rules off, a batch allowed under a live household, so only LIVE denies it): their rename and a creator's share into that household, and the end-to-end case (tombstone deleted with rules off, id re-created, read a list still shared: deny). Moves spike block (d) into firestore.rules and deletes spike.rules and its insertion (ADR 0002 decision)"
 
 [[task]]
 id = "M2-09"
@@ -2829,7 +2872,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-08"]
-notes = "area:security-rules. The item match is never a bare /lists/{lid}/{document=**}: deny test, a list-doc write (createdBy, sharedWith, kind) that only an item rule would allow (#199 trap). Same people as Update list; keys hasOnly/hasAll; name 1-200; years only in COLLECTION lists, whole numbers 1900 to request.time.year() + 50; createdAt <= request.time on create, updatedAt == request.time, updatedBy == uid; createdBy and createdAt never change. Deny: years on a plain list, 1899, a future createdAt, a non-member, an unverified token"
+notes = "area:security-rules. The item match is never a bare /lists/{lid}/{document=**}: deny test, a list-doc write (createdBy, sharedWith, kind) that only an item rule would allow (#199 trap). Same people as Update list; keys hasOnly/hasAll; name 1-200; years only in COLLECTION lists, whole numbers 1900 to request.time.year() + 50; createdAt <= request.time on create, updatedAt == request.time, updatedBy == uid; createdBy and createdAt never change. Deny: years on a plain list, 1899, a future createdAt, a non-member, an unverified token, a tombstone member (member doc still there after the soft delete, seeded with rules off, a batch allowed under a live household, so only LIVE denies it): their item create, update and delete (PLAN 3.1 Update list)"
 
 [[task]]
 id = "M2-10"
@@ -2839,7 +2882,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-09"]
-notes = "M2.md L2, L8, area:security-rules. Item create, delete and have change require the list's counts to change by exactly their delta with countedItem == iid; the list's counter path allows only a change its countedItem's item makes in the batch. Allow: each counted write. Deny: a create without the list update, a count change with no item change, a second tick or delete of the same item (the #207 cases), two items in one batch, the 2,001st item, a name edit that changes a count. ADR 0002 (e): the counted batch with every call counted"
+notes = "M2.md L2, L8, area:security-rules. Item create, delete and have change require the list's counts to change by exactly their delta with countedItem == iid; the list's counter path allows only a change its countedItem's item makes in the batch. Allow: each counted write. Deny: a create without the list update, a count change with no item change, a second tick or delete of the same item (the #207 cases), two items in one batch, two item creates, ticks or deletes with one list update that names one of them, a delete without the list update, the 2,001st item, a name edit that changes a count, a name or year change inside a counted flip (PLAN 3.1 Items), and M2-09's caller denies (a non-member's and a tombstone member's item create, tick and delete) resent as counted batches the rules would allow for a live member, so only the caller check (M(uid), LIVE) denies them. ADR 0002 (e): the counted batch with every call counted"
 
 [[task]]
 id = "M2-11"
@@ -2849,7 +2892,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-10"]
-notes = "M2.md L4, area:security-rules. Allow: setting deleting: true (only it and updatedAt), item deletes without counters while it is set, the list delete while it is set. Deny: the list delete without the flag, the flag back to false, an item create or update while it is set, a counted write while it is set, the flag set by a non-member. Closes #208"
+notes = "M2.md L4, area:security-rules. Allow: setting deleting: true (only it and updatedAt), item deletes without counters while it is set (also of an item already gone: the rule has the caller check of Update list and reads the list, never the item), the list delete while it is set. Deny: the list delete without the flag, the flag back to false, a non-member's item delete and list delete while it is set, an item create or update while it is set, a counted write while it is set, the flag set by a non-member, a tombstone member's flag, flagged item delete and list delete (seeded with rules off, so only LIVE denies them). Closes #208"
 
 [[task]]
 id = "M2-12"
@@ -2879,23 +2922,43 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-08", "M2-11"]
-notes = "Done-when rules tests, area:security-rules. Allow: the owner (O(uid)) setting sharedWith = null on a removed member's list when !existsAfter(members/createdBy), in pages of 6 (L10); the creator's unshare under a live household, after removal and under a tombstone (self-heal order); the Leave order (unshare pages, then the Leave batch); account deletion's own-list deletes (flag, items, list). Deny: the owner's unshare of a current member's list, an owner of another household, a plain member's unshare of another's list, any other field in the owner's write. ADR 0002 (e) rows"
+notes = "Done-when rules tests, area:security-rules. Allow: the owner (O(uid)) setting sharedWith = null on a removed member's list when !existsAfter(members/createdBy), in pages of 6 (L10); the creator's unshare under a live household, after removal and under a tombstone (self-heal order); the Leave order (unshare pages, then the Leave batch); account deletion's own-list deletes (flag, items, list). Deny: the owner's unshare of a current member's list, an owner of another household, a plain member's unshare of another's list, any other field in the owner's write, the owner's unshare under a tombstone once the creator's member doc is gone (seeded with rules off, so only LIVE denies it). ADR 0002 (e) rows"
 
 [[task]]
 id = "M2-15"
-title = "Rules and data: invite cap of 20 per household per rolling 24 hours (Create invite batch)"
+title = "Rules and data: invite cap of 20 per household per 24-hour window (Create invite batch)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-03"]
-notes = "M2.md L8, area:security-rules. Household keys inviteWindow and invitesInWindow (missing = 0); the invite create requires the household change; a member's household update changes only those keys, +1 within the window or a new window at request.time. Rules tests: allow the 20th, a new window after 24 hours, a household without the keys; deny the 21st, a decrease, an early reset, a change by a non-member or under a tombstone. FirestoreHouseholds' create invite writes the household update in the same batch and retries once with the other window shape on a denial; emulator test. Touches M1 code (M1-18). Also update firebase/test/model.ts and fuzz.ts (invite create and the household update), so the M1-06 fuzzer keeps agreeing. ~400; if the first commit's tests pass 400, split allow-then-require: M2-15 keeps the household keys rule, its tests, the app batch and the model's household path (invite creates without the update still allowed, so M1's emulator tests stay green); a derived row (tasks.py next-id M2-15) adds the invite create's requirement (getAfter), its deny test 'an invite create without the household update' and the model's createsInvite"
+notes = "M2.md L8, area:security-rules. Household keys inviteWindow, invitesInWindow and countedInvite (PLAN 3.1 Create invite); the invite create requires the household change and getAfter(household).countedInvite == hashing.sha256(code).toHexString(); a member's household update changes only those keys, +1 within the live window with inviteWindow unchanged, or a new window at request.time only when the keys are missing or the window has ended. Rules tests: allow the 20th, a new window after 24 hours, a household without the keys; deny the 21st, a decrease, an early reset (a new window inside a live window), a +1 that moves inviteWindow forward or back, an update of countedInvite alone, a new window with a count other than 1 or a time other than request.time, two invite creates with one +1, a countedInvite of another code or not 64 upper-case hex characters, a change by a non-member or under a tombstone. PLAN 3.1 Create invite supersedes the shorter M2.md L8 wording. FirestoreHouseholds' create invite writes the household update in the same batch (increment(1) or serverTimestamp(); the hash in Kotlin, upper-case hex; the rules tests and model.ts share one TypeScript helper, Node's SHA-256 upper-cased) and retries once with the other window shape on a denial; emulator test, which also proves the app's hash against the rules. When both shapes are denied and the household doc shows 20 in a live window, the app says the invite limit is reached until the window ends (new en and da strings, not 'Try again'), with a ViewModel test. Touches M1 code (M1-18). Also update firebase/test/model.ts and fuzz.ts (invite create and the household update), so the M1-06 fuzzer keeps agreeing. ~400; if the PR (tests first, then all of it) would pass 400, split allow-then-require: M2-15 keeps the household keys rule, its tests, the app batch and the model's household path (invite creates without the update still allowed, so M1's emulator tests stay green); a derived row (tasks.py next-id M2-15) adds the invite create's requirement (getAfter, including the countedInvite == hashing.sha256(code) equality), its deny tests 'an invite create without the household update', 'two invite creates with one +1' and 'a countedInvite of another code', and the model's createsInvite; the invite-limit message (en and da strings, the ViewModel state and its test) may move to a further derived row"
+
+[[task]]
+id = "M2-15.1"
+title = "Rules: the invite create requires the household's invite-cap update (getAfter, countedInvite == the hash of its code)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-15"]
+notes = "Split from M2-15 (allow-then-require, its notes). area:security-rules. createsInvite also checks the two shapes with get(household) and getAfter(household) and getAfter(household).data.countedInvite == hashing.sha256(code).toHexString() (PLAN 3.1 Create invite). Deny tests: an invite create without the household update, two invite creates with one +1, a countedInvite of another code (countedInvite in firebase/test/model.ts is the shared helper). model.ts createsInvite and the fuzz's invite: create template write the update too (M2-15 added the invite cap template and the household path); the M2-15 emulator test InviteCapEmulatorTest then proves the app's hash against the rules"
+
+[[task]]
+id = "M2-15.2"
+title = "App: the invite limit message (both window shapes denied, 20 in a live window)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-15"]
+notes = "Split from M2-15 (its notes). When FirestoreHouseholds' create invite has both shapes denied and the household doc shows Invites.CAP in a live window, the app says the household's invite limit is reached until the window ends, with the time (new en and da strings, not 'Try again'); Households.createInvite answers that state instead of null; the ViewModel state and its test; the emulator test of the 21st (InviteCapEmulatorTest) checks it"
 
 [[task]]
 id = "M2-16"
 title = "Rules and data: the household soft delete also nulls createdBy (M2.md L7, Q1 A)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-O1", "M2-03"]
@@ -2929,7 +2992,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-18", "M2-06", "M2-10"]
-notes = "area:sync-merge. One listener per open list (list doc and items), detached on close; add (counted create through M2-06's batch) and edit with update() of the changed fields only, never set(merge); an edit of a deleted item fails with 'item removed' (PLAN 3.2); a list that is gone or no longer readable reports access lost; hasPendingWrites as in M2-18. Emulator tests including an offline edit racing a delete"
+notes = "area:sync-merge. One listener per open list (list doc and items), detached on close; add (counted create through M2-06's batch) and edit with update() of the changed fields only, never set(merge); a Save that changes a name or year and have sends the edit as its own update and the flip as M2-06's counted batch (PLAN 3.1 Items); an edit of a deleted item fails with 'item removed' (PLAN 3.2); a list that is gone or no longer readable reports access lost; hasPendingWrites as in M2-18. Emulator tests including an offline edit racing a delete"
 
 [[task]]
 id = "M2-20"
@@ -2939,7 +3002,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-19", "M2-12"]
-notes = "area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write on a readable list is benign (M2-06). Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
+notes = "area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write is classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache), keeping its later changes of each item (classify takes the last) for Superseded (this client changed the item again since: neither resent nor shown; a create only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, M2-20 plans all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included; Stale is planned again and resent; Rejected is resent once, an Undo with createdBy null, then dropped); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). M2-20 owns the handling after a denial (resends, replays, the per-item record, messages) and settles it with emulator tests. Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
 
 [[task]]
 id = "M2-21"
@@ -2949,7 +3012,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-20", "M2-11"]
-notes = "area:sync-merge. Share and stop sharing need a connection (SYNC-03, the M1 helper). Delete: the flag, server reads of the items in pages of 5, then the list; a list seen with deleting: true is finished by any reader (resume). Emulator tests: a crash after the flag and after a page, run again, list and items gone; an add on another client after the flag is denied; offline (M2.md L4): disableNetwork, delete (the flag is written and the list hidden at once), enableNetwork, then list and items are gone"
+notes = "area:sync-merge. Share and stop sharing need a connection (SYNC-03, the M1 helper). Delete: the flag, server reads of the items in pages of 5 only after the flag write is acknowledged (await its task; after a restart, waitForPendingWrites(); a Source.SERVER get of the list shows pending writes, so it is no check), then the list; a list seen with deleting: true is finished by any reader at its next app start (resume; PLAN 3.1 Delete list): a denied step re-reads the list; a denied re-read (gone or no longer readable, which the client cannot tell apart) counts as finished with no SYNC-02 message, and only a re-read that returns the list still flagged re-queries and retries. The flagging client carries on with its own pass when the connection returns. Emulator tests: two clients finishing one delete, client 2 reading its page before client 1 deletes the list (both end with list and items gone, neither reports access lost, no retry loop); a crash after the flag and after a page, run again, list and items gone; an add on another client after the flag is denied; offline (M2.md L4): disableNetwork, delete (the flag is written and the list hidden at once), enableNetwork, then list and items are gone"
 
 [[task]]
 id = "M2-22"
@@ -2989,7 +3052,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-12", "M2-21", "M1-32"]
-notes = "area:sync-merge. Lands first (plan review R2-02): in :core:data, next to FirestoreAccountDeletion (M1-32.3), the own-uid anonymise of the caller's items on other people's lists shared with the household (queries createdBy == uid and updatedBy == uid per list, pages of 5) and the two-phase delete of every own list (M2-21), each with its emulator test; nothing calls them yet, so the shipped deletion is unchanged. ~300"
+notes = "area:sync-merge. Lands first (plan review R2-02): in :core:data, next to FirestoreAccountDeletion (M1-32.3), the own-uid anonymise of the caller's items on other people's lists shared with the household (queries createdBy == uid and updatedBy == uid per list, pages of 5) and the two-phase delete of every own list (M2-21), each with its emulator test; a list flagged deleting is not anonymised, its delete is finished first (PLAN 3.1 Account deletion; emulator test); nothing calls them yet, so the shipped deletion is unchanged. ~300"
 
 [[task]]
 id = "M2-25"
@@ -3005,7 +3068,7 @@ notes = "Only under Q1 A (else dropped). area:sync-merge. After the first server
 id = "M2-26"
 title = "Last-opened store (OQ-35, privacy Q13)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-05"]
@@ -3015,7 +3078,7 @@ notes = "M2.md L18. App-private DataStore of list id to time, written when a lis
 id = "M2-27"
 title = "Export domain: JSON and CSV of every list I can see (OQ-38)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-04"]
@@ -3045,11 +3108,41 @@ notes = "LIST-01: own and shared lists, private or shared marker, the creator's 
 id = "M2-30"
 title = "Create, rename and delete list (LIST-02..04; wireframes 04, 11)"
 milestone = "M2"
-status = "todo"
+status = "dropped"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31", "M2-21"]
-notes = "Adds the open list's menu (rename, delete; wireframe 10 without share, which M2-34 adds). LIST-02 (type chosen once, trimmed name, field error), LIST-03 (old name kept on empty), LIST-04 (confirm with name and item count as <plurals>, #198 item 4; cancel changes nothing; offline the list goes at once, M2.md L4). Compose tests per criterion, goldens"
+notes = "Split into M2-30.1 to M2-30.3 (owner decisions 7507409242 and 7508819997). Original notes: Adds the open list's menu (rename, delete; wireframe 10 without share, which M2-34 adds). LIST-02 (type chosen once, trimmed name, field error), LIST-03 (old name kept on empty), LIST-04 (confirm with name and item count as <plurals>, #198 item 4; cancel changes nothing; offline the list goes at once, M2.md L4). Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-30.1"
+title = "Create list from the Lists screen (LIST-02; wireframe 04)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-29", "M2-18"]
+notes = "Split from M2-30. LIST-02 (type chosen once, trimmed name, field error; the new list opens empty: .1 only navigates to the open-list route after create and tests that navigation against a stub destination; the empty state itself is M2-31). Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-30.2"
+title = "Rename list from the open list's menu (LIST-03; wireframes 04 (name only), 10)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-31", "M2-30.1"]
+notes = "Split from M2-30. Adds the open list's menu (rename only; delete in M2-30.3, share in M2-34; wireframe 10 without share). LIST-03 (old name kept on empty). Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-30.3"
+title = "Delete list (LIST-04; wireframe 11; confirm with name and item count as <plurals>, #198 item 4; offline M2.md L4)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-30.2", "M2-21"]
+notes = "Split from M2-30. Adds delete to the open list's menu. LIST-04 (confirm with name and item count as <plurals>, #198 item 4; cancel changes nothing; offline the list goes at once, M2.md L4). Compose tests per criterion, goldens"
 
 [[task]]
 id = "M2-31"
@@ -3059,7 +3152,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-29", "M2-20"]
-notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26). Compose tests, goldens incl. Danish 200 %"
+notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.1 opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
 
 [[task]]
 id = "M2-32"
@@ -3088,7 +3181,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-30"]
+depends_on = ["M2-30.2"]
 notes = "List menu: share (disabled with the household message when in none, OQ-20), confirm, needs a connection (wireframe 33); stop sharing only for the creator, confirm. Compose tests per criterion, goldens"
 
 [[task]]
@@ -3128,7 +3221,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
+depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
 notes = "Opus worker, one-off prompt (docs/reviews/README.md 3.4); also the screens without a wireframe (export, M2.md section 1); result to owner and collaborator together; findings target the next milestone"
 
 [[task]]
@@ -3138,7 +3231,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-16", "M2-17", "M2-18", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02"]
 notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04, the read counter against the M2-18 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
@@ -3253,23 +3346,123 @@ notes = "Batch row for the M6-FU burn-down, derived from M6-05 (the id M6-FU.1 d
 
 [[task]]
 id = "M6-05.1.1"
-title = "ruff format, chunk 1: the 17 small files in scripts/hooks (issue 40; 383 changed lines)"
+title = "ruff format, chunk 1: the 16 small files in scripts/hooks (issue 40; about 370 changed lines)"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Tooling env (scripts/hooks is a process path), owner merge. Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/hooks/{test_tasks_wiring,stop_verify_guard,test_run_hook_tests,prepush_scope,test_guard_hardening3,context_guard,test_gitenv_isolation,gitenv,golden_label,test_wiring,run_hook_tests,test_prepush_hook,test_guard_linter_dir,test_install_linters,test_guard_wrapper_forms,test_mark_ready}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still about 383 changed lines and the hook tests still pass. This PR adds the next chunk's row as M6-05.1.1.1 (tasks.py next-id M6-05.1.1), sized at about 400 changed lines or less. Six files are above 400 changed lines alone and cannot be split by file: scripts/prompt_rules.py (2505), test_prompt_rules.py (1817), hooks/test_guards_sh.py (1306), hooks/test_guards_cli_flags.py (796), hooks/test_guards_runner_options.py (747), test_merge_ready.py (734); they wait for an owner decision on a format-only exception (needs_owner on PR 644). test_guards_mentions.py was left out of this chunk: formatted, its fixture lines are read by scripts/guards.sh as removed check settings (M6-05.1.1.2)"
+
+[[task]]
+id = "M6-05.1.1.1"
+title = "ruff format, chunk 2: the 33 smallest unformatted files in scripts (issue 40; 415 changed lines)"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.1"]
+notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{test_check_play_internal,check_java_api_level,test_coverage_impact,test_check_release_smoke,test_check_gradle_wrapper,test_check_test_results,wireframes_safety,check_ui_emulators,docs_check,test_lint_python,test_warnings_gate,check_ci_hardening,check_nix_shell,status_publish,test_check_ci_hardening,test_docs_check,test_issue_forms,check_pages_deploy,check_rules_deploy,test_collab_inbox,test_dependency_floors,test_check_ui_emulators,test_java_api_level_gate,coverage_impact,test_status_workflow,test_wireframes_safety,check_debug_apk,test_release_build_gate,test_orchestrator_skill,test_owner_drift_check,test_check_debug_apk,test_check_nix_shell,accident_check}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 415 changed lines and the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1 (tasks.py next-id M6-05.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. hooks/test_guards_mentions.py is left out (M6-05.1.1.2); scripts/play_upload.py is left out (M6-05.1.1.3: formatting changes its sha256, which scripts/check_rules_deploy.py pins as PLAY_SCRIPT_SHA256)."
+
+[[task]]
+id = "M6-05.1.1.1.1"
+title = "ruff format, chunk 3: the 10 next-smallest unformatted files in scripts (issue 40; 363 changed lines)"
 milestone = "M6"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = []
-notes = "Tooling env (scripts/hooks is a process path), owner merge. Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/hooks/{test_tasks_wiring,stop_verify_guard,test_run_hook_tests,prepush_scope,test_guard_hardening3,context_guard,test_gitenv_isolation,gitenv,golden_label,test_wiring,test_guards_mentions,run_hook_tests,test_prepush_hook,test_guard_linter_dir,test_install_linters,test_guard_wrapper_forms,test_mark_ready}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still about 383 changed lines and the hook tests still pass. This PR adds the next chunk's row as M6-05.1.1.1 (tasks.py next-id M6-05.1.1), sized at about 400 changed lines or less. Six files are above 400 changed lines alone and cannot be split by file: scripts/prompt_rules.py (2505), test_prompt_rules.py (1817), hooks/test_guards_sh.py (1306), hooks/test_guards_cli_flags.py (796), hooks/test_guards_runner_options.py (747), test_merge_ready.py (734); they wait for an owner decision on a format-only exception (needs_owner on PR 644)"
+depends_on = ["M6-05.1.1.1"]
+notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{test_rules_readback,orch_wake,collab_inbox,test_lint_workflows,status_fetch,test_status_publish,check_gradle_repos,test_check_pit_config,test_design_tokens,test_session_sweep}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 363 changed lines (measured with `git diff --no-index --numstat` on formatted copies, as the PR diff counts) and the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1.1 (tasks.py next-id M6-05.1.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. hooks/test_guards_mentions.py is left out (M6-05.1.1.2); scripts/design_tokens.py (61 changed lines) was dropped to stay under 400 and goes to the following chunk; scripts/repo_slug.py is left out (M6-05.1.1.4: a protected process file pinned as REPO_SLUG_SHA256)."
+
+[[task]]
+id = "M6-05.1.1.3"
+title = "ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed lines)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M6-05.1.1"]
+notes = "Found in M6-05.1.1.1: scripts/check_rules_deploy.py pins the sha256 of scripts/play_upload.py (PLAY_SCRIPT_SHA256, the script runs with the id-token of play-internal.yml), so formatting it fails rules-deploy-tests until the pin is updated. The pin is a reviewed security gate: needs an owner review of the new hash. Release area: second reviewer (PLAN 9.1); the reviewer checks that play_upload.py is AST-identical to the pinned version and recomputes the new hash. Do not work around it with a suppression"
+
+[[task]]
+id = "M6-05.1.1.4"
+title = "ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lines)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M6-05.1.1"]
+notes = "Found in the M6-05.1.1.1 review (round 3, R3-01). Tooling env (TALLY_TASK=tooling: scripts/repo_slug.py is in PROTECTED and its pin is in scripts/hooks/pretooluse_guard.py, a process path), owner merge. merge_ready.py imports scripts/repo_slug.py, which is pinned as REPO_SLUG_SHA256 (checked by merge_ready_is_pinned and by test_content_pins in scripts/hooks/test_guard_merge_ready.py). ruff format changes the file (+22/-8), the old pin then no longer matches, and the merge path (`python3 -I scripts/merge_ready.py`) is denied. Format the file and update REPO_SLUG_SHA256 in the same PR (ORCHESTRATION: an edit of the file updates its pin in the same tooling PR). Risk high: merge-path guard. Do not work around it with a suppression"
+
+[[task]]
+id = "M6-05.1.1.2"
+title = "ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture lines (issue 40; 23 changed lines)"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.1", "M1-205"]
+notes = "Waits for PR 661 (M1-205, owner decision 7460627820 item 4 on #640: guards.sh accepts a formatter's rewrap). ruff format changes 23 lines; before #661, guards.sh reads two of them as removed check settings. Tooling env (scripts/hooks is a process path), owner merge. Found in M6-05.1.1 (PR 656): `ruff format` re-quotes one string of test_guards_mentions.py and joins a `BUILD_GUARDS_526 = ...` line, both fixture text about check settings. Do not work around it with a suppression"
 
 [[task]]
 id = "M6-05.1.2"
 title = "mypy --strict, step 1: the twelve modules with the fewest errors, one per-module section each (issue 40; about 110 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Tooling env (mypy.ini is owner-controlled, see CODEOWNERS; scripts/hooks is a process path), owner merge. Annotate scripts/hooks/gitenv.py, hooks/test_gitenv_hostile_config.py, rules_readback.py, hooks/session_end_metrics.py, orchestrator_skill.py, status_fetch.py, tasks.py, check_gradle_wrapper.py, failing_tests.py, hooks/test_guard_actionlint.py, state_body.py and test_spotless_gate.py until `mypy --strict` is clean on them (about 110 errors today), and turn strict on for exactly them with per-module sections in mypy.ini (test first: a test that the sections are there and that an unannotated function in one of them fails scripts/lint_python.sh). Add each strict module's `# type: ignore[code]  # justified: <reason>` only with a real reason. This PR adds the next step's row as M6-05.1.2.1 (tasks.py next-id M6-05.1.2), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections"
+
+[[task]]
+id = "M6-05.1.2.1"
+title = "mypy --strict, step 2a: the next six modules with the fewest errors, one per-module section each (issue 40; about 80 errors)"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.2"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2 (mypy cannot set strict per module: each [mypy-<module>] section spells out the flags --strict switches on, except the global-only warn_redundant_casts; scripts/test_lint_python.py holds STRICT_MODULES and STRICT_FLAGS, test first). Measure with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`: this step takes test_gitignore_secrets (8), hooks/stop_verify_guard (13), check_pit_config (14), test_test_settings_gate (14), dependency_floors (16) and test_java_api_level_gate (16); each section is 12 lines, so the step stays near 400 changed lines (R1-02 of PR 668). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. The next part is the row M6-05.1.2.2 (already added by the PR for M6-05.1.2, so this PR adds no row); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections"
+
+[[task]]
+id = "M6-05.1.2.2"
+title = "mypy --strict, step 2b: the next six modules, one per-module section each (issue 40; about 105 errors)"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.2.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.1: hooks/context_guard, hooks/prepush_scope, hooks/test_gitenv_isolation, test_pit_task (17 each), test_warnings_gate (18) and hooks/run_hook_tests (19); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1 (tasks.py next-id M6-05.1.2.2), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections. Outcome: test_pit_task moved to M6-05.1.2.2.3 (guard false positive, M6-05.1.2.2.2); this step made five modules strict, not six"
+
+[[task]]
+id = "M6-05.1.2.2.1"
+title = "mypy --strict, step 2c: the next six modules, one per-module section each (issue 40; about 130 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.2.2"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2: hooks/test_guard_linter_dir (20), issue_forms (20), check_pages_deploy (21), check_ui_emulators (23), hooks/guards_reformat (23) and test_google_services_release_gate (25); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`, and drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (mypy's warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1 (tasks.py next-id M6-05.1.2.2.1), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.2.2.2"
+title = "guards.sh: a line whose only change is added type annotations is not a removed check setting"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.2.2"]
+notes = "Tooling env (scripts/guards.sh is a process file), owner merge. Found by M6-05.1.2.2 (blocked result to orchestrator #118; PR 679 hit the same rule earlier): the pre-push guard's 'removed check setting' rule keys a removed line by its whole text, so annotating `def run_fixture(self, test_source, threshold, task=\":fakes:pitest\"):` in scripts/test_pit_task.py (threshold is a parameter name) counts as a removal and refuses the push, and so will any later mypy --strict step that annotates a line naming threshold, error, fatal and the like. Fix, test first with negative cases: a changed line whose old and new text are the same once parameter and return annotations are dropped is a kept line, not a removed setting; a changed value, a dropped keyword or a deleted line still fails. Do not weaken the other rules"
+
+[[task]]
+id = "M6-05.1.2.2.3"
+title = "mypy --strict: test_pit_task.py"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.2.2", "M6-05.1.2.2.2"]
+notes = "Tooling env (mypy.ini is owner-controlled), owner merge. test_pit_task (17 errors) was dropped from M6-05.1.2.2 because the pre-push guard refuses its annotated run_fixture line (M6-05.1.2.2.2). Same method: annotate, add the [mypy-test_pit_task] section and the STRICT_MODULES entry in scripts/test_lint_python.py (test first). Its Gradle retry loop (gradle()) needs `raise AssertionError(\"unreachable: the last attempt returns\")` after the loop, as in test_warnings_gate (M6-05.1.2.2). The PR that makes the last module strict (sets strict = True globally and drops the sections) comes after this row"
 
 [[task]]
 id = "M6-03"
@@ -3505,7 +3698,7 @@ status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1"]
-notes = "Owner decisions 7239676323 item 2 and 7242591575 on #399; settings outside git, the owner's hands. Google Cloud: a service account whose only roles are roles/firebaserules.admin and roles/serviceusage.serviceUsageConsumer; a workload identity pool and provider that trust only repo:bondo/tally on refs/heads/main; the impersonation binding from that identity to the service account; no JSON key is created or stored and there is no repository secret. GitHub: the environment firebase-prod, restricted to main, with the owner as required reviewer, and its non-secret variables (project id, WIF provider name, service account email). The orchestrator files the issue with the exact steps; M1-127 depends on it"
+notes = "Owner decisions 7239676323 item 2 and 7242591575 on #399; settings outside git, the owner's hands. Google Cloud: a service account whose only roles are roles/firebaserules.admin and roles/serviceusage.serviceUsageConsumer; a workload identity pool and provider that trust only the repository bondo/tally (assertion.repository) on refs/heads/main (assertion.ref), mapping google.subject=assertion.sub; the repository uses GitHub's immutable OIDC subject (use_immutable_subject), so the token's sub is repo:bondo@815615/tally@1452924413:environment:<env>, not repo:bondo/tally:environment:<env> (a binding on the old format denies getAccessToken; log 7489175207 on #663); the impersonation binding from that identity to the service account; no JSON key is created or stored and there is no repository secret. GitHub: the environment firebase-prod, restricted to main, with the owner as required reviewer, and its non-secret variables (project id, WIF provider name, service account email). The orchestrator files the issue with the exact steps; M1-127 depends on it"
 
 [[task]]
 id = "M1-127"
@@ -3716,40 +3909,44 @@ notes = "Owner decision 7436548042. keytool -genkeypair: PKCS12, RSA 4096 (Play'
 id = "MO-O11"
 title = "Create the app in Play Console with Play App Signing on; upload the first AAB by hand to the internal track"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M6-O5", "MO-O10", "M6-03"]
+issue = 650
 notes = "Owner decision 7436548042. Google requires the first bundle of a new app to be uploaded in Play Console by hand before the API can upload. Steps: run the play-internal workflow by hand (Actions, workflow_dispatch on main, M6-03) to get the AAB signed with the upload key as a one-day artifact (Play refuses unsigned bundles); create the app Tally in Play Console; create an internal testing release with Play App Signing on and the key Google generates (do not upload the GitHub key or the upload key as the app signing key); upload the AAB (its package dk.bjarkebjarke.tally is fixed from then on); add the owner's own Google account to the internal testers. Rolling the release out needs the declarations of MO-O14. A tester other than the owner is the first external tester (the PLAN section 7 gate applies). was M6-O7 (7453732821)"
 
 [[task]]
 id = "MO-O12"
 title = "Play upload service account with testing-track release rights only, reached from CI by Workload Identity Federation"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-O11", "MO-O14", "M1-O19"]
-notes = "Owner decision 7436548042; keyless, set up like the rules deploy (M1-O19). Google Cloud project tally-c1a15: enable the Google Play Android Developer API; a new service account (for example play-upload) with no IAM role on the project; a roles/iam.workloadIdentityUser binding on that account for the single subject principal://iam.googleapis.com/projects/1094840243106/locations/global/workloadIdentityPools/github/subject/repo:bondo/tally:environment:play-internal (a job in an environment has that sub; M1-O19 already maps google.subject=assertion.sub), not M1-O19's repository-wide principalSet, so no job of another workflow on main (pages, rules deploy) can impersonate it; no JSON key is created or stored. If the provider's attribute condition has #426's optional clause assertion.environment=='firebase-prod', widen it to allow play-internal too, or the upload fails. Play Console, Users and permissions: invite the service account's email with access to Tally only and the app permission to release to testing tracks (no production release, no store listing, no financial data). GitHub: two play-internal environment variables (environment variables reach only jobs in their environment, so firebase-prod's copy is not visible there): WIF_PROVIDER, the same value as in firebase-prod (#426 step 4), and PLAY_WIF_SERVICE_ACCOUNT = the account's email. Setting both turns the upload of M6-03 on; set them after the first manual release has rolled out (MO-O11, MO-O14): the API accepts only draft releases while the app is a draft app. Owner decision 7452274390 item 2: before setting them, change M1-O19's binding of the Firebase rules service account from the repository-wide principalSet to the single subject principal://iam.googleapis.com/projects/1094840243106/locations/global/workloadIdentityPools/github/subject/repo:bondo/tally:environment:firebase-prod (no separate pool): the upload job runs repository code with an OIDC token (sub ...:environment:play-internal), which must not reach the rules account (R1-01 and S1-01 on #626). was M6-O8 (7453732821)"
+issue = 687
+notes = "Owner decision 7436548042; keyless, set up like the rules deploy (M1-O19). Google Cloud project tally-c1a15: enable the Google Play Android Developer API; a new service account (for example play-upload) with no IAM role on the project; a roles/iam.workloadIdentityUser binding on that account for the single subject principal://iam.googleapis.com/projects/1094840243106/locations/global/workloadIdentityPools/github/subject/repo:bondo@815615/tally@1452924413:environment:play-internal (a job in an environment has that sub, in GitHub's immutable format: the old repo:bondo/tally:environment:<env> form never matches and the upload fails with iam.serviceAccounts.getAccessToken denied, log 7489175207 on #663; M1-O19 already maps google.subject=assertion.sub), not M1-O19's repository-wide principalSet, so no job of another workflow on main (pages, rules deploy) can impersonate it; no JSON key is created or stored. If the provider's attribute condition has #426's optional clause assertion.environment=='firebase-prod', widen it to allow play-internal too, or the upload fails. Play Console, Users and permissions: invite the service account's email with access to Tally only and the app permission to release to testing tracks (no production release, no store listing, no financial data). GitHub: two play-internal environment variables (environment variables reach only jobs in their environment, so firebase-prod's copy is not visible there): WIF_PROVIDER, the same value as in firebase-prod (#426 step 4), and PLAY_WIF_SERVICE_ACCOUNT = the account's email. Setting both turns the upload of M6-03 on; set them after the first manual release has rolled out (MO-O11, MO-O14): the API accepts only draft releases while the app is a draft app. Owner decision 7452274390 item 2: before setting them, change M1-O19's binding of the Firebase rules service account from the repository-wide principalSet to the single subject principal://iam.googleapis.com/projects/1094840243106/locations/global/workloadIdentityPools/github/subject/repo:bondo@815615/tally@1452924413:environment:firebase-prod (no separate pool): the upload job runs repository code with an OIDC token (sub ...:environment:play-internal), which must not reach the rules account (R1-01 and S1-01 on #626). was M6-O8 (7453732821)"
 
 [[task]]
 id = "MO-O13"
 title = "Register the Play app signing key's SHA-1/SHA-256 in Firebase and App Check; post the SHA-256 for assetlinks.json"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-O11"]
+issue = 683
 notes = "Owner decision 7436548042. After MO-O11, Play Console (Test and release, App integrity, App signing) shows the app signing key's certificate. Firebase console, project settings, Android app dk.bjarkebjarke.tally: add its SHA-1 and SHA-256 (Google sign-in in Play builds; App Check's Play Integrity provider, MO-O8). Play Console, App integrity: link the Google Cloud project tally-c1a15 for the Play Integrity API (MO-O1 enables the API). Post both fingerprints (public values) on this to-do's issue: assetlinks.json is a repo file, which MO-02 writes with that SHA-256 (decision B: it lists every release key). The upload key's fingerprints are not registered: only the key that signs what users install counts. was M6-O9 (7453732821)"
 
 [[task]]
 id = "MO-O14"
 title = "Play Console declarations for an internal release: privacy policy link, data safety, content rating, other app content"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-O11"]
+issue = 684
 notes = "Owner decision 7436548042. Play Console, Policy and programs, App content. Privacy policy: https://tally.bjarkebjarke.dk/privacy/en/ (rendered from docs/privacy/privacy-en.md by M1-170; Danish at /privacy/da/). Data safety: answer from docs/privacy (section 2 what is stored, 3 who sees it, 4 where it is, 5 crash reports only when turned on, 6 App Check, 7 deletion in the app and at https://tally.bjarkebjarke.dk/delete-account/); no ads, no analytics. Content rating (the IARC questionnaire), target audience, ads (none), app access (sign-in required), and any other form Play lists as required before a release. Check the data safety answers again when the privacy text changes or is approved (MO-O2). was M6-O10 (7453732821)"
 
 [[task]]
@@ -3777,7 +3974,7 @@ notes = "Owner decision 7272832415 item 3 on #431: MO-O5's outcome goes into the
 id = "MO-02"
 title = "assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the absence test"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-20.4", "MO-O13"]
@@ -3792,6 +3989,26 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["MO-02", "MO-O6"]
 notes = "Decision B (PLAN section 8: assetlinks.json lists the SHA-256 of every release key). Since the Play internal track comes first (owner decision 7436548042), MO-02 writes the file with the Play app signing key (MO-O13); this row adds the GitHub release key's SHA-256 from MO-O6, test-first in scripts/test_build_site.py (both fingerprints, in the format MO-02 fixed). was M6-04 (7453732821)"
+
+[[task]]
+id = "MO-04"
+title = "Privacy text: a section for users aged 13 to 17 (Play target age 13+)"
+milestone = "MO"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decisions 7486787483 (Play target age 13+) and 7488018289 item 4 on #663. Docs only: section 10 of docs/privacy/privacy-en.md and privacy-da.md (same sections), marked for owner approval like MO-O2: the Danish digital consent age 13, higher ages (14 to 16) in some other EU countries, what a minor gets (nothing is collected differently), how a parent asks for deletion (sections 7 and 9).  Owner decision 7495806605 item 3 on #663 adds hedged wording: crash reports for under-16s only with a parent's OK (no verification claimed), a parent acts by email with a verification step and the account holder is told, the app is meant for the EU/EEA with no claim for other regimes, under 13 is a rule the user is asked to follow with no age check. The text still has one to-confirm marker: what the parent check is, what the account holder is told, whether the consent age covers crash reports and whether the contract basis holds for users under 18"
+
+[[task]]
+id = "MO-04.1"
+title = "Privacy text: once the owner approves section 10, remove its draft marker and set the approval date (en and da)"
+milestone = "MO"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["MO-04", "MO-O15"]
+notes = "From R1-02 of PR 693. MO-04 adds section 10 marked as a draft (`[To approve (MO-04) ...]` / `[Til godkendelse (MO-04) ...]`), and the header and footer of both files say sections 1 to 9 are approved. After the owner approves section 10 (MO-O15, recorded as an owner decision cited by comment id; the approver gate on docs/privacy paths approves merges, not the text), this row removes that marker, changes the header and footer to plain 'Approved <date>' / 'Godkendt <date>' as MO-O2 did, and keeps any `[To confirm (MO-04) ...]` marker the owner leaves. Docs only. If the owner approves inside PR 693 before it merges, the PR does this and this row is dropped"
 
 [[task]]
 id = "MO-05"
@@ -3843,6 +4060,16 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7452728764 item 1 on #593: Dependabot group #537 was closed because compose-rules needs detekt 2; migrate detekt and its config/baseline-free rules, then let Dependabot propose the group again"
 
+[[task]]
+id = "M1-210"
+title = "Orchestrator handover metrics: context % at startup and at handover, check-in turns"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-209"]
+notes = "Owner decision 7485531888 on #663 (keep the 50 % handover point of 7465274043 and measure it; the docs' 30 % reverting to 50 % is a separate tooling follow-up). The orchestrator handover comment carries one `handover-metrics:` line (context % at the first check-in, context % at handover, check-in turns), and the metrics:session row gets the optional columns context_pct_first_checkin, context_pct_handover and checkin_turns (scripts/agent_metrics.py, session-row with arguments or --handover-comment), written in ORCHESTRATION 5.1, 5.2, 6.1 and orchestrator-card step 15. Tests first in test_agent_metrics.py. Re-running docs/proposals/orchestrator-handover-point.md over about 10 sessions is the row M1-211. Tooling env, process files"
+
 # slot 1
 [[task]]
 id = "M1-191"
@@ -3863,6 +4090,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7453628849 item 2 on #593: the orchestrator hand-wrote the ORCHESTRATION 8.2 block for new tasks because spawn_msg.py refused without --pr or --offline; implementer --branch B (excludes --pr and --offline; reviewer and approver refuse it) fills the same 8.2 block with the PR written 'none yet', and a task id not in tasks.toml needs --title in this mode; test first with negative cases. Tooling env"
+[[task]]
+id = "M1-211"
+title = "Analysis: re-run the orchestrator handover-point analysis over about 10 sessions with the handover columns"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-210"]
+notes = "Owner decision 7485531888 item 2 on #663: once about 10 orchestrator metrics:session rows carry context_pct_first_checkin, context_pct_handover and checkin_turns (M1-210), re-run docs/proposals/orchestrator-handover-point.md over them (cost per context % and the % added per check-in, (handover - first check-in) / check-in turns) and put the result to the owner. Analysis only: no rule or roles.yaml change without the owner's decision, and the 30 % to 50 % docs follow-up is separate. Size about 100 changed lines"
+
 # slot 2
 [[task]]
 id = "M1-192"
@@ -3883,6 +4120,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7454621469 item 1 on #593 (no rule loss): a typed detekt 2.0.0-alpha.6 run with compose-rules 0.6.8 finds 28 in :app (12 UnnecessaryLaunchedEffect, 11 InjectDispatcher, 2 MissingReadOnlyComposable, 2 ImplicitDefaultLocale, 1 UseOrEmpty) and none in :core:data (main and androidTest). Each fixed by a code change on detekt 1, behaviour-preserving, tests first where behaviour is touched; no suppression, baseline or config change"
+
+[[task]]
+id = "M1-212"
+title = "Process: implementers on UI and docs tasks run verify.sh --fast instead of the full run (owner decision 7506807547)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7506807547 on #663. UI tasks (Compose screens, dialogs, strings en+da, screenshot goldens in app/) and docs tasks (docs/ and README.md only) run scripts/verify.sh --fast before a push and before ready; CI's unit job gates the unit tests. Security-rules, sync-merge and release areas, core/domain and data code, and tooling keep the full run. agents/prompts/implementer.md line 6, the impl-verify-fast-ui-docs rule in scripts/prompt_rules.py with its tests first, and one pointer in ORCHESTRATION 7.1. Trial: minutes from spawn to first push and extra CI-red fix pushes, review after about 5 such PRs. Tooling env, process files"
 
 # slot 3
 [[task]]
@@ -3959,6 +4206,27 @@ notes = "Owner decision 7435408408 on #582. tasks.py validate accepts parked (a 
 
 # slot 5
 [[task]]
+id = "MO-O15"
+title = "Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["MO-04"]
+notes = "Owner decisions 7486787483 and 7495806605 item 3 on #663: the owner approves the final text. The legal points left open for the owner, from review 7495050873 of PR 693: whether the crash-report switch is GDPR art. 8 consent (or ePrivacy consent), which country's age applies, and whether the contract basis holds for users under 18; section 10 carries a to-confirm marker for them and for the parent check. Record the decision on #663 by comment id; MO-04.1 then removes the draft marker. The orchestrator creates the issue (4.5)"
+
+[[task]]
+id = "M1-205"
+title = "Tooling: guards.sh does not read a formatter's rewrap of a check setting as removed"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 661
+notes = "Owner decision 7460627820 item 4 on #640. PR 656 (ruff format on scripts/hooks/*.py) failed the guards job with removed check setting on a rewrapped string literal and a quote swap; the text was still in the same file. The removed-check-setting rule now passes a removed line only when every hunk it was removed in belongs to a .py file that is a pure ruff-format reformat as a whole, decided by scripts/hooks/guards_reformat.py: the whole old and the whole new file give the same Python tokens once blank lines, the width of indentation, line breaks inside brackets, the quote style (plain strings compare by value, adjacent literals as one; an f-string compares as written, only its quote characters made equal), the trailing comma of a call, list, set or dict display (not of a tuple, a subscript, also after a string, an f-string or a soft-keyword name such as match[x], or the brackets after a keyword) and the parentheses around lone string literals after an equals sign are set aside. Reading the whole file is what tells text inside a multi-line string from code. Every other file (YAML, shell, Kotlin, markdown), and a Python file with any other change, keeps the line rules for all its hunks, so a setting commented out, quoted, tupled, with its call dropped or with a blank changed in YAML, shell, a string or an f-string field is still refused (PR 661 rounds 1 to 5, R1-01, R2-01, R3-01, R3-02, R4-01, R5-01). A real removal, a changed value, a split digit and a setting moved to another file are still refused. Id M1-205 because #649 holds M1-204 (R1-02); the first commits of PR 661 name M1-204. Tooling env (TALLY_TASK=tooling), test first in scripts/hooks/test_guards_rewrap.py with negative cases. PR 656 waits for it"
+
+[[task]]
 id = "M1-185"
 title = "Process: the orchestrator posts the owner's batch approvals given in its session, accepted by the merge agent like the owner's own (Trust orchestrator)"
 milestone = "M1"
@@ -3992,7 +4260,27 @@ depends_on = []
 pr = 662
 notes = "Owner decision 7461398444 on #657 (follows 7461357405 item 2): the cached container image has ruff 0.17.5 while the lock pins 0.17.6 (Dependabot #623), so python-lint failed locally on every PR. lint_python.sh runs an installed tool that matches the lock as installed, and a mismatched one through uv tool run --from tool==pin (mypy with --with-requirements on the whole lock, stubs included), and without uv fails with the pip install command; only a plain version string reaches uv. Tests first in test_lint_python.py (PinnedToolFallback, a fake uv). Normal env"
 
+[[task]]
+id = "MO-06"
+title = "Docs: the immutable OIDC subject in MO-O12, M1-O19 and the README"
+milestone = "MO"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["MO-O12"]
+notes = "Log 7489175207 and handover 7495515956 on #663: the repository uses GitHub's immutable OIDC subject, so the token's sub is repo:bondo@815615/tally@1452924413:environment:<env>; the owner rebound play-upload@ and tally-rules-deploy@ to it. Docs only: MO-O12, M1-O19 and the README name the new subject. The scripts/check_rules_deploy.py comment names only the old repository-wide principalSet and needs no change"
+
 # slot 7
+[[task]]
+id = "M1-207"
+title = "Process: the orchestrator sweeps sessions through a cheap subagent; routine worker results send no message"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7464932794 on #663 (orchestrators were about $9.65/h of a $28/h burn, 7464798328: cost is about calls times context size). New agents/prompts/session-sweep.md (mode sweep: one compact line per session; mode archive: metrics:session rows from scripts/agent_metrics.py session-row, one comment on the state issue, then archive_session), role session-sweep in roles.yaml (haiku, no .claude/ definition), named in the card (steps 5 and 12) and in ORCHESTRATION 5.2, 6.1, 7.3 and 7.4; the line that a routine result sends no message in implementer.md, reviewer.md and the 8.2 and 8.3 texts spawn_msg.py prints (7457791636 item 1). Tests first: test_session_sweep.py and test_spawn_msg.py. About 270 changed lines. Tooling env (process files), approver merge"
+
 [[task]]
 id = "M1-197"
 title = "Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid input')"
@@ -4024,7 +4312,28 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7379631488 items 2 to 4 on #520: the approver approves every owner-only PR merge (process files, including changes to who may approve or merge what; sync-merge PRs after the second-reviewer pass; PRs that implement design or product changes). The owner is asked only for settings outside git, network allowlists, licence and permission acceptances and .claude permissions and settings (a PR touching .claude/ stays with the owner); the veto stays. Written into ORCHESTRATION 1.1 and 7.5, the orchestrator, approver and card prompts, roles.yaml and the prompt_rules.py pins. Tooling env, owner merge"
 
+[[task]]
+id = "M1-208"
+title = "Tooling: script the mechanical orchestrator steps (agent_metrics.py pacing line over state issues, spawn_msg.py --tasks-ref)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-191", "M1-201"]
+pr = 672
+notes = "Owner decision 7464932794 on #663 (make the orchestrator cheaper), second of three rows. agent_metrics.py pacing: --live-json FILE (a list of {session_id, role, cost_usd}; a live session that already has a posted row counts once), the last-24-h orchestrator and worker totals, O derived from them unless --orchestrator-rate is given, r default $4, and --line, which prints the one-line pacing text in the shape of 7464798328 (t, H, S with its posted and live parts, B, R, R/H, O, r, the formula cap and its clamp, the 24 h burn); the existing parser and pacing figures are reused, offline over saved gh api comment lists. spawn_msg.py: --tasks-ref B reads the task rows from git show origin/B:docs/tasks.toml, for a task row that the PR adds itself (the M1-207 PR edits the 8.2 and 8.3 text in parallel; this change does not touch it). No fetch mode: the saved gh api files are the input. Tests first in test_agent_metrics.py (PacingLineTests) and test_spawn_msg.py (TasksRefTest). Tooling env"
+
 # slot 9
+[[task]]
+id = "M1-209"
+title = "Analysis: orchestrator cost per hour against the handover point"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-207"]
+notes = "Owner decision 7464932794 on #663. From the metrics:session rows of the orchestrators (docs/metrics and the state issues), compare the orchestrator cost per hour with the context percentage at handover, and propose a handover threshold to the owner in a docs/ or issue write-up. Analysis only: no rule or roles.yaml change without the owner's decision. Size about 100 changed lines"
+
 [[task]]
 id = "M1-199"
 title = "Regenerate gradle/verification-metadata.xml and drop stale entries"

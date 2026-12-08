@@ -9,13 +9,14 @@ the test it holds cannot be named. Always exits 0 (the failing job already fails
 
 import sys
 import xml.etree.ElementTree as ET
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 MAX_LINES = 5
 MAX_WIDTH = 300
 
 
-def xml_files(paths):
+def xml_files(paths: Iterable[Path]) -> Iterator[Path]:
     for p in paths:
         if p.is_file():
             yield p
@@ -23,9 +24,10 @@ def xml_files(paths):
             yield from sorted(p.rglob("TEST-*.xml"))
 
 
-def failing(paths):
+def failing(paths: Iterable[Path]) -> tuple[list[tuple[str, str]], list[str]]:
     """(sorted failing test names, sorted unreadable file names)."""
-    names, unreadable = {}, set()
+    names: dict[str, str] = {}
+    unreadable: set[str] = set()
     for f in xml_files(paths):
         try:
             root = ET.parse(f).getroot()
@@ -33,17 +35,19 @@ def failing(paths):
             unreadable.add(f.name)
             continue
         for case in root.iter("testcase"):
-            if case.find("failure") is not None or case.find("error") is not None:
-                node = case.find("failure") if case.find("failure") is not None else case.find("error")
+            node = case.find("failure")
+            if node is None:
+                node = case.find("error")
+            if node is not None:
                 names.setdefault(f"{case.get('classname', '?')}.{case.get('name', '?')}", node.get("message") or "")
     return sorted(names.items()), sorted(unreadable)
 
 
-def message_lines(message):
+def message_lines(message: str) -> list[str]:
     return [f"    {line[:MAX_WIDTH]}" for line in message.splitlines()[:MAX_LINES] if line.strip()]
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
     summary = None
     if argv[:1] == ["--summary"] and len(argv) >= 2:
         summary, argv = Path(argv[1]), argv[2:]
@@ -58,8 +62,8 @@ def main(argv):
     out = [x for n, m in found for x in [f"failing test: {n}", *message_lines(m)]]
     print("\n".join(out + [f"failing test: (unreadable result file {u})" for u in unreadable]))
     if summary is not None:
-        with summary.open("a", encoding="utf-8") as out:
-            out.write("### Failing tests\n\n" + "\n".join(lines) + "\n")
+        with summary.open("a", encoding="utf-8") as fh:
+            fh.write("### Failing tests\n\n" + "\n".join(lines) + "\n")
     return 0
 
 
