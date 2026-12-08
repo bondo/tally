@@ -14,7 +14,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 12/19 (63%) | 7 |
-| MO | Owner backlog | 8/18 (44%) | 10 |
+| MO | Owner backlog | 9/19 (47%) | 10 |
 
 ## M0 Foundation and process
 
@@ -718,7 +718,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 8/18 done (44%), 10 open.
+**Progress:** 9/19 done (47%), 10 open.
 
 ### Tasks
 
@@ -741,7 +741,8 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-01 | Privacy text&#58; replace the MO-O5 to-confirm marker in section 2 (en and da) with what the real … | blocked | MO-O5 | implementer |  |
 | MO-02 | assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the a… | done | M1-20.4, MO-O13 | implementer |  |
 | MO-03 | assetlinks.json also lists the GitHub release key's SHA-256 | blocked | MO-02, MO-O6 | implementer |  |
-| MO-FU | Follow-up burn-down for MO | blocked | MO-01, MO-02, MO-03 | implementer |  |
+| MO-FU | Follow-up burn-down for MO | blocked | MO-01, MO-02, MO-03, MO-06 | implementer |  |
+| MO-06 | Docs&#58; the immutable OIDC subject in MO-O12, M1-O19 and the README | done | MO-O12 | implementer |  |
 
 ### Open tasks and what blocks them
 

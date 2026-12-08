@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2608" viewBox="0 0 880 2608" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 235/246; M2 Inventory lists 13/45; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 12/19; MO Owner backlog 8/18), 1 PRs waiting, 16 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2608" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2608" viewBox="0 0 880 2608" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 235/246; M2 Inventory lists 13/45; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 12/19; MO Owner backlog 9/19), 0 PRs waiting, 16 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2608" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-08 00:05 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-08 00:24 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 71. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -201,12 +201,12 @@
 <text x="262" y="1762" class="muted s">waits on M6-05.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4 +3</text>
 <rect x="24" y="1786" width="832" height="354" rx="6" class="card"/>
 <text x="40" y="1810" class="fg h">MO Owner backlog</text>
-<text x="840" y="1810" class="fg" text-anchor="end">44%  8/18</text>
+<text x="840" y="1810" class="fg" text-anchor="end">47%  9/19</text>
 <text x="40" y="1828" class="muted s">Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.</text>
 <rect x="40" y="1840" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="1840" width="284" height="8" rx="3" class="bar"/>
+<rect x="40" y="1840" width="303" height="8" rx="3" class="bar"/>
 <polyline points="40,1868 43,1871 48,1864" class="tick mk-done"/>
-<text x="60" y="1872" class="ok">8 done</text>
+<text x="60" y="1872" class="ok">9 done</text>
 <polygon points="39,1888 44,1883 49,1888 44,1893" class="bad mk-owner"/>
 <text x="60" y="1892" class="bad">owner to-do</text>
 <text x="180" y="1892" class="fg h">MO-O3</text>
@@ -254,9 +254,7 @@
 <text x="24" y="2174" class="fg h">Owner queue</text>
 <text x="856" y="2174" class="muted s" text-anchor="end">open PRs that are not drafts</text>
 <line x1="24" y1="2182" x2="856" y2="2182" class="rule"/>
-<text x="24" y="2206" class="fg h">#698</text>
-<text x="80" y="2206" class="fg">MO-06: Docs: the immutable OIDC subject in MO-O12, M1-…</text>
-<text x="856" y="2206" class="warn" text-anchor="end">CI pending</text>
+<text x="24" y="2206" class="muted">No open PRs waiting for the owner.</text>
 <text x="24" y="2240" class="fg h">BLOCKERS</text>
 <text x="856" y="2240" class="muted s" text-anchor="end">16 open</text>
 <line x1="24" y1="2248" x2="856" y2="2248" class="rule"/>
