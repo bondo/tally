@@ -1,7 +1,10 @@
 package dk.bjarkebjarke.tally.account
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import org.junit.Rule
@@ -44,5 +47,32 @@ class DeleteAccountDialogsFontScaleTest {
             }
         }
         compose.onNodeWithContentDescription("Nuværende adgangskode").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da-w360dp-h640dp-xhdpi")
+    fun theFailedPasswordPromptScrollsToItsLastLineAtDanish200PercentFontScale() {
+        RuntimeEnvironment.setFontScale(2f)
+        compose.setContent {
+            TallyTheme(false) {
+                AccountScreen(
+                    AccountUiState(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
+                    AccountActions({}, {}, {}, {}, {}, {}),
+                    YourNameUiState("Sam Jensen"),
+                    YourNameActions({}, {}, {}, {}),
+                    deleting =
+                        DeleteAccountUiState(
+                            step = DeleteAccountStep.Password,
+                            password = "hunter2",
+                            error = DeleteAccountError.Failed,
+                            finishesAtNextStart = true,
+                        ),
+                )
+            }
+        }
+        compose
+            .onNodeWithText("Sletningen bliver færdig, næste gang du åbner Tally.")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 }
