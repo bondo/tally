@@ -1280,7 +1280,9 @@ class StateIssueRotationTests(unittest.TestCase):
             with self.subTest(issue=issue):
                 code, text, merged = self.code(approval_comment(self.OK, issue=issue))
                 self.assertEqual((code, len(merged)), (0, 1), text)
-        for issue in (657, 640, 593, 582, 545, 539, 520, 490, 475, 455, 431, 399, 15, 592, 594, 639, 641, 656, 658, 662, 664, 719, 721, 6400, 6570, 6630, 7200, 64, 65, 66, 72, 1):
+        refused = (657, 640, 593, 582, 545, 539, 520, 490, 475, 455, 431, 399, 15, 592, 594, 639, 641, 656, 658, 662, 664, 719, 721,
+                   6400, 6570, 6630, 7200, 64, 65, 66, 72, 1)
+        for issue in refused:
             with self.subTest(refused=issue):
                 code, text, merged = self.code(approval_comment(self.OK, issue=issue))
                 self.assertEqual((code, merged), (1, []), text)
