@@ -3893,7 +3893,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-O13", "MO-O1"]
-notes = "docs/milestones/M1.md R5 steps 2-4. Before the first external tester and at least two weeks before App Check enforcement. Owner decision 7436548042 (Play internal track first): starts with the Play app signing key's fingerprint (MO-O13) instead of waiting for the GitHub key (was depends_on MO-O6); MO-O6 adds the GitHub key's fingerprint. Device integrity only stays, so the GitHub APK keeps passing once it exists (PLAN App Check row). was M6-O3 (7453732821)"
+notes = "docs/milestones/M1.md R5 steps 2-4. Before the first external tester and at least two weeks before App Check enforcement. Owner decision 7436548042 (Play internal track first): starts with the Play app signing key's fingerprint (MO-O13) instead of waiting for the GitHub key (was depends_on MO-O6); MO-O6 adds the GitHub key's fingerprint. Device integrity only stays, so the GitHub APK keeps passing once it exists (PLAN App Check row). was M6-O3 (7453732821) App Check's Play Integrity provider needs the SHA-256 of the deployment certificate (deployment_cert.der of a quantum-ready app signing key), already registered 2026-12-08 (#695)"
 
 [[task]]
 id = "MO-O9"
@@ -3967,7 +3967,7 @@ status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
-notes = "From MO-05's investigation (owner decision 7488933223 on #663). Done on #695: logcat showed UNREGISTERED_ON_API_CONSOLE (7520167082); the installed Play base.apk is signed (APK Signature Scheme v3) with the Play app signing certificate, SHA-1 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7 (7520218415), which none of the three Android OAuth clients had (7520357827); the owner added it in Firebase and Google sign-in works on the Play build (7520425390). How to read it again: README, Play internal track"
+notes = "From MO-05's investigation (owner decision 7488933223 on #663). Done on #695: logcat showed UNREGISTERED_ON_API_CONSOLE (7520167082); the installed Play base.apk is signed (APK Signature Scheme v3) with SHA-1 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7 (7520218415), which none of the three Android OAuth clients had (7520357827): it is deployment_cert.der of the quantum-ready app signing key, which Play Console shows only in its Digital Asset Links JSON, while the two registered were the key's hybrid classical and post-quantum certificates (7520780779); the owner added it in Firebase and Google sign-in works on the Play build (7520425390). How to read it again: README, Play internal track"
 issue = 695
 
 [[task]]
@@ -4028,7 +4028,7 @@ status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["MO-O16"]
-notes = "From owner decision 7488933223 on #663. Release area: second reviewer. Settings only, no app code change: the Play app signing certificate (SHA-1 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7) was not registered as an Android OAuth client, so Google's token server refused the sign-in with UNREGISTERED_ON_API_CONSOLE (#695 comments 7520167082, 7520218415, 7520357827); adding it in Firebase fixed it (7520425390). R8 was ruled out first (PR 694: the release build keeps every class and member on the path, and the dex catches the three exception types separately). The refusal reached the app as a silent cancel because credentials-play-services-auth 1.6.0 turns any RESULT_CANCELED from Google's sign-in activity into GetCredentialCancellationException before it reads the returned Status. PR 694 adds the README note on which certificate signs the Play install and how to read it"
+notes = "From owner decision 7488933223 on #663. Release area: second reviewer. Settings only, no app code change: the certificate Play signs installs with, deployment_cert.der of the quantum-ready app signing key (SHA-1 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7), was not registered as an Android OAuth client; only the key's two hybrid certificates were (7520780779), so Google's token server refused the sign-in with UNREGISTERED_ON_API_CONSOLE (#695 comments 7520167082, 7520218415, 7520357827); adding it in Firebase fixed it (7520425390). R8 was ruled out first (PR 694: the release build keeps every class and member on the path, and the dex catches the three exception types separately). The refusal reached the app as a silent cancel because credentials-play-services-auth 1.6.0 turns any RESULT_CANCELED from Google's sign-in activity into GetCredentialCancellationException before it reads the returned Status. PR 694 adds the README note: register every certificate in the key's Download certificates zip, and how to read the one an install carries"
 
 [[task]]
 id = "MO-FU"
