@@ -2958,7 +2958,7 @@ notes = "Split from M2-15 (its notes). When FirestoreHouseholds' create invite h
 id = "M2-16"
 title = "Rules and data: the household soft delete also nulls createdBy (M2.md L7, Q1 A)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-O1", "M2-03"]
@@ -3398,11 +3398,41 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2"
 title = "mypy --strict, step 2b: the next six modules, one per-module section each (issue 40; about 105 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M6-05.1.2.1"]
-notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.1: hooks/context_guard, hooks/prepush_scope, hooks/test_gitenv_isolation, test_pit_task (17 each), test_warnings_gate (18) and hooks/run_hook_tests (19); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1 (tasks.py next-id M6-05.1.2.2), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections"
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.1: hooks/context_guard, hooks/prepush_scope, hooks/test_gitenv_isolation, test_pit_task (17 each), test_warnings_gate (18) and hooks/run_hook_tests (19); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1 (tasks.py next-id M6-05.1.2.2), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections. Outcome: test_pit_task moved to M6-05.1.2.2.3 (guard false positive, M6-05.1.2.2.2); this step made five modules strict, not six"
+
+[[task]]
+id = "M6-05.1.2.2.1"
+title = "mypy --strict, step 2c: the next six modules, one per-module section each (issue 40; about 130 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.2.2"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2: hooks/test_guard_linter_dir (20), issue_forms (20), check_pages_deploy (21), check_ui_emulators (23), hooks/guards_reformat (23) and test_google_services_release_gate (25); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`, and drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (mypy's warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1 (tasks.py next-id M6-05.1.2.2.1), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.2.2.2"
+title = "guards.sh: a line whose only change is added type annotations is not a removed check setting"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.2.2"]
+notes = "Tooling env (scripts/guards.sh is a process file), owner merge. Found by M6-05.1.2.2 (blocked result to orchestrator #118; PR 679 hit the same rule earlier): the pre-push guard's 'removed check setting' rule keys a removed line by its whole text, so annotating `def run_fixture(self, test_source, threshold, task=\":fakes:pitest\"):` in scripts/test_pit_task.py (threshold is a parameter name) counts as a removal and refuses the push, and so will any later mypy --strict step that annotates a line naming threshold, error, fatal and the like. Fix, test first with negative cases: a changed line whose old and new text are the same once parameter and return annotations are dropped is a kept line, not a removed setting; a changed value, a dropped keyword or a deleted line still fails. Do not weaken the other rules"
+
+[[task]]
+id = "M6-05.1.2.2.3"
+title = "mypy --strict: test_pit_task.py"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.2.2", "M6-05.1.2.2.2"]
+notes = "Tooling env (mypy.ini is owner-controlled), owner merge. test_pit_task (17 errors) was dropped from M6-05.1.2.2 because the pre-push guard refuses its annotated run_fixture line (M6-05.1.2.2.2). Same method: annotate, add the [mypy-test_pit_task] section and the STRICT_MODULES entry in scripts/test_lint_python.py (test first). Its Gradle retry loop (gradle()) needs `raise AssertionError(\"unreachable: the last attempt returns\")` after the loop, as in test_warnings_gate (M6-05.1.2.2). The PR that makes the last module strict (sets strict = True globally and drops the sections) comes after this row"
 
 [[task]]
 id = "M6-03"
@@ -3903,7 +3933,7 @@ notes = "Owner decision 7272832415 item 3 on #431: MO-O5's outcome goes into the
 id = "MO-02"
 title = "assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the absence test"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-20.4", "MO-O13"]

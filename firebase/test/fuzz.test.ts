@@ -122,7 +122,8 @@ test.each<[string, m.Doc]>([
 // and variants (no new template row), its read, rename and share mutants within 1063 cases on seeds
 // 1 to 3, measured on the merge with M2-15; any of seeds 1 to 100
 // found #372's within 8672 on #372's rules (PR #372 has the reach per seed; not measured again).
-// All under the cap of 3 * RUNS.
+// M2-16's createdBy mutant: 1775, 624 and 4574 cases on seeds 1 to 3. All under the cap of
+// 3 * RUNS.
 const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [
@@ -162,6 +163,7 @@ const MUTANTS: [string, string, string][] = [
         "return household.deleted == true;",
     ],
     ["Soft delete: the name kept (#205)", "after.name == ''", "after.name is string"],
+    ["Soft delete: createdBy kept (Q1 A, M2-16)", "&& after.createdBy == null", ""],
     [
         "P6: another member's doc under a tombstone",
         "(uid == request.auth.uid && household.deleted",

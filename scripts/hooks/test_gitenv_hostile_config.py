@@ -17,7 +17,7 @@ class HostileGitConfig(unittest.TestCase):
             f.write("[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = false\n[core]\n\thooksPath = /nonexistent\n")
         env = dict(os.environ, GIT_CONFIG_GLOBAL=cfg)
         suites = ("test_prepush_hook.py", "test_precommit_hook.py", "test_guards_sh.py")
-        results = run_suites(suites, env)  # type: ignore[no-untyped-call]  # justified: run_suites lives in the not yet typed test_gitenv_isolation
+        results = run_suites(suites, env)
         for suite, r in results.items():
             self.assertEqual(r.returncode, 0, suite + r.stderr[-600:])
 

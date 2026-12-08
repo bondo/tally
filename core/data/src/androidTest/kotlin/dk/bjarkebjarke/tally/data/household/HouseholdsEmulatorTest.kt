@@ -143,7 +143,7 @@ class HouseholdsEmulatorTest {
             session
                 .firestore()
                 .document("households/$home")
-                .update("deleted", true, "name", "")
+                .update("deleted", true, "name", "", "createdBy", null)
                 .await()
             signIn("Bob")
             assertEquals(InviteLookup.Unusable, households.invite(open))
@@ -244,7 +244,7 @@ class HouseholdsEmulatorTest {
             session
                 .firestore()
                 .document("households/$home")
-                .update("deleted", true, "name", "")
+                .update("deleted", true, "name", "", "createdBy", null)
                 .await()
             signIn("Bob")
             names.save(HouseholdNameCopy(home, "Home"))
@@ -615,12 +615,15 @@ class HouseholdsEmulatorTest {
             .await()
     }
 
-    /** Delete household's soft delete (PLAN 3.1), as the signed-in owner: the tombstone, its name cleared. */
+    /**
+     * Delete household's soft delete (PLAN 3.1), as the signed-in owner: the tombstone, its name cleared and its
+     * `createdBy` null (Q1 A).
+     */
     internal suspend fun softDelete(householdId: String) {
         session
             .firestore()
             .document("households/$householdId")
-            .update("deleted", true, "name", "")
+            .update("deleted", true, "name", "", "createdBy", null)
             .await()
     }
 
