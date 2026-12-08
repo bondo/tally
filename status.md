@@ -439,7 +439,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-15.2 | App&#58; the invite limit message (both window shapes denied, 20 in a live window) | ready | M2-15 | implementer |  |
 | M2-16 | Rules and data&#58; the household soft delete also nulls createdBy (M2.md L7, Q1 A) | done | M2-O1, M2-03 | implementer |  |
 | M2-17 | Rules fuzzing&#58; extend the M1-06 reference model and fuzzer to lists and items | blocked | M2-11, M2-12, M2-14 | implementer |  |
-| M2-18 | Data&#58; lists 1, create, rename, the overview listeners and the read-cost estimate | ready | M2-04, M2-08 | implementer |  |
+| M2-18 | Data&#58; lists 1, create, rename, the overview listeners and the read-cost estimate | in progress | M2-04, M2-08 | implementer | [#718](https://github.com/bondo/tally/issues/718) |
 | M2-19 | Data&#58; items 1, the open list's listener, add and edit | blocked | M2-18, M2-06, M2-10 | implementer |  |
 | M2-20 | Data&#58; items 2, counted tick and delete, Undo, and the concurrency emulator tests (#207) | blocked | M2-19, M2-12 | implementer |  |
 | M2-21 | Data&#58; share, stop sharing and the resumable two-phase list delete | blocked | M2-20, M2-11 | implementer |  |
@@ -482,7 +482,7 @@ flowchart LR
     n6["M2-14 Rules: list parts of HH-05, HH-06 and A… (blocked)"]:::blocked
     n7["M2-15.2 App: the invite limit message (both … (ready)"]:::ready
     n8["M2-17 Rules fuzzing: extend the M1-06 refere… (blocked)"]:::blocked
-    n9["M2-18 Data: lists 1, create, rename, the ove… (ready)"]:::ready
+    n9["M2-18 Data: lists 1, create, rename, the ove… (in progress)"]:::progress
     n10["M2-19 Data: items 1, the open list's listene… (blocked)"]:::blocked
     n11["M2-20 Data: items 2, counted tick and delete… (blocked)"]:::blocked
     n12["M2-21 Data: share, stop sharing and the resu… (blocked)"]:::blocked

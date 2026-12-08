@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="2650" viewBox="0 0 880 2650" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 239/249; M2 Inventory lists 15/48; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 12/19; MO Owner backlog 10/22), 6 PRs waiting, 11 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2650" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-08 16:09 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-08 17:05 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 72. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -125,8 +125,8 @@
 <text x="180" y="1062" class="fg h">M2-17</text>
 <text x="262" y="1062" class="fg">Rules fuzzing: extend the M1-06 reference model and fuzzer to lists and items</text>
 <text x="262" y="1076" class="muted s">waits on M2-11, M2-12, M2-14</text>
-<circle cx="44" cy="1092" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1096" class="ok">ready</text>
+<polygon points="39,1096 49,1096 44,1087" class="info mk-progress"/>
+<text x="60" y="1096" class="info">in progress #718</text>
 <text x="180" y="1096" class="fg h">M2-18</text>
 <text x="262" y="1096" class="fg">Data: lists 1, create, rename, the overview listeners and the read-cost esti…</text>
 <rect x="40" y="1108" width="8" height="8" class="warn mk-blocked"/>
