@@ -11,8 +11,7 @@ rules_version = '2';
 // marker's writes, the owner's markers in a live household). M2-07: Create list and the creator's
 // get, query and rename (lists 1). M2-08: share and stop sharing, and the members' get, query and
 // rename (lists 2; spike block d). M2-16: the soft delete nulls createdBy (Q1 A). M2-15.1: the
-// invite create requires the invite cap's count in its batch. Every later
-// allow statement starts
+// invite create requires the invite cap's count in its batch. Every later allow statement starts
 // `if signedIn() && ...` (rules.test.ts checks it), and its allow tests go through verifiedOnly
 // (firebase/test/harness.ts), which fails unless an unverified token is denied.
 // Layout (docs/adr/0002-rules-spike.md): one allow statement per method of a match; in its function

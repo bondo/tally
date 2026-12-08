@@ -195,7 +195,7 @@ describe("The invite cap: the invite create requires the household's count (M2-1
     });
 
     // Each passes the household update rule, so only the invite create can deny. The stored
-    // countedInvite is CODE's own hash in the first row, so only the count's shape can deny there.
+    // countedInvite is CODE's own hash in the second row, so only the count's shape can deny there.
     test.each<[string, Fields, string[], Fields | null]>([
         ["without the household update", LIVE, [CODE], null],
         [
