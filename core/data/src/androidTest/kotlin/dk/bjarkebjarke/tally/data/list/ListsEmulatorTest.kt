@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -141,23 +142,33 @@ class ListsEmulatorTest {
         }
 
     @Test
-    fun aCollectorThatClosesDoesNotEraseWhatAnotherOneSaw() =
+    fun aListenerThatClosedWithAWritePendingNoLongerCountsOnceAnotherOneSeesItSent() =
         fixture {
             on.signIn("Ann")
             val db = on.session.firestore()
             coroutineScope {
-                val collector = launch { lists.overview().collect {} }
+                val first = launch { lists.overview().collect {} }
                 try {
                     db.disableNetwork().await()
                     lists.create(ListKind.PLAIN, "Offline")
                     withTimeout(WAIT_MS) { while (!on.session.unsentChangesSeen()) delay(POLL_MS) }
-                    overview { true } // a second, short collector: it closes at once
-                    assertTrue(on.session.unsentChangesSeen())
                 } finally {
-                    collector.cancel()
-                    db.enableNetwork().await()
+                    first.cancelAndJoin() // the screen closes with the write pending: the flag stays true (L19)
                 }
             }
+            assertTrue(on.session.unsentChangesSeen())
+            db.enableNetwork().await()
+            db.waitForPendingWrites().await()
+            coroutineScope {
+                val second = launch { lists.overview().collect {} }
+                try {
+                    // The reopened overview's snapshot has nothing pending: nothing is unsent any more (R2-01).
+                    withTimeout(WAIT_MS) { while (on.session.unsentChangesSeen()) delay(POLL_MS) }
+                } finally {
+                    second.cancelAndJoin()
+                }
+            }
+            assertFalse(on.session.unsentChangesSeen())
         }
 
     @Test
