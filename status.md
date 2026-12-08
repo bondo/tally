@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 240/249 (96%) | 9 |
+| M1 | Accounts and households | 241/249 (96%) | 8 |
 | M2 | Inventory lists | 15/48 (31%) | 33 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 240/249 done (96%), 9 open.
+**Progress:** 241/249 done (96%), 8 open.
 
 ### Tasks
 
@@ -226,7 +226,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-22.4 | Change password screen and route (wireframe 32) | done | M1-22.2 | implementer | [#618](https://github.com/bondo/tally/issues/618) |
 | M1-22.5 | Change password screen&#58; field errors and the error under the form (wireframe 32) | done | M1-22.4 | implementer | [#620](https://github.com/bondo/tally/issues/620) |
 | M1-22.3 | Account&#58; Change password row and its navigation | done | M1-22.2, M1-22.4, M1-22.5, M1-123 | implementer | [#624](https://github.com/bondo/tally/issues/624) |
-| M1-32 | Account&#58; delete account (AUTH-04) with recent sign-in, resumable | blocked | M1-22, M1-21, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.5.1, M1-32.6, M1-32.6.1, M1-32.6.2, M1-32.7, M1-32.8, M1-32.8.1 | implementer |  |
+| M1-32 | Account&#58; delete account (AUTH-04) with recent sign-in, resumable | ready | M1-22, M1-21, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.5.1, M1-32.6, M1-32.6.1, M1-32.6.2, M1-32.7, M1-32.8, M1-32.8.1 | implementer |  |
 | M1-32.1 | Delete account&#58; the recent sign-in before the first write (password or Google) | done | M1-22.1 | implementer | [#635](https://github.com/bondo/tally/issues/635) |
 | M1-32.2 | Delete account&#58; the deletion order in the domain, resumable by running it again | done | M1-32.1, M1-31 | implementer | [#641](https://github.com/bondo/tally/issues/641) |
 | M1-32.3 | Delete account&#58; the Firebase calls and the emulator tests | done | M1-32.2 | implementer | [#647](https://github.com/bondo/tally/issues/647) |
@@ -238,7 +238,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-32.6.1 | Delete account dialogs&#58; goldens (wireframes 19 and 38, the password prompt) | done | M1-32.6.2 | implementer |  |
 | M1-32.7 | Delete account&#58; check() before the confirm (transfer first, wireframe 38) | done | M1-32.2 | implementer |  |
 | M1-32.8 | Delete account&#58; finish at the start (the resume before the start gates) | done | M1-32.4, M1-32.5, M1-32.6, M1-32.6.2 | implementer |  |
-| M1-32.8.1 | Delete account&#58; the start's wiring of the resume (StartViewModel, TallyApp) | in progress | M1-32.8 | implementer | [#715](https://github.com/bondo/tally/issues/715) |
+| M1-32.8.1 | Delete account&#58; the start's wiring of the resume (StartViewModel, TallyApp) | done | M1-32.8 | implementer |  |
 | M1-23 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3 | implementer |  |
 | M1-25 | Account view model and profile wiring (AUTH-03 over the M1-14 sign-out); the screen is M1-125,… | done | M1-60, M1-88 | implementer | [#419](https://github.com/bondo/tally/issues/419) |
 | M1-26 | App Check&#58; Play Integrity in release, debug provider in debug builds (not enforced) | done | M1-30 | implementer |  |
@@ -375,28 +375,25 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n1["M1-32.8.1 Delete account: the start's wiring of … (in progress)"]:::progress
-    n2["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n3["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
-    n4["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
-    n5["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n6["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n7["M1-211 Analysis: re-run the orchestrator hando… (ready)"]:::ready
-    n8["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n1 --> n0
+    n0["M1-32 Account: delete account (AUTH-04) with… (ready)"]:::ready
+    n1["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n2["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
+    n3["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
+    n4["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n5["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n6["M1-211 Analysis: re-run the orchestrator hando… (ready)"]:::ready
+    n7["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n0 --> n1
+    n1 --> n2
     n0 --> n2
-    n2 --> n3
+    n1 --> n3
     n0 --> n3
-    n2 --> n4
+    n2 --> n3
     n0 --> n4
+    n1 --> n4
+    n2 --> n4
     n3 --> n4
-    n0 --> n5
-    n1 --> n5
-    n2 --> n5
-    n3 --> n5
-    n4 --> n5
-    n7 --> n5
+    n6 --> n4
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -503,7 +500,7 @@ flowchart LR
     n30["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n31["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n32["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n33["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::ext
+    n33["M1-32 Account: delete account (AUTH-04) with… (ready)"]:::ext
     n19 --> n0
     n20 --> n0
     n21 --> n0
@@ -799,10 +796,10 @@ flowchart LR
 - **owner to-do** [#689](https://github.com/bondo/tally/issues/689): &#91;owner&#93; MO-O3&#58; Check once in the real project what the email and password emulator tests reco…
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
+- **PR to merge** [#714](https://github.com/bondo/tally/issues/714): docs&#58; #713 startup measurement on a CI emulator, then the gated startup fixes (M2-41..M2-48, …
 - **PR to merge** [#717](https://github.com/bondo/tally/issues/717): docs&#58; plan the Firebase API key hardening (M1.md R8, MO-O17 to MO-O20, MO-07)
 - **PR to merge** [#719](https://github.com/bondo/tally/issues/719): M1-213 follow-ups&#58; task rows for the approved check-speed items (1, 2, 3, 4, 5, 7)
-- **task** M1-32: waits on M1-32.8.1
 - **task** M1-23: waits on M1-32
 - **task** M1-47: waits on M1-23, M1-32
 - **task** M1-48: waits on M1-23, M1-32, M1-47
-- **task** M1-FU: waits on M1-32, M1-32.8.1, M1-23 +3
+- **task** M1-FU: waits on M1-32, M1-23, M1-47 +2
