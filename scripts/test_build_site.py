@@ -386,7 +386,7 @@ class InviteAndDeletionPages(unittest.TestCase):
     def test_assetlinks_lists_the_play_app_signing_keys(self):
         # MO-02, PLAN decision B: the Play app signing key (classical and post-quantum, #683) is the first release key.
         # MO-05 R1-02: Play signs installs with the key's deployment certificate (deployment_cert.der, #695 7520780779), which
-        # App Links verification must find; the two hybrid certificates stay listed for when Play signs with them.
+        # App Links verification must find; the two hybrid certificates stay listed (keep all three, #695 7520780779).
         import json
 
         path = ROOT / "site" / ".well-known" / "assetlinks.json"
