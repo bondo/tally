@@ -18,6 +18,9 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -195,24 +198,57 @@ class HouseholdViewModelTest {
         (state.householdId to state.household) shouldBe (null to null)
     }
 
+    private fun refusedAndOpen(): Flow<HouseholdState> =
+        flow {
+            emit(HouseholdState.Gone)
+            awaitCancellation()
+        }
+
     @Test
-    fun aRefusedHouseholdListenerRightAfterTheUsersOwnCreateIsListenedToAgainNotShownAsGone() {
-        details.scripted += flowOf(HouseholdState.Gone) // the server listen beat the batch's commit
+    fun aHouseholdRefusedBeforeTheCreateCommitsIsListenedToAgainWhenTheCreateIsDone() {
+        details.scripted += refusedAndOpen() // however slow the commit, no timer runs out
         viewModel.nameChanged("Vestergade 12")
         viewModel.create()
-        dispatcher.scheduler.advanceUntilIdle()
         details.listens shouldBe 2
         state.household shouldBe HouseholdState.Live("Vestergade 12", "sam")
     }
 
     @Test
-    fun aHouseholdRefusedAgainAndAgainAfterTheCreateEndsAsGoneAfterAFewTries() {
-        repeat(10) { details.scripted += flowOf(HouseholdState.Gone) }
+    fun theMembersRefusedBeforeTheCreateCommitsAreListenedToAgainAndShown() {
+        val owner = HouseholdMember("sam", "Sam")
+        details.scriptedMembers += flowOf(null)
+        details.members.value = listOf(owner)
         viewModel.nameChanged("Vestergade 12")
         viewModel.create()
-        dispatcher.scheduler.advanceUntilIdle()
+        details.memberListens shouldBe 2
+        state.members shouldBe listOf(owner)
+    }
+
+    @Test
+    fun theInvitesReadRefusedBeforeTheCreateCommitsAreReadAgain() {
+        details.scriptedInvites += null
+        viewModel.nameChanged("Vestergade 12")
+        viewModel.create()
+        details.openedFor shouldBe listOf("h1", "h1")
+        state.invitesFailed shouldBe false
+    }
+
+    @Test
+    fun aFailedCreateListensToNothingAgain() {
+        households.createResult = Membership.Failed
+        viewModel.nameChanged("Vestergade 12")
+        viewModel.create()
+        (details.listens + details.memberListens) shouldBe 0
+    }
+
+    @Test
+    fun aRefusalLongAfterTheCreateIsGoneAtOnceWithoutListeningAgain() {
+        viewModel.nameChanged("Vestergade 12")
+        viewModel.create()
+        details.listens shouldBe 2
+        details.household.value = HouseholdState.Gone
         state.household shouldBe HouseholdState.Gone
-        (details.listens in 2..5) shouldBe true
+        details.listens shouldBe 2
     }
 
     @Test

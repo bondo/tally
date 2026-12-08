@@ -128,14 +128,24 @@ class FakeHouseholdDetails : HouseholdDetails {
         return scripted.removeFirstOrNull() ?: household
     }
 
-    override fun members(householdId: String): Flow<List<HouseholdMember>?> = members
+    /** Flows the next [members] calls return, one each, then [members]. */
+    val scriptedMembers = ArrayDeque<Flow<List<HouseholdMember>?>>()
+    var memberListens = 0
+
+    override fun members(householdId: String): Flow<List<HouseholdMember>?> {
+        memberListens++
+        return scriptedMembers.removeFirstOrNull() ?: members
+    }
+
+    /** Answers of the next [openInvites] calls, one each (null: the read failed), then [invites]. */
+    val scriptedInvites = ArrayDeque<List<OpenInvite>?>()
 
     /** The next openInvites call reads [invites] at once and then waits for it (a slow read). */
     var openGate: CompletableDeferred<Unit>? = null
 
     override suspend fun openInvites(householdId: String): List<OpenInvite>? {
         openedFor += householdId
-        val read = invites
+        val read = if (scriptedInvites.isEmpty()) invites else scriptedInvites.removeFirst()
         openGate?.also { openGate = null }?.await()
         return read
     }
