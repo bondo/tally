@@ -3112,7 +3112,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-27", "M2-19"]
-notes = "M2.md L17. Reads every visible list and its items from the server once (needs a connection, SYNC-03 message offline), writes through ActivityResultContracts.CreateDocument; strings en and da; Compose tests and goldens; the read count goes into the M2-18 estimate"
+notes = "M2.md L17. Reads every visible list and its items from the server once (needs a connection, SYNC-03 message offline), writes through ActivityResultContracts.CreateDocument; strings en and da; Compose tests and goldens; the read count goes into the M2-18.1 estimate"
 
 [[task]]
 id = "M2-29"
