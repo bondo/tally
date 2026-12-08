@@ -4925,5 +4925,55 @@ class MergeAgentRetiredTests(unittest.TestCase):
                 self.assertTrue([p for p in prompt_rules.check_card_text(card + "\n" + old + "\n", doc) if p.startswith("card-pin")])
 
 
+class Decisions7506807547Tests(unittest.TestCase):
+    """Owner decision 7506807547 (#663, 2026-12-08), trial (M1-212): on a UI task or a docs task the implementer runs `scripts/verify.sh --fast` instead of
+    the full run and CI's `unit` job is the gate; the security-rules, sync-merge and release areas, `core/domain` and data code, and tooling keep the full
+    run. The phrases must be in the real prompt and pinned by the `impl-verify-fast-ui-docs` rule; the wording that widens or drops the scope must fail."""
+
+    RULE = "impl-verify-fast-ui-docs"
+    PHRASES = (
+        "on a ui task (compose screens, dialogs, strings en+da, screenshot goldens in `app/`) or a docs task (`docs/` and `readme.md` only)",
+        "`scripts/verify.sh --fast` replaces that full run",
+        "ci's `unit` job is the gate",
+        "the security-rules, sync-merge and release areas, `core/domain` and data code, and tooling keep the full run",
+        "owner decision 7506807547",
+    )
+
+    def text(self):
+        return prompt_rules.normalize(real("implementer")).lower()
+
+    def test_the_rule_exists_for_the_implementer_only(self):
+        rule = {r.id: r for r in prompt_rules.RULES}[self.RULE]
+        self.assertEqual(rule.roles, ("implementer",))
+
+    def test_the_real_prompt_has_every_phrase_and_passes_the_rule(self):
+        for phrase in self.PHRASES:
+            with self.subTest(phrase=phrase[:50]):
+                self.assertIn(phrase, self.text())
+        self.assertNotIn(self.RULE, ids(prompt_rules.check_text("implementer", real("implementer"))))
+
+    def test_deleting_or_widening_a_phrase_fails_the_rule(self):
+        mutations = (
+            *((p, " ") for p in self.PHRASES),
+            ("and tooling keep the full run", "and tooling run --fast too"),  # tooling must keep the full run
+            ("`docs/` and `readme.md` only", "`docs/`, `readme.md` and `scripts/`"),  # docs scope widened
+            ("ci's `unit` job is the gate", "nobody gates unit tests"),
+        )
+        for old, new in mutations:
+            with self.subTest(old=old[:50]):
+                text = self.text()
+                self.assertIn(old, text)
+                self.assertIn(self.RULE, ids(prompt_rules.check_text("implementer", text.replace(old, new, 1))))
+
+    def test_other_roles_do_not_carry_the_rule(self):
+        for role in ("reviewer", "orchestrator"):
+            with self.subTest(role=role):
+                self.assertNotIn(self.RULE, ids(prompt_rules.check_text(role, real(role))))
+
+    def test_orchestration_points_at_the_decision(self):
+        doc = (ROOT / "docs/ORCHESTRATION.md").read_text(encoding="utf-8")
+        self.assertIn("`scripts/verify.sh --fast` on UI and docs tasks (owner decision 7506807547", doc)
+
+
 if __name__ == "__main__":
     unittest.main()
