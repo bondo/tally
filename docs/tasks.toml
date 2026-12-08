@@ -4050,6 +4050,16 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7454621469 item 1 on #593 (no rule loss): a typed detekt 2.0.0-alpha.6 run with compose-rules 0.6.8 finds 28 in :app (12 UnnecessaryLaunchedEffect, 11 InjectDispatcher, 2 MissingReadOnlyComposable, 2 ImplicitDefaultLocale, 1 UseOrEmpty) and none in :core:data (main and androidTest). Each fixed by a code change on detekt 1, behaviour-preserving, tests first where behaviour is touched; no suppression, baseline or config change"
 
+[[task]]
+id = "M1-212"
+title = "Process: implementers on UI and docs tasks run verify.sh --fast instead of the full run (owner decision 7506807547)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7506807547 on #663. UI tasks (Compose screens, dialogs, strings en+da, screenshot goldens in app/) and docs tasks (docs/ and README.md only) run scripts/verify.sh --fast before a push and before ready; CI's unit job gates the unit tests. Security-rules, sync-merge and release areas, core/domain and data code, and tooling keep the full run. agents/prompts/implementer.md line 6, the impl-verify-fast-ui-docs rule in scripts/prompt_rules.py with its tests first, and one pointer in ORCHESTRATION 7.1. Trial: minutes from spawn to first push and extra CI-red fix pushes, review after about 5 such PRs. Tooling env, process files"
+
 # slot 3
 [[task]]
 id = "M1-203"
