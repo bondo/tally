@@ -3963,11 +3963,11 @@ notes = "Owner decision 7436548042. Play Console, Policy and programs, App conte
 id = "MO-O16"
 title = "Read why Google sign-in stops on the Play build: logcat status and the installed APK's signing certificates (for MO-05)"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
-notes = "From MO-05's investigation (owner decision 7488933223 on #663); the steps are in that PR's WORKER-RESULT comment. (1) adb logcat -c, try Google sign-in on the Play build, then adb logcat -d and look for the Google Play services auth lines (a status code such as 10 DEVELOPER_ERROR or 12500). (2) adb shell pm path dk.bjarkebjarke.tally, adb pull that base.apk, apksigner verify --print-certs -v: the SHA-1 of every signer the phone sees, compared with the Android OAuth clients. (3) Those OAuth clients are in the Google Cloud project of the web client (client_type 3) in the GOOGLE_SERVICES_JSON secret. (4) Firebase console, Authentication, Users: whether that Google account shows a sign-in at the time of the try (if it does, the stop is after Firebase and MO-05 looks again in the app)"
+notes = "From MO-05's investigation (owner decision 7488933223 on #663). Done on #695: logcat showed UNREGISTERED_ON_API_CONSOLE (7520167082); the installed Play base.apk is signed (APK Signature Scheme v3) with the Play app signing certificate, SHA-1 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7 (7520218415), which none of the three Android OAuth clients had (7520357827); the owner added it in Firebase and Google sign-in works on the Play build (7520425390). How to read it again: README, Play internal track"
 issue = 695
 
 [[task]]
@@ -4024,11 +4024,11 @@ notes = "From R1-02 of PR 693. MO-04 adds section 10 marked as a draft (`[To app
 id = "MO-05"
 title = "Release build: Google sign-in returns no session in the Play build"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["MO-O16"]
-notes = "From owner decision 7488933223 on #663. Release area: second reviewer. On the Play internal build the account picker shows, then the app is back on sign-in with no message; the debug APK and email sign-in work. Investigation (PR from m6/release-google-signin-06): the local R8 release build keeps everything on the path: CredentialProviderPlayServicesImpl (the only class reached by name, through CredentialProviderFactory's Class.forName, kept by the library's consumer rule), HiddenActivity and its Theme.Hidden, default_web_client_id, the googleid classes; the shipped dex catches NoCredentialException, GetCredentialCancellationException and GetCredentialException as three classes (R8 merges only the uncaught GetCredential exceptions). No reflection or class-name lookup in credentials, credentials-play-services-auth or googleid 1.2.1. The silent path is in credentials-play-services-auth 1.6.0: CredentialProviderController.maybeReportErrorResultCodeGet turns any RESULT_CANCELED from Google's sign-in activity into GetCredentialCancellationException('activity is cancelled by the user.') before the returned Status is read, so a Play services refusal after the pick (as for a signing certificate it does not match to an Android OAuth client of the web client's project) reaches the app as a cancel the user cannot be told about. Waits on MO-O16; the code or config fix follows from what it shows"
+notes = "From owner decision 7488933223 on #663. Release area: second reviewer. Settings only, no app code change: the Play app signing certificate (SHA-1 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7) was not registered as an Android OAuth client, so Google's token server refused the sign-in with UNREGISTERED_ON_API_CONSOLE (#695 comments 7520167082, 7520218415, 7520357827); adding it in Firebase fixed it (7520425390). R8 was ruled out first (PR 694: the release build keeps every class and member on the path, and the dex catches the three exception types separately). The refusal reached the app as a silent cancel because credentials-play-services-auth 1.6.0 turns any RESULT_CANCELED from Google's sign-in activity into GetCredentialCancellationException before it reads the returned Status. PR 694 adds the README note on which certificate signs the Play install and how to read it"
 
 [[task]]
 id = "MO-FU"
