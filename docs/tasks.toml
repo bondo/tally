@@ -2800,7 +2800,7 @@ milestone = "M2"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
+depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
 notes = "One issue per milestone from M2 (M0.5-25), assigned to the owner, mentioning the collaborator, rubric as the template; 3-5 feedback issues; the owner's scores decide"
 
 [[task]]
@@ -3108,11 +3108,41 @@ notes = "LIST-01: own and shared lists, private or shared marker, the creator's 
 id = "M2-30"
 title = "Create, rename and delete list (LIST-02..04; wireframes 04, 11)"
 milestone = "M2"
-status = "todo"
+status = "dropped"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31", "M2-21"]
-notes = "Adds the open list's menu (rename, delete; wireframe 10 without share, which M2-34 adds). LIST-02 (type chosen once, trimmed name, field error), LIST-03 (old name kept on empty), LIST-04 (confirm with name and item count as <plurals>, #198 item 4; cancel changes nothing; offline the list goes at once, M2.md L4). Compose tests per criterion, goldens"
+notes = "Split into M2-30.1 to M2-30.3 (owner decision 7507409242). Original notes: Adds the open list's menu (rename, delete; wireframe 10 without share, which M2-34 adds). LIST-02 (type chosen once, trimmed name, field error), LIST-03 (old name kept on empty), LIST-04 (confirm with name and item count as <plurals>, #198 item 4; cancel changes nothing; offline the list goes at once, M2.md L4). Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-30.1"
+title = "Create list from the Lists screen (LIST-02; wireframe 04)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-29", "M2-18"]
+notes = "Split from M2-30. LIST-02 (type chosen once, trimmed name, field error). Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-30.2"
+title = "Rename list from the open list's menu (LIST-03; wireframe 11)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-31", "M2-30.1"]
+notes = "Split from M2-30. Adds the open list's menu (rename only; delete in M2-30.3, share in M2-34; wireframe 10 without share). LIST-03 (old name kept on empty). Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-30.3"
+title = "Delete list (LIST-04; confirm with name and item count as <plurals>, #198 item 4; offline M2.md L4)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-30.2", "M2-21"]
+notes = "Split from M2-30. Adds delete to the open list's menu. LIST-04 (confirm with name and item count as <plurals>, #198 item 4; cancel changes nothing; offline the list goes at once, M2.md L4). Compose tests per criterion, goldens"
 
 [[task]]
 id = "M2-31"
@@ -3151,7 +3181,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-30"]
+depends_on = ["M2-30.2"]
 notes = "List menu: share (disabled with the household message when in none, OQ-20), confirm, needs a connection (wireframe 33); stop sharing only for the creator, confirm. Compose tests per criterion, goldens"
 
 [[task]]
@@ -3191,7 +3221,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
+depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
 notes = "Opus worker, one-off prompt (docs/reviews/README.md 3.4); also the screens without a wireframe (export, M2.md section 1); result to owner and collaborator together; findings target the next milestone"
 
 [[task]]
@@ -3201,7 +3231,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02"]
 notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04, the read counter against the M2-18 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
