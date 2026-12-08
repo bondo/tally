@@ -14,6 +14,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.account.idleDeleteAccount
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
@@ -72,10 +73,9 @@ class NameStepRoutingTest {
             StartViewModel(
                 FakeUpdateGate(),
                 session,
-                FakeEmailVerification(),
-                name,
-                FakeHouseholdNotices(),
+                LaterGates(FakeEmailVerification(), name, FakeHouseholdNotices()),
                 applicationScope,
+                ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
             )
         compose.setContent {
             TallyApp(

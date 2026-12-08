@@ -1,0 +1,135 @@
+package dk.bjarkebjarke.tally.start
+
+import android.content.Context
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.account.DeleteAccountError
+import dk.bjarkebjarke.tally.account.DeleteAccountStep
+import dk.bjarkebjarke.tally.account.DeleteAccountUiState
+import dk.bjarkebjarke.tally.account.idleDeleteAccount
+import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
+import dk.bjarkebjarke.tally.testing.FakeDeletionMarker
+import dk.bjarkebjarke.tally.testing.FakeEmailVerification
+import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
+import dk.bjarkebjarke.tally.testing.FakeNameState
+import dk.bjarkebjarke.tally.testing.FakeSessionState
+import dk.bjarkebjarke.tally.testing.FakeUpdateGate
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** M1-32.8 (AUTH-04): the start finishes an unfinished account deletion before any start gate shows. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class StartResumeRoutingTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val session = FakeSessionState().apply { signedIn = true }
+    private val name = FakeNameState()
+    private val connectivity = FakeConnectivity()
+    private val marker = FakeDeletionMarker(saved = "me")
+    private val profile = AccountProfile("Sam", "sam@example.com", hasPassword = true)
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+    private val home = context.getString(R.string.lists_empty_title)
+
+    @After
+    fun endTheScope() {
+        scope.cancel()
+    }
+
+    private fun text(id: Int) = context.getString(id)
+
+    private fun start(
+        authAnswer: DeletionAnswer = DeletionAnswer.Done,
+        ownerWithMembers: Boolean = false,
+    ): StartViewModel {
+        val deleteAccount = idleDeleteAccount(connectivity, ownerWithMembers, marker, authAnswer)
+        val viewModel =
+            StartViewModel(
+                FakeUpdateGate(),
+                session,
+                LaterGates(FakeEmailVerification(), name, FakeHouseholdNotices()),
+                scope,
+                ResumeDeletion(deleteAccount, FakeAccountProfiles(profile)),
+            )
+        compose.setContent { TallyApp(viewModel) }
+        return viewModel
+    }
+
+    @Test
+    fun withNoMarkerTheGatesShowAtOnce() {
+        marker.saved = null
+        start().uiState.value shouldBe StartUiState.Ready(StartStep.Home)
+        compose.onNodeWithText(home).assertExists()
+    }
+
+    @Test
+    fun aFinishedDeletionGoesOnToTheGates() {
+        start().uiState.value shouldBe StartUiState.Ready(StartStep.Home)
+    }
+
+    @Test
+    fun aRecentSignInIsAskedForBeforeTheNameGateAndTheHome() {
+        name.isSaved = false
+        val viewModel = start(DeletionAnswer.RecentSignInRequired)
+        viewModel.uiState.value shouldBe
+            StartUiState.FinishDeletion(DeleteAccountUiState(step = DeleteAccountStep.Password, required = true))
+        compose.onNodeWithText(text(R.string.delete_account_password_note)).assertExists()
+        compose.onNodeWithText(text(R.string.gate_name_title)).assertDoesNotExist()
+        compose.onNodeWithText(home).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.delete_account_cancel)).assertDoesNotExist()
+    }
+
+    @Test
+    fun offlineShowsTheMessageThatTheDeletionFinishesAtTheNextStartAndARetryGoesOn() {
+        connectivity.online = false
+        val viewModel = start()
+        viewModel.uiState.value shouldBe
+            StartUiState.FinishDeletion(
+                DeleteAccountUiState(
+                    error = DeleteAccountError.NeedsConnection,
+                    finishesAtNextStart = true,
+                    required = true,
+                ),
+            )
+        compose.onNodeWithText(text(R.string.needs_connection)).assertExists()
+        compose.onNodeWithText(text(R.string.delete_account_finishes_at_next_start)).assertExists()
+        compose.onNodeWithText(home).assertDoesNotExist()
+        connectivity.online = true
+        compose.onNodeWithText(text(R.string.delete_account_try_again)).assertHasClickAction().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(home).assertExists()
+    }
+
+    @Test
+    fun anOwnerWithOtherMembersGoesOnToTheGatesWithTransferFirstShownOnce() {
+        val viewModel = start(ownerWithMembers = true)
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home, transferFirst = true)
+        compose.onNodeWithText(text(R.string.delete_account_transfer_title)).assertExists()
+        compose.onNodeWithText(text(R.string.delete_account_ok)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.delete_account_transfer_title)).assertDoesNotExist()
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
+        compose.onNodeWithText(home).assertExists()
+    }
+}

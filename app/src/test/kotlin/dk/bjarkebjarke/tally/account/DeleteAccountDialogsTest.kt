@@ -178,4 +178,29 @@ class DeleteAccountDialogsTest {
         compose.onNodeWithText("OK").performClick()
         calls shouldBe listOf("cancel")
     }
+
+    /** M1-32.8: the start's finish of a deletion cannot be cancelled; its error dialog's button tries again. */
+    @Test
+    @Config(qualifiers = "en")
+    fun aRequiredDialogHasNoCancelAndItsErrorButtonTriesAgain() {
+        show(DeleteAccountUiState(step = DeleteAccountStep.Password, required = true))
+        compose.onNodeWithText("Cancel").assertDoesNotExist()
+        compose.onNodeWithText("Delete account").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aRequiredErrorOffersATryAgain() {
+        show(DeleteAccountUiState(error = DeleteAccountError.Failed, required = true))
+        compose.onNodeWithText("OK").assertDoesNotExist()
+        compose.onNodeWithText("Try again").performClick()
+        calls shouldBe listOf("cancel")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun aRequiredErrorOffersATryAgainInDanish() {
+        show(DeleteAccountUiState(error = DeleteAccountError.Failed, required = true))
+        compose.onNodeWithText("Prøv igen").assertExists()
+    }
 }
