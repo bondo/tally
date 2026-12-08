@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 
@@ -27,16 +28,20 @@ import kotlinx.coroutines.SupervisorJob
  */
 private class NoHouseholdServer(
     private val ownerWithMembers: Boolean = false,
+    private var authAnswer: DeletionAnswer = DeletionAnswer.Done,
+    private val hold: CompletableDeferred<Unit>? = null,
 ) : HouseholdStart,
     AccountDeletion {
     override fun signedInUid() = "me"
 
-    override suspend fun read(uid: String) =
-        if (ownerWithMembers) {
+    override suspend fun read(uid: String): HouseholdFacts {
+        hold?.await()
+        return if (ownerWithMembers) {
             HouseholdFacts.InHousehold("home", true, HouseholdDoc.Live(uid))
         } else {
             HouseholdFacts.NoHousehold
         }
+    }
 
     override suspend fun clear(uid: String) = true
 
@@ -64,34 +69,45 @@ private class NoHouseholdServer(
 
     override suspend fun deleteUserDoc(uid: String) = true
 
-    override suspend fun deleteAuthUser() = DeletionAnswer.Done
+    /** The first call answers [authAnswer], every later one Done (a recent sign-in, then the run again). */
+    override suspend fun deleteAuthUser(): DeletionAnswer = authAnswer.also { authAnswer = DeletionAnswer.Done }
 }
 
-/** M1-32.6: a [DeleteAccountViewModel] over [NoHouseholdServer], for the Account route's and host's tests. */
+/** A [DeleteAccount] over [NoHouseholdServer] and [marker], for the screens and the start that only need one. */
+fun idleDeleteAccount(
+    connectivity: FakeConnectivity = FakeConnectivity(),
+    ownerWithMembers: Boolean = false,
+    marker: FakeDeletionMarker = FakeDeletionMarker(),
+    authAnswer: DeletionAnswer = DeletionAnswer.Done,
+    hold: CompletableDeferred<Unit>? = null,
+): DeleteAccount {
+    val server = NoHouseholdServer(ownerWithMembers, authAnswer, hold)
+    val credentials = FakeGoogleCredentials()
+    return DeleteAccount(
+        connectivity,
+        server,
+        FakeHouseholds(),
+        server,
+        Reauthentication(FakePasswordAuthentication(), credentials, server),
+        DeletionPhone(
+            SignOut(
+                connectivity,
+                FakeLocalUserData(),
+                FakeAuthentication(),
+                credentials,
+                CoroutineScope(SupervisorJob()),
+            ),
+            marker,
+        ),
+    )
+}
+
+/** M1-32.6: a [DeleteAccountViewModel] over [idleDeleteAccount], for the Account route's and host's tests. */
 fun idleDeleteAccountViewModel(
     connectivity: FakeConnectivity = FakeConnectivity(),
     ownerWithMembers: Boolean = false,
-): DeleteAccountViewModel {
-    val server = NoHouseholdServer(ownerWithMembers)
-    val credentials = FakeGoogleCredentials()
-    return DeleteAccountViewModel(
-        DeleteAccount(
-            connectivity,
-            server,
-            FakeHouseholds(),
-            server,
-            Reauthentication(FakePasswordAuthentication(), credentials, server),
-            DeletionPhone(
-                SignOut(
-                    connectivity,
-                    FakeLocalUserData(),
-                    FakeAuthentication(),
-                    credentials,
-                    CoroutineScope(SupervisorJob()),
-                ),
-                FakeDeletionMarker(),
-            ),
-        ),
+): DeleteAccountViewModel =
+    DeleteAccountViewModel(
+        idleDeleteAccount(connectivity, ownerWithMembers),
         FakeAccountProfiles(AccountProfile("Sam", "sam@example.com", hasPassword = true)),
     )
-}
