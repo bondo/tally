@@ -3980,6 +3980,26 @@ depends_on = ["MO-02", "MO-O6"]
 notes = "Decision B (PLAN section 8: assetlinks.json lists the SHA-256 of every release key). Since the Play internal track comes first (owner decision 7436548042), MO-02 writes the file with the Play app signing key (MO-O13); this row adds the GitHub release key's SHA-256 from MO-O6, test-first in scripts/test_build_site.py (both fingerprints, in the format MO-02 fixed). was M6-04 (7453732821)"
 
 [[task]]
+id = "MO-04"
+title = "Privacy text: a section for users aged 13 to 17 (Play target age 13+)"
+milestone = "MO"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decisions 7486787483 (Play target age 13+) and 7488018289 item 4 on #663. Docs only: section 10 of docs/privacy/privacy-en.md and privacy-da.md (same sections), marked for owner approval like MO-O2: the Danish digital consent age 13, higher ages (14 to 16) in some other EU countries, what a minor gets (nothing is collected differently), how a parent asks for deletion (sections 7 and 9).  Owner decision 7495806605 item 3 on #663 adds hedged wording: crash reports for under-16s only with a parent's OK (no verification claimed), a parent acts by email with a verification step and the account holder is told, the app is meant for the EU/EEA with no claim for other regimes, under 13 is a rule the user is asked to follow with no age check. The text still has one to-confirm marker: what the parent check is, what the account holder is told, whether the consent age covers crash reports and whether the contract basis holds for users under 18"
+
+[[task]]
+id = "MO-04.1"
+title = "Privacy text: once the owner approves section 10, remove its draft marker and set the approval date (en and da)"
+milestone = "MO"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["MO-04", "MO-O15"]
+notes = "From R1-02 of PR 693. MO-04 adds section 10 marked as a draft (`[To approve (MO-04) ...]` / `[Til godkendelse (MO-04) ...]`), and the header and footer of both files say sections 1 to 9 are approved. After the owner approves section 10 (MO-O15, recorded as an owner decision cited by comment id; the approver gate on docs/privacy paths approves merges, not the text), this row removes that marker, changes the header and footer to plain 'Approved <date>' / 'Godkendt <date>' as MO-O2 did, and keeps any `[To confirm (MO-04) ...]` marker the owner leaves. Docs only. If the owner approves inside PR 693 before it merges, the PR does this and this row is dropped"
+
+[[task]]
 id = "MO-FU"
 title = "Follow-up burn-down for MO"
 milestone = "MO"
@@ -4164,6 +4184,16 @@ depends_on = []
 notes = "Owner decision 7435408408 on #582. tasks.py validate accepts parked (a done task may not depend on one, as for todo), derive gives it the state parked: never ready, a task whose own depends_on names it waits, while milestone-wide dependencies (milestone:Mx, the burn-down) skip parked tasks (owner decision 7436163716 on #582); the status page, picture and graph show the word parked. ORCHESTRATION 4.2 to 4.3 updated. Tooling env, owner merge"
 
 # slot 5
+[[task]]
+id = "MO-O15"
+title = "Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["MO-04"]
+notes = "Owner decisions 7486787483 and 7495806605 item 3 on #663: the owner approves the final text. The legal points left open for the owner, from review 7495050873 of PR 693: whether the crash-report switch is GDPR art. 8 consent (or ePrivacy consent), which country's age applies, and whether the contract basis holds for users under 18; section 10 carries a to-confirm marker for them and for the parent check. Record the decision on #663 by comment id; MO-04.1 then removes the draft marker. The orchestrator creates the issue (4.5)"
+
 [[task]]
 id = "M1-205"
 title = "Tooling: guards.sh does not read a formatter's rewrap of a check setting as removed"
