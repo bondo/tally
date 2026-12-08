@@ -2,11 +2,14 @@ package dk.bjarkebjarke.tally.data.list
 
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
 import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.ListValidation
@@ -24,7 +27,9 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.tasks.await
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * [Lists] over Firestore (M2-18, PLAN 3.1 Create list and Update list shape 1). The overview is two snapshot
@@ -66,21 +71,23 @@ class FirestoreLists(
         query: (Query) -> Query,
     ): Flow<List<TallyList>> =
         callbackFlow {
+            // One key per registration: another collector's close must not erase what this listener saw (L19).
+            val key = "$name#${registrations.incrementAndGet()}"
             val registration =
                 query(
                     session.firestore().collection(LISTS),
                 ).addSnapshotListener(MetadataChanges.INCLUDE) { snap, error ->
                     if (snap == null || error != null) {
-                        session.unsent.detach(name)
+                        session.unsent.detach(key)
                         trySend(emptyList())
                     } else {
-                        session.unsent.report(name, snap.metadata.hasPendingWrites())
+                        session.unsent.report(key, snap.metadata.hasPendingWrites())
                         trySend(snap.documents.mapNotNull(::toList))
                     }
                 }
             awaitClose {
                 registration.remove()
-                session.unsent.detach(name)
+                session.unsent.detach(key)
             }
         }
 
@@ -113,15 +120,35 @@ class FirestoreLists(
         name: String,
     ): ListRename {
         val invalid = ListValidation.listName(name)
-        if (invalid != null || auth.currentUser == null || listId.isBlank()) {
-            return invalid?.let { ListRename.InvalidName(it) } ?: ListRename.Failed
+        val document = session.firestore().collection(LISTS).document(listId.ifBlank { UNKNOWN })
+        return when {
+            invalid != null -> {
+                ListRename.InvalidName(invalid)
+            }
+
+            auth.currentUser == null || !visible(document) -> {
+                ListRename.Failed
+            }
+
+            else -> {
+                val changes =
+                    mapOf(
+                        "name" to ListValidation.normalizedListName(name),
+                        UPDATED_AT to FieldValue.serverTimestamp(),
+                    )
+                document.update(changes)
+                ListRename.Renamed
+            }
         }
-        val document = session.firestore().collection(LISTS).document(listId)
-        document.update(
-            mapOf("name" to ListValidation.normalizedListName(name), UPDATED_AT to FieldValue.serverTimestamp()),
-        )
-        return ListRename.Renamed
     }
+
+    /** A list in the phone's copy that is not being deleted: the overview's listeners put every visible list there. */
+    private suspend fun visible(document: DocumentReference): Boolean =
+        try {
+            document.get(Source.CACHE).await().let { it.exists() && it.getBoolean("deleting") != true }
+        } catch (expected: FirebaseFirestoreException) {
+            false // not in the copy, or the instance was terminated
+        }
 
     private fun toList(doc: DocumentSnapshot): TallyList? {
         val kind = doc.getString("kind")?.let { runCatching { ListKind.valueOf(it) }.getOrNull() }
@@ -149,12 +176,15 @@ class FirestoreLists(
         field: String,
     ): Instant = (doc.getTimestamp(field, ESTIMATE) ?: Timestamp.now()).toDate().toInstant()
 
+    private val registrations = AtomicLong()
+
     private companion object {
         const val LISTS = "lists"
         const val CREATED_BY = "createdBy"
         const val SHARED_WITH = "sharedWith"
         const val UPDATED_AT = "updatedAt"
         const val SCHEMA_VERSION = 1
+        const val UNKNOWN = "unknown"
         const val OWN = "overview.own"
         const val SHARED = "overview.shared"
     }

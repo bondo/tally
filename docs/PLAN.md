@@ -361,7 +361,7 @@ Rules of thumb:
   apart, is about 30k item reads, plus about 10 reads per overview open (two queries and rules reads)
   at 10 overview opens per user a day, 1k reads: about 31k reads a day, under the 50k limit but not with a large margin.
 * **Per-screen estimate (M2-18, M2 plan L20; `ReadEstimate` in `core/domain`, tested).** Billed: each document a query or
-  listener returns, plus each rules `get()`/`exists()` (per query, also a denied one). A re-read is a screen opened more than
+  listener returns, plus each rules `get()`/`exists()` (per query, also a denied one). A query that returns nothing is still billed one read. A re-read is a screen opened more than
   30 minutes after its listener was detached: it costs the full amount again; within 30 minutes only changed documents.
 
   | Screen | Reads per open (or re-read after 30 min) |

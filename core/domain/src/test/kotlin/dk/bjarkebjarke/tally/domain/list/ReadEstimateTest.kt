@@ -42,7 +42,7 @@ class ReadEstimateTest :
         }
 
         test("the day grows with every input") {
-            checkAll(Arb.int(1..20), Arb.int(1..20), Arb.int(0..500)) { users, opens, items ->
+            checkAll(Arb.int(1..20), Arb.int(1..20), Arb.int(1..500)) { users, opens, items ->
                 val base = ReadEstimate.day(users, opens, items, 1, 1)
                 ReadEstimate.day(users + 1, opens, items, 1, 1) shouldBeGreaterThan base
                 ReadEstimate.day(users, opens + 1, items, 1, 1) shouldBeGreaterThan base
