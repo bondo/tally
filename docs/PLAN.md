@@ -293,8 +293,8 @@ enumeration protection still returns `EMAIL_EXISTS` on sign-up[^enum]; the owner
 [^acmon]: https://firebase.google.com/docs/app-check/monitor-metrics
 [^enum]: https://cloud.google.com/identity-platform/docs/admin/email-enumeration-protection
 
-**API keys** (owner request of 2026-12-08): the Firebase Android key is trimmed to the seven APIs the app's SDKs
-need and restricted to `dk.bjarkebjarke.tally` with the Play signing certificates' SHA-1s
+**API keys** (owner request of 2026-12-08): the Firebase Android key is trimmed to the nine APIs the app's SDKs
+need (plus any the key's measured traffic shows) and restricted to `dk.bjarkebjarke.tally` with the Play signing certificates' SHA-1s
 (unless the Auth email links turn out to carry it); the Browser key is limited to
 the Auth action pages by HTTP referrer. The keys are not secrets; this limits quota abuse. Runbook, order and the check
 after each step: the M1 milestone doc, R8 (MO-O17 to MO-O20, before App Check enforcement).
