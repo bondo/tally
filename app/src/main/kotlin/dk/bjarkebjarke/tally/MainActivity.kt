@@ -117,7 +117,9 @@ class MainActivity : ComponentActivity() {
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
-                account = { onBack, onChangePassword, _ -> accountScreens.Account(onBack, onChangePassword) },
+                account = { onBack, onChangePassword, onHousehold ->
+                    accountScreens.Account(onBack, onChangePassword, onHousehold)
+                },
                 changePassword = { onClose -> accountScreens.ChangePassword(onClose) },
                 avatarInitial = { avatarInitialOf(yourName.saved, profiles.current()) },
                 verifyEmail = {

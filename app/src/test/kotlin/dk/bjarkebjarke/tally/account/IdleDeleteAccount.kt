@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
 import dk.bjarkebjarke.tally.domain.account.DeletionPhone
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
+import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.session.SignOut
@@ -20,13 +21,22 @@ import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 
-/** A server with no household and nothing to refuse: for screens that only need a Delete account view model. */
-private object NoHouseholdServer :
-    HouseholdStart,
+/**
+ * A server with no household and nothing to refuse, or, with [ownerWithMembers], one where "me" owns a household that
+ * other members stay in: for screens that only need a Delete account view model.
+ */
+private class NoHouseholdServer(
+    private val ownerWithMembers: Boolean = false,
+) : HouseholdStart,
     AccountDeletion {
     override fun signedInUid() = "me"
 
-    override suspend fun read(uid: String) = HouseholdFacts.NoHousehold
+    override suspend fun read(uid: String) =
+        if (ownerWithMembers) {
+            HouseholdFacts.InHousehold("home", true, HouseholdDoc.Live(uid))
+        } else {
+            HouseholdFacts.NoHousehold
+        }
 
     override suspend fun clear(uid: String) = true
 
@@ -50,7 +60,7 @@ private object NoHouseholdServer :
     override suspend fun hasOtherMembers(
         uid: String,
         householdId: String,
-    ) = false
+    ) = ownerWithMembers
 
     override suspend fun deleteUserDoc(uid: String) = true
 
@@ -58,15 +68,19 @@ private object NoHouseholdServer :
 }
 
 /** M1-32.6: a [DeleteAccountViewModel] over [NoHouseholdServer], for the Account route's and host's tests. */
-fun idleDeleteAccountViewModel(connectivity: FakeConnectivity = FakeConnectivity()): DeleteAccountViewModel {
+fun idleDeleteAccountViewModel(
+    connectivity: FakeConnectivity = FakeConnectivity(),
+    ownerWithMembers: Boolean = false,
+): DeleteAccountViewModel {
+    val server = NoHouseholdServer(ownerWithMembers)
     val credentials = FakeGoogleCredentials()
     return DeleteAccountViewModel(
         DeleteAccount(
             connectivity,
-            NoHouseholdServer,
+            server,
             FakeHouseholds(),
-            NoHouseholdServer,
-            Reauthentication(FakePasswordAuthentication(), credentials, NoHouseholdServer),
+            server,
+            Reauthentication(FakePasswordAuthentication(), credentials, server),
             DeletionPhone(
                 SignOut(
                     connectivity,
