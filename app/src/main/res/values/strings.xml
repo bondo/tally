@@ -110,6 +110,7 @@
     <string name="delete_account_title">Delete your account?</string>
     <string name="delete_account_body">Your account and every list you created, private and shared, are deleted. Household members lose the lists you shared. This cannot be undone.</string>
     <string name="delete_account_cancel">Cancel</string>
+    <string name="delete_account_try_again">Try again</string>
     <string name="delete_account_ok">OK</string>
     <string name="delete_account_transfer_title">Transfer ownership first</string>
     <string name="delete_account_transfer_body">You are the household owner and other members remain. Make another member the household owner, then delete your account. Nothing has been deleted.</string>

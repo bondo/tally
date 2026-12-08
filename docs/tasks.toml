@@ -1921,8 +1921,8 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-22", "M1-21", "M1-32.1", "M1-32.2", "M1-32.3", "M1-32.4", "M1-32.5", "M1-32.5.1", "M1-32.6", "M1-32.6.1", "M1-32.6.2", "M1-32.7", "M1-32.8"]
-notes = "Split 2026-12-06 (size: about 1500 counted lines in full) into M1-32.1 (the recent sign-in), M1-32.2 (the deletion order in the domain; split from M1-32.1 by size), M1-32.3 (the Firebase calls and the emulator tests), M1-32.4 (resume at the next start), M1-32.5 (the view model), M1-32.5.1 (its other results and the next-start message; split from M1-32.5 by size), M1-32.6 (the row, split by size into M1-32.6.2, the dialogs and the strings, and M1-32.6.1, their goldens) and M1-32.7 (check(), split from M1-32.2 by size), and M1-32.8 (the start's resume, split from M1-32.4 by size); this row stays todo until all eleven are done, then it is done with the last of them. Its notes before the split: The page site/delete-account/ names this screen by account_title and the delete button by its own label; the delete-account string must match the page (or extend the label test in scripts/test_build_site.py then), en and da (M1-20.4 R1-03)."
+depends_on = ["M1-22", "M1-21", "M1-32.1", "M1-32.2", "M1-32.3", "M1-32.4", "M1-32.5", "M1-32.5.1", "M1-32.6", "M1-32.6.1", "M1-32.6.2", "M1-32.7", "M1-32.8", "M1-32.8.1"]
+notes = "Split 2026-12-06 (size: about 1500 counted lines in full) into M1-32.1 (the recent sign-in), M1-32.2 (the deletion order in the domain; split from M1-32.1 by size), M1-32.3 (the Firebase calls and the emulator tests), M1-32.4 (resume at the next start), M1-32.5 (the view model), M1-32.5.1 (its other results and the next-start message; split from M1-32.5 by size), M1-32.6 (the row, split by size into M1-32.6.2, the dialogs and the strings, and M1-32.6.1, their goldens) and M1-32.7 (check(), split from M1-32.2 by size), M1-32.8 (the resume logic, split from M1-32.4 by size) and M1-32.8.1 (the start's wiring of it, split from M1-32.8 by size); this row stays todo until all twelve are done, then it is done with the last of them. Its notes before the split: The page site/delete-account/ names this screen by account_title and the delete button by its own label; the delete-account string must match the page (or extend the label test in scripts/test_build_site.py then), en and da (M1-20.4 R1-03)."
 
 [[task]]
 id = "M1-32.1"
@@ -2033,11 +2033,21 @@ notes = "Split from M1-32.2 (size). DeleteAccount.check() and DeleteAccountCheck
 id = "M1-32.8"
 title = "Delete account: finish at the start (the resume before the start gates)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32.4", "M1-32.5", "M1-32.6", "M1-32.6.2"]
-notes = "Split from M1-32.4 (size). M1-32.4 added DeleteAccount.resume() (null when there is no marker of the signed-in uid) and the marker; nothing calls it yet. The start (StartViewModel, P10) calls it once per start for the signed-in uid before the gates: Deleted shows sign-in (AUTH-04); SignInAgain asks for the recent sign-in by the account's method (M1-32.6.2's password prompt, or the Google picker) and then runs DeleteAccount(signIn); TransferFirst goes on to the gates with the transfer-first message (wireframe 38). Decide what NeedsConnection and Failed show before the gates (the name gate, AUTH-12, would make a new users doc, which the next start's resume deletes again): a retry with the message that the deletion finishes at the next start, en and da. The signal (DeleteAccountRun `resumes`) and the message that the deletion finishes at the next start are M1-32.5.1's (added by #671). Compose and view-model tests, goldens"
+notes = "Split from M1-32.4 (size). M1-32.4 added DeleteAccount.resume() (null when there is no marker of the signed-in uid) and the marker; nothing calls it yet. The start (StartViewModel, P10) calls it once per start for the signed-in uid before the gates: Deleted shows sign-in (AUTH-04); SignInAgain asks for the recent sign-in by the account's method (M1-32.6.2's password prompt, or the Google picker) and then runs DeleteAccount(signIn); TransferFirst goes on to the gates with the transfer-first message (wireframe 38). Decide what NeedsConnection and Failed show before the gates (the name gate, AUTH-12, would make a new users doc, which the next start's resume deletes again): a retry with the message that the deletion finishes at the next start, en and da. The signal (DeleteAccountRun `resumes`) and the message that the deletion finishes at the next start are M1-32.5.1's (added by #671). Compose and view-model tests, goldens. Split by size (PR #711 came to 733 changed lines): M1-32.8 is ResumeDeletion (the resume logic and its dialog changes: DeleteAccountUiState.required, the retry button, delete_account_try_again) with its tests; the start's wiring is M1-32.8.1"
+
+[[task]]
+id = "M1-32.8.1"
+title = "Delete account: the start's wiring of the resume (StartViewModel, TallyApp)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.8"]
+notes = "Split from M1-32.8 (size). Wire ResumeDeletion into the start: StartViewModel takes LaterGates (email, name, notices, to stay under the parameter limit) and a ResumeDeletion and calls begin(viewModelScope); StartUiState.Ready gets transferFirst and a new FinishDeletion(ui); Checking is Loading; TallyApp shows the finish dialogs (DeleteAccountDialogs with StartViewModel.finishActions) and wireframe 38 once (Go to household opens the household over the home). Restore the work parked in the M1-32.8 history (`git fetch origin pull/711/head` first: the branch is deleted at the merge, the PR ref stays): `git checkout f92996f1cb3dead8c615e2780688d72c163d443d -- app/src/main/kotlin/dk/bjarkebjarke/tally/start/StartViewModel.kt app/src/main/kotlin/dk/bjarkebjarke/tally/TallyApp.kt app/src/test/kotlin/dk/bjarkebjarke/tally/start/StartResumeRoutingTest.kt app/src/test/kotlin/dk/bjarkebjarke/tally/start/StartRoutingTest.kt app/src/test/kotlin/dk/bjarkebjarke/tally/start/NameStepRoutingTest.kt app/src/test/kotlin/dk/bjarkebjarke/tally/account/IdleDeleteAccount.kt`, test files first as the failing commit. Add tests for the uncovered lines (the Go to household click after the resume, the password toggle, transferFirstSeen) and the goldens of the required dialogs, unconditionally (the password prompt and the confirm without Cancel, the error with Try again, en and da, light and dark; extend M1-32.6.1's golden file if it has landed, else add it, and M1-32.6.1 then covers only the Account screen's dialogs). Done here: M1-32 follows with M1-32.6.1"
 
 [[task]]
 id = "M1-23"
@@ -2800,7 +2810,7 @@ milestone = "M2"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
+depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
 notes = "One issue per milestone from M2 (M0.5-25), assigned to the owner, mentioning the collaborator, rubric as the template; 3-5 feedback issues; the owner's scores decide"
 
 [[task]]
@@ -3108,11 +3118,41 @@ notes = "LIST-01: own and shared lists, private or shared marker, the creator's 
 id = "M2-30"
 title = "Create, rename and delete list (LIST-02..04; wireframes 04, 11)"
 milestone = "M2"
-status = "todo"
+status = "dropped"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31", "M2-21"]
-notes = "Adds the open list's menu (rename, delete; wireframe 10 without share, which M2-34 adds). LIST-02 (type chosen once, trimmed name, field error), LIST-03 (old name kept on empty), LIST-04 (confirm with name and item count as <plurals>, #198 item 4; cancel changes nothing; offline the list goes at once, M2.md L4). Compose tests per criterion, goldens"
+notes = "Split into M2-30.1 to M2-30.3 (owner decisions 7507409242 and 7508819997). Original notes: Adds the open list's menu (rename, delete; wireframe 10 without share, which M2-34 adds). LIST-02 (type chosen once, trimmed name, field error), LIST-03 (old name kept on empty), LIST-04 (confirm with name and item count as <plurals>, #198 item 4; cancel changes nothing; offline the list goes at once, M2.md L4). Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-30.1"
+title = "Create list from the Lists screen (LIST-02; wireframe 04)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-29", "M2-18"]
+notes = "Split from M2-30. LIST-02 (type chosen once, trimmed name, field error; the new list opens empty: .1 only navigates to the open-list route after create and tests that navigation against a stub destination; the empty state itself is M2-31). Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-30.2"
+title = "Rename list from the open list's menu (LIST-03; wireframes 04 (name only), 10)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-31", "M2-30.1"]
+notes = "Split from M2-30. Adds the open list's menu (rename only; delete in M2-30.3, share in M2-34; wireframe 10 without share). LIST-03 (old name kept on empty). Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-30.3"
+title = "Delete list (LIST-04; wireframe 11; confirm with name and item count as <plurals>, #198 item 4; offline M2.md L4)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-30.2", "M2-21"]
+notes = "Split from M2-30. Adds delete to the open list's menu. LIST-04 (confirm with name and item count as <plurals>, #198 item 4; cancel changes nothing; offline the list goes at once, M2.md L4). Compose tests per criterion, goldens"
 
 [[task]]
 id = "M2-31"
@@ -3122,7 +3162,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-29", "M2-20"]
-notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26). Compose tests, goldens incl. Danish 200 %"
+notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.1 opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
 
 [[task]]
 id = "M2-32"
@@ -3151,7 +3191,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-30"]
+depends_on = ["M2-30.2"]
 notes = "List menu: share (disabled with the household message when in none, OQ-20), confirm, needs a connection (wireframe 33); stop sharing only for the creator, confirm. Compose tests per criterion, goldens"
 
 [[task]]
@@ -3191,7 +3231,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
+depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
 notes = "Opus worker, one-off prompt (docs/reviews/README.md 3.4); also the screens without a wireframe (export, M2.md section 1); result to owner and collaborator together; findings target the next milestone"
 
 [[task]]
@@ -3201,7 +3241,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02"]
 notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04, the read counter against the M2-18 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
@@ -3950,6 +3990,26 @@ depends_on = ["MO-02", "MO-O6"]
 notes = "Decision B (PLAN section 8: assetlinks.json lists the SHA-256 of every release key). Since the Play internal track comes first (owner decision 7436548042), MO-02 writes the file with the Play app signing key (MO-O13); this row adds the GitHub release key's SHA-256 from MO-O6, test-first in scripts/test_build_site.py (both fingerprints, in the format MO-02 fixed). was M6-04 (7453732821)"
 
 [[task]]
+id = "MO-04"
+title = "Privacy text: a section for users aged 13 to 17 (Play target age 13+)"
+milestone = "MO"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decisions 7486787483 (Play target age 13+) and 7488018289 item 4 on #663. Docs only: section 10 of docs/privacy/privacy-en.md and privacy-da.md (same sections), marked for owner approval like MO-O2: the Danish digital consent age 13, higher ages (14 to 16) in some other EU countries, what a minor gets (nothing is collected differently), how a parent asks for deletion (sections 7 and 9).  Owner decision 7495806605 item 3 on #663 adds hedged wording: crash reports for under-16s only with a parent's OK (no verification claimed), a parent acts by email with a verification step and the account holder is told, the app is meant for the EU/EEA with no claim for other regimes, under 13 is a rule the user is asked to follow with no age check. The text still has one to-confirm marker: what the parent check is, what the account holder is told, whether the consent age covers crash reports and whether the contract basis holds for users under 18"
+
+[[task]]
+id = "MO-04.1"
+title = "Privacy text: once the owner approves section 10, remove its draft marker and set the approval date (en and da)"
+milestone = "MO"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["MO-04", "MO-O15"]
+notes = "From R1-02 of PR 693. MO-04 adds section 10 marked as a draft (`[To approve (MO-04) ...]` / `[Til godkendelse (MO-04) ...]`), and the header and footer of both files say sections 1 to 9 are approved. After the owner approves section 10 (MO-O15, recorded as an owner decision cited by comment id; the approver gate on docs/privacy paths approves merges, not the text), this row removes that marker, changes the header and footer to plain 'Approved <date>' / 'Godkendt <date>' as MO-O2 did, and keeps any `[To confirm (MO-04) ...]` marker the owner leaves. Docs only. If the owner approves inside PR 693 before it merges, the PR does this and this row is dropped"
+
+[[task]]
 id = "MO-FU"
 title = "Follow-up burn-down for MO"
 milestone = "MO"
@@ -4050,6 +4110,16 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7454621469 item 1 on #593 (no rule loss): a typed detekt 2.0.0-alpha.6 run with compose-rules 0.6.8 finds 28 in :app (12 UnnecessaryLaunchedEffect, 11 InjectDispatcher, 2 MissingReadOnlyComposable, 2 ImplicitDefaultLocale, 1 UseOrEmpty) and none in :core:data (main and androidTest). Each fixed by a code change on detekt 1, behaviour-preserving, tests first where behaviour is touched; no suppression, baseline or config change"
 
+[[task]]
+id = "M1-212"
+title = "Process: implementers on UI and docs tasks run verify.sh --fast instead of the full run (owner decision 7506807547)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7506807547 on #663. UI tasks (Compose screens, dialogs, strings en+da, screenshot goldens in app/) and docs tasks (docs/ and README.md only) run scripts/verify.sh --fast before a push and before ready; CI's unit job gates the unit tests. Security-rules, sync-merge and release areas, core/domain and data code, and tooling keep the full run. agents/prompts/implementer.md line 6, the impl-verify-fast-ui-docs rule in scripts/prompt_rules.py with its tests first, and one pointer in ORCHESTRATION 7.1. Trial: minutes from spawn to first push and extra CI-red fix pushes, review after about 5 such PRs. Tooling env, process files"
+
 # slot 3
 [[task]]
 id = "M1-203"
@@ -4124,6 +4194,16 @@ depends_on = []
 notes = "Owner decision 7435408408 on #582. tasks.py validate accepts parked (a done task may not depend on one, as for todo), derive gives it the state parked: never ready, a task whose own depends_on names it waits, while milestone-wide dependencies (milestone:Mx, the burn-down) skip parked tasks (owner decision 7436163716 on #582); the status page, picture and graph show the word parked. ORCHESTRATION 4.2 to 4.3 updated. Tooling env, owner merge"
 
 # slot 5
+[[task]]
+id = "MO-O15"
+title = "Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["MO-04"]
+notes = "Owner decisions 7486787483 and 7495806605 item 3 on #663: the owner approves the final text. The legal points left open for the owner, from review 7495050873 of PR 693: whether the crash-report switch is GDPR art. 8 consent (or ePrivacy consent), which country's age applies, and whether the contract basis holds for users under 18; section 10 carries a to-confirm marker for them and for the parent check. Record the decision on #663 by comment id; MO-04.1 then removes the draft marker. The orchestrator creates the issue (4.5)"
+
 [[task]]
 id = "M1-205"
 title = "Tooling: guards.sh does not read a formatter's rewrap of a check setting as removed"
