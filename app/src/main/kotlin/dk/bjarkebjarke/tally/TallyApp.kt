@@ -118,7 +118,7 @@ fun TallyApp(
                         if (onHome && (account != null || opened == Opened.Household)) addAll(opened.keys)
                         if (invite != null) add(JoinKey(invite))
                     }
-                if (state.transferFirst) {
+                if (state.transferFirst && onHome) {
                     TransferFirstAfterResume(onDismissTransferFirst) { opened = Opened.Household }
                 }
                 NavDisplay(

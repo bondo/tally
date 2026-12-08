@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 
@@ -27,17 +28,20 @@ import kotlinx.coroutines.SupervisorJob
  */
 private class NoHouseholdServer(
     private val ownerWithMembers: Boolean = false,
-    private val authAnswer: DeletionAnswer = DeletionAnswer.Done,
+    private var authAnswer: DeletionAnswer = DeletionAnswer.Done,
+    private val hold: CompletableDeferred<Unit>? = null,
 ) : HouseholdStart,
     AccountDeletion {
     override fun signedInUid() = "me"
 
-    override suspend fun read(uid: String) =
-        if (ownerWithMembers) {
+    override suspend fun read(uid: String): HouseholdFacts {
+        hold?.await()
+        return if (ownerWithMembers) {
             HouseholdFacts.InHousehold("home", true, HouseholdDoc.Live(uid))
         } else {
             HouseholdFacts.NoHousehold
         }
+    }
 
     override suspend fun clear(uid: String) = true
 
@@ -65,7 +69,8 @@ private class NoHouseholdServer(
 
     override suspend fun deleteUserDoc(uid: String) = true
 
-    override suspend fun deleteAuthUser() = authAnswer
+    /** The first call answers [authAnswer], every later one Done (a recent sign-in, then the run again). */
+    override suspend fun deleteAuthUser(): DeletionAnswer = authAnswer.also { authAnswer = DeletionAnswer.Done }
 }
 
 /** A [DeleteAccount] over [NoHouseholdServer] and [marker], for the screens and the start that only need one. */
@@ -74,8 +79,9 @@ fun idleDeleteAccount(
     ownerWithMembers: Boolean = false,
     marker: FakeDeletionMarker = FakeDeletionMarker(),
     authAnswer: DeletionAnswer = DeletionAnswer.Done,
+    hold: CompletableDeferred<Unit>? = null,
 ): DeleteAccount {
-    val server = NoHouseholdServer(ownerWithMembers, authAnswer)
+    val server = NoHouseholdServer(ownerWithMembers, authAnswer, hold)
     val credentials = FakeGoogleCredentials()
     return DeleteAccount(
         connectivity,
