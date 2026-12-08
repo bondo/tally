@@ -14,6 +14,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import dk.bjarkebjarke.tally.account.DeleteAccountActions
+import dk.bjarkebjarke.tally.account.DeleteAccountDialogs
+import dk.bjarkebjarke.tally.account.DeleteAccountStep
+import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.home.HomeScreen
 import dk.bjarkebjarke.tally.household.HouseholdNoticeDialog
@@ -60,6 +64,8 @@ fun TallyApp(
         changePassword = changePassword,
         avatarInitial = avatarInitial,
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
+        finishActions = viewModel.finishActions,
+        onDismissTransferFirst = viewModel::transferFirstSeen,
     )
 }
 
@@ -91,9 +97,12 @@ fun TallyApp(
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
     onAcknowledgeNotice: () -> Unit = {},
+    finishActions: DeleteAccountActions = NoDeleteAccountActions,
+    onDismissTransferFirst: () -> Unit = {},
 ) {
     TallyTheme(darkTheme) {
         Surface(modifier.fillMaxSize()) {
+            if (state is StartUiState.FinishDeletion) DeleteAccountDialogs(state.ui, finishActions)
             if (state is StartUiState.Ready) {
                 // Saved across a recreated activity (R1-05), reset by a new step; closing it twice is harmless (R1-04).
                 var opened by rememberSaveable(state.route) { mutableStateOf(Opened.None) }
@@ -109,6 +118,9 @@ fun TallyApp(
                         if (onHome && (account != null || opened == Opened.Household)) addAll(opened.keys)
                         if (invite != null) add(JoinKey(invite))
                     }
+                if (state.transferFirst && onHome) {
+                    TransferFirstAfterResume(onDismissTransferFirst) { opened = Opened.Household }
+                }
                 NavDisplay(
                     backStack = backStack,
                     onBack = { if (invite != null) onInviteClose() else close(opened) },
@@ -149,6 +161,23 @@ fun TallyApp(
         }
     }
 }
+
+/** Wireframe 38 after the start's finish of a deletion (M1-32.8); Go to household opens it over the home. */
+@Composable
+private fun TransferFirstAfterResume(
+    onDismiss: () -> Unit,
+    onHousehold: () -> Unit,
+) {
+    val actions =
+        DeleteAccountActions(onDismiss, {}, {}, {}, {}) {
+            onDismiss()
+            onHousehold()
+        }
+    DeleteAccountDialogs(DeleteAccountUiState(step = DeleteAccountStep.TransferFirst), actions)
+}
+
+/** The controls of a finish of a deletion that nothing listens to (a preview). */
+private val NoDeleteAccountActions = DeleteAccountActions({}, {}, {}, {}, {}, {})
 
 /** The household screen's place on the back stack above the home (M1-19.3). */
 private data object HouseholdKey

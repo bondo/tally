@@ -385,6 +385,8 @@ class InviteAndDeletionPages(unittest.TestCase):
 
     def test_assetlinks_lists_the_play_app_signing_keys(self):
         # MO-02, PLAN decision B: the Play app signing key (classical and post-quantum, #683) is the first release key.
+        # MO-05 R1-02: Play signs installs with the key's deployment certificate (deployment_cert.der, #695 7520780779), which
+        # App Links verification must find; the two hybrid certificates stay listed (keep all three, #695 7520780779).
         import json
 
         path = ROOT / "site" / ".well-known" / "assetlinks.json"
@@ -399,6 +401,7 @@ class InviteAndDeletionPages(unittest.TestCase):
         self.assertEqual(
             fingerprints,
             [
+                "77:03:3F:78:86:5B:7D:28:18:2D:A1:64:6F:8A:6F:BC:0D:DA:6C:1D:0C:E0:5D:35:59:70:4C:F9:43:DE:85:0F",
                 "CB:65:0A:EB:01:BC:34:C0:E2:2C:6C:25:64:BB:04:F5:97:EC:19:40:B1:B6:6A:EB:3D:B6:49:95:41:3B:B1:0D",
                 "5F:81:B6:E1:55:4E:37:64:5F:B9:33:8A:32:42:DF:73:39:52:04:C0:FC:CB:07:FB:51:46:83:18:FA:D8:80:3D",
             ],
