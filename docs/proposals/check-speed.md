@@ -150,7 +150,7 @@ computes its result, branch protection). An item can need both.
 
 Combined, costed from the CI numbers above: items 1 to 3 take a main push from about 17 min to about 11 min (`unit`, 644 s, is then the pole)
 and leave a PR at 10 to 17 min wherever `unit` is the pole (PIT 415 to 812 s). After items 1 to 3, item 4 takes a PR that does not touch `core/domain` to
-about 6 to 8.5 min (`guards`, 353 to 506 s, is then the pole); after items 1 to 3, item 5 takes a main push to about 8.5 min, and a run like the UI PR only from 1046 s to
+about 8 to 11.5 min (`tasks`, 478 to 681 s after item 3, then `guards`, 353 to 506 s, is the pole); after items 1 to 3, item 5 takes a main push to about 8.5 min, and a run like the UI PR only from 1046 s to
 about 900 s. Run B above would go from 9 min to about 6 min with item 3 (the hook tests, 331 s alone, then set the floor).
 
 ## Not worth doing

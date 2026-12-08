@@ -4059,7 +4059,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7506927235 on #663. Analysis only: per-step and per-test timings of the CI jobs firebase, tasks, guards, unit, static and selftests (main run 47973728331 and four PR runs) and of scripts/verify.sh on a 4-core container; the cause of each slow suite; docs/proposals/check-speed.md ranks the changes by saving, size and risk and says which need the owner. No code, test, threshold, CI or process change; each fix is its own later tooling PR with the owner's go-ahead. Docs env"
+notes = "Owner decision 7506927235 on #663. Analysis only: per-step and per-test timings of the CI jobs firebase, tasks, guards, unit, static and selftests (main run 47973728331 and four PR runs) and of scripts/verify.sh on a 4-core container; the cause of each slow suite; docs/proposals/check-speed.md ranks the changes by saving, size and risk and says which need the owner. No code, test, threshold, CI or process change; each fix is its own later tooling PR with the owner's go-ahead."
 
 [[task]]
 id = "M1-203"
