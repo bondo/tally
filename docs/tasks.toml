@@ -2938,7 +2938,7 @@ notes = "M2.md L8, area:security-rules. Household keys inviteWindow, invitesInWi
 id = "M2-15.1"
 title = "Rules: the invite create requires the household's invite-cap update (getAfter, countedInvite == the hash of its code)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-15"]
