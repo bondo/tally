@@ -1921,7 +1921,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-22", "M1-21", "M1-32.1", "M1-32.2", "M1-32.3", "M1-32.4", "M1-32.5", "M1-32.5.1", "M1-32.6", "M1-32.6.1", "M1-32.6.2", "M1-32.7", "M1-32.8"]
+depends_on = ["M1-22", "M1-21", "M1-32.1", "M1-32.2", "M1-32.3", "M1-32.4", "M1-32.5", "M1-32.5.1", "M1-32.6", "M1-32.6.1", "M1-32.6.2", "M1-32.7", "M1-32.8", "M1-32.8.1"]
 notes = "Split 2026-12-06 (size: about 1500 counted lines in full) into M1-32.1 (the recent sign-in), M1-32.2 (the deletion order in the domain; split from M1-32.1 by size), M1-32.3 (the Firebase calls and the emulator tests), M1-32.4 (resume at the next start), M1-32.5 (the view model), M1-32.5.1 (its other results and the next-start message; split from M1-32.5 by size), M1-32.6 (the row, split by size into M1-32.6.2, the dialogs and the strings, and M1-32.6.1, their goldens) and M1-32.7 (check(), split from M1-32.2 by size), and M1-32.8 (the start's resume, split from M1-32.4 by size); this row stays todo until all eleven are done, then it is done with the last of them. Its notes before the split: The page site/delete-account/ names this screen by account_title and the delete button by its own label; the delete-account string must match the page (or extend the label test in scripts/test_build_site.py then), en and da (M1-20.4 R1-03)."
 
 [[task]]
@@ -2033,11 +2033,21 @@ notes = "Split from M1-32.2 (size). DeleteAccount.check() and DeleteAccountCheck
 id = "M1-32.8"
 title = "Delete account: finish at the start (the resume before the start gates)"
 milestone = "M1"
-status = "done"
+status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32.4", "M1-32.5", "M1-32.6", "M1-32.6.2"]
-notes = "Split from M1-32.4 (size). M1-32.4 added DeleteAccount.resume() (null when there is no marker of the signed-in uid) and the marker; nothing calls it yet. The start (StartViewModel, P10) calls it once per start for the signed-in uid before the gates: Deleted shows sign-in (AUTH-04); SignInAgain asks for the recent sign-in by the account's method (M1-32.6.2's password prompt, or the Google picker) and then runs DeleteAccount(signIn); TransferFirst goes on to the gates with the transfer-first message (wireframe 38). Decide what NeedsConnection and Failed show before the gates (the name gate, AUTH-12, would make a new users doc, which the next start's resume deletes again): a retry with the message that the deletion finishes at the next start, en and da. The signal (DeleteAccountRun `resumes`) and the message that the deletion finishes at the next start are M1-32.5.1's (added by #671). Compose and view-model tests, goldens"
+notes = "Split from M1-32.4 (size). M1-32.4 added DeleteAccount.resume() (null when there is no marker of the signed-in uid) and the marker; nothing calls it yet. The start (StartViewModel, P10) calls it once per start for the signed-in uid before the gates: Deleted shows sign-in (AUTH-04); SignInAgain asks for the recent sign-in by the account's method (M1-32.6.2's password prompt, or the Google picker) and then runs DeleteAccount(signIn); TransferFirst goes on to the gates with the transfer-first message (wireframe 38). Decide what NeedsConnection and Failed show before the gates (the name gate, AUTH-12, would make a new users doc, which the next start's resume deletes again): a retry with the message that the deletion finishes at the next start, en and da. The signal (DeleteAccountRun `resumes`) and the message that the deletion finishes at the next start are M1-32.5.1's (added by #671). Compose and view-model tests, goldens. Split by size (PR #711 came to 733 changed lines): M1-32.8 is ResumeDeletion (the resume logic and its dialog changes: DeleteAccountUiState.required, the retry button, delete_account_try_again) with its tests; the start's wiring is M1-32.8.1"
+
+[[task]]
+id = "M1-32.8.1"
+title = "Delete account: the start's wiring of the resume (StartViewModel, TallyApp)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.8"]
+notes = "Split from M1-32.8 (size). Wire ResumeDeletion into the start: StartViewModel takes LaterGates (email, name, notices, to stay under the parameter limit) and a ResumeDeletion and calls begin(viewModelScope); StartUiState.Ready gets transferFirst and a new FinishDeletion(ui); Checking is Loading; TallyApp shows the finish dialogs (DeleteAccountDialogs with StartViewModel.finishActions) and wireframe 38 once (Go to household opens the household over the home). Restore the work parked in the M1-32.8 history: `git checkout f92996f1cb3dead8c615e2780688d72c163d443d -- app/src/main/kotlin/dk/bjarkebjarke/tally/start/StartViewModel.kt app/src/main/kotlin/dk/bjarkebjarke/tally/TallyApp.kt app/src/test/kotlin/dk/bjarkebjarke/tally/start/StartResumeRoutingTest.kt app/src/test/kotlin/dk/bjarkebjarke/tally/start/StartRoutingTest.kt app/src/test/kotlin/dk/bjarkebjarke/tally/start/NameStepRoutingTest.kt app/src/test/kotlin/dk/bjarkebjarke/tally/account/IdleDeleteAccount.kt`, test files first as the failing commit. Add tests for the uncovered lines (the Go to household click after the resume, the password toggle, transferFirstSeen) and the dialog goldens if M1-32.6.1 has landed. Done here: M1-32.8 and this row are done together; M1-32 follows with M1-32.6.1"
 
 [[task]]
 id = "M1-23"

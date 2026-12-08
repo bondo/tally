@@ -4,8 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.ApplicationScope
-import dk.bjarkebjarke.tally.account.DeleteAccountActions
-import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
@@ -37,48 +35,18 @@ class StartViewModel
     constructor(
         update: UpdateGate,
         session: SessionState,
-        private val gates: LaterGates,
+        email: EmailVerification,
+        name: NameState,
+        private val notices: HouseholdNotices,
         @ApplicationScope private val externalScope: CoroutineScope,
-        private val resume: ResumeDeletion,
     ) : ViewModel() {
-        init {
-            resume.begin(viewModelScope)
-        }
-
         val uiState: StateFlow<StartUiState> =
             combine(
                 update.updateRequired().orElse(false),
-                laterGates(session, gates),
-                resume.current,
-            ) { required, later, resumed ->
-                when (resumed) {
-                    ResumeState.Checking -> {
-                        StartUiState.Loading
-                    }
-
-                    is ResumeState.Blocked -> {
-                        StartUiState.FinishDeletion(resumed.ui)
-                    }
-
-                    is ResumeState.Done -> {
-                        StartUiState.Ready(startStep(later.copy(updateRequired = required)), resumed.transferFirst)
-                    }
-                }
+                laterGates(session, email, name, notices),
+            ) { required, later ->
+                StartUiState.Ready(startStep(later.copy(updateRequired = required)))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), StartUiState.Loading)
-
-        /** What the controls of the finish of an unfinished deletion (M1-32.8) do; the dialog cannot be cancelled. */
-        val finishActions =
-            DeleteAccountActions(
-                onCancel = resume::dismissed,
-                onConfirm = resume::confirm,
-                onPassword = resume::passwordChanged,
-                onSubmit = resume::submitPassword,
-                onTogglePassword = resume::togglePasswordShown,
-                onGoToHousehold = {},
-            )
-
-        /** Wireframe 38 after the finish (OK or Go to household) was seen. */
-        fun transferFirstSeen() = resume.transferFirstSeen()
 
         /**
          * The user has seen the notice step's notice (M1-186's button until M1-21's dialog): it ends, and the
@@ -86,7 +54,7 @@ class StartViewModel
          * leaving the app right after does not end them halfway.
          */
         fun acknowledgeNotice() {
-            externalScope.launch { gates.notices.acknowledge() }
+            externalScope.launch { notices.acknowledge() }
         }
 
         private companion object {
@@ -102,27 +70,20 @@ class StartViewModel
  */
 private fun <T> Flow<T>.orElse(fallback: T): Flow<T> = catch { emit(fallback) }
 
-/** The sources of the gates after sign-in: the verified email, the name and the household notice. */
-class LaterGates
-    @Inject
-    constructor(
-        val email: EmailVerification,
-        val name: NameState,
-        val notices: HouseholdNotices,
-    )
-
 /** The gates after the update gate. Signed out stops at sign-in without asking the later gates (no account yet). */
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun laterGates(
     session: SessionState,
-    gates: LaterGates,
+    email: EmailVerification,
+    name: NameState,
+    notices: HouseholdNotices,
 ): Flow<StartFacts> =
     session.signedIn().orElse(false).flatMapLatest { signedIn ->
         if (signedIn) {
             combine(
-                gates.email.verified().orElse(false),
-                gates.name.saved().orElse(false),
-                gates.notices.pending().orElse(null),
+                email.verified().orElse(false),
+                name.saved().orElse(false),
+                notices.pending().orElse(null),
             ) { verified, saved, notice ->
                 StartFacts(false, signedIn = true, emailVerified = verified, nameSaved = saved, notice = notice)
             }
@@ -135,14 +96,7 @@ sealed interface StartUiState {
     /** Not known yet whether anyone is signed in: the root shows its background only. */
     data object Loading : StartUiState
 
-    /** [route] is the first gate that stops, with wireframe 38 first when [transferFirst] (M1-32.8). */
     data class Ready(
         val route: StartStep,
-        val transferFirst: Boolean = false,
-    ) : StartUiState
-
-    /** An unfinished account deletion (M1-32.8) needs the user before the gates: its dialog. */
-    data class FinishDeletion(
-        val ui: DeleteAccountUiState,
     ) : StartUiState
 }
