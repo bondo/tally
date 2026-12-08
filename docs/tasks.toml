@@ -3012,7 +3012,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-18.1", "M2-06", "M2-10"]
-notes = "area:sync-merge. One listener per open list (list doc and items), detached on close; add (counted create through M2-06's batch) and edit with update() of the changed fields only, never set(merge); a Save that changes a name or year and have sends the edit as its own update and the flip as M2-06's counted batch (PLAN 3.1 Items); an edit of a deleted item fails with 'item removed' (PLAN 3.2); a list that is gone or no longer readable reports access lost; hasPendingWrites as in M2-18. Emulator tests including an offline edit racing a delete"
+notes = "area:sync-merge. One listener per open list (list doc and items), detached on close; add (counted create through M2-06's batch) and edit with update() of the changed fields only, never set(merge); a Save that changes a name or year and have sends the edit as its own update and the flip as M2-06's counted batch (PLAN 3.1 Items); an edit of a deleted item fails with 'item removed' (PLAN 3.2); a list that is gone or no longer readable reports access lost; hasPendingWrites as in M2-18.1. Emulator tests including an offline edit racing a delete"
 
 [[task]]
 id = "M2-20"
@@ -3251,8 +3251,8 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02"]
-notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04, the read counter against the M2-18 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles and the Compose stability report (checklist follow-up 6) need M2's screens"
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02"]
+notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04, the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
 id = "M2-FU"

@@ -36,13 +36,16 @@ class FakeLists(
     /** The server answers every write: no unsent change is left. */
     fun acknowledge() = unsent.report(OVERVIEW, false)
 
-    override fun overview(): Flow<List<TallyList>> =
-        combine(stored, household) { all, hid ->
-            ListOverview.visible(
-                all.filter { it.createdBy == uid },
-                if (hid == null) emptyList() else all.filter { it.sharedWith == hid },
-            )
-        }
+    override fun overview(): Flow<List<TallyList>> = combine(stored, household, ::visible)
+
+    private fun visible(
+        all: List<TallyList> = stored.value,
+        hid: String? = household.value,
+    ): List<TallyList> =
+        ListOverview.visible(
+            all.filter { it.createdBy == uid },
+            if (hid == null) emptyList() else all.filter { it.sharedWith == hid },
+        )
 
     override suspend fun create(
         kind: ListKind,
@@ -61,7 +64,7 @@ class FakeLists(
         name: String,
     ): ListRename {
         val invalid = ListValidation.listName(name)
-        val list = stored.value.firstOrNull { it.id == listId }
+        val list = visible().firstOrNull { it.id == listId }
         if (invalid != null || list == null) return invalid?.let { ListRename.InvalidName(it) } ?: ListRename.Failed
         val renamed =
             list.copy(
