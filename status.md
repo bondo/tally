@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 235/246 (95%) | 11 |
+| M1 | Accounts and households | 236/246 (95%) | 10 |
 | M2 | Inventory lists | 14/45 (31%) | 31 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 235/246 done (95%), 11 open.
+**Progress:** 236/246 done (95%), 10 open.
 
 ### Tasks
 
@@ -234,10 +234,10 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-32.5 | Delete account view model | done | M1-32.2, M1-32.3, M1-32.7 | implementer | [#671](https://github.com/bondo/tally/issues/671) |
 | M1-32.5.1 | Delete account view model&#58; the other results and the next-start message | done | M1-32.5, M1-32.4 | implementer |  |
 | M1-32.6 | Delete account row on Account and the Account route's Go to household link (wireframe 18) | done | M1-32.5, M1-32.5.1, M1-32.4 | implementer |  |
-| M1-32.6.2 | Delete account dialogs and strings (wireframes 19, 38 and the password prompt) | in progress | M1-32.6 | implementer | [#707](https://github.com/bondo/tally/issues/707) |
-| M1-32.6.1 | Delete account dialogs&#58; goldens (wireframes 19 and 38, the password prompt) | blocked | M1-32.6.2 | implementer |  |
+| M1-32.6.2 | Delete account dialogs and strings (wireframes 19, 38 and the password prompt) | done | M1-32.6 | implementer |  |
+| M1-32.6.1 | Delete account dialogs&#58; goldens (wireframes 19 and 38, the password prompt) | ready | M1-32.6.2 | implementer |  |
 | M1-32.7 | Delete account&#58; check() before the confirm (transfer first, wireframe 38) | done | M1-32.2 | implementer |  |
-| M1-32.8 | Delete account&#58; finish at the start (the resume before the start gates) | blocked | M1-32.4, M1-32.5, M1-32.6, M1-32.6.2 | implementer |  |
+| M1-32.8 | Delete account&#58; finish at the start (the resume before the start gates) | ready | M1-32.4, M1-32.5, M1-32.6, M1-32.6.2 | implementer |  |
 | M1-23 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3 | implementer |  |
 | M1-25 | Account view model and profile wiring (AUTH-03 over the M1-14 sign-out); the screen is M1-125,… | done | M1-60, M1-88 | implementer | [#419](https://github.com/bondo/tally/issues/419) |
 | M1-26 | App Check&#58; Play Integrity in release, debug provider in debug builds (not enforced) | done | M1-30 | implementer |  |
@@ -373,35 +373,30 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n1["M1-32.6.2 Delete account dialogs and strings (wi… (in progress)"]:::progress
-    n2["M1-32.6.1 Delete account dialogs: goldens (wiref… (blocked)"]:::blocked
-    n3["M1-32.8 Delete account: finish at the start (th… (blocked)"]:::blocked
-    n4["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n5["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
-    n6["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
-    n7["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n8["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n9["M1-211 Analysis: re-run the orchestrator hando… (ready)"]:::ready
-    n10["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n2 --> n0
+    n1["M1-32.6.1 Delete account dialogs: goldens (wiref… (ready)"]:::ready
+    n2["M1-32.8 Delete account: finish at the start (th… (ready)"]:::ready
+    n3["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n4["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
+    n5["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
+    n6["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n7["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n8["M1-211 Analysis: re-run the orchestrator hando… (ready)"]:::ready
+    n9["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n1 --> n0
-    n3 --> n0
-    n1 --> n2
-    n1 --> n3
+    n2 --> n0
+    n0 --> n3
+    n3 --> n4
     n0 --> n4
-    n4 --> n5
+    n3 --> n5
     n0 --> n5
-    n4 --> n6
+    n4 --> n5
     n0 --> n6
+    n1 --> n6
+    n2 --> n6
+    n3 --> n6
+    n4 --> n6
     n5 --> n6
-    n0 --> n7
-    n1 --> n7
-    n2 --> n7
-    n3 --> n7
-    n4 --> n7
-    n5 --> n7
-    n6 --> n7
-    n9 --> n7
+    n8 --> n6
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -781,10 +776,9 @@ flowchart LR
 - **owner to-do** [#689](https://github.com/bondo/tally/issues/689): &#91;owner&#93; MO-O3&#58; Check once in the real project what the email and password emulator tests reco…
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#695](https://github.com/bondo/tally/issues/695): &#91;owner&#93; MO-O15&#58; Find out what Google Play services refuses when Google sign-in fails on the Pla…
-- **task** M1-32: waits on M1-32.6.1, M1-32.6.2, M1-32.8
-- **task** M1-32.6.1: waits on M1-32.6.2
-- **task** M1-32.8: waits on M1-32.6.2
+- **PR to merge** [#708](https://github.com/bondo/tally/issues/708): M1-212&#58; UI and docs tasks run verify.sh --fast instead of the full run (owner decision 7506807547)
+- **task** M1-32: waits on M1-32.6.1, M1-32.8
 - **task** M1-23: waits on M1-32
 - **task** M1-47: waits on M1-23, M1-32
 - **task** M1-48: waits on M1-23, M1-32, M1-47
-- **task** M1-FU: waits on M1-32, M1-32.6.2, M1-32.6.1 +5
+- **task** M1-FU: waits on M1-32, M1-32.6.1, M1-32.8 +4
