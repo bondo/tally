@@ -78,7 +78,7 @@ sees the lists already shared (the second query; OQ-16, confirmed 2026-11-18). A
 (OQ-18): items a person added to other people's lists stay there (v1 shows no adder, M2 plan Q2; M2-37 updates the
 stories wording); items others added to that person's shared lists go with those lists (they go with the creator).
 `schemaVersion` and the `minVersionCode` field of the app config document let a newer app ask older installs to
-update ("Update the app" screen): The update screen links to the Play listing; a sideloaded build cannot be force-updated. "Most recently used" (OQ-35, decided
+update ("Update the app" screen, which links to the Play listing); a sideloaded build cannot be force-updated. "Most recently used" (OQ-35, decided
 2026-11-18) is the last time *I* opened the list, kept on the device only (no Firestore reads or writes); lists never
 opened on this device follow `updatedAt`. The overview progress counts (OQ-9) are stored on the list doc, `itemCount` and
 `haveCount` (M2 plan L2, `docs/milestones/M2.md`; section 3.3). `updatedAt` is the list's "last change" (LIST-01): it moves with a share
