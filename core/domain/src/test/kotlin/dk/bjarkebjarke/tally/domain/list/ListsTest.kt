@@ -81,6 +81,18 @@ class ListsTest :
             }
         }
 
+        test("rename of a list the user cannot see (deleting, or another household's) is Failed and changes nothing") {
+            runTest {
+                val lists = FakeLists("me", householdId = "h")
+                lists.seed(seeded("d", "me", null, true))
+                lists.seed(seeded("t", "you", "other"))
+                lists.seed(seeded("p", "you", null))
+                listOf("d", "t", "p").forEach { lists.rename(it, "X") shouldBe ListRename.Failed }
+                lists.seed(seeded("s", "you", "h"))
+                lists.rename("s", "X") shouldBe ListRename.Renamed
+            }
+        }
+
         test("the overview follows the household: shared lists show while in it and go when it is left") {
             runTest {
                 val lists = FakeLists("me", householdId = "h")

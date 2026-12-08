@@ -29,10 +29,25 @@ class UnsentChangesTest :
             unsent.seen shouldBe true
         }
 
-        test("a detached listener no longer counts") {
+        test("a detached listener keeps the pending write it saw: no later snapshot can report it sent (L19)") {
             val unsent = UnsentChanges()
             unsent.report("a", true)
             unsent.detach("a")
+            unsent.seen shouldBe true
+        }
+
+        test("a detached listener whose last snapshot had no pending write no longer counts") {
+            val unsent = UnsentChanges()
+            unsent.report("a", false)
+            unsent.detach("a")
+            unsent.seen shouldBe false
+        }
+
+        test("a listener that attaches again under the name reports over what it saw before") {
+            val unsent = UnsentChanges()
+            unsent.report("a", true)
+            unsent.detach("a")
+            unsent.report("a", false)
             unsent.seen shouldBe false
         }
 
