@@ -13,6 +13,12 @@ Find the cause with evidence, then fix test-first.
 - MO-O16 (issue #695) step 1, from the owner via the orchestrator: no sign-in reaches Firebase Users, also with a second, new
   Google account, so Play services refuses before Firebase (step 3 below is ruled out). The adb evidence is still pending.
 
+- Cause found (MO-O16 / #695, comments 7520167082, 7520218415, 7520357827): the installed Play base.apk is signed (APK Signature
+  Scheme v3 only) with SHA-1 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7, which none of the three Android OAuth
+  clients in tally-c1a15 had; logcat shows UNREGISTERED_ON_API_CONSOLE. The owner added that fingerprint in Firebase; a retry follows.
+  Orchestrator #122: no app code change. If the retry works, #694 becomes docs only (which certificate is which, the logcat recipe)
+  or is closed, on the orchestrator's word.
+
 ## Next (in order)
 1. Wait for MO-O16 (#695): the owner's logcat status code, the installed APK's signer SHA-1s, the OAuth clients' project.
 2. If it is a Google Cloud / Firebase config mismatch: the owner fixes it; this PR then only marks MO-05 done (or dropped) with the cause in its notes.
