@@ -135,8 +135,8 @@ computes its result, branch protection). An item can need both.
    the new job needs about 415 s plus setup and the `:core:domain` compile, about 500 s. PIT moves, it is not added: the net extra is the
    second job's setup and compile, about 1 to 2 runner-minutes. The saving on the run holds only after other items: on main today `selftests`
    (1002 s) is the pole, so item 5 alone saves nothing there; after items 1 to 3 it saves about 145 s (644 s to about 500 s). On a run like
-   the UI PR (PIT 812 s) the pole is `unit` (1046 s), but `tasks` (929 s) is next, so item 5 alone gives about 120 s, and about 170 s
-   (to about 880 s) only after item 3. Worth it mainly with item 4, or on main alone. Size about 40 lines in `ci.yml` plus the
+   the UI PR (PIT 812 s) the pole is `unit` (1046 s), but `tasks` (929 s) is next, so item 5 alone gives about 120 s, and about 150 s
+   (to about 900 s) only after item 3. Worth it mainly with item 4, or on main alone. Size about 40 lines in `ci.yml` plus the
    required-checks list. Risk: medium (a new required check; `test_ci_scope.py` guards "required checks keep reporting"). Decider:
    **owner** (branch protection, `docs/BRANCH-PROTECTION.md`) and a tooling session; no threshold moves.
 6. **Fold the two `gitenv` re-runs into one** (hostile config and `GIT_DIR` sentinel in one nested run, `test_guards_sh` runs twice, not
@@ -149,9 +149,9 @@ computes its result, branch protection). An item can need both.
    with the Kover agent to be checked. Size about 5 lines (`build-logic`, no process file). Risk: low. Decider: none. Low value.
 
 Combined, costed from the CI numbers above: items 1 to 3 take a main push from about 17 min to about 11 min (`unit`, 644 s, is then the pole)
-and leave a PR at 10 to 17 min wherever `unit` is the pole (PIT 415 to 812 s). Item 4 takes a PR that does not touch `core/domain` to about
-6 to 8.5 min (`guards`, 353 to 506 s, is then the pole); after items 1 to 3, item 5 takes a main push to about 8.5 min, and a run like the UI PR only from 1046 s to
-about 880 s. Run B above would go from 9 min to about 6 min with item 3 (the hook tests, 331 s alone, then set the floor).
+and leave a PR at 10 to 17 min wherever `unit` is the pole (PIT 415 to 812 s). After items 1 to 3, item 4 takes a PR that does not touch `core/domain` to
+about 6 to 8.5 min (`guards`, 353 to 506 s, is then the pole); after items 1 to 3, item 5 takes a main push to about 8.5 min, and a run like the UI PR only from 1046 s to
+about 900 s. Run B above would go from 9 min to about 6 min with item 3 (the hook tests, 331 s alone, then set the floor).
 
 ## Not worth doing
 
