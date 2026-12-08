@@ -98,8 +98,8 @@ fun AccountRoute(
 /**
  * Wireframe 18: who is signed in, "Your name" (wireframe 43, M1-39.4), "Change password" for a password account
  * (M1-22.3), "Sign out", the privacy link (privacy Q10) and "Delete account" (AUTH-04, M1-32.6; its dialogs are
- * M1-32.6.2). M1-19 and M1-23 add their rows. The sign-out question is wireframe 39 or 45; a failed sign-out and
- * "Password changed" are snackbars, reported shown at once.
+ * [DeleteAccountDialogs] of [deleting]). M1-19 and M1-23 add their rows. The sign-out question is wireframe 39 or 45;
+ * a failed sign-out and "Password changed" are snackbars, reported shown at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

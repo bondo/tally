@@ -89,4 +89,19 @@ class AccountRouteTest {
         compose.onNodeWithText("Delete your account?").assertDoesNotExist()
         deleteAccount.uiState.value.step shouldBe DeleteAccountStep.None
     }
+
+    /** M1-32.6.2 (R1-01, wireframe 38): Go to household closes the dialog and opens the household screen, once. */
+    @Test
+    fun goToHouseholdClosesTheDialogAndOpensTheHousehold() {
+        val transfer = idleDeleteAccountViewModel(connectivity, ownerWithMembers = true)
+        var opened = 0
+        compose.setContent { TallyTheme(false) { AccountRoute(account, yourName, transfer, {}, {}, { opened++ }) } }
+        compose.onNodeWithText("Delete account").performScrollTo().performClick()
+        compose.waitForIdle()
+        transfer.uiState.value.step shouldBe DeleteAccountStep.TransferFirst
+        compose.onNodeWithText("Go to household").performClick()
+        compose.waitForIdle()
+        opened shouldBe 1
+        transfer.uiState.value.step shouldBe DeleteAccountStep.None
+    }
 }
