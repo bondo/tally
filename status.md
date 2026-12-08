@@ -234,7 +234,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-32.5 | Delete account view model | done | M1-32.2, M1-32.3, M1-32.7 | implementer | [#671](https://github.com/bondo/tally/issues/671) |
 | M1-32.5.1 | Delete account view model&#58; the other results and the next-start message | done | M1-32.5, M1-32.4 | implementer |  |
 | M1-32.6 | Delete account row on Account and the Account route's Go to household link (wireframe 18) | done | M1-32.5, M1-32.5.1, M1-32.4 | implementer |  |
-| M1-32.6.2 | Delete account dialogs and strings (wireframes 19, 38 and the password prompt) | ready | M1-32.6 | implementer |  |
+| M1-32.6.2 | Delete account dialogs and strings (wireframes 19, 38 and the password prompt) | in progress | M1-32.6 | implementer | [#707](https://github.com/bondo/tally/issues/707) |
 | M1-32.6.1 | Delete account dialogs&#58; goldens (wireframes 19 and 38, the password prompt) | blocked | M1-32.6.2 | implementer |  |
 | M1-32.7 | Delete account&#58; check() before the confirm (transfer first, wireframe 38) | done | M1-32.2 | implementer |  |
 | M1-32.8 | Delete account&#58; finish at the start (the resume before the start gates) | blocked | M1-32.4, M1-32.5, M1-32.6, M1-32.6.2 | implementer |  |
@@ -373,7 +373,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n1["M1-32.6.2 Delete account dialogs and strings (wi… (ready)"]:::ready
+    n1["M1-32.6.2 Delete account dialogs and strings (wi… (in progress)"]:::progress
     n2["M1-32.6.1 Delete account dialogs: goldens (wiref… (blocked)"]:::blocked
     n3["M1-32.8 Delete account: finish at the start (th… (blocked)"]:::blocked
     n4["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
@@ -454,7 +454,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-27 | Export domain&#58; JSON and CSV of every list I can see (OQ-38) | done | M2-04 | implementer |  |
 | M2-28 | Export data and UI&#58; Account row, JSON or CSV choice, the system file picker | blocked | M2-27, M2-19 | implementer |  |
 | M2-29 | Lists screen (LIST-01; wireframes 02, 03), replacing the M1 home | blocked | M2-18, M2-26 | implementer |  |
-| M2-30 | Create, rename and delete list (LIST-02..04; wireframes 04, 11) | blocked | M2-31, M2-21 | implementer |  |
+| M2-30 | Create, rename and delete list (LIST-02..04; wireframes 04, 11) | in progress | M2-31, M2-21 | implementer | [#709](https://github.com/bondo/tally/issues/709) |
 | M2-31 | Open list&#58; sorted items, progress, show only missing, I have it (ITEM-04, ITEM-05; wireframe… | blocked | M2-29, M2-20 | implementer |  |
 | M2-32 | Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23) | blocked | M2-31 | implementer |  |
 | M2-33 | Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09) | blocked | M2-32 | implementer |  |
@@ -492,7 +492,7 @@ flowchart LR
     n17["M2-25 Data: anonymise former members on a… (blocked)"]:::blocked
     n18["M2-28 Export data and UI: Account row, JSON … (blocked)"]:::blocked
     n19["M2-29 Lists screen (LIST-01#59; wireframes 02,… (blocked)"]:::blocked
-    n20["M2-30 Create, rename and delete list (LIST-0… (blocked)"]:::blocked
+    n20["M2-30 Create, rename and delete list (LIST-0… (in progress)"]:::progress
     n21["M2-31 Open list: sorted items, progress, sho… (blocked)"]:::blocked
     n22["M2-32 Add and edit item (ITEM-01, ITEM-02#59;… (blocked)"]:::blocked
     n23["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
