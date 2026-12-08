@@ -35,7 +35,7 @@ four processes ran it in 161 s instead of 459 s. (4) PIT mutation testing is 415
 | guards | 421 | 506 | 353 | 385 | 435 | hook tests 402 |
 | static | 405 | 189 | 118 | 298 | 66 | spotless, detekt, lint 346 |
 
-Run wall time: main 1003 s, PRs 787 to 1046 s, the Gradle PR 1278 s (its jobs started up to 5 minutes apart; the `static` job waited 610 s
+Run wall time: main 1003 s, PRs 787 to 1046 s, the Gradle PR 1278 s (its jobs started up to 9.4 minutes apart; the `static` job waited 610 s
 for a runner while three Dependabot PRs ran at once). The long pole is `selftests` on main, `unit` on the UI and npm PRs, and `tasks` on the
 rules PR and the Gradle PR (981 s, ahead of `selftests` 841 s). The scope check skips `selftests` on PRs that change no gate input. Only the
 long pole shortens a run; every extra job also adds runner-minutes and, in a burst, queue time.
@@ -93,7 +93,7 @@ excludes it unless a gate input changed.
 
 Locally `testDebugUnitTest :core:domain:test` takes 97 s (`:app` tests 82 s, `:core:domain` 19 s in parallel; configuration 8 s, JVM start 4 s).
 **`koverVerify` depends on `:core:domain:pitest`** (`build.gradle.kts`). PIT's own timing in the five `unit` logs: **415 s on main, 812 s on
-the UI PR, 416, 424 and 566 s on the others**, 94 to 98 % of the "unit tests and coverage" step, for the same 846 mutants (4 threads, 109
+the UI PR, 416, 424 and 566 s on the others**, 94.2 to 96.1 % of the "unit tests and coverage" step, for the same 846 mutants (4 threads, 109
 `TIMED_OUT`, 108 `NO_COVERAGE`). Alone here it took 331 s. So the unit tests are the small part (about 20 s of that step on main) and PIT
 is the step, with a 2x spread between runs. `test_pit_task.py` adds 78 to 106 s of more cold `--no-daemon` runs.
 Gradle caches work: setup-gradle restores 10 entries (2.9 GB) in about 50 s, and `static` on a docs PR takes 20 s.
@@ -130,15 +130,18 @@ computes its result, branch protection). An item can need both.
    30 lines (a cache step in `ci.yml`, history arguments in `PitestPlugin.kt`). Risk: medium (a stale or corrupt history; PIT reuses
    results for unchanged classes and tests). Decider: **owner** (it changes how the mutation gate computes its result; the threshold stays 80)
    and a tooling session (`ci.yml`).
-5. **PIT in its own CI job**, beside `unit`. Costed from CI: it takes 415 s (main) out of `unit`, which falls from 644 s to about 230 s, but
-   the new job needs about 415 s plus setup and the `:core:domain` compile, about 500 s on main and about 880 s on a run like the UI PR
-   (PIT 812 s). The long pole only moves: main saves about 145 s, the UI PR about 170 s (1046 to about 880 s), and the job adds
-   about 8 to 15 runner-minutes. Worth it mainly with item 4, or on main alone. Size about 40 lines in `ci.yml` plus the required-checks
-   list. Risk: medium (a new required check; `test_ci_scope.py` guards "required checks keep reporting"). Decider: **owner** (branch
-   protection, `docs/BRANCH-PROTECTION.md`) and a tooling session; no threshold moves.
+5. **PIT in its own CI job**, beside `unit`. `unit` would drop PIT by running Gradle with `-x :core:domain:pitest` (`koverVerify` depends on
+   it, `build.gradle.kts`); the new job runs only `:core:domain:pitest`. Costed from CI: `unit` falls from 644 s to about 230 s on main, and
+   the new job needs about 415 s plus setup and the `:core:domain` compile, about 500 s. PIT moves, it is not added: the net extra is the
+   second job's setup and compile, about 1 to 2 runner-minutes. The saving on the run holds only after other items: on main today `selftests`
+   (1002 s) is the pole, so item 5 alone saves nothing there; after items 1 to 3 it saves about 145 s (644 s to about 500 s). On a run like
+   the UI PR (PIT 812 s) the pole is `unit` (1046 s), but `tasks` (929 s) is next, so item 5 alone gives about 120 s, and about 170 s
+   (to about 880 s) only after item 3. Worth it mainly with item 4, or on main alone. Size about 40 lines in `ci.yml` plus the
+   required-checks list. Risk: medium (a new required check; `test_ci_scope.py` guards "required checks keep reporting"). Decider:
+   **owner** (branch protection, `docs/BRANCH-PROTECTION.md`) and a tooling session; no threshold moves.
 6. **Fold the two `gitenv` re-runs into one** (hostile config and `GIT_DIR` sentinel in one nested run, `test_guards_sh` runs twice, not
    three times). Saves about 215 of 1069 CPU-seconds, hook tests in CI 402 s to about 330 s. It restructures two isolation tests under
-   `scripts/hooks/`. Size about 60 lines. Low value. Decider: tooling session (process file) and **owner** (it merges two test conditions).
+   `scripts/hooks/`. Size about 60 lines. Low value. Risk: low to medium (two isolation tests become one, so a failure names two conditions at once). Decider: tooling session (process file) and **owner** (it merges two test conditions).
 7. **Move the Nix check out of the `firebase` job** (44 s) into its own job, and the rest of that job's serial setup (npm install, typecheck,
    lint, format 60 s) while rules tests run: saves up to about 100 s of that job. `ci.yml`, about 30 lines. After item 2 it matters more.
    Risk: low. Decider: tooling session; **owner** too if the new job becomes a required check.
@@ -147,7 +150,7 @@ computes its result, branch protection). An item can need both.
 
 Combined, costed from the CI numbers above: items 1 to 3 take a main push from about 17 min to about 11 min (`unit`, 644 s, is then the pole)
 and leave a PR at 10 to 17 min wherever `unit` is the pole (PIT 415 to 812 s). Item 4 takes a PR that does not touch `core/domain` to about
-7 min (`guards`, 350 to 430 s, is then the pole); item 5 takes a main push to about 8.5 min, and a run like the UI PR only from 1046 s to
+6 to 8.5 min (`guards`, 353 to 506 s, is then the pole); after items 1 to 3, item 5 takes a main push to about 8.5 min, and a run like the UI PR only from 1046 s to
 about 880 s. Run B above would go from 9 min to about 6 min with item 3 (the hook tests, 331 s alone, then set the floor).
 
 ## Not worth doing
