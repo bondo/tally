@@ -59,7 +59,7 @@ class ResumeDeletion
         fun dismissed() {
             val ui = (state.value as? ResumeState.Blocked)?.ui ?: return
             if (ui.busy || ui.step != DeleteAccountStep.None || ui.error == null) return
-            val blocked = ui.copy(busy = true, error = null)
+            val blocked = ui.copy(busy = true)
             state.value = ResumeState.Blocked(blocked)
             scope?.launch { apply(deleteAccount.resume(), blocked) }
         }

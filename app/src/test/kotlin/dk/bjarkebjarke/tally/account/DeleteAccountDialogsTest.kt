@@ -182,10 +182,27 @@ class DeleteAccountDialogsTest {
     /** M1-32.8: the start's finish of a deletion cannot be cancelled; its error dialog's button tries again. */
     @Test
     @Config(qualifiers = "en")
-    fun aRequiredDialogHasNoCancelAndItsErrorButtonTriesAgain() {
+    fun aRequiredPasswordPromptHasNoCancel() {
         show(DeleteAccountUiState(step = DeleteAccountStep.Password, required = true))
         compose.onNodeWithText("Cancel").assertDoesNotExist()
         compose.onNodeWithText("Delete account").assertExists()
+    }
+
+    /** R1-05 of #711: a Google account's confirm at the start cannot be cancelled either. */
+    @Test
+    @Config(qualifiers = "en")
+    fun aRequiredConfirmHasNoCancel() {
+        show(DeleteAccountUiState(step = DeleteAccountStep.Confirm, required = true))
+        compose.onNodeWithText("Cancel").assertDoesNotExist()
+        compose.onNodeWithText("Delete account").performClick()
+        calls shouldBe listOf("confirm")
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aBusyRequiredErrorDisablesTryAgain() {
+        show(DeleteAccountUiState(error = DeleteAccountError.Failed, required = true, busy = true))
+        compose.onNodeWithText("Try again").assertIsNotEnabled()
     }
 
     @Test

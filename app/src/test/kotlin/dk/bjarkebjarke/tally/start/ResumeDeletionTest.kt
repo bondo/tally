@@ -25,6 +25,7 @@ import dk.bjarkebjarke.tally.testing.FakeHouseholds
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -44,6 +45,9 @@ private class Server :
     var facts: HouseholdFacts? = HouseholdFacts.NoHousehold
     var othersStay: Boolean? = false
     var authAnswer = DeletionAnswer.Done
+
+    /** While set, deleting the user doc waits for it (a retry in flight). */
+    var gate: CompletableDeferred<Unit>? = null
 
     override fun signedInUid() = ME
 
@@ -78,6 +82,7 @@ private class Server :
 
     override suspend fun deleteUserDoc(uid: String): Boolean {
         steps += "deleteUserDoc"
+        gate?.await()
         return true
     }
 
@@ -256,6 +261,24 @@ class ResumeDeletionTest {
             )
         server.authAnswer = DeletionAnswer.Done
         resume.dismissed()
+        resume.state() shouldBe ResumeState.Done()
+    }
+
+    /** R1-04 of #711: the error dialog stays, with its button disabled, while the retry runs. */
+    @Test
+    fun theErrorStaysWithABusyStateWhileARetryRuns() {
+        server.authAnswer = DeletionAnswer.Failed
+        val resume = resume()
+        val failed =
+            DeleteAccountUiState(error = DeleteAccountError.Failed, finishesAtNextStart = true, required = true)
+        resume.state() shouldBe blocked(failed)
+        server.authAnswer = DeletionAnswer.Done
+        server.gate = CompletableDeferred()
+        resume.dismissed()
+        resume.state() shouldBe blocked(failed.copy(busy = true))
+        resume.dismissed()
+        resume.state() shouldBe blocked(failed.copy(busy = true))
+        server.gate?.complete(Unit)
         resume.state() shouldBe ResumeState.Done()
     }
 }
