@@ -27,6 +27,7 @@ import kotlinx.coroutines.SupervisorJob
  */
 private class NoHouseholdServer(
     private val ownerWithMembers: Boolean = false,
+    private val authAnswer: DeletionAnswer = DeletionAnswer.Done,
 ) : HouseholdStart,
     AccountDeletion {
     override fun signedInUid() = "me"
@@ -64,34 +65,43 @@ private class NoHouseholdServer(
 
     override suspend fun deleteUserDoc(uid: String) = true
 
-    override suspend fun deleteAuthUser() = DeletionAnswer.Done
+    override suspend fun deleteAuthUser() = authAnswer
 }
 
-/** M1-32.6: a [DeleteAccountViewModel] over [NoHouseholdServer], for the Account route's and host's tests. */
+/** A [DeleteAccount] over [NoHouseholdServer] and [marker], for the screens and the start that only need one. */
+fun idleDeleteAccount(
+    connectivity: FakeConnectivity = FakeConnectivity(),
+    ownerWithMembers: Boolean = false,
+    marker: FakeDeletionMarker = FakeDeletionMarker(),
+    authAnswer: DeletionAnswer = DeletionAnswer.Done,
+): DeleteAccount {
+    val server = NoHouseholdServer(ownerWithMembers, authAnswer)
+    val credentials = FakeGoogleCredentials()
+    return DeleteAccount(
+        connectivity,
+        server,
+        FakeHouseholds(),
+        server,
+        Reauthentication(FakePasswordAuthentication(), credentials, server),
+        DeletionPhone(
+            SignOut(
+                connectivity,
+                FakeLocalUserData(),
+                FakeAuthentication(),
+                credentials,
+                CoroutineScope(SupervisorJob()),
+            ),
+            marker,
+        ),
+    )
+}
+
+/** M1-32.6: a [DeleteAccountViewModel] over [idleDeleteAccount], for the Account route's and host's tests. */
 fun idleDeleteAccountViewModel(
     connectivity: FakeConnectivity = FakeConnectivity(),
     ownerWithMembers: Boolean = false,
-): DeleteAccountViewModel {
-    val server = NoHouseholdServer(ownerWithMembers)
-    val credentials = FakeGoogleCredentials()
-    return DeleteAccountViewModel(
-        DeleteAccount(
-            connectivity,
-            server,
-            FakeHouseholds(),
-            server,
-            Reauthentication(FakePasswordAuthentication(), credentials, server),
-            DeletionPhone(
-                SignOut(
-                    connectivity,
-                    FakeLocalUserData(),
-                    FakeAuthentication(),
-                    credentials,
-                    CoroutineScope(SupervisorJob()),
-                ),
-                FakeDeletionMarker(),
-            ),
-        ),
+): DeleteAccountViewModel =
+    DeleteAccountViewModel(
+        idleDeleteAccount(connectivity, ownerWithMembers),
         FakeAccountProfiles(AccountProfile("Sam", "sam@example.com", hasPassword = true)),
     )
-}
