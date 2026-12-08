@@ -175,4 +175,6 @@ data class DeleteAccountUiState(
     val finishesAtNextStart: Boolean = false,
     /** The password field shows its text (wireframe 32's show/hide). */
     val passwordShown: Boolean = false,
+    /** The start's finish of a deletion (M1-32.8): the dialog cannot be cancelled, its button tries again. */
+    val required: Boolean = false,
 )

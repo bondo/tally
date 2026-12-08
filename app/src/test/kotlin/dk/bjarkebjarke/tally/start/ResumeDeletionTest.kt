@@ -1,0 +1,261 @@
+package dk.bjarkebjarke.tally.start
+
+import dk.bjarkebjarke.tally.account.DeleteAccountError
+import dk.bjarkebjarke.tally.account.DeleteAccountStep
+import dk.bjarkebjarke.tally.account.DeleteAccountUiState
+import dk.bjarkebjarke.tally.domain.account.AccountDeletion
+import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import dk.bjarkebjarke.tally.domain.account.DeleteAccount
+import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
+import dk.bjarkebjarke.tally.domain.account.DeletionPhone
+import dk.bjarkebjarke.tally.domain.account.Reauthentication
+import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
+import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
+import dk.bjarkebjarke.tally.domain.household.HouseholdStart
+import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
+import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
+import dk.bjarkebjarke.tally.domain.session.SignOut
+import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
+import dk.bjarkebjarke.tally.testing.FakeAuthentication
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
+import dk.bjarkebjarke.tally.testing.FakeDeletionMarker
+import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
+import dk.bjarkebjarke.tally.testing.FakeHouseholds
+import dk.bjarkebjarke.tally.testing.FakeLocalUserData
+import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import org.junit.Test
+
+private const val ME = "me"
+private const val PASSWORD = "correct horse battery"
+private val PASSWORD_ACCOUNT = AccountProfile("Sam", "sam@example.com", hasPassword = true)
+private val GOOGLE_ACCOUNT = AccountProfile("Sam", "sam@example.com", hasPassword = false)
+
+/** The server for [ME]: no household unless [facts] says so; the Auth delete answers [authAnswer]. */
+private class Server :
+    HouseholdStart,
+    AccountDeletion {
+    val steps = mutableListOf<String>()
+    var facts: HouseholdFacts? = HouseholdFacts.NoHousehold
+    var othersStay: Boolean? = false
+    var authAnswer = DeletionAnswer.Done
+
+    override fun signedInUid() = ME
+
+    override suspend fun read(uid: String) = facts
+
+    override suspend fun clear(uid: String) = true
+
+    override suspend fun deleteOwnMember(
+        uid: String,
+        householdId: String,
+    ) = true
+
+    override suspend fun deleteRemovedMarkers(
+        uid: String,
+        householdId: String,
+    ) = true
+
+    override suspend fun cleanUpDeleted(
+        uid: String,
+        householdId: String,
+    ) = true
+
+    override suspend fun reauthenticateWithGoogle(idToken: String): DeletionAnswer {
+        steps += "reauthenticateWithGoogle"
+        return DeletionAnswer.Done
+    }
+
+    override suspend fun hasOtherMembers(
+        uid: String,
+        householdId: String,
+    ) = othersStay
+
+    override suspend fun deleteUserDoc(uid: String): Boolean {
+        steps += "deleteUserDoc"
+        return true
+    }
+
+    override suspend fun deleteAuthUser(): DeletionAnswer {
+        steps += "deleteAuthUser"
+        return authAnswer
+    }
+}
+
+/** M1-32.8 (AUTH-04): the start finishes a deletion the marker says is unfinished, before the start gates. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ResumeDeletionTest {
+    private val connectivity = FakeConnectivity()
+    private val server = Server()
+    private val passwords = FakePasswordAuthentication()
+    private val credentials = FakeGoogleCredentials()
+    private val profiles = FakeAccountProfiles(PASSWORD_ACCOUNT)
+    private val marker = FakeDeletionMarker(saved = ME)
+    private val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+
+    private fun resume(): ResumeDeletion {
+        val deleteAccount =
+            DeleteAccount(
+                connectivity,
+                server,
+                FakeHouseholds(),
+                server,
+                Reauthentication(passwords, credentials, server),
+                DeletionPhone(
+                    SignOut(
+                        connectivity,
+                        DeletionMarkerLocalUserData(FakeLocalUserData(), marker),
+                        FakeAuthentication(),
+                        credentials,
+                        scope,
+                    ),
+                    marker,
+                ),
+            )
+        return ResumeDeletion(deleteAccount, profiles).also { it.begin(scope) }
+    }
+
+    private fun ResumeDeletion.state() = current.value
+
+    private fun blocked(ui: DeleteAccountUiState) = ResumeState.Blocked(ui)
+
+    private val needsSignIn
+        get() = DeletionAnswer.RecentSignInRequired
+
+    @Test
+    fun noMarkerIsDoneAtOnceAndWritesNothing() {
+        marker.saved = null
+        resume().state() shouldBe ResumeState.Done()
+        server.steps shouldBe emptyList()
+    }
+
+    @Test
+    fun aMarkerOfAnotherUidIsDoneAndWritesNothing() {
+        marker.saved = "someone-else"
+        resume().state() shouldBe ResumeState.Done()
+        server.steps shouldBe emptyList()
+    }
+
+    @Test
+    fun anUnfinishedDeletionIsFinishedWithoutAskingAndIsDone() {
+        resume().state() shouldBe ResumeState.Done()
+        server.steps shouldBe listOf("deleteUserDoc", "deleteAuthUser")
+        marker.saved shouldBe null
+    }
+
+    @Test
+    fun anOwnerWithOtherMembersGoesOnToTheGatesWithTransferFirst() {
+        server.facts = HouseholdFacts.InHousehold("home", true, HouseholdDoc.Live(ME))
+        server.othersStay = true
+        val resume = resume()
+        resume.state() shouldBe ResumeState.Done(transferFirst = true)
+        resume.transferFirstSeen()
+        resume.state() shouldBe ResumeState.Done(transferFirst = false)
+    }
+
+    @Test
+    fun aPasswordAccountAsksForItsPasswordWhenFirebaseWantsASignInAgain() {
+        server.authAnswer = needsSignIn
+        resume().state() shouldBe blocked(DeleteAccountUiState(step = DeleteAccountStep.Password, required = true))
+        marker.saved shouldBe ME
+    }
+
+    @Test
+    fun theRightPasswordFinishesTheDeletion() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        server.authAnswer = DeletionAnswer.Done
+        resume.passwordChanged(PASSWORD)
+        resume.submitPassword()
+        resume.state() shouldBe ResumeState.Done()
+        passwords.passwords shouldBe listOf(PASSWORD)
+    }
+
+    @Test
+    fun aWrongPasswordMarksItsFieldAndTheDialogStays() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        passwords.reauthenticateAnswer = PasswordAnswer.Refused
+        resume.passwordChanged(PASSWORD)
+        resume.submitPassword()
+        resume.state() shouldBe
+            blocked(
+                DeleteAccountUiState(
+                    step = DeleteAccountStep.Password,
+                    password = PASSWORD,
+                    passwordWrong = true,
+                    required = true,
+                ),
+            )
+    }
+
+    @Test
+    fun theDialogCannotBeCancelledAtThePasswordPrompt() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        val before = resume.state()
+        resume.dismissed()
+        resume.state() shouldBe before
+    }
+
+    @Test
+    fun aGoogleAccountConfirmsThenThePickerFinishesTheDeletion() {
+        profiles.profile = GOOGLE_ACCOUNT
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        resume.state() shouldBe blocked(DeleteAccountUiState(step = DeleteAccountStep.Confirm, required = true))
+        server.authAnswer = DeletionAnswer.Done
+        resume.confirm()
+        resume.state() shouldBe ResumeState.Done()
+        server.steps.first() shouldBe "deleteUserDoc"
+        server.steps.contains("reauthenticateWithGoogle") shouldBe true
+    }
+
+    @Test
+    fun aClosedPickerKeepsTheConfirm() {
+        profiles.profile = GOOGLE_ACCOUNT
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        credentials.answer = GoogleIdToken.Cancelled
+        resume.confirm()
+        resume.state() shouldBe blocked(DeleteAccountUiState(step = DeleteAccountStep.Confirm, required = true))
+    }
+
+    @Test
+    fun offlineShowsNeedsConnectionAndTheMessageThatItFinishesAtTheNextStartUntilARetry() {
+        connectivity.online = false
+        val resume = resume()
+        val offline =
+            blocked(
+                DeleteAccountUiState(
+                    error = DeleteAccountError.NeedsConnection,
+                    finishesAtNextStart = true,
+                    required = true,
+                ),
+            )
+        resume.state() shouldBe offline
+        resume.dismissed()
+        resume.state() shouldBe offline
+        connectivity.online = true
+        resume.dismissed()
+        resume.state() shouldBe ResumeState.Done()
+    }
+
+    @Test
+    fun aFailedStepShowsFailedAndARetryRunsAgain() {
+        server.authAnswer = DeletionAnswer.Failed
+        val resume = resume()
+        resume.state() shouldBe
+            blocked(
+                DeleteAccountUiState(error = DeleteAccountError.Failed, finishesAtNextStart = true, required = true),
+            )
+        server.authAnswer = DeletionAnswer.Done
+        resume.dismissed()
+        resume.state() shouldBe ResumeState.Done()
+    }
+}
