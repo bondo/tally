@@ -119,7 +119,14 @@ class FakeHouseholdDetails : HouseholdDetails {
     val revoked = mutableListOf<String>()
     var revokeResult = true
 
-    override fun household(householdId: String): Flow<HouseholdState> = household
+    /** Flows the next [household] calls return, one each (listeners that ended on a first error), then [household]. */
+    val scripted = ArrayDeque<Flow<HouseholdState>>()
+    var listens = 0
+
+    override fun household(householdId: String): Flow<HouseholdState> {
+        listens++
+        return scripted.removeFirstOrNull() ?: household
+    }
 
     override fun members(householdId: String): Flow<List<HouseholdMember>?> = members
 

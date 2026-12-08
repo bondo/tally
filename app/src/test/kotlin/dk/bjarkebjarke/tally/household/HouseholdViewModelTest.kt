@@ -18,6 +18,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -36,8 +37,10 @@ class HouseholdViewModelTest {
     private val viewModel by lazy { HouseholdViewModel(membership, households, details, connectivity) { now } }
     private val state get() = viewModel.uiState.value
 
+    private val dispatcher = UnconfinedTestDispatcher()
+
     @Before
-    fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun mainDispatcher() = Dispatchers.setMain(dispatcher)
 
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
@@ -190,6 +193,35 @@ class HouseholdViewModelTest {
         state.household shouldBe HouseholdState.Gone
         membership.user = CurrentUser("sam", null)
         (state.householdId to state.household) shouldBe (null to null)
+    }
+
+    @Test
+    fun aRefusedHouseholdListenerRightAfterTheUsersOwnCreateIsListenedToAgainNotShownAsGone() {
+        details.scripted += flowOf(HouseholdState.Gone) // the server listen beat the batch's commit
+        viewModel.nameChanged("Vestergade 12")
+        viewModel.create()
+        dispatcher.scheduler.advanceUntilIdle()
+        details.listens shouldBe 2
+        state.household shouldBe HouseholdState.Live("Vestergade 12", "sam")
+    }
+
+    @Test
+    fun aHouseholdRefusedAgainAndAgainAfterTheCreateEndsAsGoneAfterAFewTries() {
+        repeat(10) { details.scripted += flowOf(HouseholdState.Gone) }
+        viewModel.nameChanged("Vestergade 12")
+        viewModel.create()
+        dispatcher.scheduler.advanceUntilIdle()
+        state.household shouldBe HouseholdState.Gone
+        (details.listens in 2..5) shouldBe true
+    }
+
+    @Test
+    fun aHouseholdRefusedWhenTheAppOpensWithoutACreateIsGoneAtOnceWithoutListeningAgain() {
+        details.scripted += flowOf(HouseholdState.Gone)
+        inHousehold()
+        dispatcher.scheduler.advanceUntilIdle()
+        state.household shouldBe HouseholdState.Gone
+        details.listens shouldBe 1
     }
 
     @Test
