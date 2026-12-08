@@ -3112,7 +3112,7 @@ status = "dropped"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31", "M2-21"]
-notes = "Split into M2-30.1 to M2-30.3 (owner decision 7507409242). Original notes: Adds the open list's menu (rename, delete; wireframe 10 without share, which M2-34 adds). LIST-02 (type chosen once, trimmed name, field error), LIST-03 (old name kept on empty), LIST-04 (confirm with name and item count as <plurals>, #198 item 4; cancel changes nothing; offline the list goes at once, M2.md L4). Compose tests per criterion, goldens"
+notes = "Split into M2-30.1 to M2-30.3 (owner decisions 7507409242 and 7508819997). Original notes: Adds the open list's menu (rename, delete; wireframe 10 without share, which M2-34 adds). LIST-02 (type chosen once, trimmed name, field error), LIST-03 (old name kept on empty), LIST-04 (confirm with name and item count as <plurals>, #198 item 4; cancel changes nothing; offline the list goes at once, M2.md L4). Compose tests per criterion, goldens"
 
 [[task]]
 id = "M2-30.1"
@@ -3122,11 +3122,11 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-29", "M2-18"]
-notes = "Split from M2-30. LIST-02 (type chosen once, trimmed name, field error). Compose tests per criterion, goldens"
+notes = "Split from M2-30. LIST-02 (type chosen once, trimmed name, field error; the new list opens empty: .1 navigates to the open-list route and tests that the new list shows no items, with the real screen from M2-31). Compose tests per criterion, goldens"
 
 [[task]]
 id = "M2-30.2"
-title = "Rename list from the open list's menu (LIST-03; wireframe 11)"
+title = "Rename list from the open list's menu (LIST-03; wireframes 04 (name only), 10)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
@@ -3136,7 +3136,7 @@ notes = "Split from M2-30. Adds the open list's menu (rename only; delete in M2-
 
 [[task]]
 id = "M2-30.3"
-title = "Delete list (LIST-04; confirm with name and item count as <plurals>, #198 item 4; offline M2.md L4)"
+title = "Delete list (LIST-04; wireframe 11; confirm with name and item count as <plurals>, #198 item 4; offline M2.md L4)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
