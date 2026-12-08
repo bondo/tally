@@ -359,24 +359,9 @@ Rules of thumb:
   `itemCount <= 2000` (section 3.1, Items; M2-10) and the add-item UI says the list is full.
 * Estimate (redone for C4): 10 users, each opening a 300-item list 10 times a day, more than 30 minutes
   apart, is about 30k item reads, plus about 10 reads per overview open (two queries and rules reads)
-  at 10 overview opens per user a day, 1k reads: about 31k reads a day, under the 50k limit but not with a large margin.
-* **Per-screen estimate (M2-18, M2 plan L20; `ReadEstimate` in `core/domain`, tested).** Billed: each document a query or
-  listener returns, plus each rules `get()`/`exists()` (per query, also a denied one). A re-read is a screen opened more than
-  30 minutes after its listener was detached: it costs the full amount again; within 30 minutes only changed documents.
-
-  | Screen | Reads per open (or re-read after 30 min) |
-  |---|---|
-  | Overview | own list docs + (in a household: shared list docs + 2 rules reads, the member doc and the household doc; the `createdBy` query has no rules read) |
-  | Open list, own | 1 list doc + n items + 1 rules read (the list doc, for the items query) |
-  | Open list, shared | 1 + n + 1 + 2 (the household's two) |
-  | Export (M2-28) | the open-list cost of every visible list, once, from the server |
-  | Rename, create | writes, not reads; the overview listener returns the one changed doc |
-
-  Example: 3 own lists and 2 shared: an overview open is 3 + 2 + 2 = 7; a 300-item own list is 302 per open, so the day above
-  (10 users, 10 list opens, 10 overview opens) is 10 × (10 × 302 + 10 × 3) = 30,500 reads. An emulator test
-  (`ListsEmulatorTest`) counts the documents the overview queries return and checks them against `ReadEstimate`; the
-  emulator does not report rules reads, so those stay the estimate's assumption (re-check against the console's usage once
-  on the real project).
+  at 10 overview opens per user a day, 1k reads: about 31k reads a day, under the 50k limit but not with a large margin. The data-layer PR for M2 must
+  include a read-cost estimate per screen, with re-reads and rules reads, and an emulator test that counts
+  reads where the emulator can.
 * GitHub Actions: the repo is public, so minutes are unlimited.
 * No backups on Spark (scheduled backups and point-in-time recovery need Blaze[^backup]), and any member can
   delete a shared list. OQ-38 (decided 2026-11-18): no Blaze; M2 builds an in-app export to a JSON or CSV file through the
