@@ -198,6 +198,15 @@ class HouseholdViewModelTest {
         (state.householdId to state.household) shouldBe (null to null)
     }
 
+    /** Taps create and has the local write show the household; [commit] is the batch's commit. */
+    private fun createUntilCommit(): () -> Unit {
+        households.localWriteFirst = true
+        households.gate = CompletableDeferred()
+        viewModel.nameChanged("Vestergade 12")
+        viewModel.create()
+        return { households.gate?.complete(Unit) }
+    }
+
     private fun refusedAndOpen(): Flow<HouseholdState> =
         flow {
             emit(HouseholdState.Gone)
@@ -207,8 +216,9 @@ class HouseholdViewModelTest {
     @Test
     fun aHouseholdRefusedBeforeTheCreateCommitsIsListenedToAgainWhenTheCreateIsDone() {
         details.scripted += refusedAndOpen() // however slow the commit, no timer runs out
-        viewModel.nameChanged("Vestergade 12")
-        viewModel.create()
+        val commit = createUntilCommit()
+        state.household shouldBe null // the refusal is not shown while the create is open
+        commit()
         details.listens shouldBe 2
         state.household shouldBe HouseholdState.Live("Vestergade 12", "sam")
     }
@@ -218,8 +228,8 @@ class HouseholdViewModelTest {
         val owner = HouseholdMember("sam", "Sam")
         details.scriptedMembers += flowOf(null)
         details.members.value = listOf(owner)
-        viewModel.nameChanged("Vestergade 12")
-        viewModel.create()
+        val commit = createUntilCommit()
+        commit()
         details.memberListens shouldBe 2
         state.members shouldBe listOf(owner)
     }
@@ -227,8 +237,8 @@ class HouseholdViewModelTest {
     @Test
     fun theInvitesReadRefusedBeforeTheCreateCommitsAreReadAgain() {
         details.scriptedInvites += null
-        viewModel.nameChanged("Vestergade 12")
-        viewModel.create()
+        val commit = createUntilCommit()
+        commit()
         details.openedFor shouldBe listOf("h1", "h1")
         state.invitesFailed shouldBe false
     }
@@ -243,8 +253,8 @@ class HouseholdViewModelTest {
 
     @Test
     fun aRefusalLongAfterTheCreateIsGoneAtOnceWithoutListeningAgain() {
-        viewModel.nameChanged("Vestergade 12")
-        viewModel.create()
+        val commit = createUntilCommit()
+        commit()
         details.listens shouldBe 2
         details.household.value = HouseholdState.Gone
         state.household shouldBe HouseholdState.Gone

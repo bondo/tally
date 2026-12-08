@@ -17,27 +17,16 @@ import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.domain.household.splitAtExpiry
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val DAY_MS = 24 * 60 * 60 * 1000L
-
-/**
- * Right after the user's own create, the household listener may reach the server before the create batch has
- * committed: the rules refuse it (a listener ends on its first error, shown as Gone). For [CREATE_WINDOW_MS] after a
- * create tap, a refusal is listened to again, up to [CREATE_RETRIES] times, [CREATE_RETRY_MS] apart (#724).
- */
-private const val CREATE_WINDOW_MS = 60_000L
-private const val CREATE_RETRIES = 3
-private const val CREATE_RETRY_MS = 1_000L
 
 /**
  * The household screen's state (HH-01, HH-02, HH-04): the user doc says which household the user is in, and server
@@ -62,7 +51,13 @@ class HouseholdViewModel(
     private val state = MutableStateFlow(HouseholdUiState())
     val uiState: StateFlow<HouseholdUiState> = state.asStateFlow()
     private var watching: Job? = null
-    private var createdAtMs: Long? = null
+
+    /**
+     * A create of the user's own is in flight. Its local write shows the new `householdId` before the batch commits,
+     * so the listeners start early and the rules refuse them (#724): what they show meanwhile is dropped, and they
+     * start again once the create is done.
+     */
+    private var creating = false
 
     init {
         viewModelScope.launch {
@@ -79,41 +74,37 @@ class HouseholdViewModel(
             HouseholdUiState(loaded = uid.isNotEmpty(), myUid = uid, householdId = householdId, newName = it.newName)
         }
         if (householdId == null) return
+        watch(householdId)
+    }
+
+    private fun watch(householdId: String) {
+        watching?.cancel()
         watching =
             viewModelScope.launch {
-                launch { showHousehold(householdId) }
-                launch { details.members(householdId).collect { m -> state.update { it.copy(members = m.orEmpty()) } } }
-                refreshInvites(householdId)
+                launch {
+                    details.household(householdId).collect { s ->
+                        if (!(creating && s == HouseholdState.Gone)) state.update { it.copy(household = s) }
+                    }
+                }
+                launch {
+                    details.members(householdId).collect { m ->
+                        if (!(creating && m == null)) state.update { it.copy(members = m.orEmpty()) }
+                    }
+                }
+                refreshInvites(householdId, quietly = creating)
             }
     }
 
-    /** The household doc's state; a refusal within the create window listens again ([CREATE_WINDOW_MS]). */
-    private suspend fun showHousehold(householdId: String) {
-        val created = createdAtMs
-        var retries = if (created != null && clock() - created < CREATE_WINDOW_MS) CREATE_RETRIES else 0
-        do {
-            var refused = false
-            details
-                .household(householdId)
-                .takeWhile { s ->
-                    refused = s == HouseholdState.Gone && retries > 0
-                    if (!refused) state.update { it.copy(household = s) }
-                    !refused
-                }.collect {}
-            if (refused) {
-                retries--
-                delay(CREATE_RETRY_MS)
-            }
-        } while (refused)
-    }
-
-    private suspend fun refreshInvites(householdId: String) {
+    private suspend fun refreshInvites(
+        householdId: String,
+        quietly: Boolean = false,
+    ) {
         val open = connectivity.whenOnline { details.openInvites(householdId) }
         val invites = (open as? ConnectionResult.Done)?.value
         state.update {
             when {
                 it.householdId != householdId -> it
-                invites == null -> it.copy(invitesFailed = true)
+                invites == null -> if (quietly) it else it.copy(invitesFailed = true)
                 else -> it.copy(invites = rows(invites, clock()), invitesFailed = false)
             }
         }
@@ -136,10 +127,13 @@ class HouseholdViewModel(
             return
         }
         state.update { it.copy(busy = true, message = null) }
-        createdAtMs = clock()
+        creating = true
         viewModelScope.launch {
             val result = connectivity.whenOnline { households.create(Validation.normalizedName(current.newName)) }
+            creating = false
             state.update { it.copy(busy = false, message = createMessage(result)) }
+            val created = ((result as? ConnectionResult.Done)?.value as? Membership.Member)?.householdId
+            if (created != null && created == state.value.householdId) watch(created) // the commit is done
         }
     }
 
