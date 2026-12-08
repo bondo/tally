@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 237/247 (95%) | 10 |
-| M2 | Inventory lists | 14/45 (31%) | 31 |
+| M2 | Inventory lists | 15/48 (31%) | 33 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -237,7 +237,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-32.6.2 | Delete account dialogs and strings (wireframes 19, 38 and the password prompt) | done | M1-32.6 | implementer |  |
 | M1-32.6.1 | Delete account dialogs&#58; goldens (wireframes 19 and 38, the password prompt) | ready | M1-32.6.2 | implementer |  |
 | M1-32.7 | Delete account&#58; check() before the confirm (transfer first, wireframe 38) | done | M1-32.2 | implementer |  |
-| M1-32.8 | Delete account&#58; finish at the start (the resume before the start gates) | ready | M1-32.4, M1-32.5, M1-32.6, M1-32.6.2 | implementer |  |
+| M1-32.8 | Delete account&#58; finish at the start (the resume before the start gates) | in progress | M1-32.4, M1-32.5, M1-32.6, M1-32.6.2 | implementer | [#711](https://github.com/bondo/tally/issues/711) |
 | M1-23 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3 | implementer |  |
 | M1-25 | Account view model and profile wiring (AUTH-03 over the M1-14 sign-out); the screen is M1-125,… | done | M1-60, M1-88 | implementer | [#419](https://github.com/bondo/tally/issues/419) |
 | M1-26 | App Check&#58; Play Integrity in release, debug provider in debug builds (not enforced) | done | M1-30 | implementer |  |
@@ -375,7 +375,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
     n1["M1-32.6.1 Delete account dialogs: goldens (wiref… (ready)"]:::ready
-    n2["M1-32.8 Delete account: finish at the start (th… (ready)"]:::ready
+    n2["M1-32.8 Delete account: finish at the start (th… (in progress)"]:::progress
     n3["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n4["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
     n5["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
@@ -410,7 +410,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 14/45 done (31%), 31 open.
+**Progress:** 15/48 done (31%), 33 open.
 
 ### Tasks
 
@@ -419,7 +419,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-02 | Brainstorm AI features Tally could add, possibly only for whitelisted or paying users&#58; a proposal… | done | none | planner | [#634](https://github.com/bondo/tally/issues/634) |
 | M2-01 | Plan M2&#58; docs/milestones/M2.md and PR-sized tasks in this file | done | M2-02 | planner | [#645](https://github.com/bondo/tally/issues/645) |
 | M2-O1 | Answer the M2 planning questions Q1-Q3 (docs/milestones/M2.md section 3) | done | none | owner |  |
-| M2-O2 | R10 device notes for M2 (docs/reviews/README.md 3.5) | owner to-do | M2-29, M2-30, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28 | owner |  |
+| M2-O2 | R10 device notes for M2 (docs/reviews/README.md 3.5) | owner to-do | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28 | owner |  |
 | M2-03 | PLAN amendments from the M2 plan&#58; lists data model, names, counters, caps, two-phase delete,… | done | none | implementer | [#646](https://github.com/bondo/tally/issues/646) |
 | M2-04 | Domain&#58; list and item models and validation (list name 1-80, item name 1-200, years 1900 to c… | done | none | implementer |  |
 | M2-05 | Domain&#58; item order per type, show only missing, progress, duplicate-name hint, overview order | done | M2-04 | implementer |  |
@@ -450,17 +450,20 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-27 | Export domain&#58; JSON and CSV of every list I can see (OQ-38) | done | M2-04 | implementer |  |
 | M2-28 | Export data and UI&#58; Account row, JSON or CSV choice, the system file picker | blocked | M2-27, M2-19 | implementer |  |
 | M2-29 | Lists screen (LIST-01; wireframes 02, 03), replacing the M1 home | blocked | M2-18, M2-26 | implementer |  |
-| M2-30 | Create, rename and delete list (LIST-02..04; wireframes 04, 11) | in progress | M2-31, M2-21 | implementer | [#709](https://github.com/bondo/tally/issues/709) |
+| M2-30 | Create, rename and delete list (LIST-02..04; wireframes 04, 11) | dropped | M2-31, M2-21 | implementer |  |
+| M2-30.1 | Create list from the Lists screen (LIST-02; wireframe 04) | blocked | M2-29, M2-18 | implementer |  |
+| M2-30.2 | Rename list from the open list's menu (LIST-03; wireframes 04 (name only), 10) | blocked | M2-31, M2-30.1 | implementer |  |
+| M2-30.3 | Delete list (LIST-04; wireframe 11; confirm with name and item count as &lt;plurals&gt;, #198 item… | blocked | M2-30.2, M2-21 | implementer |  |
 | M2-31 | Open list&#58; sorted items, progress, show only missing, I have it (ITEM-04, ITEM-05; wireframe… | blocked | M2-29, M2-20 | implementer |  |
 | M2-32 | Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23) | blocked | M2-31 | implementer |  |
 | M2-33 | Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09) | blocked | M2-32 | implementer |  |
-| M2-34 | Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) | blocked | M2-30 | implementer |  |
+| M2-34 | Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) | blocked | M2-30.2 | implementer |  |
 | M2-35 | Offline banner (SYNC-01, OQ-14; wireframe 06) | blocked | M2-31 | implementer |  |
 | M2-36 | Done-when&#58; two-client sync UI test (SYNC-02) | blocked | M2-31 | implementer |  |
 | M2-37 | Privacy text en/da and the stories wording after the M2 decisions (docs) | blocked | M2-O1, M2-24, M2-25, M2-26, M2-28 | implementer |  |
-| M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28 | process |  |
-| M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02 | process |  |
-| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-40, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-39 | implementer |  |
+| M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28 | process |  |
+| M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02 | process |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-40, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-39 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -488,18 +491,20 @@ flowchart LR
     n17["M2-25 Data: anonymise former members on a… (blocked)"]:::blocked
     n18["M2-28 Export data and UI: Account row, JSON … (blocked)"]:::blocked
     n19["M2-29 Lists screen (LIST-01#59; wireframes 02,… (blocked)"]:::blocked
-    n20["M2-30 Create, rename and delete list (LIST-0… (in progress)"]:::progress
-    n21["M2-31 Open list: sorted items, progress, sho… (blocked)"]:::blocked
-    n22["M2-32 Add and edit item (ITEM-01, ITEM-02#59;… (blocked)"]:::blocked
-    n23["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
-    n24["M2-34 Share and stop sharing (VIS-02, VIS-04#59;… (blocked)"]:::blocked
-    n25["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (blocked)"]:::blocked
-    n26["M2-36 Done-when: two-client sync UI test (S… (blocked)"]:::blocked
-    n27["M2-37 Privacy text en/da and the stories wor… (blocked)"]:::blocked
-    n28["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n29["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n30["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n31["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::ext
+    n20["M2-30.1 Create list from the Lists screen (LIS… (blocked)"]:::blocked
+    n21["M2-30.2 Rename list from the open list's men… (blocked)"]:::blocked
+    n22["M2-30.3 Delete list (LIST-04#59; wireframe 11#59; c… (blocked)"]:::blocked
+    n23["M2-31 Open list: sorted items, progress, sho… (blocked)"]:::blocked
+    n24["M2-32 Add and edit item (ITEM-01, ITEM-02#59;… (blocked)"]:::blocked
+    n25["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
+    n26["M2-34 Share and stop sharing (VIS-02, VIS-04#59;… (blocked)"]:::blocked
+    n27["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (blocked)"]:::blocked
+    n28["M2-36 Done-when: two-client sync UI test (S… (blocked)"]:::blocked
+    n29["M2-37 Privacy text en/da and the stories wor… (blocked)"]:::blocked
+    n30["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n31["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n32["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n33["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::ext
     n19 --> n0
     n20 --> n0
     n21 --> n0
@@ -507,6 +512,8 @@ flowchart LR
     n23 --> n0
     n24 --> n0
     n25 --> n0
+    n26 --> n0
+    n27 --> n0
     n18 --> n0
     n1 --> n2
     n2 --> n3
@@ -530,77 +537,27 @@ flowchart LR
     n13 --> n15
     n4 --> n16
     n12 --> n16
-    n31 --> n16
+    n33 --> n16
     n10 --> n17
     n5 --> n17
     n10 --> n18
     n9 --> n19
-    n21 --> n20
-    n12 --> n20
-    n19 --> n21
-    n11 --> n21
+    n19 --> n20
+    n9 --> n20
+    n23 --> n21
+    n20 --> n21
     n21 --> n22
-    n22 --> n23
-    n20 --> n24
-    n21 --> n25
+    n12 --> n22
+    n19 --> n23
+    n11 --> n23
+    n23 --> n24
+    n24 --> n25
     n21 --> n26
-    n15 --> n27
-    n17 --> n27
-    n18 --> n27
-    n19 --> n28
-    n20 --> n28
-    n21 --> n28
-    n22 --> n28
+    n23 --> n27
     n23 --> n28
-    n24 --> n28
-    n25 --> n28
-    n18 --> n28
-    n1 --> n29
-    n2 --> n29
-    n3 --> n29
-    n4 --> n29
-    n5 --> n29
-    n6 --> n29
-    n7 --> n29
-    n8 --> n29
-    n9 --> n29
-    n10 --> n29
-    n11 --> n29
-    n12 --> n29
-    n13 --> n29
-    n14 --> n29
     n15 --> n29
     n17 --> n29
     n18 --> n29
-    n19 --> n29
-    n20 --> n29
-    n21 --> n29
-    n22 --> n29
-    n23 --> n29
-    n24 --> n29
-    n25 --> n29
-    n26 --> n29
-    n27 --> n29
-    n28 --> n29
-    n16 --> n29
-    n1 --> n30
-    n2 --> n30
-    n3 --> n30
-    n4 --> n30
-    n5 --> n30
-    n6 --> n30
-    n7 --> n30
-    n8 --> n30
-    n9 --> n30
-    n10 --> n30
-    n11 --> n30
-    n12 --> n30
-    n13 --> n30
-    n14 --> n30
-    n15 --> n30
-    n16 --> n30
-    n17 --> n30
-    n18 --> n30
     n19 --> n30
     n20 --> n30
     n21 --> n30
@@ -610,8 +567,68 @@ flowchart LR
     n25 --> n30
     n26 --> n30
     n27 --> n30
-    n28 --> n30
-    n29 --> n30
+    n18 --> n30
+    n1 --> n31
+    n2 --> n31
+    n3 --> n31
+    n4 --> n31
+    n5 --> n31
+    n6 --> n31
+    n7 --> n31
+    n8 --> n31
+    n9 --> n31
+    n10 --> n31
+    n11 --> n31
+    n12 --> n31
+    n13 --> n31
+    n14 --> n31
+    n15 --> n31
+    n17 --> n31
+    n18 --> n31
+    n19 --> n31
+    n20 --> n31
+    n21 --> n31
+    n22 --> n31
+    n23 --> n31
+    n24 --> n31
+    n25 --> n31
+    n26 --> n31
+    n27 --> n31
+    n28 --> n31
+    n29 --> n31
+    n30 --> n31
+    n16 --> n31
+    n1 --> n32
+    n2 --> n32
+    n3 --> n32
+    n4 --> n32
+    n5 --> n32
+    n6 --> n32
+    n7 --> n32
+    n8 --> n32
+    n9 --> n32
+    n10 --> n32
+    n11 --> n32
+    n12 --> n32
+    n13 --> n32
+    n14 --> n32
+    n15 --> n32
+    n16 --> n32
+    n17 --> n32
+    n18 --> n32
+    n19 --> n32
+    n20 --> n32
+    n21 --> n32
+    n22 --> n32
+    n23 --> n32
+    n24 --> n32
+    n25 --> n32
+    n26 --> n32
+    n27 --> n32
+    n28 --> n32
+    n29 --> n32
+    n30 --> n32
+    n31 --> n32
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
