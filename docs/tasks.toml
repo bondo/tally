@@ -3122,7 +3122,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-29", "M2-18"]
-notes = "Split from M2-30. LIST-02 (type chosen once, trimmed name, field error; the new list opens empty: .1 navigates to the open-list route and tests that the new list shows no items, with the real screen from M2-31). Compose tests per criterion, goldens"
+notes = "Split from M2-30. LIST-02 (type chosen once, trimmed name, field error; the new list opens empty: .1 only navigates to the open-list route after create and tests that navigation against a stub destination; the empty state itself is M2-31). Compose tests per criterion, goldens"
 
 [[task]]
 id = "M2-30.2"
@@ -3152,7 +3152,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-29", "M2-20"]
-notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26). Compose tests, goldens incl. Danish 200 %"
+notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.1 opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
 
 [[task]]
 id = "M2-32"
