@@ -14,7 +14,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 12/19 (63%) | 7 |
-| MO | Owner backlog | 10/22 (45%) | 12 |
+| MO | Owner backlog | 12/24 (50%) | 12 |
 
 ## M0 Foundation and process
 
@@ -727,7 +727,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 10/22 done (45%), 12 open.
+**Progress:** 12/24 done (50%), 12 open.
 
 ### Tasks
 
@@ -752,8 +752,10 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-03 | assetlinks.json also lists the GitHub release key's SHA-256 | blocked | MO-02, MO-O6 | implementer |  |
 | MO-04 | Privacy text&#58; a section for users aged 13 to 17 (Play target age 13+) | done | none | implementer |  |
 | MO-04.1 | Privacy text&#58; once the owner approves section 10, remove its draft marker and set the approval d… | blocked | MO-04, MO-O15 | implementer |  |
-| MO-FU | Follow-up burn-down for MO | blocked | MO-01, MO-02, MO-03, MO-04, MO-04.1, MO-06 | implementer |  |
+| MO-FU | Follow-up burn-down for MO | blocked | MO-01, MO-02, MO-03, MO-04, MO-04.1, MO-05, MO-06 | implementer |  |
+| MO-05 | Release build&#58; Google sign-in returns no session in the Play build | done | MO-O16 | implementer |  |
 | MO-O15 | Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change | owner to-do | MO-04 | owner |  |
+| MO-O16 | Read why Google sign-in stops on the Play build&#58; logcat status and the installed APK's signing cer… | done | none | owner |  |
 | MO-06 | Docs&#58; the immutable OIDC subject in MO-O12, M1-O19 and the README | done | MO-O12 | implementer |  |
 
 ### Open tasks and what blocks them
@@ -797,7 +799,6 @@ flowchart LR
 - **owner to-do** [#689](https://github.com/bondo/tally/issues/689): &#91;owner&#93; MO-O3&#58; Check once in the real project what the email and password emulator tests reco…
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
-- **PR to merge** [#694](https://github.com/bondo/tally/issues/694): MO-05&#58; Google sign-in on the Play build&#58; settings-only close, README note on the Play signing cer…
 - **PR to merge** [#717](https://github.com/bondo/tally/issues/717): docs&#58; plan the Firebase API key hardening (M1.md R8, MO-O17 to MO-O20, MO-07)
 - **PR to merge** [#719](https://github.com/bondo/tally/issues/719): M1-213 follow-ups&#58; task rows for the approved check-speed items (1, 2, 3, 4, 5, 7)
 - **task** M1-32: waits on M1-32.8.1
