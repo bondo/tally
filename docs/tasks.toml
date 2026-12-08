@@ -4274,16 +4274,6 @@ pr = 586
 notes = "Owner decision 7412178313 item 1 on #545: no separate merge agent session. M1-193 states that the merge agent is the orchestrator and that the session rules are not used, but keeps their text to stay within its size: ORCHESTRATION 1.1 (send it to the merge agent, the one standing exception), 2.1 (role:merge-agent tag), 3.1 (merge-agent row), 5.4, 7.5 (the 7085221356 paragraph, Merge agent lifetime), 7.8 and 8.6, orchestrator.md (the spawn and rotation sentences, the archive sweep), agents/roles.yaml merge-agent, docs/PLAN.md, and their scripts/prompt_rules.py pins and tests (orch-merge-agent, the 7153510972 item 5 rows, the 7085221356 tests). Reword them for the orchestrator, move the pins to stale lists. Tooling env, process files"
 # slot 4
 [[task]]
-id = "M1-214"
-title = "Household screen: Open invites follow joins (#726)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Owner-reported bug #726: after an invite was accepted the household screen kept listing it under Open invites with a Revoke button until reopened. HouseholdViewModel read the invites once while the members are a live flow; it now reads them again when the member uid set changes after the first emission. No rules change"
-
-[[task]]
 id = "M1-204"
 title = "Cost rules (owner decision 7457791636): fewer orchestrator wakes, Sonnet-first implementers, Sonnet re-checks"
 milestone = "M1"
@@ -4314,6 +4304,16 @@ depends_on = []
 notes = "Owner decision 7435408408 on #582. tasks.py validate accepts parked (a done task may not depend on one, as for todo), derive gives it the state parked: never ready, a task whose own depends_on names it waits, while milestone-wide dependencies (milestone:Mx, the burn-down) skip parked tasks (owner decision 7436163716 on #582); the status page, picture and graph show the word parked. ORCHESTRATION 4.2 to 4.3 updated. Tooling env, owner merge"
 
 # slot 5
+[[task]]
+id = "M1-215"
+title = "Household screen: Open invites follow joins (#726)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner-reported bug #726: after an invite was accepted the household screen kept listing it under Open invites with a Revoke button until reopened. HouseholdViewModel read the invites once while the members are a live flow; it now reads them again when the member uid set changes after the first emission. No rules change"
+
 [[task]]
 id = "MO-05"
 title = "Release build: Google sign-in returns no session in the Play build"
