@@ -70,9 +70,26 @@ class HouseholdViewModel(
         watching =
             viewModelScope.launch {
                 launch { details.household(householdId).collect { s -> state.update { it.copy(household = s) } } }
-                launch { details.members(householdId).collect { m -> state.update { it.copy(members = m.orEmpty()) } } }
+                launch { followMembers(householdId) }
                 refreshInvites(householdId)
             }
+    }
+
+    /**
+     * The members are live, the open invites are read once: a join deletes the used invite, so when the set of members
+     * changes after the first emission the invites are read again (#726). A rename or a null list changes nothing.
+     */
+    private suspend fun followMembers(householdId: String) {
+        var known: Set<String>? = null
+        details.members(householdId).collect { m ->
+            state.update { it.copy(members = m.orEmpty()) }
+            val uids = m?.map { it.uid }?.toSet()
+            when {
+                uids == null -> if (known == null) known = emptySet()
+                known != null && known != uids -> viewModelScope.launch { refreshInvites(householdId) }
+            }
+            if (uids != null) known = uids
+        }
     }
 
     private suspend fun refreshInvites(householdId: String) {
