@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.account
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import dk.bjarkebjarke.tally.TallyTheme
@@ -15,8 +16,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * M1-32.6.1 goldens of the Delete account dialogs over the Account screen: the confirm (wireframe 19), transfer first
- * (wireframe 38) and the password prompt with a wrong password and the failure message, in light and dark in English
- * and Danish and in Danish light at 200 % font scale (owner decision Q3 A).
+ * (wireframe 38) and the password prompt with a wrong password and, apart, after a failed run, in light and dark in
+ * English and Danish and in Danish light at 200 % font scale (owner decision Q3 A).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -68,24 +69,45 @@ class DeleteAccountDialogsScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun passwordEnglishLight() = capture("DeleteAccountPassword_en_light.png", dark = false, PASSWORD)
+    fun wrongPasswordEnglishLight() = capture("DeleteAccountPasswordWrong_en_light.png", dark = false, WRONG_PASSWORD)
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun passwordEnglishDark() = capture("DeleteAccountPassword_en_dark.png", dark = true, PASSWORD)
+    fun wrongPasswordEnglishDark() = capture("DeleteAccountPasswordWrong_en_dark.png", dark = true, WRONG_PASSWORD)
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun passwordDanishLight() = capture("DeleteAccountPassword_da_light.png", dark = false, PASSWORD)
+    fun wrongPasswordDanishLight() = capture("DeleteAccountPasswordWrong_da_light.png", dark = false, WRONG_PASSWORD)
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun passwordDanishDark() = capture("DeleteAccountPassword_da_dark.png", dark = true, PASSWORD)
+    fun wrongPasswordDanishDark() = capture("DeleteAccountPasswordWrong_da_dark.png", dark = true, WRONG_PASSWORD)
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun passwordDanishLightAt200PercentFontScale() =
-        capture("DeleteAccountPassword_da_light_font200.png", dark = false, PASSWORD, FONT_SCALE_200)
+    fun wrongPasswordDanishLightAt200PercentFontScale() =
+        capture("DeleteAccountPasswordWrong_da_light_font200.png", dark = false, WRONG_PASSWORD, FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun failedEnglishLight() = capture("DeleteAccountFailed_en_light.png", dark = false, FAILED)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun failedEnglishDark() = capture("DeleteAccountFailed_en_dark.png", dark = true, FAILED)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun failedDanishLight() = capture("DeleteAccountFailed_da_light.png", dark = false, FAILED)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun failedDanishDark() = capture("DeleteAccountFailed_da_dark.png", dark = true, FAILED)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun failedDanishLightAt200PercentFontScale() =
+        capture("DeleteAccountFailed_da_light_font200.png", dark = false, FAILED, FONT_SCALE_200)
 
     private fun capture(
         fileName: String,
@@ -100,13 +122,14 @@ class DeleteAccountDialogsScreenshotTest {
                 AccountScreen(
                     AccountUiState(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
                     AccountActions({}, {}, {}, {}, {}, {}),
-                    YourNameUiState("Sam Jensen", NameEdit("Sam Jensen")),
+                    YourNameUiState("Sam Jensen"),
                     YourNameActions({}, {}, {}, {}),
                     deleting = deleting,
                 )
             }
         }
-        // Two roots: the screen, then the dialog's own window; the golden is the dialog.
+        // Two roots: the screen, then the dialog's own window; the golden is the dialog (not a second dialog).
+        compose.onAllNodes(isRoot()).assertCountEquals(2)
         compose.onAllNodes(isRoot())[1].captureGolden(fileName)
     }
 
@@ -117,12 +140,15 @@ class DeleteAccountDialogsScreenshotTest {
         val CONFIRM = DeleteAccountUiState(step = DeleteAccountStep.Confirm)
         val TRANSFER = DeleteAccountUiState(step = DeleteAccountStep.TransferFirst)
 
-        /** A wrong password typed, shown as dots, and the failure with the deletion finishing at the next start. */
-        val PASSWORD =
+        /** A wrong password typed, shown as dots, and the field's error: the prompt after a refused password. */
+        val WRONG_PASSWORD =
+            DeleteAccountUiState(step = DeleteAccountStep.Password, password = "hunter2", passwordWrong = true)
+
+        /** The prompt after a failed run, with the deletion finishing at the next start. */
+        val FAILED =
             DeleteAccountUiState(
                 step = DeleteAccountStep.Password,
                 password = "hunter2",
-                passwordWrong = true,
                 error = DeleteAccountError.Failed,
                 finishesAtNextStart = true,
             )

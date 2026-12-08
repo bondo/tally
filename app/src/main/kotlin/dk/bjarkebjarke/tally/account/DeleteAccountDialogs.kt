@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
@@ -117,7 +118,7 @@ private fun PasswordDialog(
                 Text(stringResource(R.string.delete_account_password_note))
                 // The label sits above the field: inside the narrow dialog it never finished measuring at a large font.
                 val label = stringResource(R.string.change_password_current)
-                Text(label, style = MaterialTheme.typography.labelLarge)
+                Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
                 OutlinedTextField(
                     state.password,
                     actions.onPassword,
