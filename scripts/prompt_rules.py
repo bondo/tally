@@ -1192,12 +1192,13 @@ RULES = (
     Rule(
         "impl-verify-fast-ui-docs", ("implementer",),
         (
-            r"on a ui task \(compose screens, dialogs, strings en\+da, screenshot goldens in `app/`\) or a docs task \(`docs/` and `readme\.md` only\)",
+            r"on a ui task \(compose screens, dialogs, strings en\+da, screenshot goldens in `app/`\) "
+            r"or a docs task \(`docs/` and `readme\.md` only\)",
             r"`scripts/verify\.sh --fast` replaces that full run", r"ci's `unit` job is the gate",
             r"the security-rules, sync-merge and release areas, `core/domain` and data code, and tooling keep the full run", r"owner decision 7506807547",
         ),
-        "UI and docs tasks run verify.sh --fast instead of the full run (CI's unit job gates); security-rules, sync-merge, release, core/domain, data and tooling keep the "
-        "full run (owner decision 7506807547)",
+        "UI and docs tasks run verify.sh --fast instead of the full run (CI's unit job gates); security-rules, sync-merge, release, "
+        "core/domain, data and tooling keep the full run (owner decision 7506807547)",
     ),
     Rule(
         "impl-done-on-tasks-ref", ("implementer",),
