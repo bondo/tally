@@ -4203,6 +4203,16 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7435408408 on #582. tasks.py validate accepts parked (a done task may not depend on one, as for todo), derive gives it the state parked: never ready, a task whose own depends_on names it waits, while milestone-wide dependencies (milestone:Mx, the burn-down) skip parked tasks (owner decision 7436163716 on #582); the status page, picture and graph show the word parked. ORCHESTRATION 4.2 to 4.3 updated. Tooling env, owner merge"
 
+[[task]]
+id = "M1-214"
+title = "Fix #724: the household shows 'no longer available' right after the user's own create"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Issue #724. After a create, the user doc shows the new householdId at once (local write) and the household listener starts; the server can refuse that listen (PERMISSION_DENIED) before the create batch has committed, and a listener ends on its first error, so FirestoreHouseholdDetails emits Gone and the screen stays on it until a restart. HouseholdViewModel listens again (3 times, 1 s apart) when the household is refused within 60 s of the user's create tap; a refusal at any other time is Gone at once. No rules change."
+
 # slot 5
 [[task]]
 id = "MO-05"
