@@ -293,6 +293,12 @@ enumeration protection still returns `EMAIL_EXISTS` on sign-up[^enum]; the owner
 [^acmon]: https://firebase.google.com/docs/app-check/monitor-metrics
 [^enum]: https://cloud.google.com/identity-platform/docs/admin/email-enumeration-protection
 
+**API keys** (owner request of 2026-12-08): the Firebase Android key is trimmed to the seven APIs the app's SDKs
+need and restricted to `dk.bjarkebjarke.tally` with the Play signing certificates' SHA-1s
+(unless the Auth email links turn out to carry it); the Browser key is limited to
+the Auth action pages by HTTP referrer. The keys are not secrets; this limits quota abuse. Runbook, order and the check
+after each step: the M1 milestone doc, R8 (MO-O17 to MO-O20, before App Check enforcement).
+
 ### 3.2 Sync semantics
 
 * Writes use `update()` on specific fields, never `set(merge)`. An offline edit to an
@@ -647,6 +653,8 @@ members' changes; a conflict keeps the losing side; so v1 sync design should lea
 * Create the GitHub release keystore, keep it yourself (never committed), and add it to GitHub secrets (MO-O6).
 * Register App Check (Play Integrity, device integrity only) and a CI debug token; turn enforcement on
   after about two weeks of metrics, before the first external tester (#204).
+* Harden the two Firebase API keys, one step at a time with a check on the Play build after each, before App Check
+  enforcement (M1 milestone doc R8, MO-O17 to MO-O20).
 * If one account uses up the daily quota: disable it in Authentication and remove its data as section 3.3 says,
   never deleting a `households/{hid}` doc by hand (#199).
 * Register a limited-distribution developer account when it is available in Denmark (issue #120), unless the
