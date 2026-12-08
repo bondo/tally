@@ -4143,6 +4143,16 @@ notes = "Owner decision 7506807547 on #663. UI tasks (Compose screens, dialogs, 
 
 # slot 3
 [[task]]
+id = "M1-213"
+title = "Analysis: measure where check time goes (rules tests, prompt rule tests, hook tests, Gradle) and propose ranked speed-ups (owner decision 7506927235)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7506927235 on #663. Analysis only: per-step and per-test timings of the CI jobs firebase, tasks, guards, unit, static and selftests (main run 47973728331 and four PR runs) and of scripts/verify.sh on a 4-core container; the cause of each slow suite; docs/proposals/check-speed.md ranks the changes by saving, size and risk and says which need the owner. No code, test, threshold, CI or process change; each fix is its own later tooling PR with the owner's go-ahead."
+
+[[task]]
 id = "M1-203"
 title = "Tooling: guards.sh accepts removing detekt.yml build maxIssues: 0 only with the detekt 2 config in place"
 milestone = "M1"
