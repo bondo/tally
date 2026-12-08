@@ -23,6 +23,13 @@ class ReadEstimateTest :
             ReadEstimate.openList(items = 300, shared = true) shouldBe 1 + 300 + 3
         }
 
+        test("a query that returns nothing is still billed one read (R1-04)") {
+            ReadEstimate.overviewOpen(own = 0, shared = 0, inHousehold = false) shouldBe 1
+            ReadEstimate.overviewOpen(own = 0, shared = 0, inHousehold = true) shouldBe 1 + 1 + 2
+            ReadEstimate.openList(items = 0, shared = false) shouldBe 1 + 1 + 1
+            ReadEstimate.openList(items = 0, shared = true) shouldBe 1 + 1 + 1 + 2
+        }
+
         test("the export reads every list and its items once") {
             ReadEstimate.export(listOf(ReadEstimate.ExportList(2, false), ReadEstimate.ExportList(5, true))) shouldBe
                 ReadEstimate.openList(2, false) + ReadEstimate.openList(5, true)

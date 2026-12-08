@@ -374,7 +374,7 @@ Rules of thumb:
 
   Example: 3 own lists and 2 shared: an overview open is 3 + 2 + 2 = 7; a 300-item own list is 302 per open, so the day above
   (10 users, 10 list opens, 10 overview opens) is 10 × (10 × 302 + 10 × 3) = 30,500 reads. An emulator test
-  (`ListsEmulatorTest`) counts the documents the overview queries return and checks them against `ReadEstimate`; the
+  (`ListsEmulatorTest`) counts the documents the overview queries return; the
   emulator does not report rules reads, so those stay the estimate's assumption (re-check against the console's usage once
   on the real project).
 * GitHub Actions: the repo is public, so minutes are unlimited.

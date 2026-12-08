@@ -9,9 +9,12 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
-import dk.bjarkebjarke.tally.domain.list.ReadEstimate
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -114,23 +117,67 @@ class ListsEmulatorTest {
         }
 
     @Test
-    fun aListCreatedOfflineShowsAtOnceIsAnUnsentChangeAndIsSentOnReconnect() =
+    fun aListCreatedOfflineShowsAtOnceIsAnUnsentChangeWhileAListenerRunsAndIsSentOnReconnect() =
         fixture {
             on.signIn("Ann")
             val db = on.session.firestore()
-            db.disableNetwork().await()
-            val id = (lists.create(ListKind.PLAIN, "Offline") as ListCreation.Created).id
-            assertEquals(listOf(id), overview { it.isNotEmpty() }.map { it.id })
-            assertTrue(on.session.unsentChangesSeen())
-            db.enableNetwork().await()
-            db.waitForPendingWrites().await()
-            withTimeout(WAIT_MS) { while (on.session.unsentChangesSeen()) lists.overview().first() }
-            assertFalse(on.session.unsentChangesSeen())
-            assertEquals("Offline", on.read("lists/$id").getString("name"))
+            coroutineScope {
+                val shown = MutableStateFlow(emptyList<TallyList>())
+                val collector = launch { lists.overview().collect { shown.value = it } }
+                try {
+                    db.disableNetwork().await()
+                    val id = (lists.create(ListKind.PLAIN, "Offline") as ListCreation.Created).id
+                    withTimeout(WAIT_MS) { shown.first { list -> list.any { it.id == id } } }
+                    // The listener is still collecting: its snapshot has the write that was not sent (L19).
+                    assertTrue(on.session.unsentChangesSeen())
+                    db.enableNetwork().await()
+                    db.waitForPendingWrites().await()
+                    withTimeout(WAIT_MS) { while (on.session.unsentChangesSeen()) delay(POLL_MS) }
+                    assertEquals("Offline", on.read("lists/$id").getString("name"))
+                } finally {
+                    collector.cancel()
+                }
+            }
         }
 
     @Test
-    fun anOverviewOpenReturnsOneDocumentPerVisibleListAndTheEstimateAddsTheRulesReads() =
+    fun aCollectorThatClosesDoesNotEraseWhatAnotherOneSaw() =
+        fixture {
+            on.signIn("Ann")
+            val db = on.session.firestore()
+            coroutineScope {
+                val collector = launch { lists.overview().collect {} }
+                try {
+                    db.disableNetwork().await()
+                    lists.create(ListKind.PLAIN, "Offline")
+                    withTimeout(WAIT_MS) { while (!on.session.unsentChangesSeen()) delay(POLL_MS) }
+                    overview { true } // a second, short collector: it closes at once
+                    assertTrue(on.session.unsentChangesSeen())
+                } finally {
+                    collector.cancel()
+                    db.enableNetwork().await()
+                }
+            }
+        }
+
+    @Test
+    fun aRenameOfAListThatIsNotVisibleOrWithNobodySignedInIsFailed() =
+        fixture {
+            on.signIn("Ann")
+            val annsList = (lists.create(ListKind.PLAIN, "Ann's") as ListCreation.Created).id
+            overview { it.isNotEmpty() }
+            assertEquals(ListRename.Failed, lists.rename("noSuchList0000000000", "X"))
+            on.signIn("Bob")
+            assertEquals(ListRename.Failed, lists.rename(annsList, "Bob's now"))
+            on.auth.signOut()
+            assertEquals(ListCreation.Failed, lists.create(ListKind.PLAIN, "Nobody"))
+            assertEquals(ListRename.Failed, lists.rename(annsList, "Nobody's"))
+            on.signIn("Ann")
+            assertEquals("Ann's", on.read("lists/$annsList").getString("name"))
+        }
+
+    @Test
+    fun anOverviewOpenReturnsOneDocumentPerVisibleList() =
         fixture {
             val uid = on.signIn("Ann")
             val home = on.member(on.households.create("Home"))
@@ -151,13 +198,10 @@ class ListsEmulatorTest {
                     .await()
             // Only the documents a query returns are visible to the client; the rules' reads are the estimate's.
             assertEquals(listOf(2, 0), listOf(own.size(), shared.size()))
-            assertEquals(
-                own.size() + shared.size() + ReadEstimate.SHARED_RULES_READS,
-                ReadEstimate.overviewOpen(own.size(), shared.size(), inHousehold = true),
-            )
         }
 
     private companion object {
         const val WAIT_MS = 10_000L
+        const val POLL_MS = 50L
     }
 }
