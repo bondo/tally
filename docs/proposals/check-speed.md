@@ -8,7 +8,7 @@ would be its own small tooling PR, after the owner's go-ahead.
 Four things cost most of the time, and none needs a threshold, skip or fuzz-run change. (1) The Gradle gate self-tests and `testLicenseeGate`
 run about 90 cold `--no-daemon` builds at 11 to 22 s each; a warm daemon runs the same build in 1.4 s. (2) 61 mutant fuzz tests are 510 s of
 the 613 s rules suite and run in one jest process; three processes ran it in 195 s. (3) `test_prompt_rules.py` is one CPU-bound process;
-four processes ran it in 161 s instead of 459 s. (4) PIT is about 330 s of the unit step. Ranked list, with the owner decisions, below.
+four processes ran it in 161 s instead of 459 s. (4) PIT mutation testing is 415 to 812 s in CI (331 s here), about 95 % of the unit step. Ranked list, with the owner decisions, below.
 
 ## Data and method
 
@@ -30,14 +30,15 @@ four processes ran it in 161 s instead of 459 s. (4) PIT is about 330 s of the u
 |---|---|---|---|---|---|---|
 | selftests | 1002 | 32 | 36 | 841 | 35 | Gradle gate self-tests 934 |
 | firebase | 687 | 625 | 736 | 713 | 644 | rules tests 571 |
-| unit | 644 | 1046 | 598 | 610 | 787 | unit tests and coverage 434, PIT fixture tests 78 |
+| unit | 644 | 1046 | 598 | 610 | 787 | unit tests and coverage 434 (PIT 415 of it; 812, 416, 424, 566 on the other runs), PIT fixture tests 78 |
 | tasks | 572 | 929 | 822 | 981 | 778 | prompt rule tests 425 |
 | guards | 421 | 506 | 353 | 385 | 435 | hook tests 402 |
 | static | 405 | 189 | 118 | 298 | 66 | spotless, detekt, lint 346 |
 
-Run wall time: main 1003 s, PRs 787 to 1046 s (the Gradle PR 1278 s, of which 610 s was queueing for a runner while three Dependabot PRs
-ran at once). The long pole is `selftests` on main and on Gradle-touching PRs (the scope check skips it otherwise), `unit` or `tasks` on the
-others. Only the long pole shortens a run; but every extra job also adds runner-minutes and, in a burst, queue time.
+Run wall time: main 1003 s, PRs 787 to 1046 s, the Gradle PR 1278 s (its jobs started up to 5 minutes apart; the `static` job waited 610 s
+for a runner while three Dependabot PRs ran at once). The long pole is `selftests` on main, `unit` on the UI and npm PRs, and `tasks` on the
+rules PR and the Gradle PR (981 s, ahead of `selftests` 841 s). The scope check skips `selftests` on PRs that change no gate input. Only the
+long pole shortens a run; every extra job also adds runner-minutes and, in a burst, queue time.
 
 ## Local `verify.sh`
 
@@ -91,14 +92,18 @@ excludes it unless a gate input changed.
 ### 5. Gradle unit step (`unit`, 434 s in CI)
 
 Locally `testDebugUnitTest :core:domain:test` takes 97 s (`:app` tests 82 s, `:core:domain` 19 s in parallel; configuration 8 s, JVM start 4 s).
-**`koverVerify` depends on `:core:domain:pitest`** (`build.gradle.kts`), which took **331 s** alone here (846 mutants, 4 threads, 109 of them
-`TIMED_OUT`, 108 `NO_COVERAGE`). PIT is the larger part of the CI step. `test_pit_task.py` adds 78 to 106 s of more cold `--no-daemon` runs.
+**`koverVerify` depends on `:core:domain:pitest`** (`build.gradle.kts`). PIT's own timing in the five `unit` logs: **415 s on main, 812 s on
+the UI PR, 416, 424 and 566 s on the others**, 94 to 98 % of the "unit tests and coverage" step, for the same 846 mutants (4 threads, 109
+`TIMED_OUT`, 108 `NO_COVERAGE`). Alone here it took 331 s. So the unit tests are the small part (about 20 s of that step on main) and PIT
+is the step, with a 2x spread between runs. `test_pit_task.py` adds 78 to 106 s of more cold `--no-daemon` runs.
 Gradle caches work: setup-gradle restores 10 entries (2.9 GB) in about 50 s, and `static` on a docs PR takes 20 s.
 
 ## Proposals, ranked (saving, size, risk, who decides)
 
-Savings are CI wall on the job named, with the effect on a run in the last column. "Owner" means CLAUDE.md puts it with the owner or a
-tooling session. Sizes are changed lines, tests included.
+Savings are CI wall on the job named, then the effect on the run. Sizes are changed lines, tests included. **Decider:** *none* = an ordinary
+tooling-task PR, no process file; *tooling session* = edits a process file (`.github/`, `scripts/hooks/`, ...), which only a
+`TALLY_TASK=tooling` session may; *owner* = the project rules or repository settings put it with the owner (thresholds, skips, how a gate
+computes its result, branch protection). An item can need both.
 
 1. **Warm Gradle daemon in the six gate scripts, `test_pit_task.py` and `testLicenseeGate`.** Copy the `DAEMON` tuple of
    `test_release_build_gate.py` (`--daemon`, idle timeout 60 s; `--daemon` beats CI's `-Dorg.gradle.daemon=false`). Expected: `selftests`
@@ -106,36 +111,44 @@ tooling session. Sizes are changed lines, tests included.
    260 s to about 50 s, `static` on main 346 s to about 100 s, PIT fixture tests 78 s to about 35 s. Run wall on main 1003 s to about 700 s (then
    `firebase` is the long pole); local gate steps 28 min to about 5 min whenever the scope check says run. Size about 30 lines (tests first:
    a wiring test that no gate script passes `--no-daemon`). Risk: low to medium; builds share JIT and plugin classes, but configuration still
-   runs per case, so a cold-only gate bug would be missed, which the release-build test already accepts. Owner: no.
+   runs per case, so a cold-only gate bug would be missed, which the release-build test already accepts. Decider: none.
 2. **Parallel jest workers for the rules tests.** Measured in a copy outside the repo: three jest processes on one emulator, each with its own
    project id (`demo-tally-0..2`, `singleProjectMode: false`), the 61 mutants split three ways: **195 s against 613 s, all 1224 tests pass**
    (−68 %). In the repository: split the mutant tests into three files fed from one shared list, take the project id from `JEST_WORKER_ID`,
    drop `--runInBand` from `npm test`, set `singleProjectMode: false`, and add a check that the files together run all 61 mutants (as
    `run_hook_tests.py` counts tests). Expected: `rules tests` 571 s to about 200 s, `firebase` job 687 s to about 320 s, local `firebase-rules`
    about 8 min less. Size about 100 lines. Risk: medium (emulator concurrency; separate project ids keep data apart, which the run above
-   showed). No fuzz or mutant case is dropped, so it is not a threshold change. Owner: no.
+   showed). No fuzz or mutant case is dropped, so it is not a threshold change. Decider: none (`firebase/` is no process file).
 3. **Shard `test_prompt_rules.py` over processes, as the hook tests are.** Measured with 4 processes split by test class (a crude split):
    **161 s against 459 s**; splitting the 6-test `ResolveThreadSentenceTests` (115 s alone) by test would give about 120 s. Expected: `tasks`
    job 572 to 981 s down by about 300 s, which shortens the run wherever `tasks` is the long pole (2 of the 5 runs above). Locally it uses idle
    cores only while nothing else runs. Size about 60 lines (reuse `run_hook_tests.py`'s partition and its count check; the CI wiring edits
-   `.github/workflows/ci.yml`, a tooling session). Risk: low. Owner: no.
-4. **PIT in its own CI job.** `koverVerify` pulls PIT in; a second job running `:core:domain:pitest` beside `unit` takes about 330 s of
-   the 434 s step out of `unit` (644 s on main to about 400 s), and the new job runs about 400 s with setup. Size about 40 lines in `ci.yml`
-   plus the required-checks list. Risk: medium (a new required check; `test_ci_scope.py` guards "required checks keep reporting"; more
-   runner-minutes). **Needs the owner** for the branch-protection change (`docs/BRANCH-PROTECTION.md`); no threshold moves.
-5. **PIT incremental history** (cache PIT's history file from main, so PRs that do not touch `core/domain` or its tests re-run few mutants).
-   Not measured. Could save most of 331 s on most PRs. It changes how the mutation gate computes its result, so **owner decision**; the
-   threshold stays 80.
+   `.github/workflows/ci.yml`). Risk: low. Decider: tooling session (for the `ci.yml` wiring); no owner decision.
+4. **PIT incremental history** (cache PIT's history file from main, so a PR that does not touch `core/domain` or its tests re-runs few of
+   the 846 mutants; main keeps the full run). Not measured. PIT is 415 to 812 s of the `unit` job, so on such PRs the `unit` job would fall
+   from 598 to 1046 s to about 200 to 250 s, the biggest single saving on PRs (the UI PR's 812 s PIT run is its largest step). Size about
+   30 lines (a cache step in `ci.yml`, history arguments in `PitestPlugin.kt`). Risk: medium (a stale or corrupt history; PIT reuses
+   results for unchanged classes and tests). Decider: **owner** (it changes how the mutation gate computes its result; the threshold stays 80)
+   and a tooling session (`ci.yml`).
+5. **PIT in its own CI job**, beside `unit`. Costed from CI: it takes 415 s (main) out of `unit`, which falls from 644 s to about 230 s, but
+   the new job needs about 415 s plus setup and the `:core:domain` compile, about 500 s on main and about 880 s on a run like the UI PR
+   (PIT 812 s). The long pole only moves: main saves about 145 s, the UI PR about 170 s (1046 to about 880 s), and the job adds
+   about 8 to 15 runner-minutes. Worth it mainly with item 4, or on main alone. Size about 40 lines in `ci.yml` plus the required-checks
+   list. Risk: medium (a new required check; `test_ci_scope.py` guards "required checks keep reporting"). Decider: **owner** (branch
+   protection, `docs/BRANCH-PROTECTION.md`) and a tooling session; no threshold moves.
 6. **Fold the two `gitenv` re-runs into one** (hostile config and `GIT_DIR` sentinel in one nested run, `test_guards_sh` runs twice, not
    three times). Saves about 215 of 1069 CPU-seconds, hook tests in CI 402 s to about 330 s. It restructures two isolation tests under
-   `scripts/hooks/` (a process file: **tooling session and owner OK**, since it merges two test conditions). Size about 60 lines. Low value.
+   `scripts/hooks/`. Size about 60 lines. Low value. Decider: tooling session (process file) and **owner** (it merges two test conditions).
 7. **Move the Nix check out of the `firebase` job** (44 s) into its own job, and the rest of that job's serial setup (npm install, typecheck,
    lint, format 60 s) while rules tests run: saves up to about 100 s of that job. `ci.yml`, about 30 lines. After item 2 it matters more.
+   Risk: low. Decider: tooling session; **owner** too if the new job becomes a required check.
 8. **`maxParallelForks` for `:app:testDebugUnitTest`** (82 s of one test JVM). Not measured; an estimate of 30 to 40 s saved after a trial,
-   with the Kover agent to be checked. Size about 5 lines. Low value.
+   with the Kover agent to be checked. Size about 5 lines (`build-logic`, no process file). Risk: low. Decider: none. Low value.
 
-Combined, items 1 to 4 would take a main push from about 17 min to about 7 min, and a typical PR from 13 to 17 min to about 7 min, on the
-same runners. Run B above would go from 9 min to about 6 min with item 3 (the hook tests, 331 s alone, then set the floor).
+Combined, costed from the CI numbers above: items 1 to 3 take a main push from about 17 min to about 11 min (`unit`, 644 s, is then the pole)
+and leave a PR at 10 to 17 min wherever `unit` is the pole (PIT 415 to 812 s). Item 4 takes a PR that does not touch `core/domain` to about
+7 min (`guards`, 350 to 430 s, is then the pole); item 5 takes a main push to about 8.5 min, and a run like the UI PR only from 1046 s to
+about 880 s. Run B above would go from 9 min to about 6 min with item 3 (the hook tests, 331 s alone, then set the floor).
 
 ## Not worth doing
 
@@ -147,10 +160,10 @@ same runners. Run B above would go from 9 min to about 6 min with item 3 (the ho
   language, and the rules tests wait for the emulator, not for node. A port is more risk than the saving.
 - **Regex precompilation or a bigger `re` cache** for the prompt rules: measured, 3 %.
 - **Fewer fuzz or mutant runs on PRs** (for instance, mutants only on main): about 510 s of the rules step. It would be a threshold change
-  under CLAUDE.md, and items 2 and 3 get most of the saving without it. Not proposed; if the owner wants it, say so.
+  under CLAUDE.md, and items 2 and 3 get most of that saving without it. Not proposed; if the owner wants it, say so.
 
 ## Limits of this analysis
 
-One local run of each suite; the CI run-to-run noise above is 15 to 70 % on the Python suites. Local Gradle times start from a populated
+One local run of each suite; the CI run-to-run noise above is 15 to 70 % on the Python suites, and PIT varied 2x (415 to 812 s) across five runs, so the PIT items carry a wide range. Local Gradle times start from a populated
 local cache and need not match CI's restored cache. The jest experiment used three processes on four cores; the real change should be measured
 in CI. The 96 s of `test-results-gate-tests` in run A, and `maxParallelForks`, were not examined.
