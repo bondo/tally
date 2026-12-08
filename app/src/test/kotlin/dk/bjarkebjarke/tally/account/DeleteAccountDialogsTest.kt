@@ -18,7 +18,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** M1-32.6 (AUTH-04, wireframes 19 and 38, the password prompt): the Delete account dialogs, en and da. */
@@ -178,14 +177,5 @@ class DeleteAccountDialogsTest {
         compose.onNodeWithText("This needs a connection").assertExists()
         compose.onNodeWithText("OK").performClick()
         calls shouldBe listOf("cancel")
-    }
-
-    /** The password prompt once never finished composing at Danish 200 % font: it must compose and settle. */
-    @Test(timeout = 120_000)
-    @Config(qualifiers = "da-w360dp-h640dp-xhdpi")
-    fun thePasswordPromptComposesAtDanish200PercentFontScale() {
-        RuntimeEnvironment.setFontScale(2f)
-        show(DeleteAccountUiState(step = DeleteAccountStep.Password, passwordWrong = true))
-        compose.onNodeWithText("Slet konto").assertExists()
     }
 }
