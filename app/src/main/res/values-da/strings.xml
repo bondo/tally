@@ -109,6 +109,7 @@
     <string name="delete_account_title">Slet din konto?</string>
     <string name="delete_account_body">Din konto og alle lister, du har oprettet, private og delte, slettes. Husstandens medlemmer mister de lister, du har delt. Det kan ikke fortrydes.</string>
     <string name="delete_account_cancel">Annuller</string>
+    <string name="delete_account_try_again">Prøv igen</string>
     <string name="delete_account_ok">OK</string>
     <string name="delete_account_transfer_title">Overdrag ejerskab først</string>
     <string name="delete_account_transfer_body">Du er husstandens ejer, og der er andre medlemmer. Gør et andet medlem til husstandens ejer, og slet så din konto. Intet er slettet.</string>

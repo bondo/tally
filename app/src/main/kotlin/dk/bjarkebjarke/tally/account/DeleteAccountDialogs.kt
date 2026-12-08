@@ -79,7 +79,11 @@ private fun ErrorDialog(
         onDismissRequest = actions.onCancel,
         title = { Text(stringResource(R.string.account_delete)) },
         text = { Messages(state) },
-        confirmButton = { TextButton(actions.onCancel) { Text(stringResource(R.string.delete_account_ok)) } },
+        confirmButton = {
+            // The start's finish of a deletion (M1-32.8) cannot be dismissed: its button tries again.
+            val label = if (state.required) R.string.delete_account_try_again else R.string.delete_account_ok
+            TextButton(actions.onCancel, enabled = !state.busy) { Text(stringResource(label)) }
+        },
     )
 }
 
@@ -97,7 +101,7 @@ private fun ConfirmDialog(
                 Messages(state)
             }
         },
-        dismissButton = { CancelButton(state, actions) },
+        dismissButton = if (state.required) null else ({ CancelButton(state, actions) }),
         confirmButton = { DeleteButton(state, actions.onConfirm) },
     )
 }
@@ -143,7 +147,7 @@ private fun PasswordDialog(
                 Messages(state)
             }
         },
-        dismissButton = { CancelButton(state, actions) },
+        dismissButton = if (state.required) null else ({ CancelButton(state, actions) }),
         confirmButton = { DeleteButton(state, actions.onSubmit) },
     )
 }
