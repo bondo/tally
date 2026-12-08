@@ -56,7 +56,7 @@ purpose = "(After v1.) Camera scanning, product lookup with a fallback to manual
 [[milestone]]
 id = "M6"
 title = "Release"
-purpose = "Play internal track on each merge to main, then a signed APK on tag as a GitHub Release."
+purpose = "Play internal track on each merge to main; App Check enforcement after the monitoring period."
 
 [[milestone]]
 id = "MO"
@@ -1703,7 +1703,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7301712027 on #475 (hosting of tally.bjarkebjarke.dk, OQ-21), started outside the ready query at the owner's request. Tooling env (TALLY_TASK=tooling), test-first with negative cases: scripts/build_site.py copies site/ as it is (dotfiles included, so /.well-known/ can be added later; a symlink or a committed privacy folder is refused) and renders privacy/en/ and privacy/da/ from docs/privacy/privacy-en.md and privacy-da.md (one source of truth, no hand copies; a markdown subset, anything else fails the build; no script, no external asset, no tracking). site/ holds a bilingual placeholder index.html and .nojekyll. No assetlinks.json (it waits for the release key, MO-O6); the invite page and the deletion page stay with M1-20. The privacy text and the app's privacy link are unchanged: that is the follow-up once the site is live (decision item 4). The deploy workflow is M1-171, split from this task (about 1030 counted lines in full, above 500; orchestrator #82)"
+notes = "Owner decision 7301712027 on #475 (hosting of tally.bjarkebjarke.dk, OQ-21), started outside the ready query at the owner's request. Tooling env (TALLY_TASK=tooling), test-first with negative cases: scripts/build_site.py copies site/ as it is (dotfiles included, so /.well-known/ can be added later; a symlink or a committed privacy folder is refused) and renders privacy/en/ and privacy/da/ from docs/privacy/privacy-en.md and privacy-da.md (one source of truth, no hand copies; a markdown subset, anything else fails the build; no script, no external asset, no tracking). site/ holds a bilingual placeholder index.html and .nojekyll. No assetlinks.json (it waits for the release key, MO-O13; MO-O6 was dropped, 7459587617); the invite page and the deletion page stay with M1-20. The privacy text and the app's privacy link are unchanged: that is the follow-up once the site is live (decision item 4). The deploy workflow is M1-171, split from this task (about 1030 counted lines in full, above 500; orchestrator #82)"
 
 [[task]]
 id = "M1-171"
@@ -1765,7 +1765,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-19", "M1-17", "M1-171", "M1-20.1", "M1-20.2", "M1-20.3", "M1-20.4"]
-notes = "Split on 2026-12-04 into M1-20.1 to M1-20.4 (about 900 changed lines in full); this row stays todo until all four are done. Before the split: Invite page and assetlinks.json on tally.bjarkebjarke.dk (OQ-21, decided 2026-11-17); the hosting is decided (owner decision 7301712027 on #475): GitHub Pages from bondo/tally, deployed by M1-171 (owner setup M1-O21). This PR adds the invite page and the deletion page to site/, and assetlinks.json under site/.well-known/ once the release key exists (MO-O6), without changing pages.yml (the Pages artifact keeps hidden files). Unverified links open the browser on Android 12+, so the domain is a prerequisite for the first external tester, no paste-link field (OQ-40, decided). See docs/milestones/M1.md. Privacy Q2 and Q12: the web deletion page and the web host are named in the privacy text"
+notes = "Split on 2026-12-04 into M1-20.1 to M1-20.4 (about 900 changed lines in full); this row stays todo until all four are done. Before the split: Invite page and assetlinks.json on tally.bjarkebjarke.dk (OQ-21, decided 2026-11-17); the hosting is decided (owner decision 7301712027 on #475): GitHub Pages from bondo/tally, deployed by M1-171 (owner setup M1-O21). This PR adds the invite page and the deletion page to site/, and assetlinks.json under site/.well-known/ once the release key exists (MO-O13), without changing pages.yml (the Pages artifact keeps hidden files). Unverified links open the browser on Android 12+, so the domain is a prerequisite for the first external tester, no paste-link field (OQ-40, decided). See docs/milestones/M1.md. Privacy Q2 and Q12: the web deletion page and the web host are named in the privacy text"
 
 [[task]]
 id = "M1-20.1"
@@ -1806,7 +1806,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-20.1", "M1-171"]
-notes = "Split from M1-20. The web page for 'install Tally, then tap the link again' (HH-03, OQ-21) at /invite/ (the filter's pathPrefix; any code must serve it, and GitHub Pages serves no wildcard path, so check how /invite/<code> resolves, for example a 404.html fallback) and the web account-deletion page (privacy Q2, Q12), both bilingual and script-free like the site index; assetlinks.json is the derived row MO-02 (needs the release key, MO-O6); no pages.yml change. M1-20 is done when M1-20.1 to M1-20.4 are"
+notes = "Split from M1-20. The web page for 'install Tally, then tap the link again' (HH-03, OQ-21) at /invite/ (the filter's pathPrefix; any code must serve it, and GitHub Pages serves no wildcard path, so check how /invite/<code> resolves, for example a 404.html fallback) and the web account-deletion page (privacy Q2, Q12), both bilingual and script-free like the site index; assetlinks.json is the derived row MO-02 (needs the release key, MO-O13); no pages.yml change. M1-20 is done when M1-20.1 to M1-20.4 are"
 
 [[task]]
 id = "M1-21"
@@ -3311,7 +3311,7 @@ status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7436548042 on #582. A standard Play Console developer account with the identity verification Google asks for (not the limited-distribution account of #120, MO-O7). The internal testing track needs no closed test; the 12-tester closed test that new personal accounts need before production access stays deferred until a Play production release is planned (PLAN section 8). MO-O7 checks whether this account also covers developer verification for the GitHub APK"
+notes = "Owner decision 7436548042 on #582. A standard Play Console developer account with the identity verification Google asks for (not the limited-distribution account of #120, dropped with the GitHub APK, 7459587617). The internal testing track needs no closed test; the 12-tester closed test that new personal accounts need before production access stays deferred until a Play production release is planned (PLAN section 8). The GitHub APK is dropped (7459587617), so no separate developer verification is needed for it."
 
 [[task]]
 id = "M6-01"
@@ -3868,22 +3868,22 @@ notes = "Re-homed from M1-O15 (owner decision 7110878938; ids are never reused).
 id = "MO-O6"
 title = "Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check and assetlinks.json"
 milestone = "MO"
-status = "todo"
+status = "dropped"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1"]
-notes = "Owner-held key, never committed (decision B, 2026-11-17). Split from M1-O2 (now M3-O2) so M1 can close before the release key exists. No longer waits for M3-O2 (it moved after v1, owner decision 7110878938); the Google fingerprints are then added with M3-O2. Owner decision 7436548042 (Play internal track first): this key stays separate from the Play upload key (MO-O10) and the Play app signing key; App Check starts with the Play key (MO-O8, MO-O13) and this key's fingerprint is added to it here; its SHA-256 goes into assetlinks.json through MO-03 (MO-02 writes the file with the Play key). was M6-O1 (7453732821)"
+notes = "Dropped: owner decision 7459587617 on #663 (the GitHub APK is dropped now that the first Google Play release was published automatically, run 47864074812). No GitHub release key is made; Play app signing (MO-O13) and the Play upload key (MO-O10) are the only keys. Do not reuse this id. was M6-O1 (7453732821)"
 
 [[task]]
 id = "MO-O7"
 title = "Register a free limited-distribution Android developer account when available in Denmark"
 milestone = "MO"
-status = "todo"
+status = "dropped"
 assignee = "owner"
 risk = "normal"
 depends_on = []
 issue = 120
-notes = "Owner decision 7436548042: the standard Play developer account (M6-O5) no longer waits for this. Kept, not dropped: it is not yet known whether the Play account also covers Android developer verification for the GitHub APK. When #120's account opens in Denmark, check that first: if the Play account (M6-O5) covers the GitHub APK, drop this task with that reason on #120; otherwise register as planned. was M6-O2 (7453732821)"
+notes = "Dropped: owner decision 7459587617 on #663 (the GitHub APK is dropped, so no Android developer verification for it is needed; issue #120 closes as GitHub APK dropped). Do not reuse this id. was M6-O2 (7453732821)"
 
 [[task]]
 id = "MO-O8"
@@ -3893,7 +3893,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-O13", "MO-O1"]
-notes = "docs/milestones/M1.md R5 steps 2-4. Before the first external tester and at least two weeks before App Check enforcement. Owner decision 7436548042 (Play internal track first): starts with the Play app signing key's fingerprint (MO-O13) instead of waiting for the GitHub key (was depends_on MO-O6); MO-O6 adds the GitHub key's fingerprint. Device integrity only stays, so the GitHub APK keeps passing once it exists (PLAN App Check row). was M6-O3 (7453732821)"
+notes = "docs/milestones/M1.md R5 steps 2-4. Before the first external tester and at least two weeks before App Check enforcement. Owner decision 7436548042 (Play internal track first): starts with the Play app signing key's fingerprint (MO-O13) instead of waiting for the GitHub key (was depends_on MO-O6). Owner decision 7459587617 on #663 (GitHub APK dropped): MO-O8 uses the Play app signing key only; the SHA-1 and SHA-256 of the Play deployment certificate are already registered in Firebase (#695 comments 7520780779 and 7520834547). Device integrity only stays (PLAN App Check row). was M6-O3 (7453732821)"
 
 [[task]]
 id = "MO-O9"
@@ -3902,8 +3902,8 @@ milestone = "MO"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["MO-O6"]
-notes = "DEFERRED, owner decision on #15, comment 6974778901 (2026-11-18): Git LFS is NOT adopted now. Revisit trigger: tracked binaries on main above 50 MB, OR pack growth above 20 MB per month (for example Roborazzi golden churn), OR any single file above 5 MB. Becomes ready once MO-O6 is done (the release key), whether or not the trigger has fired: at release the owner checks the trigger and either adopts LFS (the 3 PRs below) or drops this task. Before that, if the trigger fires earlier, the owner clears the depends_on. Why not now: cloud agents check LFS files out as pointers, the proxy rejects lfs.github.com, LFS auth through the git proxy is unverified, and CI checkouts would spend LFS bandwidth. If adopted: about 3 PRs (.gitattributes for goldens only, no history migrate; CI lfs: true plus a cache; agent git lfs pull in verify), and the owner allows lfs.github.com and sets an LFS budget. Until then the M0.5-29 guard keeps files small (M1-03 goldens: small fixed device size, one golden per state). was M6-O4 (7453732821)"
+depends_on = []
+notes = "DEFERRED, owner decision on #15, comment 6974778901 (2026-11-18): Git LFS is NOT adopted now. Revisit trigger: tracked binaries on main above 50 MB, OR pack growth above 20 MB per month (for example Roborazzi golden churn), OR any single file above 5 MB. Becomes ready when the trigger fires, or at release, whichever comes first: at release the owner checks the trigger and either adopts LFS (the 3 PRs below) or drops this task (MO-O6, which it waited for, was dropped by owner decision 7459587617 on #663; its depends_on is now empty). Why not now: cloud agents check LFS files out as pointers, the proxy rejects lfs.github.com, LFS auth through the git proxy is unverified, and CI checkouts would spend LFS bandwidth. If adopted: about 3 PRs (.gitattributes for goldens only, no history migrate; CI lfs: true plus a cache; agent git lfs pull in verify), and the owner allows lfs.github.com and sets an LFS budget. Until then the M0.5-29 guard keeps files small (M1-03 goldens: small fixed device size, one golden per state). was M6-O4 (7453732821)"
 
 [[task]]
 id = "MO-O10"
@@ -3977,17 +3977,17 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-20.4", "MO-O13"]
-notes = "Derived from M1-20.4 (R1-01). Test-first: replace test_no_assetlinks_until_the_release_key_exists in scripts/test_build_site.py with a format and content test (package name, release key SHA-256, PLAN decision B). The served file is a prerequisite for the first external tester (OQ-40). Owner decision 7436548042 (Play internal track first): the first release key is the Play app signing key (MO-O13 posts its SHA-256; was the GitHub key, MO-O6); MO-03 adds the GitHub key's SHA-256 later. was M1-20.4.1 (7453732821)"
+notes = "Derived from M1-20.4 (R1-01). Test-first: replace test_no_assetlinks_until_the_release_key_exists in scripts/test_build_site.py with a format and content test (package name, release key SHA-256, PLAN decision B). The served file is a prerequisite for the first external tester (OQ-40). Owner decision 7436548042 (Play internal track first): the first release key is the Play app signing key (MO-O13 posts its SHA-256; was the GitHub key, MO-O6). It is the only release key: MO-03 (the GitHub key's entry) was dropped by owner decision 7459587617 on #663. was M1-20.4.1 (7453732821)"
 
 [[task]]
 id = "MO-03"
 title = "assetlinks.json also lists the GitHub release key's SHA-256"
 milestone = "MO"
-status = "todo"
+status = "dropped"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["MO-02", "MO-O6"]
-notes = "Decision B (PLAN section 8: assetlinks.json lists the SHA-256 of every release key). Since the Play internal track comes first (owner decision 7436548042), MO-02 writes the file with the Play app signing key (MO-O13); this row adds the GitHub release key's SHA-256 from MO-O6, test-first in scripts/test_build_site.py (both fingerprints, in the format MO-02 fixed). was M6-04 (7453732821)"
+depends_on = ["MO-02"]
+notes = "Dropped: owner decision 7459587617 on #663 (no GitHub release key, so nothing to add to assetlinks.json; MO-02 wrote the file with the Play app signing key). Do not reuse this id. was M6-04 (7453732821)"
 
 [[task]]
 id = "MO-04"

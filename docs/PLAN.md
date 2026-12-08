@@ -23,9 +23,9 @@ time between members. Packing lists, trips and barcodes move to after v1 (milest
 | After v1 (M3 to M5 and later) | Packing templates, scaling, merging and trips (section 4); barcode scanning (ML Kit + CameraX) and title lookup (UPCitemdb); infinite global undo/redo internally for each list, with conflict handling (owner requirement, 2026-11-18, quoted in section 7; the leave-room constraint on v1 is in section 3.2). Not in M1 or M2 (OQ-36 2026-11-17, OQ-15 2026-11-18, section 7) |
 | i18n | English + Danish; all strings in resources; CI fails on missing translations. Android 13+: the system per-app language setting, made visible by an auto-generated `LocaleConfig`[^lang]; Android 8-12 follow the phone language; no in-app picker, `minSdk` stays 26 (OQ-12, decided 2026-11-17) |
 | Crash reporting | Firebase Crashlytics **off by default**, turned on by an opt-in setting ("Send crash reports")[^crash]; **no Google Analytics**; declared in the privacy text and Play Data safety; in place before the first external tester (decided 2026-11-17) |
-| App Check | Play Integrity provider requiring **device integrity only**, not Play recognition or licensing (the default requires `PLAY_RECOGNIZED`, which a GitHub APK cannot meet[^pi]); debug provider in CI and the emulator; about two weeks of metrics before enforcing; set up before the first external tester (decided 2026-11-17) and enforced before it (owner, #204, #15 comment 7003828200) |
+| App Check | Play Integrity provider requiring **device integrity only**, not Play recognition or licensing (the default requires `PLAY_RECOGNIZED`, which sideloaded or test builds not installed from Play cannot meet[^pi]); debug provider in CI and the emulator; about two weeks of metrics before enforcing; set up before the first external tester (decided 2026-11-17) and enforced before it (owner, #204, #15 comment 7003828200) |
 | AI at runtime | No AI code and no LLM or cloud AI calls (on-device ML Kit only if barcode scanning returns after v1) |
-| Distribution | **Google Play internal testing track first** (owner decision 7436548042, issue #582): on every merge to `main` a workflow builds an AAB signed with an owner-held upload key (GitHub environment secrets, never committed; version code = the CI run number) and uploads it to the internal track through a service account limited to testing tracks, reached by Workload Identity Federation; it stays off until the owner's Play setup exists, and Google requires the first bundle to be uploaded by hand. Play App Signing: Google holds the app signing key. Then a signed APK on GitHub Releases on each `v*` tag, signed with an owner-held GitHub key (never committed). **Separate keys** (Play app signing, Play upload and GitHub keys all differ), so moving between the GitHub APK and the Play build needs an uninstall (cloud data is kept; decided 2026-11-17). Play account: a standard developer account now (7436548042, not waiting for #120); the 12-tester closed test and production stay deferred until a Play production release is planned. Android developer verification for the GitHub APK: a free limited-distribution account when available in Denmark, unless the Play account already covers it (owner task MO-O7, issue #120) |
+| Distribution | **Google Play internal testing track first** (owner decision 7436548042, issue #582): on every merge to `main` a workflow builds an AAB signed with an owner-held upload key (GitHub environment secrets, never committed; version code = the CI run number) and uploads it to the internal track through a service account limited to testing tracks, reached by Workload Identity Federation; it stays off until the owner's Play setup exists, and Google requires the first bundle to be uploaded by hand. Play App Signing: Google holds the app signing key. There is no GitHub Release on `v*` tags and no GitHub key: the GitHub APK was dropped (owner decision 7459587617 on #663) once the first AAB had been published to the internal track automatically. **Separate keys** (Play app signing and Play upload keys differ), so a debug or locally built APK needs an uninstall before the Play build is installed (cloud data is kept; decided 2026-11-17). Play account: a standard developer account now (7436548042, not waiting for #120); the 12-tester closed test and production stay deferred until a Play production release is planned. |
 | Review | Every change is a PR → CI gates → a separate Claude session with no authoring context reviews it against `REVIEW.md` → fix and re-review until only nits or deferred findings remain (max 4 rounds per batch, then one escalation reviewer decides fix, split or owner) → the orchestrator squash-merges every READY PR that is not owner-only; an owner-only PR waits for the owner's approval or the approver's record (`docs/ORCHESTRATION.md` §7.5) |
 | Repo | **Public** (unlimited free GitHub Actions minutes). No secrets in the repo; secrets live in GitHub secrets |
 
@@ -78,7 +78,7 @@ sees the lists already shared (the second query; OQ-16, confirmed 2026-11-18). A
 (OQ-18): items a person added to other people's lists stay there (v1 shows no adder, M2 plan Q2; M2-37 updates the
 stories wording); items others added to that person's shared lists go with those lists (they go with the creator).
 `schemaVersion` and the `minVersionCode` field of the app config document let a newer app ask older installs to
-update ("Update the app" screen): GitHub APKs cannot be force-updated. "Most recently used" (OQ-35, decided
+update ("Update the app" screen): The update screen links to the Play listing; a sideloaded build cannot be force-updated. "Most recently used" (OQ-35, decided
 2026-11-18) is the last time *I* opened the list, kept on the device only (no Firestore reads or writes); lists never
 opened on this device follow `updatedAt`. The overview progress counts (OQ-9) are stored on the list doc, `itemCount` and
 `haveCount` (M2 plan L2, `docs/milestones/M2.md`; section 3.3). `updatedAt` is the list's "last change" (LIST-01): it moves with a share
@@ -605,7 +605,7 @@ enforce the rules rather than goodwill.
 | M3 | *After v1 (OQ-36, OQ-15, decided).* Packing domain: scaling, per-person templates and merging in `core/domain`, with property tests and PIT | Coverage and mutation floors met, and all invariants are property-tested |
 | M4 | *After v1 (OQ-36, OQ-15, decided).* Packing UI + trips | End-to-end UI test from templates to a trip with the expected amounts |
 | M5 | *After v1 (OQ-36, OQ-15, decided).* Barcode: CameraX + ML Kit scanning, UPCitemdb lookup | Scanner logic tested with an injected fake decoder, and lookup failure falls back to manual entry |
-| M6 | Release: **Play internal track first** (owner decision 7436548042): every merge to `main` uploads an upload-key-signed AAB to the internal testing track (version code from the CI run number; off until the owner's Play setup exists, owner to-dos M6-O5 and MO-O10 to MO-O14); then signed APK on tag → GitHub Release (owner-held GitHub key); App Check enforcement after the monitoring period | A merge to `main` puts a new build on the Play internal track; tag `v0.1.0` produces an installable signed APK |
+| M6 | Release: **Play internal track first** (owner decision 7436548042): every merge to `main` uploads an upload-key-signed AAB to the internal testing track (version code from the CI run number; off until the owner's Play setup exists, owner to-dos M6-O5 and MO-O10 to MO-O14); no GitHub Release (the GitHub APK was dropped, 7459587617); App Check enforcement after the monitoring period | A merge to `main` puts a new build on the Play internal track; the app is installable from the Play internal track |
 
 **Before the first external tester** (anyone but the owner installs the app): the privacy text is approved
 (OQ-30, names Google as processor, Auth in the US and Firestore in `eur3`, Crashlytics); Crashlytics opt-in is in;
@@ -636,7 +636,7 @@ members' changes; a conflict keeps the losing side; so v1 sync design should lea
   with the Admin SDK or REST (M1 runbook). Translate the email templates to English and Danish.
 * Register the SHA-1 and SHA-256 fingerprints of the debug key and of every release key in Firebase
   (Google sign-in) and App Check; `assetlinks.json` lists the SHA-256 of every release key (decision B): the
-  Play app signing key first, since Play comes first (MO-O13, 7436548042), the GitHub key when it is made (MO-O6).
+  Play app signing key (MO-O13, 7436548042); there is no GitHub key (dropped, 7459587617).
 * Google Play internal track (owner decision 7436548042, M6): register a standard Play developer account now
   (M6-O5); create the upload key, keep it yourself (never committed), and add it to the `play-internal`
   environment secrets (MO-O10); create the app in Play Console with Play App Signing on and upload the first
@@ -644,13 +644,10 @@ members' changes; a conflict keeps the losing side; so v1 sync design should lea
   only, reached by Workload Identity Federation like the rules deploy (MO-O12); register the Play app signing
   key's fingerprints (MO-O13); fill in the Play Console declarations: privacy policy link, data safety, content
   rating (MO-O14, from `docs/privacy/`).
-* Create the GitHub release keystore, keep it yourself (never committed), and add it to GitHub secrets (MO-O6).
 * Register App Check (Play Integrity, device integrity only) and a CI debug token; turn enforcement on
   after about two weeks of metrics, before the first external tester (#204).
 * If one account uses up the daily quota: disable it in Authentication and remove its data as section 3.3 says,
   never deleting a `households/{hid}` doc by hand (#199).
-* Register a limited-distribution developer account when it is available in Denmark (issue #120), unless the
-  standard Play account (M6-O5) already covers developer verification for the GitHub APK (MO-O7).
 * Approve the privacy text (OQ-30) before anyone else installs the app.
 * Done (#260 item 4): the repository is public (M0-O3), the CODEOWNERS handle is confirmed (M0-O4), branch protection
   is on (M0-O6), and the collaborator setup with labels, 2FA and the live test is finished (M0.5-O3..O5).
