@@ -13,6 +13,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.account.idleDeleteAccount
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
@@ -20,6 +21,7 @@ import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
+import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
 import dk.bjarkebjarke.tally.testing.FakeNameState
@@ -72,7 +74,14 @@ class StartRoutingTest {
         name: NameState = this.name,
         notices: HouseholdNotices = this.notices,
     ): StartViewModel {
-        val viewModel = StartViewModel(update, source, email, name, notices, applicationScope)
+        val viewModel =
+            StartViewModel(
+                update,
+                source,
+                LaterGates(email, name, notices),
+                applicationScope,
+                ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
+            )
         compose.setContent { TallyApp(viewModel) }
         return viewModel
     }
