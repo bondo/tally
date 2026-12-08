@@ -10,8 +10,8 @@ rules_version = '2';
 // member doc under a tombstone). M1-11: Leave and Remove member (the member deletes, the removed
 // marker's writes, the owner's markers in a live household). M2-07: Create list and the creator's
 // get, query and rename (lists 1). M2-08: share and stop sharing, and the members' get, query and
-// rename (lists 2; spike block d). M2-16: the soft delete nulls createdBy (Q1 A). Every later
-// allow statement starts
+// rename (lists 2; spike block d). M2-16: the soft delete nulls createdBy (Q1 A). M2-15.1: the
+// invite create requires the invite cap's count in its batch. Every later allow statement starts
 // `if signedIn() && ...` (rules.test.ts checks it), and its allow tests go through verifiedOnly
 // (firebase/test/harness.ts), which fails unless an unverified token is denied.
 // Layout (docs/adr/0002-rules-spike.md): one allow statement per method of a match; in its function
@@ -276,7 +276,11 @@ service cloud.firestore {
     // Create invite (PLAN 3.1): a member of the live household, as createdBy, the household's name
     // copied (P2), expiring within 7 days. The code is <householdId>_<22-character secret>, checked
     // on its own (no data goes into the pattern), so a deleted code can be created again only for
-    // its own household (P3, #243).
+    // its own household (P3, #243). The same batch counts it (M2-15.1): the household update is one
+    // of countsInvite's shapes, its countedInvite the hash of this code, so one count admits one
+    // invite. A member cannot re-create the household's last counted code (its hash would not
+    // change); the app's codes are fresh. Three calls: the household before and after the batch, the
+    // membership.
     function createsInvite(code) {
       let invite = request.resource.data;
       let household = get(householdDoc(invite.householdId)).data;
@@ -288,7 +292,14 @@ service cloud.firestore {
         && invite.expiresAt is timestamp
         && invite.expiresAt <= request.time + duration.value(7, 'd')
         && household.deleted == false && invite.householdName == household.name
-        && exists(memberDoc(invite.householdId, request.auth.uid));
+        && exists(memberDoc(invite.householdId, request.auth.uid))
+        && countedFor(code, household, getAfter(householdDoc(invite.householdId)).data);
+    }
+
+    // The invite cap's count of an invite create (M2-15.1): the household's update in its batch, from
+    // `before` to `after`, is one of countsInvite's shapes and names this code's hash. Makes no call.
+    function countedFor(code, before, after) {
+      return countsInvite(before, after) && after.countedInvite == hashing.sha256(code).toHexString();
     }
 
     // Read one invite (PLAN 3.1): any verified user (they need the code, HH-03) while the household

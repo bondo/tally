@@ -258,8 +258,9 @@ describe("P6: a member deletes their own member doc under the tombstone", () => 
 });
 
 // PLAN 3.1: under a tombstone nothing is written but the cleanup deletes and P6; the cleanup only
-// reads, lists and deletes. LIVE alone denies the invite, which names the tombstone's name, and
-// Remove member's marker of erin, whose member doc the cleanup deletes in the same batch (M1-11).
+// reads, lists and deletes. LIVE and the missing count (M2-15.1) deny the invite, which names the
+// tombstone's name, and LIVE alone denies Remove member's marker of erin, whose member doc the
+// cleanup deletes in the same batch (M1-11).
 const ASKED: Fields = { ...stored(DAN), householdName: "", createdAt: NOW };
 const removes = (uid: string) => (db: h.Db) =>
     db

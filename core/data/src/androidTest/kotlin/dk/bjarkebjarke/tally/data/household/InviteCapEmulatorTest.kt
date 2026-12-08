@@ -16,7 +16,9 @@ import java.util.Date
 /**
  * M2-15 against the Auth and Firestore emulators (`ui` job) with the project's rules: the invite cap (PLAN 3.1 Create
  * invite) over [FirestoreHouseholds], each invite counted in the household's window in its own batch, with the users
- * and helpers of [HouseholdsEmulatorTest] as the fixture. The rules' own allow and deny cases are in `firebase/test`.
+ * and helpers of [HouseholdsEmulatorTest] as the fixture. Since M2-15.1 the rules admit an invite only with the count
+ * whose `countedInvite` is `hashing.sha256(code).toHexString()`, so each created invite proves the app's
+ * [Invites.countedInvite] against the rules. The rules' own allow and deny cases are in `firebase/test`.
  */
 @RunWith(AndroidJUnit4::class)
 class InviteCapEmulatorTest {

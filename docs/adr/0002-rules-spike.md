@@ -39,7 +39,7 @@ spare (the join's member create: 7 of 10).
 | Join (M1-54) | member create 7, invite delete 3, users-doc set 2 (P5) = 12 | yes, the largest fixed batch |
 | Create household (M1-10) | household 2, owner member doc 6 (the household `let`, then the row's `!exists`), users-doc set 2 = 10 | yes |
 | Transfer (M1-53) | household update 4, each role update 2 = 8 | yes |
-| Create invite (M1-12, M2-15) | invite create: membership 1, household 1 (LIVE, P2's name) = 2; household update (the invite cap, M(uid)) 1; = 3 | yes |
+| Create invite (M1-12, M2-15, M2-15.1) | invite create: membership 1, household 1 (LIVE, P2's name), household after the batch 1 (the invite cap's count) = 3; household update (the invite cap, M(uid)) 1; = 4 | yes |
 | Query invites (M1-12) or lists on `sharedWith` (M2-08) | membership 1, household 1 (LIVE or `O(uid)`) = 2 | yes |
 | Create list; the creator's get, `createdBy == uid` query and rename (M2-07); stop sharing (M2-08) | 0 | yes |
 | A member's get and rename of a shared list; the creator's share (M2-08) | membership 1, household 1 (LIVE) = 2 | yes |
@@ -56,7 +56,8 @@ spare (the join's member create: 7 of 10).
   invite delete's `getAfter`), `LIVE` in the member create and the invite delete (the users-doc set's P5 check) and
   `exists(users/uid)` (a `get()` of no document fails); in the transfer `LIVE` and `O(uid)` on both documents and `M(new)`
   before and after (the role checks); in the list read and share, `hid is string` for a null `sharedWith` (a number is
-  isolated in `firebase/test/sharing.test.ts`). They stay, as PLAN 3.1 has them, so each rule
+  isolated in `firebase/test/sharing.test.ts`); in the invite create, `LIVE` and `M(uid)` (the household update's
+  count path, which the create requires since M2-15.1). They stay, as PLAN 3.1 has them, so each rule
   holds on its own; their deny tests in M1-53 and M1-54 pass through either check. M1-53 still isolates the transfer's
   `LIVE` and `O(uid)` on each document, in worlds the app never makes (a member's cached role already `owner` while
   `ownerUid` is unchanged); `M(new)` cannot be isolated even so. M1-54 isolates the join's `invite.householdId == hid` the
