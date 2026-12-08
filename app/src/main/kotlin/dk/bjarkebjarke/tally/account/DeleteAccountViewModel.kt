@@ -106,7 +106,8 @@ private fun DeleteAccountUiState.checked(check: DeleteAccountCheck): DeleteAccou
         DeleteAccountCheck.Failed -> DeleteAccountUiState(error = DeleteAccountError.Failed)
     }
 
-private fun DeleteAccountUiState.finished(
+/** The state after [run] of a run that [submitted] (also the start's finish of a deletion, M1-32.8). */
+internal fun DeleteAccountUiState.finished(
     run: DeleteAccountRun,
     submitted: DeleteAccountUiState,
 ): DeleteAccountUiState {
@@ -175,4 +176,6 @@ data class DeleteAccountUiState(
     val finishesAtNextStart: Boolean = false,
     /** The password field shows its text (wireframe 32's show/hide). */
     val passwordShown: Boolean = false,
+    /** The start's finish of a deletion (M1-32.8): the dialog cannot be cancelled, its button tries again. */
+    val required: Boolean = false,
 )
