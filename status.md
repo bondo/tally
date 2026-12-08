@@ -14,7 +14,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 12/19 (63%) | 7 |
-| MO | Owner backlog | 9/19 (47%) | 10 |
+| MO | Owner backlog | 10/22 (45%) | 12 |
 
 ## M0 Foundation and process
 
@@ -235,7 +235,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-32.5.1 | Delete account view model&#58; the other results and the next-start message | done | M1-32.5, M1-32.4 | implementer |  |
 | M1-32.6 | Delete account row on Account and the Account route's Go to household link (wireframe 18) | done | M1-32.5, M1-32.5.1, M1-32.4 | implementer |  |
 | M1-32.6.2 | Delete account dialogs and strings (wireframes 19, 38 and the password prompt) | done | M1-32.6 | implementer |  |
-| M1-32.6.1 | Delete account dialogs&#58; goldens (wireframes 19 and 38, the password prompt) | ready | M1-32.6.2 | implementer |  |
+| M1-32.6.1 | Delete account dialogs&#58; goldens (wireframes 19 and 38, the password prompt) | in progress | M1-32.6.2 | implementer | [#712](https://github.com/bondo/tally/issues/712) |
 | M1-32.7 | Delete account&#58; check() before the confirm (transfer first, wireframe 38) | done | M1-32.2 | implementer |  |
 | M1-32.8 | Delete account&#58; finish at the start (the resume before the start gates) | in progress | M1-32.4, M1-32.5, M1-32.6, M1-32.6.2 | implementer | [#711](https://github.com/bondo/tally/issues/711) |
 | M1-23 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3 | implementer |  |
@@ -374,7 +374,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-32 Account: delete account (AUTH-04) with… (blocked)"]:::blocked
-    n1["M1-32.6.1 Delete account dialogs: goldens (wiref… (ready)"]:::ready
+    n1["M1-32.6.1 Delete account dialogs: goldens (wiref… (in progress)"]:::progress
     n2["M1-32.8 Delete account: finish at the start (th… (in progress)"]:::progress
     n3["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n4["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
@@ -728,7 +728,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 9/19 done (47%), 10 open.
+**Progress:** 10/22 done (45%), 12 open.
 
 ### Tasks
 
@@ -751,7 +751,10 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-01 | Privacy text&#58; replace the MO-O5 to-confirm marker in section 2 (en and da) with what the real … | blocked | MO-O5 | implementer |  |
 | MO-02 | assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the a… | done | M1-20.4, MO-O13 | implementer |  |
 | MO-03 | assetlinks.json also lists the GitHub release key's SHA-256 | blocked | MO-02, MO-O6 | implementer |  |
-| MO-FU | Follow-up burn-down for MO | blocked | MO-01, MO-02, MO-03, MO-06 | implementer |  |
+| MO-04 | Privacy text&#58; a section for users aged 13 to 17 (Play target age 13+) | done | none | implementer |  |
+| MO-04.1 | Privacy text&#58; once the owner approves section 10, remove its draft marker and set the approval d… | blocked | MO-04, MO-O15 | implementer |  |
+| MO-FU | Follow-up burn-down for MO | blocked | MO-01, MO-02, MO-03, MO-04, MO-04.1, MO-06 | implementer |  |
+| MO-O15 | Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change | owner to-do | MO-04 | owner |  |
 | MO-06 | Docs&#58; the immutable OIDC subject in MO-O12, M1-O19 and the README | done | MO-O12 | implementer |  |
 
 ### Open tasks and what blocks them
@@ -769,12 +772,16 @@ flowchart LR
     n6["MO-O9 Adopt Git LFS for screenshot goldens (d… (owner to-do)"]:::owner
     n7["MO-01 Privacy text: replace the MO-O5 to-con… (blocked)"]:::blocked
     n8["MO-03 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
-    n9["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
+    n9["MO-04.1 Privacy text: once the owner approves … (blocked)"]:::blocked
+    n10["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
+    n11["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
     n3 --> n6
     n2 --> n7
     n3 --> n8
-    n7 --> n9
-    n8 --> n9
+    n11 --> n9
+    n7 --> n10
+    n8 --> n10
+    n9 --> n10
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -793,7 +800,7 @@ flowchart LR
 - **owner to-do** [#688](https://github.com/bondo/tally/issues/688): &#91;owner&#93; MO-O5&#58; Check once with a real Google sign-in which fields the Firebase Auth record keep…
 - **owner to-do** [#689](https://github.com/bondo/tally/issues/689): &#91;owner&#93; MO-O3&#58; Check once in the real project what the email and password emulator tests reco…
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
-- **owner to-do** [#695](https://github.com/bondo/tally/issues/695): &#91;owner&#93; MO-O15&#58; Find out what Google Play services refuses when Google sign-in fails on the Pla…
+- **owner to-do** [#695](https://github.com/bondo/tally/issues/695): &#91;owner&#93; MO-O16&#58; Find out what Google Play services refuses when Google sign-in fails on the Pla…
 - **task** M1-32: waits on M1-32.6.1, M1-32.8
 - **task** M1-23: waits on M1-32
 - **task** M1-47: waits on M1-23, M1-32

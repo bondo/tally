@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2662" viewBox="0 0 880 2662" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 237/247; M2 Inventory lists 15/48; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 12/19; MO Owner backlog 9/19), 6 PRs waiting, 14 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2662" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2738" viewBox="0 0 880 2738" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 237/247; M2 Inventory lists 15/48; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 12/19; MO Owner backlog 10/22), 7 PRs waiting, 14 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2738" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-08 09:41 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-08 12:07 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 72. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -34,8 +34,8 @@
 <text x="180" y="438" class="fg h">M1-32</text>
 <text x="262" y="438" class="fg">Account: delete account (AUTH-04) with recent sign-in, resumable</text>
 <text x="262" y="452" class="muted s">waits on M1-32.6.1, M1-32.8</text>
-<circle cx="44" cy="468" r="4.5" class="ok mk-ready"/>
-<text x="60" y="472" class="ok">ready</text>
+<polygon points="39,472 49,472 44,463" class="info mk-progress"/>
+<text x="60" y="472" class="info">in progress #712</text>
 <text x="180" y="472" class="fg h">M1-32.6.1</text>
 <text x="262" y="472" class="fg">Delete account dialogs: goldens (wireframes 19 and 38, the password prompt)</text>
 <polygon points="39,492 49,492 44,483" class="info mk-progress"/>
@@ -194,14 +194,14 @@
 <text x="180" y="1714" class="fg h">M6-FU</text>
 <text x="262" y="1714" class="fg">Follow-up burn-down for M6</text>
 <text x="262" y="1728" class="muted s">waits on M6-05.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4 +3</text>
-<rect x="24" y="1752" width="832" height="354" rx="6" class="card"/>
+<rect x="24" y="1752" width="832" height="408" rx="6" class="card"/>
 <text x="40" y="1776" class="fg h">MO Owner backlog</text>
-<text x="840" y="1776" class="fg" text-anchor="end">47%  9/19</text>
+<text x="840" y="1776" class="fg" text-anchor="end">45%  10/22</text>
 <text x="40" y="1794" class="muted s">Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.</text>
 <rect x="40" y="1806" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="1806" width="303" height="8" rx="3" class="bar"/>
+<rect x="40" y="1806" width="290" height="8" rx="3" class="bar"/>
 <polyline points="40,1834 43,1837 48,1830" class="tick mk-done"/>
-<text x="60" y="1838" class="ok">9 done</text>
+<text x="60" y="1838" class="ok">10 done</text>
 <polygon points="39,1854 44,1849 49,1854 44,1859" class="bad mk-owner"/>
 <text x="60" y="1858" class="bad">owner to-do</text>
 <text x="180" y="1858" class="fg h">MO-O3</text>
@@ -243,82 +243,94 @@
 <text x="262" y="2060" class="bad s">waits on MO-O6 (owner)</text>
 <rect x="40" y="2072" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="2080" class="warn">blocked</text>
-<text x="180" y="2080" class="fg h">MO-FU</text>
-<text x="262" y="2080" class="fg">Follow-up burn-down for MO</text>
-<text x="262" y="2094" class="muted s">waits on MO-01, MO-03</text>
-<text x="24" y="2140" class="fg h">Owner queue</text>
-<text x="856" y="2140" class="muted s" text-anchor="end">open PRs that are not drafts</text>
-<line x1="24" y1="2148" x2="856" y2="2148" class="rule"/>
-<text x="24" y="2172" class="fg h">#700</text>
-<text x="80" y="2172" class="fg">Bump the npm-minor-patch group in /firebase with 2 upda…</text>
-<text x="856" y="2172" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2194" class="fg h">#701</text>
-<text x="80" y="2194" class="fg">Bump the gradle-minor-patch group with 16 updates</text>
-<text x="856" y="2194" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2216" class="fg h">#702</text>
-<text x="80" y="2216" class="fg">Bump com.google.android.play:core-common from 1.0 to 2…</text>
-<text x="856" y="2216" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2238" class="fg h">#703</text>
-<text x="80" y="2238" class="fg">Bump com.google.android.gms:play-services-auth from 21.…</text>
-<text x="856" y="2238" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2260" class="fg h">#704</text>
-<text x="80" y="2260" class="fg">Bump detekt from 2.0.0-alpha.6 to 2.0.0-alpha.7</text>
-<text x="856" y="2260" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2282" class="fg h">#705</text>
-<text x="80" y="2282" class="fg">Bump com.google.android.gms:play-services-identity-crede…</text>
-<text x="856" y="2282" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2316" class="fg h">BLOCKERS</text>
-<text x="856" y="2316" class="muted s" text-anchor="end">14 open</text>
-<line x1="24" y1="2324" x2="856" y2="2324" class="rule"/>
-<text x="24" y="2348" class="bad">owner to-do</text>
-<text x="120" y="2348" class="fg h">#120</text>
-<text x="190" y="2348" class="fg">[owner] MO-O7: Register a free limited-distribution Andr…</text>
-<text x="856" y="2348" class="muted" text-anchor="end">21d</text>
-<text x="24" y="2370" class="bad">owner to-do</text>
-<text x="120" y="2370" class="fg h">#377</text>
-<text x="190" y="2370" class="fg">[owner] MO-O6: Create the GitHub release key; register it…</text>
-<text x="856" y="2370" class="muted" text-anchor="end">14d</text>
-<text x="24" y="2392" class="bad">owner to-do</text>
-<text x="120" y="2392" class="fg h">#651</text>
-<text x="190" y="2392" class="fg">[owner] MO-O3: Check once on the real project what the e…</text>
-<text x="856" y="2392" class="muted" text-anchor="end">1d</text>
-<text x="24" y="2414" class="bad">owner to-do</text>
-<text x="120" y="2414" class="fg h">#652</text>
-<text x="190" y="2414" class="fg">[owner] MO-O4: Check once on the real project, with Goog…</text>
-<text x="856" y="2414" class="muted" text-anchor="end">1d</text>
-<text x="24" y="2436" class="bad">owner to-do</text>
-<text x="120" y="2436" class="fg h">#653</text>
-<text x="190" y="2436" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
-<text x="856" y="2436" class="muted" text-anchor="end">1d</text>
-<text x="24" y="2458" class="bad">owner to-do</text>
-<text x="120" y="2458" class="fg h">#688</text>
-<text x="190" y="2458" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
-<text x="856" y="2458" class="muted" text-anchor="end">0d</text>
-<text x="24" y="2480" class="bad">owner to-do</text>
-<text x="120" y="2480" class="fg h">#689</text>
-<text x="190" y="2480" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
-<text x="856" y="2480" class="muted" text-anchor="end">0d</text>
-<text x="24" y="2502" class="bad">owner to-do</text>
-<text x="120" y="2502" class="fg h">#690</text>
-<text x="190" y="2502" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
-<text x="856" y="2502" class="muted" text-anchor="end">0d</text>
-<text x="24" y="2524" class="bad">owner to-do</text>
-<text x="120" y="2524" class="fg h">#695</text>
-<text x="190" y="2524" class="fg">[owner] MO-O15: Find out what Google Play services refus…</text>
-<text x="856" y="2524" class="muted" text-anchor="end">0d</text>
-<text x="24" y="2546" class="warn">task</text>
-<text x="120" y="2546" class="fg h">M1-32</text>
-<text x="190" y="2546" class="fg">waits on M1-32.6.1, M1-32.8</text>
-<text x="24" y="2568" class="warn">task</text>
-<text x="120" y="2568" class="fg h">M1-23</text>
-<text x="190" y="2568" class="fg">waits on M1-32</text>
-<text x="24" y="2590" class="warn">task</text>
-<text x="120" y="2590" class="fg h">M1-47</text>
-<text x="190" y="2590" class="fg">waits on M1-23, M1-32</text>
-<text x="24" y="2612" class="warn">task</text>
-<text x="120" y="2612" class="fg h">M1-48</text>
-<text x="190" y="2612" class="fg">waits on M1-23, M1-32, M1-47</text>
-<text x="24" y="2634" class="warn">task</text>
-<text x="120" y="2634" class="fg h">M1-FU</text>
-<text x="190" y="2634" class="fg">waits on M1-32, M1-32.6.1, M1-32.8 +4</text>
+<text x="180" y="2080" class="fg h">MO-04.1</text>
+<text x="262" y="2080" class="fg">Privacy text: once the owner approves section 10, remove its draft marker an…</text>
+<text x="262" y="2094" class="bad s">waits on MO-O15 (owner)</text>
+<rect x="40" y="2106" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="2114" class="warn">blocked</text>
+<text x="180" y="2114" class="fg h">MO-FU</text>
+<text x="262" y="2114" class="fg">Follow-up burn-down for MO</text>
+<text x="262" y="2128" class="muted s">waits on MO-01, MO-03, MO-04.1</text>
+<polygon points="39,2144 44,2139 49,2144 44,2149" class="bad mk-owner"/>
+<text x="60" y="2148" class="bad">owner to-do</text>
+<text x="180" y="2148" class="fg h">MO-O15</text>
+<text x="262" y="2148" class="fg">Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say w…</text>
+<text x="24" y="2194" class="fg h">Owner queue</text>
+<text x="856" y="2194" class="muted s" text-anchor="end">open PRs that are not drafts</text>
+<line x1="24" y1="2202" x2="856" y2="2202" class="rule"/>
+<text x="24" y="2226" class="fg h">#700</text>
+<text x="80" y="2226" class="fg">Bump the npm-minor-patch group in /firebase with 2 upda…</text>
+<text x="856" y="2226" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2248" class="fg h">#701</text>
+<text x="80" y="2248" class="fg">Bump the gradle-minor-patch group with 16 updates</text>
+<text x="856" y="2248" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2270" class="fg h">#702</text>
+<text x="80" y="2270" class="fg">Bump com.google.android.play:core-common from 1.0 to 2…</text>
+<text x="856" y="2270" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2292" class="fg h">#703</text>
+<text x="80" y="2292" class="fg">Bump com.google.android.gms:play-services-auth from 21.…</text>
+<text x="856" y="2292" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2314" class="fg h">#704</text>
+<text x="80" y="2314" class="fg">Bump detekt from 2.0.0-alpha.6 to 2.0.0-alpha.7</text>
+<text x="856" y="2314" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2336" class="fg h">#705</text>
+<text x="80" y="2336" class="fg">Bump com.google.android.gms:play-services-identity-crede…</text>
+<text x="856" y="2336" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2358" class="fg h">#711</text>
+<text x="80" y="2358" class="fg">M1-32.8: Delete account: the resume logic and its dialogs…</text>
+<text x="856" y="2358" class="warn" text-anchor="end">CI pending</text>
+<text x="24" y="2392" class="fg h">BLOCKERS</text>
+<text x="856" y="2392" class="muted s" text-anchor="end">14 open</text>
+<line x1="24" y1="2400" x2="856" y2="2400" class="rule"/>
+<text x="24" y="2424" class="bad">owner to-do</text>
+<text x="120" y="2424" class="fg h">#120</text>
+<text x="190" y="2424" class="fg">[owner] MO-O7: Register a free limited-distribution Andr…</text>
+<text x="856" y="2424" class="muted" text-anchor="end">21d</text>
+<text x="24" y="2446" class="bad">owner to-do</text>
+<text x="120" y="2446" class="fg h">#377</text>
+<text x="190" y="2446" class="fg">[owner] MO-O6: Create the GitHub release key; register it…</text>
+<text x="856" y="2446" class="muted" text-anchor="end">14d</text>
+<text x="24" y="2468" class="bad">owner to-do</text>
+<text x="120" y="2468" class="fg h">#651</text>
+<text x="190" y="2468" class="fg">[owner] MO-O3: Check once on the real project what the e…</text>
+<text x="856" y="2468" class="muted" text-anchor="end">1d</text>
+<text x="24" y="2490" class="bad">owner to-do</text>
+<text x="120" y="2490" class="fg h">#652</text>
+<text x="190" y="2490" class="fg">[owner] MO-O4: Check once on the real project, with Goog…</text>
+<text x="856" y="2490" class="muted" text-anchor="end">1d</text>
+<text x="24" y="2512" class="bad">owner to-do</text>
+<text x="120" y="2512" class="fg h">#653</text>
+<text x="190" y="2512" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
+<text x="856" y="2512" class="muted" text-anchor="end">1d</text>
+<text x="24" y="2534" class="bad">owner to-do</text>
+<text x="120" y="2534" class="fg h">#688</text>
+<text x="190" y="2534" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
+<text x="856" y="2534" class="muted" text-anchor="end">0d</text>
+<text x="24" y="2556" class="bad">owner to-do</text>
+<text x="120" y="2556" class="fg h">#689</text>
+<text x="190" y="2556" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
+<text x="856" y="2556" class="muted" text-anchor="end">0d</text>
+<text x="24" y="2578" class="bad">owner to-do</text>
+<text x="120" y="2578" class="fg h">#690</text>
+<text x="190" y="2578" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
+<text x="856" y="2578" class="muted" text-anchor="end">0d</text>
+<text x="24" y="2600" class="bad">owner to-do</text>
+<text x="120" y="2600" class="fg h">#695</text>
+<text x="190" y="2600" class="fg">[owner] MO-O16: Find out what Google Play services refus…</text>
+<text x="856" y="2600" class="muted" text-anchor="end">0d</text>
+<text x="24" y="2622" class="warn">task</text>
+<text x="120" y="2622" class="fg h">M1-32</text>
+<text x="190" y="2622" class="fg">waits on M1-32.6.1, M1-32.8</text>
+<text x="24" y="2644" class="warn">task</text>
+<text x="120" y="2644" class="fg h">M1-23</text>
+<text x="190" y="2644" class="fg">waits on M1-32</text>
+<text x="24" y="2666" class="warn">task</text>
+<text x="120" y="2666" class="fg h">M1-47</text>
+<text x="190" y="2666" class="fg">waits on M1-23, M1-32</text>
+<text x="24" y="2688" class="warn">task</text>
+<text x="120" y="2688" class="fg h">M1-48</text>
+<text x="190" y="2688" class="fg">waits on M1-23, M1-32, M1-47</text>
+<text x="24" y="2710" class="warn">task</text>
+<text x="120" y="2710" class="fg h">M1-FU</text>
+<text x="190" y="2710" class="fg">waits on M1-32, M1-32.6.1, M1-32.8 +4</text>
 </svg>
