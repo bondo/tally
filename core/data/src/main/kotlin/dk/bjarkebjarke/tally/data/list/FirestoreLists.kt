@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
 import java.time.Instant
-import java.util.concurrent.atomic.AtomicLong
 
 /**
  * [Lists] over Firestore (M2-18, PLAN 3.1 Create list and Update list shape 1). The overview is two snapshot
@@ -71,8 +70,9 @@ class FirestoreLists(
         query: (Query) -> Query,
     ): Flow<List<TallyList>> =
         callbackFlow {
-            // One key per registration: another collector's close must not erase what this listener saw (L19).
-            val key = "$name#${registrations.incrementAndGet()}"
+            // One key per query: every registration of it reads the same copy, so a later one overwrites what an
+            // earlier one left (a detach keeps a pending write seen, L19), and one's close never erases another's.
+            val key = name
             val registration =
                 query(
                     session.firestore().collection(LISTS),
@@ -175,8 +175,6 @@ class FirestoreLists(
         doc: DocumentSnapshot,
         field: String,
     ): Instant = (doc.getTimestamp(field, ESTIMATE) ?: Timestamp.now()).toDate().toInstant()
-
-    private val registrations = AtomicLong()
 
     private companion object {
         const val LISTS = "lists"
