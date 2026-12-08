@@ -1,13 +1,187 @@
 package dk.bjarkebjarke.tally.account
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.Spacing
 
-/** Stub until M1-32.6's implementation commit: the dialogs of [state]. */
+/**
+ * The Delete account dialog of [state] (AUTH-04): transfer first (wireframe 38), the confirm (wireframe 19), the
+ * password prompt of the recent sign-in, or, with no step, the error of a check that did not answer. Every button waits
+ * while a check or a run is going on.
+ */
 @Composable
 fun DeleteAccountDialogs(
     state: DeleteAccountUiState,
     actions: DeleteAccountActions,
 ) {
-    if (state.step != DeleteAccountStep.None) AlertDialog(onDismissRequest = actions.onCancel, confirmButton = {})
+    when (state.step) {
+        DeleteAccountStep.None -> {
+            if (state.error != null) ErrorDialog(state, actions)
+        }
+
+        DeleteAccountStep.TransferFirst -> {
+            TransferFirstDialog(actions)
+        }
+
+        DeleteAccountStep.Confirm -> {
+            ConfirmDialog(state, actions)
+        }
+
+        DeleteAccountStep.Password -> {
+            PasswordDialog(state, actions)
+        }
+    }
 }
+
+@Composable
+private fun TransferFirstDialog(actions: DeleteAccountActions) {
+    AlertDialog(
+        onDismissRequest = actions.onCancel,
+        title = { Text(stringResource(R.string.delete_account_transfer_title)) },
+        text = { Text(stringResource(R.string.delete_account_transfer_body)) },
+        dismissButton = { TextButton(actions.onCancel) { Text(stringResource(R.string.delete_account_ok)) } },
+        confirmButton = {
+            TextButton(actions.onGoToHousehold) { Text(stringResource(R.string.delete_account_go_to_household)) }
+        },
+    )
+}
+
+@Composable
+private fun ErrorDialog(
+    state: DeleteAccountUiState,
+    actions: DeleteAccountActions,
+) {
+    AlertDialog(
+        onDismissRequest = actions.onCancel,
+        title = { Text(stringResource(R.string.account_delete)) },
+        text = { Messages(state) },
+        confirmButton = { TextButton(actions.onCancel) { Text(stringResource(R.string.delete_account_ok)) } },
+    )
+}
+
+@Composable
+private fun ConfirmDialog(
+    state: DeleteAccountUiState,
+    actions: DeleteAccountActions,
+) {
+    AlertDialog(
+        onDismissRequest = actions.onCancel,
+        title = { Text(stringResource(R.string.delete_account_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                Text(stringResource(R.string.delete_account_body))
+                Messages(state)
+            }
+        },
+        dismissButton = { CancelButton(state, actions) },
+        confirmButton = { DeleteButton(state, actions.onConfirm) },
+    )
+}
+
+@Composable
+private fun PasswordDialog(
+    state: DeleteAccountUiState,
+    actions: DeleteAccountActions,
+) {
+    val wrong = if (state.passwordWrong) stringResource(R.string.change_password_wrong) else null
+    AlertDialog(
+        onDismissRequest = actions.onCancel,
+        title = { Text(stringResource(R.string.delete_account_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                Text(stringResource(R.string.delete_account_password_note))
+                OutlinedTextField(
+                    state.password,
+                    actions.onPassword,
+                    Modifier.fillMaxWidth().semantics { wrong?.let { error(it) } },
+                    label = { Text(stringResource(R.string.change_password_current)) },
+                    trailingIcon = {
+                        IconButton(actions.onTogglePassword) {
+                            val shown = state.passwordShown
+                            val icon = if (shown) R.drawable.ic_visibility_off else R.drawable.ic_visibility
+                            val label =
+                                if (shown) {
+                                    R.string.change_password_hide_current
+                                } else {
+                                    R.string.change_password_show_current
+                                }
+                            Icon(painterResource(icon), stringResource(label))
+                        }
+                    },
+                    supportingText = wrong?.let { { Text(it) } },
+                    isError = wrong != null,
+                    singleLine = true,
+                    visualTransformation =
+                        if (state.passwordShown) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (!state.busy) actions.onSubmit() }),
+                )
+                Messages(state)
+            }
+        },
+        dismissButton = { CancelButton(state, actions) },
+        confirmButton = { DeleteButton(state, actions.onSubmit) },
+    )
+}
+
+@Composable
+private fun CancelButton(
+    state: DeleteAccountUiState,
+    actions: DeleteAccountActions,
+) = TextButton(actions.onCancel, enabled = !state.busy) { Text(stringResource(R.string.delete_account_cancel)) }
+
+@Composable
+private fun DeleteButton(
+    state: DeleteAccountUiState,
+    onClick: () -> Unit,
+) = TextButton(onClick, enabled = !state.busy) {
+    Text(stringResource(R.string.account_delete), color = MaterialTheme.colorScheme.error)
+}
+
+/** The error of the step, and that the deletion finishes at the next start when the marker is kept. */
+@Composable
+private fun Messages(state: DeleteAccountUiState) {
+    Column(
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+    ) {
+        state.error?.let { Text(stringResource(it.text()), color = MaterialTheme.colorScheme.error) }
+        if (state.error != null && state.finishesAtNextStart) {
+            Text(stringResource(R.string.delete_account_finishes_at_next_start))
+        }
+    }
+}
+
+@StringRes
+private fun DeleteAccountError.text(): Int =
+    when (this) {
+        DeleteAccountError.NeedsConnection -> R.string.needs_connection
+        DeleteAccountError.Failed -> R.string.delete_account_failed
+        DeleteAccountError.WrongAccount -> R.string.delete_account_wrong_account
+        DeleteAccountError.SignInAgain -> R.string.delete_account_sign_in_again
+        DeleteAccountError.TooManyAttempts -> R.string.email_signin_too_many
+    }

@@ -105,8 +105,20 @@
     <string name="change_password_button">Change password</string>
     <string name="change_password_wrong">Wrong password.</string>
     <string name="change_password_failed">Could not change the password. Try again.</string>
-    <!-- AUTH-04, wireframe 18: Delete account (M1-32.6). account_delete matches site/delete-account. -->
+    <!-- AUTH-04, wireframes 18, 19 and 38: Delete account (M1-32.6, M1-32.6.2). account_delete matches site/delete-account. -->
     <string name="account_delete">Delete account</string>
+    <string name="delete_account_title">Delete your account?</string>
+    <string name="delete_account_body">Your account and every list you created, private and shared, are deleted. Household members lose the lists you shared. This cannot be undone.</string>
+    <string name="delete_account_cancel">Cancel</string>
+    <string name="delete_account_ok">OK</string>
+    <string name="delete_account_transfer_title">Transfer ownership first</string>
+    <string name="delete_account_transfer_body">You are the household owner and other members remain. Make another member the household owner, then delete your account. Nothing has been deleted.</string>
+    <string name="delete_account_go_to_household">Go to household</string>
+    <string name="delete_account_password_note">To keep your account safe, sign in again with your current password first.</string>
+    <string name="delete_account_failed">Could not delete your account. Try again.</string>
+    <string name="delete_account_wrong_account">That is not the Google account you signed in with.</string>
+    <string name="delete_account_sign_in_again">For your safety, sign in again, then delete your account.</string>
+    <string name="delete_account_finishes_at_next_start">The deletion finishes the next time you open Tally.</string>
     <string name="sign_out_question_title">Sign out?</string>
     <string name="sign_out_not_sent">Some changes have not been sent yet. If you sign out now, they will be lost.</string>
     <string name="sign_out_may_not_be_sent">Changes you made may not have been sent yet. If you sign out now, they may be lost.</string>
