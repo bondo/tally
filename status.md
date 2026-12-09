@@ -900,6 +900,7 @@ flowchart LR
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **PR to merge** [#718](https://github.com/bondo/tally/issues/718): M2-18&#58; Data&#58; lists 1, create, rename, the overview listeners and the read-cost estimate
 - **PR to merge** [#723](https://github.com/bondo/tally/issues/723): Drop the GitHub APK&#58; PLAN, tasks.toml, milestone docs (7459587617)
+- **PR to merge** [#731](https://github.com/bondo/tally/issues/731): M1-214&#58; household no longer shows as gone right after its create (issue 724)
 - **task** M1-23: waits on M1-32
 - **task** M1-47: waits on M1-23, M1-32
 - **task** M1-48: waits on M1-23, M1-32, M1-47
