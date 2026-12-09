@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 242/261 (92%) | 19 |
+| M1 | Accounts and households | 243/261 (93%) | 18 |
 | M2 | Inventory lists | 15/58 (25%) | 43 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 242/261 done (92%), 19 open.
+**Progress:** 243/261 done (93%), 18 open.
 
 ### Tasks
 
@@ -226,7 +226,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-22.4 | Change password screen and route (wireframe 32) | done | M1-22.2 | implementer | [#618](https://github.com/bondo/tally/issues/618) |
 | M1-22.5 | Change password screen&#58; field errors and the error under the form (wireframe 32) | done | M1-22.4 | implementer | [#620](https://github.com/bondo/tally/issues/620) |
 | M1-22.3 | Account&#58; Change password row and its navigation | done | M1-22.2, M1-22.4, M1-22.5, M1-123 | implementer | [#624](https://github.com/bondo/tally/issues/624) |
-| M1-32 | Account&#58; delete account (AUTH-04) with recent sign-in, resumable | ready | M1-22, M1-21, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.5.1, M1-32.6, M1-32.6.1, M1-32.6.2, M1-32.7, M1-32.8, M1-32.8.1 | implementer |  |
+| M1-32 | Account&#58; delete account (AUTH-04) with recent sign-in, resumable | done | M1-22, M1-21, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.5.1, M1-32.6, M1-32.6.1, M1-32.6.2, M1-32.7, M1-32.8, M1-32.8.1 | implementer |  |
 | M1-32.1 | Delete account&#58; the recent sign-in before the first write (password or Google) | done | M1-22.1 | implementer | [#635](https://github.com/bondo/tally/issues/635) |
 | M1-32.2 | Delete account&#58; the deletion order in the domain, resumable by running it again | done | M1-32.1, M1-31 | implementer | [#641](https://github.com/bondo/tally/issues/641) |
 | M1-32.3 | Delete account&#58; the Firebase calls and the emulator tests | done | M1-32.2 | implementer | [#647](https://github.com/bondo/tally/issues/647) |
@@ -239,7 +239,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-32.7 | Delete account&#58; check() before the confirm (transfer first, wireframe 38) | done | M1-32.2 | implementer |  |
 | M1-32.8 | Delete account&#58; finish at the start (the resume before the start gates) | done | M1-32.4, M1-32.5, M1-32.6, M1-32.6.2 | implementer |  |
 | M1-32.8.1 | Delete account&#58; the start's wiring of the resume (StartViewModel, TallyApp) | done | M1-32.8 | implementer |  |
-| M1-23 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3 | implementer |  |
+| M1-23 | Optional TOTP two-step verification (AUTH-09) | ready | M1-32, M1-O3 | implementer |  |
 | M1-25 | Account view model and profile wiring (AUTH-03 over the M1-14 sign-out); the screen is M1-125,… | done | M1-60, M1-88 | implementer | [#419](https://github.com/bondo/tally/issues/419) |
 | M1-26 | App Check&#58; Play Integrity in release, debug provider in debug builds (not enforced) | done | M1-30 | implementer |  |
 | M1-27 | Minimum app version&#58; config/app.minVersionCode, schemaVersion, update screen | done | M1-08, M1-60, M1-62 | implementer | [#343](https://github.com/bondo/tally/issues/343) |
@@ -349,10 +349,10 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-202 | Fix the type-resolved detekt findings in &#58;app and &#58;core&#58;data before the detekt 2 migration (M1-20… | done | none | implementer |  |
 | M1-212 | Process&#58; implementers on UI and docs tasks run verify.sh --fast instead of the full run (owner d… | done | none | implementer |  |
 | M1-213 | Analysis&#58; measure where check time goes (rules tests, prompt rule tests, hook tests, Gradle) an… | done | none | implementer |  |
-| M1-213.1 | Tooling&#58; a warm Gradle daemon in the six gate self-test scripts, test_pit_task.py and testLicens… | ready | none | implementer |  |
-| M1-213.2 | Tooling&#58; the rules tests run in three jest workers, one emulator project id each (check-speed ite… | ready | none | implementer |  |
-| M1-213.3 | Tooling&#58; test_prompt_rules.py runs sharded over processes, as the hook tests are (check-speed ite… | ready | none | implementer |  |
-| M1-213.4 | Tooling&#58; PIT incremental history from main on PRs; main keeps the full run, threshold stays 80 … | ready | none | implementer |  |
+| M1-213.1 | Tooling&#58; a warm Gradle daemon in the six gate self-test scripts, test_pit_task.py and testLicens… | in progress | none | implementer | [#739](https://github.com/bondo/tally/issues/739) |
+| M1-213.2 | Tooling&#58; the rules tests run in three jest workers, one emulator project id each (check-speed ite… | in progress | none | implementer | [#740](https://github.com/bondo/tally/issues/740) |
+| M1-213.3 | Tooling&#58; test_prompt_rules.py runs sharded over processes, as the hook tests are (check-speed ite… | in progress | none | implementer | [#741](https://github.com/bondo/tally/issues/741) |
+| M1-213.4 | Tooling&#58; PIT incremental history from main on PRs; main keeps the full run, threshold stays 80 … | in progress | none | implementer | [#735](https://github.com/bondo/tally/issues/735) |
 | M1-213.5 | Tooling&#58; PIT in its own CI job beside unit, a new required check (check-speed item 5) | blocked | M1-213.1, M1-213.2, M1-213.3, M1-213.4 | implementer |  |
 | M1-213.6 | Tooling&#58; the Nix check in its own CI job and the firebase job's setup beside its rules tests (chec… | blocked | M1-213.2 | implementer |  |
 | M1-203 | Tooling&#58; guards.sh accepts removing detekt.yml build maxIssues&#58; 0 only with the detekt 2 config… | done | none | implementer | [#638](https://github.com/bondo/tally/issues/638) |
@@ -372,7 +372,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-216 | The Update screen opens Tally on Google Play (market&#58;// link, https Play URL as fallback), not Git… | ready | M1-27 | implementer |  |
 | M1-207 | Process&#58; the orchestrator sweeps sessions through a cheap subagent; routine worker results send n… | done | none | implementer |  |
 | M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
-| M1-217 | Tooling&#58; drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.p… | ready | none | implementer |  |
+| M1-217 | Tooling&#58; drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.p… | in progress | none | implementer | [#742](https://github.com/bondo/tally/issues/742) |
 | M1-198 | Tooling&#58; the Gradle gate self-tests get their own CI job (selftests), so the static job's 30 minu… | done | none | implementer |  |
 | M1-188 | Process&#58; the approver takes every owner-only PR merge (owner decision 7379631488 on #520) | done | none | implementer |  |
 | M1-208 | Tooling&#58; script the mechanical orchestrator steps (agent_metrics.py pacing line over state issues… | done | M1-191, M1-201 | implementer | [#672](https://github.com/bondo/tally/issues/672) |
@@ -387,52 +387,47 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M1-32 Account: delete account (AUTH-04) with… (ready)"]:::ready
-    n1["M1-23 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n2["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
-    n3["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
-    n4["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n5["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n6["M1-211 Analysis: re-run the orchestrator hando… (ready)"]:::ready
-    n7["M1-213.1 Tooling: a warm Gradle daemon in the… (ready)"]:::ready
-    n8["M1-213.2 Tooling: the rules tests run in three j… (ready)"]:::ready
-    n9["M1-213.3 Tooling: test_prompt_rules.py runs sha… (ready)"]:::ready
-    n10["M1-213.4 Tooling: PIT incremental history from… (ready)"]:::ready
-    n11["M1-213.5 Tooling: PIT in its own CI job beside … (blocked)"]:::blocked
-    n12["M1-213.6 Tooling: the Nix check in its own CI j… (blocked)"]:::blocked
-    n13["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n14["M1-O24 Add the new PIT job to the main rules… (owner to-do)"]:::owner
-    n15["M1-O25 Add the new Nix check job to the main… (owner to-do)"]:::owner
-    n16["M1-216 The Update screen opens Tally on Google… (ready)"]:::ready
-    n17["M1-217 Tooling: drop the debug APK from CI (t… (ready)"]:::ready
-    n18["M1-218 Join has the race of #35;724: listen again… (ready)"]:::ready
+    n0["M1-23 Optional TOTP two-step verification (A… (ready)"]:::ready
+    n1["M1-47 R12 screens vs wireframes for M1 (is… (blocked)"]:::blocked
+    n2["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
+    n3["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n4["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n5["M1-211 Analysis: re-run the orchestrator hando… (ready)"]:::ready
+    n6["M1-213.1 Tooling: a warm Gradle daemon in the… (in progress)"]:::progress
+    n7["M1-213.2 Tooling: the rules tests run in three j… (in progress)"]:::progress
+    n8["M1-213.3 Tooling: test_prompt_rules.py runs sha… (in progress)"]:::progress
+    n9["M1-213.4 Tooling: PIT incremental history from… (in progress)"]:::progress
+    n10["M1-213.5 Tooling: PIT in its own CI job beside … (blocked)"]:::blocked
+    n11["M1-213.6 Tooling: the Nix check in its own CI j… (blocked)"]:::blocked
+    n12["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n13["M1-O24 Add the new PIT job to the main rules… (owner to-do)"]:::owner
+    n14["M1-O25 Add the new Nix check job to the main… (owner to-do)"]:::owner
+    n15["M1-216 The Update screen opens Tally on Google… (ready)"]:::ready
+    n16["M1-217 Tooling: drop the debug APK from CI (t… (in progress)"]:::progress
+    n17["M1-218 Join has the race of #35;724: listen again… (ready)"]:::ready
     n0 --> n1
-    n1 --> n2
     n0 --> n2
-    n1 --> n3
+    n1 --> n2
     n0 --> n3
+    n1 --> n3
     n2 --> n3
-    n0 --> n4
-    n1 --> n4
-    n2 --> n4
-    n3 --> n4
-    n6 --> n4
-    n7 --> n4
-    n8 --> n4
-    n9 --> n4
-    n10 --> n4
-    n11 --> n4
-    n12 --> n4
-    n16 --> n4
-    n17 --> n4
-    n18 --> n4
+    n5 --> n3
+    n6 --> n3
+    n7 --> n3
+    n8 --> n3
+    n9 --> n3
+    n10 --> n3
+    n11 --> n3
+    n15 --> n3
+    n16 --> n3
+    n17 --> n3
+    n6 --> n10
+    n7 --> n10
+    n8 --> n10
+    n9 --> n10
     n7 --> n11
-    n8 --> n11
-    n9 --> n11
-    n10 --> n11
-    n8 --> n12
+    n10 --> n13
     n11 --> n14
-    n12 --> n15
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -462,7 +457,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-06 | Domain&#58; counted item writes and the multi-replica sync simulation (#207, #39) | done | M2-04 | implementer |  |
 | M2-07 | Rules&#58; create list, the creator's read, query and rename (lists 1) | done | M2-03 | implementer |  |
 | M2-08 | Rules&#58; share, stop sharing, members' access and the sharedWith query (lists 2; spike d) | done | M2-07 | implementer |  |
-| M2-09 | Rules&#58; items, fields and access (lists/{lid}/items/{iid}; counters come in M2-10) | ready | M2-08 | implementer |  |
+| M2-09 | Rules&#58; items, fields and access (lists/{lid}/items/{iid}; counters come in M2-10) | in progress | M2-08 | implementer | [#737](https://github.com/bondo/tally/issues/737) |
 | M2-10 | Rules&#58; counted item writes and the 2,000-item cap (itemCount, haveCount, countedItem) | blocked | M2-09 | implementer |  |
 | M2-11 | Rules&#58; two-phase list delete (deleting flag; #208) | blocked | M2-10 | implementer |  |
 | M2-12 | Rules&#58; Undo create with the original adder, and the own-uid anonymise | blocked | M2-10 | implementer |  |
@@ -518,7 +513,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
-    n2["M2-09 Rules: items, fields and access (lists… (ready)"]:::ready
+    n2["M2-09 Rules: items, fields and access (lists… (in progress)"]:::progress
     n3["M2-10 Rules: counted item writes and the 2,… (blocked)"]:::blocked
     n4["M2-11 Rules: two-phase list delete (deleting… (blocked)"]:::blocked
     n5["M2-12 Rules: Undo create with the original a… (blocked)"]:::blocked
@@ -559,7 +554,6 @@ flowchart LR
     n40["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n41["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n42["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n43["M1-32 Account: delete account (AUTH-04) with… (ready)"]:::ext
     n20 --> n0
     n21 --> n0
     n22 --> n0
@@ -594,7 +588,6 @@ flowchart LR
     n14 --> n16
     n5 --> n17
     n13 --> n17
-    n43 --> n17
     n11 --> n18
     n6 --> n18
     n11 --> n19
@@ -875,7 +868,7 @@ flowchart LR
     n11["MO-07 Docs: record the hardened API key setti… (blocked)"]:::blocked
     n12["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
     n13["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
-    n14["M1-217 Tooling: drop the debug APK from CI (t… (ready)"]:::ext
+    n14["M1-217 Tooling: drop the debug APK from CI (t… (in progress)"]:::ext
     n2 --> n5
     n13 --> n6
     n7 --> n8
@@ -903,10 +896,10 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **PR to merge** [#718](https://github.com/bondo/tally/issues/718): M2-18&#58; Data&#58; lists 1, create, rename, the overview listeners and the read-cost estimate
-- **task** M1-23: waits on M1-32
-- **task** M1-47: waits on M1-23, M1-32
-- **task** M1-48: waits on M1-23, M1-32, M1-47
-- **task** M1-FU: waits on M1-32, M1-23, M1-47 +11
+- **PR to merge** [#729](https://github.com/bondo/tally/issues/729): M1-215&#58; Open invites follow joins (issue 726)
+- **task** M1-47: waits on M1-23
+- **task** M1-48: waits on M1-23, M1-47
+- **task** M1-FU: waits on M1-23, M1-47, M1-48 +10
 - **task** M1-213.5: waits on M1-213.1, M1-213.2, M1-213.3 +1
 - **task** M1-213.6: waits on M1-213.2
 - **task** M1-O24: waits on M1-213.5
