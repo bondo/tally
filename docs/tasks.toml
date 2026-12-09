@@ -3486,13 +3486,13 @@ notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the 
 
 [[task]]
 id = "M6-05.1.1.1.1"
-title = "ruff format, chunk 3: the 10 next-smallest unformatted files in scripts (issue 40; 363 changed lines)"
+title = "ruff format, chunk 3: 9 of the 10 next-smallest unformatted files in scripts (issue 40; 318 changed lines)"
 milestone = "M6"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M6-05.1.1.1"]
-notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{test_rules_readback,orch_wake,collab_inbox,test_lint_workflows,status_fetch,test_status_publish,check_gradle_repos,test_check_pit_config,test_design_tokens,test_session_sweep}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 363 changed lines (measured with `git diff --no-index --numstat` on formatted copies, as the PR diff counts) and the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1.1 (tasks.py next-id M6-05.1.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. hooks/test_guards_mentions.py is left out (M6-05.1.1.2); scripts/design_tokens.py (61 changed lines) was dropped to stay under 400 and goes to the following chunk; scripts/repo_slug.py is left out (M6-05.1.1.4: a protected process file pinned as REPO_SLUG_SHA256)."
+notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{test_rules_readback,orch_wake,collab_inbox,test_lint_workflows,status_fetch,test_status_publish,check_gradle_repos,test_check_pit_config,test_design_tokens,test_session_sweep}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 363 changed lines (measured with `git diff --no-index --numstat` on formatted copies, as the PR diff counts) and the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1.1 (tasks.py next-id M6-05.1.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. hooks/test_guards_mentions.py is left out (M6-05.1.1.2); scripts/design_tokens.py (61 changed lines) was dropped to stay under 400 and goes to the following chunk; scripts/repo_slug.py is left out (M6-05.1.1.4: a protected process file pinned as REPO_SLUG_SHA256). Found while pushing: the pre-push guard (scripts/guards.sh) reads two reflowed shapes in scripts/test_check_pit_config.py as removed check settings (a list split one element per line, and a line joined into a concatenation), so that file is left out of this chunk (62 changed lines, M6-05.1.1.5); the 9 others are 318 changed lines at the current main (380 with it, against the 363 recorded when the row was written)."
 
 [[task]]
 id = "M6-05.1.1.1.1.1"
@@ -3502,7 +3502,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M6-05.1.1.1.1"]
-notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{check_ci_hardening,test_shard_tests,check_pit_config,shard_tests,test_check_ci_hardening,design_tokens,spawn_msg,status_page,test_repo_slug,test_status_page}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 362 changed lines (measured with `git diff --no-index --numstat` on formatted copies, as the PR diff counts) and the tests still pass; the figure drifts when other PRs touch these files (chunk 3 measured 380 against a recorded 363), so re-measure and re-pick the smallest files if it passes about 400. This PR adds the next chunk's row as M6-05.1.1.1.1.1.1 (tasks.py next-id M6-05.1.1.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. Files formatted in earlier chunks can drift again (check_ci_hardening, test_shard_tests, check_pit_config, shard_tests, test_check_ci_hardening came back with 1 to 8 changed lines after chunk 2: included here); the wiring row must run the check on the whole tree. Left out: scripts/hooks/*.py (process path; guards.sh reads some reflowed lines as removed check settings, see M6-05.1.1.2), scripts/play_upload.py (M6-05.1.1.3), scripts/repo_slug.py (M6-05.1.1.4: a protected process file pinned as REPO_SLUG_SHA256)."
+notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{check_ci_hardening,test_shard_tests,check_pit_config,shard_tests,test_check_ci_hardening,design_tokens,spawn_msg,status_page,test_repo_slug,test_status_page}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 362 changed lines (measured with `git diff --no-index --numstat` on formatted copies, as the PR diff counts) and the tests still pass; the figure drifts when other PRs touch these files (chunk 3 measured 380 against a recorded 363), so re-measure and re-pick the smallest files if it passes about 400. This PR adds the next chunk's row as M6-05.1.1.1.1.1.1 (tasks.py next-id M6-05.1.1.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. Files formatted in earlier chunks can drift again (check_ci_hardening, test_shard_tests, check_pit_config, shard_tests, test_check_ci_hardening came back with 1 to 8 changed lines after chunk 2: included here); the wiring row must run the check on the whole tree. Left out: scripts/test_check_pit_config.py (M6-05.1.1.5), scripts/hooks/*.py (process path; guards.sh reads some reflowed lines as removed check settings, see M6-05.1.1.2), scripts/play_upload.py (M6-05.1.1.3), scripts/repo_slug.py (M6-05.1.1.4: a protected process file pinned as REPO_SLUG_SHA256)."
 
 [[task]]
 id = "M6-05.1.1.3"
@@ -3523,6 +3523,17 @@ assignee = "implementer"
 risk = "high"
 depends_on = ["M6-05.1.1"]
 notes = "Found in the M6-05.1.1.1 review (round 3, R3-01). Tooling env (TALLY_TASK=tooling: scripts/repo_slug.py is in PROTECTED and its pin is in scripts/hooks/pretooluse_guard.py, a process path), owner merge. merge_ready.py imports scripts/repo_slug.py, which is pinned as REPO_SLUG_SHA256 (checked by merge_ready_is_pinned and by test_content_pins in scripts/hooks/test_guard_merge_ready.py). ruff format changes the file (+22/-8), the old pin then no longer matches, and the merge path (`python3 -I scripts/merge_ready.py`) is denied. Format the file and update REPO_SLUG_SHA256 in the same PR (ORCHESTRATION: an edit of the file updates its pin in the same tooling PR). Risk high: merge-path guard. Do not work around it with a suppression"
+
+
+[[task]]
+id = "M6-05.1.1.5"
+title = "ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40; 62 changed lines)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.1"]
+notes = "Found in M6-05.1.1.1.1: `ruff format` changes 62 lines of scripts/test_check_pit_config.py, and the pre-push guard (scripts/guards.sh, the removed-check-setting rule) refuses two of them: the three-element `MutationCoverageReport`/`--testPlugin=junit5`/`--mutationThreshold` list that ruff splits one element per line, and the `pitest { ... mutationThreshold.set(80) }` fixture string that ruff joins into one concatenation line. Waits for an owner decision that guards.sh accepts a formatter's rewrap of these two shapes, like M6-05.1.1.2 (M1-205) did for another. Tooling env (scripts/guards.sh is a process path), owner merge. Do not work around it by rewording the fixtures or with a suppression."
 
 [[task]]
 id = "M6-05.1.1.2"

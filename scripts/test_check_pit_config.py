@@ -21,25 +21,21 @@ def read(*parts):
 
 
 MUTATORS = (
-    "CONDITIONALS_BOUNDARY",
-    "INCREMENTS",
-    "INVERT_NEGS",
-    "MATH",
-    "NEGATE_CONDITIONALS",
-    "EMPTY_RETURNS",
-    "FALSE_RETURNS",
-    "TRUE_RETURNS",
-    "NULL_RETURNS",
-    "PRIMITIVE_RETURNS",
+    "CONDITIONALS_BOUNDARY", "INCREMENTS", "INVERT_NEGS", "MATH", "NEGATE_CONDITIONALS",
+    "EMPTY_RETURNS", "FALSE_RETURNS", "TRUE_RETURNS", "NULL_RETURNS", "PRIMITIVE_RETURNS",
 )  # PIT defaults minus VOID_METHOD_CALLS
 GOOD_MUTATORS = "    mutators.set(listOf(" + ", ".join(f'"{m}"' for m in MUTATORS) + "))\n"
 
 GOOD_DOMAIN = (
     "plugins {\n    alias(libs.plugins.tally.pitest)\n}\n"
-    "pitest {\n" + GOOD_MUTATORS + '    targetClasses.set(listOf("dk.bjarkebjarke.tally.domain.*"))\n    mutationThreshold.set(80)\n}\n'
+    "pitest {\n"
+    + GOOD_MUTATORS +
+    '    targetClasses.set(listOf("dk.bjarkebjarke.tally.domain.*"))\n    mutationThreshold.set(80)\n}\n'
 )
-GOOD_ROOT = 'tasks.named("koverVerify") { dependsOn(":core:domain:pitest") }\n'
-GOOD_VERIFY = "if [ x ]; then\n  step pit-task-tests python3 -I scripts/test_pit_task.py\n  step mutation gradle :core:domain:pitest\nfi\n"
+GOOD_ROOT = "tasks.named(\"koverVerify\") { dependsOn(\":core:domain:pitest\") }\n"
+GOOD_VERIFY = (
+    "if [ x ]; then\n  step pit-task-tests python3 -I scripts/test_pit_task.py\n  step mutation gradle :core:domain:pitest\nfi\n"
+)
 GOOD_PLUGIN = (
     'mainClass.set("org.pitest.mutationtest.commandline.MutationCoverageReport")\n'
     'libs.findLibrary("pitest-command-line").get()\nlibs.findLibrary("pitest-junit5-plugin").get()\n'
@@ -47,11 +43,11 @@ GOOD_PLUGIN = (
     'providers.environmentVariable("GITHUB_EVENT_NAME").orNull == "pull_request"\n'
     '"--historyInputLocation=${historyFile.get().asFile}",\n"--historyOutputLocation=${historyFile.get().asFile}",\n'
     'doFirst { arguments.prepareHistory() }\ndoLast { arguments.trustHistory() }\n"history.tests.sha256"\n'
-    "val trusted = reuseHistory.get() && same && looksLikePitHistory(file)\n"
+    'val trusted = reuseHistory.get() && same && looksLikePitHistory(file)\n'
 )
 GOOD_DEPENDABOT = (
     "updates:\n  - package-ecosystem: gradle\n    directory: /\n    schedule: { interval: weekly }\n"
-    '    ignore:\n      - dependency-name: "org.pitest:pitest-command-line"\n        versions: [">1.22.1"]\n'
+    "    ignore:\n      - dependency-name: \"org.pitest:pitest-command-line\"\n        versions: [\">1.22.1\"]\n"
     "  - package-ecosystem: npm\n    directory: /firebase\n"
 )
 GOOD_CATALOG = (
@@ -84,12 +80,8 @@ class RealFiles(unittest.TestCase):
 class Negative(unittest.TestCase):
     def check(self, domain=None, root=None, verify=None, ci=None, plugin=None, catalog=None):
         return c.problems(
-            domain or GOOD_DOMAIN,
-            root or GOOD_ROOT,
-            verify or GOOD_VERIFY,
-            GOOD_CI if ci is None else ci,
-            GOOD_PLUGIN if plugin is None else plugin,
-            GOOD_CATALOG if catalog is None else catalog,
+            domain or GOOD_DOMAIN, root or GOOD_ROOT, verify or GOOD_VERIFY, GOOD_CI if ci is None else ci,
+            GOOD_PLUGIN if plugin is None else plugin, GOOD_CATALOG if catalog is None else catalog,
         )
 
     def test_good_fixture_passes(self):
@@ -124,12 +116,8 @@ class Negative(unittest.TestCase):
     def test_plugin_must_keep_pit_command_line_junit5_and_the_modules_settings(self):
         # The task is only as strict as what it passes to PIT: a dropped threshold flag would turn the gate off unseen.
         for needle in (
-            "MutationCoverageReport",
-            '"--testPlugin=junit5"',
-            '"--mutationThreshold=${mutationThreshold.get()}"',
-            '"--mutators=${mutators.get().joinToString(",")}"',
-            '"pitest-command-line"',
-            '"pitest-junit5-plugin"',
+            "MutationCoverageReport", '"--testPlugin=junit5"', '"--mutationThreshold=${mutationThreshold.get()}"',
+            '"--mutators=${mutators.get().joinToString(",")}"', '"pitest-command-line"', '"pitest-junit5-plugin"',
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, GOOD_PLUGIN)
@@ -216,11 +204,8 @@ class Negative(unittest.TestCase):
         # M1-124: the fixture whose surviving mutants fail the task is what proves the threshold works.
         step = "step pit-task-tests python3 -I scripts/test_pit_task.py\n"
         self.assertIn(step, GOOD_VERIFY)
-        for bad in (
-            GOOD_VERIFY.replace(step, ""),
-            GOOD_VERIFY.replace("  " + step, "  # " + step),
-            GOOD_VERIFY.replace(step, "step pit-task-tests python3 -I scripts/test_pit_task.py || true\n"),
-        ):
+        for bad in (GOOD_VERIFY.replace(step, ""), GOOD_VERIFY.replace("  " + step, "  # " + step),
+                    GOOD_VERIFY.replace(step, "step pit-task-tests python3 -I scripts/test_pit_task.py || true\n")):
             with self.subTest(bad=bad):
                 self.assertTrue(self.check(verify=bad))
 
@@ -236,16 +221,9 @@ class Negative(unittest.TestCase):
         self.assertTrue(self.check(catalog=GOOD_CATALOG.replace('pitest = "1.22.1"\n', "")))
         self.assertTrue(self.check(catalog=GOOD_CATALOG.replace('pitest = "1.22.1"', '# pitest = "1.22.1"')))
         # R1-01: results are reused only while the test classes are those of the run that wrote the history.
-        for needle in (
-            "--historyInputLocation",
-            "--historyOutputLocation",
-            "GITHUB_EVENT_NAME",
-            "pull_request",
-            "doFirst { arguments.prepareHistory() }",
-            "doLast { arguments.trustHistory() }",
-            "history.tests.sha256",
-            "looksLikePitHistory(file)",
-        ):
+        for needle in ("--historyInputLocation", "--historyOutputLocation", "GITHUB_EVENT_NAME", "pull_request",
+                       "doFirst { arguments.prepareHistory() }", "doLast { arguments.trustHistory() }", "history.tests.sha256",
+                       "looksLikePitHistory(file)"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, GOOD_PLUGIN)
                 self.assertTrue(self.check(plugin=GOOD_PLUGIN.replace(needle, "x")))
