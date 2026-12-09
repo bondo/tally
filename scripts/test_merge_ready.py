@@ -127,7 +127,7 @@ def make_api(files=None, title="Update the plan", body="Refreshes section 4. See
             f"repos/{REPO}/rules/branches/{base}": rules,
             f"repos/{REPO}/commits/{SHA}/check-runs": checks if checks is not None else [run(c) for c in REQUIRED],
             f"repos/{REPO}/compare/{base}...{sha}": {"merge_base_commit": {"sha": MB}},  # the merge-race check: main has not moved since the base
-            f"repos/{REPO}/compare/{MB}...{base}": [],
+            f"repos/{REPO}/compare/{MB}...{base}": {"files": []},
         }
     )
 
@@ -1614,7 +1614,7 @@ class MergeRaceTests(unittest.TestCase):
 
     def race_api(self, main_files, pr_files=None, **kwargs):
         api = make_api(files=pr_files if pr_files is not None else [file_entry(self.PR_FILE)], **kwargs)
-        api.data[f"repos/{REPO}/compare/{MB}...main"] = main_files
+        api.data[f"repos/{REPO}/compare/{MB}...main"] = {"files": main_files, "total_commits": 160}  # the real shape: files on the one unpaged answer
         return api
 
     def refused(self, api, *names, **kwargs):
@@ -1649,7 +1649,7 @@ class MergeRaceTests(unittest.TestCase):
         """The merge base is then main's tip, so nothing changed on main since it, and the merge base is what the check asks for."""
         api = make_api(files=[file_entry(self.PR_FILE)])
         api.data[f"repos/{REPO}/compare/main...{SHA}"] = {"merge_base_commit": {"sha": MAIN2}}
-        api.data[f"repos/{REPO}/compare/{MAIN2}...main"] = []
+        api.data[f"repos/{REPO}/compare/{MAIN2}...main"] = {"files": []}
         code, text = go(api)
         self.assertEqual(code, 0, text)
         self.assertIn(f"repos/{REPO}/compare/{MAIN2}...main", api.requested)
@@ -1684,7 +1684,7 @@ class MergeRaceTests(unittest.TestCase):
 
     def test_an_owner_batch_head_is_held_to_it(self):
         api = batch_api()
-        api.data[f"repos/{REPO}/compare/{MB}...main"] = [file_entry("CLAUDE.md")]
+        api.data[f"repos/{REPO}/compare/{MB}...main"] = {"files": [file_entry("CLAUDE.md")]}
         code, text = go_batch(api)
         self.assertEqual(code, 1, text)
         self.assertEqual(api.merged, [])
@@ -1721,10 +1721,38 @@ class MergeRaceTests(unittest.TestCase):
                 self.assertRegex(text, r"merge base .*cannot be read")
 
     def test_a_list_the_api_may_have_cut_off_refuses(self):
-        api = self.race_api([file_entry(f"x/{i}.md") for i in range(3000)])  # the compare API lists at most 3000 files
+        """R1-01: the compare API lists at most 300 files (a list of exactly 300 cannot be told from a cut-off one); a race past file 300 must not merge."""
+        for n in (300, 301):
+            api = self.race_api([file_entry(f"x/{i}.md") for i in range(n)])
+            with self.subTest(files=n):
+                code, text = go(api)
+                self.assertEqual((code, api.merged), (1, []), text)
+                self.assertRegex(text, r"300 files.*cannot check them all")
+                self.assertIn("merge main into the PR and let CI run", text)
+
+    def test_a_list_just_under_the_cap_is_complete_and_merges_when_disjoint(self):
+        api = self.race_api([file_entry(f"x/{i}.md") for i in range(299)])
         code, text = go(api)
-        self.assertEqual((code, api.merged), (1, []), text)
-        self.assertRegex(text, r"3000 files.*cannot check them all")
+        self.assertEqual((code, len(api.merged)), (0, 1), text)
+
+    def test_the_files_come_from_one_unpaged_answer(self):
+        """R1-02: the compare API pages over commits and puts `files` on the first page only, so a paginated read of 160 commits breaks on page 2."""
+        api = self.race_api([file_entry("docs/other.md")])
+        api.pages = mock.Mock(side_effect=lambda path, key=None: (_ for _ in ()).throw(KeyError("files")) if "/compare/" in path
+                              else FakeApi.pages(api, path, key))
+        code, text = go(api)
+        self.assertEqual((code, len(api.merged)), (0, 1), text)
+        self.assertFalse([c for c in api.pages.call_args_list if "/compare/" in c.args[0]], "the compare answer is not paginated")
+
+    def test_an_answer_without_a_file_list_refuses_with_a_reason(self):
+        for bad in ({}, {"files": None}, {"files": "x"}, {"files": {"a": 1}}, {"files": [None]}, {"files": [{"status": "added"}]}):
+            api = make_api()
+            api.data[f"repos/{REPO}/compare/{MB}...main"] = bad
+            with self.subTest(bad=bad):
+                code, text = go(api)
+                self.assertEqual((code, api.merged), (1, []), text)
+                self.assertRegex(text, r"file list .*cannot be read")
+                self.assertNotIn("Traceback", text)
 
     def test_an_api_error_refuses_and_merges_nothing(self):
         api = self.race_api([])
@@ -1840,6 +1868,17 @@ class WiringTests(unittest.TestCase):
                 self.assertIn("merge main into the PR and let CI run", doc)
         decisions = self.read("docs/DECISIONS.md")
         self.assertIn("**MG4 Up to date off.**", decisions)  # M1-220 removes nothing from it
+
+    def test_the_check_is_not_said_to_be_the_commit_ci_saw(self):  # R1-03: CI runs on refs/pull/N/merge, so the merge base is at or before what it saw
+        for rel in ("scripts/merge_ready.py", "docs/ORCHESTRATION.md", "docs/BRANCH-PROTECTION.md", "docs/tasks.toml"):
+            text = re.sub(r"\s+", " ", self.read(rel))
+            with self.subTest(rel=rel):
+                self.assertNotRegex(text, r"(?i)(?:the )?commit (?:its|the PR's) CI (?:saw|ran on)")
+                self.assertNotRegex(text, r"(?i)\b3000 files")
+        for rel in ("scripts/merge_ready.py", "docs/ORCHESTRATION.md"):
+            with self.subTest(rel=rel):
+                self.assertRegex(re.sub(r"\s+", " ", self.read(rel)), r"at or before (?:what|the commit) (?:its )?CI saw")
+                self.assertRegex(re.sub(r"\s+", " ", self.read(rel)), r"300 files")
 
     def test_the_task_row_exists_and_is_done(self):  # M1-220
         row = tomllib.loads(self.read("docs/tasks.toml"))["task"]
