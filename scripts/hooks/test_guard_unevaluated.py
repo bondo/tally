@@ -37,12 +37,13 @@ class Unevaluated(unittest.TestCase):
                    "git merge ${x:---no-verify} b", "git am ${x:---no-verify} f.patch", "git cherry-pick ${x:---no-verify} abc",
                    "git rebase ${x:---no-verify} main", "git commit -m x $F", "git commit -n$X -m x", "git push --x$Y origin work",
                    "git push -o ci.skip $R work", "git commit -m $M $N", "git commit -S $X -m x", "git push --force-with-lease $X origin work",
-                   "git push --push-option$X origin work", "git commit -mx $X"])
+                   "git push --push-option$X origin work", "git commit -mx $X",
+                   "git commit -m $(echo x --no-verify)", "git commit -m x$IFS--no-verify", "git push -o $(echo x --force) origin work",
+                   "git push --repo=$(echo x --force) origin work", "git commit -m$M"])
 
     def test_the_value_of_an_option_that_takes_one_may_hold_an_expansion(self):
         self.allow(['git commit -m "$MSG"', 'git commit -am "$MSG"', 'git commit -m "$(cat <<\'EOF\'\nx\nEOF\n)"', 'git commit -F "$F"',
-                    'git commit --message="$M" --author="$A"', 'git commit --message "$M"', 'git commit -m$M',
-                    'git commit --amend -m "$(git log -1 --format=%B)"',
+                    'git commit --message="$M" --author="$A"', 'git commit --message "$M"',                     'git commit --amend -m "$(git log -1 --format=%B)"',
                     'git push -o "$X" origin work', 'git push --push-option="$X" origin work', 'git push origin "$(git branch --show-current)"',
                     'git push --force-with-lease="$X" origin work', 'git merge -m "$MSG" topic', 'git merge --message="$M" topic',
                     'git cherry-pick -m "$N" abc', 'git rebase -X "$S" main', "git commit -m x -- \"$f\"", "git push -u origin HEAD", "git status $x",
@@ -57,8 +58,12 @@ class Unevaluated(unittest.TestCase):
                    "F=--force; while false; do F=ok; done; git push $F origin work", "F=--force; false && export F=ok; git push $F origin work",
                    "F=--force; if false\nthen\nF=ok\nfi\ngit push $F origin work",
                    "IFS=_; false && IFS=' '; P=--force_origin_work; git push $P", "IFS=_; IFS=' ' | true; P=--force_origin_work; git push $P",
-                   "IFS=_; f() { IFS=' '; }; P=--force_origin_work; git push $P"])
-        self.allow(["F=-q; git push $F origin work", "if true; then :; fi; F=-q; git push $F origin work", "true && F=-q; git status $F",
+                   "IFS=_; f() { IFS=' '; }; P=--force_origin_work; git push $P",
+                   "F=--force; false &&\nF=ok; git push $F origin work", "F=--force; true ||\nF=ok; git push $F origin work",
+                   "F=--force; F=ok |\ntrue; git push $F origin work",
+                   "F=--force; if false; then case y in (fi) :;; esac; F=ok; fi; git push $F origin work",
+                   "F=--force; while false; do case y in (done) :;; esac; F=ok; done; git push $F origin work"])
+        self.allow(["F=-q; git push $F origin work", "F=-q; true &&\nF=-v; git status $F", "if true; then :; fi; F=-q; git push $F origin work", "true && F=-q; git status $F",
                     "F=-q; true && git push $F origin work", "F=-q; echo x | cat; git push $F origin work", "f() { :; }; F=-q; git push $F origin work",
                     "IFS=_; P=-q_origin_work; git push $P", "for i in 1; do :; done; F=-q; git push $F origin work"])
 

@@ -53,10 +53,18 @@ class Pathname(unittest.TestCase):
     def test_a_glob_cannot_hide_a_process_file(self):
         self.deny(["rm C*.md", "rm CLAUDE.m?", "rm -rf .claud[e]", "rm -rf .clau*", "rm RE[V]IEW.md", "rm -rf agen*", "rm ./C*.md", "rm -r .c?aude",
                    "rm ~+/CLAUDE.md", "rm ~+/C*.md", "rm ~-/CLAUDE.md", "mv C*.md /tmp", "cp /tmp/x CLAUDE.m[d]",
-                   "sed -i s/a/b/ C*.md", "rm -- C*.md", "rm -rf .*aude"], both=False)
+                   "sed -i s/a/b/ C*.md", "rm -- C*.md", "rm -rf .*aude",
+                   "rm -rf .[^x]laude", "rm ~0/CLAUDE.md", "rm ~+0/CLAUDE.md", "rm ~1/CLAUDE.md", "rm [[:upper:]]LAUDE.md",
+                   "shopt -s nocaseglob; rm claude.m?", "shopt -s dotglob; rm -rf ?claude", "GLOBIGNORE=x; rm -rf ?claude",
+                   "rm -f /*/*/*/*/*/*/*/*/zz*; git push origin work"], both=False)
         self.allow(["rm notes*.md", "rm n?tes.md", "rm [nx].md", "rm docs/*.md", "rm Z*.md", "rm ~+/notes.md", "echo C*.md", "cat C*.md", "ls .claud[e]",
                     "echo ~+/CLAUDE.md", "rm 'C*.md'", 'rm "C*.md"', "rm C\\*.md", "grep -r x C*.md"])
         self.allow(["rm C*.md", "rm -rf .claud[e]", "rm ~+/CLAUDE.md"], TOOLING)
+
+    def test_an_expansion_too_large_to_check_is_denied_quickly(self):
+        self.deny(["echo {1..5000}{1..200}; git push --force origin work", "echo {1..100000000000000000000}", "echo {a,b}{a,b}{a,b}{a,b}{a,b}{a,b}"
+                   "{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}"], both=False)
+        self.allow(["echo {1..100}", "echo {a,b}{a,b}{a,b}"])
 
     def test_a_glob_is_read_in_the_directory_the_command_runs_in(self):
         self.deny(["cd docs && rm ../C*.md"], both=False)
