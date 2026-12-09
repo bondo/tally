@@ -331,8 +331,7 @@ def project_id_problems(files):
 
 def harness_project_problems(text):
     code = "\n".join(ln for ln in text.splitlines() if not ln.strip().startswith("//"))
-    return ["harness.ts: PROJECT does not come from JEST_WORKER_ID"] * ("JEST_WORKER_ID" not in code) + \
-        ["harness.ts: PROJECT is a fixed string"] * bool(re.search(r'export const PROJECT = "', code))
+    return [] if re.search(r"export const PROJECT = [^;]*JEST_WORKER_ID", code) else ["harness.ts: PROJECT is not built from JEST_WORKER_ID"]
 
 
 def collected_tests():
