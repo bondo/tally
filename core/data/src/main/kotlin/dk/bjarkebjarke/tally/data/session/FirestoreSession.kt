@@ -22,11 +22,21 @@ import kotlinx.coroutines.withContext
  * goes once more to the new instance when [holds] says the clear has ended (#407). After `SignOut`'s
  * clear that one works on a new, empty instance; while another runs, on the same one (terminating it again is a no-op).
  */
+private fun firstOnly(emulator: FirestoreEmulator?): () -> FirebaseFirestore {
+    var pointed = emulator == null
+    return {
+        FirebaseFirestore.getInstance().also {
+            if (!pointed && emulator != null) it.useEmulator(emulator.host, emulator.port)
+            pointed = true
+        }
+    }
+}
+
 class FirestoreSession(
     private val newInstance: () -> FirebaseFirestore,
 ) : LocalUserData {
     /** The app's holder (M1-88): the default Firebase app's Firestore. */
-    constructor() : this({ FirebaseFirestore.getInstance() })
+    constructor(emulator: FirestoreEmulator? = null) : this(firstOnly(emulator))
 
     private val lock = Any()
     private var current: FirebaseFirestore? = null

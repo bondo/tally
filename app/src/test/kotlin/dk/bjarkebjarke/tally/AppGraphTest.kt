@@ -19,7 +19,9 @@ import dk.bjarkebjarke.tally.data.household.FirestoreHouseholds
 import dk.bjarkebjarke.tally.data.session.CredentialManagerGoogleCredentials
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
+import dk.bjarkebjarke.tally.data.session.FirestoreEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.PointEachNew
 import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
@@ -52,6 +54,7 @@ import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
+import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -59,6 +62,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.kotest.matchers.types.shouldNotBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -74,6 +78,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
+import java.util.Optional
 import javax.inject.Inject
 import javax.inject.Provider
 import kotlin.coroutines.ContinuationInterceptor
@@ -171,6 +176,9 @@ class AppGraphTest {
     @Inject
     lateinit var firebaseEndpoints: Set<@JvmSuppressWildcards FirebaseEndpoints>
 
+    @Inject
+    lateinit var firestoreEmulator: Optional<FirestoreEmulator>
+
     /** TallyApplication initialises Firebase in the app; the Hilt test application does not. */
     @Before
     fun firebase() {
@@ -182,6 +190,15 @@ class AppGraphTest {
     fun firebaseKeepsItsOwnEndpoints() {
         hilt.inject()
         firebaseEndpoints.shouldBeEmpty()
+        firestoreEmulator.isPresent shouldBe false
+        field<Any>(firestoreSession, "newInstance").shouldNotBeInstanceOf<PointEachNew<*>>()
+    }
+
+    /** M2-42 (R1-01 of PR 757): on the benchmark build's emulator the session points every instance it makes. */
+    @Test
+    fun aSessionOnAnEmulatorPointsEachNewInstance() {
+        val session = SessionModule.firestoreSession(Optional.of(FirestoreEmulator("10.0.2.2", 8080)))
+        field<Any>(session, "newInstance").shouldBeInstanceOf<PointEachNew<*>>()
     }
 
     /** M1-62: with no minimum read, the update gate passes (the name gate is Firestore's since M1-39.2, below). */

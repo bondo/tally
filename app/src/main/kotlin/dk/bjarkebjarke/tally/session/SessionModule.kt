@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.data.session.CredentialManagerGoogleCredentials
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
+import dk.bjarkebjarke.tally.data.session.FirestoreEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
@@ -33,6 +34,7 @@ import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import kotlinx.coroutines.CoroutineScope
+import java.util.Optional
 import javax.inject.Singleton
 
 /**
@@ -75,7 +77,8 @@ object SessionModule {
 
     @Provides
     @Singleton
-    fun firestoreSession(): FirestoreSession = FirestoreSession()
+    fun firestoreSession(emulator: Optional<FirestoreEmulator>): FirestoreSession =
+        FirestoreSession(emulator.orElse(null))
 
     /**
      * M1-186: the sign-out's clear also deletes the household-name copy and the notice; M2-26: then the last-opened

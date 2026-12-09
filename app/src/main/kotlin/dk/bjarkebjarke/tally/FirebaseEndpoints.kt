@@ -1,10 +1,12 @@
 package dk.bjarkebjarke.tally
 
 import com.google.firebase.FirebaseApp
+import dagger.BindsOptionalOf
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.Multibinds
+import dk.bjarkebjarke.tally.data.session.FirestoreEmulator
 
 /**
  * M2-42: where Firebase's services connect. TallyApplication applies every bound one after it installed App Check
@@ -20,4 +22,8 @@ fun interface FirebaseEndpoints {
 interface FirebaseEndpointsModule {
     @Multibinds
     fun firebaseEndpoints(): Set<FirebaseEndpoints>
+
+    /** M2-42 (R1-01 of PR 757): SessionModule's Firestore session connects every instance it makes there. */
+    @BindsOptionalOf
+    fun firestoreEmulator(): FirestoreEmulator
 }
