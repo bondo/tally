@@ -5,7 +5,7 @@ from the nixpkgs flake.lock pins, firebase-tools by `npm ci --ignore-scripts` fr
 written into flake.nix or shell.nix must equal the lockfile's). Static (default, no network): the files above, flake.lock, verify.sh and ci.yml
 are wired, the ci.yml Nix installer step keeps its https-only curl flags and a sha256 check before the install (as the gitleaks download does
 in scripts/check_ci_hardening.py), and M1.md R7 does not claim there is no firebase/.firebaserc (it names only the demo project).
---live: runs both entry points and compares `firebase --version` with the lockfile (the CI `firebase` job runs it, verify.sh when nix exists).
+--live: runs both entry points and compares `firebase --version` with the lockfile (the CI `firebase-tooling` job runs it, verify.sh when nix exists).
 """
 
 import json
@@ -89,6 +89,19 @@ def shell_problems(shell, pinned):
     return out
 
 
+LIVE_JOB = "firebase-tooling"
+
+
+def live_job_problems(ci):
+    """M1-213.6 (check-speed item 7): the live check runs in LIVE_JOB and in no other job, so the rules tests of the `firebase` job never
+    wait for the Nix install."""
+    jobs = re.split(r"(?m)^  (?=[A-Za-z][\w-]*:\n)", active(ci).split("\njobs:\n", 1)[-1])
+    holders = [j.split(":", 1)[0] for j in jobs if re.search(r"(?m)^\s*(?:-\s+)?run:\s+python3 -I scripts/check_nix_shell\.py --live\s*$", j)]
+    if holders == [LIVE_JOB]:
+        return []
+    return [f"ci.yml: `check_nix_shell.py --live` must run in the {LIVE_JOB} job only, not in: {', '.join(holders) or 'no job'}"]
+
+
 def installer_problems(ci):
     """The CI step that downloads the Nix release tarball and runs its installer (M1-96 review R1-01)."""
     steps = re.split(r"(?m)^\s*- (?=\w+:)", active(ci))
@@ -156,7 +169,7 @@ def problems(flake, shell, lock, package_lock, verify, ci):
     for script in CI_RUNS:
         if not re.search(rf"(?m)^\s*(?:-\s+)?run:\s+python3 -I {re.escape(script)}\s*$", w):
             out.append(f"ci.yml does not run `python3 -I {script}`")
-    return out + installer_problems(ci)
+    return out + live_job_problems(ci) + installer_problems(ci)
 
 
 def live_problems(pinned, run):

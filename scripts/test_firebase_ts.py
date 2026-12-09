@@ -656,7 +656,7 @@ class VerifyAndCiWiring(unittest.TestCase):
     def test_every_step_the_firebase_job_ran_still_runs_in_one_of_the_two_jobs(self):
         text = read(".github", "workflows", "ci.yml")
         both = (job(text, "firebase") or "") + (job(text, TOOLING_JOB) or "")
-        for cmd in (*CI, *CI_FIREBASE, CI_ROOT_CMD, "scripts/check_nix_shell.py --live"):
+        for cmd in (*CI, *CI_FIREBASE, CI_ROOT_CMD, "python3 -I scripts/check_nix_shell.py --live"):
             self.assertTrue(runs(both, cmd), cmd)
 
     def test_job_wiring_checks_have_negative_cases(self):
