@@ -58,7 +58,8 @@ class Round1(Base):
                    "F=--; X=force; F+=$X; git push $F origin work", "D=.git/hooks; D+=/$X; touch $D/pre-commit", "git push --force$Q origin work",
                    "git commit --no-verify$Q -m x"])
         self.deny(["D=.claude; D+=/$X; rm -rf $D"], both=False)
-        self.allow(["F=--force-with-lease; F+=$X; git push $F origin work", "git push --force-with-lease$Q origin work", "git commit -m x$Q"])
+        self.deny(["F=--force-with-lease; F+=$X; git push $F origin work", "git push --force-with-lease$Q origin work"])  # #282: $X may hold a flag
+        self.allow(["git commit -m x$Q"])
 
     def test_r1_04_a_protected_name_right_after_an_expansion_is_still_protected(self):
         self.deny(["rm ${x}CLAUDE.md", "rm $(echo)CLAUDE.md", "rm -rf ${x}.claude", "echo x > ${x}CLAUDE.md", "cp /tmp/x ${x}.claude/settings.json",

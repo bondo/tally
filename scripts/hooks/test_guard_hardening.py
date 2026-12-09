@@ -113,7 +113,7 @@ class Hardening(unittest.TestCase):
                    "P='--force origin'; git push ${P} work"])
         self.deny(["H=--; H+=hard; git reset $H HEAD", 'O="--hard HEAD"; git reset $O', "OPTS=--hard; OPTS+=' HEAD'; git reset $OPTS"], d=self.dirty)
         self.allow(["FOO=ok; FOO+=1; git push $FOO origin work", "A=--force-; A+=with-lease; git push $A origin work", 'P="--force origin"; git push "$P" work',
-                    "MSG='x --no-verify'; git commit -m \"$MSG\"", "FOO+=x; git push $FOO origin work"])
+                    "MSG='x --no-verify'; git commit -m \"$MSG\"", "FOO=x; git push $FOO origin work"])
         self.allow(["H=--; H+=soft; git reset $H HEAD"], d=self.dirty)
 
     # R5-01, R3-02

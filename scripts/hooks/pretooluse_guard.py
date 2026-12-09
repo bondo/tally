@@ -298,6 +298,8 @@ class Cmd:
         self.group = None  # "open"/"close" marker for ( ) groups: a subshell's cd must not leak
         self.piped = None  # the command whose output feeds this one through a pipe
         self.gettext = False  # a word starts with $"...", which bash translates when it parses the line
+        self.maybe = False  # #282: may not run, or runs in a subshell (after && || or &, in a pipeline): its assignments do not hold
+        self.scoped = False  # #282: maybe, or inside an if, loop, case or { } body (set by check_command_string)
         self.prog_first = False  # the first word is a program, never an assignment (find -exec, a command name from a variable)
 
     def empty(self):
@@ -601,6 +603,10 @@ def lex(src, floor=False):
             ended = cur if not cur.empty() else None
             end_cmd()
             is_pipe = c == "|" and not src.startswith("||", i)
+            dbl = c in "&|" and src.startswith(c * 2, i)
+            if ended is not None and c in "&|" and not dbl:  # the left side of | and the command before & run in a subshell
+                ended.maybe = True
+            cur.maybe = dbl  # the right side of && and || may not run; set below for a pipe
             if c in "()":
                 marker = Cmd()
                 marker.group = "open" if c == "(" else "close"
@@ -608,6 +614,8 @@ def lex(src, floor=False):
             i += 1
             while i < n and src[i] in ";&|":
                 i += 1
+            if is_pipe:
+                cur.maybe = True
             if is_pipe and ended is not None:
                 cur.piped = ended
         elif c in "<>&":
@@ -701,6 +709,47 @@ def push_positionals(args):
     return out
 
 
+# #282: git subcommand -> (short options that take a value, long options that take one, long options with an optional =value)
+GIT_VALUE_OPTS = {
+    "push": ("o", ("--push-option", "--repo", "--receive-pack", "--exec"), ("--force-with-lease", "--recurse-submodules", "--signed")),
+    "commit": ("mFcCt", ("--message", "--file", "--author", "--date", "--reuse-message", "--reedit-message", "--fixup", "--squash", "--template",
+                         "--trailer", "--cleanup", "--pathspec-from-file"), ("--untracked-files", "--gpg-sign")),
+    "merge": ("mFsX", ("--message", "--file", "--strategy", "--strategy-option", "--into-name"), ("--gpg-sign",)),
+    "am": ("p", ("--directory", "--exclude", "--include", "--whitespace", "--patch-format", "--resolvemsg", "--empty"), ("--gpg-sign",)),
+    "cherry-pick": ("m", ("--mainline", "--strategy", "--strategy-option"), ("--gpg-sign",)),
+    "rebase": ("sX", ("--strategy", "--strategy-option", "--onto", "--whitespace"), ("--gpg-sign", "--rebase-merges")),
+}
+
+
+def unexpanded_word(sub, args):
+    """#282: the first word of args that holds a $ or backtick the guard could not expand, unless it is the value of an option that takes one (-m
+    "$MSG", --message=$M, -am "$M") or follows -- (then it is a path, never an option). Such a word may be a flag for bash."""
+    short, long_, optional = GIT_VALUE_OPTS[sub]
+    takes_next = False
+    for a in args:
+        if a == "--":
+            return None
+        if takes_next:
+            takes_next = False
+            continue
+        dollar = re.search(r"[$`]", a)
+        if not a.startswith("-") or a == "-":
+            if dollar and a not in BRANCH_SUBS:
+                return a
+        elif a.startswith("--"):
+            key, eq, _ = a.partition("=")
+            ok = long_value_option(key, set(long_) | (set(optional) if eq else set()))
+            if dollar and not (eq and a.index("=") < dollar.start() and ok):
+                return a
+            takes_next = not dollar and not eq and long_value_option(key, set(long_))
+        else:
+            at = next((k for k, ch in enumerate(a) if k and ch in short), None)
+            if dollar and (at is None or dollar.start() < at):
+                return a
+            takes_next = at is not None and at == len(a) - 1
+    return None
+
+
 def norm_ref(ref):
     return re.sub(r"^(refs/)?(heads/)?", "", ref)
 
@@ -745,6 +794,9 @@ def check_git(words, state, assigns_dirty=False):
     flags, pos = split_args(args)
     raw, flags = flags, [re.split(r"[$`]", f, maxsplit=1)[0] for f in flags]  # R1-03: --force$Q is --force followed by whatever $Q holds; R2-01: only to deny
     cur = branch(gcwd)
+    if sub in GIT_VALUE_OPTS and not state.get("floor") and (bad := unexpanded_word(sub, args)):
+        deny(f"git {sub} {bad}: a variable or substitution the guard cannot expand may be a flag; write it out (the value of an option such as "
+             "-m may hold one)")
     if state.get("xargs") and sub in SENSITIVE_SUBS:
         deny(f"git {sub} gets its arguments from xargs, which cannot be checked; write the arguments out")
     if sub not in GIT_COMMON:
@@ -1088,7 +1140,21 @@ def check_command_string(command, state, depth=0):
             if not floor and s.startswith("(") and re.search(r"\bIFS\b", s):  # $((IFS=1)) assigns in this shell (R4-14)
                 state["ifs_unknown"] = state["ifs_taint"] = True
             check_command_string(s, child(state), depth + 1)
+        if not floor:
+            update_scope(cmd, state)
         check_simple(cmd, state, depth)
+
+
+SCOPE = {"if": 1, "while": 1, "until": 1, "for": 1, "select": 1, "case": 1, "{": 1, "fi": -1, "done": -1, "esac": -1, "}": -1}
+
+
+def update_scope(cmd, state):
+    """#282: count the if, loop, case and { } bodies that the leading reserved words of cmd open and close; an assignment inside one may not run."""
+    k = 0
+    while k < len(cmd.words) and cmd.words[k] in RESERVED:
+        state["scope"] = max(0, state.get("scope", 0) + SCOPE.get(cmd.words[k], 0))
+        k += 2 if cmd.words[k] == "function" else 1
+    cmd.scoped = cmd.maybe or state.get("scope", 0) > 0
 
 
 def stdin_texts(cmd):
@@ -1380,9 +1446,15 @@ def sets_ifs(cmd, prog, args):
     return "default" if prog == "unset" and all(a == "-v" or not a.startswith("-") for a in args) else "unknown"
 
 
-def record_var(a, state):
-    """Remember the value of NAME=v, NAME+=v (also by export and declare, R3-09) and the IFS it may set."""
+def record_var(a, state, scoped=False):
+    """Remember the value of NAME=v, NAME+=v (also by export and declare, R3-09) and the IFS it may set. scoped (#282): the assignment may not
+    run or runs in a subshell, so the variable is unknown from here on (and so is IFS)."""
     name, plus, val = ASSIGN_PARTS.match(a).groups()
+    if scoped and not state.get("floor"):
+        state["vars"].pop(name, None)
+        if name == "IFS":
+            state["ifs_unknown"] = state["ifs_taint"] = True
+        return
     if not state.get("floor"):  # main tracked no IFS
         track_ifs(a, state)
     if plus:  # NAME+=v appends to a value we know (R1-03: also text that still holds an expansion); an unknown one is forgotten
@@ -1499,7 +1571,7 @@ def check_simple(cmd, state, depth):
         for a in assigns:  # a plain assignment statement: remember literal values (R2-09: env and sudo set nothing in this shell)
             if wrappers - {"time"} and not floor:  # main recorded these too
                 continue
-            record_var(a, state)
+            record_var(a, state, cmd.scoped)
         return
     how = None if floor else sets_ifs(cmd, os.path.basename(words[0]), words[1:])
     if how == "default":
@@ -1554,7 +1626,7 @@ def check_simple(cmd, state, depth):
             if ASSIGN.match(a):
                 check_assign(a)
                 if not floor:  # R4-09: main kept the old value, because the statement may not run in this shell
-                    record_var(a, state)
+                    record_var(a, state, cmd.scoped)
     if prog in ("export", "declare", "typeset", "readonly", "local", "read", "mapfile", "readarray", "printf"):  # R2-13: set without NAME=v
         pairs = zip(args, args[1:] + [""], strict=True)
         names = args if prog != "printf" else [a[2:] if len(a) > 2 else b for a, b in pairs if a.startswith("-v")]
