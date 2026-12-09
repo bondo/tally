@@ -38,7 +38,7 @@ class HouseholdViewModel(
     private val households: Households,
     private val details: HouseholdDetails,
     private val connectivity: Connectivity,
-    val joins: JoinProgress,
+    private val joins: JoinProgress,
     private val clock: () -> Long,
 ) : ViewModel() {
     @Inject
@@ -61,7 +61,18 @@ class HouseholdViewModel(
      */
     private var creating = false
 
+    /** A create or a join of the user's own is open: the same early local write, the same refusals (#724, #732). */
+    private val settling get() = creating || joins.joining.value
+
     init {
+        viewModelScope.launch {
+            var wasJoining = false
+            joins.joining.collect { joining ->
+                // The join is done (the commit is in): listen again, whatever the refusals meanwhile.
+                if (wasJoining && !joining) state.value.householdId?.let { watch(it) }
+                wasJoining = joining
+            }
+        }
         viewModelScope.launch {
             me.current().distinctUntilChanged().collect { user -> follow(user?.uid.orEmpty(), user?.householdId) }
         }
@@ -85,15 +96,15 @@ class HouseholdViewModel(
             viewModelScope.launch {
                 launch {
                     details.household(householdId).collect { s ->
-                        if (!(creating && s == HouseholdState.Gone)) state.update { it.copy(household = s) }
+                        if (!(settling && s == HouseholdState.Gone)) state.update { it.copy(household = s) }
                     }
                 }
                 launch {
                     details.members(householdId).collect { m ->
-                        if (!(creating && m == null)) state.update { it.copy(members = m.orEmpty()) }
+                        if (!(settling && m == null)) state.update { it.copy(members = m.orEmpty()) }
                     }
                 }
-                refreshInvites(householdId, quietly = creating)
+                refreshInvites(householdId, quietly = settling)
             }
     }
 

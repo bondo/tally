@@ -248,8 +248,9 @@ class HouseholdViewModelTest {
 
     /** The join's local write shows the household; [JoinProgress] says the join is open until [done] (#732). */
     private fun joinUntilCommit(): () -> Unit {
-        inHousehold() // the user doc, written locally by the join
+        state.loaded // the screen is open (the view model exists) before the join starts
         joins.started()
+        inHousehold() // the user doc, written locally by the join
         return { joins.done() }
     }
 

@@ -18,7 +18,11 @@ class JoinProgress
         private val open = MutableStateFlow(false)
         val joining: StateFlow<Boolean> = open.asStateFlow()
 
-        fun started() = Unit
+        fun started() {
+            open.value = true
+        }
 
-        fun done() = Unit
+        fun done() {
+            open.value = false
+        }
     }

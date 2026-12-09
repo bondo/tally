@@ -58,7 +58,7 @@ class JoinViewModel
         private val me: CurrentMembership,
         private val households: Households,
         private val connectivity: Connectivity,
-        val progress: JoinProgress,
+        private val progress: JoinProgress,
     ) : ViewModel() {
         private val state = MutableStateFlow<JoinUiState>(JoinUiState.Loading)
         val uiState: StateFlow<JoinUiState> = state.asStateFlow()
@@ -125,8 +125,15 @@ class JoinViewModel
             job?.cancel()
             job =
                 viewModelScope.launch {
+                    progress.started()
+                    val result =
+                        try {
+                            connectivity.whenOnline { households.join(code) }
+                        } finally {
+                            progress.done() // the commit is done, or the join gave up
+                        }
                     state.value =
-                        when (val result = connectivity.whenOnline { households.join(code) }) {
+                        when (result) {
                             ConnectionResult.NeedsConnection -> current.copy(message = JoinMessage.NeedsConnection)
                             is ConnectionResult.Done -> joined(result.value, current)
                         }
