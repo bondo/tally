@@ -110,7 +110,7 @@ def run_parallel(module: ModuleType, jobs: int) -> int:
         print(f"--- shard {i}: {len(names)} tests (exit {code})")
         print(out if code != 0 else "\n".join(ln for ln in out.splitlines() if ln.startswith(("Ran ", "OK", SHARD_LINE))))
         if got is None or got[0] != len(names):
-            problems.append(f"shard {i} ran {'nothing' if got is None else got[0]} test(s) of its {len(names)}")
+            problems.append(f"shard {i} ran {'no tests (no count line)' if got is None else f'{got[0]} test(s)'} of its {len(names)}")
         total += got[0] if got else 0
         subtests += got[1] if got else 0
         rc = rc or code
