@@ -625,7 +625,7 @@ _DECISIONS_7457_ROLES_IMPLEMENTER = tuple(re.escape(t) for t in (
 # The 30% of 7254118509 and 7457791636 and the 1M-window wording of 7269544123 are replaced by docs/DECISIONS.md HO1 (50% of the context window).
 _STALE_HANDOVER = (r"about 30% of a 1m window", r"the 30% is owner decision", r"30% by owner decision", r"about 30% of (?:its|your) context window",
                    r"about 50% of a 1m window", r"the 50% is owner decision", r"50% by owner decision", r"near 30% context",
-                   r"orchestrator_handover_at_percent_1m: (?!50(?!\d))\d+")
+                   r"7457791636 item 1 \(#640, 30%\)", r"orchestrator_handover_at_percent_1m: (?!50(?!\d))\d+")
 
 # Owner decision 7259231377 (#431, 2026-11-29, follow-up #441): the lease rule of ORCHESTRATION 5.3. A holder is presumed dead when `Updated:` is
 # older than 4 h while the state body shows nothing in flight, or older than 90 min while work is in flight, and get_session shows it not working.
@@ -2687,7 +2687,7 @@ DOC_RULES = (
         "ORCHESTRATION carries the token-savings rules: effort, implementer context and fix rounds, PR size, the 150-line re-check, "
         "the 50% orchestrator handover (docs/DECISIONS.md HO1)",
         forbidden=(r"opus / high \(max for `risk:high`\)", r"second reviewer every round", r"max effort for `risk:high`",
-                   r"about 35% of a 1m window", r"about 30% of a 1m window", r"about 50% of a 1m window \(40% of a 200k", r"daily pacing recompute",
+                   r"about 35% of a 1m window", r"about 30% of a 1m window", r"about 30% of its context window", r"about 50% of a 1m window \(40% of a 200k", r"daily pacing recompute",
                    r"this pr's scaling",
                    r"pending owner confirmation", r"pr #408's scaling", r"30% of a 200k", r"i\.e\. the orchestrator's first check-in of the utc day",
                    r"a `merge-agent` row that is not archived or failed", r"check that the state issue body names you as active before your first merge",

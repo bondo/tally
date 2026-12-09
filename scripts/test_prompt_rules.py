@@ -4032,14 +4032,14 @@ class Decisions7457791636Tests(unittest.TestCase):
     P200 = "25% of a 200k window (owner decision 7158603054 item 2)"
     BLOCKING = ("only when the result is blocking (status blocked or failed) or needs the owner (needs_owner is not \"none\")")
     PINNED = (
-        (ORCH, "trigger: about 50% of its context window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 50% by `docs/DECISIONS.md` HO1 "
+        (ORCH, "trigger: about 50% of its context window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 50% by `docs/decisions.md` ho1 "
                "(it replaces the 30% of 7457791636), written here as the orchestrator's own practice)"),
-        (ORCH, "hand over at about 50% of your context window (" + P200 + "), §5 (`docs/DECISIONS.md` HO1 for the 50%)"),  # R1-05 of #649
-        ("orchestrator", "at about 50% of its context window (" + P200 + ", `agents/roles.yaml` context; the 50% is `docs/DECISIONS.md` HO1, it replaces "
+        (ORCH, "hand over at about 50% of your context window (" + P200 + "), §5 (`docs/decisions.md` ho1 for the 50%)"),  # R1-05 of #649
+        ("orchestrator", "at about 50% of its context window (" + P200 + ", `agents/roles.yaml` context; the 50% is `docs/decisions.md` ho1, it replaces "
                          "the 30% of 7457791636)"),
-        (CARD, "at about 50% of your context window (25% of a 200k window; `docs/DECISIONS.md` HO1, not the 30% of 7457791636)"),
+        (CARD, "at about 50% of your context window (25% of a 200k window; `docs/decisions.md` ho1, not the 30% of 7457791636)"),
         (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
-        (ROLES_YAML, "7254118509 item 2, 7269544123 (#431), 7457791636 item 1 (#640) and `docs/DECISIONS.md` HO1 (50%)"),
+        (ROLES_YAML, "7254118509 item 2, 7269544123 (#431), 7457791636 item 1 (#640) and `docs/decisions.md` ho1 (50%)"),
         (ROLES_YAML, "handoff at a batch boundary near 50% context"),
         # item 1: the result delivery and the subscription
         (ORCH, "only when its merge is next (ready and first in the merge order), not on ready and never while it is a draft"),
