@@ -42,7 +42,7 @@ Danish names Google as processor of email addresses and passwords (OQ-30).
 **START-01 Update gate at app start.** As the owner, I want a version that is too old to be told to update, so that
 nobody uses a version the data no longer fits (M1-27).
 * Given the app starts and its version is below the minimum in the app config document, then it shows a full-screen
-  "Update the app" / "Opdater appen" with a button to the releases page on GitHub, before sign-in, with no way past it
+  "Update the app" / "Opdater appen" with a button that opens Tally on Google Play (market:// link, the https Play page as fallback), before sign-in, with no way past it
   (wireframe 41).
 * Given the version equals or is above the minimum, then the app starts as before (AUTH-02).
 * Given I am offline and a minimum was read before, then the app uses that last value.
