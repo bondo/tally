@@ -14,6 +14,8 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
+import dk.bjarkebjarke.tally.trace.section
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -92,7 +94,10 @@ class FirestoreHouseholdStart(
     override suspend fun deleteRemovedMarkers(
         uid: String,
         householdId: String,
-    ): Boolean = deletesAs(uid) { db -> deletePaged(db) { db.collection("$HOUSEHOLDS/$householdId/$REMOVED") } }
+    ): Boolean =
+        AndroidSectionTracer.section("selfHeal:markers") {
+            deletesAs(uid) { db -> deletePaged(db) { db.collection("$HOUSEHOLDS/$householdId/$REMOVED") } }
+        }
 
     /**
      * The tombstone's cleanup as Delete household sends it ([cleanUpTombstone]), which only its owner may (PLAN 3.1

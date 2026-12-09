@@ -33,8 +33,13 @@ SCRIPTS = {
 NPM = "bash -c 'cd firebase && npm {} --silent'"
 VERIFY = [NPM.format(c) for c in ("ci --ignore-scripts", "run typecheck", "run lint", "run format:check")] + [
     "python3 -I scripts/test_firebase_ts.py", NPM.format("test")]
-CI = ["npm ci --ignore-scripts --silent", "npm run typecheck --silent", "npm run lint --silent", "npm run format:check --silent", "npm test --silent"]
+# M1-213.6 (check-speed item 7): the rules tests have the `firebase` job to themselves; the rest of its serial setup and the Nix check run
+# beside them in `firebase-tooling`. Both jobs install first (the rules tests need node_modules, so do the checks).
+INSTALL = "npm ci --ignore-scripts --silent"
+CI_FIREBASE = [INSTALL, "npm test --silent"]
+CI = [INSTALL, "npm run typecheck --silent", "npm run lint --silent", "npm run format:check --silent"]
 CI_ROOT_CMD = "python3 -I scripts/test_firebase_ts.py"
+TOOLING_JOB = "firebase-tooling"
 # Dependabot ignores these npm packages in /firebase, and nothing else: semver-major only. typescript: TypeScript 7 is not supported by
 # ts-jest (typescript <7) or typescript-eslint (typescript <6.1). @types/node: 26 declares APIs that the Node 22 used in CI lacks.
 # firebase and @firebase/rules-unit-testing: firebase 13 and rules-unit-testing 6 need Node >=24.12 (CI runs Node 22), so their majors
@@ -112,7 +117,7 @@ def job(text, name):
 
 REQUIRED_CHECKS = (
     "wrapper", "static", "selftests", "unit", "pit", "firebase", "ui", "screenshots", "release-smoke", "guards", "secrets", "tasks", "python-lint",
-    "workflow-lint",
+    "workflow-lint", TOOLING_JOB,
 )  # kept in sync with the ruleset on main (docs/BRANCH-PROTECTION.md sections 2 and 6; issue 184)
 
 
@@ -624,16 +629,41 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertRegex(verify, r'if \[ "\$\{SKIP_FIREBASE:-0\}" = 1 \]; then\n[^\n]*\n(?:else|fi)')
         self.assertTrue(runs(verify.split('SKIP_FIREBASE:-0}" = 1 ]')[1], VERIFY[5]))
 
-    def test_ci_firebase_job_runs_each_check_in_order_in_the_firebase_directory(self):
-        body = job(read(".github", "workflows", "ci.yml"), "firebase")
-        self.assertIsNotNone(body, "ci.yml needs its firebase job")
+    def test_ci_tooling_job_runs_each_check_in_order_in_the_firebase_directory(self):
+        body = job(read(".github", "workflows", "ci.yml"), TOOLING_JOB)
+        self.assertIsNotNone(body, f"ci.yml needs its {TOOLING_JOB} job")
         for cmd in CI:
             self.assertTrue(runs(body, cmd), cmd)
         self.assertTrue(ordered(body, CI), "steps missing or out of order")
-        self.assertTrue(runs(body, CI_ROOT_CMD))
+        self.assertTrue(ordered(body, [*CI, CI_ROOT_CMD]), "the typescript tooling tests must run after the checks")
+        self.assertFalse(runs(body, "npm test --silent"), "the rules tests belong to the firebase job")
         self.assertNotRegex(body, r"(?m)^\s*if:")
         self.assertNotIn("continue-on-error", body)
         self.assertNotIn("|| true", body)
+
+    def test_ci_firebase_job_runs_only_install_and_the_rules_tests(self):
+        body = job(read(".github", "workflows", "ci.yml"), "firebase")
+        self.assertIsNotNone(body, "ci.yml needs its firebase job")
+        for cmd in CI_FIREBASE:
+            self.assertTrue(runs(body, cmd), cmd)
+        self.assertTrue(ordered(body, CI_FIREBASE), "steps missing or out of order")
+        for cmd in (*CI[1:], CI_ROOT_CMD, "check_nix_shell", "nix-"):
+            self.assertNotIn(cmd, body, f"{cmd}: runs in {TOOLING_JOB} so the rules tests do not wait for it")
+        self.assertNotRegex(body, r"(?m)^\s*if:")
+        self.assertNotIn("continue-on-error", body)
+        self.assertNotIn("|| true", body)
+
+    def test_every_step_the_firebase_job_ran_still_runs_in_one_of_the_two_jobs(self):
+        text = read(".github", "workflows", "ci.yml")
+        both = (job(text, "firebase") or "") + (job(text, TOOLING_JOB) or "")
+        for cmd in (*CI, *CI_FIREBASE, CI_ROOT_CMD, "python3 -I scripts/check_nix_shell.py --live"):
+            self.assertTrue(runs(both, cmd), cmd)
+
+    def test_job_wiring_checks_have_negative_cases(self):
+        good = "  firebase:\n    steps:\n      - run: npm ci --ignore-scripts --silent\n      - run: npm test --silent\n"
+        self.assertTrue(ordered(good, CI_FIREBASE))
+        self.assertFalse(ordered(good.replace("npm test", "npm run x"), CI_FIREBASE))
+        self.assertFalse(ordered("      - run: npm test --silent\n      - run: npm ci --ignore-scripts --silent\n", CI_FIREBASE))
 
     def test_ci_has_no_new_job_and_keeps_the_required_check_names(self):
         text = read(".github", "workflows", "ci.yml")

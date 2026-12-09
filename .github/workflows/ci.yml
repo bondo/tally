@@ -149,8 +149,33 @@ jobs:
       - name: mutation tests (PIT on core/domain, threshold 80; M1-05, M1-213.5)
         run: ./gradlew -q --console=plain :core:domain:pitest
 
+  # M1-213.6 (check-speed item 7): the rules tests (about 10 min) have this job to themselves; the TypeScript checks and the Nix check run
+  # beside them in firebase-tooling. Both jobs install first. scripts/test_firebase_ts.py holds the split.
   firebase:
     name: firebase
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+      - name: install
+        working-directory: firebase
+        run: npm ci --ignore-scripts --silent
+      - name: rules tests (emulator, no secrets)
+        working-directory: firebase
+        run: npm test --silent
+
+  # M1-213.6: everything the firebase job ran before the rules tests, and the Nix check after them (a required check, see M1-O25).
+  firebase-tooling:
+    name: firebase-tooling
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -161,8 +186,6 @@ jobs:
         with: { python-version: "3.13" }
       - name: PyYAML for the gate scripts (setup-python has none; M1-44)
         run: pip install --require-hashes -r scripts/requirements-ci.txt
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: 21 }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -182,9 +205,6 @@ jobs:
         run: npm run format:check --silent
       - name: typescript tooling tests
         run: python3 -I scripts/test_firebase_ts.py
-      - name: rules tests (emulator, no secrets)
-        working-directory: firebase
-        run: npm test --silent
       - name: Nix (release tarball, version and checksum pinned; update both by hand; M1-96)
         run: |
           f=nix-2.34.6-x86_64-linux

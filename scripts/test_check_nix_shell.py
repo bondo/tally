@@ -61,7 +61,7 @@ INSTALL_STEP = (
     + INSTALL_LINE
 )
 GOOD_CI = (
-    "  nix:\n    steps:\n" + INSTALL_STEP + "      - name: nix shell tests\n        run: python3 -I scripts/test_check_nix_shell.py\n"
+    "  firebase-tooling:\n    steps:\n" + INSTALL_STEP + "      - name: nix shell tests\n        run: python3 -I scripts/test_check_nix_shell.py\n"
     "      - name: nix shell static\n        run: python3 -I scripts/check_nix_shell.py\n"
     "      - name: nix shell live\n        run: python3 -I scripts/check_nix_shell.py --live\n"
 )
@@ -176,6 +176,21 @@ class Static(unittest.TestCase):
             with self.subTest(script=script):
                 self.assertTrue(self.check(ci=GOOD_CI.replace(script, "other.py")))
         self.assertTrue(self.check(ci=GOOD_CI.replace("run: ", "run: # ")))
+
+    def test_live_check_runs_in_the_firebase_tooling_job_and_never_in_the_rules_job(self):
+        """M1-213.6 (check-speed item 7): the Nix install and --live check leave the `firebase` job, so the rules tests do not wait for them."""
+        self.assertEqual(self.check(ci=GOOD_CI), [])
+        in_rules_job = GOOD_CI.replace("  firebase-tooling:", "  firebase:")
+        elsewhere = GOOD_CI.replace("  firebase-tooling:", "  nix:")
+        both = GOOD_CI + "  firebase:\n    steps:\n" + INSTALL_STEP + "      - run: python3 -I scripts/check_nix_shell.py --live\n"
+        for name, ci in (("rules job only", in_rules_job), ("another job", elsewhere), ("both jobs", both)):
+            with self.subTest(name):
+                self.assertTrue(self.check(ci=ci))
+
+    def test_the_real_ci_runs_the_live_check_in_firebase_tooling_only(self):
+        ci = read(".github", "workflows", "ci.yml")
+        self.assertEqual(c.live_job_problems(ci), [])
+        self.assertTrue(c.live_job_problems(ci.replace("  firebase-tooling:\n", "  firebase-nix:\n", 1)))
 
 
 class Installer(unittest.TestCase):
