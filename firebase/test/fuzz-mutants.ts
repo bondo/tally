@@ -233,6 +233,8 @@ export const MUTANTS: [string, string, string][] = [
         "return counts(iid, list, after, -1, resource.data.have == true ? -1 : 0) && followsList",
         "return followsList",
     ],
+    ["Counter write: a create's count of a stored item", " && !exists(item)", ""],
+    ["Counter write: a delete's count of a kept item", " && !existsAfter(item)", ""],
     [
         "Counter write: a second tick counts again (#207)",
         "get(item).data.have != getAfter(item).data.have\n          && ",

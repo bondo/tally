@@ -457,10 +457,10 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
     // M2-09, M2-10, Update item: by writer(n); by (n >> 2) % 9: a counted tick (0); a rename (1);
     // a year set (2), of 1899 (3); createdBy (4) or createdAt (5) changed; a counted tick with a
     // rename (6); a second counted tick, of an item stored as had (7, #207); a tick without the
-    // list's count (8).
+    // list's count (8); a rename with a create's count (9) or a delete's (10) naming the item.
     "item: update": (n) => {
         const [uid, lid] = writer(n);
-        const v = (n >> 2) % 9;
+        const v = (n >> 2) % 11;
         const changed = Array.of<m.Doc>(
             { have: true },
             { name: "Oat milk" },
@@ -471,10 +471,14 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             { have: true, name: "Oat milk" },
             { have: true },
             { have: true },
+            { name: "Oat milk" },
+            { name: "Oat milk" },
         )[v];
         const data: m.Doc = { updatedAt: m.NOW, updatedBy: uid, ...changed };
         const had = v === 7 ? { [item(lid)]: { ...STORED_ITEM, have: true } } : {};
-        const counted = "have" in data && v !== 8 ? [up(list(lid), count("i1", 2, 2))] : [];
+        const tick = "have" in data && v !== 8 ? count("i1", 2, 2) : null;
+        const counts = [count("i1", 3, 1), count("i1", 1, 1)][v - 9] ?? tick;
+        const counted = counts ? [up(list(lid), counts)] : [];
         return draft(uid, { ...ITEMED, ...had }, up(item(lid), data), ...counted);
     },
     // M2-09, M2-10, Delete item, counted: by writer(n).
