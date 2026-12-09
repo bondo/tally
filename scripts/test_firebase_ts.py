@@ -319,8 +319,9 @@ def mutant_problems(listing, mutant_files=MUTANT_FILES, minimum=MIN_MUTANTS):
 
 
 def project_id_problems(files):
-    """`files` maps each test file to its text. Every initializeTestEnvironment call takes `projectId: h.PROJECT`, or a `projectId` const built from it (harness.ts: one id per
-    jest worker), so two workers never share a project and one clearFirestore never wipes another worker's data."""
+    """`files` maps each test file to its text. Every initializeTestEnvironment call takes `projectId: h.PROJECT`, or a `projectId`
+    const built from it (harness.ts: one id per jest worker), so two workers never share a project and one clearFirestore never wipes
+    another worker's data."""
     problems = []
     for name, text in files.items():
         for call in text.split("initializeTestEnvironment(")[1:]:
