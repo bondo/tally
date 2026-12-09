@@ -108,7 +108,7 @@ class JoinViewModelTest {
     }
 
     @Test
-    fun theJoinIsOpenForTheHouseholdScreenUntilItReturnsWhateverItAnswers() {
+    fun theJoinIsOpenForTheHouseholdScreenUntilItReturns() {
         val gate = CompletableDeferred<Unit>()
         households.gate = gate
         viewModel.open(CODE)
@@ -116,13 +116,37 @@ class JoinViewModelTest {
         progress.joining.value shouldBe true
         gate.complete(Unit)
         progress.joining.value shouldBe false
-        households.joinResult = Membership.Failed
-        viewModel.confirm()
-        progress.joining.value shouldBe false
+        households.joined shouldBe listOf(CODE)
     }
 
     @Test
-    fun anOfflineJoinIsNeverOpen() {
+    fun aFailedJoinClosesTheProgressToo() {
+        val gate = CompletableDeferred<Unit>()
+        households.gate = gate
+        households.joinResult = Membership.Failed
+        viewModel.open(CODE)
+        viewModel.confirm()
+        progress.joining.value shouldBe true
+        gate.complete(Unit)
+        progress.joining.value shouldBe false
+        households.joined shouldBe listOf(CODE)
+    }
+
+    @Test
+    fun closingTheScreenWhileJoiningKeepsTheProgressOpenUntilTheCommitLands() {
+        val gate = CompletableDeferred<Unit>()
+        households.gate = gate
+        viewModel.open(CODE)
+        viewModel.confirm()
+        viewModel.close() // "Not now" or Back: the commit keeps running
+        progress.joining.value shouldBe true
+        gate.complete(Unit)
+        progress.joining.value shouldBe false
+        state shouldBe JoinUiState.Loading // the late answer is not shown on a closed screen
+    }
+
+    @Test
+    fun anOfflineJoinLeavesTheProgressClosed() {
         viewModel.open(CODE)
         connectivity.online = false
         viewModel.confirm()
