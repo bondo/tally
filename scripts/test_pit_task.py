@@ -244,6 +244,9 @@ class Fixture:
     def history(self):
         return os.path.join(self.dir, HISTORY)
 
+    def trust(self):
+        return os.path.join(self.dir, "build", "pit-history", "history.tests.sha256")
+
     def run(self, event):
         # Not quiet: PIT's own log line says how many mutations the history removed. --rerun: Gradle would skip an unchanged task.
         rc, out = gradle(":fakes:pitest", "--rerun", init=self.init, env=ci_env(event), quiet=False)
@@ -275,20 +278,22 @@ class PitHistoryTest(unittest.TestCase):
             self.assertEqual(rc, 0, out)
             self.assertEqual(reduced, 0, f"event {event}: a run on main or local reused results of the history:\n" + out)
             self.assertTrue(os.path.isfile(f.history()), f"event {event}: the run wrote no history file")
+        self.history_shapes(f)
+        # R2-01: a damaged history falls back to a full run (PIT 1.22.1 itself crashes on it). The last runs passed, so the trust file
+        # matches the tests and only the shape check can stop the damaged file: without it PIT would read it and fail.
+        self.assertTrue(os.path.isfile(f.trust()), "a passing run left no trust file")
+        with open(f.history(), "wb") as h:
+            h.write(b"not a PIT history file")
+        rc, out, reduced = f.run("pull_request")
+        self.assertEqual(rc, 0, "a corrupt history file must fall back to a full run:\n" + out)
+        self.assertEqual(reduced, 0, out)
         # R1-01: weaken a test body inside its suspend lambda; the test class itself is unchanged, the threshold must still fail.
         f.write_tests(LAMBDA_WEAK)
         rc, out, reduced = f.run("pull_request")
         self.assertNotEqual(rc, 0, "weaker tests passed on a pull request run with history:\n" + out)
         self.assertIn("threshold", out.lower())
         self.assertEqual(reduced, 0, "results were reused although the test classes changed:\n" + out)
-        self.history_shapes(f)
-        # A history that is damaged falls back to a full run (PIT 1.22.1 itself would crash on it).
-        f.write_tests(LAMBDA_STRONG)
-        with open(f.history(), "wb") as h:
-            h.write(b"not a PIT history file")
-        rc, out, reduced = f.run("pull_request")
-        self.assertEqual(rc, 0, "a corrupt history file must fall back to a full run:\n" + out)
-        self.assertEqual(reduced, 0, out)
+        self.assertFalse(os.path.isfile(f.trust()), "a failed run left the history trusted")
 
     def history_shapes(self, f):
         """R1-03: which files the plugin passes to PIT as history. PIT 1.22.1 crashes on the ones that are refused here."""

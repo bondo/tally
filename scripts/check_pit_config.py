@@ -48,6 +48,7 @@ PLUGIN_NEEDS = (
     (r'"pull_request"', "the pull_request event name (only pull_request runs read the history)"),
     (r"doFirst \{ arguments\.prepareHistory\(\) \}", "doFirst { arguments.prepareHistory() } (reads the history only while the test classes are unchanged)"),
     (r"doLast \{ arguments\.trustHistory\(\) \}", "doLast { arguments.trustHistory() } (a history is trusted only after a passing run)"),
+    (r"&& looksLikePitHistory\(file\)", "the shape check of the history (PIT 1.22.1 crashes on a damaged one)"),
     (r'"history\.tests\.sha256"', "the history.tests.sha256 file beside the history (R1-01: Kotest bodies are classes of their own)"),
 )
 
