@@ -23,6 +23,7 @@ from pathlib import Path
 from types import ModuleType
 
 _spec = importlib.util.spec_from_file_location("run_hook_tests", Path(__file__).resolve().parent / "hooks" / "run_hook_tests.py")
+assert _spec is not None and _spec.loader is not None, "scripts/hooks/run_hook_tests.py is missing"
 hook_runner = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(hook_runner)
 partition = hook_runner.partition
@@ -55,6 +56,7 @@ def run_serial(module: ModuleType, names: list[str]) -> int:
     loader = unittest.TestLoader()
     suite = loader.loadTestsFromNames(names, module) if names else loader.loadTestsFromModule(module)
     result = unittest.TextTestRunner(stream=sys.stdout, verbosity=1, resultclass=CountingResult).run(suite)
+    assert isinstance(result, CountingResult)
     problems = hook_runner.result_problems(result)
     for p in problems:
         print(f"tests: {p}", file=sys.stderr)
@@ -80,8 +82,13 @@ def shard_counts(out: str) -> tuple[int, int] | None:
     return None
 
 
+def module_file(module: ModuleType) -> str:
+    assert module.__file__ is not None, "the module must be a file"
+    return os.path.abspath(module.__file__)
+
+
 def run_shard(module: ModuleType, names: list[str]) -> tuple[list[str], int, str]:
-    r = subprocess.run([sys.executable, "-I", os.path.abspath(module.__file__), *names], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, "-I", module_file(module), *names], capture_output=True, text=True)
     return names, r.returncode, r.stdout + r.stderr
 
 
@@ -115,7 +122,7 @@ def run_parallel(module: ModuleType, jobs: int) -> int:
 
 
 def main(module: ModuleType, argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(prog=os.path.basename(module.__file__))
+    ap = argparse.ArgumentParser(prog=os.path.basename(module_file(module)))
     ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("tests", nargs="*", help="Class.test_name to run, serially (a child is given its shard this way)")
     args = ap.parse_args(argv)
