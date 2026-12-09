@@ -12,7 +12,7 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    that file present. A value that is not a literal, an unreadable file, and a tree with no manifest that has an `<application>` fail too.
    Attributes are read by namespace (`android:` in a manifest, none in a network security config), so a `tools:` attribute cannot hide one.
    An overlay manifest (`src/<set>/`) without `allowBackup` is skipped only when its module has a main manifest with an `<application>`.
-   The one scope exception: files of a `src/androidTest/` source set are not checked for cleartext (the test APK talks plain HTTP to the
+   Scope exceptions: files of a `src/androidTest/` source set are not checked for cleartext (the test APK talks plain HTTP to the
    Auth emulator on 10.0.2.2 and is never shipped), and such a manifest without `allowBackup` needs no main manifest; every other source
    set is checked. M2-42: a network security config of :app's `src/benchmark/` (the benchmark build type, never shipped: bundleRelease
    builds release only) may permit cleartext only on top-level `<domain-config>`s that name 10.0.2.2 alone, without subdomains and

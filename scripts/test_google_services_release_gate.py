@@ -180,6 +180,13 @@ class BenchmarkBuildType(unittest.TestCase):
         self.assertEqual(signing_config(report, "benchmark"), "debug")
         self.assertEqual(signing_config(report, "release"), "none")
 
+    def test_benchmark_has_neither_app_check_provider_of_debug_or_release(self):
+        rc, out = gradle(":app:dependencies", "--configuration", "benchmarkRuntimeClasspath")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("firebase-appcheck", out)
+        self.assertNotIn("firebase-appcheck-debug", out)
+        self.assertNotIn("firebase-appcheck-playintegrity", out)
+
     def test_the_emulator_ports_default_to_firebase_json_and_follow_the_properties(self):
         """M2-43.1 may put a delaying proxy in front of the suite: the ports are Gradle properties, by default the suite's own."""
         suite = json.loads((ROOT / "firebase/firebase.json").read_text())["emulators"]
@@ -212,8 +219,9 @@ class BenchmarkBuildType(unittest.TestCase):
         self.assertTrue(all(apk.values()), apk)
         for variant in outputs:
             self.assertTrue((ROOT / f"app/build/outputs/mapping/{variant}/mapping.txt").stat().st_size > 0, f"R8 did not run on {variant}")
-        self.assertIn(EMULATOR_HOST, dex(apk["benchmark"]))
-        self.assertNotIn(EMULATOR_HOST, dex(apk["release"]))
+        for benchmark_only in (EMULATOR_HOST, b"benchmark-placeholder"):  # the emulator suite and the no-network App Check token
+            self.assertIn(benchmark_only, dex(apk["benchmark"]))
+            self.assertNotIn(benchmark_only, dex(apk["release"]))
 
         benchmark = merged_manifest("benchmark")
         self.assertEqual([p.get(ANDROID_NS + "shell") for p in benchmark.iter("profileable")], ["true"])

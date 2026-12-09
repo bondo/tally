@@ -43,10 +43,12 @@ val firebaseEmulators =
     (
         groovy.json
             .JsonSlurper()
-            .parse(
-                isolated.rootProject.projectDirectory
-                    .file("firebase/firebase.json")
-                    .asFile,
+            .parseText(
+                providers
+                    .fileContents(
+                        isolated.rootProject.projectDirectory.file("firebase/firebase.json"),
+                    ).asText
+                    .get(),
             ) as Map<*, *>
     )["emulators"] as Map<*, *>
 

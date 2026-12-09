@@ -34,8 +34,8 @@ REQUIRED_JOBS = ("wrapper", "static", "selftests", "unit", "firebase", "ui", "sc
 
 class Classify(unittest.TestCase):
     def test_prose_and_tooling_paths_skip(self):
-        for p in ("docs/PLAN.md", "handoff/x.md", "agents/prompts/reviewer.md", "firebase/test/rules.test.ts", "firebase/firestore.rules", "scripts/tasks.py", ".githooks/pre-push",
-                  ".claude/settings.json", "CLAUDE.md", "README.md", "app/src/main/kotlin/A.kt", "core/domain/src/test/kotlin/B.kt",
+        for p in ("docs/PLAN.md", "handoff/x.md", "agents/prompts/reviewer.md", "firebase/test/rules.test.ts", "firebase/firestore.rules",
+                  "scripts/tasks.py", ".githooks/pre-push", ".claude/settings.json", "CLAUDE.md", "README.md", "app/src/main/kotlin/A.kt", "core/domain/src/test/kotlin/B.kt",
                   "app/src/main/res/values-da/strings.xml"):
             self.assertEqual(ci_scope.gradle_selftests([p]), "skip", p)
 
