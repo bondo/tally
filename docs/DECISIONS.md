@@ -1,0 +1,105 @@
+# Standing owner decisions
+
+The owner's standing rules for agents that are not yet written into the process docs or scripts, one sentence each,
+with the state-issue comment ids they come from. It replaces the standing-decisions comment 7457898961 and the
+`decisions` block of the state body (owner decision 7541568913 item 6). The reasoning behind each rule, and where
+every older decision went, is in `docs/proposals/decision-cleanup.md`.
+
+**How it changes:** only through a decisions-only PR that cites the new owner decision, reviewed and then approved by
+the approver (7239676323 item 4). The state body's `decisions` block keeps only one-off decisions still in flight
+(a single PR or task). When a rule here is written into `docs/ORCHESTRATION.md`, a prompt, `agents/roles.yaml` or a
+script, the same PR removes it from this file and adds the doc to the pointer list at the end.
+
+## Pacing and cap
+
+* **PC1 Cap.** The orchestrator sets the worker cap for non-M1 work itself, raising and lowering it, from the daily
+  pacing run (02:13 UTC, carried over at every handover): cap = ceil(((B − S)/H − O)/r), aiming at 100 % of the weekly
+  budget at the next `resetsAt`, clamped to 1..10 while weekly usage is below 90 %.
+  (7541568913 item 1, 7541376561, 7140524328, 7246353514; replaces every owner cap value, last 7540998101 item 1.)
+* **PC2 Weekly readings.** Each weekly-usage percentage the owner reads out recalibrates B (B ≈ S / reading) at the
+  next pacing run, and the reading is recorded in the state body only. (7140524328, 7153392516 item 3.)
+* **PC3 Who holds a slot.** Implementer, reviewer and approver sessions hold a slot, including an implementer whose PR
+  waits for review and an idle implementer on a parked bug; an implementer whose PR has passed review does not.
+  (7269473325, 7401925598 item 1, 7541568913 item 8.)
+* **PC4 Over the cap.** These start at once without a free slot: every ready M1 agent task (TO1), anything the owner
+  asks directly to start (its PR adds its own task row), token-saving tasks, the state-rotation pointer PR, and short
+  unblocking jobs the orchestrator chooses (a conflict merge, a re-check, an approver), each with its reason in the
+  state body's `updated.after`. (7541568913 item 7, 7236959180, 7289099153, 7389447445 item 3.)
+* **PC5 Usage limits.** A 5-hour warning or any reached limit blocks new sessions, a `seven_day` warning alone does
+  not, and whenever usage is near a limit the orchestrator keeps a self-bound wake a few minutes after `resetsAt`.
+  (7064860659, 7402172642.)
+
+## Task order and starting work
+
+* **TO1 M1 first.** Every M1 agent task starts as soon as the ready query lists it, over the cap.
+  (7507546454, 7541177966.)
+* **TO2 M2 next.** At least one M2 task runs at all times, every free non-M1 slot goes to the next M2 success-path task
+  in the order of 7507409242 (M2-30 split as in 7508819997), and other non-M1 work takes a slot only when none is
+  ready. (7541072627, 7541568913 item 2, 7507409242 item 1.)
+* **TO3 Early burn-down.** Follow-up burn-down runs alongside the milestone: up to two batches of related open
+  follow-ups at once, oldest and most severe first, about 400 changed lines each. (7454123724 item 1.)
+
+## Orchestrator handover and wakes
+
+* **HO1 Handover point.** The orchestrator hands over at about 50 % of a 1M window (25 % of a 200k window) at the next
+  batch boundary, records its context % at the first check-in and at handover, and the point is revisited by M1-211
+  once about 10 such rows exist. (7465274043, 7485531888, 7516269384 item 1, 7158603054 item 2.)
+* **HO2 Owner-started successors.** At lineage depth 6 or more, the outgoing orchestrator posts the handover comment
+  with the bootstrap prompt, sends the owner a push notification, and keeps running until the owner-started successor
+  acks. (7258587099 item 2, 7488582104 item 2, 7292827906.)
+* **HO3 Rotation timing.** The state issue rotates at a handover at which no merge is queued, and its pointer PR goes
+  over the cap (PC4) and through the approver. (7246040918 item 3, 7455369791 item 4, 7472339878 item 3.)
+* **HO4 No compaction.** Orchestrators hand over instead of compacting and do not rely on autocompaction, until the
+  platform lets us set the compaction point. (7403086226, 7403034555.)
+
+## Reviews and approvals
+
+* **RA1 Gated docs.** Privacy, product and design docs are not low-risk docs: their PRs go to the approver, never to
+  the orchestrator's own approval record. (7434020061 item 2, 7443892009 item 3.)
+* **RA2 mypy-strict ignores.** During the mypy-strict steps, `# type: ignore[no-untyped-call]  # justified: <reason>`
+  is allowed only on calls into a module that is not strict yet, and each is removed when its callee becomes strict.
+  (7472339878 item 1.)
+* **RA3 Protected edits.** When a worker needs the owner's OK for a protected edit or push (a permission rule, a pinned
+  hash, a push the classifier holds), the owner gives it directly in that worker's session, and the orchestrator never
+  relays an approval. (7125484823 item 1, 7307845333, 7357315243.)
+
+## Merges and CI
+
+* **MG1 Owner-task flips.** When the owner reports an owner task done, its `docs/tasks.toml` status flip lands at once
+  in its own status-sync PR, never bundled with a feature PR. (7460577741.)
+* **MG2 Dependency bumps.** Dependabot PRs wait for the weekly grouped worker PR and close once it merges, and action
+  pin bumps may be made by an agent through review and the approver. (7446158097 item 1, 7452274390 item 3,
+  7506593188 item 3.)
+* **MG3 submit-gradle.** The `submit-gradle` failure (kotlin-dsl not resolved) gets one rerun per PR, and at its third
+  occurrence the orchestrator files a follow-up to pin or drop that version. (7315685273 item 3.)
+* **MG4 Up to date off.** "Require branches to be up to date" stays off for good, update-branch runs only when
+  `merge_ready.py` refuses for another reason, and no server-side update-branch is used while one starts no CI.
+  (7541568913 item 4, 7368963250 item 1, 7355829200.)
+
+## Owner questions
+
+* **OW1 Owner to-dos.** The orchestrator does not ask about open owner to-dos (the MO-O rows) until the owner raises
+  them, and keeps them in the owner queue. (7541568913 item 3, 7530409280 item 4.)
+
+## Metrics
+
+* **MT1 Performance.** A performance change states its metric and carries before and after figures from the same
+  setup, or says why none could be taken, and reviewers check for it. (7517126875.)
+* **MT2 Trials.** Every trial names its metric and its end, and at the end the orchestrator reports the figures and
+  asks the owner to keep or revert. (7368963250 item 1, 7506807547, 7541568913 item 5.)
+
+## Misc
+
+* **MS1 Scheduled tasks.** Spent one-off scheduled tasks are disabled with `update_trigger enabled=false`, not deleted.
+  (7288334953 item 4, 7369209055.)
+* **MS2 This list.** A decision about a single PR or task is recorded on that PR, task row or state body only, and a
+  standing rule enters this file through a decisions-only PR. (7541568913 item 6.)
+
+## Already in the docs
+
+Approval and merge authority, the owner-retained list and the veto (ORCHESTRATION §1.1, §7.5, `approver.md`); review
+rules (§7.2, `agents/roles.yaml`, REVIEW.md); deferrals (FOLLOW-UPS.md); implementer practice (`implementer.md`);
+orchestrator wakes, lease, subscriptions and lineage depth (§1.1, §5, the card); state issue shape, rotation trigger and
+pruning (§3, §5.4); the Google SDK terms acceptance; `golden-update` and `big-pr` labels (§1.1); parked tasks
+(`tasks.py`); the MO milestone (`docs/milestones/MO.md`); the CodeQL merge case (`merge_ready.py`); local verify skips
+(`ci_scope.py`). The full mapping is section 2.9 and section 3 of `docs/proposals/decision-cleanup.md`.

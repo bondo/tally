@@ -1,7 +1,8 @@
 # Proposal: simplify the standing owner decisions
 
-Status: proposal for the owner (asked for through orchestrator #124, 2026-12-09). Nothing here is in force. Each rule
-rewords existing decisions, cited by comment id; disagreements and unclear intent are left to the owner (sections 4, 5).
+Status: record. The owner answered the open questions in decision 7541568913 (and changed pacing in 7541376561); the
+accepted list is `docs/DECISIONS.md`, which differs from section 2 where those answers say so. This file stays as the
+record of where every older decision went (sections 2.9 and 3).
 
 ## 1. Summary
 
@@ -381,7 +382,13 @@ Actions: **keep → X** (stays as rule X), **merge → X** (folded into X), **ge
    7239863908 (chosen 15 minutes later); 7064860659 "ignore weekly" → 7140524328 (pacing); pacing target 100 % at
    reset (7140524328) → 90 % (7159312200) → 100 % in the last 24 h (7403948285) → 100 % always, rounded up (7541376561).
 
-## 5. Open questions for the owner
+## 5. Open questions for the owner (answered: 7541568913)
+
+Answers, 2026-12-09: (1) the orchestrator raises and lowers the cap itself by the formula, no separate owner cap;
+(2) M2 first for every free non-M1 slot; (3) not until the owner raises them; (4) up to date stays off for good;
+(5) report the verify --fast figures now; (6) `docs/DECISIONS.md`; (7) start now, over the cap; (8) an idle parked
+implementer holds a slot; (9) Claude Ship dropped. The questions as asked:
+
 
 1. **Pacing vs. owner cap.** When the formula is below your cap, may the orchestrator lower the cap on its own
    (7488018289), or is your cap always the one used until you change it (7540998101)? PC2 assumes the second.
