@@ -188,4 +188,10 @@
     <string name="join_failed">Could not join. Try again.</string>
     <string name="join_read_failed">The invite could not be read</string>
     <string name="join_close">Close</string>
+    <string name="lists_create">Create list</string>
+    <string name="lists_progress">%1$d of %2$d</string>
+    <string name="lists_no_items">No items yet</string>
+    <string name="lists_private">Private</string>
+    <string name="lists_shared">Shared</string>
+    <string name="lists_shared_by">Shared by %1$s</string>
 </resources>

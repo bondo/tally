@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.account.avatarInitialOf
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
+import dk.bjarkebjarke.tally.home.ListsViewModel
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.join.JoinRoute
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
     private val yourNameModel: YourNameViewModel by viewModels()
     private val changePasswordModel: ChangePasswordViewModel by viewModels()
     private val deleteAccountModel: DeleteAccountViewModel by viewModels()
+    private val listsModel: ListsViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -114,6 +116,7 @@ class MainActivity : ComponentActivity() {
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
+                lists = listsModel.uiState.collectAsStateWithLifecycle().value,
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },

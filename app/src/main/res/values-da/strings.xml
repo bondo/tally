@@ -187,4 +187,10 @@
     <string name="join_failed">Du kunne ikke tilmeldes. Prøv igen.</string>
     <string name="join_read_failed">Invitationen kunne ikke læses</string>
     <string name="join_close">Luk</string>
+    <string name="lists_create">Opret liste</string>
+    <string name="lists_progress">%1$d af %2$d</string>
+    <string name="lists_no_items">Ingen ting endnu</string>
+    <string name="lists_private">Privat</string>
+    <string name="lists_shared">Delt</string>
+    <string name="lists_shared_by">Delt af %1$s</string>
 </resources>

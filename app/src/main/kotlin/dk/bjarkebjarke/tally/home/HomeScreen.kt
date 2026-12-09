@@ -3,11 +3,22 @@ package dk.bjarkebjarke.tally.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,16 +45,24 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.ListRow
+import dk.bjarkebjarke.tally.domain.list.Progress
+import dk.bjarkebjarke.tally.domain.list.Sharing
 
 /**
- * The M1 home (Q1 A, see #194): the Lists screen of wireframe 02 in its empty state, without "Create list"; M2 fills
- * it. The top bar's household icon (M1-19.3) opens the household screen through [onHousehold]; the avatar (M1-123)
- * shows [avatarInitial] and opens Account through [onAccount]; without an Account to open there is no avatar button.
+ * The Lists screen (LIST-01; wireframes 02 and 03, M2-29): the lists in [state] (nothing drawn while it loads), the
+ * empty state of wireframe 02 when there are none, and "Create list" ([onCreateList]) either way; a tap on a row is
+ * [onOpenList] with its id. The top bar is the M1 home's (Q1 A): the household icon (M1-19.3) opens the household
+ * screen through [onHousehold]; the avatar (M1-123) shows [avatarInitial] and opens Account through [onAccount];
+ * without an Account to open there is no avatar button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
+    state: ListsUiState = ListsUiState.Loaded(emptyList()),
+    onCreateList: () -> Unit = {},
+    onOpenList: (String) -> Unit = {},
     onHousehold: () -> Unit = {},
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
@@ -76,34 +95,144 @@ fun HomeScreen(
                 },
             )
         },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(onCreateList) {
+                Icon(painterResource(R.drawable.ic_add), null)
+                Spacer(Modifier.width(Spacing.s))
+                Text(stringResource(R.string.lists_create))
+            }
+        },
     ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Surface(
-                Modifier.padding(bottom = Spacing.s).size(EmptyStateBubble),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.ic_checklist), null, Modifier.size(EmptyStateIcon))
+        when (state) {
+            ListsUiState.Loading -> {
+                Box(Modifier.fillMaxSize().padding(padding))
+            }
+
+            is ListsUiState.Loaded -> {
+                if (state.rows.isEmpty()) {
+                    EmptyLists(
+                        Modifier.padding(padding),
+                    )
+                } else {
+                    Rows(state.rows, onOpenList, padding)
                 }
             }
-            Text(
-                stringResource(R.string.lists_empty_title),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                stringResource(R.string.lists_empty_body),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-            )
         }
+    }
+}
+
+@Composable
+private fun Rows(
+    rows: List<ListRow>,
+    onOpenList: (String) -> Unit,
+    padding: PaddingValues,
+) {
+    LazyColumn(
+        Modifier.fillMaxSize().padding(padding),
+        contentPadding = PaddingValues(start = Spacing.l, end = Spacing.l, top = Spacing.s, bottom = Sizes.fab * 2),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+    ) {
+        items(rows, key = { it.id }) { row -> ListRowCard(row) { onOpenList(row.id) } }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ListRowCard(
+    row: ListRow,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick,
+        Modifier.fillMaxWidth().heightIn(min = Sizes.listRowMin),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(row.name, style = MaterialTheme.typography.titleLarge)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val style = MaterialTheme.typography.bodyMedium
+                    val color = MaterialTheme.colorScheme.onSurfaceVariant
+                    val progress = row.progress
+                    Text(
+                        if (progress.total == 0) {
+                            stringResource(R.string.lists_no_items)
+                        } else {
+                            stringResource(R.string.lists_progress, progress.have, progress.total)
+                        },
+                        color = color,
+                        style = style,
+                    )
+                    Text("\u00B7", Modifier.clearAndSetSemantics {}, color = color, style = style)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val shared = row.sharing as? Sharing.Shared
+                        val by = shared?.by
+                        Icon(
+                            painterResource(if (shared == null) R.drawable.ic_lock else R.drawable.ic_group),
+                            null,
+                            Modifier.size(Sizes.icon * SMALL_ICON_PERCENT / PERCENT),
+                            tint = color,
+                        )
+                        Text(
+                            when {
+                                shared == null -> stringResource(R.string.lists_private)
+                                by == null -> stringResource(R.string.lists_shared)
+                                else -> stringResource(R.string.lists_shared_by, by)
+                            },
+                            color = color,
+                            style = style,
+                        )
+                    }
+                }
+            }
+            Icon(painterResource(R.drawable.ic_chevron_right), null)
+        }
+    }
+}
+
+private const val SMALL_ICON_PERCENT = 75
+private const val PERCENT = 100
+
+@Composable
+private fun EmptyLists(modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxSize().padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Surface(
+            Modifier.padding(bottom = Spacing.s).size(EmptyStateBubble),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_checklist), null, Modifier.size(EmptyStateIcon))
+            }
+        }
+        Text(
+            stringResource(R.string.lists_empty_title),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(R.string.lists_empty_body),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -113,4 +242,18 @@ fun HomeScreen(
 @Composable
 private fun HomeScreenPreview() {
     TallyTheme { HomeScreen() }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun HomeScreenListsPreview() {
+    val rows =
+        listOf(
+            ListRow("a", "Christmas mobiles", Progress(12, 30), Sharing.Shared("Anna")),
+            ListRow("b", "Indk\u00F8b", Progress(2, 11), Sharing.Shared(null)),
+            ListRow("c", "Board games", Progress(0, 0), Sharing.Private),
+        )
+    TallyTheme { HomeScreen(state = ListsUiState.Loaded(rows)) }
 }

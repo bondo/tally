@@ -20,6 +20,7 @@ import dk.bjarkebjarke.tally.account.DeleteAccountStep
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.home.HomeScreen
+import dk.bjarkebjarke.tally.home.ListsUiState
 import dk.bjarkebjarke.tally.household.HouseholdNoticeDialog
 import dk.bjarkebjarke.tally.signin.NoVerifyEmailActions
 import dk.bjarkebjarke.tally.signin.SignInScreen
@@ -48,6 +49,7 @@ fun TallyApp(
     account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
+    lists: ListsUiState = ListsUiState.Loaded(emptyList()),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TallyApp(
@@ -63,6 +65,7 @@ fun TallyApp(
         account = account,
         changePassword = changePassword,
         avatarInitial = avatarInitial,
+        lists = lists,
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
         finishActions = viewModel.finishActions,
         onDismissTransferFirst = viewModel::transferFirstSeen,
@@ -96,6 +99,7 @@ fun TallyApp(
     account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
+    lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     onAcknowledgeNotice: () -> Unit = {},
     finishActions: DeleteAccountActions = NoDeleteAccountActions,
     onDismissTransferFirst: () -> Unit = {},
@@ -132,6 +136,7 @@ fun TallyApp(
                             entry<StartStep.EnterName> { enterName() }
                             entry<StartStep.Notice> { key ->
                                 HomeScreen(
+                                    state = lists,
                                     onHousehold = {},
                                     avatarInitial = avatarInitial(),
                                     onAccount = account?.let { {} },
@@ -140,6 +145,7 @@ fun TallyApp(
                             }
                             entry<StartStep.Home> {
                                 HomeScreen(
+                                    state = lists,
                                     onHousehold = { opened = Opened.Household },
                                     avatarInitial = avatarInitial(),
                                     onAccount = account?.let { { opened = Opened.Account } },
