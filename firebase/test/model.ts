@@ -277,8 +277,8 @@ function countsChange(x: At, lid: string): boolean {
     const [items, haves] = [by("itemCount"), by("haveCount")];
     if (items === 1) return !b && !!a && "have" in a && haves === had(a);
     if (items === -1) return !!b && !a && "have" in b && haves === -had(b);
-    const flip = !!a && !!b && "have" in a && "have" in b && a.have !== b.have;
-    return items === 0 && flip && haves === (a.have === true ? 1 : -1);
+    const flip = !!a && !!b && "have" in a && "have" in b && Math.abs(haves) === 1;
+    return items === 0 && flip && b.have === haves < 0 && a.have === haves > 0;
 }
 
 export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {

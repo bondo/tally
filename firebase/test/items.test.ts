@@ -419,9 +419,9 @@ describe("the #199 trap: list-doc writes by a member who may write items", () =>
         ["write of an item's fields to the list doc", ITEMISH],
     ];
     // The task's list-doc keys with an item's fields: Update list's shapes deny them, and under the
-    // trap the item update's hasOnly does too. The list-doc delete as well: the counted item delete
-    // reads the list after the batch (M2-10), so the trap cannot allow it either until M2-11's
-    // uncounted delete of a deleting list. The control below asserts both.
+    // trap the item update's hasOnly does too. The list-doc delete as well: under the trap the
+    // counted item delete reads the list after the batch (M2-10), and M2-11's flagged one allows
+    // it only where its list delete does too. The control below asserts both.
     const KEYS: [string, Fields | null][] = [
         ["change of createdBy", { ...ITEMISH, createdBy: CAROL }],
         ["change of sharedWith", { ...ITEMISH, sharedWith: null }],

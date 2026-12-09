@@ -110,8 +110,8 @@ const LIST_READS: m.Request[] = [
     ).map((where) => ({ op: "list" as const, path: "lists", where })),
 ];
 
-// Items (M2-09), in the list world: one in each list, L2 a collection; the item reads get each
-// list's or query its items.
+// Items (M2-09), in the list world: one in each list, L2 a collection, each list naming it as its
+// last counted item (M2-10); the item reads get each list's or query its items.
 const item = (lid: string, iid = "i1"): string => `${list(lid)}/items/${iid}`;
 const STORED_ITEM: m.Doc = {
     ...{ name: "Milk", have: false, createdBy: ALICE, createdAt: m.T0 },
@@ -119,7 +119,12 @@ const STORED_ITEM: m.Doc = {
 };
 const ITEMED = {
     ...LISTED,
-    [list(L2)]: { ...STORED_LIST, createdBy: BOB, sharedWith: H1, kind: "COLLECTION" },
+    ...Object.fromEntries(
+        [L1, L2, L3].map((lid) => {
+            const kind = lid === L2 ? "COLLECTION" : "PLAIN";
+            return [list(lid), { ...LISTED[list(lid)], kind, countedItem: "i1" }];
+        }),
+    ),
     ...Object.fromEntries([L1, L2, L3].map((lid) => [item(lid), STORED_ITEM])),
 };
 const ITEM_READS: m.Request[] = [L1, L2, L3].flatMap((lid) => [
@@ -454,7 +459,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const second = v === 10 ? [set(item(lid, "i3"), data)] : [];
         return draft(uid, world, set(item(lid, "i2"), data), ...counted, ...second);
     },
-    // M2-09, M2-10, Update item: by writer(n); by (n >> 2) % 9: a counted tick (0); a rename (1);
+    // M2-09, M2-10, Update item: by writer(n); by (n >> 2) % 11: a counted tick (0); a rename (1);
     // a year set (2), of 1899 (3); createdBy (4) or createdAt (5) changed; a counted tick with a
     // rename (6); a second counted tick, of an item stored as had (7, #207); a tick without the
     // list's count (8); a rename with a create's count (9) or a delete's (10) naming the item.
