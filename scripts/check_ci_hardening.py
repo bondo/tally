@@ -265,8 +265,8 @@ DROPPED_IN_CI = ("android.injected.signing", "tally-debug", "GOOGLE_SERVICES_JSO
 
 
 def unit_conditions_ok(text):
-    """True when the unit job has no `if:` or continue-on-error of its own and its only conditional step is EXPECTED_REPORTS (used by
-    scripts/test_ci_scope.py and test_coverage_impact.py; secrets are banned by ci_secret_problems)."""
+    """True when the unit job has no `if:` or continue-on-error of its own and its only conditional step is EXPECTED_REPORTS (for
+    scripts/test_ci_scope.py and test_coverage_impact.py, once M1-217 has removed the debug APK steps that were conditional too)."""
     try:
         unit = yaml.safe_load(text)["jobs"]["unit"]
         conditional = [s for s in unit["steps"] if "if" in s or "continue-on-error" in s]
