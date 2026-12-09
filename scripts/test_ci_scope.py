@@ -210,9 +210,8 @@ def wiring_problems(text):
             problems.append(f"{job}: does not run {cmd}")
     for job in dict.fromkeys(job for job, _cmd, _source in CI_STEPS):
         body = job_in(text, job) or ""
-        # M1-63, M1-164, M1-153: in the unit job an allowlist. Every step with an `if:`, continue-on-error or a secret must be one of
-        # the one step scripts/check_ci_hardening.py freezes (the failure-only report upload), once; anything else is flagged, so a
-        # secret step with no `if:` fails too (M1-217: the push-to-main steps of the debug APK are gone).
+        # M1-164, M1-217: in the unit job an allowlist: the only step with an `if:` or continue-on-error is the one scripts/check_ci_hardening.py
+        # freezes (the failure-only report upload), once. Secrets are not this check's: check_ci_hardening.py bans them anywhere in ci.yml.
         if job == "unit" and not check_ci_hardening.unit_conditions_ok(text):
             problems.append("unit: if or continue-on-error")
         elif job != "unit" and (re.search(r"(?m)^\s*(?:-\s+)?if:", body) or "continue-on-error" in body):

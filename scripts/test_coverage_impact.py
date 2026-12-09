@@ -317,7 +317,7 @@ def ci_problems(text):
         problems.append("unit: the coverage impact tests step is missing or changed")
     elif CI_XML_STEP in unit and unit.index(CI_TESTS_STEP) > unit.index(CI_XML_STEP):
         problems.append("unit: the coverage impact tests run after the report they test")
-    # M1-164, M1-217: the only unit step with an `if:` (or a secret) is the failure-only report upload scripts/check_ci_hardening.py freezes, once.
+    # M1-164, M1-217: the only unit step with an `if:` or continue-on-error is the failure-only report upload scripts/check_ci_hardening.py freezes, once.
     if not check_ci_hardening.unit_conditions_ok(text):
         problems.append("unit: if or continue-on-error")
     return problems

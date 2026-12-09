@@ -262,7 +262,7 @@ def _names_context_name(expression, allowed=frozenset()):
 
 def unit_conditions_ok(text):
     """True when the unit job has no `if:` or continue-on-error of its own and its only conditional step is EXPECTED_REPORTS (for
-    scripts/test_ci_scope.py and test_coverage_impact.py, once M1-217 has removed the debug APK steps that were conditional too)."""
+    scripts/test_ci_scope.py and test_coverage_impact.py). It looks at `if:` and continue-on-error only; secrets are ci_context_problems'."""
     try:
         unit = yaml.safe_load(text)["jobs"]["unit"]
         conditional = [s for s in unit["steps"] if "if" in s or "continue-on-error" in s]
