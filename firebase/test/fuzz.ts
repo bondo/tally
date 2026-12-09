@@ -594,7 +594,7 @@ export const cases = fc
         background: fc.array(fc.tuple(fc.constantFrom(...DOCS), fc.nat()), { maxLength: 12 }),
         item: fc.noBias(fc.nat(31)),
     })
-    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item] ?? c.template }));
+    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 28] ?? c.template }));
 export type Case = typeof cases extends fc.Arbitrary<infer T> ? T : never;
 const base = (template: string): Case => ({ template, n: 0, tweaks: [], background: [] });
 export const BASES = Object.keys(TEMPLATES).map(base);
