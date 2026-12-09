@@ -258,6 +258,17 @@ def _names_apk_secret(expression, allowed=frozenset()):
     return False
 
 
+def unit_conditions_ok(text):
+    """True when the unit job has no `if:` or continue-on-error of its own and its only conditional step is EXPECTED_REPORTS (for
+    scripts/test_ci_scope.py and test_coverage_impact.py, once M1-217 has removed the debug APK steps that were conditional too)."""
+    try:
+        unit = yaml.safe_load(text)["jobs"]["unit"]
+        conditional = [s for s in unit["steps"] if "if" in s or "continue-on-error" in s]
+        return not {"if", "continue-on-error"} & set(unit) and conditional == [EXPECTED_REPORTS]
+    except (yaml.YAMLError, KeyError, TypeError):
+        return False
+
+
 def ci_secret_problems(root):
     ci = _load(root, CI_NAME)
     jobs = ci.get("jobs") or {}
