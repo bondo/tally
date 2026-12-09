@@ -28,7 +28,36 @@ NEVER = {"golden-update", "big-pr", "owner-todo", "orchestrator-state", "follow-
 
 # Rough seconds of the slow tests, each run alone (2026-12-09, M1-213.3); `--jobs N` spreads the tests over N processes by these (unlisted
 # count 1). Only balances the shards: a stale entry costs time, never coverage (test_shard_tests fails on a name that is not a test).
-SHARD_WEIGHTS = {}
+SHARD_WEIGHTS = {
+    "Pr3RuleTests.test_deleting_any_pattern_of_a_doc_rule_fails_that_rule": 88,
+    "ResolveThreadSentenceTests.test_permission_wording_is_rejected_everywhere": 78,
+    "ResolveThreadSentenceTests.test_negated_and_unrelated_wording_is_not_rejected_anywhere": 41,
+    "RuleNegativeTests.test_deleting_any_pattern_fails_that_rule_in_each_of_its_roles": 27,
+    "Pr4RuleTests.test_the_old_orchestration_wording_is_rejected": 12,
+    "NoResolveThreadTests.test_the_missed_permission_phrasings_are_rejected_everywhere": 9,
+    "MergeAgentRetiredTests.test_the_removed_wording_is_rejected_in_every_file": 7,
+    "TokenSavingsTests.test_the_replaced_wording_is_rejected": 7,
+    "NoResolveThreadTests.test_correct_ban_and_owner_only_wording_is_not_rejected": 7,
+    "Decisions7259231377Tests.test_a_changed_threshold_is_rejected": 6,
+    "MergeAgentRetiredTests.test_deleting_any_phrase_fails_a_rule": 4,
+    "Decisions7379631488Tests.test_deleting_any_phrase_fails_a_rule": 4,
+    "TokenSavingsTests.test_deleting_any_phrase_fails_a_token_savings_rule": 4,
+    "Decisions7379631488Tests.test_the_replaced_wording_is_rejected": 4,
+    "GoldenUpdateDelegationTests.test_wording_that_gives_the_label_to_the_wrong_party_is_rejected": 4,
+    "DelegatedDecisionsTests.test_every_clause_of_the_shared_block_is_pinned_in_orchestration_and_the_orchestrator_prompt": 4,
+    "Decisions7254118509Tests.test_deleting_any_phrase_fails_a_rule": 4,
+    "DelegatedDecisionsTests.test_the_owner_retained_list_is_exact_in_all_three_texts": 4,
+    "AutonomyDecisionsTests.test_deleting_any_phrase_fails_a_rule": 3,
+    "Decisions7457791636Tests.test_the_replaced_wording_is_rejected": 3,
+    "Decisions7412178313Tests.test_deleting_any_phrase_fails_a_rule": 3,
+    "Pr4RuleTests.test_the_merge_agent_owner_only_list_names_every_category_in_both_texts": 3,
+    "Decisions7368963250Tests.test_deleting_any_phrase_fails_a_rule": 3,
+    "Decisions7377322851Tests.test_deleting_any_phrase_fails_a_rule": 3,
+    "DelegatedDecisionsTests.test_orchestration_7_5_pins_the_approver_procedure": 3,
+    "Decisions7457791636Tests.test_deleting_any_phrase_fails_a_rule": 3,
+    "Issue69UsageEdgeTests.test_each_orchestration_clause_is_pinned": 3,
+    "TokenRulesAndOwnerMergeTests.test_the_stale_owner_merges_every_pr_wording_is_rejected": 3,
+}
 
 
 def real(role):
