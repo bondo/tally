@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import fnmatch
+import glob
 import re
 import shlex
 import stat
@@ -222,18 +223,38 @@ def _suffix_kind(path):
     return None
 
 
+TILDE_DIR = re.compile(r"~([+-])(?=/|$)")  # ~+ is $PWD, ~- is $OLDPWD (#284)
+
+
+def glob_hits(path, cwd):
+    """#284: the files that bash makes of a word with an unquoted * ? [ after the guard has read the line (no match: the word itself, judged as it is)."""
+    if not re.search(r"[*?\[]", path) or "$" in path or "`" in path:
+        return []
+    try:
+        return sorted(glob.glob(path, root_dir=cwd))[:5000]
+    except (OSError, ValueError):
+        return []
+
+
 def protection(path, cwd):
     """'always' (git internals), 'process' (process files) or None."""
     if not path:
         return None
+    globbed = getattr(path, "glob", False)
     if WRAPPER_WORD.search(path) or REPO_SLUG_SHADOW.search(path):
         return "process"
     proj = os.environ.get("CLAUDE_PROJECT_DIR")
     if proj:
         path = path.replace("${CLAUDE_PROJECT_DIR}", proj).replace("$CLAUDE_PROJECT_DIR", proj)
     path = path.replace("${PWD}", cwd).replace("$PWD", cwd)
+    if m := TILDE_DIR.match(path):  # expanduser does not know ~+ and ~-; the old directory is unknown, so it reads as an expansion
+        path = (cwd if m.group(1) == "+" else "$OLDPWD") + path[m.end():]
     if path.startswith("~"):
         path = os.path.expanduser(path)
+    if globbed:
+        kinds = {protection(hit, cwd) for hit in glob_hits(path, cwd)}
+        if kinds - {None}:
+            return "always" if "always" in kinds else "process"
     if "$" in path or "`" in path:  # unknown expansion: judge by the tail of the path, conservatively
         bare = path  # R1-04: an unset variable is empty; R2-05: innermost first
         while (nb := re.sub(r"\$\{[^{}]*\}|\$\([^()]*\)|`[^`]*`", "", bare)) != bare:
@@ -822,8 +843,9 @@ def check_git(words, state, assigns_dirty=False):
     if sub in ("checkout", "restore", "rm", "mv", "switch", "clean"):
         for a in args:
             if not a.startswith("-"):
-                guard_path(a if os.path.isabs(a) else os.path.join(os.path.relpath(gcwd, cwd) if gcwd != cwd else ".", a), cwd,
-                           f"git {sub} would overwrite")
+                target = Word(a if os.path.isabs(a) else os.path.join(os.path.relpath(gcwd, cwd) if gcwd != cwd else ".", a))
+                target.glob = getattr(a, "glob", False)
+                guard_path(target, cwd, f"git {sub} would overwrite")
 
 
 # ---------------------------------------------------------------- command checks
@@ -1379,9 +1401,81 @@ def record_var(a, state):
         state["vars"][name] = val
 
 
+BRACE_LIMIT = 5000
+BRACE_SEQ = re.compile(r"(-?\d+)\.\.(-?\d+)(?:\.\.(-?\d+))?|([A-Za-z])\.\.([A-Za-z])(?:\.\.(-?\d+))?")
+
+
+def brace_sequence(body):
+    """The items of {x..y[..incr]} (numbers, also zero padded, or letters), or None when body is no sequence."""
+    m = BRACE_SEQ.fullmatch(body)
+    if not m:
+        return None
+    if m.group(1) is not None:
+        a, b, step = m.group(1), m.group(2), int(m.group(3) or 1) or 1
+        width = max(len(a), len(b)) if re.match(r"-?0\d", a) or re.match(r"-?0\d", b) else 0
+        lo, hi = int(a), int(b)
+        nums = range(lo, hi + 1, abs(step)) if lo <= hi else range(lo, hi - 1, -abs(step))
+        return [str(n).zfill(width) for n in nums] if len(nums) <= BRACE_LIMIT else None
+    lo, hi, step = ord(m.group(4)), ord(m.group(5)), abs(int(m.group(6) or 1)) or 1
+    return [chr(c) for c in (range(lo, hi + 1, step) if lo <= hi else range(lo, hi - 1, -step))]
+
+
+def brace_expand(s):
+    """#284: bash's brace expansion of s ({a,b}, {x..y}, nested and in sequence; ${...} and a body with no comma or sequence stay literal). Raises
+    ValueError when it makes more than BRACE_LIMIT words."""
+    i = 0
+    while i < len(s):
+        if s.startswith("${", i):
+            i = s.find("}", i) + 1 or len(s)
+            continue
+        if s[i] == "{":
+            j, depth, commas = i + 1, 1, []
+            while j < len(s) and depth:
+                if s.startswith("${", j):
+                    j = s.find("}", j) + 1 or len(s)
+                    continue
+                depth += (s[j] == "{") - (s[j] == "}")
+                if s[j] == "," and depth == 1:
+                    commas.append(j)
+                j += 1
+            if depth == 0:
+                body = s[i + 1:j - 1]
+                cuts = [i] + commas + [j - 1]
+                items = [s[a + 1:b] for a, b in zip(cuts, cuts[1:], strict=False)] if commas else brace_sequence(body)
+                if items is not None:
+                    out = [r for it in items for r in brace_expand(s[:i] + it + s[j:])]
+                    if len(out) > BRACE_LIMIT:
+                        raise ValueError("brace expansion too large")
+                    return out
+        i += 1
+    return [s]
+
+
+def brace_words(words):
+    """#284: cmd.words after brace expansion, which bash does before every other expansion (an empty result is dropped; the assignments in front of
+    the command name are not expanded)."""
+    out, lead = [], True
+    for w in words:
+        lead = lead and is_assign(w, "shell")
+        if lead or not getattr(w, "glob", False) or "{" not in w:
+            out.append(w)
+            continue
+        try:
+            parts = brace_expand(str(w))
+        except ValueError:
+            deny("a brace expansion that large cannot be checked; write the words out")
+        for p in parts:
+            if p or len(parts) == 1:
+                nw = Word(p)
+                nw.glob, nw.asg, nw.ud = w.glob, getattr(w, "asg", None), w.ud
+                out.append(nw)
+    return out
+
+
 def check_simple(cmd, state, depth):
     if depth > 8:
         deny("command nesting is too deep to check")
+    cmd.words = brace_words(cmd.words)
     if cmd.gettext:  # R5-01: bash looks $"..." up in a message catalog when it parses the line, so its value cannot be known here
         deny('a $"..." word is translated by bash when it parses the line, so the guard cannot read it; write "..." without the $')
     for t in cmd.writes:
