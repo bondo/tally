@@ -36,6 +36,36 @@ val appVersionCode =
         }
     }
 
+// M2-42 (docs/milestones/M2.md section 6): the benchmark build talks to the Firebase emulator suite at these ports, by default
+// firebase/firebase.json's; -Ptally.benchmark.authPort and -Ptally.benchmark.firestorePort move them (M2-43.1 may put a delaying
+// proxy in front of the suite). Anything but a port from 1 to 65535 in plain digits fails the build.
+val firebaseEmulators =
+    (
+        groovy.json
+            .JsonSlurper()
+            .parse(
+                isolated.rootProject.projectDirectory
+                    .file("firebase/firebase.json")
+                    .asFile,
+            ) as Map<*, *>
+    )["emulators"] as Map<*, *>
+
+fun benchmarkEmulatorPort(service: String): Int {
+    val property = "tally.benchmark.${service}Port"
+    val raw = providers.gradleProperty(property).orNull
+    val port = raw?.takeIf { Regex("[1-9][0-9]{0,4}").matches(it) }?.toInt()?.takeIf { it <= 65_535 }
+    return when {
+        raw == null -> ((firebaseEmulators[service] as Map<*, *>)["port"] as Number).toInt()
+
+        port != null -> port
+
+        else -> throw GradleException(
+            "-P$property=\"$raw\" is not a port: give a whole number from 1 to 65535 in plain digits, or leave " +
+                "the property out for firebase/firebase.json's (M2-42).",
+        )
+    }
+}
+
 // M6-01: release is signed with the Play upload key (MO-O10) only when both variables are set, as the Play workflow does
 // from its environment secrets; neither keeps release unsigned (M1-33's release-smoke job). An empty value counts as unset
 // (an absent GitHub secret reads as empty). The keystore lives outside the checkout, so it cannot be committed by accident.
@@ -148,6 +178,16 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+        // M2-42: the startup measurement's build, release-like (R8 and resource shrinking, not debuggable) but signed with the
+        // debug key, on the Firebase emulator suite (src/benchmark). The Play workflow builds bundleRelease alone; neither it
+        // nor bundleRelease builds this (scripts/test_google_services_release_gate.py).
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            buildConfigField("int", "AUTH_EMULATOR_PORT", benchmarkEmulatorPort("auth").toString())
+            buildConfigField("int", "FIRESTORE_EMULATOR_PORT", benchmarkEmulatorPort("firestore").toString())
+        }
     }
 
     testOptions {
@@ -186,6 +226,10 @@ android {
 val googleServicesStandIn =
     !file("google-services.json").exists() && fileTree("src") { include("*/google-services.json") }.isEmpty
 
+// M2-42: the benchmark build always takes the stand-in, beside a real config too, so it reaches the emulator suite's project
+// (demo-tally), and packaging it is never refused.
+val standInBuildType = "benchmark"
+
 abstract class GoogleServicesStandIn : DefaultTask() {
     @get:Input abstract val packageName: Property<String>
 
@@ -222,10 +266,10 @@ abstract class RefuseGoogleServicesStandIn : DefaultTask() {
         )
 }
 
-if (googleServicesStandIn) {
-    // Runs after the plugin's own onVariants callback, so this replaces its search paths. One stand-in per variant: the
-    // plugin looks for a client with exactly the variant's application id.
-    androidComponents.onVariants { variant ->
+// Runs after the plugin's own onVariants callback, so this replaces its search paths. One stand-in per variant: the
+// plugin looks for a client with exactly the variant's application id.
+androidComponents.onVariants { variant ->
+    if (googleServicesStandIn || variant.buildType == standInBuildType) {
         val name = variant.name.replaceFirstChar(Char::uppercase)
         val standIn =
             tasks.register<GoogleServicesStandIn>("googleServicesStandIn$name") {
@@ -238,7 +282,7 @@ if (googleServicesStandIn) {
             dependsOn(standIn)
             googleServicesJsonFiles.set(standIn.map { listOf(it.jsonFile.get().asFile) })
         }
-        if (variant.buildType != "debug" && !allowStandInRelease) {
+        if (variant.buildType != "debug" && variant.buildType != standInBuildType && !allowStandInRelease) {
             val refuse =
                 tasks.register<RefuseGoogleServicesStandIn>("refuseGoogleServicesStandIn$name") {
                     variantName.set(variant.name)
@@ -445,6 +489,9 @@ dependencies {
     // M1-26 (R5): Play Integrity in release, the debug provider in debug builds; neither is enforced yet (MO-O1).
     releaseImplementation(libs.firebase.appcheck.playintegrity)
     debugImplementation(libs.firebase.appcheck.debug)
+    // M2-42: the benchmark build points Auth and Firestore at the emulator suite itself (src/benchmark).
+    "benchmarkImplementation"(libs.firebase.auth)
+    "benchmarkImplementation"(libs.firebase.firestore)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     debugImplementation(libs.compose.ui.tooling)

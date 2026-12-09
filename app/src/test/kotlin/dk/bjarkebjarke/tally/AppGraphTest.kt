@@ -54,6 +54,7 @@ import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
 import dk.bjarkebjarke.tally.session.StartedActivity
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -167,10 +168,20 @@ class AppGraphTest {
     @Inject
     lateinit var minVersionStore: MinVersionStore
 
+    @Inject
+    lateinit var firebaseEndpoints: Set<@JvmSuppressWildcards FirebaseEndpoints>
+
     /** TallyApplication initialises Firebase in the app; the Hilt test application does not. */
     @Before
     fun firebase() {
         FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
+    }
+
+    /** M2-42: only the benchmark build (src/benchmark) moves Firebase to the emulator suite; this graph does not. */
+    @Test
+    fun firebaseKeepsItsOwnEndpoints() {
+        hilt.inject()
+        firebaseEndpoints.shouldBeEmpty()
     }
 
     /** M1-62: with no minimum read, the update gate passes (the name gate is Firestore's since M1-39.2, below). */

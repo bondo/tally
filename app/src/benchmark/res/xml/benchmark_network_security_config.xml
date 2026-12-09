@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M2-42: plain HTTP to the Firebase emulator suite on the host (10.0.2.2 from an Android emulator) and nowhere else; every other
+     host keeps the platform default, no cleartext. scripts/check_build_guards.py accepts this shape in src/benchmark only. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>
