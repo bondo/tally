@@ -1394,12 +1394,13 @@ class HandoverMetricsFixRound1Tests(unittest.TestCase):
     def doc(self, name):
         return (ROOT / name).read_text(encoding="utf-8")
 
-    def test_the_rerun_of_the_analysis_is_a_todo_task_that_depends_on_m1_210_and_m1_210_names_it(self):
+    def test_the_rerun_of_the_analysis_is_a_task_that_depends_on_m1_210_and_m1_210_names_it(self):
         tasks = {t["id"]: t for t in tomllib.loads(self.doc("docs/tasks.toml"))["task"]}
         rerun = [t for t in tasks.values() if "orchestrator-handover-point" in t.get("notes", "") and t["id"] != "M1-210"
                  and "M1-210" in t.get("depends_on", [])]
         self.assertEqual(len(rerun), 1)
-        self.assertEqual((rerun[0]["status"], rerun[0]["depends_on"]), ("todo", ["M1-210"]))
+        self.assertIn(rerun[0]["status"], ("todo", "done"))  # done once M1-211 lands
+        self.assertEqual(rerun[0]["depends_on"], ["M1-210"])
         self.assertIn("about 10", rerun[0]["notes"])
         self.assertIn("7485531888", rerun[0]["notes"])
         self.assertIn(rerun[0]["id"], tasks["M1-210"]["notes"])
