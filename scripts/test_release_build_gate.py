@@ -3,6 +3,7 @@
 Run: python3 -I scripts/test_release_build_gate.py   (a slow Gradle self-test, scripts/ci_scope.py SELFTESTS)
 (a) :app's versionCode is -Ptally.versionCode when given: a whole number from 1 to 2100000000 (Play's maximum), written as plain
     digits; anything else fails the build with a message naming the property. Without the property it stays 1.
+    The version name is "0.0.1 (<versionCode>)" so Android's app info shows the installed Play build ("0.0.1 (1)" locally).
 (b) Release is signed with the upload key only when both TALLY_UPLOAD_KEYSTORE (an absolute path to a PKCS12 file outside the
     checkout) and TALLY_UPLOAD_KEYSTORE_PASSWORD are set (non-empty), with the alias tally-upload from the build file; one of the
     two alone fails the build without printing the password; :app:checkUploadKey opens the key before any release work (a wrong
@@ -73,13 +74,29 @@ def sha256(keytool_out):
 
 
 class VersionCode(unittest.TestCase):
-    def manifest_version_code(self, *args):
+    def manifest_attribute(self, attribute, *args):
         shutil.rmtree(MANIFESTS, ignore_errors=True)
         rc, out = gradle(":app:processReleaseManifest", *args)
         self.assertEqual(rc, 0, out)
         manifests = list(MANIFESTS.rglob("AndroidManifest.xml"))
         self.assertEqual(len(manifests), 1, manifests)
-        return ET.parse(manifests[0]).getroot().get(ANDROID_NS + "versionCode")
+        return ET.parse(manifests[0]).getroot().get(ANDROID_NS + attribute)
+
+    def manifest_version_code(self, *args):
+        return self.manifest_attribute("versionCode", *args)
+
+    def manifest_version_name(self, *args):
+        return self.manifest_attribute("versionName", *args)
+
+    def test_version_name_carries_the_version_code_so_app_info_shows_the_play_build(self):
+        for value in ("68", "2100000000"):
+            self.assertEqual(self.manifest_version_name(f"-Ptally.versionCode={value}"), f"0.0.1 ({value})")
+
+    def test_version_name_without_the_property_shows_the_default_code_1(self):
+        self.assertEqual(self.manifest_version_name(), "0.0.1 (1)")
+
+    def test_version_name_is_not_the_bare_fixed_version(self):
+        self.assertNotEqual(self.manifest_version_name("-Ptally.versionCode=5"), "0.0.1")
 
     def test_without_the_property_it_stays_1(self):
         self.assertEqual(self.manifest_version_code(), "1")

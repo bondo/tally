@@ -118,7 +118,8 @@ android {
         applicationId = "dk.bjarkebjarke.tally"
         targetSdk = 37
         versionCode = appVersionCode
-        versionName = "0.0.1"
+        // The build number rides in the name so Android's app info shows which Play build is installed ("0.0.1 (1)" locally).
+        versionName = "0.0.1 ($appVersionCode)"
         // M1-86 (owner decision 7110878938) made the Google sign-in switch; M1-154 (7272832415 item 3) turns it on in
         // v1. -Ptally.googleSignIn=false builds with it off (to look at the screens; the off state stays tested).
         buildConfigField(
