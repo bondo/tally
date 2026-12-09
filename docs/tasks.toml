@@ -3993,7 +3993,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-O13", "MO-O1"]
-notes = "docs/milestones/M1.md R5 steps 2-4. Before the first external tester and at least two weeks before App Check enforcement. Owner decision 7436548042 (Play internal track first): starts with the Play app signing key's fingerprint (MO-O13) instead of waiting for the GitHub key (was depends_on MO-O6); MO-O6 adds the GitHub key's fingerprint. Device integrity only stays, so the GitHub APK keeps passing once it exists (PLAN App Check row). was M6-O3 (7453732821). App Check's Play Integrity provider needs the SHA-256 of the deployment certificate (deployment_cert.der of a quantum-ready app signing key), already registered 2026-12-08 (#695 7520834547)"
+notes = "docs/milestones/M1.md R5 steps 2-4. Before the first external tester and at least two weeks before App Check enforcement. Owner decision 7436548042 (Play internal track first): starts with the Play app signing key's fingerprint (MO-O13) instead of waiting for the GitHub key (was depends_on MO-O6); MO-O6 adds the GitHub key's fingerprint. Device integrity only stays, so the GitHub APK keeps passing once it exists (PLAN App Check row). was M6-O3 (7453732821). App Check's Play Integrity provider needs the SHA-256 of the deployment certificate (deployment_cert.der of a quantum-ready app signing key), already registered 2026-12-08 (#695 7520834547). The API key steps MO-O17 to MO-O20 (M1.md R8) run alongside and finish before enforcement, so enforcement is judged on metrics taken under the final key settings"
 
 [[task]]
 id = "MO-O9"
@@ -4108,6 +4108,56 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["MO-04", "MO-O15"]
 notes = "From R1-02 of PR 693. MO-04 adds section 10 marked as a draft (`[To approve (MO-04) ...]` / `[Til godkendelse (MO-04) ...]`), and the header and footer of both files say sections 1 to 9 are approved. After the owner approves section 10 (MO-O15, recorded as an owner decision cited by comment id; the approver gate on docs/privacy paths approves merges, not the text), this row removes that marker, changes the header and footer to plain 'Approved <date>' / 'Godkendt <date>' as MO-O2 did, and keeps any `[To confirm (MO-04) ...]` marker the owner leaves. Docs only. If the owner approves inside PR 693 before it merges, the PR does this and this row is dropped"
+
+[[task]]
+id = "MO-O17"
+title = "API keys, step 1: record both Firebase keys' settings and 30-day traffic per API, and which key the Auth email links carry"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["MO-O11"]
+notes = "docs/milestones/M1.md R8 (owner request of 2026-12-08). The baseline for every later key step and its rollback; changes nothing. Google Cloud console, project tally-c1a15: (1) APIs and Services, Credentials, API keys: for 'Android key (auto created by Firebase)' and 'Browser key (auto created by Firebase)' open each key and screenshot its Application restrictions and the full list of 25 APIs under API restrictions (the rollback copy). (2) APIs and Services, Enabled APIs and services, range 30 days: for each API with traffic open it, Metrics, filter Credentials to each key, and note requests and 4xx per API and key (if the page offers no Credentials filter, note what it offers). (3) Firebase console, Project settings, General: note the last 4 characters of the Web API key. (4) On the Play internal build: request a password reset and sign up a fresh email; in each email link note the last 4 characters of the apiKey parameter and which key they match (Credentials, Show key). Post the table (key, API, requests, 4xx), the screenshots and the link answer on this to-do's issue, with key values reduced to their last 4 characters (public values, but short is enough). Decides MO-O19 (it is skipped if the links carry the Android key) and MO-O20"
+
+[[task]]
+id = "MO-O18"
+title = "API keys, step 2: trim the Android key's API restrictions to the nine APIs the app uses plus any with traffic (checked on the Play build)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "high"
+depends_on = ["MO-O17"]
+notes = "docs/milestones/M1.md R8. Risk high: a wrong cut refuses sign-in or Firestore for every install; rollback restores MO-O17's list. Keep identitytoolkit, securetoken, firestore, datastore, firebaseappcheck, firebaseinstallations and firebasetelemetry (Firebase's per-product table for Auth, Firestore, App Check and Crashlytics) and firebase and logging (the table's all-products rows), plus every other API that MO-O17 saw with traffic from this key, whether the table explains it or not (note each on the issue); such an API goes only in a later step of its own, once shown unneeded, with the same check. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Android key (auto created by Firebase)', API restrictions: Restrict key, untick the rest, Save. Wait 10 minutes, then run the R8 check (a) to (f) on the Play internal build and post the result next to MO-O17's baseline; a failed check is rolled back the same day. Independent of MO-O8; done before App Check enforcement (M6)"
+
+[[task]]
+id = "MO-O19"
+title = "API keys, step 3: restrict the Android key to dk.bjarkebjarke.tally and the three Play signing SHA-1s (checked on the Play build)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "high"
+depends_on = ["MO-O18"]
+notes = "docs/milestones/M1.md R8. Skipped if MO-O17 found the Android key in the Auth email links (the browser action page sends no Android headers, so every verification and reset link would fail): then this row's status becomes dropped with that reason in its notes, through a status-sync PR (an issue closed as not planned does not finish an owner task), which frees MO-07. Waits for the CI debug APK drop (owner decision 7522837739 item 2): the test key D7:6D:7F:... is not listed, so the main-push debug APK would be refused. No drop row exists yet (PR 723 drops only the GitHub APK rows), so the first step here is a check: the latest push to main has no tally-debug-<sha> artifact (Actions, the ci run of that push); if it has one, stop. The drop row's id goes into this row's depends_on when that row is written. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Android key (auto created by Firebase)', Application restrictions: Android apps; Add an item three times, each with package name dk.bjarkebjarke.tally and one SHA-1: 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7 (deployment certificate, signs installs today), DB:42:6C:11:42:71:36:14:2C:BE:8F:EB:5F:10:D6:10:05:30:16:B3 and 04:29:8E:64:70:DD:99:1A:A5:22:9A:CE:D3:58:31:1A:4A:33:3E:F9 (hybrid certificates Play may switch to; #695 comment 7520780779); Save. Wait 10 minutes, then run the R8 check (a) to (f) on the Play internal build installed from Play (a sideloaded or local build is refused by design) and post the result; a failed check is rolled back the same day. When Play rotates or adds a signing certificate, its SHA-1 is added here first. Done before App Check enforcement (M6)"
+
+[[task]]
+id = "MO-O20"
+title = "API keys, step 4: restrict the Browser key to the Auth action pages by HTTP referrer and to Identity Toolkit (not deleted)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["MO-O17"]
+notes = "docs/milestones/M1.md R8. Nothing in the repository uses the Browser key (site/ and pages.yml have no Firebase SDK; the rules deploy is keyless); its likely user is the default Auth action page on tally-c1a15.firebaseapp.com. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Browser key (auto created by Firebase)'. In case (3) below change nothing. Otherwise: Application restrictions: Websites, add tally-c1a15.firebaseapp.com/* and tally-c1a15.web.app/*; API restrictions by MO-O17's result, with MO-O18's traffic rule (an API with traffic from this key in the baseline stays until its user is found): (1) this key in the email links: identitytoolkit.googleapis.com and securetoken.googleapis.com plus any other API with traffic; (2) the Android key in the links and no traffic on this key in 30 days: identitytoolkit only; (3) the Android key in the links but traffic on this key: its user is unknown, so post the APIs and traffic on this issue for the owner to trace, and restrict the key in a later step once the user is found. Save. Not deleted: Firebase calls a deletion permanent, and a restricted unused key costs nothing. Wait 10 minutes, then run R8 check (e) (a reset link and a verification link open and complete in a browser) and (f) for this key, and post the result; a failed check is rolled back the same day. Done before App Check enforcement (M6)"
+
+[[task]]
+id = "MO-07"
+title = "Docs: record the hardened API key settings in M1.md R8 (final API lists, restrictions, skipped steps and why)"
+milestone = "MO"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["MO-O18", "MO-O19", "MO-O20"]
+notes = "docs/milestones/M1.md R8. Docs only, normal env, about 40 changed lines. From the results the owner posted on the MO-O17 to MO-O20 issues: a short table per key (API list, application restriction, the date and the check result) replaces R8's plan wording, and any API kept beyond the nine, any skipped step (MO-O19 dropped) and any open Browser key case is named with its reason. No repository check of the package and SHA-1 list: the console is the source of truth and CI could read it only with a new Google credential, which costs more than a hand-kept list of three values gains; revisit if the SHA-1 list ends up copied in a third place"
 
 [[task]]
 id = "MO-FU"
