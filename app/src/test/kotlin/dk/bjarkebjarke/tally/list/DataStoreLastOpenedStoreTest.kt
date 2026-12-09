@@ -4,11 +4,15 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -17,6 +21,7 @@ import java.io.IOException
 import kotlin.random.Random
 
 private const val SAMPLES = 100
+private const val WAIT_MS = 5_000L
 
 /** M2-26 (L18): the last-opened times survive a restart, are pruned to visible lists, and are deleted whole. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -41,6 +46,17 @@ class DataStoreLastOpenedStoreTest {
 
     @Test
     fun nothingAtFirst() = runBlocking<Unit> { store().all() shouldBe emptyMap() }
+
+    @Test
+    fun timesEmitsTheStoredTimesAgainAfterEachWrite() =
+        runBlocking<Unit> {
+            val store = store()
+            store.save("a", 1)
+            store.times().first() shouldBe mapOf("a" to 1L)
+            val later = async(start = CoroutineStart.UNDISPATCHED) { store.times().first { it["a"] == 3L } }
+            store.save("a", 3)
+            withTimeout(WAIT_MS) { later.await() } shouldBe mapOf("a" to 3L)
+        }
 
     @Test
     fun aSavedTimeKeepsTheLatestPerList() =

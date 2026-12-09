@@ -7,7 +7,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import java.io.IOException
 
 /**
@@ -28,6 +30,8 @@ class DataStoreLastOpenedStore(
         } catch (ignored: IOException) {
             emptyMap() // justified: an unreadable file is the same as no times, they only order the lists
         }
+
+    override fun times(): Flow<Map<String, Long>> = flowOf(emptyMap()) // stub until the failing test is committed
 
     override suspend fun save(
         listId: String,
