@@ -477,7 +477,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-35 | Offline banner (SYNC-01, OQ-14; wireframe 06) | blocked | M2-31 | implementer |  |
 | M2-36 | Done-when&#58; two-client sync UI test (SYNC-02) | blocked | M2-31 | implementer |  |
 | M2-37 | Privacy text en/da and the stories wording after the M2 decisions (docs) | blocked | M2-O1, M2-24, M2-25, M2-26, M2-28 | implementer |  |
-| M2-41 | Startup measurement 1&#58; report fully drawn when the start root is Ready, and trace sections for … | ready | none | implementer |  |
+| M2-41 | Startup measurement 1&#58; report fully drawn when the start root is Ready, and trace sections for … | in progress | none | implementer | [#755](https://github.com/bondo/tally/issues/755) |
 | M2-42 | Startup measurement 2&#58; a benchmark build type (release-like, debug-signed) on the Firebase emul… | ready | none | implementer |  |
 | M2-43 | Startup measurement 3&#58; scripts/startup_measure.py part 1, seed the owner, sign in, one cold-sta… | blocked | M2-41, M2-42 | implementer |  |
 | M2-43.1 | Startup measurement 3b&#58; scripts/startup_measure.py part 2, the delayed and offline sets, base an… | blocked | M2-43 | implementer |  |
@@ -525,7 +525,7 @@ flowchart LR
     n26["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (blocked)"]:::blocked
     n27["M2-36 Done-when: two-client sync UI test (S… (blocked)"]:::blocked
     n28["M2-37 Privacy text en/da and the stories wor… (blocked)"]:::blocked
-    n29["M2-41 Startup measurement 1: report fully d… (ready)"]:::ready
+    n29["M2-41 Startup measurement 1: report fully d… (in progress)"]:::progress
     n30["M2-42 Startup measurement 2: a benchmark b… (ready)"]:::ready
     n31["M2-43 Startup measurement 3: scripts/startu… (blocked)"]:::blocked
     n32["M2-43.1 Startup measurement 3b: scripts/start… (blocked)"]:::blocked
