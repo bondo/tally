@@ -113,3 +113,30 @@ test.each<[string, m.Doc]>([
     expect(m.decide(world, caller, rename({}))).toBe("allowed");
     expect(m.decide(world, caller, rename(changed))).toBe("denied");
 });
+
+// A count the fuzz writes as the request time (seed 3 found it): the model's arithmetic treats it as
+// no number and denies, as the rules do, instead of throwing on the symbol.
+test.each(["itemCount", "haveCount"])("the model denies a counted create with %s now", (key) => {
+    const [lid, path] = ["Kq3ZtW9xLm2RbV7nPc4D", "lists/Kq3ZtW9xLm2RbV7nPc4D"];
+    const stored: m.Doc = {
+        ...{ kind: "PLAIN", name: "Food", createdBy: "alice", sharedWith: null },
+        ...{ schemaVersion: 1, createdAt: m.T0, updatedAt: m.T0, itemCount: 0, haveCount: 0 },
+    };
+    const caller: m.Caller = { uid: "alice", auth: "verified" };
+    const added: m.Doc = {
+        ...{ name: "Milk", have: false, createdBy: "alice", createdAt: m.NOW },
+        ...{ updatedAt: m.NOW, updatedBy: "alice" },
+    };
+    const create = (counts: m.Doc): m.Request => ({
+        op: "commit",
+        writes: [
+            { op: "set", path: `${path}/items/i1`, data: added },
+            { op: "update", path, data: { countedItem: "i1", updatedAt: m.NOW, ...counts } },
+        ],
+    });
+    const world = new Map([[`lists/${lid}`, stored]]);
+    expect(m.decide(world, caller, create({ itemCount: 1, haveCount: 0 }))).toBe("allowed");
+    expect(m.decide(world, caller, create({ itemCount: 1, haveCount: 0, [key]: m.NOW }))).toBe(
+        "denied",
+    );
+});
