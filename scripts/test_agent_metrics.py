@@ -4,6 +4,7 @@ import csv
 import datetime
 import io
 import json
+import math
 import random
 import sys
 import tempfile
@@ -613,32 +614,42 @@ class PacingTests(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(f["spent_usd"], "0.00")
         self.assertEqual(f["sessions_counted"], "0")
-        self.assertEqual(f["target_pct"], "90")
-        self.assertEqual(f["remaining_usd"], "1719.00")  # 0.90 * 1910
+        self.assertNotIn("target_pct", f)  # the target is always 100 % of the weekly budget (7541568913 item 1)
+        self.assertEqual(f["remaining_usd"], "1910.00")  # B - S
         self.assertEqual(f["hours_to_reset"], "96.00")
-        self.assertEqual(f["cap"], "6")  # floor((1719/96 - 4) / 2) = floor(6.95)
+        self.assertEqual(f["cap"], "8")  # ceil((1910/96 - 4) / 2) = ceil(7.95)
         self.assertEqual(f["week_start"], "2026-11-28T00:00:00Z")
 
-    def test_cap_is_the_floor_of_the_remaining_budget_per_hour_less_the_orchestrator_per_worker_rate(self):
+    def test_cap_is_the_ceiling_of_the_remaining_budget_per_hour_less_the_orchestrator_per_worker_rate(self):
         comments = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "100.00"), sess("s2", "19.00"))]
         code, f, _ = self.run_pacing(comments)
         self.assertEqual(code, 0)
         self.assertEqual(f["spent_usd"], "119.00")
-        self.assertEqual(f["remaining_usd"], "1600.00")
-        self.assertEqual(f["budget_per_hour_usd"], "16.67")
-        self.assertEqual(f["cap_unclamped"], "6")  # floor((1600/96 - 4) / 2) = floor(6.33)
-        self.assertEqual(f["cap"], "6")
+        self.assertEqual(f["remaining_usd"], "1791.00")
+        self.assertEqual(f["budget_per_hour_usd"], "18.66")
+        self.assertEqual(f["cap_unclamped"], "8")  # ceil((1791/96 - 4) / 2) = ceil(7.33); the old floor gave 7
+        self.assertEqual(f["cap"], "8")
 
-    def test_within_24_hours_of_the_reset_the_target_is_100_percent(self):
+    def test_the_ceiling_changes_nothing_when_the_division_is_exact(self):
+        # B = 1920, H = 96: B/H = 20, O = 4, r = 2 -> exactly 8
+        code, f, _ = self.run_pacing([], budget="1920")
+        self.assertEqual((code, f["cap_unclamped"]), (0, "8"))
+        code, f, _ = self.run_pacing([], budget="1921")  # one dollar more rounds up to the next worker
+        self.assertEqual((code, f["cap_unclamped"]), (0, "9"))
+
+    def test_the_target_is_100_percent_at_every_distance_from_the_reset(self):
         comments = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "119.00"))]
-        code, f, _ = self.run_pacing(comments, now="2026-12-04T00:00:00Z")  # exactly 24 h
-        self.assertEqual((code, f["target_pct"], f["remaining_usd"]), (0, "100", "1791.00"))
-        code, f, _ = self.run_pacing(comments, now="2026-12-03T23:59:59Z")  # one second over 24 h
-        self.assertEqual((code, f["target_pct"], f["remaining_usd"]), (0, "90", "1600.00"))
+        for now in ("2026-12-04T00:00:00Z", "2026-12-03T23:59:59Z", "2026-12-01T00:00:00Z", "2026-11-28T00:00:00Z"):  # 24 h, 24 h + 1 s, 96 h, 7 days
+            with self.subTest(now=now):
+                code, f, _ = self.run_pacing(comments, now=now)
+                self.assertEqual((code, f["remaining_usd"]), (0, "1791.00"))  # B - S, never 0.90 * B - S
+                self.assertNotIn("target_pct", f)
 
     def test_cap_is_at_least_1_below_90_percent_weekly_even_when_the_orchestrator_eats_the_rate(self):
+        code, f, _ = self.run_pacing([], orch="30")
+        self.assertEqual((code, f["cap_unclamped"], f["cap"]), (0, "-5", "1"))  # ceil((1910/96 - 30) / 2) = ceil(-5.05)
         code, f, _ = self.run_pacing([], orch="20")
-        self.assertEqual((code, f["cap_unclamped"], f["cap"]), (0, "-2", "1"))  # floor((1719/96 - 20) / 2) = -2
+        self.assertEqual((code, f["cap_unclamped"], f["cap"]), (0, "0", "1"))  # ceil(-0.05) is 0, the clamp lifts it to 1
 
     def test_cap_is_at_most_10(self):
         code, f, _ = self.run_pacing([], worker="0.5")
@@ -648,7 +659,7 @@ class PacingTests(unittest.TestCase):
         comments = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "1800.00"))]
         code, f, _ = self.run_pacing(comments)
         self.assertEqual(code, 0)
-        self.assertEqual((f["remaining_usd"], f["weekly_pct"], f["cap"]), ("-81.00", "94", "0"))
+        self.assertEqual((f["remaining_usd"], f["weekly_pct"], f["cap_unclamped"], f["cap"]), ("110.00", "94", "-1", "0"))  # ceil(-1.43)
 
     def test_exactly_90_percent_weekly_already_allows_zero(self):
         comments = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "1719.00"))]
@@ -757,9 +768,9 @@ class PacingTests(unittest.TestCase):
         comments = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "119.00"))]
         code, f, _ = self.run_pacing(comments, live="600.00")
         self.assertEqual(code, 0)
-        self.assertEqual((f["live_usd"], f["spent_usd"], f["remaining_usd"], f["cap"]), ("600.00", "719.00", "1000.00", "3"))
+        self.assertEqual((f["live_usd"], f["spent_usd"], f["remaining_usd"], f["cap"]), ("600.00", "719.00", "1191.00", "5"))
         code, f, _ = self.run_pacing(comments)  # no --live-usd: zero, and the cap of the comments alone
-        self.assertEqual((code, f["live_usd"], f["spent_usd"], f["cap"]), (0, "0.00", "119.00", "6"))
+        self.assertEqual((code, f["live_usd"], f["spent_usd"], f["cap"]), (0, "0.00", "119.00", "8"))
 
     def test_live_cost_counts_towards_the_90_percent_floor(self):
         code, f, _ = self.run_pacing([], live="1800", orch="20")
@@ -778,8 +789,18 @@ class PacingTests(unittest.TestCase):
         with redirect_stdout(out), self.assertRaises(SystemExit):
             am.main(["pacing", "--help"])
         text = " ".join(out.getvalue().split())
-        for cited in ("7.7.5", "1.1", "7140524328", "7159312200"):
+        for cited in ("7.7.5", "1.1", "7140524328", "7159312200", "7541568913", "7541376561"):
             self.assertIn(cited, text)
+
+    def test_help_describes_the_ceiling_and_the_100_percent_target_not_the_old_form(self):
+        out = io.StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit):
+            am.main(["pacing", "--help"])
+        text = " ".join(out.getvalue().split())
+        self.assertIn("cap = ceil(((B - S) / H - O) / r)", text)
+        self.assertIn("100 %", text)
+        for old in ("floor(", "0.90", "t = 1.00", "R = t*B - S"):
+            self.assertNotIn(old, text)
 
     def test_cap_stays_in_range_and_never_rises_with_spend(self):
         rng = random.Random(159)
@@ -798,6 +819,8 @@ class PacingTests(unittest.TestCase):
                 self.assertEqual((code, err), (0, ""))
                 floor = 1 if spent * 10 < budget * 9 else 0
                 self.assertTrue(floor <= int(f["cap"]) <= 10, (budget, orch, worker, hours, spent, f))
+                expected = max(floor, min(10, math.ceil(((budget - spent) / Fraction(hours) - orch) / worker)))
+                self.assertEqual(int(f["cap"]), expected, (budget, orch, worker, hours, spent, f))
                 caps.append(int(f["cap"]))
             self.assertEqual(caps, sorted(caps, reverse=True))
 
@@ -813,10 +836,10 @@ class PacingLineTests(unittest.TestCase):
     WEEK = [metrics_comment(1, "2026-12-06T10:00:00Z", sess("o1", "228.77", "orchestrator")),
             metrics_comment(2, "2026-12-06T12:00:00Z", sess("w1", "444.00")),
             metrics_comment(3, "2026-12-05T12:00:00Z", sess("w0", "369.65"))]  # older than 24 h, inside the week
-    LINE = ("pacing 2026-12-06T21:18Z: resetsAt 2026-12-12T02:00Z; t = 0.90 (more than 24 h left), H = 124.7 h. "
+    LINE = ("pacing 2026-12-06T21:18Z: resetsAt 2026-12-12T02:00Z; H = 124.7 h. "
             "S ≈ $1,101 (3 metrics:session rows posted since 2026-12-05T02:00Z = $1,042.42, plus 3 live sessions ≈ $58.76). "
-            "B = $2,976. R = 0.90·B − S ≈ $1,577, R/H ≈ $12.6/h; O ≈ $9.65/h (orchestrator $231.67 over the last 24 h); "
-            "r = $4 (default) → formula cap = floor((12.65 − 9.65) / 4) = 0 → clamped to **1** (weekly below 90 %). "
+            "B = $2,976. R = B − S ≈ $1,875, R/H ≈ $15.0/h; O ≈ $9.65/h (orchestrator $231.67 over the last 24 h); "
+            "r = $4 (default) → formula cap = ceil((15.03 − 9.65) / 4) = 2 → cap **2**. "
             "Burn over the last 24 h ≈ $30/h (orchestrators $9.7/h, workers $20.8/h).\n")
 
     def run_line(self, *comment_lists, live="default", resets=None, now=None, budget="2976", extra=()):
@@ -859,34 +882,37 @@ class PacingLineTests(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
         self.assertIn("S ≈ $0 (0 metrics:session rows posted since 2026-12-05T02:00Z = $0.00, plus 0 live sessions ≈ $0.00)", out)
         self.assertIn("O ≈ $0.00/h (orchestrator $0.00 over the last 24 h)", out)
-        self.assertIn("= floor((21.48 − 0.00) / 4) = 5 → cap **5**", out)  # 0.9*2976/124.7 = 21.48
+        self.assertIn("= ceil((23.87 − 0.00) / 4) = 6 → cap **6**", out)  # 2976/124.7 = 23.87; the floor gave 5
         self.assertEqual(out.count("\n"), 1)
 
-    def test_within_24_hours_of_the_reset_t_is_1_00_and_says_so(self):
-        code, out, _ = self.run_line(self.WEEK, now="2026-12-11T02:00:00Z")
-        self.assertEqual(code, 0)
-        self.assertIn("t = 1.00 (within 24 h of the reset), H = 24.0 h.", out)
-        self.assertIn("R = 1.00·B − S", out)
-        code, out, _ = self.run_line(self.WEEK, now="2026-12-11T01:59:59Z")
-        self.assertIn("t = 0.90 (more than 24 h left)", out)
+    def test_the_line_has_no_target_factor_at_any_distance_from_the_reset(self):
+        for now in ("2026-12-11T02:00:00Z", "2026-12-11T01:59:59Z", "2026-12-06T21:18:00Z"):  # 24 h, 24 h + 1 s, 124.7 h
+            with self.subTest(now=now):
+                code, out, _ = self.run_line(self.WEEK, now=now)
+                self.assertEqual(code, 0)
+                self.assertIn("R = B − S", out)
+                for old in ("t = ", "0.90", "1.00·B", "within 24 h", "more than 24 h left", "floor("):
+                    self.assertNotIn(old, out)
 
-    def test_the_cap_is_clamped_to_10_and_to_0_from_90_percent_weekly(self):
+    def test_the_cap_is_clamped_to_10_to_1_below_90_percent_and_to_0_from_90_percent_weekly(self):
         code, out, _ = self.run_line([], live=None, extra=["--worker-rate", "0.5"])
-        self.assertIn("r = $0.5 (given) → formula cap = floor((21.48 − 0.00) / 0.5) = 42 → clamped to **10** (", out)
-        heavy = [metrics_comment(1, "2026-12-06T00:00:00Z", sess("big", "2700.00"))]
-        code, out, _ = self.run_line(heavy, live=None)
-        self.assertIn("= -1 → clamped to **0** (weekly at or above 90 %)", out)  # R = 2678.4 - 2700 < 0; a 0.00 O
+        self.assertIn("r = $0.5 (given) → formula cap = ceil((23.87 − 0.00) / 0.5) = 48 → clamped to **10** (the maximum)", out)
+        code, out, _ = self.run_line([], live=None, extra=["--orchestrator-rate", "30"])
+        self.assertIn("= ceil((23.87 − 30.00) / 4) = -1 → clamped to **1** (weekly below 90 %)", out)
+        heavy = [metrics_comment(1, "2026-12-06T00:00:00Z", sess("big", "3000.00"))]  # R = -24
+        code, out, _ = self.run_line(heavy, live=None, extra=["--orchestrator-rate", "5"])
+        self.assertIn("= ceil((-0.19 − 5.00) / 4) = -1 → clamped to **0** (weekly at or above 90 %)", out)
 
     def test_a_given_orchestrator_rate_replaces_the_derived_one(self):
         code, out, _ = self.run_line(self.WEEK, extra=["--orchestrator-rate", "2.5"])
         self.assertEqual(code, 0)
         self.assertIn("O = $2.50/h (given)", out)
-        self.assertIn("floor((12.65 − 2.50) / 4) = 2 → cap **2**", out)
+        self.assertIn("ceil((15.03 − 2.50) / 4) = 4 → cap **4**", out)
 
     def test_figures_mode_prints_the_24_hour_totals_and_the_rates(self):
         figures = dict(line.split(": ", 1) for line in self.run_figures().splitlines() if ": " in line)
         self.assertEqual((figures["orchestrator_24h_usd"], figures["worker_24h_usd"]), ("231.67", "499.86"))
-        self.assertEqual((figures["orchestrator_rate_usd"], figures["worker_rate_usd"], figures["cap"]), ("9.65", "4.00", "1"))
+        self.assertEqual((figures["orchestrator_rate_usd"], figures["worker_rate_usd"], figures["cap"]), ("9.65", "4.00", "2"))
 
     def run_figures(self):
         with tempfile.TemporaryDirectory() as d:
@@ -936,7 +962,7 @@ class PacingLineTests(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
         self.assertIn("S ≈ $10 (1 metrics:session row posted since 2026-12-06T02:00Z = $10.00, plus 0 live sessions", out)
         self.assertIn("O ≈ $8.75/h (orchestrator $210.00 over the last 24 h)", out)
-        self.assertIn("= 1 → cap **1**", out)  # floor((16.06 - 8.75) / 4)
+        self.assertIn("= 3 → cap **3**", out)  # ceil((2966 / 166 - 8.75) / 4) = ceil(2.28)
         self.assertIn("Burn over the last 24 h ≈ $9/h (orchestrators $8.8/h, workers $0.0/h)", out)
 
     def test_live_usd_needs_an_orchestrator_rate_for_the_line_and_is_worded_without_a_session_count(self):
@@ -983,11 +1009,11 @@ class PacingLineTests(unittest.TestCase):
         self.assertNotIn("live lump", out)
 
     def test_the_formula_shows_r_over_h_with_two_decimals_so_the_arithmetic_agrees_with_the_result(self):
-        """R1-03: floor((12.6 - 4.64) / 4) would read as 1, the exact 12.64 gives 2."""
-        code, out, _ = self.run_line([], live=None, resets="2026-12-12T02:00:00Z", now="2026-12-08T08:00:00Z", budget="1264",
+        """R1-03: ceil((12.6 - 4.64) / 4) would read as 1.99, the exact 12.64 gives 2.00."""
+        code, out, _ = self.run_line([], live=None, resets="2026-12-12T02:00:00Z", now="2026-12-07T22:00:00Z", budget="1264",
                                      extra=["--orchestrator-rate", "4.64"])
         self.assertEqual(code, 0)
-        self.assertIn("floor((12.64 − 4.64) / 4) = 2 → cap **2**", out)
+        self.assertIn("ceil((12.64 − 4.64) / 4) = 2 → cap **2**", out)
 
     def test_help_names_the_live_list_and_the_line(self):
         out = io.StringIO()
