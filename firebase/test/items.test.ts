@@ -227,13 +227,21 @@ describe("Update item", () => {
         ["updatedAt not the request time", { have: true, updatedAt: T0, updatedBy: CAROL }],
         ["updatedBy left as alice's", { have: true, updatedAt: NOW }],
         ["updatedBy another uid", { have: true, updatedAt: NOW, updatedBy: BOB }],
+        ["updatedBy null", { have: true, updatedAt: NOW, updatedBy: null }],
+        ["a name of 201 characters", changed(CAROL, { name: `${TWO_HUNDRED}a` })],
+        ["a name of 201 non-BMP code points", changed(CAROL, { name: `${NON_BMP}\u{1F3E0}` })],
+        ["a name of spaces only", changed(CAROL, { name: "   " })],
+        ["a name of Unicode spaces only", changed(CAROL, { name: " \u3000" })],
+        ["have that is no bool", changed(CAROL, { have: "yes" })],
         ["a release year of 1899", changed(CAROL, { releaseYear: 1899 })],
+        ["a re-release year after year + 50", changed(CAROL, { reReleaseYear: MAX_YEAR + 1 })],
+        ["a year that is no whole number", changed(CAROL, { releaseYear: 1999.5 })],
     ])("denied: an update with %s", async (_what, data) => {
         await assertFails(update(c(CAROL).verified, "aliceShared", data));
     });
 
-    test("denied: a year set in a plain list; allowed in a collection", async () => {
-        const year = changed(CAROL, { releaseYear: 1999 });
+    test.each(["releaseYear", "reReleaseYear"])("denied: a %s set in a plain list", async (key) => {
+        const year = changed(CAROL, { [key]: 1999 });
         await assertFails(update(c(CAROL).verified, "alicePlainShared", year));
         await h.verifiedOnly(c(CAROL), (db) => update(db, "aliceShared", year));
     });
@@ -274,24 +282,28 @@ describe("a tombstone member", () => {
 // PLAN 3.1 Reads (#199): the item rules match /lists/{lid}/items/{iid}, never a bare
 // /lists/{lid}/{document=**}, which also matches the list doc, so the item rules would allow
 // list-doc writes by a member who may write items.
-describe("the #199 trap: list-doc writes only an item rule would allow", () => {
+describe("the #199 trap: list-doc writes by a member who may write items", () => {
     const ITEMISH = changed(CAROL, { name: "Food", have: true });
     const shared = (db: h.Db) => db.doc(listDoc("aliceShared"));
-    const WRITES: [string, Fields | null][] = [
+    const TRAP: [string, Fields | null][] = [
         ["delete of the list doc", null],
         ["write of an item's fields to the list doc", ITEMISH],
-        ["change of createdBy, with an item's fields", { ...ITEMISH, createdBy: CAROL }],
-        ["change of sharedWith, with an item's fields", { ...ITEMISH, sharedWith: null }],
-        ["change of kind, with an item's fields", { ...ITEMISH, kind: "PLAIN" }],
+    ];
+    // The task's list-doc keys with an item's fields: Update list's shapes deny them, and under the
+    // trap the item update's hasOnly does too (the control below asserts both).
+    const KEYS: [string, Fields][] = [
+        ["change of createdBy", { ...ITEMISH, createdBy: CAROL }],
+        ["change of sharedWith", { ...ITEMISH, sharedWith: null }],
+        ["change of kind", { ...ITEMISH, kind: "PLAIN" }],
     ];
     const write = (db: h.Db, data: Fields | null): Promise<void> =>
         data === null ? shared(db).delete() : shared(db).update(data);
 
-    test.each(WRITES)("denied: a member's %s", async (_what, data) => {
+    test.each([...TRAP, ...KEYS])("denied: a member's %s", async (_what, data) => {
         await assertFails(write(c(CAROL).verified, data));
     });
 
-    // The control: under the trap the first two are allowed, so their deny tests are not vacuous.
+    // The control: the trap allows exactly the TRAP writes, so their deny tests are not vacuous.
     test("allowed under rules whose item match is /lists/{lid}/{document=**}", async () => {
         const trapped = h.RULES.replace("match /items/{iid} {", "match /{document=**} {");
         expect(trapped).not.toBe(h.RULES);
@@ -304,6 +316,7 @@ describe("the #199 trap: list-doc writes only an item rule would allow", () => {
                 await shared(admin.firestore()).set(LISTS.aliceShared ?? {});
             });
             const db = trap.authenticatedContext(CAROL, { email_verified: true }).firestore();
+            for (const [, data] of KEYS) await assertFails(write(db, data));
             await assertSucceeds(write(db, ITEMISH));
             await assertSucceeds(write(db, null));
         } finally {
