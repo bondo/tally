@@ -1,0 +1,218 @@
+package dk.bjarkebjarke.tally.data.list
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
+import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.TallyList
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * M2-18 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreLists] create and
+ * rename (PLAN 3.1 Create list, Update list shape 1), the overview from its two listeners, unsent changes (M2.md L19)
+ * and the documents a screen's queries return (L20), with the users and helpers of [HouseholdsEmulatorTest].
+ */
+@RunWith(AndroidJUnit4::class)
+class ListsEmulatorTest {
+    private val on = HouseholdsEmulatorTest()
+    private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
+
+    @Before
+    fun setUp() = on.setUp()
+
+    @After
+    fun tearDown() = on.tearDown()
+
+    private fun fixture(block: suspend () -> Unit) = on.emulatorTest { block() }
+
+    private suspend fun overview(until: (List<TallyList>) -> Boolean): List<TallyList> =
+        withTimeout(WAIT_MS) { lists.overview().first(until) }
+
+    @Test
+    fun aListIsCreatedPrivateWithCountsZeroAndRenamedByUpdatingOnlyItsNameAndUpdatedAt() =
+        fixture {
+            val ann = on.signIn("Ann")
+            val id = (lists.create(ListKind.COLLECTION, "  Films ") as ListCreation.Created).id
+            val created = overview { it.any { list -> list.id == id } }.single()
+            assertEquals(
+                listOf("Films", ListKind.COLLECTION, ann, null, 0, 0),
+                listOf(
+                    created.name,
+                    created.kind,
+                    created.createdBy,
+                    created.sharedWith,
+                    created.itemCount,
+                    created.haveCount,
+                ),
+            )
+            val before = on.read("lists/$id")
+            assertEquals(1L, before.getLong("schemaVersion"))
+
+            assertEquals(ListRename.Renamed, lists.rename(id, " Movies "))
+            overview { it.single().name == "Movies" }
+            val after = on.read("lists/$id")
+            assertEquals(before.getTimestamp("createdAt"), after.getTimestamp("createdAt"))
+            assertEquals(listOf("Films", "Movies"), listOf(before.getString("name"), after.getString("name")))
+        }
+
+    @Test
+    fun anInvalidNameWritesNothing() =
+        fixture {
+            on.signIn("Ann")
+            assertEquals(ListCreation.InvalidName(NameError.Empty), lists.create(ListKind.PLAIN, "  "))
+            assertEquals(ListCreation.InvalidName(NameError.TooLong), lists.create(ListKind.PLAIN, "a".repeat(81)))
+            val id = (lists.create(ListKind.PLAIN, "Home") as ListCreation.Created).id
+            assertEquals(ListRename.InvalidName(NameError.Empty), lists.rename(id, ""))
+            assertEquals(listOf("Home"), overview { it.isNotEmpty() }.map { it.name })
+        }
+
+    @Test
+    fun theOverviewHasOwnListsAndTheHouseholdsSharedOnesWhileInItAndHidesDeletingLists() =
+        fixture {
+            on.signIn("Ann")
+            val home = on.member(on.households.create("Home"))
+            val code = checkNotNull(on.households.createInvite(home))
+            val mine = (lists.create(ListKind.PLAIN, "Mine") as ListCreation.Created).id
+            val shared = (lists.create(ListKind.PLAIN, "Shared") as ListCreation.Created).id
+            val going = (lists.create(ListKind.PLAIN, "Going") as ListCreation.Created).id
+            overview { it.size == 3 }
+            FirebaseEmulator.loadAllowAllRules() // the share and delete flows are M2-21's: seed their result
+            try {
+                on.session
+                    .firestore()
+                    .document("lists/$shared")
+                    .update("sharedWith", home)
+                    .await()
+                on.session
+                    .firestore()
+                    .document("lists/$going")
+                    .update("deleting", true)
+                    .await()
+            } finally {
+                FirebaseEmulator.restoreProjectRules()
+            }
+            assertEquals(setOf(mine, shared), overview { it.size == 2 }.map { it.id }.toSet())
+
+            on.signIn("Bob")
+            on.households.join(code)
+            assertEquals(listOf(shared), overview { it.isNotEmpty() }.map { it.id })
+        }
+
+    @Test
+    fun aListCreatedOfflineShowsAtOnceIsAnUnsentChangeWhileAListenerRunsAndIsSentOnReconnect() =
+        fixture {
+            on.signIn("Ann")
+            val db = on.session.firestore()
+            coroutineScope {
+                val shown = MutableStateFlow(emptyList<TallyList>())
+                val collector = launch { lists.overview().collect { shown.value = it } }
+                try {
+                    db.disableNetwork().await()
+                    val id = (lists.create(ListKind.PLAIN, "Offline") as ListCreation.Created).id
+                    withTimeout(WAIT_MS) { shown.first { list -> list.any { it.id == id } } }
+                    // The listener is still collecting: its snapshot has the write that was not sent (L19).
+                    assertTrue(on.session.unsentChangesSeen())
+                    db.enableNetwork().await()
+                    db.waitForPendingWrites().await()
+                    withTimeout(WAIT_MS) { while (on.session.unsentChangesSeen()) delay(POLL_MS) }
+                    assertEquals("Offline", on.read("lists/$id").getString("name"))
+                } finally {
+                    collector.cancel()
+                }
+            }
+        }
+
+    @Test
+    fun aListenerThatClosedWithAWritePendingNoLongerCountsOnceAnotherOneSeesItSent() =
+        fixture {
+            on.signIn("Ann")
+            val db = on.session.firestore()
+            coroutineScope {
+                val first = launch { lists.overview().collect {} }
+                try {
+                    db.disableNetwork().await()
+                    lists.create(ListKind.PLAIN, "Offline")
+                    withTimeout(WAIT_MS) { while (!on.session.unsentChangesSeen()) delay(POLL_MS) }
+                } finally {
+                    first.cancelAndJoin() // the screen closes with the write pending: the flag stays true (L19)
+                }
+            }
+            assertTrue(on.session.unsentChangesSeen())
+            db.enableNetwork().await()
+            db.waitForPendingWrites().await()
+            coroutineScope {
+                val second = launch { lists.overview().collect {} }
+                try {
+                    // The reopened overview's snapshot has nothing pending: nothing is unsent any more (R2-01).
+                    withTimeout(WAIT_MS) { while (on.session.unsentChangesSeen()) delay(POLL_MS) }
+                } finally {
+                    second.cancelAndJoin()
+                }
+            }
+            assertFalse(on.session.unsentChangesSeen())
+        }
+
+    @Test
+    fun aRenameOfAListThatIsNotVisibleOrWithNobodySignedInIsFailed() =
+        fixture {
+            on.signIn("Ann")
+            val annsList = (lists.create(ListKind.PLAIN, "Ann's") as ListCreation.Created).id
+            overview { it.isNotEmpty() }
+            assertEquals(ListRename.Failed, lists.rename("noSuchList0000000000", "X"))
+            on.signIn("Bob")
+            assertEquals(ListRename.Failed, lists.rename(annsList, "Bob's now"))
+            on.auth.signOut()
+            assertEquals(ListCreation.Failed, lists.create(ListKind.PLAIN, "Nobody"))
+            assertEquals(ListRename.Failed, lists.rename(annsList, "Nobody's"))
+            on.signIn("Ann")
+            assertEquals("Ann's", on.read("lists/$annsList").getString("name"))
+        }
+
+    @Test
+    fun anOverviewOpenReturnsOneDocumentPerVisibleList() =
+        fixture {
+            val uid = on.signIn("Ann")
+            val home = on.member(on.households.create("Home"))
+            repeat(2) { lists.create(ListKind.PLAIN, "L$it") }
+            overview { it.size == 2 }
+            val db = on.session.firestore()
+            val own =
+                db
+                    .collection("lists")
+                    .whereEqualTo("createdBy", uid)
+                    .get(Source.SERVER)
+                    .await()
+            val shared =
+                db
+                    .collection("lists")
+                    .whereEqualTo("sharedWith", home)
+                    .get(Source.SERVER)
+                    .await()
+            // Only the documents a query returns are visible to the client; the rules' reads are the estimate's.
+            assertEquals(listOf(2, 0), listOf(own.size(), shared.size()))
+        }
+
+    private companion object {
+        const val WAIT_MS = 10_000L
+        const val POLL_MS = 50L
+    }
+}
