@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 247/263 (93%) | 16 |
+| M1 | Accounts and households | 248/263 (94%) | 15 |
 | M2 | Inventory lists | 18/59 (30%) | 41 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 247/263 done (93%), 16 open.
+**Progress:** 248/263 done (94%), 15 open.
 
 ### Tasks
 
@@ -370,7 +370,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-185 | Process&#58; the orchestrator posts the owner's batch approvals given in its session, accepted by the … | done | none | implementer | [#531](https://github.com/bondo/tally/issues/531) |
 | M1-196 | Process&#58; the orchestrator may prune superseded decisions from the state block; rotation stays for… | done | none | implementer | [#622](https://github.com/bondo/tally/issues/622) |
 | M1-206 | Tooling&#58; verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, … | done | none | implementer | [#662](https://github.com/bondo/tally/issues/662) |
-| M1-216 | The Update screen opens Tally on Google Play (market&#58;// link, https Play URL as fallback), not Git… | in progress | M1-27 | implementer | [#745](https://github.com/bondo/tally/issues/745) |
+| M1-216 | The Update screen opens Tally on Google Play (market&#58;// link, https Play URL as fallback), not Git… | done | M1-27 | implementer |  |
 | M1-207 | Process&#58; the orchestrator sweeps sessions through a cheap subagent; routine worker results send n… | done | none | implementer |  |
 | M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
 | M1-217 | Tooling&#58; drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.p… | in progress | none | implementer | [#742](https://github.com/bondo/tally/issues/742) |
@@ -403,8 +403,7 @@ flowchart LR
     n11["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n12["M1-O24 Add the new PIT job to the main rules… (owner to-do)"]:::owner
     n13["M1-O25 Add the new Nix check job to the main… (owner to-do)"]:::owner
-    n14["M1-216 The Update screen opens Tally on Google… (in progress)"]:::progress
-    n15["M1-217 Tooling: drop the debug APK from CI (t… (in progress)"]:::progress
+    n14["M1-217 Tooling: drop the debug APK from CI (t… (in progress)"]:::progress
     n0 --> n1
     n0 --> n2
     n1 --> n2
@@ -418,7 +417,6 @@ flowchart LR
     n9 --> n3
     n10 --> n3
     n14 --> n3
-    n15 --> n3
     n6 --> n9
     n7 --> n9
     n8 --> n9
@@ -462,7 +460,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-14 | Rules&#58; list parts of HH-05, HH-06 and AUTH-04 (owner's unshare in Remove, each batch order) | blocked | M2-08, M2-11 | implementer |  |
 | M2-15 | Rules and data&#58; invite cap of 20 per household per 24-hour window (Create invite batch) | done | M2-03 | implementer |  |
 | M2-15.1 | Rules&#58; the invite create requires the household's invite-cap update (getAfter, countedInvite == the… | done | M2-15 | implementer |  |
-| M2-15.2 | App&#58; the invite limit message (both window shapes denied, 20 in a live window) | ready | M2-15 | implementer |  |
+| M2-15.2 | App&#58; the invite limit message (both window shapes denied, 20 in a live window) | in progress | M2-15 | implementer | [#748](https://github.com/bondo/tally/issues/748) |
 | M2-16 | Rules and data&#58; the household soft delete also nulls createdBy (M2.md L7, Q1 A) | done | M2-O1, M2-03 | implementer |  |
 | M2-17 | Rules fuzzing&#58; extend the M1-06 reference model and fuzzer to lists and items | blocked | M2-11, M2-12, M2-14 | implementer |  |
 | M2-18 | Data&#58; lists 1, the Lists contract, the overview merge, unsent changes and FakeLists (part 1 of 2;… | done | M2-04, M2-08 | implementer |  |
@@ -478,7 +476,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-26 | Last-opened store (OQ-35, privacy Q13) | done | M2-05 | implementer |  |
 | M2-27 | Export domain&#58; JSON and CSV of every list I can see (OQ-38) | done | M2-04 | implementer |  |
 | M2-28 | Export data and UI&#58; Account row, JSON or CSV choice, the system file picker | blocked | M2-27, M2-19 | implementer |  |
-| M2-29 | Lists screen (LIST-01; wireframes 02, 03), replacing the M1 home | ready | M2-18.1, M2-26 | implementer |  |
+| M2-29 | Lists screen (LIST-01; wireframes 02, 03), replacing the M1 home | in progress | M2-18.1, M2-26 | implementer | [#749](https://github.com/bondo/tally/issues/749) |
 | M2-30 | Create, rename and delete list (LIST-02..04; wireframes 04, 11) | dropped | M2-31, M2-21 | implementer |  |
 | M2-30.1 | Create list from the Lists screen (LIST-02; wireframe 04) | blocked | M2-29, M2-18.1 | implementer |  |
 | M2-30.2 | Rename list from the open list's menu (LIST-03; wireframes 04 (name only), 10) | blocked | M2-31, M2-30.1 | implementer |  |
@@ -516,7 +514,7 @@ flowchart LR
     n4["M2-12 Rules: Undo create with the original a… (blocked)"]:::blocked
     n5["M2-13 Rules: anonymise former members (M… (blocked)"]:::blocked
     n6["M2-14 Rules: list parts of HH-05, HH-06 and A… (blocked)"]:::blocked
-    n7["M2-15.2 App: the invite limit message (both … (ready)"]:::ready
+    n7["M2-15.2 App: the invite limit message (both … (in progress)"]:::progress
     n8["M2-17 Rules fuzzing: extend the M1-06 refere… (blocked)"]:::blocked
     n9["M2-19 Data: items 1, the open list's listene… (blocked)"]:::blocked
     n10["M2-20 Data: items 2, counted tick and delete… (blocked)"]:::blocked
@@ -527,7 +525,7 @@ flowchart LR
     n15["M2-40 Data: the AUTH-04 list calls over Fireb… (blocked)"]:::blocked
     n16["M2-25 Data: anonymise former members on a… (blocked)"]:::blocked
     n17["M2-28 Export data and UI: Account row, JSON … (blocked)"]:::blocked
-    n18["M2-29 Lists screen (LIST-01#59; wireframes 02,… (ready)"]:::ready
+    n18["M2-29 Lists screen (LIST-01#59; wireframes 02,… (in progress)"]:::progress
     n19["M2-30.1 Create list from the Lists screen (LIS… (blocked)"]:::blocked
     n20["M2-30.2 Rename list from the open list's men… (blocked)"]:::blocked
     n21["M2-30.3 Delete list (LIST-04#59; wireframe 11#59; c… (blocked)"]:::blocked
@@ -886,7 +884,7 @@ flowchart LR
 - **PR to merge** [#740](https://github.com/bondo/tally/issues/740): M1-213.2&#58; the rules tests run in three jest workers, one emulator project id each
 - **task** M1-47: waits on M1-23
 - **task** M1-48: waits on M1-23, M1-47
-- **task** M1-FU: waits on M1-23, M1-47, M1-48 +8
+- **task** M1-FU: waits on M1-23, M1-47, M1-48 +7
 - **task** M1-213.5: waits on M1-213.1, M1-213.2, M1-213.4
 - **task** M1-213.6: waits on M1-213.2
 - **task** M1-O24: waits on M1-213.5
