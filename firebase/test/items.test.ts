@@ -295,133 +295,95 @@ describe("Counted writes", () => {
         commit(db, LID, writes, list);
     const set = (iid: string, data: Fields = created(CAROL)): ItemWrite => [iid, data, "set"];
     const HAD: Fields = { ...STORED, have: true };
-    const RENAME = changed(CAROL, { name: "Oat milk" });
+    const [ADD, ADD3] = [set("i2"), set("i3")];
+    const ADD_HAD = set("i2", mine({ have: true }));
+    const TICKED: ItemWrite = ["i1", TICK(CAROL)];
+    const UNTICKED: ItemWrite = ["i1", changed(CAROL, { have: false })];
+    const RENAMED: ItemWrite = ["i1", changed(CAROL, { name: "Oat milk" })];
+    const GONE: ItemWrite = ["i1", null];
+    const [CREATE, TICK1, DELETE] = [
+        counter("i2", 1, 0),
+        counter("i1", 0, 1),
+        counter("i1", -1, 0),
+    ];
     const counts = (itemCount: number, haveCount: number, iid = "i1"): Fields => ({
         ...{ itemCount, haveCount, countedItem: iid, updatedAt: NOW },
     });
+    const listWith = (fields: Fields): Fields => ({ ...LISTS.aliceShared, ...fields });
 
     test.each<[string, Record<string, Fields>, ItemWrite[], Fields]>([
-        ["a create of a had item", {}, [set("i2", mine({ have: true }))], counter("i2", 1, 1)],
-        [
-            "an untick",
-            { [itemDoc(LID)]: HAD },
-            [["i1", changed(CAROL, { have: false })]],
-            counter("i1", 0, -1),
-        ],
-        ["a delete of a had item", { [itemDoc(LID)]: HAD }, [["i1", null]], counter("i1", -1, -1)],
-        ["the counts written as values", {}, [["i1", TICK(CAROL)]], counts(1, 1)],
-        [
-            "the 2,000th item",
-            { [listDoc(LID)]: { ...LISTS.aliceShared, itemCount: 1999 } },
-            [set("i2")],
-            counter("i2", 1, 0),
-        ],
+        ["a create of a had item", {}, [ADD_HAD], counter("i2", 1, 1)],
+        ["an untick", { [itemDoc(LID)]: HAD }, [UNTICKED], counter("i1", 0, -1)],
+        ["a delete of a had item", { [itemDoc(LID)]: HAD }, [GONE], counter("i1", -1, -1)],
+        ["the counts written as values", {}, [TICKED], counts(1, 1)],
+        ["the 2,000th item", { [listDoc(LID)]: listWith({ itemCount: 1999 }) }, [ADD], CREATE],
     ])("verified only: %s", async (_what, docs, writes, list) => {
         await seed(docs);
         await h.verifiedOnly(c(CAROL), send(writes, list));
     });
 
     test("denied: the 2,001st item", async () => {
-        await seed({ [listDoc(LID)]: { ...LISTS.aliceShared, itemCount: 2000 } });
-        await assertFails(send([set("i2")], counter("i2", 1, 0))(c(CAROL).verified));
+        await seed({ [listDoc(LID)]: listWith({ itemCount: 2000 }) });
+        await assertFails(send([ADD], CREATE)(c(CAROL).verified));
     });
 
     // The #207 cases: the same counted batch again, as a second phone sends it offline.
     test.each<[string, ItemWrite[], Fields]>([
-        ["tick", [["i1", TICK(CAROL)]], counter("i1", 0, 1)],
-        ["delete", [["i1", null]], counter("i1", -1, 0)],
+        ["tick", [TICKED], TICK1],
+        ["delete", [GONE], DELETE],
     ])("denied: a second %s of the same item", async (_what, writes, list) => {
         await assertSucceeds(send(writes, list)(c(CAROL).verified));
         await assertFails(send(writes, list)(c(CAROL).verified));
     });
 
+    // The list already names the item (its last counted write), so only the item write's counts
+    // deny these; i1 is stored as had (R1-01).
+    test.each<[string, Fields, ItemWrite]>([
+        ["an untick of the item last ticked", { haveCount: 1, countedItem: "i1" }, UNTICKED],
+        ["a create of the item last deleted", { countedItem: "i5" }, set("i5")],
+        ["a delete of the item last created", { itemCount: 2, countedItem: "i1" }, GONE],
+    ])("denied without the list update: %s", async (_what, list, write) => {
+        await seed({ [listDoc(LID)]: listWith(list), [itemDoc(LID)]: HAD });
+        await assertFails(send([write], null)(c(CAROL).verified));
+    });
+
     test.each<[string, ItemWrite[], Fields | null]>([
-        ["a create without the list update", [set("i2")], null],
-        ["a tick without the list update", [["i1", TICK(CAROL)]], null],
-        ["a delete without the list update", [["i1", null]], null],
-        ["a count change with no item change", [], counter("i1", 0, 1)],
-        ["a count change with a rename of its item", [["i1", RENAME]], counter("i1", 0, 1)],
+        ["a create without the list update", [ADD], null],
+        ["a tick without the list update", [TICKED], null],
+        ["a delete without the list update", [GONE], null],
+        ["a count change with no item change", [], TICK1],
+        ["a count change with a rename of its item", [RENAMED], TICK1],
         // The counter write's own guards: a create's count of an item that exists before the
         // batch, a delete's of one that exists after it (#207).
         ["a create's count naming a stored item", [], counter("i1", 1, 0)],
-        [
-            "a create's count with a rename of the item it names",
-            [["i1", RENAME]],
-            counter("i1", 1, 0),
-        ],
-        ["a delete's count naming a stored item", [], counter("i1", -1, 0)],
-        [
-            "a delete's count with a rename of the item it names",
-            [["i1", RENAME]],
-            counter("i1", -1, 0),
-        ],
+        ["a create's count with a rename of the item it names", [RENAMED], counter("i1", 1, 0)],
+        ["a delete's count naming a stored item", [], DELETE],
+        ["a delete's count with a rename of the item it names", [RENAMED], DELETE],
         ["a delete of a missing item", [["i9", null]], counter("i9", -1, 0)],
-        ["a create counted by 2", [set("i2")], counter("i2", 2, 0)],
-        [
-            "a create of a had item not counted as had",
-            [set("i2", mine({ have: true }))],
-            counter("i2", 1, 0),
-        ],
-        ["a create counted as had", [set("i2")], counter("i2", 1, 1)],
-        ["a tick counted by 2", [["i1", TICK(CAROL)]], counter("i1", 0, 2)],
-        ["a tick counted as a create", [["i1", TICK(CAROL)]], counter("i1", 1, 1)],
-        ["a tick counted down", [["i1", TICK(CAROL)]], counter("i1", 0, -1)],
-        ["a delete counted by 2", [["i1", null]], counter("i1", -2, 0)],
-        ["a delete not counted", [["i1", null]], counter("i1", 0, 0)],
-        ["a create that names another item", [set("i2")], counter("i1", 1, 0)],
-        [
-            "a create whose countedItem is no string",
-            [set("i2")],
-            { ...counter("i2", 1, 0), countedItem: 2 },
-        ],
-        ["two creates with one count", [set("i2"), set("i3")], counter("i2", 1, 0)],
-        ["two creates counted by 2", [set("i2"), set("i3")], counter("i2", 2, 0)],
-        [
-            "two ticks with one count",
-            [
-                ["i1", TICK(CAROL)],
-                ["i0", TICK(CAROL)],
-            ],
-            counter("i1", 0, 1),
-        ],
-        [
-            "two deletes with one count",
-            [
-                ["i1", null],
-                ["i0", null],
-            ],
-            counter("i1", -1, 0),
-        ],
-        [
-            "a create and a delete, counted as no change",
-            [set("i2"), ["i1", null]],
-            counter("i2", 0, 0),
-        ],
-        [
-            "a name change inside a counted flip",
-            [["i1", changed(CAROL, { have: true, name: "Oat milk" })]],
-            counter("i1", 0, 1),
-        ],
+        ["a create counted by 2", [ADD], counter("i2", 2, 0)],
+        ["a create of a had item not counted as had", [ADD_HAD], CREATE],
+        ["a create counted as had", [ADD], counter("i2", 1, 1)],
+        ["a tick counted by 2", [TICKED], counter("i1", 0, 2)],
+        ["a tick counted as a create", [TICKED], counter("i1", 1, 1)],
+        ["a tick counted down", [TICKED], counter("i1", 0, -1)],
+        ["a delete counted by 2", [GONE], counter("i1", -2, 0)],
+        ["a delete not counted", [GONE], counter("i1", 0, 0)],
+        ["a create that names another item", [ADD], counter("i1", 1, 0)],
+        ["a create whose countedItem is no string", [ADD], { ...CREATE, countedItem: 2 }],
+        ["two creates with one count", [ADD, ADD3], CREATE],
+        ["two creates counted by 2", [ADD, ADD3], counter("i2", 2, 0)],
+        ["two ticks with one count", [TICKED, ["i0", TICK(CAROL)]], TICK1],
+        ["two deletes with one count", [GONE, ["i0", null]], DELETE],
+        ["a create and a delete, counted as no change", [ADD, GONE], counter("i2", 0, 0)],
+        ["a name change inside a counted flip", [["i1", { ...TICK(CAROL), name: "Oat" }]], TICK1],
         [
             "a year change inside a counted flip",
-            [["i1", changed(CAROL, { have: true, releaseYear: 1999 })]],
-            counter("i1", 0, 1),
+            [["i1", { ...TICK(CAROL), releaseYear: 1999 }]],
+            TICK1,
         ],
-        [
-            "a rename of the list with the count",
-            [["i1", TICK(CAROL)]],
-            { ...counter("i1", 0, 1), name: "Fish" },
-        ],
-        [
-            "the count without updatedAt the request time",
-            [["i1", TICK(CAROL)]],
-            { ...counter("i1", 0, 1), updatedAt: T0 },
-        ],
-        [
-            "the count with an updatedBy key",
-            [["i1", TICK(CAROL)]],
-            { ...counter("i1", 0, 1), updatedBy: CAROL },
-        ],
+        ["a rename of the list with the count", [TICKED], { ...TICK1, name: "Fish" }],
+        ["the count without updatedAt the request time", [TICKED], { ...TICK1, updatedAt: T0 }],
+        ["the count with an updatedBy key", [TICKED], { ...TICK1, updatedBy: CAROL }],
     ])("denied: %s", async (_what, writes, list) => {
         await seed({ [itemDoc(LID, "i0")]: STORED });
         await assertFails(send(writes, list)(c(CAROL).verified));
