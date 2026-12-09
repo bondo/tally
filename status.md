@@ -370,7 +370,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-185 | Process&#58; the orchestrator posts the owner's batch approvals given in its session, accepted by the … | done | none | implementer | [#531](https://github.com/bondo/tally/issues/531) |
 | M1-196 | Process&#58; the orchestrator may prune superseded decisions from the state block; rotation stays for… | done | none | implementer | [#622](https://github.com/bondo/tally/issues/622) |
 | M1-206 | Tooling&#58; verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, … | done | none | implementer | [#662](https://github.com/bondo/tally/issues/662) |
-| M1-216 | The Update screen opens Tally on Google Play (market&#58;// link, https Play URL as fallback), not Git… | ready | M1-27 | implementer |  |
+| M1-216 | The Update screen opens Tally on Google Play (market&#58;// link, https Play URL as fallback), not Git… | in progress | M1-27 | implementer | [#745](https://github.com/bondo/tally/issues/745) |
 | M1-207 | Process&#58; the orchestrator sweeps sessions through a cheap subagent; routine worker results send n… | done | none | implementer |  |
 | M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
 | M1-217 | Tooling&#58; drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.p… | in progress | none | implementer | [#742](https://github.com/bondo/tally/issues/742) |
@@ -403,7 +403,7 @@ flowchart LR
     n12["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n13["M1-O24 Add the new PIT job to the main rules… (owner to-do)"]:::owner
     n14["M1-O25 Add the new Nix check job to the main… (owner to-do)"]:::owner
-    n15["M1-216 The Update screen opens Tally on Google… (ready)"]:::ready
+    n15["M1-216 The Update screen opens Tally on Google… (in progress)"]:::progress
     n16["M1-217 Tooling: drop the debug APK from CI (t… (in progress)"]:::progress
     n17["M1-218 Join has the race of #35;724: listen again… (in progress)"]:::progress
     n0 --> n1
