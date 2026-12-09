@@ -18,6 +18,10 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -36,8 +40,10 @@ class HouseholdViewModelTest {
     private val viewModel by lazy { HouseholdViewModel(membership, households, details, connectivity) { now } }
     private val state get() = viewModel.uiState.value
 
+    private val dispatcher = UnconfinedTestDispatcher()
+
     @Before
-    fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun mainDispatcher() = Dispatchers.setMain(dispatcher)
 
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
@@ -130,6 +136,58 @@ class HouseholdViewModelTest {
     }
 
     @Test
+    fun aNewMemberReadsTheInvitesAgainSoTheUsedInviteLeavesTheList() {
+        inHousehold()
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"))
+        details.invites = listOf(invite("c1"))
+        viewModel.retryInvites()
+        state.invites shouldBe listOf(InviteRow("c1", 1))
+        details.invites = emptyList() // the join batch deleted the single-use invite
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"), HouseholdMember("anna", "Anna Jensen"))
+        state.invites shouldBe emptyList()
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"))
+        details.openedFor shouldBe listOf("h1", "h1", "h1", "h1")
+    }
+
+    @Test
+    fun aMemberListWithTheSameMembersReadsTheInvitesNoMoreOften() {
+        inHousehold()
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"))
+        viewModel
+        details.members.value = listOf(HouseholdMember("sam", "Sam J."))
+        details.members.value = null
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"))
+        details.openedFor shouldBe listOf("h1")
+    }
+
+    @Test
+    fun aFailedReadAfterAMemberChangeKeepsTheShownInvitesAndOffersTheRetry() {
+        inHousehold()
+        details.invites = listOf(invite("c1"))
+        viewModel
+        details.invites = null
+        details.members.value = listOf(HouseholdMember("anna", "Anna Jensen"))
+        (state.invitesFailed to state.invites) shouldBe (true to listOf(InviteRow("c1", 1)))
+        details.invites = emptyList()
+        viewModel.retryInvites()
+        (state.invitesFailed to state.invites) shouldBe (false to emptyList())
+    }
+
+    @Test
+    fun aSlowInviteReadStartedBeforeAJoinDoesNotShowTheUsedInviteAgain() {
+        inHousehold()
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"))
+        details.invites = listOf(invite("c1"))
+        val gate = CompletableDeferred<Unit>().also { details.openGate = it }
+        viewModel // the opening read has seen c1 and waits
+        details.invites = emptyList() // the join batch deleted the single-use invite
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"), HouseholdMember("anna", "Anna Jensen"))
+        state.invites shouldBe emptyList()
+        gate.complete(Unit)
+        state.invites shouldBe emptyList()
+    }
+
+    @Test
     fun aRetryStillReadingWhenTheHouseholdChangesIsDroppedAndEachReadAsksForItsHousehold() {
         inHousehold()
         connectivity.online = false
@@ -190,6 +248,80 @@ class HouseholdViewModelTest {
         state.household shouldBe HouseholdState.Gone
         membership.user = CurrentUser("sam", null)
         (state.householdId to state.household) shouldBe (null to null)
+    }
+
+    /** Taps create and has the local write show the household; [commit] is the batch's commit. */
+    private fun createUntilCommit(): () -> Unit {
+        households.localWriteFirst = true
+        households.gate = CompletableDeferred()
+        viewModel.nameChanged("Vestergade 12")
+        viewModel.create()
+        return { households.gate?.complete(Unit) }
+    }
+
+    private fun refusedAndOpen(): Flow<HouseholdState> =
+        flow {
+            emit(HouseholdState.Gone)
+            awaitCancellation()
+        }
+
+    @Test
+    fun aHouseholdRefusedBeforeTheCreateCommitsIsListenedToAgainWhenTheCreateIsDone() {
+        details.scripted += refusedAndOpen() // however slow the commit, no timer runs out
+        val commit = createUntilCommit()
+        state.household shouldBe null // the refusal is not shown while the create is open
+        commit()
+        details.listens shouldBe 2
+        state.household shouldBe HouseholdState.Live("Vestergade 12", "sam")
+    }
+
+    @Test
+    fun theMembersRefusedBeforeTheCreateCommitsAreListenedToAgainAndShown() {
+        val owner = HouseholdMember("sam", "Sam")
+        details.scriptedMembers += flowOf(listOf(owner), null) // the local cache, then the refusal
+        details.members.value = listOf(owner)
+        val commit = createUntilCommit()
+        state.members shouldBe listOf(owner) // the refusal is not shown while the create is open
+        commit()
+        details.memberListens shouldBe 2
+        state.members shouldBe listOf(owner)
+    }
+
+    @Test
+    fun theInvitesReadRefusedBeforeTheCreateCommitsAreReadAgain() {
+        details.scriptedInvites += null
+        val commit = createUntilCommit()
+        state.invitesFailed shouldBe false // the failed read is not shown while the create is open
+        commit()
+        details.openedFor shouldBe listOf("h1", "h1")
+        state.invitesFailed shouldBe false
+    }
+
+    @Test
+    fun aFailedCreateListensToNothingAgain() {
+        households.createResult = Membership.Failed
+        viewModel.nameChanged("Vestergade 12")
+        viewModel.create()
+        (details.listens + details.memberListens) shouldBe 0
+    }
+
+    @Test
+    fun aRefusalLongAfterTheCreateIsGoneAtOnceWithoutListeningAgain() {
+        val commit = createUntilCommit()
+        commit()
+        details.listens shouldBe 2
+        details.household.value = HouseholdState.Gone
+        state.household shouldBe HouseholdState.Gone
+        details.listens shouldBe 2
+    }
+
+    @Test
+    fun aHouseholdRefusedWhenTheAppOpensWithoutACreateIsGoneAtOnceWithoutListeningAgain() {
+        details.scripted += flowOf(HouseholdState.Gone)
+        inHousehold()
+        dispatcher.scheduler.advanceUntilIdle()
+        state.household shouldBe HouseholdState.Gone
+        details.listens shouldBe 1
     }
 
     @Test
