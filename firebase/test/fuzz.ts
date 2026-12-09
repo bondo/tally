@@ -570,9 +570,11 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 
 // Row templates; Create household (most conditions: P1, P3, P4) is drawn 3x as often, read 2x.
 // Former extension points (the tombstone's soft delete, the join, M1-11's leave, remove member
-// and markers) share the ninth weight, so the other templates' draws stay as #372 measured them;
-// M2-07's, M2-09's and M2-15's templates are rows of their own (fuzz.test.ts: the reach).
-const FORMER = ["tombstone", "join", "leave", "remove member", "markers"];
+// and markers) and M2-09's item templates share the ninth weight, so the other templates' draws
+// stay as measured before them; M2-07's and M2-15's templates are rows of their own (fuzz.test.ts:
+// the reach).
+const ITEMS = ["item: read", "item: create", "item: update", "item: delete"];
+const FORMER = ["tombstone", "join", "leave", "remove member", "markers", ...ITEMS];
 const ROWS = Object.keys(TEMPLATES).filter((t) => !EXTENSIONS.includes(t) && !FORMER.includes(t));
 const DRAWN = [...ROWS, "create household", "create household", "read"];
 export const cases = fc.record({

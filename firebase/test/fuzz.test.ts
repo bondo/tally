@@ -296,6 +296,19 @@ const MUTANTS: [string, string, string][] = [
         "(inLiveHousehold",
     ],
     ["Share: a rename too", "['sharedWith', 'updatedAt']", "['sharedWith', 'updatedAt', 'name']"],
+    ["Items: anyone's", "list.createdBy == request.auth.uid ||", "true ||"],
+    [
+        "Items: a year in a plain list",
+        "(list.kind == 'COLLECTION' && validYear(item.releaseYear))",
+        "validYear(item.releaseYear)",
+    ],
+    ["Items: a name of 201 code points", "'(?s).{1,200}'", "'(?s).{1,201}'"],
+    [
+        "Item update: createdBy changes",
+        "'updatedAt', 'updatedBy'])",
+        "'updatedAt', 'updatedBy', 'createdBy'])",
+    ],
+    ["Item update: no field checks", "validItem(item) && writesItemTo", "writesItemTo"],
 ];
 
 // Each mutant's `from` occurs once in the rules, so a later rules edit cannot retarget it unseen.
