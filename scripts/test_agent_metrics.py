@@ -1010,11 +1010,11 @@ class PacingLineTests(unittest.TestCase):
         self.assertNotIn("live lump", out)
 
     def test_the_formula_shows_r_over_h_with_two_decimals_so_the_arithmetic_agrees_with_the_result(self):
-        """R1-03: ceil((12.6 - 4.64) / 4) would read as 1.99, the exact 12.64 gives 2.00."""
+        """R1-03: with O = 4.60 the exact 12.64 gives ceil(2.01) = 3, while the one-decimal 12.6 would give ceil(2.00) = 2."""
         code, out, _ = self.run_line([], live=None, resets="2026-12-12T02:00:00Z", now="2026-12-07T22:00:00Z", budget="1264",
-                                     extra=["--orchestrator-rate", "4.64"])
+                                     extra=["--orchestrator-rate", "4.6"])
         self.assertEqual(code, 0)
-        self.assertIn("ceil((12.64 − 4.64) / 4) = 2 → cap **2**", out)
+        self.assertIn("ceil((12.64 − 4.60) / 4) = 3 → cap **3**", out)
 
     def test_help_names_the_live_list_and_the_line(self):
         out = io.StringIO()

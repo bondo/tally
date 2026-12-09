@@ -4979,6 +4979,7 @@ class DecisionsDocAlignmentTests(unittest.TestCase):
     pinned by a `decisions-doc` rule (deleting it fails the checker); the replaced wording must be rejected."""
 
     ORCH, REVIEW, CARD = "docs/ORCHESTRATION.md", "REVIEW.md", "agents/prompts/orchestrator-card.md"
+    BP = "docs/BRANCH-PROTECTION.md"
     PINNED = (
         (ORCH, '`decisions`: only the one-off owner decisions still in flight (a single pr or task; comment id and what); the standing rules are '
                'in `docs/decisions.md`, never in the block (§3.5).'),
@@ -5010,6 +5011,11 @@ class DecisionsDocAlignmentTests(unittest.TestCase):
         ("implementer", 'a performance change states its metric and carries before and after figures from the same setup in the pr body, '
                          'or says why none could be taken (owner decision 7517126875, `docs/decisions.md` mt1)'),
         ("orchestrator", 'carries over only the `decisions` entries still in flight (the standing rules are `docs/decisions.md`)'),
+        ("orchestrator", 'remove a `decisions` entry once its pr merged, its task is done or a later decision replaced it'),
+        ("orchestrator", 'you merge the listed prs in that order, one at a time (update-branch only when `merge_ready.py` refuses, §7.5 mg4)'),
+        (ORCH, 'the orchestrator merges the listed prs in that order, one at a time (update-branch only when `merge_ready.py` refuses, §7.5 mg4)'),
+        (BP, '| - require branches to be up to date before merging | off (docs/decisions.md mg4) |'),
+        (BP, 'squash merge only, no force-push, no deletion, no up-to-date requirement (docs/decisions.md mg4).'),
         (REVIEW, '15. **performance (owner decision 7517126875, `docs/decisions.md` mt1)**: a change made for performance, or one that visibly '
                  'changes it, states its metric and carries before and after figures from the same setup, or says why none could be taken; a '
                  'missing statement or figure is a `minor` finding.'),
@@ -5026,6 +5032,12 @@ class DecisionsDocAlignmentTests(unittest.TestCase):
         (ORCH, 'cap = floor((R/H - O) / r), clamped 1..10'),
         ("implementer", 'a trial measured on minutes from spawn to first push and extra CI-red fix pushes'),
         ("orchestrator", 'carries the `decisions` list over once'),
+        ("orchestrator", 'You may prune `decisions` entries that later decisions replaced'),
+        ("orchestrator", 'you merge the listed PRs in that order, one at a time, with update-branch and green CI between merges'),
+        (ORCH, 'the orchestrator merges the listed PRs in that order, one at a time, with update-branch and green CI between merges'),
+        (BP, '| - Require branches to be up to date before merging | on |'),
+        (BP, 'squash merge only, no force-push, no deletion, branch up to date.'),
+        (BP, '- Required-up-to-date means every merge into `main` re-runs everything for the next open PR. Expected.'),
     )
 
     def text(self, key):

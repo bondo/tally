@@ -102,9 +102,11 @@ CLASSES_TAIL = (r"as kind `owner-batch` once the owner's batch approval lists it
 CLASSES = r"an owner-only pr is merged by the orchestrator " + CLASSES_TAIL
 CLASSES_PROMPT = r"an owner-only pr is merged " + CLASSES_TAIL
 BATCH = (r"batch approval \(d1\): the owner posts one ordered list `batch approval: #n@sha, #m@sha` on #15 \(or in the orchestrator's session, "
-         r"recorded on #15\); the orchestrator merges the listed prs in that order, one at a time, with update-branch and green ci between merges")
+         r"recorded on #15\); the orchestrator merges the listed prs in that order, one at a time \(update-branch only when "
+         r"`merge_ready\.py` refuses, §7\.5 mg4\)")
 BATCH_PROMPT = (r"batch approval \(d1\): the owner posts one ordered list `batch approval: #n@sha, #m@sha` on #15 \(or in your session, "
-                r"recorded on #15\); you merge the listed prs in that order, one at a time, with update-branch and green ci between merges")
+                r"recorded on #15\); you merge the listed prs in that order, one at a time \(update-branch only when "
+                r"`merge_ready\.py` refuses, §7\.5 mg4\)")
 SAME_PATCH = (r"a listed pr may be merged at a head that differs from its approved sha only by update-branch merge commits of `main` whose tree equals "
               r"git's automatic merge \(`git merge-tree` without conflicts, d2\); a hand-resolved conflict or any other change needs a new approval")
 APPROVAL_FORM = (r"an owner approval given in a decision comment or in the owner's chat is recorded as one anchored `batch approval: #n@sha` first line "
@@ -590,12 +592,13 @@ _ALIGN_ORCH = tuple(re.escape(t) for t in (
     'of 7506807547; docs/decisions.md mt3)',
     "on a ui or docs task run `scripts/verify.sh --fast` instead of the full local run and record your local verify run times in the pr body's "
     "test evidence (owner decision 7541673061)",
+    'the orchestrator merges the listed prs in that order, one at a time (update-branch only when `merge_ready.py` refuses, §7.5 mg4)',
 ))
 _ALIGN_ORCH_STALE = (
     '`decisions`: the standing owner decisions', "carries over the old block's `decisions` list once",
     'the standing owner decisions stay the comments they are', 'strict up-to-date merge procedure', '`main` requires branches to be up to date',
     'strict up-to-date stays on', 'the next pr that touches the file sets', 'on ui and docs tasks \\(owner decision 7506807547, #663\\)',
-    'cap = floor\\(',
+    'cap = floor\\(', 'with update-branch and green ci between merges',
 )
 _ALIGN_IMPLEMENTER = tuple(re.escape(t) for t in (
     'a performance change states its metric and carries before and after figures from the same setup in the pr body, or says why none could be '
@@ -604,8 +607,17 @@ _ALIGN_IMPLEMENTER = tuple(re.escape(t) for t in (
 _ALIGN_IMPLEMENTER_STALE = ('a trial measured on minutes from spawn to first push', )
 _ALIGN_ORCHESTRATOR = tuple(re.escape(t) for t in (
     'carries over only the `decisions` entries still in flight (the standing rules are `docs/decisions.md`)',
+    'remove a `decisions` entry once its pr merged, its task is done or a later decision replaced it',
+    'you merge the listed prs in that order, one at a time (update-branch only when `merge_ready.py` refuses, §7.5 mg4)',
 ))
-_ALIGN_ORCHESTRATOR_STALE = ('carries the `decisions` list over once', )
+_ALIGN_ORCHESTRATOR_STALE = ('carries the `decisions` list over once', 'you may prune `decisions` entries that later decisions replaced',
+                           'with update-branch and green ci between merges')
+_ALIGN_BRANCH_PROTECTION = tuple(re.escape(t) for t in (
+    '| - require branches to be up to date before merging | off (docs/decisions.md mg4) |',
+    'squash merge only, no force-push, no deletion, no up-to-date requirement (docs/decisions.md mg4).',
+))
+_ALIGN_BRANCH_PROTECTION_STALE = (r'\| - require branches to be up to date before merging \| on \|', r'no deletion, branch up to date\.',
+                                  r'required-up-to-date means every merge')
 _ALIGN_REVIEW = tuple(re.escape(t) for t in (
     '15. **performance (owner decision 7517126875, `docs/decisions.md` mt1)**: a change made for performance, or one that visibly changes it, '
     'states its metric and carries before and after figures from the same setup, or says why none could be taken; a missing statement or figure is '
@@ -1979,6 +1991,8 @@ DOC_RULES = (
             forbidden=_ALIGN_ORCH_STALE),
     DocRule("decisions-doc-review", "REVIEW.md", _ALIGN_REVIEW,
             "REVIEW.md item 15: a performance change states its metric and carries before and after figures (docs/DECISIONS.md MT1, 7517126875)"),
+    DocRule("decisions-doc-branch-protection", "docs/BRANCH-PROTECTION.md", _ALIGN_BRANCH_PROTECTION,
+            "BRANCH-PROTECTION.md: \"require branches to be up to date\" is off (docs/DECISIONS.md MG4)", forbidden=_ALIGN_BRANCH_PROTECTION_STALE),
     DocRule("decisions-doc-card", "agents/prompts/orchestrator-card.md", _ALIGN_CARD,
             "the orchestrator card points to docs/DECISIONS.md for the standing owner rules (MS2)"),
     DocRule("decisions-7457-orch", ORCH, _DECISIONS_7457_ORCH,
