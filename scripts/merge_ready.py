@@ -17,6 +17,9 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
   * every check the base ruleset requires has a latest run with conclusion `success` (none configured, missing or pending: refused);
   * no closing keyword (close/fix/resolve and their -s/-d forms) sits directly before an issue number or URL in the title, body or commits;
   * the base is `main` and the API's file and commit lists are complete (it caps them at 3000 and 250);
+  * main has not changed, since the merge base of the PR head and main (the commit its CI saw), any file the PR also changes (a rename's old name and a
+    delete count, on either side): "Require branches to be up to date" stays off (DECISIONS MG4), so this is what catches a main that moved under
+    a green PR (#742 deleted a script that #735 then used; M1-220). The fix is to merge main into the PR and let CI run; see race_problems;
   * every changed file (a rename's old name too) is inside the kind's allowed paths (general: only the allowlist, see owner_only; owner-batch: any).
     For dependabot, a workflow may only
     re-pin the same actions (nothing added or removed) and gradle-wrapper.properties only a services.gradle.org version;
@@ -401,6 +404,35 @@ def res_xml_problems(api, repo, sha, files):
     return problems
 
 
+RACE_LISTED = 20  # file names in a refusal; the count is always given
+COMPARE_FILES_CAP = 3000  # the compare API lists at most this many files
+
+
+def race_problems(api, repo, base, head, files):
+    """Reasons main changed, since the merge base of <head> and <base> (the commit the PR's CI ran on), a file the PR also changes (M1-220).
+
+    Up to date is off for good (MG4), so a green PR can be merged although main moved under it: #742 deleted scripts/check_debug_apk.py after #735's
+    CI had run, and #735 then merged with a test that calls it. Two compare calls: the merge base of the head and main, then the files main changed since
+    it (a rename lists both names, a delete its path). The PR's own names (a rename's old name too) are intersected with them. An empty intersection
+    merges as before; one is refused with the files named. Any unreadable or possibly cut-off answer refuses (fail closed). The window between this
+    check and the merge call remains: a push to main in between is not seen."""
+    mine = {name for f in files for name in (f["filename"], f.get("previous_filename")) if name}
+    base_sha = ((api.get(f"repos/{repo}/compare/{base}...{head}") or {}).get("merge_base_commit") or {}).get("sha")
+    if not isinstance(base_sha, str) or not SHA_RE.fullmatch(base_sha):
+        return [f"the merge base of the PR head and {base} cannot be read from the compare API, so main's changes since it cannot be checked"]
+    since = api.pages(f"repos/{repo}/compare/{base_sha}...{base}", key="files")
+    if len(since) >= COMPARE_FILES_CAP:
+        return [f"{base} changed {len(since)} files since the merge base {base_sha[:7]}, the most the API lists: "
+                f"cannot check them all (merge {base} into the PR)"]
+    theirs = {name for f in since for name in (f["filename"], f.get("previous_filename")) if name}
+    shared = sorted(mine & theirs)
+    if not shared:
+        return []
+    shown = ", ".join(shared[:RACE_LISTED]) + (f", and {len(shared) - RACE_LISTED} more" if len(shared) > RACE_LISTED else "")
+    return [f"{base} changed since this PR's base {base_sha[:7]} {len(shared)} file{'s' if len(shared) != 1 else ''} this PR also changes: {shown}; "
+            f"merge {base} into the PR and let CI run"]
+
+
 def check_problems(api, repo, base, sha):
     """Required checks (from the base branch ruleset) that lack a latest successful run on <sha>."""
     required = sorted(
@@ -655,6 +687,8 @@ def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None):
         problems += res_xml_problems(api, repo, sha, files)
     if kind == "owner-batch" and pr["head"]["sha"] == sha:  # a moved head is already refused above
         problems += batch_problems(api, repo, n, sha, pr["base"]["ref"], commits, approval, merge_tree or GitMergeTree(n))
+    if pr["head"]["sha"] == sha and pr["base"]["ref"] == BASE:  # a moved head or another base is refused above, with nothing to compare
+        problems += race_problems(api, repo, BASE, sha, files)
     problems += check_problems(api, repo, pr["base"]["ref"], sha)
     return pr, problems
 

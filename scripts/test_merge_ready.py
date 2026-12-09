@@ -1640,9 +1640,10 @@ class MergeRaceTests(unittest.TestCase):
         self.assertNotIn("README.md", text)
 
     def test_every_overlapping_file_is_named_once_sorted(self):
-        api = self.race_api([file_entry("b.md"), file_entry("a.md"), file_entry("b.md")], pr_files=[file_entry("a.md"), file_entry("b.md")])
-        text = self.refused(api, "a.md, b.md")
-        self.assertEqual(text.count("b.md"), 1)
+        a, b = "docs/milestones/a.md", "docs/milestones/b.md"
+        api = self.race_api([file_entry(b), file_entry(a), file_entry(b)], pr_files=[file_entry(a), file_entry(b)])
+        text = self.refused(api, f"{a}, {b}")
+        self.assertEqual(text.count(b), 1)
 
     def test_a_pr_that_already_contains_main_merges(self):
         """The merge base is then main's tip, so nothing changed on main since it, and the merge base is what the check asks for."""
@@ -1697,10 +1698,11 @@ class MergeRaceTests(unittest.TestCase):
         self.assertIn("merge main into the PR and let CI run", text)
 
     def test_a_long_list_is_shortened_but_the_count_is_kept(self):
-        names = [f"docs/f{i:02}.md" for i in range(25)]
-        text = self.refused(self.race_api([file_entry(n) for n in names], pr_files=[file_entry(n) for n in names]), "docs/f00.md")
+        names = [f"docs/milestones/f{i:02}.md" for i in range(25)]
+        text = self.refused(self.race_api([file_entry(n) for n in names], pr_files=[file_entry(n) for n in names]), names[0], names[19])
         self.assertIn("25 files", text)
-        self.assertNotIn("docs/f24.md", text)
+        self.assertIn("and 5 more", text)
+        self.assertNotIn(names[20], text)
 
     def test_waiting_is_not_for_a_race(self):
         api = self.race_api([file_entry(self.PR_FILE)])
