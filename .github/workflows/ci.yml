@@ -116,47 +116,6 @@ jobs:
             core/*/build/test-results
           retention-days: 7
           if-no-files-found: ignore
-      - name: test keystore and google-services.json for the debug APK (push to main only, M1-153)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          TALLY_TEST_KEYSTORE_B64: ${{ secrets.TALLY_TEST_KEYSTORE_B64 }}
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          : "${TALLY_TEST_KEYSTORE_B64:?is empty}" "${GOOGLE_SERVICES_JSON:?is empty}"
-          umask 077
-          printf '%s' "$TALLY_TEST_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tally-test.p12"
-          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-      - name: debug APK with the real google-services.json, signed with the stable test key (push to main only, M1-153)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          TALLY_TEST_KEYSTORE_PASSWORD: ${{ secrets.TALLY_TEST_KEYSTORE_PASSWORD }}
-        run: |
-          set -o pipefail
-          : "${TALLY_TEST_KEYSTORE_PASSWORD:?is empty}"
-          ./gradlew -q --console=plain --no-build-cache -Pandroid.injected.signing.store.file="$RUNNER_TEMP/tally-test.p12" \
-            -Pandroid.injected.signing.store.password="$TALLY_TEST_KEYSTORE_PASSWORD" -Pandroid.injected.signing.key.alias=tally-test \
-            -Pandroid.injected.signing.key.password="$TALLY_TEST_KEYSTORE_PASSWORD" :app:assembleDebug
-          keytool -exportcert -storetype PKCS12 -keystore "$RUNNER_TEMP/tally-test.p12" -storepass:env TALLY_TEST_KEYSTORE_PASSWORD -alias tally-test -file "$RUNNER_TEMP/tally-test.cer"
-          want=$(sha256sum < "$RUNNER_TEMP/tally-test.cer" | cut -d ' ' -f 1)
-          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
-          certs=$("$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk) || { printf '%s\n' "$certs" "apksigner ($apksigner) failed" >&2; exit 1; }
-          got=$(sed -n 's/^.*certificate SHA-256 digest: //p' <<< "$certs" | sort -u)
-          test "$got" = "$want" || { printf '%s\n' "$certs" "APK signer SHA-256: ${got:-none} ($apksigner); tally-test key: $want" >&2; exit 1; }
-          echo "Debug APK signer certificate SHA-256 (the stable test key, compare with #454): $got" >> "$GITHUB_STEP_SUMMARY"
-      - name: short commit sha for the debug APK artifact name
-        id: sha
-        run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-      - name: debug APK artifact (push to main only, M1-63)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: tally-debug-${{ steps.sha.outputs.short }}
-          path: app/build/outputs/apk/debug/*.apk
-          retention-days: 30
-          if-no-files-found: error
-      - name: delete the test keystore and google-services.json (push to main only, M1-153)
-        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: rm -f "$RUNNER_TEMP/tally-test.p12" "$RUNNER_TEMP/tally-test.cer" app/google-services.json
       - name: coverage impact tests (M1-07)
         run: python3 -I scripts/test_coverage_impact.py
       - name: test impact, uncovered changed lines (M1-07)
@@ -442,10 +401,6 @@ jobs:
         run: python3 -I scripts/test_check_ui_emulators.py
       - name: ui job runs the data-layer tests inside the Auth and Firestore emulators (M1-02)
         run: python3 -I scripts/check_ui_emulators.py
-      - name: debug APK artifact wiring tests (M1-63)
-        run: python3 -I scripts/test_check_debug_apk.py
-      - name: debug APK artifact is uploaded on push to main only, with contents read (M1-63)
-        run: python3 -I scripts/check_debug_apk.py
       - name: release smoke build wiring tests (M1-33)
         run: python3 -I scripts/test_check_release_smoke.py
       - name: release smoke build with R8 stays wired, and the stand-in flag stays in that job only (M1-33)
