@@ -74,7 +74,7 @@ you do not remember.
     what §3.3 lists; progress goes to the body or the PR.
 14. Re-schedule the one check-in with `send_later` (§1.1 cadence: 3 hours with nothing in flight, 45 minutes
     with work in flight; §7.1).
-15. Handover test (§5, §5.1): at about 30% of your context window (25% of a 200k window; 7457791636, not the 50% of 7269544123), at the next batch boundary
+15. Handover test (§5, §5.1): at about 50% of your context window (25% of a 200k window; `docs/DECISIONS.md` HO1, not the 30% of 7457791636), at the next batch boundary
     (if no batch boundary comes before the hard stage, at the next step boundary), hand over; when
     `used_tokens` reads 0 it is unknown: hand over at the first batch boundary after about 40 wakes or 20
     spawned sessions; lineage depth 6 or more asks the owner (§5.1 step 5, §9 F3). Depth is `get_session` →
