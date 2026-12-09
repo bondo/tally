@@ -582,7 +582,7 @@ enforce the rules rather than goodwill.
    trusted on their own; the review is the reviewer rounds and the merge under the owner's authorization.
 6. **Branch protection** on `main`: PR required, all 13 checks green (`wrapper`, `static`, `selftests`, `unit`, `firebase`, `ui`,
    `screenshots`, `release-smoke`, `guards`, `secrets`, `tasks`, `python-lint`, `workflow-lint`; source: GitHub Actions),
-   **squash merge only**, no force-push, no deletion, branch up to date. **0 required
+   **squash merge only**, no force-push, no deletion, no up-to-date requirement. **0 required
    approvals and Code Owners review off**: agents act as the owner's GitHub identity and
    GitHub does not let an author approve their own PR, so a required approval could never
    be met; the review is the reviewer rounds and the merge under the owner's authorization. **Empty bypass list**: a standing owner bypass

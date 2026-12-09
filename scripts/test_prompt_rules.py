@@ -1699,7 +1699,7 @@ class Issue69UsageEdgeTests(unittest.TestCase):
         self.assertNotIn(self.FINDINGS_RULE, ids(prompt_rules.check_text("escalation-reviewer", "")))
 
 class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
-    """Owner decisions on #15, comments 7000637274 and 7001335975: handover at about 30% of its context window (7457791636), lineage depth 6 means
+    """Owner decisions on #15, comments 7000637274 and 7001335975: handover at about 50% of its context window (docs/DECISIONS.md HO1), lineage depth 6 means
     the owner starts the next orchestrator, orchestrator effort medium, and the handover-only recipes written into the repo."""
 
     ORCH_MD = PROMPTS / "orchestrator.md"
@@ -1717,7 +1717,7 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
 
     def test_roles_yaml_has_the_orchestrator_handover_values_and_keeps_the_hook_values(self):
         big, small = self.context_value("orchestrator_handover_at_percent_1m"), self.context_value("orchestrator_handover_at_percent_200k")
-        self.assertEqual(big, 30)  # owner decision 7457791636 (on #640; it replaces the 50 of 7269544123)
+        self.assertEqual(big, 50)  # docs/DECISIONS.md HO1 (it replaces the 30 of 7457791636)
         self.assertLess(small, big)  # a 200k window hands over earlier, as the hook stages do
         # the context-guard hook stages are for every session and are not part of this decision
         self.assertEqual((self.context_value("step_boundary_after_percent_1m"), self.context_value("handoff_at_percent_1m")), (60, 70))  # #554
@@ -2642,8 +2642,8 @@ class TokenRulesAndOwnerMergeTests(unittest.TestCase):
              "7379631488)) the orchestrator checks", "(to the owner) the orchestrator checks"),
             ("then the orchestrator merges it: a `general` pr under the standing authorization, an owner-only pr as kind `owner-batch` once the "
              "owner's batch approval lists it (§7.5)", "then the owner merges it"),
-            ("by the **orchestrator**, with `scripts/update-branch.sh` (above) or with `update_pull_request_branch`",
-             "by the owner, with `update_pull_request_branch`"),
+            ("the orchestrator runs `scripts/update-branch.sh` (above) only when `merge_ready.py` refuses for another reason, "
+             "never as a routine step after each merge", "after each merge the owner updates the next ready pr"),
         ):
             with self.subTest(old=old):
                 self.assertIn("orch-owner-merge-exceptions", self.doc_replace("docs/ORCHESTRATION.md", old, new))
@@ -3451,7 +3451,7 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "the first reviewer is the primary reviewer in every round (owner decision 7158603054, item 1)"),
         (M1, "max only for the first reviewer of an `area:security-rules` or `area:sync-merge` pr"),
         (ROLES_YAML, "implementer_handoff_at_percent: 30"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
         (ORCH, "opus / high (max for the first reviewer of a pr labelled `area:security-rules` or `area:sync-merge`)"),
         (ORCH, "the implementer runs at high effort, not max"),
         (ORCH, "a pr in the security-rules, sync-merge or release area also needs a clean independent second-reviewer pass"),
@@ -3460,14 +3460,14 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "an implementer hands off at about 30% context"),
         (ORCH, "a fix round goes to a fresh implementer"),
         (ORCH, "a pr above 500 counted lines is split before its first review round"),
-        (ORCH, "trigger: about 30% of its context window (" + P200),
-        (ORCH, "hand over at about 30% of your context window (" + P200),
+        (ORCH, "trigger: about 50% of its context window (" + P200),
+        (ORCH, "hand over at about 50% of your context window (" + P200),
         ("implementer", "hand off at about 30% context"),
         ("implementer", "a pr above 500 counted lines is split before its first review round"),
         ("reviewer", "max for the first reviewer of a pr labelled `area:security-rules` or `area:sync-merge`, in every round"),
         ("second-reviewer", "opus, high effort, per `agents/roles.yaml`"),
         ("planner", "plan prs at about 400 counted lines; a pr above 500 is split before its first review round"),
-        ("orchestrator", "at about 30% of its context window (" + P200),
+        ("orchestrator", "at about 50% of its context window (" + P200),
         ("orchestrator", "up to about 150 changed lines when they touch only tests or docs"),
         ("orchestrator", "a fresh implementer from `handoff/<branch>.md` when the running one is above 30% context"),
     )
@@ -3504,8 +3504,10 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "trigger: about 35% of a 1M window (" + P200),
         (ORCH, "Hand over at about 35% of a 1M window (" + P200),
         ("orchestrator", "at about 35% of a 1M window (" + P200),
-        # Owner decision 7269544123 (the 50% of a 1M window, replaced by 7457791636) and the 30% of a 1M window of 7254118509 item 2.
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
+        # Owner decision 7269544123 (the 50% of a 1M window) and the 30% of a 1M window of 7254118509 item 2 and 7457791636 (docs/DECISIONS.md HO1: 50%).
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
+        (ORCH, "trigger: about 30% of its context window (" + P200),
+        ("orchestrator", "at about 30% of its context window (" + P200),
         (ORCH, "trigger: about 30% of a 1M window (" + P200),
         (ORCH, "Hand over at about 30% of a 1M window (" + P200),
         ("orchestrator", "at about 30% of a 1M window (" + P200),
@@ -4055,8 +4057,9 @@ class Decisions7412178313Tests(unittest.TestCase):
 
 
 class Decisions7457791636Tests(unittest.TestCase):
-    """Owner decision 7457791636 (#640, 2026-12-06), items 1 to 3: the orchestrator hands over at about 30% of its context window (it replaces the 50% of
-    7269544123; the 200k rule of 7158603054 item 2 is unchanged), subscribes only to a PR whose merge is next, workers post the full WORKER-RESULT on the PR
+    """Owner decision 7457791636 (#640, 2026-12-06), items 1 to 3, and docs/DECISIONS.md HO1: the orchestrator hands over at about 50% of its context window
+    (it replaces the 30% of 7457791636 item 1; the 200k rule of 7158603054 item 2 is unchanged), subscribes only to a PR whose merge is next,
+    workers post the full WORKER-RESULT on the PR
     and message only when blocking or needing the owner, implementers are Sonnet by default with explicit Opus exceptions, and delta re-checks use
     `recheck-reviewer`. Each phrase must be in the real file and pinned by a `decisions-7457` rule (deleting it fails the checker); the replaced
     wording must be rejected."""
@@ -4065,14 +4068,15 @@ class Decisions7457791636Tests(unittest.TestCase):
     P200 = "25% of a 200k window (owner decision 7158603054 item 2)"
     BLOCKING = ("only when the result is blocking (status blocked or failed) or needs the owner (needs_owner is not \"none\")")
     PINNED = (
-        (ORCH, "trigger: about 30% of its context window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 30% by owner decision "
-               "7457791636 on #640 (it replaces the 50% of 7269544123), written here as the orchestrator's own practice)"),
-        (ORCH, "hand over at about 30% of your context window (" + P200 + "), §5 (owner decision 7457791636 for the 30%)"),  # R1-05 of #649
-        ("orchestrator", "at about 30% of its context window (" + P200 + ", `agents/roles.yaml` context; the 30% is owner decision 7457791636, it replaces "
-                         "the 50% of 7269544123)"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
-        (ROLES_YAML, "7254118509 item 2, 7269544123 (#431) and 7457791636 item 1 (#640, 30%)"),
-        (ROLES_YAML, "handoff at a batch boundary near 30% context"),
+        (ORCH, "trigger: about 50% of its context window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 50% by `docs/decisions.md` ho1 "
+               "(it replaces the 30% of 7457791636), written here as the orchestrator's own practice)"),
+        (ORCH, "hand over at about 50% of your context window (" + P200 + "), §5 (`docs/decisions.md` ho1 for the 50%)"),  # R1-05 of #649
+        ("orchestrator", "at about 50% of its context window (" + P200 + ", `agents/roles.yaml` context; the 50% is `docs/decisions.md` ho1, it replaces "
+                         "the 30% of 7457791636)"),
+        (CARD, "at about 50% of your context window (25% of a 200k window; `docs/decisions.md` ho1, not the 30% of 7457791636)"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
+        (ROLES_YAML, "7254118509 item 2, 7269544123 (#431), 7457791636 item 1 (#640) and `docs/decisions.md` ho1 (50%)"),
+        (ROLES_YAML, "handoff at a batch boundary near 50% context"),
         # item 1: the result delivery and the subscription
         (ORCH, "only when its merge is next (ready and first in the merge order), not on ready and never while it is a draft"),
         (ORCH, "only when a pr's merge is next, not on ready and never while it is a draft"),
@@ -4105,9 +4109,15 @@ class Decisions7457791636Tests(unittest.TestCase):
                "7269544123 on #431 (it replaces 30%, 7254118509 item 2), written here as the orchestrator's own practice)"),
         (ORCH, "Hand over at about 50% of a 1M window (" + P200 + "), §5 (owner decision 7269544123 for the 50%)"),
         ("orchestrator", "at about 50% of a 1M window (" + P200 + ", `agents/roles.yaml` context; the 50% is owner decision 7269544123)"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
         (ROLES_YAML, "orchestrator_handover_at_percent_1m: 35"),
-        (ROLES_YAML, "handoff at a batch boundary near 50% context"),
+        (ROLES_YAML, "handoff at a batch boundary near 30% context"),
+        (ROLES_YAML, "7254118509 item 2, 7269544123 (#431) and 7457791636 item 1 (#640, 30%)"),
+        (CARD, "at about 30% of your context window (25% of a 200k window; 7457791636, not the 50% of 7269544123)"),
+        (ORCH, "Trigger: about 30% of its context window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 30% by owner decision "
+               "7457791636 on #640 (it replaces the 50% of 7269544123), written here as the orchestrator's own practice)"),
+        ("orchestrator", "at about 30% of its context window (" + P200 + ", `agents/roles.yaml` context; the 30% is owner decision 7457791636, it replaces "
+                         "the 50% of 7269544123)"),
         (ORCH, "Hand over at about 30% of a 1M window (" + P200 + "), §5 (owner decision 7254118509 item 2 for the 30%)."),
         (ORCH, "Every worker's **last action** is a `send_message` to its spawning session."),
         (ORCH, "the orchestrator subscribes to the PR (`subscribe_pr_activity`) only now, not while it is a draft"),
@@ -4123,6 +4133,7 @@ class Decisions7457791636Tests(unittest.TestCase):
         (ORCH, "Orchestrator session: {orchestrator_session}. Your last action: send_message to {orchestrator_session} with the compact one-line "
                "WORKER-RESULT (§7.3)."),
         (ORCH, "Hand over at about 30% of its context window (" + P200 + "), §5 (owner decision 7457791636 for the 30%)"),
+        (ORCH, "Hand over at about 30% of your context window (" + P200 + "), §5 (owner decision 7457791636 for the 30%)"),
     )
 
     def text(self, key):
@@ -4960,10 +4971,112 @@ class MergeAgentRetiredTests(unittest.TestCase):
                 self.assertTrue([p for p in prompt_rules.check_card_text(card + "\n" + old + "\n", doc) if p.startswith("card-pin")])
 
 
+class DecisionsDocAlignmentTests(unittest.TestCase):
+    """docs/DECISIONS.md alignment (owner decision 7541568913 item 6; the process-doc changes listed in the body of #738): the standing decisions live in
+    `docs/DECISIONS.md` and the state block keeps only in-flight one-offs (MS2), the orchestrator sets the worker cap itself and worker sessions hold a slot
+    (PC1, PC3), "require branches to be up to date" stays off (MG4), the owner-task status flip has its own PR (MG1), performance changes carry before and
+    after figures (MT1) and `verify.sh --fast` for UI and docs tasks is permanent with run times recorded (MT3). Each phrase must be in the real file and
+    pinned by a `decisions-doc` rule (deleting it fails the checker); the replaced wording must be rejected."""
+
+    ORCH, REVIEW, CARD = "docs/ORCHESTRATION.md", "REVIEW.md", "agents/prompts/orchestrator-card.md"
+    BP = "docs/BRANCH-PROTECTION.md"
+    PINNED = (
+        (ORCH, '`decisions`: only the one-off owner decisions still in flight (a single pr or task; comment id and what); the standing rules are '
+               'in `docs/decisions.md`, never in the block (§3.5).'),
+        (ORCH, "standing owner decisions (owner decision 7541568913 item 6): the standing rules are `docs/decisions.md`, which replaces the pinned "
+               "standing-decisions comment 7457898961 and the state body's `decisions` list; it changes only through a decisions-only pr that the "
+               "approver approves."),
+        (ORCH, "the block's `decisions` list keeps only one-off decisions still in flight (a single pr or task), and the orchestrator removes an "
+               "entry once its pr merged, its task is done or a later decision replaced it"),
+        (ORCH, "carries over only the old block's `decisions` entries that are still in flight (one-off decisions, once)"),
+        (ORCH, '3. the standing owner decisions are `docs/decisions.md`, not comments on the state issue; only the in-flight `decisions` entries move.'),
+        (ORCH, 'then the state body and `docs/decisions.md` (the standing owner rules), then the comments since the last `handover`'),
+        (ORCH, 'worker sessions hold a slot, including an implementer whose pr waits for review and an idle implementer on a parked bug; an '
+               'implementer whose pr has passed review does not (until its pr comes back to it), and reviewers, approvers and the orchestrator '
+               'never hold one'),
+        (ORCH, 'the orchestrator sets the cap on non-m1 worker sessions itself, raising and lowering it from the daily pacing run '
+               '(`scripts/agent_metrics.py pacing`: cap = ceil(((b - s)/h - o)/r), aiming at 100 % of the weekly budget at the next `resetsat`, '
+               'clamped to 1..10 while weekly usage is below 90 %); there is no owner cap and no recompute at `resetsat` minus 24 h'),
+        (ORCH, 'the worker cap is set by the orchestrator from the daily pacing run (§7.1), not by the owner'),
+        (ORCH, 'branches need not be up to date (docs/decisions.md mg4, owner decision 7541568913 item 4):** "require branches to be up to date '
+               'before merging" stays off for good'),
+        (ORCH, '`scripts/update-branch.sh` (above) only when `merge_ready.py` refuses for another reason'),
+        (ORCH, 'no server-side update-branch is used while one starts no ci'),
+        (ORCH, 'up to date stays off (mg4); when a branch had to be updated, `--wait` replaces the manual wait for ci'),
+        (ORCH, 'its `status = "done"` flip lands at once in its own status-sync pr (docs/decisions.md mg1), never bundled with a feature pr'),
+        (ORCH, '`scripts/verify.sh --fast` on ui and docs tasks, for good, with their local run times recorded (owner decision 7541673061, ending '
+               'the trial of 7506807547; docs/decisions.md mt3)'),
+        (ORCH, "on a ui or docs task run `scripts/verify.sh --fast` instead of the full local run and record your local verify run times in the pr "
+               "body's test evidence (owner decision 7541673061)"),
+        ("implementer", 'a performance change states its metric and carries before and after figures from the same setup in the pr body, '
+                         'or says why none could be taken (owner decision 7517126875, `docs/decisions.md` mt1)'),
+        ("orchestrator", 'carries over only the `decisions` entries still in flight (the standing rules are `docs/decisions.md`)'),
+        ("orchestrator", 'remove a `decisions` entry once its pr merged, its task is done or a later decision replaced it'),
+        ("orchestrator", 'you merge the listed prs in that order, one at a time (update-branch only when `merge_ready.py` refuses, §7.5 mg4)'),
+        (ORCH, 'the orchestrator merges the listed prs in that order, one at a time (update-branch only when `merge_ready.py` refuses, §7.5 mg4)'),
+        (BP, '| - require branches to be up to date before merging | off (docs/decisions.md mg4) |'),
+        (BP, 'squash merge only, no force-push, no deletion, no up-to-date requirement (docs/decisions.md mg4).'),
+        (REVIEW, '15. **performance (owner decision 7517126875, `docs/decisions.md` mt1)**: a change made for performance, or one that visibly '
+                 'changes it, states its metric and carries before and after figures from the same setup, or says why none could be taken; a '
+                 'missing statement or figure is a `minor` finding.'),
+        (CARD, "the standing owner rules are in `docs/decisions.md` (read it with the state body)."),
+    )
+    STALE = (
+        (ORCH, '* `decisions`: the standing owner decisions (comment id and what), carried over once at a rotation (§3.5).'),
+        (ORCH, "and carries over the old block's `decisions` list once; everything else is rebuilt from reality"),
+        (ORCH, '3. The standing owner decisions stay the comments they are (cited by number); only the `decisions` list moves.'),
+        (ORCH, '* **Strict up-to-date merge procedure:** `main` requires branches to be up to date, so merge one PR at a time.'),
+        (ORCH, 'Strict up-to-date stays ON (D5): once the branch is updated, `--wait` replaces the manual wait for CI.'),
+        (ORCH, 'The next PR that touches the file sets `status = "done"`; `drift` lists what is outstanding'),
+        (ORCH, '`scripts/verify.sh --fast` on UI and docs tasks (owner decision 7506807547, #663)'),
+        (ORCH, 'cap = floor((R/H - O) / r), clamped 1..10'),
+        ("implementer", 'a trial measured on minutes from spawn to first push and extra CI-red fix pushes'),
+        ("orchestrator", 'carries the `decisions` list over once'),
+        ("orchestrator", 'You may prune `decisions` entries that later decisions replaced'),
+        ("orchestrator", 'you merge the listed PRs in that order, one at a time, with update-branch and green CI between merges'),
+        (ORCH, 'the orchestrator merges the listed PRs in that order, one at a time, with update-branch and green CI between merges'),
+        (BP, '| - Require branches to be up to date before merging | on |'),
+        (BP, 'squash merge only, no force-push, no deletion, branch up to date.'),
+        (BP, '- Required-up-to-date means every merge into `main` re-runs everything for the next open PR. Expected.'),
+    )
+
+    def text(self, key):
+        path = ROOT / key if "/" in key or key.endswith(".md") else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def problems(self, key, text):
+        found = prompt_rules.check_doc_text(key, text) if "/" in key or key.endswith(".md") else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("decisions-doc") or p.startswith("impl-verify-fast")]
+
+    def test_the_real_files_carry_every_phrase(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase, prompt_rules.normalize(self.text(key)).lower())
+
+    def test_the_real_files_pass_the_rules(self):
+        for key in sorted({k for k, _ in self.PINNED}):
+            with self.subTest(key=key):
+                self.assertEqual(self.problems(key, self.text(key)), [])
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key))
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(key, cut))
+
+    def test_the_replaced_wording_is_rejected(self):
+        for key, old in self.STALE:
+            with self.subTest(key=key, old=old[:60]):
+                self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
+
+
 class Decisions7506807547Tests(unittest.TestCase):
-    """Owner decision 7506807547 (#663, 2026-12-08), trial (M1-212): on a UI task or a docs task the implementer runs `scripts/verify.sh --fast` instead of
-    the full run and CI's `unit` job is the gate; the security-rules, sync-merge and release areas, `core/domain` and data code, and tooling keep the full
-    run. The phrases must be in the real prompt and pinned by the `impl-verify-fast-ui-docs` rule; the wording that widens or drops the scope must fail."""
+    """Owner decision 7506807547 (#663, 2026-12-08), made permanent by 7541673061 (docs/DECISIONS.md MT3): on a UI task or a docs task the implementer runs
+    `scripts/verify.sh --fast` instead of the full run, for good, records its local run times, and CI's `unit` job is the gate; the security-rules, sync-merge
+    and release areas, `core/domain` and data code, and tooling keep the full run. The phrases must be in the real prompt and pinned by the
+    `impl-verify-fast-ui-docs` rule; the wording that widens, drops the scope or calls it a trial must fail."""
 
     RULE = "impl-verify-fast-ui-docs"
     PHRASES = (
@@ -4971,7 +5084,9 @@ class Decisions7506807547Tests(unittest.TestCase):
         "`scripts/verify.sh --fast` replaces that full run",
         "ci's `unit` job is the gate",
         "the security-rules, sync-merge and release areas, `core/domain` and data code, and tooling keep the full run",
-        "owner decision 7506807547",
+        "owner decisions 7506807547 and 7541673061",
+        "before the pr is marked ready, for good, and ci's `unit` job is the gate",
+        "record your local `scripts/verify.sh` run times",
     )
 
     def text(self):
@@ -4993,6 +5108,8 @@ class Decisions7506807547Tests(unittest.TestCase):
             ("and tooling keep the full run", "and tooling run --fast too"),  # tooling must keep the full run
             ("`docs/` and `readme.md` only", "`docs/`, `readme.md` and `scripts/`"),  # docs scope widened
             ("ci's `unit` job is the gate", "nobody gates unit tests"),
+            ("for good, and ci's", "for a trial, and ci's"),  # permanent, not a trial
+            ("record your local `scripts/verify.sh` run times", "note the run times"),
         )
         for old, new in mutations:
             with self.subTest(old=old[:50]):
@@ -5007,7 +5124,7 @@ class Decisions7506807547Tests(unittest.TestCase):
 
     def test_orchestration_points_at_the_decision(self):
         doc = (ROOT / "docs/ORCHESTRATION.md").read_text(encoding="utf-8")
-        self.assertIn("`scripts/verify.sh --fast` on UI and docs tasks (owner decision 7506807547", doc)
+        self.assertIn("`scripts/verify.sh --fast` on UI and docs tasks, for good, with their local run times recorded (owner decision 7541673061", doc)
 
 
 if __name__ == "__main__":
