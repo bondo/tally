@@ -570,23 +570,31 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 
 // Row templates; Create household (most conditions: P1, P3, P4) is drawn 3x as often, read 2x.
 // Former extension points (the tombstone's soft delete, the join, M1-11's leave, remove member
-// and markers) and M2-09's item templates share the ninth weight, so the other templates' draws
-// stay as measured before them; M2-07's and M2-15's templates are rows of their own (fuzz.test.ts:
-// the reach).
+// and markers) share the ninth weight, so the other templates' draws stay as #372 measured them;
+// M2-07's and M2-15's templates are rows of their own (fuzz.test.ts: the reach). M2-09's item
+// templates take one case in 8 by a value drawn last, so every other case is drawn as before them.
 const ITEMS = ["item: read", "item: create", "item: update", "item: delete"];
-const FORMER = ["tombstone", "join", "leave", "remove member", "markers", ...ITEMS];
-const ROWS = Object.keys(TEMPLATES).filter((t) => !EXTENSIONS.includes(t) && !FORMER.includes(t));
+const FORMER = ["tombstone", "join", "leave", "remove member", "markers"];
+const ROWS = Object.keys(TEMPLATES).filter(
+    (t) => !EXTENSIONS.includes(t) && !FORMER.includes(t) && !ITEMS.includes(t),
+);
 const DRAWN = [...ROWS, "create household", "create household", "read"];
-export const cases = fc.record({
-    template: fc.oneof(
-        { weight: 8, arbitrary: fc.constantFrom(...DRAWN) },
-        { weight: 1, arbitrary: fc.constantFrom(...EXTENSIONS, ...FORMER) },
-    ),
-    n: fc.nat(),
-    tweaks: fc.oneof({ weight: 2, arbitrary: fc.tuple(tweak) }, fc.array(tweak, { maxLength: 3 })),
-    // The background: documents of the planned paths, each a variant; the template's replace it.
-    background: fc.array(fc.tuple(fc.constantFrom(...DOCS), fc.nat()), { maxLength: 12 }),
-});
+export const cases = fc
+    .record({
+        template: fc.oneof(
+            { weight: 8, arbitrary: fc.constantFrom(...DRAWN) },
+            { weight: 1, arbitrary: fc.constantFrom(...EXTENSIONS, ...FORMER) },
+        ),
+        n: fc.nat(),
+        tweaks: fc.oneof(
+            { weight: 2, arbitrary: fc.tuple(tweak) },
+            fc.array(tweak, { maxLength: 3 }),
+        ),
+        // The background: documents of the planned paths, each a variant; the template's replace it.
+        background: fc.array(fc.tuple(fc.constantFrom(...DOCS), fc.nat()), { maxLength: 12 }),
+        item: fc.noBias(fc.nat(31)),
+    })
+    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item] ?? c.template }));
 export type Case = typeof cases extends fc.Arbitrary<infer T> ? T : never;
 const base = (template: string): Case => ({ template, n: 0, tweaks: [], background: [] });
 export const BASES = Object.keys(TEMPLATES).map(base);
