@@ -2615,6 +2615,16 @@ depends_on = ["M1-77", "M1-78", "M1-80"]
 notes = "Process PR (2c), docs and prompt text only. Owner decision 7076085601 item 1: comments on the state issue only for decisions, approvals, vetoes, handovers, takeovers, lock-lost, incidents, PAUSED/RESUMED, metrics blocks and the weekly digest; progress goes to the body (Updated: and the block). The 4.3 ready query reads the body with tasks.py --state; the template becomes prose, the generated summary and the block. Owner merge (docs/ORCHESTRATION.md, agents/prompts/). Merge origin/main first if PR 322 lands before it. From M1-78: the rotation steps name `state_body.py validate --comments N` (the rotate: lines) and the pointer PR that sets STATE_ISSUE and PREVIOUS_STATE_ISSUE in merge_ready.py (owner merge; approvals on the new issue refuse until it lands), and the veto and 7085221356 checks read the current and the previous state issue; the places that post an approval or read the body on #15 move to the current state issue: agents/prompts/approver.md:13, docs/ORCHESTRATION.md:644, agents/prompts/orchestrator.md:104 and the 'Read the body with' line of scripts/state_body.py"
 
 [[task]]
+id = "M1-221"
+title = "Guard burn-down: runners of a command string or program, brace/glob/tilde expansion, unevaluated expansions and stale values (#282, #283, #284)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Batch M1-FU (follow-up burn-down, owner decision 7565299318 on #733). #283: flock/su/runuser -c strings and chroot, setpriv, nsenter, unshare go through the nested check. #284: brace expansion before the git and path checks, globs read against the files in the directory, ~+ and ~-. #282: a push, commit, merge, am, cherry-pick or rebase word with an unexpanded $ or backtick is denied except an option's value; an assignment after && || &, in a pipeline, if, loop, case or { } body leaves the variable unknown. Tooling env, process files (scripts/hooks/)"
+
+[[task]]
 id = "M1-FU"
 title = "Follow-up burn-down for M1"
 milestone = "M1"
