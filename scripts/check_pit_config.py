@@ -12,6 +12,8 @@ import os
 import re
 import sys
 
+import yaml
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 FLOOR = 80
 TASK = ":core:domain:pitest"
@@ -28,6 +30,9 @@ MUTATORS = (
     "NULL_RETURNS",
     "PRIMITIVE_RETURNS",
 )
+# M1-213.4 (owner decision 7541314352): PIT 1.23.0 removed its own history (only ErroringHistoryFactory is left, which fails a run that asks
+# for one; the plugin is Arcmutate's), so the pull request runs that reuse main's results need PIT 1.22.1 or older.
+LAST_VERSION_WITH_HISTORY = (1, 22, 1)
 CI_SCRIPTS = ("scripts/test_check_pit_config.py", "scripts/check_pit_config.py", "scripts/test_pit_task.py")
 # What PitestPlugin.kt must hand to PIT: its entry point, Kotest/JUnit 5 through the JUnit 5 plugin, and the threshold from the module.
 PLUGIN_NEEDS = (
@@ -37,6 +42,10 @@ PLUGIN_NEEDS = (
     (r'"--mutators=\$\{mutators\.get\(\)\.joinToString', "--mutators from the module's pitest block"),
     ('"pitest-command-line"', "the pitest-command-line catalog library"),
     ('"pitest-junit5-plugin"', "the pitest-junit5-plugin catalog library"),
+    (r'"--historyOutputLocation=', "--historyOutputLocation (every run writes PIT's history; main's is the one pull requests read)"),
+    (r'"--historyInputLocation=', "--historyInputLocation (a pull request run reuses the results of unchanged classes and tests)"),
+    (r'"GITHUB_EVENT_NAME"', "the GITHUB_EVENT_NAME switch (only pull_request runs read the history; main and local runs run every mutant)"),
+    (r'"pull_request"', "the pull_request event name (only pull_request runs read the history)"),
 )
 
 
@@ -60,6 +69,11 @@ def problems(domain: str, root: str, verify: str, ci: str, plugin: str, catalog:
     for lib in ("pitest-command-line", "pitest-junit5-plugin"):
         if not re.search(rf'(?m)^{re.escape(lib)}\s*=\s*\{{[^}}]*org\.pitest:{lib}"', c):
             out.append(f"gradle/libs.versions.toml has no {lib} library (org.pitest:{lib})")
+    m = re.search(r'(?m)^pitest\s*=\s*"(\d+)\.(\d+)\.(\d+)"', c)
+    if not m:
+        out.append('gradle/libs.versions.toml has no `pitest = "x.y.z"` version (PIT must stay at 1.22.1 or older for its history)')
+    elif tuple(int(g) for g in m.groups()) > LAST_VERSION_WITH_HISTORY:
+        out.append(f"PIT {'.'.join(m.groups())} has no history (removed in 1.23.0): keep pitest at 1.22.1 or older (M1-213.4)")
     if not re.search(r'targetClasses\.set\(listOf\("dk\.bjarkebjarke\.tally\.domain\.\*"\)\)', d):
         out.append("pitest targetClasses must be dk.bjarkebjarke.tally.domain.*")
     if re.search(r"avoidCallsTo|excludedClasses|excludedMethods|excludedTestClasses", d):
@@ -94,6 +108,23 @@ def problems(domain: str, root: str, verify: str, ci: str, plugin: str, catalog:
     return out
 
 
+def dependabot_problems(text: str) -> list[str]:
+    """.github/dependabot.yml must ignore PIT versions after the last that has a history, or a Dependabot bump breaks the pull request runs."""
+    try:
+        updates = (yaml.safe_load(text) or {}).get("updates") or []
+        gradle = [u for u in updates if isinstance(u, dict) and u.get("package-ecosystem") == "gradle"]
+    except (yaml.YAMLError, AttributeError):
+        return [".github/dependabot.yml is not valid YAML"]
+    last = ".".join(map(str, LAST_VERSION_WITH_HISTORY))
+    for update in gradle:
+        for ignore in update.get("ignore") or []:
+            if isinstance(ignore, dict) and ignore.get("dependency-name") == "org.pitest:pitest-command-line" and f">{last}" in (
+                ignore.get("versions") or []
+            ):
+                return []
+    return [f'.github/dependabot.yml: the gradle updates must ignore org.pitest:pitest-command-line versions [">{last}"] (PIT has no history after it)']
+
+
 def read(*parts: str) -> str:
     with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
         return f.read()
@@ -108,6 +139,7 @@ def main() -> int:
         read("build-logic", "src", "main", "kotlin", "PitestPlugin.kt"),
         read("gradle", "libs.versions.toml"),
     )
+    found += dependabot_problems(read(".github", "dependabot.yml"))
     for p in found:
         print(f"pit-config: {p}")
     return 1 if found else 0

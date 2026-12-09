@@ -400,7 +400,9 @@ class CiWiring(unittest.TestCase):
         self.assertEqual(pit_history_problems(ci_text()), [])
         self.assertTrue(check_debug_apk.unit_conditions_ok(ci_text()))  # a step with no `if:` leaves the frozen allowlist alone
         step = "      - uses: " + PIT_CACHE_USES + "\n"
-        path, key, restore = "          path: core/domain/build/pit-history\n", "          key: pit-history-${{ github.run_id }}\n", "          restore-keys: pit-history-\n"
+        path = "          path: core/domain/build/pit-history\n"
+        key = "          key: pit-history-${{ github.run_id }}\n"
+        restore = "          restore-keys: pit-history-\n"
         cases = [
             ("unit: 0 actions/cache steps, want 1", step, ""),
             ("unit: cache step is not the pinned actions/cache", PIT_CACHE_USES, "actions/cache@v5"),

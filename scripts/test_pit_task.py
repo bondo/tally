@@ -91,8 +91,8 @@ class FixtureTest {
 """
 
 
-def gradle(*args, init=None, env=None):
-    cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", "--no-daemon", *(["-I", init] if init else []), *args]
+def gradle(*args, init=None, env=None, quiet=True):
+    cmd = [os.path.join(ROOT, "gradlew"), *(["-q"] if quiet else []), "--console=plain", "--no-daemon", *(["-I", init] if init else []), *args]
     # Retry only Maven/Gradle 429 (rate limit) so a throttled download is not read as a test failure.
     for attempt in range(5):
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, env=env)
@@ -191,7 +191,8 @@ class Fixture:
         return os.path.join(self.dir, HISTORY)
 
     def run(self, event):
-        rc, out = gradle(":fakes:pitest", init=self.init, env=ci_env(event))
+        # Not quiet: PIT's own log line says how many mutations the history removed. --rerun: Gradle would skip an unchanged task.
+        rc, out = gradle(":fakes:pitest", "--rerun", init=self.init, env=ci_env(event), quiet=False)
         reduced = sum(int(n) for n in REDUCED.findall(out))
         return rc, out, reduced
 

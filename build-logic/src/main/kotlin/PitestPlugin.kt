@@ -3,6 +3,7 @@ import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
@@ -16,6 +17,34 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.register
 import org.gradle.process.CommandLineArgumentProvider
+import java.io.File
+import java.io.IOException
+import java.util.Base64
+
+/**
+ * True when [file] has the shape PIT 1.22 writes: a line with the number of classes, then one Base64 line of a
+ * Java-serialized object per class and per result. PIT reads the first line with Long.parseLong and does not catch its
+ * failure, so a file that is no history (an empty or damaged cache entry) would fail the whole run instead of starting
+ * a full one.
+ */
+internal fun looksLikePitHistory(file: File): Boolean =
+    try {
+        file.isFile &&
+            file.useLines { lines ->
+                val all = lines.iterator()
+                val count = if (all.hasNext()) all.next().toLongOrNull() else null
+                count != null && count >= 0 && all.asSequence().all { isSerialized(Base64.getDecoder().decode(it)) }
+            }
+    } catch (_: IllegalArgumentException) {
+        false // a line that is not Base64
+    } catch (_: IOException) {
+        false
+    }
+
+private fun isSerialized(bytes: ByteArray) = bytes.size > 2 && bytes[0] == MAGIC_0 && bytes[1] == MAGIC_1
+
+private const val MAGIC_0: Byte = 0xAC.toByte()
+private const val MAGIC_1: Byte = 0xED.toByte()
 
 /** The settings of the module's PIT run (same names the gradle-pitest-plugin block used, M1-05). */
 abstract class PitestExtension {
@@ -52,6 +81,12 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
 
     @get:Internal abstract val reportDir: DirectoryProperty
 
+    /** PIT's own history of mutation results (M1-213.4); a pull request reads it, and every run writes it. */
+    @get:Internal abstract val historyFile: RegularFileProperty
+
+    /** True on a GitHub pull request run: only there are results of unchanged classes and tests reused. */
+    @get:Input abstract val reuseHistory: Property<Boolean>
+
     override fun asArguments(): Iterable<String> =
         listOf(
             "--reportDir=${reportDir.get().asFile}",
@@ -66,7 +101,15 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
             "--mutationThreshold=${mutationThreshold.get()}",
             "--testPlugin=junit5",
             "--threads=$THREADS",
-        )
+            "--historyOutputLocation=${historyFile.get().asFile}",
+        ) + historyInput()
+
+    /** The history of an earlier run, on a pull request only; no file, or one with the wrong shape, is a full run. */
+    private fun historyInput(): List<String> {
+        val file = historyFile.get().asFile
+        val reuse = reuseHistory.get() && looksLikePitHistory(file)
+        return if (reuse) listOf("--historyInputLocation=$file") else emptyList()
+    }
 
     private companion object {
         const val THREADS = 4
@@ -112,6 +155,10 @@ class PitestPlugin : Plugin<Project> {
             arguments.mutableCode.from(sourceSets.getByName("main").output.classesDirs)
             arguments.sourceDirs.from(sourceSets.getByName("main").allSource.sourceDirectories)
             arguments.reportDir.set(reportDir)
+            arguments.historyFile.set(target.layout.buildDirectory.file("pit-history/history.bin"))
+            // M1-213.4: CI sets GITHUB_EVENT_NAME; main (push) and local runs read no history: every mutant runs.
+            val event = target.providers.environmentVariable("GITHUB_EVENT_NAME")
+            arguments.reuseHistory.set(event.map { it == "pull_request" }.orElse(false))
             argumentProviders.add(arguments)
             outputs.dir(reportDir)
         }
