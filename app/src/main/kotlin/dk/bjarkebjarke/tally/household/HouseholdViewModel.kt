@@ -51,6 +51,7 @@ class HouseholdViewModel(
     private val state = MutableStateFlow(HouseholdUiState())
     val uiState: StateFlow<HouseholdUiState> = state.asStateFlow()
     private var watching: Job? = null
+    private var inviteReads = 0
 
     init {
         viewModelScope.launch {
@@ -77,7 +78,8 @@ class HouseholdViewModel(
 
     /**
      * The members are live, the open invites are read once: a join deletes the used invite, so when the set of members
-     * changes after the first emission the invites are read again (#726). A rename or a null list changes nothing.
+     * changes after the first emission the invites are read again (#726). A rename, or a null list after the first
+     * emission, changes nothing.
      */
     private suspend fun followMembers(householdId: String) {
         var known: Set<String>? = null
@@ -92,12 +94,14 @@ class HouseholdViewModel(
         }
     }
 
+    /** Only the latest started read shows its result: an older, slower one must not bring back a deleted invite. */
     private suspend fun refreshInvites(householdId: String) {
+        val read = ++inviteReads
         val open = connectivity.whenOnline { details.openInvites(householdId) }
         val invites = (open as? ConnectionResult.Done)?.value
         state.update {
             when {
-                it.householdId != householdId -> it
+                it.householdId != householdId || read != inviteReads -> it
                 invites == null -> it.copy(invitesFailed = true)
                 else -> it.copy(invites = rows(invites, clock()), invitesFailed = false)
             }
