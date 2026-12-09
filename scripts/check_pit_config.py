@@ -46,6 +46,9 @@ PLUGIN_NEEDS = (
     (r'"--historyInputLocation=', "--historyInputLocation (a pull request run reuses the results of unchanged classes and tests)"),
     (r'"GITHUB_EVENT_NAME"', "the GITHUB_EVENT_NAME switch (only pull_request runs read the history; main and local runs run every mutant)"),
     (r'"pull_request"', "the pull_request event name (only pull_request runs read the history)"),
+    (r"doFirst \{ arguments\.prepareHistory\(\) \}", "doFirst { arguments.prepareHistory() } (reads the history only while the test classes are unchanged)"),
+    (r"doLast \{ arguments\.trustHistory\(\) \}", "doLast { arguments.trustHistory() } (a history is trusted only after a passing run)"),
+    (r'"history\.tests\.sha256"', "the history.tests.sha256 file beside the history (R1-01: Kotest bodies are classes of their own)"),
 )
 
 

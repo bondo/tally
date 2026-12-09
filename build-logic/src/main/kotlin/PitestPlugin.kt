@@ -19,13 +19,15 @@ import org.gradle.kotlin.dsl.register
 import org.gradle.process.CommandLineArgumentProvider
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.Base64
 
 /**
- * True when [file] has the shape PIT 1.22 writes: a line with the number of classes, then one Base64 line of a
- * Java-serialized object per class and per result. PIT reads the first line with Long.parseLong and does not catch its
- * failure, so a file that is no history (an empty or damaged cache entry) would fail the whole run instead of starting
- * a full one.
+ * True when [file] has the shape PIT 1.22 writes: a line with the number of classes, that many Base64 lines of a
+ * Java-serialized ClassHistory, then one of an IdResult per result (none is fine). PIT reads the first line with
+ * Long.parseLong, a missing line as null and a line of the other kind with a cast, and none of these failures is
+ * caught, so a damaged cache entry would fail the whole run instead of starting a full one. Whether the objects
+ * themselves can be read is not checked (that failure is an IOException that PIT catches and logs).
  */
 fun looksLikePitHistory(file: File): Boolean =
     try {
@@ -33,7 +35,7 @@ fun looksLikePitHistory(file: File): Boolean =
             file.useLines { lines ->
                 val all = lines.iterator()
                 val count = if (all.hasNext()) all.next().toLongOrNull() else null
-                count != null && count >= 0 && all.asSequence().all { isSerialized(Base64.getDecoder().decode(it)) }
+                count != null && count >= 0 && hasKindsInOrder(all, count)
             }
     } catch (_: IllegalArgumentException) {
         false // a line that is not Base64
@@ -41,10 +43,23 @@ fun looksLikePitHistory(file: File): Boolean =
         false
     }
 
-private fun isSerialized(bytes: ByteArray) = bytes.size > 2 && bytes[0] == MAGIC_0 && bytes[1] == MAGIC_1
+private fun hasKindsInOrder(
+    lines: Iterator<String>,
+    classCount: Long,
+): Boolean {
+    var seen = 0L
+    for (line in lines) {
+        val kind = if (seen < classCount) CLASS_HISTORY else ID_RESULT
+        val text = String(Base64.getDecoder().decode(line), Charsets.ISO_8859_1)
+        if (!text.startsWith(SERIALIZATION_MAGIC) || kind !in text) return false
+        seen++
+    }
+    return seen >= classCount // fewer lines than the count says: a cut file
+}
 
-private const val MAGIC_0: Byte = 0xAC.toByte()
-private const val MAGIC_1: Byte = 0xED.toByte()
+private const val SERIALIZATION_MAGIC = "\u00AC\u00ED"
+private const val CLASS_HISTORY = "org.pitest.mutationtest.ClassHistory"
+private const val ID_RESULT = "ObjectOutputStreamHistory\$IdResult"
 
 /** The settings of the module's PIT run (same names the gradle-pitest-plugin block used, M1-05). */
 abstract class PitestExtension {
@@ -87,6 +102,44 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
     /** True on a GitHub pull request run: only there are results of unchanged classes and tests reused. */
     @get:Input abstract val reuseHistory: Property<Boolean>
 
+    /**
+     * The module's compiled test classes. PIT reuses a killed or timed-out result while the killing test's own class is
+     * unchanged, but Kotest runs each test body as a lambda class of its own, so weakening a body would go unseen: the
+     * history is read only while these classes are byte for byte those of the run that wrote it (R1-01).
+     */
+    @get:Internal abstract val testClasses: ConfigurableFileCollection
+
+    private var historyInput: File? = null
+
+    /** First action: decides which history PIT reads, and withdraws the trust in the file PIT is about to rewrite. */
+    fun prepareHistory() {
+        val file = historyFile.get().asFile
+        val trust = trustFile(file)
+        val same = trust.isFile && trust.readText() == testClassesHash()
+        val trusted = reuseHistory.get() && same && looksLikePitHistory(file)
+        historyInput = if (trusted) file else null
+        trust.delete()
+    }
+
+    /** Last action of the task, so only a run that passed makes its history trusted for the test classes it ran. */
+    fun trustHistory() {
+        trustFile(historyFile.get().asFile).writeText(testClassesHash())
+    }
+
+    private fun trustFile(history: File) = File(history.parentFile, "history.tests.sha256")
+
+    private fun testClassesHash(): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        for (root in testClasses.files.sortedBy { it.path }.filter { it.isDirectory }) {
+            val files = root.walkTopDown().filter { it.isFile }
+            for ((path, file) in files.associateBy { it.relativeTo(root).invariantSeparatorsPath }.toSortedMap()) {
+                digest.update(path.toByteArray())
+                digest.update(file.readBytes())
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
     override fun asArguments(): Iterable<String> =
         listOf(
             "--reportDir=${reportDir.get().asFile}",
@@ -104,12 +157,8 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
             "--historyOutputLocation=${historyFile.get().asFile}",
         ) + historyInput()
 
-    /** The history of an earlier run, on a pull request only; no file, or one with the wrong shape, is a full run. */
-    private fun historyInput(): List<String> {
-        val file = historyFile.get().asFile
-        val reuse = reuseHistory.get() && looksLikePitHistory(file)
-        return if (reuse) listOf("--historyInputLocation=$file") else emptyList()
-    }
+    /** The history prepareHistory chose, if any: on a pull request, tests unchanged, in the shape PIT reads. */
+    private fun historyInput(): List<String> = historyInput?.let { listOf("--historyInputLocation=$it") }.orEmpty()
 
     private companion object {
         const val THREADS = 4
@@ -156,11 +205,14 @@ class PitestPlugin : Plugin<Project> {
             arguments.sourceDirs.from(sourceSets.getByName("main").allSource.sourceDirectories)
             arguments.reportDir.set(reportDir)
             arguments.historyFile.set(target.layout.buildDirectory.file("pit-history/history.bin"))
+            arguments.testClasses.from(sourceSets.getByName("test").output.classesDirs)
             // M1-213.4: CI sets GITHUB_EVENT_NAME; main (push) and local runs read no history: every mutant runs.
             val event = target.providers.environmentVariable("GITHUB_EVENT_NAME")
             arguments.reuseHistory.set(event.map { it == "pull_request" }.orElse(false))
             argumentProviders.add(arguments)
             outputs.dir(reportDir)
+            doFirst { arguments.prepareHistory() }
+            doLast { arguments.trustHistory() }
         }
     }
 }

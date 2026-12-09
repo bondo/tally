@@ -46,7 +46,8 @@ pitest {
 # Only the history tests add this: it prints the verdict of the plugin's own check on each file of shapes/ (R1-03).
 SHAPES_TASK = """
 tasks.register("historyShapes") {
-    doLast { fileTree("shapes").forEach { println("SHAPE " + it.nameWithoutExtension + "=" + looksLikePitHistory(it)) } }
+    val shapes = layout.projectDirectory.dir("shapes").asFile
+    doLast { shapes.listFiles()!!.forEach { println("SHAPE " + it.nameWithoutExtension + "=" + looksLikePitHistory(it)) } }
 }
 """
 MAIN = """package fixture

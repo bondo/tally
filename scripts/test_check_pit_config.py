@@ -42,6 +42,7 @@ GOOD_PLUGIN = (
     '"--mutators=${mutators.get().joinToString(",")}",\n"--mutationThreshold=${mutationThreshold.get()}",\n"--testPlugin=junit5",\n'
     'providers.environmentVariable("GITHUB_EVENT_NAME").orNull == "pull_request"\n'
     '"--historyInputLocation=${historyFile.get().asFile}",\n"--historyOutputLocation=${historyFile.get().asFile}",\n'
+    'doFirst { arguments.prepareHistory() }\ndoLast { arguments.trustHistory() }\n"history.tests.sha256"\n'
 )
 GOOD_DEPENDABOT = (
     "updates:\n  - package-ecosystem: gradle\n    directory: /\n    schedule: { interval: weekly }\n"
@@ -218,7 +219,9 @@ class Negative(unittest.TestCase):
                 self.assertTrue(self.check(catalog=GOOD_CATALOG.replace("1.22.1", version)))
         self.assertTrue(self.check(catalog=GOOD_CATALOG.replace('pitest = "1.22.1"\n', "")))
         self.assertTrue(self.check(catalog=GOOD_CATALOG.replace('pitest = "1.22.1"', '# pitest = "1.22.1"')))
-        for needle in ("--historyInputLocation", "--historyOutputLocation", "GITHUB_EVENT_NAME", "pull_request"):
+        # R1-01: results are reused only while the test classes are those of the run that wrote the history.
+        for needle in ("--historyInputLocation", "--historyOutputLocation", "GITHUB_EVENT_NAME", "pull_request",
+                       "doFirst { arguments.prepareHistory() }", "doLast { arguments.trustHistory() }", "history.tests.sha256"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, GOOD_PLUGIN)
                 self.assertTrue(self.check(plugin=GOOD_PLUGIN.replace(needle, "x")))
