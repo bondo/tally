@@ -37,6 +37,10 @@ const val UPDATE_MARK_TAG = "update_mark"
 /** Where new versions are published: GitHub APKs cannot be force-updated (PLAN 3). */
 const val RELEASES_URL = "https://github.com/bondo/tally/releases"
 
+/** Tally on Google Play: the store app link, and the web page when no store app handles it (M1-216). */
+const val MARKET_URL = "market://details?id=dk.bjarkebjarke.tally"
+const val PLAY_URL = "https://play.google.com/store/apps/details?id=dk.bjarkebjarke.tally"
+
 /**
  * START-01, wireframe 41: the full-screen "Update the app" shown before sign-in when this version is below the minimum.
  * No back and no skip: it is the only step on the stack, and its only action opens the releases page.
