@@ -43,6 +43,7 @@ spare (the join's member create: 7 of 10).
 | Query invites (M1-12) or lists on `sharedWith` (M2-08) | membership 1, household 1 (LIVE or `O(uid)`) = 2 | yes |
 | Create list; the creator's get, `createdBy == uid` query and rename (M2-07); stop sharing (M2-08) | 0 | yes |
 | A member's get and rename of a shared list; the creator's share (M2-08) | membership 1, household 1 (LIVE) = 2 | yes |
+| An item get, query, create, update or delete (M2-09) | the list 1; a member's + membership 1, household 1 (LIVE) = 3 | yes |
 | Delete an invite (M1-12) | creator's, owner's or tombstone cleanup's 1, a member's expired cleanup 2, the joiner's 3 | yes |
 | P6 delete and users-doc clear (M1-95); display name (M1-10, M1-39) | 2; 1 | yes |
 | Leave (M1-11, M1-31) | member delete 1, users-doc clear 1, each own invite 1, each + margin 1 = 4 + 2k | k ≤ 8 |

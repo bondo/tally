@@ -408,8 +408,10 @@ jobs:
         run: python3 -I scripts/test_pages_deploy.py
       - name: pages workflow stays main-only and secret-free (M1-171)
         run: python3 -I scripts/check_pages_deploy.py
-      - name: prompt rule tests
-        run: python3 -I scripts/test_prompt_rules.py
+      - name: shard runner tests (M1-213.3)
+        run: python3 -I scripts/test_shard_tests.py
+      - name: prompt rule tests (four processes, split by test; M1-213.3)
+        run: python3 -I scripts/test_prompt_rules.py --jobs 4
       - name: agent prompts carry the collaborator rules
         run: python3 -I scripts/prompt_rules.py
       - name: docs/tasks.toml validates
