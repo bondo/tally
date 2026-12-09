@@ -7,12 +7,17 @@ import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListRow
+import dk.bjarkebjarke.tally.domain.list.ListRows
 import dk.bjarkebjarke.tally.domain.list.Lists
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 /** What the Lists screen shows (LIST-01): nothing until the overview's first value, then the rows. */
@@ -29,17 +34,39 @@ sealed interface ListsUiState {
 class ListsViewModel
     @Inject
     constructor(
-        private val lists: Lists,
-        private val lastOpened: LastOpenedStore,
-        private val me: CurrentMembership,
-        private val details: HouseholdDetails,
+        lists: Lists,
+        lastOpened: LastOpenedStore,
+        me: CurrentMembership,
+        details: HouseholdDetails,
     ) : ViewModel() {
-        private val state = MutableStateFlow<ListsUiState>(ListsUiState.Loading)
-        val uiState: StateFlow<ListsUiState> = state.asStateFlow()
+        val uiState: StateFlow<ListsUiState> =
+            listsState(lists, lastOpened, me, details)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
+    }
 
-        init {
-            // Stub: touches every source and shows nothing. The next commit makes the tests pass.
-            viewModelScope.launch { state.value = ListsUiState.Loading.also { lastOpened.all() } }
-            check(listOf(lists, me, details).isNotEmpty())
+private const val STOP_TIMEOUT_MS = 5_000L
+
+/**
+ * Nothing until the overview's first value (signed out: nothing); then the rows of [ListRows], again at every change of
+ * the lists, the household's members, who is signed in or (the next read) the last-opened times.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun listsState(
+    lists: Lists,
+    lastOpened: LastOpenedStore,
+    me: CurrentMembership,
+    details: HouseholdDetails,
+): Flow<ListsUiState> =
+    me.current().flatMapLatest { user ->
+        if (user == null) {
+            flowOf(ListsUiState.Loading)
+        } else {
+            val names =
+                user.householdId?.let { hid ->
+                    details.members(hid).map { members -> members.orEmpty().associate { it.uid to it.displayName } }
+                } ?: flowOf(emptyMap())
+            combine(lists.overview(), names) { visible, byUid ->
+                ListsUiState.Loaded(ListRows.of(visible, lastOpened.all(), user.uid, byUid))
+            }
         }
     }
