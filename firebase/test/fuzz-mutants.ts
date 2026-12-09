@@ -26,7 +26,8 @@ export const TIMEOUT = Math.max(300_000, 50 * (Number(process.env.FUZZ_RUNS) || 
 // 1189 on seed 1 and 5593 on seeds 1 to 3 (a year in a plain list: 528, 4497, 5593). With M2-10's
 // counted item templates, the item mutants and M2-10's ten within 1785 cases on seed 1 and 6411 on
 // seeds 1 to 3 (a year in a plain list: 3125, 1223, 6411; the counted ones within 3784, a second
-// tick's count: 1699, 3174, 3784).
+// tick's count: 1699, 3174, 3784). R1-01's, counts() reduced to countedItem == iid: 618, 199 and 364,
+// and none in 9000 cases on seed 1 without the item world's countedItem (fuzz.ts, ITEMED).
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [
@@ -238,8 +239,8 @@ export const MUTANTS: [string, string, string][] = [
     ],
     [
         "Counted write: any counts, the item named (R1-01)",
-        "after.countedItem == iid && after.itemCount",
-        "after.countedItem == iid || after.itemCount",
+        "return after.countedItem == iid && after.itemCount == list.itemCount + items\n        && after.haveCount == list.haveCount + haves;",
+        "return after.countedItem == iid;",
     ],
     ["Counter write: a create's count of a stored item", " && !exists(item)", ""],
     ["Counter write: a delete's count of a kept item", " && !existsAfter(item)", ""],
