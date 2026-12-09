@@ -353,8 +353,8 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-213.2 | Tooling&#58; the rules tests run in three jest workers, one emulator project id each (check-speed ite… | done | none | implementer | [#740](https://github.com/bondo/tally/issues/740) |
 | M1-213.3 | Tooling&#58; test_prompt_rules.py runs sharded over processes, as the hook tests are (check-speed ite… | done | none | implementer |  |
 | M1-213.4 | Tooling&#58; PIT incremental history from main on PRs; main keeps the full run, threshold stays 80 … | done | none | implementer |  |
-| M1-213.5 | Tooling&#58; PIT in its own CI job beside unit, a new required check (check-speed item 5) | ready | M1-213.1, M1-213.2, M1-213.3, M1-213.4 | implementer |  |
-| M1-213.6 | Tooling&#58; the Nix check in its own CI job and the firebase job's setup beside its rules tests (chec… | ready | M1-213.2 | implementer |  |
+| M1-213.5 | Tooling&#58; PIT in its own CI job beside unit, a new required check (check-speed item 5) | in progress | M1-213.1, M1-213.2, M1-213.3, M1-213.4 | implementer | [#760](https://github.com/bondo/tally/issues/760) |
+| M1-213.6 | Tooling&#58; the Nix check in its own CI job and the firebase job's setup beside its rules tests (chec… | in progress | M1-213.2 | implementer | [#761](https://github.com/bondo/tally/issues/761) |
 | M1-203 | Tooling&#58; guards.sh accepts removing detekt.yml build maxIssues&#58; 0 only with the detekt 2 config… | done | none | implementer | [#638](https://github.com/bondo/tally/issues/638) |
 | M1-O23 | TalkBack on a device&#58; what is heard after Change password ends in a field error (M1-22.5) | parked | M1-22.3, M1-22.5, M1-153 | owner |  |
 | M1-193 | Process&#58; the orchestrator merges with merge_ready.py itself and approves low-risk owner-only P… | done | none | implementer | [#579](https://github.com/bondo/tally/issues/579) |
@@ -396,8 +396,8 @@ flowchart LR
     n3["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n4["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n5["M1-211 Analysis: re-run the orchestrator hando… (ready)"]:::ready
-    n6["M1-213.5 Tooling: PIT in its own CI job beside … (ready)"]:::ready
-    n7["M1-213.6 Tooling: the Nix check in its own CI j… (ready)"]:::ready
+    n6["M1-213.5 Tooling: PIT in its own CI job beside … (in progress)"]:::progress
+    n7["M1-213.6 Tooling: the Nix check in its own CI j… (in progress)"]:::progress
     n8["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n9["M1-O24 Add the new PIT job to the main rules… (owner to-do)"]:::owner
     n10["M1-O25 Add the new Nix check job to the main… (owner to-do)"]:::owner
@@ -866,6 +866,7 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
+- **PR to merge** [#755](https://github.com/bondo/tally/issues/755): M2-41&#58; report fully drawn at Ready, trace sections for the start gates (#713 fix 1)
 - **task** M1-47: waits on M1-23
 - **task** M1-48: waits on M1-23, M1-47
 - **task** M1-FU: waits on M1-23, M1-47, M1-48 +3
