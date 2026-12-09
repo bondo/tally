@@ -4645,6 +4645,16 @@ notes = "Follow-up R1-03 of #727 (issue #724). Joining writes users/{uid}.househ
 
 # slot 9
 [[task]]
+id = "M1-219"
+title = "Process: align the process docs with docs/DECISIONS.md (50 % handover, pacing ceil and 100 %, decisions list, slots, up to date off, MG1, MT1, MT3)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7541568913 item 6 on #733, the list in the body of PR #738. Tooling environment. prompt_rules.py pins first, then ORCHESTRATION 3.1, 3.5, 4.4, 5.2, 5.4, 7.1, 7.5, 7.7.5 and 8.2, the card, the orchestrator and implementer prompts, REVIEW.md, roles.yaml and agent_metrics.py pacing (ceil, 100 % target, no t switch)."
+
+[[task]]
 id = "M1-209"
 title = "Analysis: orchestrator cost per hour against the handover point"
 milestone = "M1"
