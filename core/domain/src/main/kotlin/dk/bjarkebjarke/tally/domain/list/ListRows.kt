@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import java.time.Instant
+
 /** One row of the Lists screen (LIST-01, wireframe 03). */
 data class ListRow(
     val id: String,
@@ -17,18 +19,33 @@ sealed interface Sharing {
     ) : Sharing
 }
 
-/** The Lists screen's rows (LIST-01). */
+/**
+ * The Lists screen's rows (LIST-01): the visible lists in [overviewOrder] (OQ-35; [lastOpened] is epoch milliseconds
+ * by list id), each with its stored progress (OQ-9) and whether it is private or shared. A shared list made by someone
+ * else carries the creator's name from [memberNames] (uid to display name); none when the creator left, is anonymised
+ * or has a blank name.
+ */
 object ListRows {
     fun of(
         lists: List<TallyList>,
         lastOpened: Map<String, Long>,
         myUid: String,
         memberNames: Map<String, String>,
-    ): List<ListRow> {
-        // Stub: input order, no creator names. The next commit makes the tests pass.
-        check(lastOpened.size + memberNames.size + myUid.length >= 0)
-        return lists.map {
-            ListRow(it.id, it.name, progress(it), if (it.sharedWith == null) Sharing.Private else Sharing.Shared(null))
+    ): List<ListRow> =
+        overviewOrder(lists, lastOpened.mapValues { Instant.ofEpochMilli(it.value) }).map { list ->
+            val creator = list.createdBy?.takeIf { it != myUid }
+            val by = creator?.let { memberNames[it] }?.takeIf { it.isNotBlank() }
+            ListRow(
+                list.id,
+                list.name,
+                progress(list),
+                if (list.sharedWith ==
+                    null
+                ) {
+                    Sharing.Private
+                } else {
+                    Sharing.Shared(by)
+                },
+            )
         }
-    }
 }
