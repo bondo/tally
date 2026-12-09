@@ -99,19 +99,11 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      # M1-213.4: PIT's history (see PitestPlugin.kt). A pull request reads the latest of its own ref or of main and reuses the results of
-      # classes and tests that did not change; main reads none and runs every mutant. The key is new on every run (an entry is never
-      # overwritten) and GitHub scopes caches by ref, so a pull request's entry is never read by main. No `if:` (see UNIT_CONDITIONAL_STEPS).
-      - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
-        with:
-          path: core/domain/build/pit-history
-          key: pit-history-${{ github.run_id }}
-          restore-keys: pit-history-
       - name: unit tests and coverage
         # M1-137, see #436: on failure the log and job summary name every failing test (an ERR trap, because test_ci_scope.py allows only the two upload `if:`s on unit steps).
         run: |
           trap 'python3 -I scripts/failing_tests.py --summary "$GITHUB_STEP_SUMMARY" app/build/test-results core/*/build/test-results' ERR
-          ./gradlew -q --console=plain testDebugUnitTest :core:domain:test koverVerify :app:assembleDebug :app:assembleDebugAndroidTest
+          ./gradlew -q --console=plain testDebugUnitTest :core:domain:test koverVerify :app:assembleDebug :app:assembleDebugAndroidTest -x :core:domain:pitest
       - name: PIT task fixture tests (tally.pitest; M1-124)
         run: python3 -I scripts/test_pit_task.py
       - name: unit test reports of a failing run (JUnit XML with the failing class's stdout; M1-164, issue 448)
@@ -132,6 +124,30 @@ jobs:
           python3 -I scripts/coverage_impact.py --xml build/reports/kover/report.xml --base HEAD^1 >> "$GITHUB_STEP_SUMMARY"
       - name: test-results gate tests (PR 239 R2-02)
         run: python3 -I scripts/test_check_test_results.py
+
+  # M1-213.5: PIT (415 to 812 s, most of what the unit job took) has its own job, so it runs beside the unit tests, not after them. The unit job
+  # leaves it out of koverVerify with -x; this job runs only that task, with the same threshold, mutators and targets. No `if:` or `needs:`
+  # (scripts/test_ci_scope.py), so the check reports on every PR. The history is M1-213.4's (see PitestPlugin.kt): a pull request reads the
+  # latest of its own ref or of main and reuses the results of classes and tests that did not change; main reads none and runs every mutant.
+  # The key is new on every run (an entry is never overwritten) and GitHub scopes caches by ref, so a pull request's entry is never read by main.
+  pit:
+    name: pit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: core/domain/build/pit-history
+          key: pit-history-${{ github.run_id }}
+          restore-keys: pit-history-
+      - name: mutation tests (PIT on core/domain, threshold 80; M1-05, M1-213.5)
+        run: ./gradlew -q --console=plain :core:domain:pitest
 
   firebase:
     name: firebase

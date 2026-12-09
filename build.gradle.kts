@@ -533,5 +533,6 @@ tasks.named("detekt") {
     dependsOn(testLicenseeGate, testDetektRules, ":app:licensee", ":core:data:licensee", ":core:domain:licensee")
 }
 
-// M1-05: CI's unit job calls koverVerify, so PIT on core/domain rides along without a separate workflow step.
+// M1-05: koverVerify runs PIT on core/domain, so a plain `./gradlew koverVerify` is the whole gate. M1-213.5: CI's unit job leaves it out with
+// `-x :core:domain:pitest` and the pit job runs it, so the two run side by side.
 tasks.named("koverVerify") { dependsOn(":core:domain:pitest") }

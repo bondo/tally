@@ -106,7 +106,9 @@ class Wiring(unittest.TestCase):
 
     # The flag is for this one job only (M1-30: any other release build must still fail).
     def test_the_flag_in_another_ci_job_is_reported(self):
-        got = self.mutated(CI, ":app:assembleDebug :app:assembleDebugAndroidTest\n", f":app:assembleDebug :app:assembleDebugAndroidTest {FLAG}\n")
+        got = self.mutated(
+            CI, ":app:assembleDebugAndroidTest -x :core:domain:pitest\n", f":app:assembleDebugAndroidTest -x :core:domain:pitest {FLAG}\n"  # M1-213.5
+        )
         self.assertEqual(got, [c.flag_problem("ci.yml job unit")])
 
     def test_the_flag_in_another_workflow_is_reported(self):
