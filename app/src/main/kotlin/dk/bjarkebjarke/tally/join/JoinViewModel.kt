@@ -12,11 +12,14 @@ import dk.bjarkebjarke.tally.domain.household.InviteLookup
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.household.JoinProgress
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /** What the join screen shows (HH-03). */
@@ -128,10 +131,13 @@ class JoinViewModel
                     progress.started()
                     val result =
                         try {
-                            connectivity.whenOnline { households.join(code) }
+                            // Closing the screen must not end the wait: the commit goes on, and the household listens
+                            // may only start again once it has landed (#732).
+                            withContext(NonCancellable) { connectivity.whenOnline { households.join(code) } }
                         } finally {
                             progress.done() // the commit is done, or the join gave up
                         }
+                    ensureActive() // a closed or newer screen does not show this answer
                     state.value =
                         when (result) {
                             ConnectionResult.NeedsConnection -> current.copy(message = JoinMessage.NeedsConnection)
