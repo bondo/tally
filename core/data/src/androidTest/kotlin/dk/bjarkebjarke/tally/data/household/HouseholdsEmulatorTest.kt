@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.INVITE_PAGE
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
+import dk.bjarkebjarke.tally.domain.household.InviteResult
 import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.LEAVE_BATCH_INVITES
 import dk.bjarkebjarke.tally.domain.household.Leaving
@@ -102,7 +103,8 @@ class HouseholdsEmulatorTest {
             assertEquals(now + Invites.LIFETIME_MS, read("invites/$code").getDate("expiresAt")?.time)
 
             val bob = signIn("Bob")
-            assertNull(households.inviteCode(home)) // not a member: the household read is refused
+            // not a member: the household read is refused
+            assertEquals(InviteResult.Failed, households.createInvite(home))
             assertEquals(InviteLookup.Open("Home"), households.invite(code))
             assertEquals(Membership.Member(home), households.join(code))
             assertEquals(mapOf(ann to listOf("owner", "Ann"), bob to listOf("member", "Bob")), members(home))
@@ -160,7 +162,7 @@ class HouseholdsEmulatorTest {
             session.firestore().terminate().await() // the first step of a sign-out's clear(), not finished yet
 
             assertEquals(Membership.Failed, households.create("Second"))
-            assertNull(households.inviteCode(home))
+            assertEquals(InviteResult.Failed, households.createInvite(home))
             assertEquals(InviteLookup.Failed, households.invite(code))
             assertEquals(Membership.Failed, households.join(code))
             assertEquals(listOf(HouseholdState.Failed), details.household(home).toList())
@@ -202,7 +204,7 @@ class HouseholdsEmulatorTest {
 
             auth.signOut()
             assertEquals(Membership.Failed, households.create("Home"))
-            assertNull(households.inviteCode(home))
+            assertEquals(InviteResult.Failed, households.createInvite(home))
             assertEquals(InviteLookup.Failed, households.invite(code))
             assertEquals(Membership.Failed, households.join(code))
             assertEquals(listOf(HouseholdState.Failed), details.household(home).toList()) // not Gone: no refusal
