@@ -27,7 +27,7 @@ import java.util.Base64
  * failure, so a file that is no history (an empty or damaged cache entry) would fail the whole run instead of starting
  * a full one.
  */
-internal fun looksLikePitHistory(file: File): Boolean =
+fun looksLikePitHistory(file: File): Boolean =
     try {
         file.isFile &&
             file.useLines { lines ->

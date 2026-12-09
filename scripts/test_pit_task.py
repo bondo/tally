@@ -6,6 +6,7 @@ PIT on a module's classes and test runtime classpath, fails the build below the 
 Each fixture is a throwaway module :fakes in a temp directory, added to this build only (settings init script), as in test_jdk_release_gate.py.
 """
 
+import base64
 import os
 import re
 import shutil
@@ -40,6 +41,12 @@ pitest {
     mutationThreshold.set(%d)
     outputFormats.set(listOf("XML", "HTML"))
     timestampedReports.set(false)
+}
+"""
+# Only the history tests add this: it prints the verdict of the plugin's own check on each file of shapes/ (R1-03).
+SHAPES_TASK = """
+tasks.register("historyShapes") {
+    doLast { fileTree("shapes").forEach { println("SHAPE " + it.nameWithoutExtension + "=" + looksLikePitHistory(it)) } }
 }
 """
 MAIN = """package fixture
@@ -89,6 +96,52 @@ class FixtureTest {
     }
 }
 """
+
+# Kotest runs a test body as a suspend lambda, which compiles to a class of its own: weakening a body leaves FixtureTest.class as it was
+# (R1-01 of PR 735). The same checks as STRONG_TEST and WEAK_TEST, only inside such lambdas.
+LAMBDA_TEST = """package fixture
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.startCoroutine
+
+class FixtureTest {
+    private fun same(x: Int): Int = if (x > 0) x else x
+
+    private fun runBody(body: suspend () -> Unit) {
+        val done = ArrayList<Result<Unit>>()
+        body.startCoroutine(Continuation(EmptyCoroutineContext) { done.add(it) })
+        done.single().getOrThrow()
+    }
+
+    @Test
+    fun adult() {
+        runBody {
+%s
+        }
+    }
+
+    @Test
+    fun twiceDoubles() {
+        runBody {
+%s
+        }
+    }
+}
+"""
+LAMBDA_STRONG = LAMBDA_TEST % (
+    "            assertEquals(3, same(3))\n            assertTrue(isAdult(18))\n            assertFalse(isAdult(17))\n"
+    "            assertTrue(isAdult(40))\n            assertFalse(isAdult(0))",
+    "            assertEquals(6, twice(3))\n            assertEquals(-4, twice(-2))",
+)
+LAMBDA_WEAK = LAMBDA_TEST % (
+    "            same(3)\n            isAdult(18)\n            isAdult(17)\n            isAdult(40)\n            isAdult(0)",
+    "            twice(3)\n            twice(-2)",
+)
 
 
 def gradle(*args, init=None, env=None, quiet=True):
@@ -178,7 +231,7 @@ class Fixture:
     def __init__(self, test_source):
         self.dir = tempfile.mkdtemp()
         self.write_tests(test_source)
-        write(os.path.join(self.dir, "build.gradle.kts"), BUILD % 80)
+        write(os.path.join(self.dir, "build.gradle.kts"), BUILD % 80 + SHAPES_TASK)
         write(os.path.join(self.dir, "src", "main", "kotlin", "fixture", "Main.kt"), MAIN)
         with tempfile.NamedTemporaryFile("w", suffix=".init.gradle", delete=False) as init:
             init.write(SETTINGS_INIT % (ROOT, self.dir))
@@ -205,13 +258,9 @@ class PitHistoryTest(unittest.TestCase):
     """M1-213.4 (check-speed item 4): a pull request reuses the mutation results of its unchanged classes and tests from the history
     that main saved; main always runs every mutant. The history is PIT's own (pitest 1.22.1 is the last version that has one)."""
 
-    def fixture(self, test_source):
-        f = Fixture(test_source)
+    def test_history_is_reused_by_pull_requests_only_and_only_while_the_tests_are_unchanged(self):
+        f = Fixture(LAMBDA_STRONG)
         self.addCleanup(f.close)
-        return f
-
-    def test_a_pull_request_reuses_unchanged_results_and_a_changed_test_still_fails_the_threshold(self):
-        f = self.fixture(STRONG_TEST)
         rc, out, reduced = f.run("pull_request")  # no history yet: a full run that writes it
         self.assertEqual(rc, 0, out)
         self.assertEqual(reduced, 0, out)
@@ -219,24 +268,59 @@ class PitHistoryTest(unittest.TestCase):
         rc, out, reduced = f.run("pull_request")
         self.assertEqual(rc, 0, out)
         self.assertGreater(reduced, 0, "the second run did not reuse the first run's results:\n" + out)
-        # The threshold still decides: weaker tests make the reused results stale, so mutants run again and survive.
-        f.write_tests(WEAK_TEST)
-        rc, out, _ = f.run("pull_request")
-        self.assertNotEqual(rc, 0, out)
-        self.assertIn("threshold", out.lower())
-
-    def test_main_and_a_local_run_never_read_the_history_and_a_corrupt_one_falls_back_to_a_full_run(self):
-        f = self.fixture(STRONG_TEST)
+        # R1-02: the history above is valid and reusable (it was just reused), so a run on main or a local run that read it would reduce.
         for event in ("push", None):
             rc, out, reduced = f.run(event)
             self.assertEqual(rc, 0, out)
             self.assertEqual(reduced, 0, f"event {event}: a run on main or local reused results of the history:\n" + out)
             self.assertTrue(os.path.isfile(f.history()), f"event {event}: the run wrote no history file")
+        # R1-01: weaken a test body inside its suspend lambda; the test class itself is unchanged, the threshold must still fail.
+        f.write_tests(LAMBDA_WEAK)
+        rc, out, reduced = f.run("pull_request")
+        self.assertNotEqual(rc, 0, "weaker tests passed on a pull request run with history:\n" + out)
+        self.assertIn("threshold", out.lower())
+        self.assertEqual(reduced, 0, "results were reused although the test classes changed:\n" + out)
+        self.history_shapes(f)
+        # A history that is damaged falls back to a full run (PIT 1.22.1 itself would crash on it).
+        f.write_tests(LAMBDA_STRONG)
         with open(f.history(), "wb") as h:
             h.write(b"not a PIT history file")
         rc, out, reduced = f.run("pull_request")
         self.assertEqual(rc, 0, "a corrupt history file must fall back to a full run:\n" + out)
         self.assertEqual(reduced, 0, out)
+
+    def history_shapes(self, f):
+        """R1-03: which files the plugin passes to PIT as history. PIT 1.22.1 crashes on the ones that are refused here."""
+        with open(f.history(), encoding="utf-8") as h:
+            lines = h.read().splitlines()
+        count = int(lines[0])
+        classes, results = lines[1 : 1 + count], lines[1 + count :]
+        self.assertGreaterEqual(count, 2)
+        self.assertGreater(len(results), 0)
+        join = lambda *parts: "\n".join(parts) + "\n"  # noqa: E731  # justified: a one-line helper for the table below
+        no_magic = base64.b64encode(b"hello world").decode()
+        shapes = {
+            "ok-whole": (True, join(*lines)),
+            "ok-no-results": (True, join(str(count), *classes)),
+            "ok-no-classes-listed": (True, join("0", *results)),
+            "empty": (False, ""),
+            "text": (False, join("not a PIT history file")),
+            "negative-count": (False, join("-1", *classes, *results)),
+            "count-above-the-lines": (False, join(str(count + len(results) + 1), *classes, *results)),
+            "cut-in-the-classes": (False, join(str(count), classes[0])),
+            "count-above-the-classes": (False, join(str(count + 1), *classes, *results)),
+            "count-below-the-classes": (False, join(str(count - 1), *classes, *results)),
+            "not-base64": (False, join(*lines, "!!! not base64")),
+            "no-serialization-magic": (False, join(*lines, no_magic)),
+            "blank-line": (False, join(*lines[:2], "", *lines[2:])),
+        }
+        for name, (_ok, text) in shapes.items():
+            write(os.path.join(f.dir, "shapes", name + ".bin"), text)
+        rc, out = gradle(":fakes:historyShapes", init=f.init, env=ci_env(None))
+        self.assertEqual(rc, 0, out)
+        got = dict(re.findall(r"^SHAPE (\S+)=(true|false)$", out, re.M))
+        for name, (ok, _text) in shapes.items():
+            self.assertEqual(got.get(name), "true" if ok else "false", f"{name}: the plugin's verdict on this history file\n" + out)
 
 
 class DomainWiring(unittest.TestCase):
