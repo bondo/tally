@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2846" viewBox="0 0 880 2846" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 244/262; M2 Inventory lists 18/59; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 13/20; MO Owner backlog 15/29), 8 PRs waiting, 13 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2846" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2802" viewBox="0 0 880 2802" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 245/262; M2 Inventory lists 18/59; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 13/20; MO Owner backlog 15/29), 7 PRs waiting, 12 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2802" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-09 09:48 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-09 09:49 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 73. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -22,13 +22,13 @@
 <text x="60" y="308" class="ok">35 done</text>
 <rect x="24" y="332" width="832" height="428" rx="6" class="card"/>
 <text x="40" y="356" class="fg h">M1 Accounts and households</text>
-<text x="840" y="356" class="fg" text-anchor="end">93%  244/262</text>
+<text x="840" y="356" class="fg" text-anchor="end">93%  245/262</text>
 <text x="840" y="374" class="info s" text-anchor="end">current</text>
 <text x="40" y="374" class="muted s">Google and email sign-in, households, invite links, members and ownership, with rules tests.</text>
 <rect x="40" y="386" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="386" width="596" height="8" rx="3" class="bar"/>
+<rect x="40" y="386" width="598" height="8" rx="3" class="bar"/>
 <polyline points="40,414 43,417 48,410" class="tick mk-done"/>
-<text x="60" y="418" class="ok">244 done</text>
+<text x="60" y="418" class="ok">245 done</text>
 <circle cx="44" cy="434" r="4.5" class="ok mk-ready"/>
 <text x="60" y="438" class="ok">ready</text>
 <text x="180" y="438" class="fg h">M1-23</text>
@@ -47,7 +47,7 @@
 <text x="60" y="526" class="warn">blocked</text>
 <text x="180" y="526" class="fg h">M1-FU</text>
 <text x="262" y="526" class="fg">Follow-up burn-down for M1</text>
-<text x="262" y="540" class="muted s">waits on M1-23, M1-47, M1-48 +10</text>
+<text x="262" y="540" class="muted s">waits on M1-23, M1-47, M1-48 +9</text>
 <rect x="39" y="555" width="10" height="3" class="muted mk-parked"/>
 <text x="60" y="560" class="muted">parked</text>
 <text x="180" y="560" class="fg h">M1-138</text>
@@ -65,24 +65,24 @@
 <text x="180" y="620" class="fg h">M1-213.2</text>
 <text x="262" y="620" class="fg">Tooling: the rules tests run in three jest workers, one emulator project id e…</text>
 <polygon points="39,640 49,640 44,631" class="info mk-progress"/>
-<text x="60" y="640" class="info">in progress #741</text>
-<text x="180" y="640" class="fg h">M1-213.3</text>
-<text x="262" y="640" class="fg">Tooling: test_prompt_rules.py runs sharded over processes, as the hook tests a…</text>
-<polygon points="39,660 49,660 44,651" class="info mk-progress"/>
-<text x="60" y="660" class="info">in progress #735</text>
-<text x="180" y="660" class="fg h">M1-213.4</text>
-<text x="262" y="660" class="fg">Tooling: PIT incremental history from main on PRs; main keeps the full run,…</text>
-<rect x="40" y="672" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="680" class="warn">blocked</text>
-<text x="180" y="680" class="fg h">M1-213.5</text>
-<text x="262" y="680" class="fg">Tooling: PIT in its own CI job beside unit, a new required check (check-speed…</text>
-<text x="262" y="694" class="muted s">waits on M1-213.1, M1-213.2, M1-213.3 +1</text>
-<rect x="40" y="706" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="714" class="warn">blocked</text>
-<text x="180" y="714" class="fg h">M1-213.6</text>
-<text x="262" y="714" class="fg">Tooling: the Nix check in its own CI job and the firebase job&apos;s setup beside i…</text>
-<text x="262" y="728" class="muted s">waits on M1-213.2</text>
-<text x="60" y="748" class="muted">+6 more open tasks</text>
+<text x="60" y="640" class="info">in progress #735</text>
+<text x="180" y="640" class="fg h">M1-213.4</text>
+<text x="262" y="640" class="fg">Tooling: PIT incremental history from main on PRs; main keeps the full run,…</text>
+<rect x="40" y="652" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="660" class="warn">blocked</text>
+<text x="180" y="660" class="fg h">M1-213.5</text>
+<text x="262" y="660" class="fg">Tooling: PIT in its own CI job beside unit, a new required check (check-speed…</text>
+<text x="262" y="674" class="muted s">waits on M1-213.1, M1-213.2, M1-213.4</text>
+<rect x="40" y="686" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="694" class="warn">blocked</text>
+<text x="180" y="694" class="fg h">M1-213.6</text>
+<text x="262" y="694" class="fg">Tooling: the Nix check in its own CI job and the firebase job&apos;s setup beside i…</text>
+<text x="262" y="708" class="muted s">waits on M1-213.2</text>
+<rect x="39" y="723" width="10" height="3" class="muted mk-parked"/>
+<text x="60" y="728" class="muted">parked</text>
+<text x="180" y="728" class="fg h">M1-O23</text>
+<text x="262" y="728" class="fg">TalkBack on a device: what is heard after Change password ends in a field err…</text>
+<text x="60" y="748" class="muted">+5 more open tasks</text>
 <rect x="24" y="772" width="832" height="498" rx="6" class="card"/>
 <text x="40" y="796" class="fg h">M2 Inventory lists</text>
 <text x="840" y="796" class="fg" text-anchor="end">30%  18/59</text>
@@ -291,53 +291,47 @@
 <text x="24" y="2466" class="fg h">#740</text>
 <text x="80" y="2466" class="fg">M1-213.2: the rules tests run in three jest workers, one …</text>
 <text x="856" y="2466" class="ok" text-anchor="end">CI passing</text>
-<text x="24" y="2488" class="fg h">#741</text>
-<text x="80" y="2488" class="fg">M1-213.3: test_prompt_rules.py runs sharded over 4 proces…</text>
-<text x="856" y="2488" class="ok" text-anchor="end">CI passing</text>
-<text x="24" y="2522" class="fg h">BLOCKERS</text>
-<text x="856" y="2522" class="muted s" text-anchor="end">13 open</text>
-<line x1="24" y1="2530" x2="856" y2="2530" class="rule"/>
+<text x="24" y="2500" class="fg h">BLOCKERS</text>
+<text x="856" y="2500" class="muted s" text-anchor="end">12 open</text>
+<line x1="24" y1="2508" x2="856" y2="2508" class="rule"/>
+<text x="24" y="2532" class="bad">owner to-do</text>
+<text x="120" y="2532" class="fg h">#688</text>
+<text x="190" y="2532" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
+<text x="856" y="2532" class="muted" text-anchor="end">1d</text>
 <text x="24" y="2554" class="bad">owner to-do</text>
-<text x="120" y="2554" class="fg h">#688</text>
-<text x="190" y="2554" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
+<text x="120" y="2554" class="fg h">#689</text>
+<text x="190" y="2554" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
 <text x="856" y="2554" class="muted" text-anchor="end">1d</text>
 <text x="24" y="2576" class="bad">owner to-do</text>
-<text x="120" y="2576" class="fg h">#689</text>
-<text x="190" y="2576" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
+<text x="120" y="2576" class="fg h">#690</text>
+<text x="190" y="2576" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
 <text x="856" y="2576" class="muted" text-anchor="end">1d</text>
 <text x="24" y="2598" class="bad">owner to-do</text>
-<text x="120" y="2598" class="fg h">#690</text>
-<text x="190" y="2598" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
-<text x="856" y="2598" class="muted" text-anchor="end">1d</text>
-<text x="24" y="2620" class="bad">owner to-do</text>
-<text x="120" y="2620" class="fg h">#716</text>
-<text x="190" y="2620" class="fg">[owner] MO-O8: Register App Check (Play Integrity, device…</text>
-<text x="856" y="2620" class="muted" text-anchor="end">0d</text>
-<text x="24" y="2642" class="info">PR to merge</text>
-<text x="120" y="2642" class="fg h">#740</text>
-<text x="190" y="2642" class="fg">M1-213.2: the rules tests run in three jest workers, one …</text>
-<text x="24" y="2664" class="info">PR to merge</text>
-<text x="120" y="2664" class="fg h">#741</text>
-<text x="190" y="2664" class="fg">M1-213.3: test_prompt_rules.py runs sharded over 4 proces…</text>
+<text x="120" y="2598" class="fg h">#716</text>
+<text x="190" y="2598" class="fg">[owner] MO-O8: Register App Check (Play Integrity, device…</text>
+<text x="856" y="2598" class="muted" text-anchor="end">0d</text>
+<text x="24" y="2620" class="info">PR to merge</text>
+<text x="120" y="2620" class="fg h">#740</text>
+<text x="190" y="2620" class="fg">M1-213.2: the rules tests run in three jest workers, one …</text>
+<text x="24" y="2642" class="warn">task</text>
+<text x="120" y="2642" class="fg h">M1-47</text>
+<text x="190" y="2642" class="fg">waits on M1-23</text>
+<text x="24" y="2664" class="warn">task</text>
+<text x="120" y="2664" class="fg h">M1-48</text>
+<text x="190" y="2664" class="fg">waits on M1-23, M1-47</text>
 <text x="24" y="2686" class="warn">task</text>
-<text x="120" y="2686" class="fg h">M1-47</text>
-<text x="190" y="2686" class="fg">waits on M1-23</text>
+<text x="120" y="2686" class="fg h">M1-FU</text>
+<text x="190" y="2686" class="fg">waits on M1-23, M1-47, M1-48 +9</text>
 <text x="24" y="2708" class="warn">task</text>
-<text x="120" y="2708" class="fg h">M1-48</text>
-<text x="190" y="2708" class="fg">waits on M1-23, M1-47</text>
+<text x="120" y="2708" class="fg h">M1-213.5</text>
+<text x="190" y="2708" class="fg">waits on M1-213.1, M1-213.2, M1-213.4</text>
 <text x="24" y="2730" class="warn">task</text>
-<text x="120" y="2730" class="fg h">M1-FU</text>
-<text x="190" y="2730" class="fg">waits on M1-23, M1-47, M1-48 +10</text>
+<text x="120" y="2730" class="fg h">M1-213.6</text>
+<text x="190" y="2730" class="fg">waits on M1-213.2</text>
 <text x="24" y="2752" class="warn">task</text>
-<text x="120" y="2752" class="fg h">M1-213.5</text>
-<text x="190" y="2752" class="fg">waits on M1-213.1, M1-213.2, M1-213.3 +1</text>
+<text x="120" y="2752" class="fg h">M1-O24</text>
+<text x="190" y="2752" class="fg">waits on M1-213.5</text>
 <text x="24" y="2774" class="warn">task</text>
-<text x="120" y="2774" class="fg h">M1-213.6</text>
-<text x="190" y="2774" class="fg">waits on M1-213.2</text>
-<text x="24" y="2796" class="warn">task</text>
-<text x="120" y="2796" class="fg h">M1-O24</text>
-<text x="190" y="2796" class="fg">waits on M1-213.5</text>
-<text x="24" y="2818" class="warn">task</text>
-<text x="120" y="2818" class="fg h">M1-O25</text>
-<text x="190" y="2818" class="fg">waits on M1-213.6</text>
+<text x="120" y="2774" class="fg h">M1-O25</text>
+<text x="190" y="2774" class="fg">waits on M1-213.6</text>
 </svg>

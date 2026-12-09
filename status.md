@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 244/262 (93%) | 18 |
+| M1 | Accounts and households | 245/262 (93%) | 17 |
 | M2 | Inventory lists | 18/59 (30%) | 41 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 244/262 done (93%), 18 open.
+**Progress:** 245/262 done (93%), 17 open.
 
 ### Tasks
 
@@ -351,7 +351,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-213 | Analysis&#58; measure where check time goes (rules tests, prompt rule tests, hook tests, Gradle) an… | done | none | implementer |  |
 | M1-213.1 | Tooling&#58; a warm Gradle daemon in the six gate self-test scripts, test_pit_task.py and testLicens… | in progress | none | implementer | [#739](https://github.com/bondo/tally/issues/739) |
 | M1-213.2 | Tooling&#58; the rules tests run in three jest workers, one emulator project id each (check-speed ite… | in progress | none | implementer | [#740](https://github.com/bondo/tally/issues/740) |
-| M1-213.3 | Tooling&#58; test_prompt_rules.py runs sharded over processes, as the hook tests are (check-speed ite… | in progress | none | implementer | [#741](https://github.com/bondo/tally/issues/741) |
+| M1-213.3 | Tooling&#58; test_prompt_rules.py runs sharded over processes, as the hook tests are (check-speed ite… | done | none | implementer |  |
 | M1-213.4 | Tooling&#58; PIT incremental history from main on PRs; main keeps the full run, threshold stays 80 … | in progress | none | implementer | [#735](https://github.com/bondo/tally/issues/735) |
 | M1-213.5 | Tooling&#58; PIT in its own CI job beside unit, a new required check (check-speed item 5) | blocked | M1-213.1, M1-213.2, M1-213.3, M1-213.4 | implementer |  |
 | M1-213.6 | Tooling&#58; the Nix check in its own CI job and the firebase job's setup beside its rules tests (chec… | blocked | M1-213.2 | implementer |  |
@@ -396,16 +396,15 @@ flowchart LR
     n5["M1-211 Analysis: re-run the orchestrator hando… (ready)"]:::ready
     n6["M1-213.1 Tooling: a warm Gradle daemon in the… (in progress)"]:::progress
     n7["M1-213.2 Tooling: the rules tests run in three j… (in progress)"]:::progress
-    n8["M1-213.3 Tooling: test_prompt_rules.py runs sha… (in progress)"]:::progress
-    n9["M1-213.4 Tooling: PIT incremental history from… (in progress)"]:::progress
-    n10["M1-213.5 Tooling: PIT in its own CI job beside … (blocked)"]:::blocked
-    n11["M1-213.6 Tooling: the Nix check in its own CI j… (blocked)"]:::blocked
-    n12["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n13["M1-O24 Add the new PIT job to the main rules… (owner to-do)"]:::owner
-    n14["M1-O25 Add the new Nix check job to the main… (owner to-do)"]:::owner
-    n15["M1-216 The Update screen opens Tally on Google… (in progress)"]:::progress
-    n16["M1-217 Tooling: drop the debug APK from CI (t… (in progress)"]:::progress
-    n17["M1-218 Join has the race of #35;724: listen again… (in progress)"]:::progress
+    n8["M1-213.4 Tooling: PIT incremental history from… (in progress)"]:::progress
+    n9["M1-213.5 Tooling: PIT in its own CI job beside … (blocked)"]:::blocked
+    n10["M1-213.6 Tooling: the Nix check in its own CI j… (blocked)"]:::blocked
+    n11["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n12["M1-O24 Add the new PIT job to the main rules… (owner to-do)"]:::owner
+    n13["M1-O25 Add the new Nix check job to the main… (owner to-do)"]:::owner
+    n14["M1-216 The Update screen opens Tally on Google… (in progress)"]:::progress
+    n15["M1-217 Tooling: drop the debug APK from CI (t… (in progress)"]:::progress
+    n16["M1-218 Join has the race of #35;724: listen again… (in progress)"]:::progress
     n0 --> n1
     n0 --> n2
     n1 --> n2
@@ -418,17 +417,15 @@ flowchart LR
     n8 --> n3
     n9 --> n3
     n10 --> n3
-    n11 --> n3
+    n14 --> n3
     n15 --> n3
     n16 --> n3
-    n17 --> n3
-    n6 --> n10
+    n6 --> n9
+    n7 --> n9
+    n8 --> n9
     n7 --> n10
-    n8 --> n10
-    n9 --> n10
-    n7 --> n11
+    n9 --> n12
     n10 --> n13
-    n11 --> n14
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -888,11 +885,10 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **PR to merge** [#740](https://github.com/bondo/tally/issues/740): M1-213.2&#58; the rules tests run in three jest workers, one emulator project id each
-- **PR to merge** [#741](https://github.com/bondo/tally/issues/741): M1-213.3&#58; test_prompt_rules.py runs sharded over 4 processes, split by test
 - **task** M1-47: waits on M1-23
 - **task** M1-48: waits on M1-23, M1-47
-- **task** M1-FU: waits on M1-23, M1-47, M1-48 +10
-- **task** M1-213.5: waits on M1-213.1, M1-213.2, M1-213.3 +1
+- **task** M1-FU: waits on M1-23, M1-47, M1-48 +9
+- **task** M1-213.5: waits on M1-213.1, M1-213.2, M1-213.4
 - **task** M1-213.6: waits on M1-213.2
 - **task** M1-O24: waits on M1-213.5
 - **task** M1-O25: waits on M1-213.6
