@@ -4259,6 +4259,16 @@ risk = "normal"
 depends_on = ["M1-210"]
 notes = "Owner decision 7485531888 item 2 on #663: once about 10 orchestrator metrics:session rows carry context_pct_first_checkin, context_pct_handover and checkin_turns (M1-210), re-run docs/proposals/orchestrator-handover-point.md over them (cost per context % and the % added per check-in, (handover - first check-in) / check-in turns) and put the result to the owner. Analysis only: no rule or roles.yaml change without the owner's decision, and the 30 % to 50 % docs follow-up is separate. Size about 100 changed lines"
 
+[[task]]
+id = "M1-221"
+title = "Decisions: fixed weekly budget B = $1,600 replaces PC2 recalibration (owner decision 7566120962)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7566120962 items 1-3 on #733. Decisions-only: PC2 now fixes B at $1,600 per week (readings no longer recalibrate it), PC1 says the fixed budget. No ORCHESTRATION.md line said readings recalibrate B. Docs only."
+
 # slot 2
 [[task]]
 id = "M1-192"
