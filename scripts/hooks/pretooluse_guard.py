@@ -125,7 +125,21 @@ WRAPPERS = {
     "chrt": (set(), 1),
     "taskset": ({"-c", "--cpu-list"}, 1),  # the mask is a positional unless -c/--cpu-list is used
     "caffeinate": ({"-t", "-w"}, 0),
+    # #283: runners that exec a program (-c/--command strings are read by command_strings)
+    "su": ({"-g", "-G", "-s", "-w", "-c", "--group", "--supp-group", "--shell", "--whitelist-environment", "--command", "--session-command"}, 0),
+    "runuser": ({"-u", "-g", "-G", "-s", "-w", "-c", "--user", "--group", "--supp-group", "--shell", "--whitelist-environment", "--command",
+                 "--session-command"}, 0),
+    "chroot": ({"--userspec", "--groups"}, 1),
+    "setpriv": ({"--reuid", "--regid", "--groups", "--ruid", "--euid", "--rgid", "--egid", "--inh-caps", "--bounding-set", "--ambient-caps",
+                 "--securebits", "--pdeathsig", "--selinux-label", "--apparmor-profile", "--landlock-access", "--landlock-rule", "--ptracer"}, 0),
+    "nsenter": ({"-t", "-S", "-G", "--target", "--setuid", "--setgid"}, 0),
+    "unshare": ({"-S", "-G", "-R", "-w", "--setuid", "--setgid", "--root", "--wd", "--propagation", "--setgroups", "--map-user", "--map-group",
+                 "--map-users", "--map-groups", "--monotonic", "--boottime"}, 0),
 }
+# short options of a wrapper whose value is optional and attached (nsenter -m/tmp/t): the rest of the cluster is the value, the next word is the program
+OPT_ARG = {"nsenter": "muinpCTUrw", "unshare": "muinpUCT"}
+# runners that take a command string the shell runs (flock -c, su -c, runuser -c)
+COMMAND_STRING = {"flock", "su", "runuser"}
 MAIN_OPTS = {  # R5-03: main's option tables where this PR changed them; the floor pass parses wrapper options as main did
     "sudo": {"-u", "-g", "-h", "-p", "-C", "-U", "-r", "-t", "-D", "-R", "--user", "--group", "--host"},
     "ionice": {"-c", "-n", "-p", "-t"},
@@ -845,6 +859,20 @@ def watch_exec(opts):
     return False
 
 
+def command_strings(args):
+    """#283: the values of -c, --command and --session-command (also abbreviated, in a cluster such as -lc, or attached) among args; every word is
+    scanned, because su and flock take them after the user or the file."""
+    out = []
+    for k, a in enumerate(args):
+        nxt = args[k + 1] if k + 1 < len(args) else None
+        if opt(a, "--command", 4) or opt(a, "--session-command", 4):
+            out.append(a.split("=", 1)[1] if "=" in a else nxt)
+        elif a.startswith("-") and not a.startswith("--") and "c" in a[1:]:
+            rest = a[a.index("c", 1) + 1:]
+            out.append(rest or nxt)
+    return [c for c in out if c is not None]
+
+
 def unwrap(words, mode="shell"):
     """Strip env assignments, reserved words and wrapper commands.
     Returns (assignments, rest, nested command strings, wrapper names)."""
@@ -875,6 +903,8 @@ def unwrap(words, mode="shell"):
             mode = mode if mode == "floor" else "shell" if base == "time" else "env" if base in ("env", "sudo", "doas") else "prog"
             i += 1
             first_opt = i
+            if base in COMMAND_STRING:
+                nested += command_strings(words[i:])
             while mode == "floor" and i < len(words) and words[i].startswith("-") and words[i] != "--":  # R5-03: main's option loop
                 o = words[i]
                 i += 1
@@ -896,6 +926,8 @@ def unwrap(words, mode="shell"):
                         split = base == "env" and "--split-string".startswith(key)
                 else:
                     for k, ch in enumerate(o[1:], 2):  # a cluster such as -vu FOO: the first letter that takes a value ends it
+                        if ch in OPT_ARG.get(base, ""):
+                            break  # -m/tmp/t: the rest of the cluster is the optional value
                         if "-" + ch in opts:
                             val = o[k:] if o[k:] else words[i] if i < len(words) else None
                             i += 0 if o[k:] or val is None else 1
