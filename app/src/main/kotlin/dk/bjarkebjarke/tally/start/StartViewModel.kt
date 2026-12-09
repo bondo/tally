@@ -14,6 +14,7 @@ import dk.bjarkebjarke.tally.domain.start.StartFacts
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.domain.start.startStep
+import dk.bjarkebjarke.tally.trace.tracedUntilFirst
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -47,7 +48,7 @@ class StartViewModel
 
         val uiState: StateFlow<StartUiState> =
             combine(
-                update.updateRequired().orElse(false),
+                update.updateRequired().orElse(false).tracedUntilFirst("gate:update"),
                 laterGates(session, gates),
                 resume.current,
             ) { required, later, resumed ->
@@ -120,9 +121,18 @@ private fun laterGates(
     session.signedIn().orElse(false).flatMapLatest { signedIn ->
         if (signedIn) {
             combine(
-                gates.email.verified().orElse(false),
-                gates.name.saved().orElse(false),
-                gates.notices.pending().orElse(null),
+                gates.email
+                    .verified()
+                    .orElse(false)
+                    .tracedUntilFirst("gate:emailVerified"),
+                gates.name
+                    .saved()
+                    .orElse(false)
+                    .tracedUntilFirst("gate:name"),
+                gates.notices
+                    .pending()
+                    .orElse(null)
+                    .tracedUntilFirst("gate:selfHeal"),
             ) { verified, saved, notice ->
                 StartFacts(false, signedIn = true, emailVerified = verified, nameSaved = saved, notice = notice)
             }
