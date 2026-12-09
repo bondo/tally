@@ -11,8 +11,8 @@ interface Households {
     /** HH-01: a household named [name], trimmed (the screen checked it with `Validation.name`), owned by the caller. */
     suspend fun create(name: String): Membership
 
-    /** HH-02: a new single-use invite to the caller's household [householdId]: its code, or null when it failed. */
-    suspend fun createInvite(householdId: String): String?
+    /** HH-02: a new single-use invite to the caller's household [householdId]: its code, the limit or a failure. */
+    suspend fun createInvite(householdId: String): InviteResult
 
     /** HH-03: the invite [code] from a link as the join screen shows it, with its own household name (P2). */
     suspend fun invite(code: String): InviteLookup
@@ -318,4 +318,18 @@ fun inviteDeletes(
 ): InviteDeletes {
     val paged = codes.size - batchLimit.coerceIn(0, codes.size)
     return InviteDeletes(codes.take(paged).chunked(INVITE_PAGE), codes.drop(paged))
+}
+
+/** What [Households.createInvite] answers (HH-02, the invite cap of M2-15). */
+sealed interface InviteResult {
+    data class Created(
+        val code: String,
+    ) : InviteResult
+
+    /** The household's [Invites.CAP] invites are made in a live window, which ends at [resetsAtMs] (epoch millis). */
+    data class LimitReached(
+        val resetsAtMs: Long,
+    ) : InviteResult
+
+    data object Failed : InviteResult
 }
