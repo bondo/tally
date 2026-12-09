@@ -51,7 +51,8 @@ class Runners(unittest.TestCase):
 
     def test_the_allowed_neighbours(self):
         self.allow(["flock /tmp/lk -c 'git status'", "flock -n /tmp/lk git status", "flock --command='git log -1' /tmp/lk",
-                    "su -c 'git status' bob", "su -s /bin/bash -c 'git status' bob", "su --shell=/bin/sh bob -c ls", "su bob -c 'git diff'", "su -lc 'ls' bob", "runuser -u bob -- git status", "runuser bob -c 'git status'",
+                    "su -c 'git status' bob", "su -s /bin/bash -c 'git status' bob", "su --shell=/bin/sh bob -c ls",
+                    "su bob -c 'git diff'", "su -lc 'ls' bob", "runuser -u bob -- git status", "runuser bob -c 'git status'",
                     "chroot / git status", "chroot --userspec=bob:bob / ls", "setpriv --reuid 1000 git status", "setpriv --no-new-privs git log",
                     "nsenter -t 1 -m git status", "nsenter -m/tmp/t git status", "nsenter --target=1 --net=/run/n ls", "unshare -m git status",
                     "unshare -r -- git log", "unshare --propagation private git diff", "unshare -mu/tmp/u git status",

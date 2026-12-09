@@ -24,6 +24,7 @@ import json
 import os
 import fnmatch
 import glob
+import itertools
 import re
 import shlex
 import stat
@@ -223,17 +224,23 @@ def _suffix_kind(path):
     return None
 
 
-TILDE_DIR = re.compile(r"~([+-])(?=/|$)")  # ~+ is $PWD, ~- is $OLDPWD (#284)
+TILDE_DIR = re.compile(r"~([+-]?)(\d*)(?=/|$)")  # ~+ and ~0 are $PWD, ~- and ~N are other directories of the stack (#284)
 
 
 def glob_hits(path, cwd):
     """#284: the files that bash makes of a word with an unquoted * ? [ after the guard has read the line (no match: the word itself, judged as it is)."""
     if not re.search(r"[*?\[]", path) or "$" in path or "`" in path:
         return []
+    if "[:" in path or sum(bool(re.search(r"[*?\[]", seg)) for seg in path.split("/")) > 3:  # POSIX classes differ; a deep walk could outlast the hook
+        deny("a glob with a [:class:] or more than three wildcard path parts cannot be checked; write the path out")
+    path = path.replace("[^", "[!")  # bash reads [^x] as [!x]
     try:
-        return sorted(glob.glob(path, root_dir=cwd))[:5000]
+        hits = list(itertools.islice(glob.iglob(path, root_dir=cwd), BRACE_LIMIT + 1))
     except (OSError, ValueError):
         return []
+    if len(hits) > BRACE_LIMIT:
+        deny("a glob that matches thousands of files cannot be checked; narrow it")
+    return sorted(hits)
 
 
 def protection(path, cwd):
@@ -247,8 +254,8 @@ def protection(path, cwd):
     if proj:
         path = path.replace("${CLAUDE_PROJECT_DIR}", proj).replace("$CLAUDE_PROJECT_DIR", proj)
     path = path.replace("${PWD}", cwd).replace("$PWD", cwd)
-    if m := TILDE_DIR.match(path):  # expanduser does not know ~+ and ~-; the old directory is unknown, so it reads as an expansion
-        path = (cwd if m.group(1) == "+" else "$OLDPWD") + path[m.end():]
+    if (m := TILDE_DIR.match(path)) and m.end() > 1:  # expanduser does not know ~+ and ~-; any other directory is unknown, so it reads as an expansion
+        path = (cwd if m.group(1) != "-" and int(m.group(2) or 0) == 0 else "$OLDPWD") + path[m.end():]
     if path.startswith("~"):
         path = os.path.expanduser(path)
     if globbed:
@@ -436,6 +443,7 @@ class Word(str):
     glob = False  # the word has an unquoted { } * ? [ ~ @ + ! that the shell expands after the guard has read it
     asg = None  # the text up to its first = is unquoted, so bash takes the word as an assignment (None: not from lex)
     ud = False  # the word has an unquoted $, so bash splits what it expands to on blanks
+    us = True  # #282: the word has an unquoted $, $( or backtick (default: assume so); a value with one may split into flags
     qd: frozenset[int] = frozenset()  # offsets of the $ that sit in quoted or escaped text
 
 
@@ -444,6 +452,7 @@ def lex(src, floor=False):
     cmds, cur = [], Cmd()
     word, in_word, quoted, pending, ug = [], False, False, None, False
     qs, ud = None, False  # where the first quoted character sits in the word; an unquoted $ was seen
+    uq = False  # an unquoted $, $( or backtick was seen
     qd: set[int] = set()  # offsets of the $ in quoted text
     heredocs = []
     i, n = 0, len(src)
@@ -472,13 +481,13 @@ def lex(src, floor=False):
             qs = sum(map(len, word))
 
     def flush():
-        nonlocal word, in_word, quoted, pending, ug, qs, ud
+        nonlocal word, in_word, quoted, pending, ug, qs, ud, uq
         if not in_word:
             return
-        text, q, g, u, qset = "".join(word), quoted, ug, ud, frozenset(qd)
+        text, q, g, u, qset, uqv = "".join(word), quoted, ug, ud, frozenset(qd), uq
         qd.clear()
         asg = "=" in text and (qs is None or text.index("=") < qs)
-        word, in_word, quoted, ug, qs, ud = [], False, False, False, None, False
+        word, in_word, quoted, ug, qs, ud, uq = [], False, False, False, None, False, False
         if pending:
             kind, pending = pending, None
             if kind == "write":
@@ -491,6 +500,7 @@ def lex(src, floor=False):
             return
         cur.words.append(Word(text))
         cur.words[-1].glob, cur.words[-1].asg, cur.words[-1].ud, cur.words[-1].qd = g, asg, u, qset
+        cur.words[-1].us = uqv
 
     while i < n:
         c = src[i]
@@ -558,13 +568,13 @@ def lex(src, floor=False):
             j = find_close(src, i + 2)
             cur.subs.append(src[i + 2:j])
             word.append(src[i:j + 1])
-            in_word = True
+            in_word = uq = True
             i = j + 1
         elif c == "`":
             j = find_backtick(src, i + 1)
             cur.subs.append(src[i + 1:j])
             word.append(src[i:j + 1])
-            in_word = True
+            in_word = uq = True
             i = j + 1
         elif src.startswith("${", i):
             j = src.find("}", i)
@@ -572,14 +582,16 @@ def lex(src, floor=False):
                 raise ValueError("unterminated ${")
             word.append(src[i:j + 1])
             cur.subs.extend(extract_subs(src[i:j + 1]))
-            in_word = ud = True
+            in_word = ud = uq = True
             i = j + 1
         elif c in " \t\r":
             flush()
             i += 1
         elif c == "\n":
             flush()
+            carry = cur.empty() and cur.maybe  # `a &&<newline>b`: b still may not run
             end_cmd()
+            cur.maybe = carry
             i += 1
             for delim, literal, strip, owner in heredocs:
                 lines = []
@@ -647,6 +659,7 @@ def lex(src, floor=False):
             in_word = True
             ug = ug or c in "{}*?[~@+!"
             ud = ud or c == "$"
+            uq = uq or c in "$`"
             i += 1
     flush()
     end_cmd()
@@ -731,20 +744,23 @@ def unexpanded_word(sub, args):
             return None
         if takes_next:
             takes_next = False
+            if getattr(a, "us", True) and re.search(r"[$`]", a):  # an unquoted value splits into words, and one may be a flag
+                return a
             continue
         dollar = re.search(r"[$`]", a)
+        quoted_value = not getattr(a, "us", True)
         if not a.startswith("-") or a == "-":
             if dollar and a not in BRANCH_SUBS:
                 return a
         elif a.startswith("--"):
             key, eq, _ = a.partition("=")
             ok = long_value_option(key, set(long_) | (set(optional) if eq else set()))
-            if dollar and not (eq and a.index("=") < dollar.start() and ok):
+            if dollar and not (eq and a.index("=") < dollar.start() and ok and quoted_value):
                 return a
             takes_next = not dollar and not eq and long_value_option(key, set(long_))
         else:
             at = next((k for k, ch in enumerate(a) if k and ch in short), None)
-            if dollar and (at is None or dollar.start() < at):
+            if dollar and (at is None or dollar.start() < at or not quoted_value):
                 return a
             takes_next = at is not None and at == len(a) - 1
     return None
@@ -939,12 +955,18 @@ def command_strings(args):
     out = []
     for k, a in enumerate(args):
         nxt = args[k + 1] if k + 1 < len(args) else None
-        if opt(a, "--command", 4) or opt(a, "--session-command", 4):
+        if opt(a, "--command", 3) or opt(a, "--session-command", 4):
             out.append(a.split("=", 1)[1] if "=" in a else nxt)
         elif a.startswith("-") and not a.startswith("--") and "c" in a[1:]:
             rest = a[a.index("c", 1) + 1:]
             out.append(rest or nxt)
     return [c for c in out if c is not None]
+
+
+def shell_values(args):
+    """#283: the values of -s and --shell among args (su and runuser run that program with the arguments after the user)."""
+    return [a.split("=", 1)[1] if "=" in a else args[k + 1] if k + 1 < len(args) else "" for k, a in enumerate(args)
+            if opt(a, "--shell", 4)] + [a[2:] or args[k + 1] if a[2:] or k + 1 < len(args) else "" for k, a in enumerate(args) if a.startswith("-s")]
 
 
 def unwrap(words, mode="shell"):
@@ -979,6 +1001,8 @@ def unwrap(words, mode="shell"):
             first_opt = i
             if base in COMMAND_STRING:
                 nested += command_strings(words[i:])
+            if base in ("su", "runuser") and any(os.path.basename(v) not in SHELLS for v in shell_values(words[i:])):
+                deny("su -s and runuser -s run that program with the words after the user; use a shell or write the command out")
             while mode == "floor" and i < len(words) and words[i].startswith("-") and words[i] != "--":  # R5-03: main's option loop
                 o = words[i]
                 i += 1
@@ -1050,6 +1074,8 @@ def check_linter(prog, args):
 
 def check_assign(a):
     name, plus, val = ASSIGN_PARTS.match(a).groups()
+    if name == "GLOBIGNORE":
+        deny("GLOBIGNORE changes how patterns expand in ways the guard cannot see")
     if name in CONFIG_FILE_VARS:
         deny(f"{name} swaps git's config file, which can disable the hooks or hide aliases")
     if name.startswith("GIT_CONFIG") and plus:  # R4-06: bash joins X=a X+=b, and += may append to a value the guard cannot see
@@ -1106,6 +1132,7 @@ def expand(w, state):
             w = w.replace(q, branch(state["cwd"]) or q)
     out = Word(re.sub(r"\$\{(\w+)\}|\$(\w+)", rep, w))
     out.glob = getattr(w, "glob", False)
+    out.us = getattr(w, "us", True)
     return out
 
 
@@ -1145,16 +1172,22 @@ def check_command_string(command, state, depth=0):
         check_simple(cmd, state, depth)
 
 
-SCOPE = {"if": 1, "while": 1, "until": 1, "for": 1, "select": 1, "case": 1, "{": 1, "fi": -1, "done": -1, "esac": -1, "}": -1}
+SCOPE = {"if": "fi", "while": "done", "until": "done", "for": "done", "select": "done", "case": "esac", "{": "}"}  # opener -> its closer
 
 
 def update_scope(cmd, state):
     """#282: count the if, loop, case and { } bodies that the leading reserved words of cmd open and close; an assignment inside one may not run."""
     k = 0
+    stack = state.get("scope", ())
     while k < len(cmd.words) and cmd.words[k] in RESERVED:
-        state["scope"] = max(0, state.get("scope", 0) + SCOPE.get(cmd.words[k], 0))
-        k += 2 if cmd.words[k] == "function" else 1
-    cmd.scoped = cmd.maybe or state.get("scope", 0) > 0
+        w = cmd.words[k]
+        if w in SCOPE:
+            stack += (SCOPE[w],)
+        elif stack and w == stack[-1]:  # only the innermost body's own closer ends it: a case pattern (fi) must not
+            stack = stack[:-1]
+        k += 2 if w == "function" else 1
+    state["scope"] = stack
+    cmd.scoped = cmd.maybe or bool(stack)
 
 
 def stdin_texts(cmd):
@@ -1486,15 +1519,18 @@ def brace_sequence(body):
         a, b, step = m.group(1), m.group(2), int(m.group(3) or 1) or 1
         width = max(len(a), len(b)) if re.match(r"-?0\d", a) or re.match(r"-?0\d", b) else 0
         lo, hi = int(a), int(b)
+        if abs(hi - lo) // abs(step) >= BRACE_LIMIT:
+            raise ValueError("brace sequence too large")
         nums = range(lo, hi + 1, abs(step)) if lo <= hi else range(lo, hi - 1, -abs(step))
-        return [str(n).zfill(width) for n in nums] if len(nums) <= BRACE_LIMIT else None
+        return [str(n).zfill(width) for n in nums]
     lo, hi, step = ord(m.group(4)), ord(m.group(5)), abs(int(m.group(6) or 1)) or 1
     return [chr(c) for c in (range(lo, hi + 1, step) if lo <= hi else range(lo, hi - 1, -step))]
 
 
-def brace_expand(s):
+def brace_expand(s, left=None):
     """#284: bash's brace expansion of s ({a,b}, {x..y}, nested and in sequence; ${...} and a body with no comma or sequence stay literal). Raises
-    ValueError when it makes more than BRACE_LIMIT words."""
+    ValueError when it makes more than BRACE_LIMIT words (counted while it expands, so a huge product stops early)."""
+    left = [BRACE_LIMIT] if left is None else left
     i = 0
     while i < len(s):
         if s.startswith("${", i):
@@ -1515,11 +1551,11 @@ def brace_expand(s):
                 cuts = [i] + commas + [j - 1]
                 items = [s[a + 1:b] for a, b in zip(cuts, cuts[1:], strict=False)] if commas else brace_sequence(body)
                 if items is not None:
-                    out = [r for it in items for r in brace_expand(s[:i] + it + s[j:])]
-                    if len(out) > BRACE_LIMIT:
-                        raise ValueError("brace expansion too large")
-                    return out
+                    return [r for it in items for r in brace_expand(s[:i] + it + s[j:], left)]
         i += 1
+    left[0] -= 1
+    if left[0] < 0:
+        raise ValueError("brace expansion too large")
     return [s]
 
 
@@ -1539,7 +1575,7 @@ def brace_words(words):
         for p in parts:
             if p or len(parts) == 1:
                 nw = Word(p)
-                nw.glob, nw.asg, nw.ud = w.glob, getattr(w, "asg", None), w.ud
+                nw.glob, nw.asg, nw.ud, nw.us = w.glob, getattr(w, "asg", None), w.ud, getattr(w, "us", True)
                 out.append(nw)
     return out
 
@@ -1586,6 +1622,7 @@ def check_simple(cmd, state, depth):
             fs = expand_fields(w, state) if getattr(w, "ud", False) else [expand(w, state)]
             for f in fs:
                 f.glob = f.glob or getattr(w, "glob", False)
+                f.us = getattr(w, "us", True)
             rest += fs
         first = expand_fields(words[0], state) if getattr(words[0], "ud", False) else [expand(words[0], state)]
     if first != [words[0]]:  # R1-08, R2-08: X="git push"; $X --force origin work, also as "$X"; only an unquoted $X splits
@@ -1602,8 +1639,8 @@ def check_simple(cmd, state, depth):
         return
     if prog in LINTER_FLAGS:
         check_linter(prog, args)
-    if prog == "shopt" and "extglob" in args:
-        deny("shopt extglob makes patterns such as @(...) expand into flags the guard cannot see")
+    if prog == "shopt" and {"extglob", "nocaseglob", "dotglob"} & set(args):
+        deny("shopt extglob, nocaseglob and dotglob change how patterns expand in ways the guard cannot see")
     if prog in ("cd", "pushd"):
         tgt = [a for a in args if not a.startswith("-")]
         t = tgt[-1] if tgt else "~"
