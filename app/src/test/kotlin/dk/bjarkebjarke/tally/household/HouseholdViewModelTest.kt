@@ -168,6 +168,20 @@ class HouseholdViewModelTest {
     }
 
     @Test
+    fun aSlowInviteReadStartedBeforeAJoinDoesNotShowTheUsedInviteAgain() {
+        inHousehold()
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"))
+        details.invites = listOf(invite("c1"))
+        val gate = CompletableDeferred<Unit>().also { details.openGate = it }
+        viewModel // the opening read has seen c1 and waits
+        details.invites = emptyList() // the join batch deleted the single-use invite
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"), HouseholdMember("anna", "Anna Jensen"))
+        state.invites shouldBe emptyList()
+        gate.complete(Unit)
+        state.invites shouldBe emptyList()
+    }
+
+    @Test
     fun aRetryStillReadingWhenTheHouseholdChangesIsDroppedAndEachReadAsksForItsHousehold() {
         inHousehold()
         connectivity.online = false
