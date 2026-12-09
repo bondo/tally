@@ -8,13 +8,13 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 241/257 (93%) | 16 |
+| M1 | Accounts and households | 241/259 (93%) | 18 |
 | M2 | Inventory lists | 15/58 (25%) | 43 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 13/20 (65%) | 7 |
-| MO | Owner backlog | 12/29 (41%) | 17 |
+| MO | Owner backlog | 15/29 (51%) | 14 |
 
 ## M0 Foundation and process
 
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 241/257 done (93%), 16 open.
+**Progress:** 241/259 done (93%), 18 open.
 
 ### Tasks
 
@@ -368,8 +368,10 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-185 | Process&#58; the orchestrator posts the owner's batch approvals given in its session, accepted by the … | done | none | implementer | [#531](https://github.com/bondo/tally/issues/531) |
 | M1-196 | Process&#58; the orchestrator may prune superseded decisions from the state block; rotation stays for… | done | none | implementer | [#622](https://github.com/bondo/tally/issues/622) |
 | M1-206 | Tooling&#58; verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, … | done | none | implementer | [#662](https://github.com/bondo/tally/issues/662) |
+| M1-216 | The Update screen opens Tally on Google Play (market&#58;// link, https Play URL as fallback), not Git… | ready | M1-27 | implementer |  |
 | M1-207 | Process&#58; the orchestrator sweeps sessions through a cheap subagent; routine worker results send n… | done | none | implementer |  |
 | M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
+| M1-217 | Tooling&#58; drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.p… | ready | none | implementer |  |
 | M1-198 | Tooling&#58; the Gradle gate self-tests get their own CI job (selftests), so the static job's 30 minu… | done | none | implementer |  |
 | M1-188 | Process&#58; the approver takes every owner-only PR merge (owner decision 7379631488 on #520) | done | none | implementer |  |
 | M1-208 | Tooling&#58; script the mechanical orchestrator steps (agent_metrics.py pacing line over state issues… | done | M1-191, M1-201 | implementer | [#672](https://github.com/bondo/tally/issues/672) |
@@ -399,6 +401,8 @@ flowchart LR
     n13["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n14["M1-O24 Add the new PIT job to the main rules… (owner to-do)"]:::owner
     n15["M1-O25 Add the new Nix check job to the main… (owner to-do)"]:::owner
+    n16["M1-216 The Update screen opens Tally on Google… (ready)"]:::ready
+    n17["M1-217 Tooling: drop the debug APK from CI (t… (ready)"]:::ready
     n0 --> n1
     n1 --> n2
     n0 --> n2
@@ -416,6 +420,8 @@ flowchart LR
     n10 --> n4
     n11 --> n4
     n12 --> n4
+    n16 --> n4
+    n17 --> n4
     n7 --> n11
     n8 --> n11
     n9 --> n11
@@ -748,7 +754,7 @@ Not planned yet.
 
 ## M6 Release
 
-Play internal track on each merge to main, then a signed APK on tag as a GitHub Release.
+Play internal track on each merge to main; App Check enforcement after the monitoring period.
 
 **Progress:** 13/20 done (65%), 7 open.
 
@@ -809,7 +815,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 12/29 done (41%), 17 open.
+**Progress:** 15/29 done (51%), 14 open.
 
 ### Tasks
 
@@ -820,10 +826,10 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O3 | Check once in the real project what the email and password emulator tests recorded (M1-121) | owner to-do | M1-O1, M1-121, M1-129, M1-17 | owner |  |
 | MO-O4 | Check once in the real project, with Google sign-in on, what the Google emulator tests recorded … | owner to-do | M3-O1, M3-O2, M1-153, M1-154, M1-130 | owner |  |
 | MO-O5 | Check once with a real Google sign-in which fields the Firebase Auth record keeps (privacy Q5) | owner to-do | M1-O1, M3-O2, M3-O1, M1-66, M1-16, M1-153, M1-154 | owner |  |
-| MO-O6 | Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check and assetlinks.json | owner to-do | M1-O1 | owner |  |
-| MO-O7 | Register a free limited-distribution Android developer account when available in Denmark | owner to-do | none | owner |  |
+| MO-O6 | Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check and assetlinks.json | dropped | M1-O1 | owner |  |
+| MO-O7 | Register a free limited-distribution Android developer account when available in Denmark | dropped | none | owner |  |
 | MO-O8 | Register App Check (Play Integrity, device integrity only) with the first release key; watch met… | owner to-do | MO-O13, MO-O1 | owner |  |
-| MO-O9 | Adopt Git LFS for screenshot goldens (deferred&#58; only when the revisit trigger fires) | owner to-do | MO-O6 | owner |  |
+| MO-O9 | Adopt Git LFS for screenshot goldens (deferred&#58; only when the revisit trigger fires) | owner to-do | none | owner |  |
 | MO-O10 | Create the Play upload key (owner-held, never committed) and add it to the play-internal environ… | done | none | owner |  |
 | MO-O11 | Create the app in Play Console with Play App Signing on; upload the first AAB by hand to the inter… | done | M6-O5, MO-O10, M6-03 | owner |  |
 | MO-O12 | Play upload service account with testing-track release rights only, reached from CI by Workload … | done | MO-O11, MO-O14, M1-O19 | owner |  |
@@ -831,12 +837,12 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O14 | Play Console declarations for an internal release&#58; privacy policy link, data safety, content rating… | done | MO-O11 | owner |  |
 | MO-01 | Privacy text&#58; replace the MO-O5 to-confirm marker in section 2 (en and da) with what the real … | blocked | MO-O5 | implementer |  |
 | MO-02 | assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the a… | done | M1-20.4, MO-O13 | implementer |  |
-| MO-03 | assetlinks.json also lists the GitHub release key's SHA-256 | blocked | MO-02, MO-O6 | implementer |  |
+| MO-03 | assetlinks.json also lists the GitHub release key's SHA-256 | dropped | MO-02 | implementer |  |
 | MO-04 | Privacy text&#58; a section for users aged 13 to 17 (Play target age 13+) | done | none | implementer |  |
 | MO-04.1 | Privacy text&#58; once the owner approves section 10, remove its draft marker and set the approval d… | blocked | MO-04, MO-O15 | implementer |  |
 | MO-O17 | API keys, step 1&#58; record both Firebase keys' settings and 30-day traffic per API, and which key th… | owner to-do | MO-O11 | owner |  |
 | MO-O18 | API keys, step 2&#58; trim the Android key's API restrictions to the nine APIs the app uses plus any … | owner to-do | MO-O17 | owner |  |
-| MO-O19 | API keys, step 3&#58; restrict the Android key to dk.bjarkebjarke.tally and the three Play signing SHA-… | owner to-do | MO-O18 | owner |  |
+| MO-O19 | API keys, step 3&#58; restrict the Android key to dk.bjarkebjarke.tally and the three Play signing SHA-… | owner to-do | MO-O18, M1-217 | owner |  |
 | MO-O20 | API keys, step 4&#58; restrict the Browser key to the Auth action pages by HTTP referrer and to Identi… | owner to-do | MO-O17 | owner |  |
 | MO-07 | Docs&#58; record the hardened API key settings in M1.md R8 (final API lists, restrictions, skipped st… | blocked | MO-O18, MO-O19, MO-O20 | implementer |  |
 | MO-FU | Follow-up burn-down for MO | blocked | MO-01, MO-02, MO-03, MO-04, MO-04.1, MO-07, MO-05, MO-06 | implementer |  |
@@ -854,34 +860,30 @@ flowchart LR
     n0["MO-O3 Check once in the real project what th… (owner to-do)"]:::owner
     n1["MO-O4 Check once in the real project, with G… (owner to-do)"]:::owner
     n2["MO-O5 Check once with a real Google sign-in … (owner to-do)"]:::owner
-    n3["MO-O6 Create the GitHub release key#59; register… (owner to-do)"]:::owner
-    n4["MO-O7 Register a free limited-distribution A… (owner to-do)"]:::owner
-    n5["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::owner
-    n6["MO-O9 Adopt Git LFS for screenshot goldens (d… (owner to-do)"]:::owner
-    n7["MO-01 Privacy text: replace the MO-O5 to-con… (blocked)"]:::blocked
-    n8["MO-03 assetlinks.json also lists the GitHub r… (blocked)"]:::blocked
-    n9["MO-04.1 Privacy text: once the owner approves … (blocked)"]:::blocked
-    n10["MO-O17 API keys, step 1: record both Firebase … (owner to-do)"]:::owner
-    n11["MO-O18 API keys, step 2: trim the Android key… (owner to-do)"]:::owner
-    n12["MO-O19 API keys, step 3: restrict the Android … (owner to-do)"]:::owner
-    n13["MO-O20 API keys, step 4: restrict the Browser… (owner to-do)"]:::owner
-    n14["MO-07 Docs: record the hardened API key setti… (blocked)"]:::blocked
-    n15["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
-    n16["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
-    n3 --> n6
-    n2 --> n7
-    n3 --> n8
-    n16 --> n9
+    n3["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::owner
+    n4["MO-O9 Adopt Git LFS for screenshot goldens (d… (owner to-do)"]:::owner
+    n5["MO-01 Privacy text: replace the MO-O5 to-con… (blocked)"]:::blocked
+    n6["MO-04.1 Privacy text: once the owner approves … (blocked)"]:::blocked
+    n7["MO-O17 API keys, step 1: record both Firebase … (owner to-do)"]:::owner
+    n8["MO-O18 API keys, step 2: trim the Android key… (owner to-do)"]:::owner
+    n9["MO-O19 API keys, step 3: restrict the Android … (owner to-do)"]:::owner
+    n10["MO-O20 API keys, step 4: restrict the Browser… (owner to-do)"]:::owner
+    n11["MO-07 Docs: record the hardened API key setti… (blocked)"]:::blocked
+    n12["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
+    n13["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
+    n14["M1-217 Tooling: drop the debug APK from CI (t… (ready)"]:::ext
+    n2 --> n5
+    n13 --> n6
+    n7 --> n8
+    n8 --> n9
+    n14 --> n9
+    n7 --> n10
+    n8 --> n11
+    n9 --> n11
     n10 --> n11
+    n5 --> n12
+    n6 --> n12
     n11 --> n12
-    n10 --> n13
-    n11 --> n14
-    n12 --> n14
-    n13 --> n14
-    n7 --> n15
-    n8 --> n15
-    n9 --> n15
-    n14 --> n15
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -892,19 +894,16 @@ flowchart LR
 
 ## Blockers
 
-- **owner to-do** [#120](https://github.com/bondo/tally/issues/120): &#91;owner&#93; MO-O7&#58; Register a free limited-distribution Android developer account when available in…
-- **owner to-do** [#377](https://github.com/bondo/tally/issues/377): &#91;owner&#93; MO-O6&#58; Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check a…
 - **owner to-do** [#688](https://github.com/bondo/tally/issues/688): &#91;owner&#93; MO-O5&#58; Check once with a real Google sign-in which fields the Firebase Auth record keep…
 - **owner to-do** [#689](https://github.com/bondo/tally/issues/689): &#91;owner&#93; MO-O3&#58; Check once in the real project what the email and password emulator tests reco…
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **PR to merge** [#718](https://github.com/bondo/tally/issues/718): M2-18&#58; Data&#58; lists 1, create, rename, the overview listeners and the read-cost estimate
-- **PR to merge** [#723](https://github.com/bondo/tally/issues/723): Drop the GitHub APK&#58; PLAN, tasks.toml, milestone docs (7459587617)
 - **PR to merge** [#731](https://github.com/bondo/tally/issues/731): M1-214&#58; household no longer shows as gone right after its create (issue 724)
 - **task** M1-23: waits on M1-32
 - **task** M1-47: waits on M1-23, M1-32
 - **task** M1-48: waits on M1-23, M1-32, M1-47
-- **task** M1-FU: waits on M1-32, M1-23, M1-47 +8
+- **task** M1-FU: waits on M1-32, M1-23, M1-47 +10
 - **task** M1-213.5: waits on M1-213.1, M1-213.2, M1-213.3 +1
 - **task** M1-213.6: waits on M1-213.2
 - **task** M1-O24: waits on M1-213.5
