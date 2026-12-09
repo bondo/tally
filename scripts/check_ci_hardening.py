@@ -18,11 +18,15 @@
     actions, javascript-typescript and python are analysed once each on pull requests with `build-mode: none`; every job has exactly
     contents: read and security-events: write; the codeql-action steps share one pinned version. Default setup must be off before the
     first upload (owner task M1-O9), which no file can show,
-  * M1-217 (owner decision 7522837739 item 2 on #663: the Play internal build is the only install channel): CI builds no APK to download.
-    No workflow names TALLY_TEST_KEYSTORE; ci.yml has no injected signing, no tally-debug artifact and no GOOGLE_SERVICES_JSON; README.md has no
-    "Debug APK" section. The ci.yml surface that check_debug_apk.py used to freeze stays: `permissions: contents: read` (no job override),
-    triggers pull_request and push to main only, the only uploads are the unit job's failure-only test reports (frozen, after the unit tests)
-    and one in the screenshots job, and the unit job has no other `if:`, continue-on-error or secret (unit_conditions_ok),
+  * M1-217.1 and M1-217 (review R1-02 on #742): what the deleted scripts/check_debug_apk.py froze about ci.yml and secrets. Same-repo pull request
+    runs receive repository secrets, so ci.yml names no secret anywhere (job, step, `if`, env, `with`, `secrets:` on a job, the whole context);
+    the debug APK is dropped (the Play internal build is the only install channel): no workflow names TALLY_TEST_KEYSTORE, ci.yml has no injected
+    signing, tally-debug artifact or GOOGLE_SERVICES_JSON, README.md has no "Debug APK" section, the unit job's only conditional step is its report
+    upload (unit_conditions_ok); no other workflow names TALLY_TEST_KEYSTORE_B64,
+    TALLY_TEST_KEYSTORE_PASSWORD or GOOGLE_SERVICES_JSON (play-internal.yml alone may name GOOGLE_SERVICES_JSON), the whole context or
+    `secrets: inherit`; ci.yml keeps `permissions: contents: read` (no override on the unit job), triggers pull_request and push to main only,
+    uploads an artifact only as the unit job's one report upload and the screenshots job's one, and its failure-only unit test report upload is the frozen
+    EXPECTED_REPORTS, after the step that runs testDebugUnitTest,
   * verify.sh and the CI `tasks` job run this check and its tests, and docs/adr/0003-gradle-dependency-verification.md records that
     Gradle dependency verification is checksum-only (issue 189 item 6).
 Run: python3 -I scripts/check_ci_hardening.py  (exit 1 and one line per problem).
@@ -203,13 +207,13 @@ def _pip_install_problems(where, code):
         if PIP_INSTALL.search(ln) and ln.strip() not in INSTALLS
     ]
 
-# M1-217. Text that no workflow may carry any more (a comment counts: a leftover is a trace of the dropped build).
-DROPPED_EVERYWHERE = ("TALLY_TEST_KEYSTORE",)
-DROPPED_IN_CI = ("android.injected.signing", "tally-debug", "GOOGLE_SERVICES_JSON")
+# M1-217.1.
+APK_SECRET_NAMES = ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON")
+ALLOWED_ELSEWHERE = {"play-internal.yml": {"GOOGLE_SERVICES_JSON"}}  # M6-03: the Play build reads the real google-services.json
 UPLOAD_ACTION = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
 TEST_TASK = "testDebugUnitTest"
-# Frozen (an allowlist fails closed): the unit job's one upload, the JUnit XML of a failing run (M1-164, issue 448). A pull request run may
-# publish test reports and screenshot diffs, never an APK, so it reads no secret and its path is the test-result directories only.
+# Frozen (an allowlist fails closed): the unit job's failure-only test reports (M1-164, issue 448). A pull request run may publish test reports
+# and screenshot diffs, so it reads no secret and its path is the test-result directories only.
 EXPECTED_REPORTS = {
     "name": "unit test reports of a failing run (JUnit XML with the failing class's stdout; M1-164, issue 448)",
     "if": "failure()",
@@ -222,6 +226,8 @@ EXPECTED_REPORTS = {
     },
 }
 SECRETS_RE = re.compile(r"\bsecrets\b", re.IGNORECASE)
+# One use of the secrets context: `.NAME`, `['NAME']` or `["NAME"]`; anything else (toJSON(secrets), a computed index) is the whole context.
+SECRET_USE_RE = re.compile(r"""\bsecrets\b\s*(?:\.\s*(\w+)|\[\s*'([^']*)'\s*\]|\[\s*"([^"]*)"\s*\])?""", re.IGNORECASE)
 
 
 def _is_upload(step):
@@ -243,6 +249,24 @@ def _expressions(node, key=None):
         yield from re.findall(r"\$\{\{(.*?)\}\}", node, re.S)
 
 
+def _names_secret(node):
+    return any(SECRETS_RE.search(e) for e in _expressions(node))
+
+
+def _names_apk_secret(expression, allowed=frozenset()):
+    for use in SECRET_USE_RE.finditer(expression):
+        name = use.group(1) or use.group(2) or use.group(3)
+        if name is None or name.upper() in set(APK_SECRET_NAMES) - allowed:
+            return True
+    return False
+
+
+# M1-217 (owner decision 7522837739 item 2 on #663: the Play internal build is the only install channel). Text no workflow may carry any more
+# (a comment counts: a leftover is a trace of the dropped build).
+DROPPED_EVERYWHERE = ("TALLY_TEST_KEYSTORE",)
+DROPPED_IN_CI = ("android.injected.signing", "tally-debug", "GOOGLE_SERVICES_JSON")
+
+
 def unit_conditions_ok(text):
     """True when the unit job has no `if:` or continue-on-error of its own and its only step with an `if:`, continue-on-error or a
     secret is EXPECTED_REPORTS, once (scripts/test_ci_scope.py and test_coverage_impact.py use this)."""
@@ -253,7 +277,7 @@ def unit_conditions_ok(text):
         return False
     if not isinstance(unit, dict) or "if" in unit or "continue-on-error" in unit or not isinstance(steps, list):
         return False
-    conditional = [s for s in steps if not isinstance(s, dict) or "if" in s or "continue-on-error" in s or any(SECRETS_RE.search(e) for e in _expressions(s))]
+    conditional = [s for s in steps if not isinstance(s, dict) or "if" in s or "continue-on-error" in s or _names_secret(s)]
     return conditional == [EXPECTED_REPORTS] and steps.count(EXPECTED_REPORTS) == 1
 
 
@@ -271,6 +295,33 @@ def debug_apk_problems(root):
     return problems
 
 
+def ci_secret_problems(root):
+    ci = _load(root, CI_NAME)
+    jobs = ci.get("jobs") or {}
+    inherit = any(isinstance(j, dict) and "secrets" in j for j in jobs.values())
+    if inherit or _names_secret(ci):
+        return ["ci.yml names a secret (job, step, env, `secrets: inherit`, whole context): pull requests get secrets, ci.yml needs none"]
+    return []
+
+
+def other_workflow_secret_problems(root):
+    problems = []
+    for path in sorted((root / WORKFLOW_DIR).glob("*")):
+        if path.suffix not in (".yml", ".yaml") or path.name == "ci.yml":
+            continue
+        try:
+            workflow = yaml.safe_load(path.read_text()) or {}
+            jobs = workflow.get("jobs") or {}
+            inherit = any(isinstance(j, dict) and "secrets" in j for j in jobs.values())
+            bad = inherit or any(_names_apk_secret(e, ALLOWED_ELSEWHERE.get(path.name, frozenset())) for e in _expressions(workflow))
+        except (yaml.YAMLError, AttributeError):
+            bad = True
+        if bad:
+            names = ", ".join(APK_SECRET_NAMES)
+            problems.append(f"{path.name} names {names}, the whole secrets context or secrets: inherit (play-internal.yml: GOOGLE_SERVICES_JSON only)")
+    return problems
+
+
 def ci_surface_problems(root):
     ci = _load(root, CI_NAME)
     jobs = ci.get("jobs") or {}
@@ -283,11 +334,10 @@ def ci_surface_problems(root):
     if not isinstance(triggers, dict) or set(triggers) != {"pull_request", "push"} or (triggers.get("push") or {}).get("branches") != ["main"]:
         problems.append("ci.yml must trigger on pull_request and on push to main only (no pull_request_target, no release or other trigger)")
     for name, job in jobs.items():
-        uploads = sum(_is_upload(s) for s in _steps(job))
-        if uploads > {"unit": 1, "screenshots": 1}.get(name, 0):
-            problems.append("ci.yml: artifact upload outside the unit test reports and the screenshots diffs (a pull request may publish those, never an APK)")
-    if steps.count(EXPECTED_REPORTS) != 1 or sum(_is_upload(s) for s in steps) != 1:
-        problems.append("ci.yml jobs.unit must have exactly one artifact upload, the test reports of a failing run, equal to EXPECTED_REPORTS here")
+        if sum(_is_upload(s) for s in _steps(job)) > {"unit": 1, "screenshots": 1}.get(name, 0):
+            problems.append("ci.yml: artifact upload outside the unit test reports and the screenshots diffs (once each; never an APK)")
+    if steps.count(EXPECTED_REPORTS) != 1:
+        problems.append("ci.yml jobs.unit must have exactly one test report upload, equal to EXPECTED_REPORTS in check_ci_hardening.py")
     else:
         tests = next((i for i, s in enumerate(steps) if TEST_TASK in str(s.get("run", "")).split()), None)
         if tests is None or tests > steps.index(EXPECTED_REPORTS):
@@ -474,6 +524,8 @@ def problems(root=ROOT):
         + verify_problems(root)
         + adr_problems(root)
         + debug_apk_problems(root)
+        + ci_secret_problems(root)
+        + other_workflow_secret_problems(root)
         + ci_surface_problems(root)
     )
 
