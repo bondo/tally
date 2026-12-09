@@ -866,6 +866,7 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
+- **PR to merge** [#750](https://github.com/bondo/tally/issues/750): M2-29a&#58; ListRows and ListsViewModel (first half of the M2-29 split)
 - **task** M1-47: waits on M1-23
 - **task** M1-48: waits on M1-23, M1-47
 - **task** M1-FU: waits on M1-23, M1-47, M1-48 +3
