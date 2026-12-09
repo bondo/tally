@@ -491,9 +491,8 @@ dependencies {
     // M1-26 (R5): Play Integrity in release, the debug provider in debug builds; neither is enforced yet (MO-O1).
     releaseImplementation(libs.firebase.appcheck.playintegrity)
     debugImplementation(libs.firebase.appcheck.debug)
-    // M2-42: the benchmark build points Auth and Firestore at the emulator suite itself (src/benchmark).
+    // M2-42: the benchmark build points Auth at the emulator suite itself (src/benchmark); Firestore goes through core/data.
     "benchmarkImplementation"(libs.firebase.auth)
-    "benchmarkImplementation"(libs.firebase.firestore)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     debugImplementation(libs.compose.ui.tooling)

@@ -9,9 +9,10 @@ import dagger.multibindings.Multibinds
 import dk.bjarkebjarke.tally.data.session.FirestoreEmulator
 
 /**
- * M2-42: where Firebase's services connect. TallyApplication applies every bound one after it installed App Check
- * and before the first Auth or Firestore call. Main binds none, so debug and release keep Firebase's own endpoints;
- * only the benchmark build binds the Firebase emulator suite (src/benchmark's EmulatorSuiteModule).
+ * M2-42: where Firebase's services connect, once per process: TallyApplication applies every bound one after it
+ * installed App Check and before the first Auth call. Firestore makes a new instance after each sign-out, so it takes
+ * its emulator per instance instead ([FirestoreEmulator] below). Main binds neither, so debug and release keep
+ * Firebase's own endpoints; only the benchmark build binds the emulator suite (src/benchmark's EmulatorSuiteModule).
  */
 fun interface FirebaseEndpoints {
     fun apply(app: FirebaseApp)
