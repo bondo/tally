@@ -585,6 +585,23 @@ class Rules(unittest.TestCase):
 
         self.flagged(self.edit_yaml(CI, continue_on_error), "ci.yml", "test report")
 
+    def test_unit_conditions_ok_allows_only_the_frozen_report_upload_as_a_conditional_step(self):
+        def unit(*extra, **job):
+            return yaml.safe_dump({"jobs": {"unit": {"steps": [{"run": "x"}, c.EXPECTED_REPORTS, *extra], **job}}})
+
+        self.assertTrue(c.unit_conditions_ok(unit()))
+        conditional = ({"if": "github.event_name == 'push'", "run": "x"}, {"if": "failure()", "run": "x"}, {"continue-on-error": True, "run": "x"})
+        for extra in (*conditional, c.EXPECTED_REPORTS):
+            with self.subTest(extra):
+                self.assertFalse(c.unit_conditions_ok(unit(extra)))
+        self.assertFalse(c.unit_conditions_ok(unit(**{"if": "false"})))
+        self.assertFalse(c.unit_conditions_ok(unit(**{"continue-on-error": True})))
+        self.assertFalse(c.unit_conditions_ok(yaml.safe_dump({"jobs": {"unit": {"steps": [{"run": "x"}]}}})))
+        self.assertFalse(c.unit_conditions_ok("jobs: [1"))
+        self.assertFalse(c.unit_conditions_ok("jobs: {}"))
+        mutated = {**c.EXPECTED_REPORTS, "with": {**c.EXPECTED_REPORTS["with"], "retention-days": 30}}
+        self.assertFalse(c.unit_conditions_ok(yaml.safe_dump({"jobs": {"unit": {"steps": [mutated]}}})))
+
     def test_the_adr_records_the_checksum_only_decision(self):
         self.flagged(self.set_text(ADR, "# ADR 0003\n"), "ADR", "verify-signatures")
         (self.root / ADR).unlink()
