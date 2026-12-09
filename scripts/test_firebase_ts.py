@@ -759,7 +759,18 @@ class ParallelRulesTests(unittest.TestCase):
         # S2-01: a project id bound once from the per-worker one (items.test.ts: the trap control's) is per worker too.
         bound = "const projectId = `${h.PROJECT}-trap`;\nawait initializeTestEnvironment({ projectId, firestore: { rules } });\n"
         self.assertEqual(project_id_problems({"a.test.ts": bound}), [])
+        real = bound.replace("await init", "const trap = await init")  # items.test.ts: the binding, then `const trap = await ...(`
+        self.assertEqual(project_id_problems({"a.test.ts": real}), [])
+        self.assertEqual(project_id_problems({"a.test.ts": bound.replace("await", "// note\nawait")}), [])
+        # S3-01: the binding is the one just before the call, as code: not a comment, not in another scope, not an overwritten one.
+        literal = bound.replace("`${h.PROJECT}-trap`", '"demo-tally"')
         for what, text in {
+            "binding only in a comment": "// " + bound.split("\n", 1)[0] + "\n" + literal,
+            "binding in a block comment": "/* " + bound.split("\n", 1)[0] + " */\n" + literal,
+            "binding in another scope": "function a() {\n" + bound.split("\n", 1)[0] + "\n}\nfunction b(projectId: string) {\n" + bound.split("\n", 1)[1] + "}\n",
+            "an earlier binding, then a literal one": bound.split("\n", 1)[0] + "\n" + literal,
+            "binding, then a reassignment": bound.replace("await", 'projectId = "demo-tally";\nawait'),
+            "second call after a literal binding": bound + literal,
             "shorthand bound to a literal": bound.replace("`${h.PROJECT}-trap`", '"demo-tally-trap"'),
             "shorthand bound to another constant": bound.replace("`${h.PROJECT}-trap`", "`${PROJECT}-trap`"),
             "shorthand bound to a longer name": bound.replace("${h.PROJECT}", "${h.PROJECTS}"),
