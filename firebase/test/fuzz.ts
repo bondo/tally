@@ -486,10 +486,13 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const counted = counts ? [up(list(lid), counts)] : [];
         return draft(uid, { ...ITEMED, ...had }, up(item(lid), data), ...counted);
     },
-    // M2-09, M2-10, Delete item, counted: by writer(n).
+    // M2-09, M2-10, Delete item, counted: by writer(n); by (n >> 2) % 2, the app's delete (0) or a
+    // delete's count alone, naming a missing item (1, R3-01).
     "item: delete": (n) => {
         const [uid, lid] = writer(n);
-        return draft(uid, ITEMED, del(item(lid)), up(list(lid), count("i1", 1, 1)));
+        const deleted = (n >> 2) % 2 ? [] : [del(item(lid))];
+        const iid = deleted.length ? "i1" : "i9";
+        return draft(uid, ITEMED, ...deleted, up(list(lid), count(iid, 1, 1)));
     },
 };
 export const EXTENSIONS = Object.keys(TEMPLATES).filter((t) => t.startsWith("M1-"));

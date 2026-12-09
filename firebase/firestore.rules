@@ -421,11 +421,13 @@ service cloud.firestore {
     // The counter write's count (M2 plan L2, #207): `item`, the list's countedItem, changes in the
     // same batch and the counts move by exactly that change. A create adds 1 to itemCount and, when
     // the new item is had, to haveCount; a delete takes the same away for the stored item; a flip of
-    // have moves haveCount alone by 1, from not had to had or back. So a write that counts nothing, a second tick or a second
-    // delete of one item (another phone, offline) is denied with its whole batch, and the counts
-    // always equal a recount. A get() of no document fails, so a delete of a missing item and a flip
-    // of a created or deleted one are denied. Each path tests the counts, which makes no call, first,
-    // and reads the item at most once before and once after the batch: two calls.
+    // have moves haveCount alone by 1, from not had to had or back. So a write that counts nothing,
+    // a second tick or a second delete of one item (another phone, offline) is denied with its
+    // whole batch, and the counts always equal a recount. A get() or getAfter() of no document
+    // fails, so a create's count of an item the batch does not create, a delete's count of a missing
+    // item and a flip of a created or deleted one are denied. Each path tests the counts, which
+    // makes no call, first, and reads the item at most once before and once after the batch: two
+    // calls.
     function countsChange(item, before, after) {
       return (after.itemCount == before.itemCount + 1 && !exists(item)
           && after.haveCount == before.haveCount + (getAfter(item).data.have == true ? 1 : 0))
