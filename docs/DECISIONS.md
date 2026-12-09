@@ -17,10 +17,12 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   budget at the next `resetsAt`, clamped to 1..10 while weekly usage is below 90 %.
   (7541568913 item 1, 7541376561, 7140524328, 7246353514; replaces every owner cap value, last 7540998101 item 1.)
 * **PC2 Weekly readings.** Each weekly-usage percentage the owner reads out recalibrates B (B ≈ S / reading) at the
-  next pacing run, and the reading is recorded in the state body only. (7140524328, 7153392516 item 3.)
-* **PC3 Who holds a slot.** Implementer, reviewer and approver sessions hold a slot, including an implementer whose PR
-  waits for review and an idle implementer on a parked bug; an implementer whose PR has passed review does not.
-  (7269473325, 7401925598 item 1, 7541568913 item 8.)
+  next pacing run; the reading is kept in the state body and its comments, not in this file. (7140524328,
+  7153392516 item 3.)
+* **PC3 Who holds a slot.** Only implementers hold a slot: one whose PR waits for review and an idle one on a parked
+  bug count, one whose PR has passed review does not (until its PR comes back to it), and reviewers, approvers and the
+  orchestrator never hold a slot. (7269473325, 7377296950, 7401925598 item 1, 7541568913 item 8; 7082584746,
+  7095943127 item 3.)
 * **PC4 Over the cap.** These start at once without a free slot: every ready M1 agent task (TO1), anything the owner
   asks directly to start (its PR adds its own task row), token-saving tasks, the state-rotation pointer PR, and short
   unblocking jobs the orchestrator chooses (a conflict merge, a re-check, an approver), each with its reason in the
@@ -86,7 +88,8 @@ script, the same PR removes it from this file and adds the doc to the pointer li
 * **MT1 Performance.** A performance change states its metric and carries before and after figures from the same
   setup, or says why none could be taken, and reviewers check for it. (7517126875.)
 * **MT2 Trials.** Every trial names its metric and its end, and at the end the orchestrator reports the figures and
-  asks the owner to keep or revert. (7368963250 item 1, 7506807547, 7541568913 item 5.)
+  asks the owner to keep or revert. (Derived from the pattern of 7368963250 item 1, 7506807547, 7541568913 item 5
+  and 7541673061; no single comment states it.)
 * **MT3 verify --fast for UI and docs.** Implementers on UI and docs tasks run `scripts/verify.sh --fast` instead of
   the full local run, for good, and record their local run times; spawn prompts for those tasks say so.
   (7541673061, ending the trial of 7506807547.)
@@ -95,8 +98,8 @@ script, the same PR removes it from this file and adds the doc to the pointer li
 
 * **MS1 Scheduled tasks.** Spent one-off scheduled tasks are disabled with `update_trigger enabled=false`, not deleted.
   (7288334953 item 4, 7369209055.)
-* **MS2 This list.** A decision about a single PR or task is recorded on that PR, task row or state body only, and a
-  standing rule enters this file through a decisions-only PR. (7541568913 item 6.)
+* **MS2 This list.** The state body's `decisions` block keeps only one-off decisions still in flight, a one-off never
+  enters this file, and a standing rule enters it only through a decisions-only PR. (7541568913 item 6.)
 
 ## Already in the docs
 

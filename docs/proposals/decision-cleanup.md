@@ -4,6 +4,11 @@ Status: record. The owner answered the open questions in decision 7541568913 (an
 accepted list is `docs/DECISIONS.md`, which differs from section 2 where those answers say so. This file stays as the
 record of where every older decision went (sections 2.9 and 3).
 
+**Numbering:** sections 2 and 3 use the proposal's rule ids. In `docs/DECISIONS.md`: PC1 (owner cap) is dropped
+(7541568913 item 1), so its cap-value rows are superseded; PC2 → PC1; PC3 → PC2; PC4 → PC3; PC5 and TO4 → PC4;
+PC6 → PC5; MS2 (Claude Ship) is dropped (item 9) and MS2 is now "This list"; MT3 is new (7541673061). Other ids keep
+their number.
+
 ## 1. Summary
 
 **Now:** 173 decision comments are in play, spread over three places:
@@ -16,7 +21,8 @@ record of where every older decision went (sections 2.9 and 3).
 
 Most are not standing rules (section 3): 68 are finished one-offs (a PR approved, a task started), 31 are already in
 the process docs or scripts, 21 were replaced by a later decision, and 7 belong to a task still in flight. The other
-46 fold into 26 rules.
+46 fold into 26 rules (as proposed; the owner's answers then superseded 3 of
+them, 7132318359, 7521374760 and 7540998101, and `docs/DECISIONS.md` has 25 rules).
 
 **After:** one list of **26 rules in 8 topics** (section 2), one plain sentence each, replacing the full list and the
 block. Everything else is in the docs (section 2.9 says where) or on its task row or PR.
@@ -55,9 +61,9 @@ Each rule: one sentence, then the comment ids it replaces. "In code" names the f
   pacing run; the reading goes into the state body, not into this list.
   Replaces 7301488046 i4, 7389447445 i1, 7443892009 i2, 7446158097 i2, 7452274390 i4, 7453628849 i1, 7460627820 i2,
   7488018289 i2, 7495806605 i2, 7516269384 i4, 7530409280 i1.
-* **PC4 Who holds a slot.** Implementer, reviewer and approver sessions hold a slot, including an implementer whose PR
-  waits for review; an implementer whose PR has passed review does not.
-  Replaces 7095943127 i3, 7269473325, 7401925598 i1 (with 7377296950, which it cites).
+* **PC4 Who holds a slot.** Only implementers hold a slot, including one whose PR waits for review; one whose PR has
+  passed review does not, and reviewers, approvers and the orchestrator never do (7082584746, 7095943127 i3).
+  Replaces 7269473325, 7401925598 i1 (with 7377296950, which it cites).
 * **PC5 Over the cap.** These start without a free slot: every ready M1 agent task (TO1), token-saving tasks, the
   state-rotation pointer PR, work the owner asks for directly (TO4), and short unblocking jobs the orchestrator chooses
   (a conflict merge, a re-check, an approver), each with its reason in the state body's `updated.after`.
@@ -196,7 +202,7 @@ Actions: **keep → X** (stays as rule X), **merge → X** (folded into X), **ge
 | 7125484823 | allow rules, #371 residual, blank names | done | i1 pattern → RA3; rest in PLAN and tasks |
 | 7127528405 | Kover: Dagger classes | done | in build files |
 | 7129260438 | Kover: InstanceHolder | done | in build files |
-| 7132318359 | Claude Ship parked | keep → MS2 | still parked |
+| 7132318359 | Claude Ship parked | superseded | dropped by 7541568913 item 9 |
 | 7133502151 | #384 fix R2 | done | merged |
 | 7136480651 | incoming messages outgoing | docs | ORCHESTRATION §5, orchestrator.md |
 | 7136535861 | outgoing messages incoming | docs | same |
@@ -335,7 +341,7 @@ Actions: **keep → X** (stays as rule X), **merge → X** (folded into X), **ge
 | 7517070670 | #713 measure first | done | task rows exist |
 | 7517126875 | measure before and after | keep → MT1 | not yet in prompts |
 | 7517172417 | #713 CI measurement first | task | M2.md rows |
-| 7521374760 | cap 3 → 4 | merge → PC1 | current value with 7540998101 |
+| 7521374760 | cap 3 → 4 | superseded | 7541568913 item 1: no owner cap |
 | 7521575637 | check-speed items 4, 5, 7 | task | M1-213.x rows |
 | 7522674524 | close duplicate owner issues | done | |
 | 7522837739 | Play update link, drop debug APK | task | M1-216, M1-217 open |
@@ -346,7 +352,7 @@ Actions: **keep → X** (stays as rule X), **merge → X** (folded into X), **ge
 | 7538699994 | defer #727 R1-03 | done | |
 | 7539074418 | rotation #720 → #733 | done | |
 | 7540921875 | #718 R6-02, #721 big-pr | task | PRs open |
-| 7540998101 | cap 4, start four tasks, park #725 | keep → PC1 | i2 done; i3 on the state body's branch row |
+| 7540998101 | cap 4, start four tasks, park #725 | superseded | i1 by 7541568913 item 1; i2 done; i3 on a branch row |
 | 7541072627 | at least one M2 running | merge → TO2 | |
 | 7541171035 | start all ready M2 | superseded | corrected by 7541177966 |
 | 7541177966 | start all ready M1 | merge → TO1 | |
