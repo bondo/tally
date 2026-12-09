@@ -639,7 +639,7 @@ class PacingTests(unittest.TestCase):
 
     def test_the_target_is_100_percent_at_every_distance_from_the_reset(self):
         comments = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "119.00"))]
-        for now in ("2026-12-04T00:00:00Z", "2026-12-03T23:59:59Z", "2026-12-01T00:00:00Z", "2026-11-28T00:00:00Z"):  # 24 h, 24 h + 1 s, 96 h, 7 days
+        for now in ("2026-12-04T00:00:00Z", "2026-12-03T23:59:59Z", "2026-12-01T00:00:00Z", "2026-11-29T12:00:00Z"):  # 24 h, 24 h + 1 s, 96 h, 132 h
             with self.subTest(now=now):
                 code, f, _ = self.run_pacing(comments, now=now)
                 self.assertEqual((code, f["remaining_usd"]), (0, "1791.00"))  # B - S, never 0.90 * B - S
@@ -817,9 +817,10 @@ class PacingTests(unittest.TestCase):
                 code, f, err = self.run_pacing(comments, resets=resets, now=now, budget=str(budget),
                                                orch=str(orch), worker=str(worker))
                 self.assertEqual((code, err), (0, ""))
-                floor = 1 if spent * 10 < budget * 9 else 0
+                counted = spent if hours <= 144 else 0  # the row is dated 24 h before now; the week starts 168 h before the reset
+                floor = 1 if counted * 10 < budget * 9 else 0
                 self.assertTrue(floor <= int(f["cap"]) <= 10, (budget, orch, worker, hours, spent, f))
-                expected = max(floor, min(10, math.ceil(((budget - spent) / Fraction(hours) - orch) / worker)))
+                expected = max(floor, min(10, math.ceil(((budget - counted) / Fraction(hours) - orch) / worker)))
                 self.assertEqual(int(f["cap"]), expected, (budget, orch, worker, hours, spent, f))
                 caps.append(int(f["cap"]))
             self.assertEqual(caps, sorted(caps, reverse=True))
