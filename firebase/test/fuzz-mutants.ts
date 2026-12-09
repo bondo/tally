@@ -24,7 +24,7 @@ export const TIMEOUT = Math.max(300_000, 50 * (Number(process.env.FUZZ_RUNS) || 
 // in 8, drawn last, so the others are drawn as before), measured again on seed 1: each within 5416
 // cases (M2-15.1's count dropped; 1067 before), every other within 3741; the item mutants within
 // 1189 on seed 1 and 5593 on seeds 1 to 3 (a year in a plain list: 528, 4497, 5593). With M2-10's
-// counted item templates, the item mutants and M2-10's nine within 1785 cases on seed 1 and 6411 on
+// counted item templates, the item mutants and M2-10's ten within 1785 cases on seed 1 and 6411 on
 // seeds 1 to 3 (a year in a plain list: 3125, 1223, 6411; the counted ones within 3784, a second
 // tick's count: 1699, 3174, 3784).
 export const MUTANTS: [string, string, string][] = [
