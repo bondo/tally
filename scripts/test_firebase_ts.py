@@ -323,8 +323,7 @@ def project_id_problems(files):
     jest worker), so two workers never share a project and one clearFirestore never wipes another worker's data."""
     problems = []
     for name, text in files.items():
-        calls = text.split("initializeTestEnvironment(")[1:]
-        for call in calls:
+        for call in text.split("initializeTestEnvironment(")[1:]:
             if not re.match(r"\s*\{\s*projectId: h\.PROJECT\b", call):
                 problems.append(f"{name}: initializeTestEnvironment without projectId: h.PROJECT")
     return problems
@@ -332,17 +331,12 @@ def project_id_problems(files):
 
 def harness_project_problems(text):
     code = "\n".join(ln for ln in text.splitlines() if not ln.strip().startswith("//"))
-    problems = []
-    if "JEST_WORKER_ID" not in code:
-        problems.append("harness.ts: PROJECT does not come from JEST_WORKER_ID")
-    if re.search(r'export const PROJECT = "', code):
-        problems.append("harness.ts: PROJECT is a fixed string")
-    return problems
+    return ["harness.ts: PROJECT does not come from JEST_WORKER_ID"] * ("JEST_WORKER_ID" not in code) + \
+        ["harness.ts: PROJECT is a fixed string"] * bool(re.search(r'export const PROJECT = "', code))
 
 
 def collected_tests():
-    """Every test of the rules suite as jest collects it, without running one (no emulator): a name pattern nothing matches skips
-    them all, and a file whose tests are all skipped runs no hook."""
+    """Every test of the rules suite as jest collects it, without running one (no emulator): a name pattern nothing matches skips all."""
     with tempfile.TemporaryDirectory() as out:
         report = os.path.join(out, "report.json")
         done = subprocess.run([os.path.join(BIN, "jest"), "--json", f"--outputFile={report}", "--testNamePattern=^(?!)$"],
@@ -747,8 +741,8 @@ class ParallelRulesTests(unittest.TestCase):
 
     def test_mutant_check_rejects_a_file_without_mutants(self):
         empty = {**self.GOOD, MUTANT_FILES[2]: ["something else"]}
-        self.assertIn(f"{MUTANT_FILES[2]}: no mutant test", mutant_problems(empty, minimum=4))
-        self.assertIn(f"{MUTANT_FILES[2]}: no mutant test", mutant_problems({k: v for k, v in self.GOOD.items() if k != MUTANT_FILES[2]}, minimum=4))
+        for listing in (empty, {k: v for k, v in self.GOOD.items() if k != MUTANT_FILES[2]}):
+            self.assertIn(f"{MUTANT_FILES[2]}: no mutant test", mutant_problems(listing, minimum=4))
 
     def test_mutant_check_rejects_a_mutant_test_in_another_file(self):
         stray = {**self.GOOD, "fuzz.test.ts": [f"{MUTANT_TEST}m0"]}
@@ -790,8 +784,6 @@ class ParallelRulesTests(unittest.TestCase):
         self.assertEqual(mutant_problems(listing), [])
         total = sum(len(titles) for titles in listing.values())
         self.assertGreaterEqual(total, MIN_TESTS)
-        for name in MUTANT_FILES:
-            self.assertIn(name, listing)
 
 
 class NoLeftovers(unittest.TestCase):
