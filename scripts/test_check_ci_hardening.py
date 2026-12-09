@@ -510,11 +510,15 @@ class Rules(unittest.TestCase):
             "secrets: inherit": lambda w: w["jobs"]["static"].update(secrets="inherit"),
             "the whole context": lambda w: w["jobs"]["static"]["steps"].append({"name": "x", "run": "echo '${{ toJSON(secrets) }}'"}),
             "an index": lambda w: w["jobs"]["static"]["steps"].append({"name": "x", "run": "echo ${{ secrets['ANY_NAME'] }}"}),
+            # M1-217 (R2-01 on #742): the unit job's steps are scanned too. Not an APK secret name, so debug_apk_problems cannot be what flags them.
+            "a unit step env": lambda w: w["jobs"]["unit"]["steps"].append({"name": "x", "env": env, "run": "true"}),
+            "a unit step run line": lambda w: w["jobs"]["unit"]["steps"].append({"name": "x", "run": "echo ${{ secrets.ANY_NAME }}"}),
+            "a unit step `with`": lambda w: w["jobs"]["unit"]["steps"].append({"uses": f"actions/cache@{SHA}", "with": {"key": "${{ secrets.ANY_NAME }}"}}),
         }
         for name, change in cases.items():
             with self.subTest(name):
                 self.setUp()
-                self.flagged(self.edit_yaml(CI, change), "ci.yml", "secret")
+                self.flagged(self.edit_yaml(CI, change), "ci.yml", "needs none")
         self.setUp()
         self.assertEqual([p for p in c.problems(self.root) if "secret" in p], [])
 
