@@ -1918,7 +1918,7 @@ notes = "Split from M1-22 (size). The Change password row on Account for passwor
 id = "M1-32"
 title = "Account: delete account (AUTH-04) with recent sign-in, resumable"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-22", "M1-21", "M1-32.1", "M1-32.2", "M1-32.3", "M1-32.4", "M1-32.5", "M1-32.5.1", "M1-32.6", "M1-32.6.1", "M1-32.6.2", "M1-32.7", "M1-32.8", "M1-32.8.1"]
@@ -2888,7 +2888,7 @@ notes = "area:security-rules. VIS-01..04: the creator shares (null -> own househ
 id = "M2-09"
 title = "Rules: items, fields and access (lists/{lid}/items/{iid}; counters come in M2-10)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-08"]
@@ -2996,13 +2996,23 @@ notes = "area:security-rules. firebase/test/model.ts and fuzz.ts: lists (create,
 
 [[task]]
 id = "M2-18"
-title = "Data: lists 1, create, rename, the overview listeners and the read-cost estimate"
+title = "Data: lists 1, the Lists contract, the overview merge, unsent changes and FakeLists (part 1 of 2; M2-18.1 is the rest)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-04", "M2-08"]
-notes = "M2.md L19, L20. :core:data over Firestore with a fake in :core:testing: create (auto-id, counts 0), rename with update() of the changed fields, the overview from two listeners (createdBy == uid; sharedWith == householdId while in a household), deleting lists hidden, ServerTimestampBehavior.ESTIMATE, hasPendingWrites into LocalUserData.unsentChangesSeen (sign-out wireframe 39). Emulator tests; PLAN 3.3 gets the per-screen read estimate with re-reads and rules reads, and an emulator test counts reads where it can"
+notes = "Split before review (orchestrator, section 7.1): this PR holds the domain part (Lists, ListOverview, UnsentChanges, FakeLists and their tests); the Firestore part, the emulator tests and the read estimate are M2-18.1. Original notes: M2.md L19, L20. :core:data over Firestore with a fake in :core:testing: create (auto-id, counts 0), rename with update() of the changed fields, the overview from two listeners (createdBy == uid; sharedWith == householdId while in a household), deleting lists hidden, ServerTimestampBehavior.ESTIMATE, hasPendingWrites into LocalUserData.unsentChangesSeen (sign-out wireframe 39). Emulator tests; PLAN 3.3 gets the per-screen read estimate with re-reads and rules reads, and an emulator test counts reads where it can"
+
+[[task]]
+id = "M2-18.1"
+title = "Data: lists 1, Firestore create, rename, the overview listeners, unsent changes wiring and the read-cost estimate (part 2 of M2-18)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-18"]
+notes = "FirestoreLists (create with auto-id and counts 0, rename with update() of name and updatedAt, the overview from two listeners, ServerTimestampBehavior.ESTIMATE), FirestoreSession.unsentChangesSeen from the listeners' hasPendingWrites (M2.md L19), ReadEstimate and the PLAN 3.3 per-screen estimate (L20), and ListsEmulatorTest (counts the documents the queries return)"
 
 [[task]]
 id = "M2-19"
@@ -3011,8 +3021,8 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-18", "M2-06", "M2-10"]
-notes = "area:sync-merge. One listener per open list (list doc and items), detached on close; add (counted create through M2-06's batch) and edit with update() of the changed fields only, never set(merge); a Save that changes a name or year and have sends the edit as its own update and the flip as M2-06's counted batch (PLAN 3.1 Items); an edit of a deleted item fails with 'item removed' (PLAN 3.2); a list that is gone or no longer readable reports access lost; hasPendingWrites as in M2-18. Emulator tests including an offline edit racing a delete"
+depends_on = ["M2-18.1", "M2-06", "M2-10"]
+notes = "area:sync-merge. One listener per open list (list doc and items), detached on close; add (counted create through M2-06's batch) and edit with update() of the changed fields only, never set(merge); a Save that changes a name or year and have sends the edit as its own update and the flip as M2-06's counted batch (PLAN 3.1 Items); an edit of a deleted item fails with 'item removed' (PLAN 3.2); a list that is gone or no longer readable reports access lost; hasPendingWrites as in M2-18.1. Emulator tests including an offline edit racing a delete"
 
 [[task]]
 id = "M2-20"
@@ -3112,7 +3122,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-27", "M2-19"]
-notes = "M2.md L17. Reads every visible list and its items from the server once (needs a connection, SYNC-03 message offline), writes through ActivityResultContracts.CreateDocument; strings en and da; Compose tests and goldens; the read count goes into the M2-18 estimate"
+notes = "M2.md L17. Reads every visible list and its items from the server once (needs a connection, SYNC-03 message offline), writes through ActivityResultContracts.CreateDocument; strings en and da; Compose tests and goldens; the read count goes into the M2-18.1 estimate"
 
 [[task]]
 id = "M2-29"
@@ -3121,7 +3131,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-18", "M2-26"]
+depends_on = ["M2-18.1", "M2-26"]
 notes = "LIST-01: own and shared lists, private or shared marker, the creator's display name on others' lists, progress 'n of m' under the name from the list counts, last-opened order, empty state with Create list; same top bar as M1 (Q1 A of M1). Compose tests per criterion, goldens. #713 (M2-41): fully drawn also waits for the overview's first value (cache or server); if M2-41 has landed first, this row adds that condition with a Compose test"
 
 [[task]]
@@ -3141,7 +3151,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-29", "M2-18"]
+depends_on = ["M2-29", "M2-18.1"]
 notes = "Split from M2-30. LIST-02 (type chosen once, trimmed name, field error; the new list opens empty: .1 only navigates to the open-list route after create and tests that navigation against a stub destination; the empty state itself is M2-31). Compose tests per criterion, goldens"
 
 [[task]]
@@ -3341,8 +3351,8 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48"]
-notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04, the read counter against the M2-18 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48"]
+notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04, the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
 id = "M2-FU"
@@ -4295,7 +4305,7 @@ notes = "Owner decision 7506927235 on #663. Analysis only: per-step and per-test
 id = "M1-213.1"
 title = "Tooling: a warm Gradle daemon in the six gate self-test scripts, test_pit_task.py and testLicenseeGate (check-speed item 1)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -4315,7 +4325,7 @@ notes = "docs/proposals/check-speed.md item 2; owner decision 7521575637 on #663
 id = "M1-213.3"
 title = "Tooling: test_prompt_rules.py runs sharded over processes, as the hook tests are (check-speed item 3)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -4445,6 +4455,16 @@ notes = "Issue #724. After a create, the user doc shows the new householdId at o
 
 # slot 5
 [[task]]
+id = "M1-215"
+title = "Household screen: Open invites follow joins (#726)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner-reported bug #726: after an invite was accepted the household screen kept listing it under Open invites with a Revoke button until reopened. HouseholdViewModel read the invites once while the members are a live flow; it now reads them again when the member uid set changes after the first emission. No rules change"
+
+[[task]]
 id = "M1-O25"
 title = "Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as required)"
 milestone = "M1"
@@ -4544,7 +4564,7 @@ notes = "Log 7489175207 and handover 7495515956 on #663: the repository uses Git
 id = "M1-216"
 title = "The Update screen opens Tally on Google Play (market:// link, https Play URL as fallback), not GitHub Releases"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-27"]
@@ -4580,6 +4600,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7522837739 on #663 item 2 (follows the GitHub APK drop, 7459587617: the Play internal track is the only install channel). Tooling env (.github/ is protected), owner-only merge, size M. Remove the push-to-main steps that write the test keystore and google-services.json, build and sign the debug APK and upload the `tally-debug-<sha>` artifact in ci.yml; delete scripts/check_debug_apk.py and its test; remove the matching rules from scripts/test_ci_scope.py (and ci_scope.py if it names them); drop README 'Debug APK'. Test-first with negative cases: a check that ci.yml has no step that uses TALLY_TEST_KEYSTORE_* or uploads an artifact named tally-debug, and the ci_scope tests pass without the removed rules. play-internal.yml and its check (check_play_internal.py, which exempts check_debug_apk.py) stay consistent: drop that exemption. Owner steps after it merges: delete the TALLY_TEST_KEYSTORE_* secrets and the test-key Android OAuth client (D7:6D:7F:...) if nothing else uses them. Size: about 1,350 changed lines, nearly all of it deletions (scripts/check_debug_apk.py 363 lines and scripts/test_check_debug_apk.py 898 lines, plus the ci.yml steps and their two wiring steps, the scripts/test_ci_scope.py, test_screenshots.py, test_coverage_impact.py and verify.sh references, and README Debug APK). It is one mechanical deletion that cannot be split: the check and its test read the ci.yml steps, so removing the steps without them (or the reverse) leaves CI red. The orchestrator records big-pr when that PR comes."
+
+[[task]]
+id = "M1-217.1"
+title = "Tooling: carry the ci.yml secret ban and surface rules of check_debug_apk.py into check_ci_hardening.py (review R1-02 on #742)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alone is 1612 changed lines, over the 1500 big-pr limit, and the deleted check's ci.yml-wide secret ban had no successor). Tooling env, owner merge, size S (about 240 added lines, no deletions). First: check_ci_hardening.py gains, with tests first and negative cases (wired already: verify.sh and the CI tasks job run it), ci.yml names no secret outside the unit job's steps (job, step, `if`, env, `with`, `secrets:` on a job, the whole context), no other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD, GOOGLE_SERVICES_JSON (play-internal.yml may name GOOGLE_SERVICES_JSON) or the whole context, the ci.yml permissions and trigger rules, uploads only in the unit and screenshots jobs, and the frozen failure-only unit test report upload (EXPECTED_REPORTS) after the unit tests. These pass at base, so check_debug_apk.py still runs beside them until M1-217 deletes it and extends the secret ban to the unit job's steps."
 
 # slot 8
 [[task]]
@@ -4617,13 +4647,23 @@ notes = "Owner decision 7464932794 on #663 (make the orchestrator cheaper), seco
 id = "M1-218"
 title = "Join has the race of #724: listen again to household, members and invites when the join is done"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-214"]
 notes = "Follow-up R1-03 of #727 (issue #724). Joining writes users/{uid}.householdId locally before the join batch commits, so the household listeners of HouseholdViewModel (activity-scoped) can be refused and show Gone or 0 members until a restart. Same fix as M1-214: HouseholdViewModel drops the refusals while the join is open and starts the three listens again when the join returns; JoinViewModel hands the signal over. Tests first with the fakes."
 
 # slot 9
+[[task]]
+id = "M1-219"
+title = "Process: align the process docs with docs/DECISIONS.md (50 % handover, pacing ceil and 100 %, decisions list, slots, up to date off, MG1, MT1, MT3)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7541568913 item 6 on #733, the list in the body of PR #738. Tooling environment. prompt_rules.py pins first, then ORCHESTRATION 3.1, 3.5, 4.4, 5.2, 5.4, 7.1, 7.5, 7.7.5 and 8.2, the card, the orchestrator and implementer prompts, REVIEW.md, roles.yaml and agent_metrics.py pacing (ceil, 100 % target, no t switch)."
+
 [[task]]
 id = "M1-209"
 title = "Analysis: orchestrator cost per hour against the handover point"

@@ -55,7 +55,7 @@ class HouseholdRouteTest {
 
     private fun show() =
         compose.setContent {
-            model = HouseholdViewModel(membership, households, details, FakeConnectivity())
+            model = HouseholdViewModel(membership, households, details, FakeConnectivity(), JoinProgress())
             TallyTheme(false) { HouseholdRoute(model, onBack = { back++ }) }
         }
 

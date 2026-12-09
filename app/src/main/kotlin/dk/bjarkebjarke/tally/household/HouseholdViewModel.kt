@@ -38,6 +38,7 @@ class HouseholdViewModel(
     private val households: Households,
     private val details: HouseholdDetails,
     private val connectivity: Connectivity,
+    private val joins: JoinProgress,
     private val clock: () -> Long,
 ) : ViewModel() {
     @Inject
@@ -46,11 +47,13 @@ class HouseholdViewModel(
         households: Households,
         details: HouseholdDetails,
         connectivity: Connectivity,
-    ) : this(me, households, details, connectivity, System::currentTimeMillis)
+        joins: JoinProgress,
+    ) : this(me, households, details, connectivity, joins, System::currentTimeMillis)
 
     private val state = MutableStateFlow(HouseholdUiState())
     val uiState: StateFlow<HouseholdUiState> = state.asStateFlow()
     private var watching: Job? = null
+    private var inviteReads = 0
 
     /**
      * A create of the user's own is in flight. Its local write shows the new `householdId` before the batch commits,
@@ -59,7 +62,18 @@ class HouseholdViewModel(
      */
     private var creating = false
 
+    /** A create or a join of the user's own is open: the same early local write, the same refusals (#724, #732). */
+    private val settling get() = creating || joins.joining.value
+
     init {
+        viewModelScope.launch {
+            var wasJoining = false
+            joins.joining.collect { joining ->
+                // The join is done (the commit is in): listen again, whatever the refusals meanwhile.
+                if (wasJoining && !joining) state.value.householdId?.let { watch(it) }
+                wasJoining = joining
+            }
+        }
         viewModelScope.launch {
             me.current().distinctUntilChanged().collect { user -> follow(user?.uid.orEmpty(), user?.householdId) }
         }
@@ -83,27 +97,39 @@ class HouseholdViewModel(
             viewModelScope.launch {
                 launch {
                     details.household(householdId).collect { s ->
-                        if (!(creating && s == HouseholdState.Gone)) state.update { it.copy(household = s) }
+                        if (!(settling && s == HouseholdState.Gone)) state.update { it.copy(household = s) }
                     }
                 }
                 launch {
+                    // The invites are read once: a join deletes the used invite, so a changed member set after the
+                    // first emission reads them again (#726). A rename, or a null list later on, changes nothing.
+                    var known: Set<String>? = null
                     details.members(householdId).collect { m ->
-                        if (!(creating && m == null)) state.update { it.copy(members = m.orEmpty()) }
+                        if (!(settling && m == null)) state.update { it.copy(members = m.orEmpty()) }
+                        val uids = m?.map { it.uid }?.toSet()
+                        if (uids == null) {
+                            if (known == null) known = emptySet()
+                        } else {
+                            if (known != null && known != uids) launch { refreshInvites(householdId) }
+                            known = uids
+                        }
                     }
                 }
-                refreshInvites(householdId, quietly = creating)
+                refreshInvites(householdId, quietly = settling)
             }
     }
 
+    /** Only the latest started read shows its result: an older, slower one must not bring back a deleted invite. */
     private suspend fun refreshInvites(
         householdId: String,
         quietly: Boolean = false,
     ) {
+        val read = ++inviteReads
         val open = connectivity.whenOnline { details.openInvites(householdId) }
         val invites = (open as? ConnectionResult.Done)?.value
         state.update {
             when {
-                it.householdId != householdId -> it
+                it.householdId != householdId || read != inviteReads -> it
                 invites == null -> if (quietly) it else it.copy(invitesFailed = true)
                 else -> it.copy(invites = rows(invites, clock()), invitesFailed = false)
             }

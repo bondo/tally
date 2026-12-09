@@ -18,7 +18,7 @@ Agents cannot do it: it needs repo admin in GitHub Settings.
   for every agent (the session's GitHub tools include merge). No ruleset can tell you and an agent apart
   while the identity is shared, so the only server-side gate that works is one nobody bypasses day to day.
   You add yourself to the bypass list only for an emergency merge, then remove yourself (section 4).
-- Required: a pull request, the CI checks, squash merge only, no force-push, no deletion, branch up to date.
+- Required: a pull request, the CI checks, squash merge only, no force-push, no deletion, no up-to-date requirement (docs/DECISIONS.md MG4).
 - Possible later improvement: a separate machine account for agent PRs. Then agent PRs have a different
   author, so you could require 1 approval plus Code Owners review, and keep a standing bypass for your
   own account only. Not needed now.
@@ -55,7 +55,7 @@ Tick these rules:
 | - Require conversation resolution before merging | on |
 | - Allowed merge methods | **Squash** only |
 | Require status checks to pass | on |
-| - Require branches to be up to date before merging | on |
+| - Require branches to be up to date before merging | off (docs/DECISIONS.md MG4) |
 | - Status checks that are required | the 13 checks below, each with its source set to **GitHub Actions** |
 
 Required checks (13): `wrapper`, `static`, `selftests`, `unit`, `firebase`, `ui`, `screenshots`, `release-smoke`, `guards`, `secrets`, `tasks`,
@@ -89,7 +89,7 @@ Required checks block a merge until they report. If a check never reports, the P
   `ci.yml` has no path filters today; keep it that way.
 - `ci.yml` re-runs on `labeled`/`unlabeled` (for `golden-update` and `big-pr`) and cancels the older run
   per ref (`cancel-in-progress`). A cancelled run leaves the check not green until the new run ends.
-- Required-up-to-date means every merge into `main` re-runs everything for the next open PR. Expected.
+- Up to date is not required (docs/DECISIONS.md MG4): a merge does not force a re-run for the next open PR; `merge_ready.py` refuses a PR that is not `clean`.
 
 ### Escape hatch when checks hang
 Try these in order; stop at the first that works.

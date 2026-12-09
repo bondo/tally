@@ -43,7 +43,7 @@ class FakeHouseholds(
     /** While set, create, createInvite and join wait for it after recording the call (a double tap). */
     var gate: CompletableDeferred<Unit>? = null
 
-    /** The create's local write shows the household at once, before the commit the [gate] stands for (#724). */
+    /** A create's or join's local write shows the household at once, before the commit [gate] stands for (#724). */
     var localWriteFirst = false
 
     override suspend fun create(name: String): Membership {
@@ -73,9 +73,15 @@ class FakeHouseholds(
 
     override suspend fun join(code: String): Membership {
         joined += code
-        gate?.await()
         val result = joinResult
-        if (result is Membership.Member) membership?.let { it.user = it.user?.copy(householdId = result.householdId) }
+
+        fun showHousehold() {
+            val id = (result as? Membership.Member)?.householdId
+            if (id != null) membership?.let { it.user = it.user?.copy(householdId = id) }
+        }
+        if (localWriteFirst) showHousehold()
+        gate?.await()
+        if (!localWriteFirst) showHousehold()
         return result
     }
 
