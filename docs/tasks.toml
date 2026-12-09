@@ -3993,7 +3993,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-O13", "MO-O1"]
-notes = "docs/milestones/M1.md R5 steps 2-4. Before the first external tester and at least two weeks before App Check enforcement. Owner decision 7436548042 (Play internal track first): starts with the Play app signing key's fingerprint (MO-O13) instead of waiting for the GitHub key (was depends_on MO-O6). Owner decision 7459587617 on #663 (GitHub APK dropped): MO-O8 uses the Play app signing key only; the SHA-1 and SHA-256 of the Play deployment certificate are already registered in Firebase (#695 comments 7520780779 and 7520834547). Device integrity only stays (PLAN App Check row). was M6-O3 (7453732821). App Check's Play Integrity provider needs the SHA-256 of the deployment certificate (deployment_cert.der of a quantum-ready app signing key), already registered 2026-12-08 (#695 7520834547)"
+notes = "docs/milestones/M1.md R5 steps 2-4. Before the first external tester and at least two weeks before App Check enforcement. Owner decision 7436548042 (Play internal track first): starts with the Play app signing key's fingerprint (MO-O13) instead of waiting for the GitHub key (was depends_on MO-O6). Owner decision 7459587617 on #663 (GitHub APK dropped): MO-O8 uses the Play app signing key only; the SHA-1 and SHA-256 of the Play deployment certificate are already registered in Firebase (#695 comments 7520780779 and 7520834547). Device integrity only stays (PLAN App Check row). was M6-O3 (7453732821). App Check's Play Integrity provider needs the SHA-256 of the deployment certificate (deployment_cert.der of a quantum-ready app signing key), already registered 2026-12-08 (#695 7520834547). The API key steps MO-O17 to MO-O20 (M1.md R8) run alongside and finish before enforcement, so enforcement is judged on metrics taken under the final key settings"
 
 [[task]]
 id = "MO-O9"
@@ -4108,6 +4108,56 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["MO-04", "MO-O15"]
 notes = "From R1-02 of PR 693. MO-04 adds section 10 marked as a draft (`[To approve (MO-04) ...]` / `[Til godkendelse (MO-04) ...]`), and the header and footer of both files say sections 1 to 9 are approved. After the owner approves section 10 (MO-O15, recorded as an owner decision cited by comment id; the approver gate on docs/privacy paths approves merges, not the text), this row removes that marker, changes the header and footer to plain 'Approved <date>' / 'Godkendt <date>' as MO-O2 did, and keeps any `[To confirm (MO-04) ...]` marker the owner leaves. Docs only. If the owner approves inside PR 693 before it merges, the PR does this and this row is dropped"
+
+[[task]]
+id = "MO-O17"
+title = "API keys, step 1: record both Firebase keys' settings and 30-day traffic per API, and which key the Auth email links carry"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["MO-O11"]
+notes = "docs/milestones/M1.md R8 (owner request of 2026-12-08). The baseline for every later key step and its rollback; changes nothing. Google Cloud console, project tally-c1a15: (1) APIs and Services, Credentials, API keys: for 'Android key (auto created by Firebase)' and 'Browser key (auto created by Firebase)' open each key and screenshot its Application restrictions and the full list of 25 APIs under API restrictions (the rollback copy). (2) APIs and Services, Enabled APIs and services, range 30 days: for each API with traffic open it, Metrics, filter Credentials to each key, and note requests and 4xx per API and key (if the page offers no Credentials filter, note what it offers). (3) Firebase console, Project settings, General: note the last 4 characters of the Web API key. (4) On the Play internal build: request a password reset and sign up a fresh email; in each email link note the last 4 characters of the apiKey parameter and which key they match (Credentials, Show key). Post the table (key, API, requests, 4xx), the screenshots and the link answer on this to-do's issue, with key values reduced to their last 4 characters (public values, but short is enough). Decides MO-O19 (it is skipped if the links carry the Android key) and MO-O20"
+
+[[task]]
+id = "MO-O18"
+title = "API keys, step 2: trim the Android key's API restrictions to the nine APIs the app uses plus any with traffic (checked on the Play build)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "high"
+depends_on = ["MO-O17"]
+notes = "docs/milestones/M1.md R8. Risk high: a wrong cut refuses sign-in or Firestore for every install; rollback restores MO-O17's list. Keep identitytoolkit, securetoken, firestore, datastore, firebaseappcheck, firebaseinstallations and firebasetelemetry (Firebase's per-product table for Auth, Firestore, App Check and Crashlytics) and firebase and logging (the table's all-products rows), plus every other API that MO-O17 saw with traffic from this key, whether the table explains it or not (note each on the issue); such an API goes only in a later step of its own, once shown unneeded, with the same check. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Android key (auto created by Firebase)', API restrictions: Restrict key, untick the rest, Save. Wait 10 minutes, then run the R8 check (a) to (f) on the Play internal build and post the result next to MO-O17's baseline; a failed check is rolled back the same day. Independent of MO-O8; done before App Check enforcement (M6)"
+
+[[task]]
+id = "MO-O19"
+title = "API keys, step 3: restrict the Android key to dk.bjarkebjarke.tally and the three Play signing SHA-1s (checked on the Play build)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "high"
+depends_on = ["MO-O18"]
+notes = "docs/milestones/M1.md R8. Skipped if MO-O17 found the Android key in the Auth email links (the browser action page sends no Android headers, so every verification and reset link would fail): then this row's status becomes dropped with that reason in its notes, through a status-sync PR (an issue closed as not planned does not finish an owner task), which frees MO-07. Waits for the CI debug APK drop (owner decision 7522837739 item 2): the test key D7:6D:7F:... is not listed, so the main-push debug APK would be refused. No drop row exists yet (PR 723 drops only the GitHub APK rows), so the first step here is a check: the latest push to main has no tally-debug-<sha> artifact (Actions, the ci run of that push); if it has one, stop. The drop row's id goes into this row's depends_on when that row is written. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Android key (auto created by Firebase)', Application restrictions: Android apps; Add an item three times, each with package name dk.bjarkebjarke.tally and one SHA-1: 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7 (deployment certificate, signs installs today), DB:42:6C:11:42:71:36:14:2C:BE:8F:EB:5F:10:D6:10:05:30:16:B3 and 04:29:8E:64:70:DD:99:1A:A5:22:9A:CE:D3:58:31:1A:4A:33:3E:F9 (hybrid certificates Play may switch to; #695 comment 7520780779); Save. Wait 10 minutes, then run the R8 check (a) to (f) on the Play internal build installed from Play (a sideloaded or local build is refused by design) and post the result; a failed check is rolled back the same day. When Play rotates or adds a signing certificate, its SHA-1 is added here first. Done before App Check enforcement (M6)"
+
+[[task]]
+id = "MO-O20"
+title = "API keys, step 4: restrict the Browser key to the Auth action pages by HTTP referrer and to Identity Toolkit (not deleted)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["MO-O17"]
+notes = "docs/milestones/M1.md R8. Nothing in the repository uses the Browser key (site/ and pages.yml have no Firebase SDK; the rules deploy is keyless); its likely user is the default Auth action page on tally-c1a15.firebaseapp.com. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Browser key (auto created by Firebase)'. In case (3) below change nothing. Otherwise: Application restrictions: Websites, add tally-c1a15.firebaseapp.com/* and tally-c1a15.web.app/*; API restrictions by MO-O17's result, with MO-O18's traffic rule (an API with traffic from this key in the baseline stays until its user is found): (1) this key in the email links: identitytoolkit.googleapis.com and securetoken.googleapis.com plus any other API with traffic; (2) the Android key in the links and no traffic on this key in 30 days: identitytoolkit only; (3) the Android key in the links but traffic on this key: its user is unknown, so post the APIs and traffic on this issue for the owner to trace, and restrict the key in a later step once the user is found. Save. Not deleted: Firebase calls a deletion permanent, and a restricted unused key costs nothing. Wait 10 minutes, then run R8 check (e) (a reset link and a verification link open and complete in a browser) and (f) for this key, and post the result; a failed check is rolled back the same day. Done before App Check enforcement (M6)"
+
+[[task]]
+id = "MO-07"
+title = "Docs: record the hardened API key settings in M1.md R8 (final API lists, restrictions, skipped steps and why)"
+milestone = "MO"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["MO-O18", "MO-O19", "MO-O20"]
+notes = "docs/milestones/M1.md R8. Docs only, normal env, about 40 changed lines. From the results the owner posted on the MO-O17 to MO-O20 issues: a short table per key (API list, application restriction, the date and the check result) replaces R8's plan wording, and any API kept beyond the nine, any skipped step (MO-O19 dropped) and any open Browser key case is named with its reason. No repository check of the package and SHA-1 list: the console is the source of truth and CI could read it only with a new Google credential, which costs more than a hand-kept list of three values gains; revisit if the SHA-1 list ends up copied in a third place"
 
 [[task]]
 id = "MO-FU"
@@ -4229,7 +4279,67 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7506927235 on #663. Analysis only: per-step and per-test timings of the CI jobs firebase, tasks, guards, unit, static and selftests (main run 47973728331 and four PR runs) and of scripts/verify.sh on a 4-core container; the cause of each slow suite; docs/proposals/check-speed.md ranks the changes by saving, size and risk and says which need the owner. No code, test, threshold, CI or process change; each fix is its own later tooling PR with the owner's go-ahead."
+notes = "Owner decision 7506927235 on #663. Analysis only: per-step and per-test timings of the CI jobs firebase, tasks, guards, unit, static and selftests (main run 47973728331 and four PR runs) and of scripts/verify.sh on a 4-core container; the cause of each slow suite; docs/proposals/check-speed.md ranks the changes by saving, size and risk and says which need the owner. No code, test, threshold, CI or process change; each fix is its own later tooling PR with the owner's go-ahead. Follow-up rows (owner decision 7521575637 on #663): items 1, 2, 3, 4, 5 and 7 are M1-213.1 to M1-213.6, with the owner steps M1-O24 and M1-O25; items 6 (fold the two gitenv re-runs) and 8 (maxParallelForks) are not approved, so they have no rows."
+
+[[task]]
+id = "M1-213.1"
+title = "Tooling: a warm Gradle daemon in the six gate self-test scripts, test_pit_task.py and testLicenseeGate (check-speed item 1)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "docs/proposals/check-speed.md item 1; owner decision 7521575637 on #663 (starts without an owner decision). Copy the DAEMON tuple of scripts/test_release_build_gate.py (--daemon, idle timeout 60 s) into test_warnings_gate.py, test_jdk_release_gate.py, test_java_api_level_gate.py, test_google_services_release_gate.py, test_test_settings_gate.py, test_spotless_gate.py, test_pit_task.py and the nested builds of testLicenseeGate (root build.gradle.kts); no gate, threshold or case changes. Test first, failing before the change: a wiring test that none of these passes --no-daemon or runs Gradle without the DAEMON arguments, with negative cases (a fixture script with --no-daemon, one without --daemon, one whose daemon flag is only in a comment, fails it), in a suite verify.sh and CI already run (for example scripts/test_ci_scope.py, which knows SELFTESTS) so no ci.yml change is needed; if CI wiring needs ci.yml, the task takes the tooling env. Expected: selftests 934 s to about 250 to 350 s, testLicenseeGate 260 s to about 50 s, PIT fixture tests 78 s to about 35 s. Measure (owner rule 7517126875): the PR shows before and after CI times of the same jobs and steps (selftests job and its gate step, static's detekt step with testLicenseeGate, unit's PIT fixture tests step), before = the runs the proposal cites (main 47973728331, Gradle PR 47975019943) or a fresh main run, after = this PR's own run (it changes the gate scripts, so ci_scope runs selftests and testLicenseeGate) and the first main push after merge; job and step times from actions/runs/{id}/jobs, and how they were read. Size about 30 changed lines plus the test. Implementer env (no process file); owner-only paths (CODEOWNERS /scripts/, *.gradle.kts), so an owner or approver merge"
+
+[[task]]
+id = "M1-213.2"
+title = "Tooling: the rules tests run in three jest workers, one emulator project id each (check-speed item 2)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "docs/proposals/check-speed.md item 2; owner decision 7521575637 on #663 (starts without an owner decision). Split the 61 'the fuzz finds the mutant' tests of firebase/test/fuzz.test.ts into three files fed from one shared list, take the project id from JEST_WORKER_ID (demo-tally-0..2) in harness.ts, drop --runInBand from npm test, set singleProjectMode: false in firebase/firebase.json, and update the --runInBand pin of scripts/test_firebase_ts.py. No fuzz or mutant case and no RUNS value is dropped or lowered (that would be a threshold change), and firestore.rules is not touched. Test first, failing before the change: a count check that the three files together run each of the 61 mutants exactly once and that the whole suite still runs all 1224 tests (as run_hook_tests.py counts tests), and that every test file takes its project id from harness.ts (h.PROJECT), with negative cases (a mutant left out, one listed twice, a file with no mutants, a test file whose initializeTestEnvironment does not use h.PROJECT). The PR changes the rules tests, so it carries the label area:security-rules (docs/PLAN.md 9.1), with the second reviewer that brings and no low-risk approval; risk stays normal. Expected: rules tests 571 s to about 200 s, firebase job 687 s to about 320 s (measured: 195 s against 613 s locally). Measure (owner rule 7517126875): the PR shows before and after CI times of the firebase job and its rules tests step, before = the runs the proposal cites (main 47973728331, rules PR 47968120132) or a fresh main run, after = this PR's own run (it changes firebase/, so the rules tests run) and the first main push after merge, from actions/runs/{id}/jobs, and how; plus the test count of both runs. Size about 100 changed lines. Implementer env (firebase/ is no process file); owner-only paths (CODEOWNERS /firebase/, /scripts/), so an owner or approver merge"
+
+[[task]]
+id = "M1-213.3"
+title = "Tooling: test_prompt_rules.py runs sharded over processes, as the hook tests are (check-speed item 3)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "docs/proposals/check-speed.md item 3; owner decision 7521575637 on #663 (starts without an owner decision). Run scripts/test_prompt_rules.py over 4 processes, reusing the partition and the count check of scripts/hooks/run_hook_tests.py (import or share it; editing it is a process-file change), split by test so the 6-test ResolveThreadSentenceTests (115 s alone) spreads too; wire it into verify.sh's prompt-rules-tests step and the tasks job of ci.yml. No test is dropped or skipped. Test first, failing before the change: the sharded run reports the same test and subtest count as a serial run (366 tests), and fails when a shard fails or a test is in no shard or in two, with negative cases. Expected: tasks job down by about 300 s (measured: 161 s against 459 s with a crude split). Measure (owner rule 7517126875): the PR shows before and after CI times of the tasks job and its prompt rule tests step, before = the runs the proposal cites (main 47973728331, rules PR 47968120132, Gradle PR 47975019943) or a fresh main run, after = this PR's own run and the first main push after merge, from actions/runs/{id}/jobs, and how; this suite varied 425 to 760 s on the same code, so give at least two after runs or say why not; local verify.sh step times too. Size about 60 changed lines. Tooling env (TALLY_TASK=tooling: .github/workflows/ci.yml), owner-only merge"
+
+[[task]]
+id = "M1-213.4"
+title = "Tooling: PIT incremental history from main on PRs; main keeps the full run, threshold stays 80 (check-speed item 4)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "docs/proposals/check-speed.md item 4; owner decision 7521575637 on #663 approves it (it changes how the mutation gate computes its result; the threshold stays 80). A main push runs all 846 mutants and saves PIT's history file to the Actions cache; a PR restores main's latest history read-only and passes the history arguments in build-logic PitestPlugin.kt, so a PR that does not touch core/domain or its tests re-runs few mutants. No threshold, mutator, target or timeout change (scripts/check_pit_config.py keeps passing as is). Test first, failing before the change, with negative cases: main runs without history input (a full run), a PR never writes the cache main reads, a missing or corrupt history falls back to a full run, and the threshold is still 80 (in test_pit_task.py or test_check_pit_config.py, and the ci.yml cache steps in test_ci_scope.py). Constraint: while PIT runs in the unit job, that job allows no step with if: or continue-on-error other than the frozen UNIT_CONDITIONAL_STEPS (scripts/check_debug_apk.py, enforced by test_ci_scope.py wiring_problems), so a push-only cache save is not available; the intended design is a cache restore and save with no if:, relying on GitHub's per-ref cache scoping (a PR's entry is never readable from main, and a PR reads main's). Widening UNIT_CONDITIONAL_STEPS is a guard change and out of scope unless the review agrees, with its own tests. Expected: on such PRs PIT 415 to 812 s to a few seconds, unit job 598 to 1046 s to about 200 to 250 s. Measure (owner rule 7517126875): the PR shows before and after CI times of the unit job and PIT's own time from the unit log, before = the runs the proposal cites (main 47973728331, UI PR 47992287530 and the other three) or a fresh main run, after = a PR run with history (a follow-up push after the first main run seeded it, or a throwaway PR that touches no core/domain file) and the first main push after merge (still the full run, same mutant count and score), and how. Size about 30 changed lines plus tests. Tooling env (TALLY_TASK=tooling: ci.yml), owner-only merge"
+
+[[task]]
+id = "M1-213.5"
+title = "Tooling: PIT in its own CI job beside unit, a new required check (check-speed item 5)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-213.1", "M1-213.2", "M1-213.3", "M1-213.4"]
+notes = "docs/proposals/check-speed.md item 5; owner decision 7521575637 on #663 approves it (a new required check, a branch protection change). The unit job runs Gradle with -x :core:domain:pitest (koverVerify depends on it, build.gradle.kts) and a new job (for example `pit`) runs only :core:domain:pitest; PIT moves, its threshold and inputs do not change. Waits for items 1 to 4: the proposal finds that alone it shortens no run (on main selftests is the long pole until item 1, then firebase at 687 s is above unit until item 2; on a run like the UI PR tasks is next until item 3, and on a core/domain PR firebase is next after item 3), and it pays off mainly with item 4. Test first, failing before the change, with negative cases: the new job runs pitest and no other job skips it without it (the -x is only in unit), it has no job-level if: or needs: and keeps its name, so it reports on every PR (add it to REQUIRED_JOBS in scripts/test_ci_scope.py, whose wiring_problems then fails a job-level if:, a needs: or a renamed name: on it; those three are its negative cases), and the REQUIRED_CHECKS list of scripts/test_firebase_ts.py, docs/BRANCH-PROTECTION.md and the docs/PLAN.md CI list name it (13 to 14 checks; if M1-213.6 merged first, 14 to 15). Owner step: M1-O24 adds the job to the main ruleset required list right after this PR merges, in the same sitting (BRANCH-PROTECTION.md section 6); until then the merge confirms by hand that the new job is green on the head. Measure (owner rule 7517126875): the PR shows before and after CI times of the unit job, the new job and the run wall time, before = the runs the proposal cites (main 47973728331, UI PR 47992287530) or a fresh main run after items 1 to 4 merged, after = this PR's own run and the first main push after merge, from actions/runs/{id}/jobs, and how. Size about 40 changed lines in ci.yml plus the required-check lists and tests. Tooling env (TALLY_TASK=tooling: ci.yml), owner-only merge"
+
+[[task]]
+id = "M1-213.6"
+title = "Tooling: the Nix check in its own CI job and the firebase job's setup beside its rules tests (check-speed item 7)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-213.2"]
+notes = "docs/proposals/check-speed.md item 7; owner decision 7521575637 on #663 approves it (the new job may become a required check). Move the Nix install and check_nix_shell.py --live (44 s) out of the firebase job into its own job, and run the rest of that job's serial setup (npm install, typecheck, lint, format, 60 s) so it does not wait in front of the rules tests; up to about 100 s off the firebase job. After item 2 (M1-213.2) the firebase job is shorter and this matters more, so it waits for it. Test first, failing before the change, with negative cases: the new job runs check_nix_shell.py --live and the firebase job no longer does, neither has a job-level if: or needs: (add the new job to REQUIRED_JOBS in scripts/test_ci_scope.py, whose wiring_problems then fails a job-level if:, a needs: or a renamed name: on it; those three are its negative cases), and every step the firebase job ran still runs in one of them (scripts/test_firebase_ts.py and test_check_nix_shell.py); test_firebase_ts.py requires every CI job to be a required check, so its REQUIRED_CHECKS list, docs/BRANCH-PROTECTION.md and the docs/PLAN.md CI list name the new job (13 to 14; if M1-213.5 merged first, 14 to 15). Owner step: M1-O25 adds it to the main ruleset required list right after this PR merges, in the same sitting. Measure (owner rule 7517126875): the PR shows before and after CI times of the firebase job (and its Nix and setup steps) and the new job, before = the runs the proposal cites (main 47973728331 and the four PR runs) or a fresh main run after M1-213.2, after = this PR's own run and the first main push after merge, from actions/runs/{id}/jobs, and how. Size about 30 changed lines in ci.yml plus the required-check lists and tests. Tooling env (TALLY_TASK=tooling: ci.yml), owner-only merge"
 
 [[task]]
 id = "M1-203"
@@ -4274,6 +4384,16 @@ pr = 586
 notes = "Owner decision 7412178313 item 1 on #545: no separate merge agent session. M1-193 states that the merge agent is the orchestrator and that the session rules are not used, but keeps their text to stay within its size: ORCHESTRATION 1.1 (send it to the merge agent, the one standing exception), 2.1 (role:merge-agent tag), 3.1 (merge-agent row), 5.4, 7.5 (the 7085221356 paragraph, Merge agent lifetime), 7.8 and 8.6, orchestrator.md (the spawn and rotation sentences, the archive sweep), agents/roles.yaml merge-agent, docs/PLAN.md, and their scripts/prompt_rules.py pins and tests (orch-merge-agent, the 7153510972 item 5 rows, the 7085221356 tests). Reword them for the orchestrator, move the pins to stale lists. Tooling env, process files"
 # slot 4
 [[task]]
+id = "M1-O24"
+title = "Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as required)"
+milestone = "M1"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M1-213.5"]
+notes = "Owner decision 7521575637 on #663 approves check-speed item 5 (PIT in its own CI job, a new required check). test_firebase_ts.py requires every CI job to be a required check, so M1-213.5 adds the job to docs/BRANCH-PROTECTION.md and docs/PLAN.md. Same sitting rule as M1-O11 (BRANCH-PROTECTION.md section 6): add it to the ruleset, source GitHub Actions, right after the M1-213.5 PR merges, never earlier, or every other open PR waits on `Expected, waiting for status` until it takes main in. Until then no ruleset rule requires the job, so the M1-213.5 merge must confirm by hand that it is green on the head"
+
+[[task]]
 id = "M1-204"
 title = "Cost rules (owner decision 7457791636): fewer orchestrator wakes, Sonnet-first implementers, Sonnet re-checks"
 milestone = "M1"
@@ -4303,17 +4423,17 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7435408408 on #582. tasks.py validate accepts parked (a done task may not depend on one, as for todo), derive gives it the state parked: never ready, a task whose own depends_on names it waits, while milestone-wide dependencies (milestone:Mx, the burn-down) skip parked tasks (owner decision 7436163716 on #582); the status page, picture and graph show the word parked. ORCHESTRATION 4.2 to 4.3 updated. Tooling env, owner merge"
 
+# slot 5
 [[task]]
-id = "M1-214"
-title = "The Update screen opens Tally on Google Play (market:// link, https Play URL as fallback), not GitHub Releases"
+id = "M1-O25"
+title = "Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as required)"
 milestone = "M1"
 status = "todo"
-assignee = "implementer"
+assignee = "owner"
 risk = "normal"
-depends_on = ["M1-27"]
-notes = "Owner decision 7522837739 on #663 item 1 (START-01, wireframe 41; follows the GitHub APK drop, 7459587617). Normal env, size S. app/src/main/kotlin/dk/bjarkebjarke/tally/update/UpdateScreen.kt: replace RELEASES_URL by an intent to market://details?id=dk.bjarkebjarke.tally, and https://play.google.com/store/apps/details?id=dk.bjarkebjarke.tally when no app handles the market link. The gate_update_note string changes in values/ and values-da/. No in-app update API. Test-first: a test that the link is the market one, that the https URL is the fallback when no store handles it, and that no github.com URL is left in the screen; the existing screen test and its golden follow the note change."
+depends_on = ["M1-213.6"]
+notes = "Owner decision 7521575637 on #663 approves check-speed item 7 (the Nix check in its own job, which may become a required check). test_firebase_ts.py requires every CI job to be a required check, so M1-213.6 adds the job to docs/BRANCH-PROTECTION.md and docs/PLAN.md. Same sitting rule as M1-O11 (BRANCH-PROTECTION.md section 6): add it to the ruleset, source GitHub Actions, right after the M1-213.6 PR merges, never earlier, or every other open PR waits on `Expected, waiting for status` until it takes main in. Until then no ruleset rule requires the job, so the M1-213.6 merge must confirm by hand that it is green on the head"
 
-# slot 5
 [[task]]
 id = "MO-05"
 title = "Release build: Google sign-in returns no session in the Play build"
@@ -4355,16 +4475,6 @@ risk = "normal"
 depends_on = []
 pr = 531
 notes = "Owner decisions 7377322851, 7377376183 and 7378458193 item 2 on #520 (after merge agent #20 refused the relayed approval 7377323223). ORCHESTRATION 1.1, 7.5 and 8.6 (the merge agent's spawn text; there is no merge-agent prompt file), the orchestrator prompt and the card: when the owner approves merges in the orchestrator's session, the orchestrator posts the batch approval record itself with a note naming where it was given, and never without an owner approval in its session; the merge agent accepts it like the owner's own, with no event check (the owner chose Trust orchestrator over a get_event check and accepts the risk). Approver records unchanged. prompt_rules.py pins it (failing tests first); merge_ready.py unchanged, it already reads the note (test added)"
-
-[[task]]
-id = "M1-215"
-title = "Tooling: drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.py, README Debug APK)"
-milestone = "M1"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Owner decision 7522837739 on #663 item 2 (follows the GitHub APK drop, 7459587617: the Play internal track is the only install channel). Tooling env (.github/ is protected), owner-only merge, size M. Remove the push-to-main steps that write the test keystore and google-services.json, build and sign the debug APK and upload the `tally-debug-<sha>` artifact in ci.yml; delete scripts/check_debug_apk.py and its test; remove the matching rules from scripts/test_ci_scope.py (and ci_scope.py if it names them); drop README 'Debug APK'. Test-first with negative cases: a check that ci.yml has no step that uses TALLY_TEST_KEYSTORE_* or uploads an artifact named tally-debug, and the ci_scope tests pass without the removed rules. play-internal.yml and its check (check_play_internal.py, which exempts check_debug_apk.py) stay consistent: drop that exemption. Owner steps after it merges: delete the TALLY_TEST_KEYSTORE_* secrets and the test-key Android OAuth client (D7:6D:7F:...) if nothing else uses them."
 
 # slot 6
 [[task]]
@@ -4410,6 +4520,16 @@ risk = "normal"
 depends_on = ["MO-O12"]
 notes = "Log 7489175207 and handover 7495515956 on #663: the repository uses GitHub's immutable OIDC subject, so the token's sub is repo:bondo@815615/tally@1452924413:environment:<env>; the owner rebound play-upload@ and tally-rules-deploy@ to it. Docs only: MO-O12, M1-O19 and the README name the new subject. The scripts/check_rules_deploy.py comment names only the old repository-wide principalSet and needs no change"
 
+[[task]]
+id = "M1-216"
+title = "The Update screen opens Tally on Google Play (market:// link, https Play URL as fallback), not GitHub Releases"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-27"]
+notes = "Owner decision 7522837739 on #663 item 1 (START-01, wireframe 41; follows the GitHub APK drop, 7459587617). Normal env, size S. app/src/main/kotlin/dk/bjarkebjarke/tally/update/UpdateScreen.kt: replace RELEASES_URL by an intent to market://details?id=dk.bjarkebjarke.tally, and https://play.google.com/store/apps/details?id=dk.bjarkebjarke.tally when no app handles the market link. The gate_update_note string changes in values/ and values-da/. No in-app update API. Test-first: a test that the link is the market one, that the https URL is the fallback when no store handles it, and that no github.com URL is left in the screen; the existing screen test and its golden follow the note change."
+
 # slot 7
 [[task]]
 id = "M1-207"
@@ -4430,6 +4550,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-139", "M1-142", "M1-143"]
 notes = "Found by M1-22.5 (#620): those screens set isError on a text field without the field's error semantics, so TalkBack likely says Material's 'Invalid input'; give each field's error semantics its message, as #620 did for Change password; Compose tests, en and da unchanged"
+
+[[task]]
+id = "M1-217"
+title = "Tooling: drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.py, README Debug APK)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7522837739 on #663 item 2 (follows the GitHub APK drop, 7459587617: the Play internal track is the only install channel). Tooling env (.github/ is protected), owner-only merge, size M. Remove the push-to-main steps that write the test keystore and google-services.json, build and sign the debug APK and upload the `tally-debug-<sha>` artifact in ci.yml; delete scripts/check_debug_apk.py and its test; remove the matching rules from scripts/test_ci_scope.py (and ci_scope.py if it names them); drop README 'Debug APK'. Test-first with negative cases: a check that ci.yml has no step that uses TALLY_TEST_KEYSTORE_* or uploads an artifact named tally-debug, and the ci_scope tests pass without the removed rules. play-internal.yml and its check (check_play_internal.py, which exempts check_debug_apk.py) stay consistent: drop that exemption. Owner steps after it merges: delete the TALLY_TEST_KEYSTORE_* secrets and the test-key Android OAuth client (D7:6D:7F:...) if nothing else uses them."
 
 # slot 8
 [[task]]

@@ -25,7 +25,7 @@ time between members. Packing lists, trips and barcodes move to after v1 (milest
 | Crash reporting | Firebase Crashlytics **off by default**, turned on by an opt-in setting ("Send crash reports")[^crash]; **no Google Analytics**; declared in the privacy text and Play Data safety; in place before the first external tester (decided 2026-11-17) |
 | App Check | Play Integrity provider requiring **device integrity only**, not Play recognition or licensing (the default requires `PLAY_RECOGNIZED`, which sideloaded or test builds not installed from Play cannot meet[^pi]); debug provider in CI and the emulator; about two weeks of metrics before enforcing; set up before the first external tester (decided 2026-11-17) and enforced before it (owner, #204, #15 comment 7003828200) |
 | AI at runtime | No AI code and no LLM or cloud AI calls (on-device ML Kit only if barcode scanning returns after v1) |
-| Distribution | **Google Play internal testing track first** (owner decision 7436548042, issue #582): on every merge to `main` a workflow builds an AAB signed with an owner-held upload key (GitHub environment secrets, never committed; version code = the CI run number) and uploads it to the internal track through a service account limited to testing tracks, reached by Workload Identity Federation; it stays off until the owner's Play setup exists, and Google requires the first bundle to be uploaded by hand. Play App Signing: Google holds the app signing key. There is no GitHub Release on `v*` tags and no GitHub key: the GitHub APK was dropped (owner decision 7459587617 on #663) once the first AAB had been published to the internal track automatically. **Separate keys** (Play app signing and Play upload keys differ), so a debug or locally built APK needs an uninstall before the Play build is installed (cloud data is kept; decided 2026-11-17). The Play internal track is the only install channel: CI no longer uploads a debug APK either (owner decision 7522837739 on #663; tasks M1-214, M1-215). Play account: a standard developer account now (7436548042, not waiting for #120); the 12-tester closed test and production stay deferred until a Play production release is planned. |
+| Distribution | **Google Play internal testing track first** (owner decision 7436548042, issue #582): on every merge to `main` a workflow builds an AAB signed with an owner-held upload key (GitHub environment secrets, never committed; version code = the CI run number) and uploads it to the internal track through a service account limited to testing tracks, reached by Workload Identity Federation; it stays off until the owner's Play setup exists, and Google requires the first bundle to be uploaded by hand. Play App Signing: Google holds the app signing key. There is no GitHub Release on `v*` tags and no GitHub key: the GitHub APK was dropped (owner decision 7459587617 on #663) once the first AAB had been published to the internal track automatically. **Separate keys** (Play app signing and Play upload keys differ), so a debug or locally built APK needs an uninstall before the Play build is installed (cloud data is kept; decided 2026-11-17). The Play internal track is the only install channel: CI no longer uploads a debug APK either (owner decision 7522837739 on #663; tasks M1-216, M1-217). Play account: a standard developer account now (7436548042, not waiting for #120); the 12-tester closed test and production stay deferred until a Play production release is planned. |
 | Review | Every change is a PR → CI gates → a separate Claude session with no authoring context reviews it against `REVIEW.md` → fix and re-review until only nits or deferred findings remain (max 4 rounds per batch, then one escalation reviewer decides fix, split or owner) → the orchestrator squash-merges every READY PR that is not owner-only; an owner-only PR waits for the owner's approval or the approver's record (`docs/ORCHESTRATION.md` §7.5) |
 | Repo | **Public** (unlimited free GitHub Actions minutes). No secrets in the repo; secrets live in GitHub secrets |
 
@@ -292,6 +292,12 @@ enumeration protection still returns `EMAIL_EXISTS` on sign-up[^enum]; the owner
 [^acdebug]: https://firebase.google.com/docs/app-check/android/debug-provider
 [^acmon]: https://firebase.google.com/docs/app-check/monitor-metrics
 [^enum]: https://cloud.google.com/identity-platform/docs/admin/email-enumeration-protection
+
+**API keys** (owner request of 2026-12-08): the Firebase Android key is trimmed to the nine APIs the app's SDKs
+need (plus any the key's measured traffic shows) and restricted to `dk.bjarkebjarke.tally` with the Play signing certificates' SHA-1s
+(unless the Auth email links turn out to carry it); the Browser key is limited to
+the Auth action pages by HTTP referrer. The keys are not secrets; this limits quota abuse. Runbook, order and the check
+after each step: the M1 milestone doc, R8 (MO-O17 to MO-O20, before App Check enforcement).
 
 ### 3.2 Sync semantics
 
@@ -646,6 +652,8 @@ members' changes; a conflict keeps the losing side; so v1 sync design should lea
   rating (MO-O14, from `docs/privacy/`).
 * Register App Check (Play Integrity, device integrity only) and a CI debug token; turn enforcement on
   after about two weeks of metrics, before the first external tester (#204).
+* Harden the two Firebase API keys, one step at a time with a check on the Play build after each, before App Check
+  enforcement (M1 milestone doc R8, MO-O17 to MO-O20).
 * If one account uses up the daily quota: disable it in Authentication and remove its data as section 3.3 says,
   never deleting a `households/{hid}` doc by hand (#199).
 * Approve the privacy text (OQ-30) before anyone else installs the app.
