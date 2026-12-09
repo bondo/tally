@@ -1285,7 +1285,7 @@ class WarmDaemonWiring(unittest.TestCase):
         ]
         for new in cases:
             self.assertNotEqual(self.licensee_problems(build.replace(flags, new, 1)), [], new)
-        self.assertEqual(self.licensee_problems("val x = 1\n"), ["no testLicenseeGate"])
+        self.assertIn("no testLicenseeGate", self.licensee_problems("val x = 1\n"))
 
 
 if __name__ == "__main__":

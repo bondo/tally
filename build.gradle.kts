@@ -394,7 +394,10 @@ val testLicenseeGate =
                         wrapper.path,
                         "-q",
                         "--console=plain",
-                        "--no-daemon",
+                        // M1-213.1: nested builds share one warm daemon (a cold one is 11 to 22 s, a warm one 1.4 s); --daemon wins
+                        // over CI's -Dorg.gradle.daemon=false, and the daemon stops itself a minute after the last case.
+                        "--daemon",
+                        "-Dorg.gradle.daemon.idletimeout=60000",
                         "-p",
                         fixture.path,
                         "-Dlicensee.version=${licensee.ifEmpty { pluginVersion }}",
