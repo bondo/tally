@@ -19,9 +19,9 @@ script, the same PR removes it from this file and adds the doc to the pointer li
 * **PC2 Weekly readings.** Each weekly-usage percentage the owner reads out recalibrates B (B ≈ S / reading) at the
   next pacing run; the reading is kept in the state body and its comments, not in this file. (7140524328,
   7153392516 item 3.)
-* **PC3 Who holds a slot.** Only implementers hold a slot: one whose PR waits for review and an idle one on a parked
-  bug count, one whose PR has passed review does not (until its PR comes back to it), and reviewers, approvers and the
-  orchestrator never hold a slot. (7269473325, 7377296950, 7401925598 item 1, 7541568913 item 8; 7082584746,
+* **PC3 Who holds a slot.** Worker sessions hold a slot, including an implementer whose PR waits for review and an
+  idle implementer on a parked bug; an implementer whose PR has passed review does not (until its PR comes back to
+  it), and reviewers, approvers and the orchestrator never hold a slot. (7269473325, 7377296950, 7401925598 item 1, 7541568913 item 8; 7082584746,
   7095943127 item 3.)
 * **PC4 Over the cap.** These start at once without a free slot: every ready M1 agent task (TO1), anything the owner
   asks directly to start (its PR adds its own task row), token-saving tasks, the state-rotation pointer PR, and short

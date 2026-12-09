@@ -61,8 +61,8 @@ Each rule: one sentence, then the comment ids it replaces. "In code" names the f
   pacing run; the reading goes into the state body, not into this list.
   Replaces 7301488046 i4, 7389447445 i1, 7443892009 i2, 7446158097 i2, 7452274390 i4, 7453628849 i1, 7460627820 i2,
   7488018289 i2, 7495806605 i2, 7516269384 i4, 7530409280 i1.
-* **PC4 Who holds a slot.** Only implementers hold a slot, including one whose PR waits for review; one whose PR has
-  passed review does not, and reviewers, approvers and the orchestrator never do (7082584746, 7095943127 i3).
+* **PC4 Who holds a slot.** Worker sessions hold a slot, including an implementer whose PR waits for review; one whose
+  PR has passed review does not, and reviewers, approvers and the orchestrator never do (7082584746, 7095943127 i3).
   Replaces 7269473325, 7401925598 i1 (with 7377296950, which it cites).
 * **PC5 Over the cap.** These start without a free slot: every ready M1 agent task (TO1), token-saving tasks, the
   state-rotation pointer PR, work the owner asks for directly (TO4), and short unblocking jobs the orchestrator chooses
@@ -193,7 +193,7 @@ Actions: **keep → X** (stays as rule X), **merge → X** (folded into X), **ge
 | 7082564807 | golden-update by orchestrator | docs | ORCHESTRATION §1.1 |
 | 7085175461 | licences A, B, C | done | config landed |
 | 7085221356 | merge-agent authorization | superseded | 7412178313: the orchestrator merges, no merge agent |
-| 7095943127 | licences, rename deferred, cap 10, M1-61 | superseded | i2 by 7124795794, i3 by PC1/PC4; i1, i4 done |
+| 7095943127 | licences, rename deferred, cap 10, M1-61 | merge → PC4 | i3: reviewers, approvers, orchestrator exempt → PC4 (with 7082584746); waiting implementers by 7269473325; cap 10 by PC1; i2 by 7124795794; i1, i4 done |
 | 7122801876 | approve #359/#367 | done | merged |
 | 7122886941 | M1-86 depends on M1-16 | done | in tasks.toml |
 | 7123360368 | approver: security rules, privacy | superseded | 7379631488 (in docs) |
