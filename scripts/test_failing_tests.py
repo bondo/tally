@@ -164,7 +164,8 @@ class Wiring(unittest.TestCase):
         self.assertNotIn("if", steps[0])
         # An ERR trap before the gradle line (bash -e): the failing gradle status is kept, and the gradle line stays a plain command line.
         self.assertRegex(lines[0], r"^trap 'python3 -I scripts/failing_tests\.py --summary \"\$GITHUB_STEP_SUMMARY\" [^;&|]*build/test-results[^;&|]*' ERR$")
-        self.assertTrue(lines[1].startswith("./gradlew ") and lines[1].endswith(":app:assembleDebugAndroidTest -x :core:domain:pitest"))  # M1-213.5: PIT is the pit job
+        # M1-213.5: PIT is the pit job, so the unit job's Gradle line ends by excluding it.
+        self.assertTrue(lines[1].startswith("./gradlew ") and lines[1].endswith(":app:assembleDebugAndroidTest -x :core:domain:pitest"))
         self.assertEqual(len(lines), 2)
         self.assertEqual(sum("failing_tests.py" in s.get("run", "") for s in self.steps("unit")), 1)
 
