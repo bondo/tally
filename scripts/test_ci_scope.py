@@ -34,7 +34,7 @@ REQUIRED_JOBS = ("wrapper", "static", "selftests", "unit", "firebase", "ui", "sc
 
 class Classify(unittest.TestCase):
     def test_prose_and_tooling_paths_skip(self):
-        for p in ("docs/PLAN.md", "handoff/x.md", "agents/prompts/reviewer.md", "firebase/test/rules.test.ts", "scripts/tasks.py", ".githooks/pre-push",
+        for p in ("docs/PLAN.md", "handoff/x.md", "agents/prompts/reviewer.md", "firebase/test/rules.test.ts", "firebase/firestore.rules", "scripts/tasks.py", ".githooks/pre-push",
                   ".claude/settings.json", "CLAUDE.md", "README.md", "app/src/main/kotlin/A.kt", "core/domain/src/test/kotlin/B.kt",
                   "app/src/main/res/values-da/strings.xml"):
             self.assertEqual(ci_scope.gradle_selftests([p]), "skip", p)
@@ -44,7 +44,7 @@ class Classify(unittest.TestCase):
                   "gradle/verification-metadata.xml", "gradle/wrapper/gradle-wrapper.properties", "gradle.properties", "gradlew",
                   "config/licensee/fixture/build.gradle.kts", "config/detekt/detekt.yml", "buildSrc/src/main/kotlin/x.kt",
                   "scripts/test_warnings_gate.py", "scripts/test_jdk_release_gate.py", "scripts/ci_scope.py", ".github/workflows/ci.yml",
-                  "app/src/main/build.gradle.kts"):
+                  "app/src/main/build.gradle.kts", "app/src/benchmark/AndroidManifest.xml", "firebase/firebase.json"):  # M2-42 reads both
             self.assertEqual(ci_scope.gradle_selftests([p]), "run", p)
 
     def test_unknown_paths_run(self):
