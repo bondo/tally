@@ -137,6 +137,58 @@ class HouseholdViewModelTest {
     }
 
     @Test
+    fun aNewMemberReadsTheInvitesAgainSoTheUsedInviteLeavesTheList() {
+        inHousehold()
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"))
+        details.invites = listOf(invite("c1"))
+        viewModel.retryInvites()
+        state.invites shouldBe listOf(InviteRow("c1", 1))
+        details.invites = emptyList() // the join batch deleted the single-use invite
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"), HouseholdMember("anna", "Anna Jensen"))
+        state.invites shouldBe emptyList()
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"))
+        details.openedFor shouldBe listOf("h1", "h1", "h1", "h1")
+    }
+
+    @Test
+    fun aMemberListWithTheSameMembersReadsTheInvitesNoMoreOften() {
+        inHousehold()
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"))
+        viewModel
+        details.members.value = listOf(HouseholdMember("sam", "Sam J."))
+        details.members.value = null
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"))
+        details.openedFor shouldBe listOf("h1")
+    }
+
+    @Test
+    fun aFailedReadAfterAMemberChangeKeepsTheShownInvitesAndOffersTheRetry() {
+        inHousehold()
+        details.invites = listOf(invite("c1"))
+        viewModel
+        details.invites = null
+        details.members.value = listOf(HouseholdMember("anna", "Anna Jensen"))
+        (state.invitesFailed to state.invites) shouldBe (true to listOf(InviteRow("c1", 1)))
+        details.invites = emptyList()
+        viewModel.retryInvites()
+        (state.invitesFailed to state.invites) shouldBe (false to emptyList())
+    }
+
+    @Test
+    fun aSlowInviteReadStartedBeforeAJoinDoesNotShowTheUsedInviteAgain() {
+        inHousehold()
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"))
+        details.invites = listOf(invite("c1"))
+        val gate = CompletableDeferred<Unit>().also { details.openGate = it }
+        viewModel // the opening read has seen c1 and waits
+        details.invites = emptyList() // the join batch deleted the single-use invite
+        details.members.value = listOf(HouseholdMember("sam", "Sam Jensen"), HouseholdMember("anna", "Anna Jensen"))
+        state.invites shouldBe emptyList()
+        gate.complete(Unit)
+        state.invites shouldBe emptyList()
+    }
+
+    @Test
     fun aRetryStillReadingWhenTheHouseholdChangesIsDroppedAndEachReadAsksForItsHousehold() {
         inHousehold()
         connectivity.online = false
