@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 253/264 (95%) | 11 |
+| M1 | Accounts and households | 254/264 (96%) | 10 |
 | M2 | Inventory lists | 20/59 (33%) | 39 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 253/264 done (95%), 11 open.
+**Progress:** 254/264 done (96%), 10 open.
 
 ### Tasks
 
@@ -344,7 +344,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-210 | Orchestrator handover metrics&#58; context % at startup and at handover, check-in turns | done | M1-209 | implementer |  |
 | M1-191 | Tooling&#58; the daily pacing target is 1.00 within 24 h of the weekly reset (was 0.95; 0.90 before … | done | none | implementer |  |
 | M1-201 | Tooling&#58; spawn_msg.py&#58; the implementer message for a new branch without a PR (--branch) | done | none | implementer |  |
-| M1-211 | Analysis&#58; re-run the orchestrator handover-point analysis over about 10 sessions with the handover… | ready | M1-210 | implementer |  |
+| M1-211 | Analysis&#58; re-run the orchestrator handover-point analysis over about 10 sessions with the handover… | in progress | M1-210 | implementer | [#763](https://github.com/bondo/tally/issues/763) |
 | M1-192 | Tooling&#58; context_guard re-arms its reminders after a compaction, and the 1M hard stage fires be… | done | none | implementer | [#560](https://github.com/bondo/tally/issues/560) |
 | M1-202 | Fix the type-resolved detekt findings in &#58;app and &#58;core&#58;data before the detekt 2 migration (M1-20… | done | none | implementer |  |
 | M1-212 | Process&#58; implementers on UI and docs tasks run verify.sh --fast instead of the full run (owner d… | done | none | implementer |  |
@@ -354,7 +354,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-213.3 | Tooling&#58; test_prompt_rules.py runs sharded over processes, as the hook tests are (check-speed ite… | done | none | implementer |  |
 | M1-213.4 | Tooling&#58; PIT incremental history from main on PRs; main keeps the full run, threshold stays 80 … | done | none | implementer |  |
 | M1-213.5 | Tooling&#58; PIT in its own CI job beside unit, a new required check (check-speed item 5) | in progress | M1-213.1, M1-213.2, M1-213.3, M1-213.4 | implementer | [#760](https://github.com/bondo/tally/issues/760) |
-| M1-213.6 | Tooling&#58; the Nix check in its own CI job and the firebase job's setup beside its rules tests (chec… | in progress | M1-213.2 | implementer | [#761](https://github.com/bondo/tally/issues/761) |
+| M1-213.6 | Tooling&#58; the Nix check in its own CI job and the firebase job's setup beside its rules tests (chec… | done | M1-213.2 | implementer |  |
 | M1-203 | Tooling&#58; guards.sh accepts removing detekt.yml build maxIssues&#58; 0 only with the detekt 2 config… | done | none | implementer | [#638](https://github.com/bondo/tally/issues/638) |
 | M1-O23 | TalkBack on a device&#58; what is heard after Change password ends in a field error (M1-22.5) | parked | M1-22.3, M1-22.5, M1-153 | owner |  |
 | M1-193 | Process&#58; the orchestrator merges with merge_ready.py itself and approves low-risk owner-only P… | done | none | implementer | [#579](https://github.com/bondo/tally/issues/579) |
@@ -395,12 +395,11 @@ flowchart LR
     n2["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
     n3["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n4["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n5["M1-211 Analysis: re-run the orchestrator hando… (ready)"]:::ready
+    n5["M1-211 Analysis: re-run the orchestrator hando… (in progress)"]:::progress
     n6["M1-213.5 Tooling: PIT in its own CI job beside … (in progress)"]:::progress
-    n7["M1-213.6 Tooling: the Nix check in its own CI j… (in progress)"]:::progress
-    n8["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n9["M1-O24 Add the new PIT job to the main rules… (owner to-do)"]:::owner
-    n10["M1-O25 Add the new Nix check job to the main… (owner to-do)"]:::owner
+    n7["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n8["M1-O24 Add the new PIT job to the main rules… (owner to-do)"]:::owner
+    n9["M1-O25 Add the new Nix check job to the main… (owner to-do)"]:::owner
     n0 --> n1
     n0 --> n2
     n1 --> n2
@@ -409,9 +408,7 @@ flowchart LR
     n2 --> n3
     n5 --> n3
     n6 --> n3
-    n7 --> n3
-    n6 --> n9
-    n7 --> n10
+    n6 --> n8
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -864,6 +861,5 @@ flowchart LR
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
 - **task** M1-47: waits on M1-23
 - **task** M1-48: waits on M1-23, M1-47
-- **task** M1-FU: waits on M1-23, M1-47, M1-48 +3
+- **task** M1-FU: waits on M1-23, M1-47, M1-48 +2
 - **task** M1-O24: waits on M1-213.5
-- **task** M1-O25: waits on M1-213.6
