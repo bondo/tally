@@ -149,6 +149,40 @@ class ShardedRunTests(unittest.TestCase):
         self.assertEqual(counts(out), (5, 3), out)
 
 
+    def run_parallel_with_children(self, child, split=None, no_split_check=False):
+        """run_parallel with every child replaced by `child(names) -> (exit code, output)`, so only the counts the parent reads decide."""
+        f = self.fixture()
+        out = io.StringIO()
+        patches = [mock.patch.object(shard_tests, "run_shard", lambda module, names: (names, *child(names)))]
+        if split:
+            patches.append(mock.patch.object(shard_tests, "partition", split))
+        if no_split_check:  # so only the count checks after the children can catch the bad split
+            patches.append(mock.patch.object(shard_tests, "split_problem", lambda ids, shards: None))
+        with contextlib.ExitStack() as stack, contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            for p in patches:
+                stack.enter_context(p)
+            rc = shard_tests.run_parallel(f.module(), 2)
+        return rc, out.getvalue()
+
+    def test_a_child_that_exits_zero_but_ran_fewer_tests_than_its_shard_fails(self):
+        rc, out = self.run_parallel_with_children(lambda names: (0, "shard: ran 0 tests, 0 subtests\n"))
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("shard 1 ran 0 test(s) of its", out)
+
+    def test_a_child_that_exits_zero_with_no_count_line_fails(self):
+        rc, out = self.run_parallel_with_children(lambda names: (0, "OK\n"))
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("shard 1 ran no tests (no count line) of its", out)
+
+    def test_a_total_that_differs_from_the_tests_of_the_module_fails_on_its_own(self):
+        """Each shard reports the count of its own names, so only the total against the module's tests can see the dropped test."""
+        drop_one = lambda ids, n, weights=None: [sorted(ids)[1:]]  # noqa: E731  # justified: a one-line stub split for this test
+        rc, out = self.run_parallel_with_children(lambda names: (0, f"shard: ran {len(names)} tests, 0 subtests\n"), drop_one, no_split_check=True)
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("the shards ran 4 test(s) but serial discovery collects 5 test(s)", out)
+        self.assertNotIn("shard 1 ran", out)
+
+
 class RealModuleTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
