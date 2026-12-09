@@ -573,7 +573,7 @@ _ALIGN_ORCH = tuple(re.escape(t) for t in (
     'worker sessions hold a slot, including an implementer whose pr waits for review and an idle implementer on a parked bug; an implementer whose pr has passed review does not (until its pr comes back to it), and reviewers, approvers and the orchestrator never hold one',
     'the orchestrator sets the cap on non-m1 worker sessions itself, raising and lowering it from the daily pacing run (`scripts/agent_metrics.py pacing`: cap = ceil(((b - s)/h - o)/r), aiming at 100 % of the weekly budget at the next `resetsat`, clamped to 1..10 while weekly usage is below 90 %); there is no owner cap and no recompute at `resetsat` minus 24 h',
     'the worker cap is set by the orchestrator from the daily pacing run (§7.1), not by the owner',
-    'branches need not be up to date (docs/decisions.md mg4, owner decision 7541568913 item 4): "require branches to be up to date before merging" stays off for good',
+    'branches need not be up to date (docs/decisions.md mg4, owner decision 7541568913 item 4):** "require branches to be up to date before merging" stays off for good',
     '`scripts/update-branch.sh` (above) only when `merge_ready.py` refuses for another reason',
     'no server-side update-branch is used while one starts no ci',
     'up to date stays off (mg4); when a branch had to be updated, `--wait` replaces the manual wait for ci',
@@ -594,7 +594,7 @@ _ALIGN_REVIEW = tuple(re.escape(t) for t in (
     '15. **performance (owner decision 7517126875, `docs/decisions.md` mt1)**: a change made for performance, or one that visibly changes it, states its metric and carries before and after figures from the same setup, or says why none could be taken; a missing statement or figure is a `minor` finding.',
 ))
 _ALIGN_CARD = tuple(re.escape(t) for t in (
-    "the standing owner rules are in `docs/decisions.md` (read it with the state body); the body's `decisions` list holds only one-off decisions still in flight.",
+    "the standing owner rules are in `docs/decisions.md` (read it with the state body).",
 ))
 
 # M1-152, owner decision 7269669470 group 1 on #431: the orchestrator reads the card first and ORCHESTRATION.md only by section
@@ -2544,8 +2544,8 @@ DOC_RULES = (
             r"\*\*before the merge request\*\* \(its own merge, or the batch-approval request for an owner-only pr \(the approver, or the "
             r"owner for the retained list, 7379631488\)\) the orchestrator checks",
             r"scan the pr body for them before the merge request",
-            r"after each merge, the next ready pr is updated: by the \*\*orchestrator\*\*, with `scripts/update-branch\.sh` \(above\) or with "
-            r"`update_pull_request_branch`",
+            r"the orchestrator runs `scripts/update-branch\.sh` \(above\) only when `merge_ready\.py` refuses for another reason, never as a routine "
+            r"step after each merge",
             r"then the orchestrator merges it: a `general` pr under the standing authorization, an owner-only pr as kind `owner-batch` once the "
             r"owner's batch approval lists it \(§7\.5\)",
         ),
@@ -2554,7 +2554,7 @@ DOC_RULES = (
             r"the owner's queue is `is:open is:pr draft:false`", r"before asking the owner to merge", r"after each owner merge, the \*\*orchestrator\*\*",
             r"because it is mergeable; the owner merges\.", r"after each merge by the owner, the \*\*orchestrator\*\*",
             r"or the owner for an owner-only pr \(§7\.5\)",
-            r"owner-only prs wait in the owner's queue",
+            r"owner-only prs wait in the owner's queue", r"after each merge, the next ready pr is updated",
         ),
     ),
     DocRule(

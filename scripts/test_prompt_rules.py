@@ -4953,7 +4953,7 @@ class DecisionsDocAlignmentTests(unittest.TestCase):
         (ORCH, 'worker sessions hold a slot, including an implementer whose pr waits for review and an idle implementer on a parked bug; an implementer whose pr has passed review does not (until its pr comes back to it), and reviewers, approvers and the orchestrator never hold one'),
         (ORCH, 'the orchestrator sets the cap on non-m1 worker sessions itself, raising and lowering it from the daily pacing run (`scripts/agent_metrics.py pacing`: cap = ceil(((b - s)/h - o)/r), aiming at 100 % of the weekly budget at the next `resetsat`, clamped to 1..10 while weekly usage is below 90 %); there is no owner cap and no recompute at `resetsat` minus 24 h'),
         (ORCH, 'the worker cap is set by the orchestrator from the daily pacing run (§7.1), not by the owner'),
-        (ORCH, 'branches need not be up to date (docs/decisions.md mg4, owner decision 7541568913 item 4): "require branches to be up to date before merging" stays off for good'),
+        (ORCH, 'branches need not be up to date (docs/decisions.md mg4, owner decision 7541568913 item 4):** "require branches to be up to date before merging" stays off for good'),
         (ORCH, '`scripts/update-branch.sh` (above) only when `merge_ready.py` refuses for another reason'),
         (ORCH, 'no server-side update-branch is used while one starts no ci'),
         (ORCH, 'up to date stays off (mg4); when a branch had to be updated, `--wait` replaces the manual wait for ci'),
@@ -4963,7 +4963,7 @@ class DecisionsDocAlignmentTests(unittest.TestCase):
         ("implementer", 'a performance change states its metric and carries before and after figures from the same setup in the pr body, or says why none could be taken (owner decision 7517126875, `docs/decisions.md` mt1)'),
         ("orchestrator", 'carries over only the `decisions` entries still in flight (the standing rules are `docs/decisions.md`)'),
         (REVIEW, '15. **performance (owner decision 7517126875, `docs/decisions.md` mt1)**: a change made for performance, or one that visibly changes it, states its metric and carries before and after figures from the same setup, or says why none could be taken; a missing statement or figure is a `minor` finding.'),
-        (CARD, "the standing owner rules are in `docs/decisions.md` (read it with the state body); the body's `decisions` list holds only one-off decisions still in flight."),
+        (CARD, "the standing owner rules are in `docs/decisions.md` (read it with the state body)."),
     )
     STALE = (
         (ORCH, '* `decisions`: the standing owner decisions (comment id and what), carried over once at a rotation (§3.5).'),
