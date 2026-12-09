@@ -352,6 +352,7 @@ describe("Counted writes", () => {
         ["a tick without the list update", [TICKED], null],
         ["a delete without the list update", [GONE], null],
         ["a count change with no item change", [], TICK1],
+        ["a list update that counts nothing", [], counter("i1", 0, 0)], // R4-01
         ["a count change with a rename of its item", [RENAMED], TICK1],
         // The counter write's own guards: a create's count of an item that exists before the
         // batch, a delete's of one that exists after it (#207).
