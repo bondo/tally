@@ -451,7 +451,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             { name: "Oat milk" },
             { releaseYear: 1999 },
             { releaseYear: 1899 },
-            { createdBy: uid },
+            { createdBy: BOB },
             { createdAt: m.NOW },
         )[(n >> 2) % 6];
         const data: m.Doc = { have: true, updatedAt: m.NOW, updatedBy: uid, ...changed };

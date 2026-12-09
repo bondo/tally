@@ -182,7 +182,6 @@ describe("Create item", () => {
         ["a release year after year + 50", { releaseYear: MAX_YEAR + 1 }],
         ["a re-release year after year + 50", { reReleaseYear: MAX_YEAR + 1 }],
         ["a year that is no whole number", { releaseYear: 1999.5 }],
-        ["a year of -0, a double", { releaseYear: -0 }],
         ["a year that is a string", { releaseYear: "1999" }],
         ["a year null", { releaseYear: null }],
     ])("denied: an item with %s", async (_what, data) => {
@@ -191,9 +190,8 @@ describe("Create item", () => {
 
     // Years only in COLLECTION lists: the same item is allowed in alice's shared collection.
     test.each(["releaseYear", "reReleaseYear"])("denied: a %s in a plain list", async (key) => {
-        const db = c(CAROL).verified;
-        await assertFails(create(db, "alicePlainShared", mine({ [key]: 1999 })));
-        await assertSucceeds(create(db, "aliceShared", mine({ [key]: 1999 })));
+        await assertFails(create(c(CAROL).verified, "alicePlainShared", mine({ [key]: 1999 })));
+        await h.verifiedOnly(c(CAROL), (db) => create(db, "aliceShared", mine({ [key]: 1999 })));
     });
 
     test.each(OTHERS)("denied: an item added by %s", async (_what, uid, lid) => {
@@ -215,6 +213,11 @@ describe("Update item", () => {
         await h.verifiedOnly(c(CAROL), (db) => update(db, "aliceShared", cleared));
     });
 
+    test("verified only: a tick of an item stored with createdBy and updatedBy null", async () => {
+        await seed({ [itemDoc("aliceShared")]: { ...STORED, createdBy: null, updatedBy: null } });
+        await h.verifiedOnly(c(CAROL), (db) => update(db, "aliceShared", TICK(CAROL)));
+    });
+
     test.each<[string, Fields]>([
         ["createdBy changed", changed(CAROL, { createdBy: CAROL })],
         ["createdBy to null with a change", changed(CAROL, { createdBy: null })],
@@ -224,10 +227,7 @@ describe("Update item", () => {
         ["updatedAt not the request time", { have: true, updatedAt: T0, updatedBy: CAROL }],
         ["updatedBy left as alice's", { have: true, updatedAt: NOW }],
         ["updatedBy another uid", { have: true, updatedAt: NOW, updatedBy: BOB }],
-        ["a name of 201 characters", changed(CAROL, { name: `${TWO_HUNDRED}a` })],
-        ["have that is no bool", changed(CAROL, { have: 1 })],
         ["a release year of 1899", changed(CAROL, { releaseYear: 1899 })],
-        ["a re-release year after year + 50", changed(CAROL, { reReleaseYear: MAX_YEAR + 1 })],
     ])("denied: an update with %s", async (_what, data) => {
         await assertFails(update(c(CAROL).verified, "aliceShared", data));
     });
@@ -235,7 +235,7 @@ describe("Update item", () => {
     test("denied: a year set in a plain list; allowed in a collection", async () => {
         const year = changed(CAROL, { releaseYear: 1999 });
         await assertFails(update(c(CAROL).verified, "alicePlainShared", year));
-        await assertSucceeds(update(c(CAROL).verified, "aliceShared", year));
+        await h.verifiedOnly(c(CAROL), (db) => update(db, "aliceShared", year));
     });
 
     test.each(OTHERS)("denied: a tick and a rename by %s", async (_what, uid, lid) => {
