@@ -12,6 +12,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -28,6 +29,7 @@ SCRIPT = ROOT / "scripts" / "merge_ready.py"
 REPO = "bondo/tally"  # fixtures only: main() takes the repository from scripts/repo_slug.py (M1-85), tests pass it in
 SHA = "a" * 40
 OTHER_SHA = "b" * 40
+MB = "7" * 40  # the merge base of a fixture PR head and main (the commit its CI saw)
 N = 77
 REQUIRED = ["guards", "tasks", "static"]
 PIN_OLD = "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1"
@@ -124,6 +126,8 @@ def make_api(files=None, title="Update the plan", body="Refreshes section 4. See
             pulls + "/commits": commits,
             f"repos/{REPO}/rules/branches/{base}": rules,
             f"repos/{REPO}/commits/{SHA}/check-runs": checks if checks is not None else [run(c) for c in REQUIRED],
+            f"repos/{REPO}/compare/{base}...{sha}": {"merge_base_commit": {"sha": MB}},  # the merge-race check: main has not moved since the base
+            f"repos/{REPO}/compare/{MB}...{base}": [],
         }
     )
 
@@ -1602,6 +1606,139 @@ class CodeqlUnstableTests(unittest.TestCase):
         self.assertEqual(api.merged, [])
 
 
+class MergeRaceTests(unittest.TestCase):
+    """M1-220 (owner decision 7562826131 item 1 on #733; the #742/#735 incident): a merge is refused when main changed, since the merge base of the
+    PR head and main, a file the PR also changes. Up to date stays off (MG4): a disjoint change merges, and a PR that contains main merges."""
+
+    PR_FILE = "docs/product/flow.md"
+
+    def race_api(self, main_files, pr_files=None, **kwargs):
+        api = make_api(files=pr_files if pr_files is not None else [file_entry(self.PR_FILE)], **kwargs)
+        api.data[f"repos/{REPO}/compare/{MB}...main"] = main_files
+        return api
+
+    def refused(self, api, *names, **kwargs):
+        code, text = go(api, **kwargs)
+        self.assertEqual(code, 1, text)
+        self.assertEqual(api.merged, [], "a refused PR must not be merged")
+        self.assertRegex(text, r"main changed since this PR's base " + MB[:7])
+        self.assertIn("merge main into the PR and let CI run", text)
+        for name in names:
+            self.assertIn(name, text)
+        return text
+
+    def test_a_disjoint_change_on_main_merges(self):
+        api = self.race_api([file_entry("docs/other.md"), file_entry("scripts/ci_scope.py", status="added")])
+        code, text = go(api)
+        self.assertEqual(code, 0, text)
+        self.assertEqual(len(api.merged), 1)
+
+    def test_an_overlapping_change_on_main_refuses_and_names_the_files(self):
+        api = self.race_api([file_entry("docs/other.md"), file_entry(self.PR_FILE), file_entry("README.md")])
+        text = self.refused(api, self.PR_FILE)
+        self.assertNotIn("docs/other.md", text)
+        self.assertNotIn("README.md", text)
+
+    def test_every_overlapping_file_is_named_once_sorted(self):
+        api = self.race_api([file_entry("b.md"), file_entry("a.md"), file_entry("b.md")], pr_files=[file_entry("a.md"), file_entry("b.md")])
+        text = self.refused(api, "a.md, b.md")
+        self.assertEqual(text.count("b.md"), 1)
+
+    def test_a_pr_that_already_contains_main_merges(self):
+        """The merge base is then main's tip, so nothing changed on main since it, and the merge base is what the check asks for."""
+        api = make_api(files=[file_entry(self.PR_FILE)])
+        api.data[f"repos/{REPO}/compare/main...{SHA}"] = {"merge_base_commit": {"sha": MAIN2}}
+        api.data[f"repos/{REPO}/compare/{MAIN2}...main"] = []
+        code, text = go(api)
+        self.assertEqual(code, 0, text)
+        self.assertIn(f"repos/{REPO}/compare/{MAIN2}...main", api.requested)
+        self.assertNotIn(f"repos/{REPO}/compare/{MB}...main", api.requested)
+
+    def test_only_what_main_changed_after_the_merge_base_counts(self):
+        """The list is main since the merge base, so an older change of the same file (already in the PR's base) is not asked about."""
+        api = self.race_api([])
+        self.assertEqual(go(api)[0], 0)
+        self.assertIn(f"repos/{REPO}/compare/{MB}...main", api.requested)
+
+    def test_a_delete_on_main_counts(self):
+        self.refused(self.race_api([file_entry(self.PR_FILE, status="removed")]), self.PR_FILE)
+
+    def test_a_rename_on_main_counts_for_the_old_and_the_new_name(self):
+        moved = file_entry("docs/product/flow2.md", status="renamed", previous=self.PR_FILE)
+        self.refused(self.race_api([moved]), self.PR_FILE)  # the PR edits the file main moved away
+        self.refused(self.race_api([moved], pr_files=[file_entry("docs/product/flow2.md")]), "docs/product/flow2.md")  # the PR edits its new name
+
+    def test_a_rename_in_the_pr_counts_for_the_old_name(self):
+        pr = [file_entry("docs/product/flow2.md", status="renamed", previous=self.PR_FILE)]
+        self.refused(self.race_api([file_entry(self.PR_FILE)], pr_files=pr), self.PR_FILE)
+
+    def test_a_delete_in_the_pr_of_a_file_main_edited_refuses(self):
+        self.refused(self.race_api([file_entry(self.PR_FILE)], pr_files=[file_entry(self.PR_FILE, status="removed")]), self.PR_FILE)
+
+    def test_every_kind_is_held_to_it(self):
+        for kind, files in (("general", ["docs/PLAN.md"]), ("tasks-sync", ["docs/tasks.toml"]), ("dependabot", ["gradle/wrapper/gradle-wrapper.properties"])):
+            api = self.race_api([file_entry(files[0])], pr_files=[file_entry(files[0], patch=WRAP_PATCH)])
+            with self.subTest(kind=kind):
+                self.refused(api, files[0], kind=kind)
+
+    def test_an_owner_batch_head_is_held_to_it(self):
+        api = batch_api()
+        api.data[f"repos/{REPO}/compare/{MB}...main"] = [file_entry("CLAUDE.md")]
+        code, text = go_batch(api)
+        self.assertEqual(code, 1, text)
+        self.assertEqual(api.merged, [])
+        self.assertIn("merge main into the PR and let CI run", text)
+
+    def test_the_refusal_is_one_reason_among_the_others(self):
+        api = self.race_api([file_entry(self.PR_FILE)], body="Fixes #1")
+        code, text = go(api)
+        self.assertEqual(code, 1, text)
+        self.assertRegex(text, r"closing keyword")
+        self.assertIn("merge main into the PR and let CI run", text)
+
+    def test_a_long_list_is_shortened_but_the_count_is_kept(self):
+        names = [f"docs/f{i:02}.md" for i in range(25)]
+        text = self.refused(self.race_api([file_entry(n) for n in names], pr_files=[file_entry(n) for n in names]), "docs/f00.md")
+        self.assertIn("25 files", text)
+        self.assertNotIn("docs/f24.md", text)
+
+    def test_waiting_is_not_for_a_race(self):
+        api = self.race_api([file_entry(self.PR_FILE)])
+        wait = FakeWait(api)
+        code, text = go(api, flags=("--wait",), sleep=wait.sleep, clock=wait.clock)
+        self.assertEqual((code, wait.sleeps, api.merged), (1, [], []), text)
+
+    def test_unreadable_answers_refuse(self):
+        for bad in ({}, {"merge_base_commit": None}, {"merge_base_commit": {}}, {"merge_base_commit": {"sha": "main"}},
+                    {"merge_base_commit": {"sha": MB[:7]}}, {"merge_base_commit": {"sha": 7}}):
+            api = make_api()
+            api.data[f"repos/{REPO}/compare/main...{SHA}"] = bad
+            with self.subTest(bad=bad):
+                code, text = go(api)
+                self.assertEqual((code, api.merged), (1, []), text)
+                self.assertRegex(text, r"merge base .*cannot be read")
+
+    def test_a_list_the_api_may_have_cut_off_refuses(self):
+        api = self.race_api([file_entry(f"x/{i}.md") for i in range(3000)])  # the compare API lists at most 3000 files
+        code, text = go(api)
+        self.assertEqual((code, api.merged), (1, []), text)
+        self.assertRegex(text, r"3000 files.*cannot check them all")
+
+    def test_an_api_error_refuses_and_merges_nothing(self):
+        api = self.race_api([])
+        api.get = mock.Mock(side_effect=lambda path: (_ for _ in ()).throw(merge_ready.ApiError("gh api compare: boom")) if "/compare/" in path
+                            else FakeApi.get(api, path))
+        code, text = go(api)
+        self.assertEqual((code, api.merged), (1, []), text)
+        self.assertIn("boom", text)
+
+    def test_a_moved_head_or_another_base_does_not_ask_the_compare_api(self):
+        for api in (make_api(sha=OTHER_SHA), make_api(base="develop")):
+            code, text = go(api)
+            self.assertEqual(code, 1, text)
+            self.assertFalse([p for p in api.requested if "/compare/" in p], api.requested)
+
+
 class WiringTests(unittest.TestCase):
     """The tests and the script must run in verify.sh and CI, and the process docs must tell the merge agent to run only the script."""
 
@@ -1692,6 +1829,22 @@ class WiringTests(unittest.TestCase):
         self.assertIn("it must be the owner's account, on the current or the previous state issue (#15 until the first rotation; "
                       "`STATE_ISSUE` and `PREVIOUS_STATE_ISSUE` in the script, moved by an owner-merged PR) and unedited", doc)
         self.assertNotIn("it must be the owner's account, on #15 and unedited", doc)
+
+    def test_docs_describe_the_merge_race_check(self):  # M1-220
+        for rel in ("docs/ORCHESTRATION.md", "docs/BRANCH-PROTECTION.md"):
+            doc = re.sub(r"\s+", " ", self.read(rel))
+            with self.subTest(rel=rel):
+                self.assertRegex(doc, r"merge base of the PR head and `main`")
+                self.assertIn("merge main into the PR and let CI run", doc)
+        decisions = self.read("docs/DECISIONS.md")
+        self.assertIn("**MG4 Up to date off.**", decisions)  # M1-220 removes nothing from it
+
+    def test_the_task_row_exists_and_is_done(self):  # M1-220
+        row = tomllib.loads(self.read("docs/tasks.toml"))["task"]
+        row = next(t for t in row if t["id"] == "M1-220")
+        self.assertEqual((row["milestone"], row["status"], row["assignee"], row["risk"], row["depends_on"]), ("M1", "done", "implementer", "normal", []))
+        self.assertIn("7562826131", row["notes"])
+        self.assertIn("#742", row["notes"])
 
     def test_wiring_helper_ignores_commented_lines(self):
         self.assertEqual(self.active("# step x\n  run: y\n"), ["run: y"])
