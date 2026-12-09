@@ -80,8 +80,8 @@ PRETTIER_BAD = "export const a = {b:1,\n  c:2};\n"
 # These are floors, never lowered: a test or mutant dropped fails, a new one does not (a raise is a deliberate edit).
 WORKERS = 3
 MUTANT_TEST = "the fuzz finds the mutant: "
-MIN_MUTANTS = 61
-MIN_TESTS = 1226  # the 1224 of before plus the 2 of fuzz-mutants.test.ts (R1-01)
+MIN_MUTANTS = 66  # the 61 of before plus M2-09's 5 item mutants (S2-01)
+MIN_TESTS = 1335  # the 1224 of before, the 2 of fuzz-mutants.test.ts, M2-09's tests and its 5 mutants (R1-01, S2-01)
 MUTANT_FILES = [f"fuzz-mutants-{i}.test.ts" for i in range(WORKERS)]
 
 
@@ -753,7 +753,14 @@ class ParallelRulesTests(unittest.TestCase):
         self.assertEqual(project_id_problems({"a.test.ts": ok + ok}), [])
         multi = "await initializeTestEnvironment({\n    projectId: h.PROJECT,\n    firestore: { rules },\n});\n"
         self.assertEqual(project_id_problems({"a.test.ts": multi}), [])
+        # S2-01: a project id bound once from the per-worker one (items.test.ts: the trap control's) is per worker too.
+        bound = "const projectId = `${h.PROJECT}-trap`;\nawait initializeTestEnvironment({ projectId, firestore: { rules } });\n"
+        self.assertEqual(project_id_problems({"a.test.ts": bound}), [])
         for what, text in {
+            "shorthand bound to a literal": bound.replace("`${h.PROJECT}-trap`", '"demo-tally-trap"'),
+            "shorthand bound to another constant": bound.replace("`${h.PROJECT}-trap`", "`${PROJECT}-trap`"),
+            "shorthand bound to a longer name": bound.replace("${h.PROJECT}", "${h.PROJECTS}"),
+            "shorthand never bound": bound.split("\n", 1)[1],
             "literal": ok.replace("h.PROJECT", '"demo-tally"'),
             "other constant": ok.replace("h.PROJECT", "PROJECT"),
             "none": "await initializeTestEnvironment({ firestore: { rules } });\n",
