@@ -43,11 +43,20 @@ class FakeHouseholds(
     /** While set, create, createInvite and join wait for it after recording the call (a double tap). */
     var gate: CompletableDeferred<Unit>? = null
 
+    /** The create's local write shows the household at once, before the commit the [gate] stands for (#724). */
+    var localWriteFirst = false
+
     override suspend fun create(name: String): Membership {
         created += name
-        gate?.await()
         val result = createResult
-        if (result is Membership.Member) membership?.let { it.user = it.user?.copy(householdId = result.householdId) }
+
+        fun showHousehold() {
+            val id = (result as? Membership.Member)?.householdId
+            if (id != null) membership?.let { it.user = it.user?.copy(householdId = id) }
+        }
+        if (localWriteFirst) showHousehold()
+        gate?.await()
+        if (!localWriteFirst) showHousehold()
         return result
     }
 
@@ -119,16 +128,33 @@ class FakeHouseholdDetails : HouseholdDetails {
     val revoked = mutableListOf<String>()
     var revokeResult = true
 
-    override fun household(householdId: String): Flow<HouseholdState> = household
+    /** Flows the next [household] calls return, one each (listeners that ended on a first error), then [household]. */
+    val scripted = ArrayDeque<Flow<HouseholdState>>()
+    var listens = 0
 
-    override fun members(householdId: String): Flow<List<HouseholdMember>?> = members
+    override fun household(householdId: String): Flow<HouseholdState> {
+        listens++
+        return scripted.removeFirstOrNull() ?: household
+    }
+
+    /** Flows the next [members] calls return, one each, then [members]. */
+    val scriptedMembers = ArrayDeque<Flow<List<HouseholdMember>?>>()
+    var memberListens = 0
+
+    override fun members(householdId: String): Flow<List<HouseholdMember>?> {
+        memberListens++
+        return scriptedMembers.removeFirstOrNull() ?: members
+    }
+
+    /** Answers of the next [openInvites] calls, one each (null: the read failed), then [invites]. */
+    val scriptedInvites = ArrayDeque<List<OpenInvite>?>()
 
     /** The next openInvites call reads [invites] at once and then waits for it (a slow read). */
     var openGate: CompletableDeferred<Unit>? = null
 
     override suspend fun openInvites(householdId: String): List<OpenInvite>? {
         openedFor += householdId
-        val read = invites
+        val read = if (scriptedInvites.isEmpty()) invites else scriptedInvites.removeFirst()
         openGate?.also { openGate = null }?.await()
         return read
     }
