@@ -5,17 +5,17 @@ rewords existing decisions, cited by comment id; disagreements and unclear inten
 
 ## 1. Summary
 
-**Now:** 172 decision comments are in play, spread over three places:
+**Now:** 173 decision comments are in play, spread over three places:
 
 * 126 in the full standing-decisions list (comment 7457898961 on #640);
 * 33 more in the `decisions` block of the state issue #733 (45 entries; 11 repeat the full list, 1 points to it);
-* 13 newer `decision` comments on #663, #720 and #733 that neither list carries (7464100750, 7464811771, 7464823962,
-  7466630487, 7486787483, 7488018289, 7488933223, 7507297222, 7522674524, 7524526462, 7538699994, 7539074418,
-  7541171035).
+* 14 newer `decision` comments on #663, #720 and #733 that neither list carried when this was written (7464100750,
+  7464811771, 7464823962, 7466630487, 7486787483, 7488018289, 7488933223, 7507297222, 7522674524, 7524526462,
+  7538699994, 7539074418, 7541171035, 7541376561).
 
 Most are not standing rules (section 3): 68 are finished one-offs (a PR approved, a task started), 31 are already in
-the process docs or scripts, 19 were replaced by a later decision, and 7 belong to a task still in flight. The other
-47 fold into 26 rules.
+the process docs or scripts, 21 were replaced by a later decision, and 7 belong to a task still in flight. The other
+46 fold into 26 rules.
 
 **After:** one list of **26 rules in 8 topics** (section 2), one plain sentence each, replacing the full list and the
 block. Everything else is in the docs (section 2.9 says where) or on its task row or PR.
@@ -46,10 +46,10 @@ Each rule: one sentence, then the comment ids it replaces. "In code" names the f
   7434020061 i3, 7435330750, 7443892009 i4, 7454123724 i2, 7464811771, 7472339878 i2, 7472521797, 7488582104 i1,
   7495806605 i1, 7506593188 i1, 7521374760, 7530409280 i2, 7540998101 i1.
 * **PC2 Pacing guide.** A daily pacing run (02:13 UTC, carried over at every handover) computes a guide cap
-  floor(((t·B − S)/H − O)/r) with t = 0.90, or 1.00 within 24 h of `resetsAt`, clamped to 1..10 while weekly usage is
-  below 90 %; the guide is reported next to the owner cap, and the owner cap applies when it is higher (see open
-  question 1). In code: `scripts/agent_metrics.py pacing`.
-  Replaces 7140524328, 7153392516 i3, 7159312200, 7246353514, 7403948285.
+  ceil(((B − S)/H − O)/r), aiming at 100 % of the weekly budget at the next `resetsAt`, clamped to 1..10 while weekly
+  usage is below 90 %; the guide is reported next to the owner cap, and the owner cap applies when it is higher (see
+  open question 1). In code: `scripts/agent_metrics.py pacing` (still the 90 % / last-24 h form until changed).
+  Replaces 7140524328, 7153392516 i3, 7246353514, 7541376561 (which replaced 7159312200, 7403948285, 7412055444).
 * **PC3 Weekly readings.** Each weekly-usage percentage the owner reads out recalibrates B (B ≈ S / reading) at the next
   pacing run; the reading goes into the state body, not into this list.
   Replaces 7301488046 i4, 7389447445 i1, 7443892009 i2, 7446158097 i2, 7452274390 i4, 7453628849 i1, 7460627820 i2,
@@ -205,7 +205,7 @@ Actions: **keep → X** (stays as rule X), **merge → X** (folded into X), **ge
 | 7153392516 | #398, #405, 80 %, queue | done | i3 reading → PC3 |
 | 7153510972 | token savings 1-6 | docs | i1-4 in docs; i5 superseded (7412178313); i6 35 % → HO1 |
 | 7158603054 | primary reviewer, 200k 25 %, trigger perm | docs | i1 in docs; i2 → HO1; i3, i4 done |
-| 7159312200 | 90 % pacing target | merge → PC2 | in agent_metrics.py |
+| 7159312200 | 90 % pacing target | superseded | 7541376561: aim for 100 % at every reset |
 | 7161205359 | #408 R3 over cap 0 | general → PC5 | one-off extra slot |
 | 7165192396 | M1-O17 flip over cap | general → PC5 | one-off extra slot |
 | 7165218915 | #393 conflict over cap | general → PC5 | one-off extra slot |
@@ -280,7 +280,7 @@ Actions: **keep → X** (stays as rule X), **merge → X** (folded into X), **ge
 | 7403034555 | autocompact override ignored | merge → HO4 | |
 | 7403086226 | handovers kept | merge → HO4 | |
 | 7403202708 | branch list, cap 1, M1-138 parked | docs | i1 accident_check.py; i3 parked status; i2 superseded |
-| 7403948285 | pacing 100 % in last 24 h | merge → PC2 | agent_metrics.py (M1-191) |
+| 7403948285 | pacing 100 % in last 24 h | superseded | 7541376561 (one target, no 24 h switch) |
 | 7409567714 | batch approval #560 | done | |
 | 7412178313 | orchestrator merges, low-risk approve | docs | §1.1/§7.5, card, guard |
 | 7434020061 | #579, gated docs, cap 3 | keep → RA1 | i2 → RA1; i1 done; i3 → PC1 |
@@ -350,6 +350,7 @@ Actions: **keep → X** (stays as rule X), **merge → X** (folded into X), **ge
 | 7541171035 | start all ready M2 | superseded | corrected by 7541177966 |
 | 7541177966 | start all ready M1 | merge → TO1 | |
 | 7541314352 | M1-213.4: try another PIT version | task | #735 open |
+| 7541376561 | pacing: 100 % at reset, round up | merge → PC2 | current formula; agent_metrics.py still to change |
 
 ## 4. Contradictions
 
@@ -377,7 +378,8 @@ Actions: **keep → X** (stays as rule X), **merge → X** (folded into X), **ge
 8. Smaller ones, each resolved by the later comment: 7541171035 → 7541177966 (M1, not M2); 7095943127 i2 → 7124795794
    (rename); 7274588481 → 7522837739 (no debug APK); 7402833875 → 7403086226 (no compaction); 7359140030 i2 →
    7369209055 (#515 via check runs); 7453646656 → 7453683649 → 7453732821 (MO); 7239676323 i3 "not chosen" →
-   7239863908 (chosen 15 minutes later); 7064860659 "ignore weekly" → 7140524328 (pacing).
+   7239863908 (chosen 15 minutes later); 7064860659 "ignore weekly" → 7140524328 (pacing); pacing target 100 % at
+   reset (7140524328) → 90 % (7159312200) → 100 % in the last 24 h (7403948285) → 100 % always, rounded up (7541376561).
 
 ## 5. Open questions for the owner
 
