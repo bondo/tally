@@ -1664,7 +1664,7 @@ class Issue69UsageEdgeTests(unittest.TestCase):
         self.assertNotIn(self.FINDINGS_RULE, ids(prompt_rules.check_text("escalation-reviewer", "")))
 
 class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
-    """Owner decisions on #15, comments 7000637274 and 7001335975: handover at about 30% of its context window (7457791636), lineage depth 6 means
+    """Owner decisions on #15, comments 7000637274 and 7001335975: handover at about 50% of its context window (docs/DECISIONS.md HO1), lineage depth 6 means
     the owner starts the next orchestrator, orchestrator effort medium, and the handover-only recipes written into the repo."""
 
     ORCH_MD = PROMPTS / "orchestrator.md"
@@ -1682,7 +1682,7 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
 
     def test_roles_yaml_has_the_orchestrator_handover_values_and_keeps_the_hook_values(self):
         big, small = self.context_value("orchestrator_handover_at_percent_1m"), self.context_value("orchestrator_handover_at_percent_200k")
-        self.assertEqual(big, 30)  # owner decision 7457791636 (on #640; it replaces the 50 of 7269544123)
+        self.assertEqual(big, 50)  # docs/DECISIONS.md HO1 (it replaces the 30 of 7457791636)
         self.assertLess(small, big)  # a 200k window hands over earlier, as the hook stages do
         # the context-guard hook stages are for every session and are not part of this decision
         self.assertEqual((self.context_value("step_boundary_after_percent_1m"), self.context_value("handoff_at_percent_1m")), (60, 70))  # #554
@@ -3416,7 +3416,7 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "the first reviewer is the primary reviewer in every round (owner decision 7158603054, item 1)"),
         (M1, "max only for the first reviewer of an `area:security-rules` or `area:sync-merge` pr"),
         (ROLES_YAML, "implementer_handoff_at_percent: 30"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
         (ORCH, "opus / high (max for the first reviewer of a pr labelled `area:security-rules` or `area:sync-merge`)"),
         (ORCH, "the implementer runs at high effort, not max"),
         (ORCH, "a pr in the security-rules, sync-merge or release area also needs a clean independent second-reviewer pass"),
@@ -3425,14 +3425,14 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "an implementer hands off at about 30% context"),
         (ORCH, "a fix round goes to a fresh implementer"),
         (ORCH, "a pr above 500 counted lines is split before its first review round"),
-        (ORCH, "trigger: about 30% of its context window (" + P200),
-        (ORCH, "hand over at about 30% of your context window (" + P200),
+        (ORCH, "trigger: about 50% of its context window (" + P200),
+        (ORCH, "hand over at about 50% of your context window (" + P200),
         ("implementer", "hand off at about 30% context"),
         ("implementer", "a pr above 500 counted lines is split before its first review round"),
         ("reviewer", "max for the first reviewer of a pr labelled `area:security-rules` or `area:sync-merge`, in every round"),
         ("second-reviewer", "opus, high effort, per `agents/roles.yaml`"),
         ("planner", "plan prs at about 400 counted lines; a pr above 500 is split before its first review round"),
-        ("orchestrator", "at about 30% of its context window (" + P200),
+        ("orchestrator", "at about 50% of its context window (" + P200),
         ("orchestrator", "up to about 150 changed lines when they touch only tests or docs"),
         ("orchestrator", "a fresh implementer from `handoff/<branch>.md` when the running one is above 30% context"),
     )
@@ -3469,8 +3469,10 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "trigger: about 35% of a 1M window (" + P200),
         (ORCH, "Hand over at about 35% of a 1M window (" + P200),
         ("orchestrator", "at about 35% of a 1M window (" + P200),
-        # Owner decision 7269544123 (the 50% of a 1M window, replaced by 7457791636) and the 30% of a 1M window of 7254118509 item 2.
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
+        # Owner decision 7269544123 (the 50% of a 1M window) and the 30% of a 1M window of 7254118509 item 2 and 7457791636 (docs/DECISIONS.md HO1: 50%).
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
+        (ORCH, "trigger: about 30% of its context window (" + P200),
+        ("orchestrator", "at about 30% of its context window (" + P200),
         (ORCH, "trigger: about 30% of a 1M window (" + P200),
         (ORCH, "Hand over at about 30% of a 1M window (" + P200),
         ("orchestrator", "at about 30% of a 1M window (" + P200),
@@ -4020,8 +4022,8 @@ class Decisions7412178313Tests(unittest.TestCase):
 
 
 class Decisions7457791636Tests(unittest.TestCase):
-    """Owner decision 7457791636 (#640, 2026-12-06), items 1 to 3: the orchestrator hands over at about 30% of its context window (it replaces the 50% of
-    7269544123; the 200k rule of 7158603054 item 2 is unchanged), subscribes only to a PR whose merge is next, workers post the full WORKER-RESULT on the PR
+    """Owner decision 7457791636 (#640, 2026-12-06), items 1 to 3, and docs/DECISIONS.md HO1: the orchestrator hands over at about 50% of its context window
+    (it replaces the 30% of 7457791636 item 1; the 200k rule of 7158603054 item 2 is unchanged), subscribes only to a PR whose merge is next, workers post the full WORKER-RESULT on the PR
     and message only when blocking or needing the owner, implementers are Sonnet by default with explicit Opus exceptions, and delta re-checks use
     `recheck-reviewer`. Each phrase must be in the real file and pinned by a `decisions-7457` rule (deleting it fails the checker); the replaced
     wording must be rejected."""
@@ -4030,14 +4032,15 @@ class Decisions7457791636Tests(unittest.TestCase):
     P200 = "25% of a 200k window (owner decision 7158603054 item 2)"
     BLOCKING = ("only when the result is blocking (status blocked or failed) or needs the owner (needs_owner is not \"none\")")
     PINNED = (
-        (ORCH, "trigger: about 30% of its context window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 30% by owner decision "
-               "7457791636 on #640 (it replaces the 50% of 7269544123), written here as the orchestrator's own practice)"),
-        (ORCH, "hand over at about 30% of your context window (" + P200 + "), §5 (owner decision 7457791636 for the 30%)"),  # R1-05 of #649
-        ("orchestrator", "at about 30% of its context window (" + P200 + ", `agents/roles.yaml` context; the 30% is owner decision 7457791636, it replaces "
-                         "the 50% of 7269544123)"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
-        (ROLES_YAML, "7254118509 item 2, 7269544123 (#431) and 7457791636 item 1 (#640, 30%)"),
-        (ROLES_YAML, "handoff at a batch boundary near 30% context"),
+        (ORCH, "trigger: about 50% of its context window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 50% by `docs/DECISIONS.md` HO1 "
+               "(it replaces the 30% of 7457791636), written here as the orchestrator's own practice)"),
+        (ORCH, "hand over at about 50% of your context window (" + P200 + "), §5 (`docs/DECISIONS.md` HO1 for the 50%)"),  # R1-05 of #649
+        ("orchestrator", "at about 50% of its context window (" + P200 + ", `agents/roles.yaml` context; the 50% is `docs/DECISIONS.md` HO1, it replaces "
+                         "the 30% of 7457791636)"),
+        (CARD, "at about 50% of your context window (25% of a 200k window; `docs/DECISIONS.md` HO1, not the 30% of 7457791636)"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
+        (ROLES_YAML, "7254118509 item 2, 7269544123 (#431), 7457791636 item 1 (#640) and `docs/DECISIONS.md` HO1 (50%)"),
+        (ROLES_YAML, "handoff at a batch boundary near 50% context"),
         # item 1: the result delivery and the subscription
         (ORCH, "only when its merge is next (ready and first in the merge order), not on ready and never while it is a draft"),
         (ORCH, "only when a pr's merge is next, not on ready and never while it is a draft"),
@@ -4070,9 +4073,15 @@ class Decisions7457791636Tests(unittest.TestCase):
                "7269544123 on #431 (it replaces 30%, 7254118509 item 2), written here as the orchestrator's own practice)"),
         (ORCH, "Hand over at about 50% of a 1M window (" + P200 + "), §5 (owner decision 7269544123 for the 50%)"),
         ("orchestrator", "at about 50% of a 1M window (" + P200 + ", `agents/roles.yaml` context; the 50% is owner decision 7269544123)"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
         (ROLES_YAML, "orchestrator_handover_at_percent_1m: 35"),
-        (ROLES_YAML, "handoff at a batch boundary near 50% context"),
+        (ROLES_YAML, "handoff at a batch boundary near 30% context"),
+        (ROLES_YAML, "7254118509 item 2, 7269544123 (#431) and 7457791636 item 1 (#640, 30%)"),
+        (CARD, "at about 30% of your context window (25% of a 200k window; 7457791636, not the 50% of 7269544123)"),
+        (ORCH, "Trigger: about 30% of its context window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 30% by owner decision "
+               "7457791636 on #640 (it replaces the 50% of 7269544123), written here as the orchestrator's own practice)"),
+        ("orchestrator", "at about 30% of its context window (" + P200 + ", `agents/roles.yaml` context; the 30% is owner decision 7457791636, it replaces "
+                         "the 50% of 7269544123)"),
         (ORCH, "Hand over at about 30% of a 1M window (" + P200 + "), §5 (owner decision 7254118509 item 2 for the 30%)."),
         (ORCH, "Every worker's **last action** is a `send_message` to its spawning session."),
         (ORCH, "the orchestrator subscribes to the PR (`subscribe_pr_activity`) only now, not while it is a draft"),
@@ -4088,6 +4097,7 @@ class Decisions7457791636Tests(unittest.TestCase):
         (ORCH, "Orchestrator session: {orchestrator_session}. Your last action: send_message to {orchestrator_session} with the compact one-line "
                "WORKER-RESULT (§7.3)."),
         (ORCH, "Hand over at about 30% of its context window (" + P200 + "), §5 (owner decision 7457791636 for the 30%)"),
+        (ORCH, "Hand over at about 30% of your context window (" + P200 + "), §5 (owner decision 7457791636 for the 30%)"),
     )
 
     def text(self, key):
