@@ -81,7 +81,7 @@ PRETTIER_BAD = "export const a = {b:1,\n  c:2};\n"
 WORKERS = 3
 MUTANT_TEST = "the fuzz finds the mutant: "
 MIN_MUTANTS = 61
-MIN_TESTS = 1224
+MIN_TESTS = 1226  # the 1224 of before plus the 2 of fuzz-mutants.test.ts (R1-01)
 MUTANT_FILES = [f"fuzz-mutants-{i}.test.ts" for i in range(WORKERS)]
 
 
@@ -769,6 +769,8 @@ class ParallelRulesTests(unittest.TestCase):
         self.assertEqual(harness_project_problems(good), [])
         self.assertNotEqual(harness_project_problems('export const PROJECT = "demo-tally";\n'), [])
         self.assertNotEqual(harness_project_problems("// JEST_WORKER_ID\nexport const PROJECT = `demo-tally`;\n"), [])
+        for fixed in ("'demo-tally'", "`demo-tally`"):  # R1-03: JEST_WORKER_ID elsewhere does not make PROJECT per worker
+            self.assertNotEqual(harness_project_problems(f"const W = process.env.JEST_WORKER_ID;\nexport const PROJECT = {fixed};\n"), [])
 
     def test_every_test_file_takes_its_project_id_from_the_harness(self):
         names = sorted(n for n in os.listdir(os.path.join(FB, "test")) if n.endswith(".ts"))
