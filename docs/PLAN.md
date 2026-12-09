@@ -541,9 +541,9 @@ enforce the rules rather than goodwill.
      gates' fixture builds), only when the PR can affect them, always on `main`; its own job since M1-198, so `static` keeps its
      30 minutes for the Gradle checks
    * `unit`: JVM tests + Kover verify + PIT on `core/domain`
-   * `firebase`: Firebase emulator (project `demo-tally`, **no secrets needed**)
-     → `tsc --noEmit` (strict), ESLint `strictTypeChecked` and Prettier over the TypeScript rules tests, then
-     Jest rules tests
+   * `firebase`: Firebase emulator (project `demo-tally`, **no secrets needed**) → the Jest rules tests
+   * `firebase-tooling`: runs beside `firebase` (M1-213.6): `tsc --noEmit` (strict), ESLint `strictTypeChecked` and Prettier over the
+     TypeScript rules tests, their tooling tests, and the Nix dev shell check (`scripts/check_nix_shell.py --live`, M1-96)
    * `ui`: Compose UI tests and the Kotlin data-layer integration tests (`connectedDebugAndroidTest` of `:app` and
      `:core:data` inside `firebase emulators:exec --only auth,firestore`; M1-02, #254) on an API 34 emulator against the Firebase emulator,
      with accessibility checks turned on (`enableAccessibilityChecks`: touch target
@@ -582,8 +582,8 @@ enforce the rules rather than goodwill.
    reference images. CODEOWNERS marks these files and requests the owner's review; it is
    not an enforced approval (see item 6). Labels that agents could set themselves are not
    trusted on their own; the review is the reviewer rounds and the merge under the owner's authorization.
-6. **Branch protection** on `main`: PR required, all 13 checks green (`wrapper`, `static`, `selftests`, `unit`, `firebase`, `ui`,
-   `screenshots`, `release-smoke`, `guards`, `secrets`, `tasks`, `python-lint`, `workflow-lint`; source: GitHub Actions),
+6. **Branch protection** on `main`: PR required, all 14 checks green (`wrapper`, `static`, `selftests`, `unit`, `firebase`, `ui`,
+   `screenshots`, `release-smoke`, `guards`, `secrets`, `tasks`, `python-lint`, `workflow-lint`, `firebase-tooling`; source: GitHub Actions),
    **squash merge only**, no force-push, no deletion, no up-to-date requirement. **0 required
    approvals and Code Owners review off**: agents act as the owner's GitHub identity and
    GitHub does not let an author approve their own PR, so a required approval could never
