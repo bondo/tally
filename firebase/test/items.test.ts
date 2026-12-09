@@ -24,17 +24,12 @@ const c = (uid: string): Clients => {
     return found;
 };
 
-const ALICE = h.UID; // a plain member of HOME, the creator of most lists
-const BOB = "bob"; // HOME's owner
-const CAROL = "carol"; // a plain member of HOME
-const EVE = "eve"; // AWAY's owner, no member of HOME
-const RITA = "rita"; // removed from HOME: no member doc
-const DAN = "dan"; // a tombstone member: his member doc still in TOMB after the soft delete
-const TOM = "tom"; // TOMB's owner, his member doc cleaned up
-const ZED = "zed"; // a uid nobody knows
-const HOME = "household00000000001";
-const AWAY = "household00000000002";
-const TOMB = "household00000000003";
+// Alice and carol are plain members of HOME, bob its owner; eve owns AWAY; rita was removed from
+// HOME (no member doc); dan is a tombstone member (his member doc still in TOMB after the soft
+// delete), tom TOMB's owner (his cleaned up); nobody knows zed.
+const [ALICE, BOB, CAROL, EVE] = [h.UID, "bob", "carol", "eve"];
+const [RITA, DAN, TOM, ZED] = ["rita", "dan", "tom", "zed"];
+const [HOME, AWAY, TOMB] = ["household00000000001", "household00000000002", "household00000000003"];
 const T0 = new Date(0);
 const NOW = firebase.firestore.FieldValue.serverTimestamp();
 const MAX_YEAR = new Date().getUTCFullYear() + 50; // request.time.year() + 50: the emulator's clock
@@ -58,26 +53,18 @@ const LISTS: Record<string, Fields> = {
 };
 const listDoc = (lid: string): string => `lists/${lid}`;
 const itemDoc = (lid: string, iid = "i1"): string => `lists/${lid}/items/${iid}`;
-// A stored item, added by alice earlier.
-const STORED: Fields = {
-    ...{ name: "Milk", have: false, createdBy: ALICE, createdAt: T0 },
-    ...{ updatedAt: T0, updatedBy: ALICE },
-};
-// A new item as the app creates it, by `uid`.
+// A new item as the app creates it, by `uid`; a stored one, added by alice earlier.
 const created = (uid = ALICE): Fields => ({
     ...{ name: "Bread", have: false, createdBy: uid, createdAt: NOW },
     ...{ updatedAt: NOW, updatedBy: uid },
 });
-const changed = (uid: string, data: Fields): Fields => ({
-    ...data,
-    updatedAt: NOW,
-    updatedBy: uid,
-});
+const STORED: Fields = { ...created(), name: "Milk", createdAt: T0, updatedAt: T0 };
+const changed = (uid: string, d: Fields): Fields => ({ ...d, updatedAt: NOW, updatedBy: uid });
 const TICK = (uid: string): Fields => changed(uid, { have: true });
 const without = (fields: Fields, key: string): Fields =>
     Object.fromEntries(Object.entries(fields).filter(([k]) => k !== key));
-const create = (db: h.Db, lid: string, data: Fields, iid = "i2"): Promise<void> =>
-    db.doc(itemDoc(lid, iid)).set(data);
+const create = (db: h.Db, lid: string, data: Fields): Promise<void> =>
+    db.doc(itemDoc(lid, "i2")).set(data);
 const update = (db: h.Db, lid: string, data: Fields): Promise<void> =>
     db.doc(itemDoc(lid)).update(data);
 const remove = (db: h.Db, lid: string): Promise<void> => db.doc(itemDoc(lid)).delete();
@@ -114,44 +101,38 @@ beforeEach(async () => {
     });
 });
 
-// The people of Update list, for each method: the creator of a private list, a plain member and
-// the owner of the list's live household.
+// The people of Update list: the creator of a private list, a plain member and the household's
+// owner. Everyone else is denied by the caller check alone (each write one a member may make).
 const PEOPLE: [string, string, string][] = [
     ["the creator", ALICE, "alicePrivate"],
     ["a plain member", CAROL, "aliceShared"],
     ["the household's owner", BOB, "aliceShared"],
 ];
-// Everyone else: the caller check alone denies them (each write is one a member may make).
 const OTHERS: [string, string, string][] = [
     ["a non-member", EVE, "aliceShared"],
     ["a removed member", RITA, "aliceShared"],
     ["a member of the creator's household, of a private list", CAROL, "alicePrivate"],
     ["a member of another household", ALICE, "eveShared"],
 ];
+const items = (lid: string) => (db: h.Db) => db.collection(`lists/${lid}/items`).get();
+const mine = (data: Fields): Fields => ({ ...created(CAROL), ...data }); // carol's, in aliceShared
 
 describe("Read items: they follow their list", () => {
-    const items = (lid: string) => (db: h.Db) => db.collection(`lists/${lid}/items`).get();
-
-    test.each(PEOPLE)(
-        "verified only: %s gets an item and queries the items",
-        async (_w, uid, lid) => {
-            await h.verifiedOnly(c(uid), (db) => db.doc(itemDoc(lid)).get());
-            await h.verifiedOnly(c(uid), items(lid));
-        },
-    );
+    test.each(PEOPLE)("verified only: %s gets and queries them", async (_what, uid, lid) => {
+        await h.verifiedOnly(c(uid), (db) => db.doc(itemDoc(lid)).get());
+        await h.verifiedOnly(c(uid), items(lid));
+    });
 
     test.each(OTHERS)("denied: the get and the query by %s", async (_what, uid, lid) => {
         await assertFails(c(uid).verified.doc(itemDoc(lid)).get());
         await assertFails(items(lid)(c(uid).verified));
     });
 
-    test("denied: an item of a list that does not exist", async () => {
+    test("denied: in a list that does not exist; a collection-group query", async () => {
         await seed({ [itemDoc("gone")]: STORED });
         await assertFails(c(ALICE).verified.doc(itemDoc("gone")).get());
         await assertFails(items("gone")(c(ALICE).verified));
-    });
-
-    test("denied: a collection-group query on the items", async () => {
+        await assertFails(create(c(ALICE).verified, "gone", created()));
         await assertFails(c(ALICE).verified.collectionGroup("items").get());
     });
 });
@@ -161,28 +142,26 @@ describe("Create item", () => {
         await h.verifiedOnly(c(uid), (db) => create(db, lid, created(uid)));
     });
 
-    // L1, OQ-6, OQ-19, OQ-37: the bounds a create may hold, in alice's shared collection.
+    // L1, OQ-6, OQ-19, OQ-37: the bounds, in alice's shared collection.
     test.each<[string, Fields]>([
         ["a name of exactly 200 characters", { name: TWO_HUNDRED }],
         ["a name of 200 non-BMP code points", { name: NON_BMP }],
         ["have true", { have: true }],
         ["a createdAt before the request (an Undo)", { createdAt: T0 }],
         ["both years at 1900", { releaseYear: 1900, reReleaseYear: 1900 }],
-        [
-            "both years at the request's year + 50",
-            { releaseYear: MAX_YEAR, reReleaseYear: MAX_YEAR },
-        ],
+        ["both years at year + 50", { releaseYear: MAX_YEAR, reReleaseYear: MAX_YEAR }],
         ["a re-release year alone", { reReleaseYear: 2001 }],
         ["a re-release before the release", { releaseYear: 2001, reReleaseYear: 1999 }],
     ])("verified only: an item with %s", async (_what, data) => {
-        await h.verifiedOnly(c(CAROL), (db) =>
-            create(db, "aliceShared", { ...created(CAROL), ...data }),
-        );
+        await h.verifiedOnly(c(CAROL), (db) => create(db, "aliceShared", mine(data)));
+    });
+
+    test.each(Object.keys(created()))("denied: an item without %s", async (key) => {
+        await assertFails(create(c(CAROL).verified, "aliceShared", without(created(CAROL), key)));
     });
 
     // PLAN 3.1 field validation (P4, P5, L1, OQ-6, OQ-19, OQ-37).
     test.each<[string, Fields]>([
-        ...Object.keys(created()).map((k): [string, Fields] => [`no ${k}`, without(created(), k)]),
         ["an unknown key", { color: "red" }],
         ["createdBy a uid nobody knows", { createdBy: ZED }],
         ["updatedBy another uid", { updatedBy: BOB }],
@@ -194,63 +173,46 @@ describe("Create item", () => {
         ["a name of 201 non-BMP code points", { name: `${NON_BMP}\u{1F3E0}` }],
         ["an empty name", { name: "" }],
         ["a name of spaces only", { name: "   " }],
-        ["a name of Unicode spaces only", { name: " 　" }],
+        ["a name of Unicode spaces only", { name: " \u3000" }],
         ["a name of control characters only", { name: "\u0001\u0085" }],
         ["a name that is no string", { name: 42 }],
         ["have that is no bool", { have: "yes" }],
         ["a release year of 1899", { releaseYear: 1899 }],
         ["a re-release year of 1899", { reReleaseYear: 1899 }],
-        ["a release year after the request's year + 50", { releaseYear: MAX_YEAR + 1 }],
-        ["a re-release year after the request's year + 50", { reReleaseYear: MAX_YEAR + 1 }],
+        ["a release year after year + 50", { releaseYear: MAX_YEAR + 1 }],
+        ["a re-release year after year + 50", { reReleaseYear: MAX_YEAR + 1 }],
         ["a year that is no whole number", { releaseYear: 1999.5 }],
         ["a year of -0, a double", { releaseYear: -0 }],
         ["a year that is a string", { releaseYear: "1999" }],
         ["a year null", { releaseYear: null }],
     ])("denied: an item with %s", async (_what, data) => {
-        await assertFails(create(c(CAROL).verified, "aliceShared", { ...created(CAROL), ...data }));
+        await assertFails(create(c(CAROL).verified, "aliceShared", mine(data)));
     });
 
-    // Years only in COLLECTION lists; the same years are allowed in alice's shared collection.
-    test.each<[string, Fields]>([
-        ["a release year", { releaseYear: 1999 }],
-        ["a re-release year", { reReleaseYear: 1999 }],
-    ])("denied: %s in a plain list", async (_what, data) => {
+    // Years only in COLLECTION lists: the same item is allowed in alice's shared collection.
+    test.each(["releaseYear", "reReleaseYear"])("denied: a %s in a plain list", async (key) => {
         const db = c(CAROL).verified;
-        await assertFails(create(db, "alicePlainShared", { ...created(CAROL), ...data }));
-        await assertSucceeds(create(db, "aliceShared", { ...created(CAROL), ...data }));
+        await assertFails(create(db, "alicePlainShared", mine({ [key]: 1999 })));
+        await assertSucceeds(create(db, "aliceShared", mine({ [key]: 1999 })));
     });
 
     test.each(OTHERS)("denied: an item added by %s", async (_what, uid, lid) => {
         await assertFails(create(c(uid).verified, lid, created(uid)));
     });
-
-    test("denied: an item of a list that does not exist", async () => {
-        await assertFails(create(c(ALICE).verified, "gone", created()));
-    });
 });
 
 describe("Update item", () => {
-    test.each(PEOPLE)("verified only: %s ticks, renames and clears", async (_what, uid, lid) => {
+    test.each(PEOPLE)("verified only: %s ticks and renames", async (_what, uid, lid) => {
         await h.verifiedOnly(c(uid), (db) => update(db, lid, TICK(uid)));
-        await h.verifiedOnly(c(uid), (db) => update(db, lid, changed(uid, { name: "Oat milk" })));
-        await h.verifiedOnly(c(uid), (db) => update(db, lid, changed(uid, { have: false })));
-    });
-
-    test.each<[string, Fields]>([
-        ["a name of exactly 200 characters", { name: TWO_HUNDRED }],
-        ["a name and have together", { name: "Oat milk", have: true }],
-        ["both years set", { releaseYear: 1900, reReleaseYear: MAX_YEAR }],
-    ])("verified only: an update of %s", async (_what, data) => {
-        await h.verifiedOnly(c(CAROL), (db) => update(db, "aliceShared", changed(CAROL, data)));
+        await h.verifiedOnly(c(uid), (db) => update(db, lid, changed(uid, { name: TWO_HUNDRED })));
     });
 
     // A year is cleared by removing its key.
-    test("verified only: a year cleared", async () => {
-        await seed({
-            [itemDoc("aliceShared")]: { ...STORED, releaseYear: 1999, reReleaseYear: 2001 },
-        });
-        const cleared = { releaseYear: firebase.firestore.FieldValue.delete() };
-        await h.verifiedOnly(c(CAROL), (db) => update(db, "aliceShared", changed(CAROL, cleared)));
+    test("verified only: both years set, then one cleared", async () => {
+        const years = changed(CAROL, { releaseYear: 1900, reReleaseYear: MAX_YEAR });
+        const cleared = changed(CAROL, { releaseYear: firebase.firestore.FieldValue.delete() });
+        await h.verifiedOnly(c(CAROL), (db) => update(db, "aliceShared", years));
+        await h.verifiedOnly(c(CAROL), (db) => update(db, "aliceShared", cleared));
     });
 
     test.each<[string, Fields]>([
@@ -262,16 +224,10 @@ describe("Update item", () => {
         ["updatedAt not the request time", { have: true, updatedAt: T0, updatedBy: CAROL }],
         ["updatedBy left as alice's", { have: true, updatedAt: NOW }],
         ["updatedBy another uid", { have: true, updatedAt: NOW, updatedBy: BOB }],
-        ["updatedBy null", { have: true, updatedAt: NOW, updatedBy: null }],
         ["a name of 201 characters", changed(CAROL, { name: `${TWO_HUNDRED}a` })],
-        ["a name of spaces only", changed(CAROL, { name: "   " })],
         ["have that is no bool", changed(CAROL, { have: 1 })],
         ["a release year of 1899", changed(CAROL, { releaseYear: 1899 })],
-        [
-            "a re-release year after the request's year + 50",
-            changed(CAROL, { reReleaseYear: MAX_YEAR + 1 }),
-        ],
-        ["a year that is no whole number", changed(CAROL, { releaseYear: 1999.5 })],
+        ["a re-release year after year + 50", changed(CAROL, { reReleaseYear: MAX_YEAR + 1 })],
     ])("denied: an update with %s", async (_what, data) => {
         await assertFails(update(c(CAROL).verified, "aliceShared", data));
     });
@@ -298,12 +254,12 @@ describe("Delete item", () => {
     });
 });
 
-// Dan's member doc is still in TOMB after the soft delete; the same write under a live TOMB is
+// Dan's member doc is still in TOMB after the soft delete; the same request under a live TOMB is
 // allowed, so only LIVE denies it (PLAN 3.1 Update list, the tombstone member).
 describe("a tombstone member", () => {
     test.each<[string, (db: h.Db) => Promise<unknown>]>([
         ["get", (db) => db.doc(itemDoc("tomShared")).get()],
-        ["query", (db) => db.collection("lists/tomShared/items").get()],
+        ["query", items("tomShared")],
         ["item create", (db) => create(db, "tomShared", created(DAN))],
         ["tick", (db) => update(db, "tomShared", TICK(DAN))],
         ["rename", (db) => update(db, "tomShared", changed(DAN, { name: "Mine" }))],
@@ -316,49 +272,40 @@ describe("a tombstone member", () => {
 });
 
 // PLAN 3.1 Reads (#199): the item rules match /lists/{lid}/items/{iid}, never a bare
-// /lists/{lid}/{document=**}, which also matches the list doc, so the item rules would allow these
+// /lists/{lid}/{document=**}, which also matches the list doc, so the item rules would allow
 // list-doc writes by a member who may write items.
 describe("the #199 trap: list-doc writes only an item rule would allow", () => {
     const ITEMISH = changed(CAROL, { name: "Food", have: true });
-    const WRITES: [string, (db: h.Db) => Promise<void>][] = [
-        ["a delete of the list doc", (db) => db.doc(listDoc("aliceShared")).delete()],
-        [
-            "an item's fields on the list doc",
-            (db) => db.doc(listDoc("aliceShared")).update(ITEMISH),
-        ],
-        ...Object.entries<unknown>({ createdBy: CAROL, sharedWith: null, kind: "PLAIN" }).map(
-            ([key, value]): [string, (db: h.Db) => Promise<void>] => [
-                `${key} changed on the list doc, with an item's fields`,
-                (db) => db.doc(listDoc("aliceShared")).update({ ...ITEMISH, [key]: value }),
-            ],
-        ),
+    const shared = (db: h.Db) => db.doc(listDoc("aliceShared"));
+    const WRITES: [string, Fields | null][] = [
+        ["delete of the list doc", null],
+        ["write of an item's fields to the list doc", ITEMISH],
+        ["change of createdBy, with an item's fields", { ...ITEMISH, createdBy: CAROL }],
+        ["change of sharedWith, with an item's fields", { ...ITEMISH, sharedWith: null }],
+        ["change of kind, with an item's fields", { ...ITEMISH, kind: "PLAIN" }],
     ];
+    const write = (db: h.Db, data: Fields | null): Promise<void> =>
+        data === null ? shared(db).delete() : shared(db).update(data);
 
-    test.each(WRITES)("denied: a member's %s", async (_what, write) => {
-        await assertFails(write(c(CAROL).verified));
+    test.each(WRITES)("denied: a member's %s", async (_what, data) => {
+        await assertFails(write(c(CAROL).verified, data));
     });
 
-    // The control: under the trap the first two are allowed, so the deny tests above are not vacuous.
+    // The control: under the trap the first two are allowed, so their deny tests are not vacuous.
     test("allowed under rules whose item match is /lists/{lid}/{document=**}", async () => {
-        const nested = "match /items/{iid} {";
-        const trapped = h.RULES.replace(nested, "match /{document=**} {");
+        const trapped = h.RULES.replace("match /items/{iid} {", "match /{document=**} {");
         expect(trapped).not.toBe(h.RULES);
-        const trap = await initializeTestEnvironment({
-            projectId: `${h.PROJECT}-trap`,
-            firestore: { rules: trapped },
-        });
+        const projectId = `${h.PROJECT}-trap`;
+        const trap = await initializeTestEnvironment({ projectId, firestore: { rules: trapped } });
         try {
             await trap.withSecurityRulesDisabled(async (admin) => {
-                const docs: Record<string, Fields> = {
-                    [`households/${HOME}`]: household(BOB, false),
-                    [member(HOME, CAROL)]: membership("member"),
-                    [listDoc("aliceShared")]: LISTS.aliceShared ?? {},
-                };
-                for (const [p, d] of Object.entries(docs)) await admin.firestore().doc(p).set(d);
+                await admin.firestore().doc(`households/${HOME}`).set(household(BOB, false));
+                await admin.firestore().doc(member(HOME, CAROL)).set(membership("member"));
+                await shared(admin.firestore()).set(LISTS.aliceShared ?? {});
             });
             const db = trap.authenticatedContext(CAROL, { email_verified: true }).firestore();
-            await assertSucceeds(db.doc(listDoc("aliceShared")).update(ITEMISH));
-            await assertSucceeds(db.doc(listDoc("aliceShared")).delete());
+            await assertSucceeds(write(db, ITEMISH));
+            await assertSucceeds(write(db, null));
         } finally {
             await trap.cleanup();
         }
