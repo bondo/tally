@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2824" viewBox="0 0 880 2824" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 248/263; M2 Inventory lists 18/59; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 13/20; MO Owner backlog 15/29), 8 PRs waiting, 12 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2824" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2860" viewBox="0 0 880 2860" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 249/263; M2 Inventory lists 18/59; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 13/20; MO Owner backlog 15/29), 8 PRs waiting, 13 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2860" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-09 13:02 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-09 13:03 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 72. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -20,15 +20,15 @@
 <rect x="40" y="276" width="640" height="8" rx="3" class="full"/>
 <polyline points="40,304 43,307 48,300" class="tick mk-done"/>
 <text x="60" y="308" class="ok">35 done</text>
-<rect x="24" y="332" width="832" height="428" rx="6" class="card"/>
+<rect x="24" y="332" width="832" height="442" rx="6" class="card"/>
 <text x="40" y="356" class="fg h">M1 Accounts and households</text>
-<text x="840" y="356" class="fg" text-anchor="end">94%  248/263</text>
+<text x="840" y="356" class="fg" text-anchor="end">94%  249/263</text>
 <text x="840" y="374" class="info s" text-anchor="end">current</text>
 <text x="40" y="374" class="muted s">Google and email sign-in, households, invite links, members and ownership, with rules tests.</text>
 <rect x="40" y="386" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="386" width="603" height="8" rx="3" class="bar"/>
+<rect x="40" y="386" width="605" height="8" rx="3" class="bar"/>
 <polyline points="40,414 43,417 48,410" class="tick mk-done"/>
-<text x="60" y="418" class="ok">248 done</text>
+<text x="60" y="418" class="ok">249 done</text>
 <circle cx="44" cy="434" r="4.5" class="ok mk-ready"/>
 <text x="60" y="438" class="ok">ready</text>
 <text x="180" y="438" class="fg h">M1-23</text>
@@ -47,7 +47,7 @@
 <text x="60" y="526" class="warn">blocked</text>
 <text x="180" y="526" class="fg h">M1-FU</text>
 <text x="262" y="526" class="fg">Follow-up burn-down for M1</text>
-<text x="262" y="540" class="muted s">waits on M1-23, M1-47, M1-48 +7</text>
+<text x="262" y="540" class="muted s">waits on M1-23, M1-47, M1-48 +6</text>
 <rect x="39" y="555" width="10" height="3" class="muted mk-parked"/>
 <text x="60" y="560" class="muted">parked</text>
 <text x="180" y="560" class="fg h">M1-138</text>
@@ -57,284 +57,288 @@
 <text x="180" y="580" class="fg h">M1-211</text>
 <text x="262" y="580" class="fg">Analysis: re-run the orchestrator handover-point analysis over about 10 session…</text>
 <polygon points="39,600 49,600 44,591" class="info mk-progress"/>
-<text x="60" y="600" class="info">in progress #739</text>
-<text x="180" y="600" class="fg h">M1-213.1</text>
-<text x="262" y="600" class="fg">Tooling: a warm Gradle daemon in the six gate self-test scripts, test_pit_ta…</text>
+<text x="60" y="600" class="info">in progress #740</text>
+<text x="180" y="600" class="fg h">M1-213.2</text>
+<text x="262" y="600" class="fg">Tooling: the rules tests run in three jest workers, one emulator project id e…</text>
 <polygon points="39,620 49,620 44,611" class="info mk-progress"/>
-<text x="60" y="620" class="info">in progress #740</text>
-<text x="180" y="620" class="fg h">M1-213.2</text>
-<text x="262" y="620" class="fg">Tooling: the rules tests run in three jest workers, one emulator project id e…</text>
-<polygon points="39,640 49,640 44,631" class="info mk-progress"/>
-<text x="60" y="640" class="info">in progress #735</text>
-<text x="180" y="640" class="fg h">M1-213.4</text>
-<text x="262" y="640" class="fg">Tooling: PIT incremental history from main on PRs; main keeps the full run,…</text>
-<rect x="40" y="652" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="660" class="warn">blocked</text>
-<text x="180" y="660" class="fg h">M1-213.5</text>
-<text x="262" y="660" class="fg">Tooling: PIT in its own CI job beside unit, a new required check (check-speed…</text>
-<text x="262" y="674" class="muted s">waits on M1-213.1, M1-213.2, M1-213.4</text>
-<rect x="40" y="686" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="694" class="warn">blocked</text>
-<text x="180" y="694" class="fg h">M1-213.6</text>
-<text x="262" y="694" class="fg">Tooling: the Nix check in its own CI job and the firebase job&apos;s setup beside i…</text>
-<text x="262" y="708" class="muted s">waits on M1-213.2</text>
-<rect x="39" y="723" width="10" height="3" class="muted mk-parked"/>
-<text x="60" y="728" class="muted">parked</text>
-<text x="180" y="728" class="fg h">M1-O23</text>
-<text x="262" y="728" class="fg">TalkBack on a device: what is heard after Change password ends in a field err…</text>
-<text x="60" y="748" class="muted">+3 more open tasks</text>
-<rect x="24" y="772" width="832" height="498" rx="6" class="card"/>
-<text x="40" y="796" class="fg h">M2 Inventory lists</text>
-<text x="840" y="796" class="fg" text-anchor="end">30%  18/59</text>
-<text x="40" y="814" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
-<rect x="40" y="826" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="826" width="195" height="8" rx="3" class="bar"/>
-<polyline points="40,854 43,857 48,850" class="tick mk-done"/>
-<text x="60" y="858" class="ok">18 done</text>
-<polygon points="39,874 44,869 49,874 44,879" class="bad mk-owner"/>
-<text x="60" y="878" class="bad">owner to-do</text>
-<text x="180" y="878" class="fg h">M2-O2</text>
-<text x="262" y="878" class="fg">R10 device notes for M2 (docs/reviews/README.md 3.5)</text>
-<text x="262" y="892" class="muted s">waits on M2-29, M2-30.1, M2-30.2 +7</text>
-<polygon points="39,908 44,903 49,908 44,913" class="bad mk-owner"/>
-<text x="60" y="912" class="bad">owner to-do</text>
-<text x="180" y="912" class="fg h">M2-O3</text>
-<text x="262" y="912" class="fg">Decide the #713 startup fixes from the CI before figures: gate semantics for …</text>
-<text x="262" y="926" class="muted s">waits on M2-44</text>
-<circle cx="44" cy="942" r="4.5" class="ok mk-ready"/>
-<text x="60" y="946" class="ok">ready</text>
-<text x="180" y="946" class="fg h">M2-10</text>
-<text x="262" y="946" class="fg">Rules: counted item writes and the 2,000-item cap (itemCount, haveCount, co…</text>
-<rect x="40" y="958" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="966" class="warn">blocked</text>
-<text x="180" y="966" class="fg h">M2-11</text>
-<text x="262" y="966" class="fg">Rules: two-phase list delete (deleting flag; #208)</text>
-<text x="262" y="980" class="muted s">waits on M2-10</text>
-<rect x="40" y="992" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="1000" class="warn">blocked</text>
-<text x="180" y="1000" class="fg h">M2-12</text>
-<text x="262" y="1000" class="fg">Rules: Undo create with the original adder, and the own-uid anonymise</text>
-<text x="262" y="1014" class="muted s">waits on M2-10</text>
-<rect x="40" y="1026" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="1034" class="warn">blocked</text>
-<text x="180" y="1034" class="fg h">M2-13</text>
-<text x="262" y="1034" class="fg">Rules: anonymise former members (M2.md L6, Q1 A) and its PLAN 3.1 and 3.2…</text>
-<text x="262" y="1048" class="muted s">waits on M2-12, M2-17</text>
-<rect x="40" y="1060" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="1068" class="warn">blocked</text>
-<text x="180" y="1068" class="fg h">M2-14</text>
-<text x="262" y="1068" class="fg">Rules: list parts of HH-05, HH-06 and AUTH-04 (owner&apos;s unshare in Remove, eac…</text>
-<text x="262" y="1082" class="muted s">waits on M2-11</text>
-<polygon points="39,1102 49,1102 44,1093" class="info mk-progress"/>
-<text x="60" y="1102" class="info">in progress #748</text>
-<text x="180" y="1102" class="fg h">M2-15.2</text>
-<text x="262" y="1102" class="fg">App: the invite limit message (both window shapes denied, 20 in a live win…</text>
-<rect x="40" y="1114" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="1122" class="warn">blocked</text>
-<text x="180" y="1122" class="fg h">M2-17</text>
-<text x="262" y="1122" class="fg">Rules fuzzing: extend the M1-06 reference model and fuzzer to lists and items</text>
-<text x="262" y="1136" class="muted s">waits on M2-11, M2-12, M2-14</text>
-<rect x="40" y="1148" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="1156" class="warn">blocked</text>
-<text x="180" y="1156" class="fg h">M2-19</text>
-<text x="262" y="1156" class="fg">Data: items 1, the open list&apos;s listener, add and edit</text>
-<text x="262" y="1170" class="muted s">waits on M2-10</text>
-<rect x="40" y="1182" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="1190" class="warn">blocked</text>
-<text x="180" y="1190" class="fg h">M2-20</text>
-<text x="262" y="1190" class="fg">Data: items 2, counted tick and delete, Undo, and the concurrency emulator te…</text>
-<text x="262" y="1204" class="muted s">waits on M2-19, M2-12</text>
-<rect x="40" y="1216" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="1224" class="warn">blocked</text>
-<text x="180" y="1224" class="fg h">M2-21</text>
-<text x="262" y="1224" class="fg">Data: share, stop sharing and the resumable two-phase list delete</text>
-<text x="262" y="1238" class="muted s">waits on M2-20, M2-11</text>
-<text x="60" y="1258" class="muted">+29 more open tasks</text>
-<rect x="24" y="1282" width="832" height="98" rx="6" class="card"/>
-<text x="40" y="1306" class="fg h">M3 Packing rules (domain)</text>
-<text x="840" y="1306" class="fg" text-anchor="end">100%  2/2</text>
-<text x="40" y="1324" class="muted s">(After v1.) Scaling, per-person templates and merging as property-tested pure Kotlin.</text>
-<rect x="40" y="1336" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="1336" width="640" height="8" rx="3" class="full"/>
-<polyline points="40,1364 43,1367 48,1360" class="tick mk-done"/>
-<text x="60" y="1368" class="ok">2 done</text>
-<rect x="24" y="1392" width="832" height="66" rx="6" class="card"/>
-<text x="40" y="1416" class="fg h">M4 Packing templates and trips</text>
-<text x="840" y="1416" class="muted" text-anchor="end">not planned yet</text>
-<text x="40" y="1434" class="muted s">(After v1.) Template and rule editor, create a trip, trip checklist and one-off items.</text>
-<rect x="24" y="1470" width="832" height="66" rx="6" class="card"/>
-<text x="40" y="1494" class="fg h">M5 Barcode scanning</text>
-<text x="840" y="1494" class="muted" text-anchor="end">not planned yet</text>
-<text x="40" y="1512" class="muted s">(After v1.) Camera scanning, product lookup with a fallback to manual entry, duplicate warning.</text>
-<rect x="24" y="1548" width="832" height="266" rx="6" class="card"/>
-<text x="40" y="1572" class="fg h">M6 Release</text>
-<text x="840" y="1572" class="fg" text-anchor="end">65%  13/20</text>
-<text x="40" y="1590" class="muted s">Play internal track on each merge to main; App Check enforcement after the monitoring period.</text>
-<rect x="40" y="1602" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="1602" width="416" height="8" rx="3" class="bar"/>
-<polyline points="40,1630 43,1633 48,1626" class="tick mk-done"/>
-<text x="60" y="1634" class="ok">13 done</text>
-<circle cx="44" cy="1650" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1654" class="ok">ready</text>
-<text x="180" y="1654" class="fg h">M6-05.1.…</text>
-<text x="262" y="1654" class="fg">ruff format, chunk 3: the 10 next-smallest unformatted files in scripts (iss…</text>
-<circle cx="44" cy="1670" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1674" class="ok">ready</text>
-<text x="180" y="1674" class="fg h">M6-05.1.…</text>
-<text x="262" y="1674" class="fg">ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (…</text>
-<circle cx="44" cy="1690" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1694" class="ok">ready</text>
-<text x="180" y="1694" class="fg h">M6-05.1.…</text>
-<text x="262" y="1694" class="fg">ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issu…</text>
-<circle cx="44" cy="1710" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1714" class="ok">ready</text>
-<text x="180" y="1714" class="fg h">M6-05.1.…</text>
-<text x="262" y="1714" class="fg">mypy --strict, step 2c: the next six modules, one per-module section each (i…</text>
-<circle cx="44" cy="1730" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1734" class="ok">ready</text>
-<text x="180" y="1734" class="fg h">M6-05.1.…</text>
-<text x="262" y="1734" class="fg">guards.sh: a line whose only change is added type annotations is not a remove…</text>
-<rect x="40" y="1746" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="1754" class="warn">blocked</text>
-<text x="180" y="1754" class="fg h">M6-05.1.…</text>
-<text x="262" y="1754" class="fg">mypy --strict: test_pit_task.py</text>
-<text x="262" y="1768" class="muted s">waits on M6-05.1.2.2.2</text>
-<rect x="40" y="1780" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="1788" class="warn">blocked</text>
-<text x="180" y="1788" class="fg h">M6-FU</text>
-<text x="262" y="1788" class="fg">Follow-up burn-down for M6</text>
-<text x="262" y="1802" class="muted s">waits on M6-05.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4 +3</text>
-<rect x="24" y="1826" width="832" height="442" rx="6" class="card"/>
-<text x="40" y="1850" class="fg h">MO Owner backlog</text>
-<text x="840" y="1850" class="fg" text-anchor="end">51%  15/29</text>
-<text x="40" y="1868" class="muted s">Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.</text>
-<rect x="40" y="1880" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="1880" width="331" height="8" rx="3" class="bar"/>
-<polyline points="40,1908 43,1911 48,1904" class="tick mk-done"/>
-<text x="60" y="1912" class="ok">15 done</text>
-<polygon points="39,1928 44,1923 49,1928 44,1933" class="bad mk-owner"/>
-<text x="60" y="1932" class="bad">owner to-do</text>
-<text x="180" y="1932" class="fg h">MO-O3</text>
-<text x="262" y="1932" class="fg">Check once in the real project what the email and password emulator tests r…</text>
-<polygon points="39,1948 44,1943 49,1948 44,1953" class="bad mk-owner"/>
-<text x="60" y="1952" class="bad">owner to-do</text>
-<text x="180" y="1952" class="fg h">MO-O4</text>
-<text x="262" y="1952" class="fg">Check once in the real project, with Google sign-in on, what the Google emul…</text>
-<polygon points="39,1968 44,1963 49,1968 44,1973" class="bad mk-owner"/>
-<text x="60" y="1972" class="bad">owner to-do</text>
-<text x="180" y="1972" class="fg h">MO-O5</text>
-<text x="262" y="1972" class="fg">Check once with a real Google sign-in which fields the Firebase Auth record k…</text>
-<polygon points="39,1988 44,1983 49,1988 44,1993" class="bad mk-owner"/>
-<text x="60" y="1992" class="bad">owner to-do</text>
-<text x="180" y="1992" class="fg h">MO-O8</text>
-<text x="262" y="1992" class="fg">Register App Check (Play Integrity, device integrity only) with the first rele…</text>
-<polygon points="39,2008 44,2003 49,2008 44,2013" class="bad mk-owner"/>
-<text x="60" y="2012" class="bad">owner to-do</text>
-<text x="180" y="2012" class="fg h">MO-O9</text>
-<text x="262" y="2012" class="fg">Adopt Git LFS for screenshot goldens (deferred: only when the revisit trigger …</text>
-<rect x="40" y="2024" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="2032" class="warn">blocked</text>
-<text x="180" y="2032" class="fg h">MO-01</text>
-<text x="262" y="2032" class="fg">Privacy text: replace the MO-O5 to-confirm marker in section 2 (en and da) …</text>
-<text x="262" y="2046" class="bad s">waits on MO-O5 (owner)</text>
-<rect x="40" y="2058" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="2066" class="warn">blocked</text>
-<text x="180" y="2066" class="fg h">MO-04.1</text>
-<text x="262" y="2066" class="fg">Privacy text: once the owner approves section 10, remove its draft marker an…</text>
-<text x="262" y="2080" class="bad s">waits on MO-O15 (owner)</text>
-<polygon points="39,2096 44,2091 49,2096 44,2101" class="bad mk-owner"/>
-<text x="60" y="2100" class="bad">owner to-do</text>
-<text x="180" y="2100" class="fg h">MO-O17</text>
-<text x="262" y="2100" class="fg">API keys, step 1: record both Firebase keys&apos; settings and 30-day traffic per AP…</text>
-<polygon points="39,2116 44,2111 49,2116 44,2121" class="bad mk-owner"/>
-<text x="60" y="2120" class="bad">owner to-do</text>
-<text x="180" y="2120" class="fg h">MO-O18</text>
-<text x="262" y="2120" class="fg">API keys, step 2: trim the Android key&apos;s API restrictions to the nine APIs the…</text>
-<text x="262" y="2134" class="bad s">waits on MO-O17 (owner)</text>
-<polygon points="39,2150 44,2145 49,2150 44,2155" class="bad mk-owner"/>
-<text x="60" y="2154" class="bad">owner to-do</text>
-<text x="180" y="2154" class="fg h">MO-O19</text>
-<text x="262" y="2154" class="fg">API keys, step 3: restrict the Android key to dk.bjarkebjarke.tally and the thr…</text>
-<text x="262" y="2168" class="bad s">waits on MO-O18 (owner), M1-217</text>
-<polygon points="39,2184 44,2179 49,2184 44,2189" class="bad mk-owner"/>
-<text x="60" y="2188" class="bad">owner to-do</text>
-<text x="180" y="2188" class="fg h">MO-O20</text>
-<text x="262" y="2188" class="fg">API keys, step 4: restrict the Browser key to the Auth action pages by HTTP re…</text>
-<text x="262" y="2202" class="bad s">waits on MO-O17 (owner)</text>
-<rect x="40" y="2214" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="2222" class="warn">blocked</text>
-<text x="180" y="2222" class="fg h">MO-07</text>
-<text x="262" y="2222" class="fg">Docs: record the hardened API key settings in M1.md R8 (final API lists, rest…</text>
-<text x="262" y="2236" class="bad s">waits on MO-O18 (owner), MO-O19 (owner), MO-O20 (owner)</text>
-<text x="60" y="2256" class="muted">+2 more open tasks</text>
-<text x="24" y="2302" class="fg h">Owner queue</text>
-<text x="856" y="2302" class="muted s" text-anchor="end">open PRs that are not drafts</text>
-<line x1="24" y1="2310" x2="856" y2="2310" class="rule"/>
-<text x="24" y="2334" class="fg h">#700</text>
-<text x="80" y="2334" class="fg">Bump the npm-minor-patch group in /firebase with 2 upda…</text>
-<text x="856" y="2334" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2356" class="fg h">#701</text>
-<text x="80" y="2356" class="fg">Bump the gradle-minor-patch group with 16 updates</text>
-<text x="856" y="2356" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2378" class="fg h">#702</text>
-<text x="80" y="2378" class="fg">Bump com.google.android.play:core-common from 1.0 to 2…</text>
-<text x="856" y="2378" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2400" class="fg h">#703</text>
-<text x="80" y="2400" class="fg">Bump com.google.android.gms:play-services-auth from 21.…</text>
-<text x="856" y="2400" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2422" class="fg h">#704</text>
-<text x="80" y="2422" class="fg">Bump detekt from 2.0.0-alpha.6 to 2.0.0-alpha.7</text>
-<text x="856" y="2422" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2444" class="fg h">#705</text>
-<text x="80" y="2444" class="fg">Bump com.google.android.gms:play-services-identity-crede…</text>
-<text x="856" y="2444" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2466" class="fg h">#739</text>
-<text x="80" y="2466" class="fg">M1-213.1: warm Gradle daemon in the gate self-tests, PI…</text>
-<text x="856" y="2466" class="warn" text-anchor="end">CI passing  merge state unknown</text>
-<text x="24" y="2488" class="fg h">#740</text>
-<text x="80" y="2488" class="fg">M1-213.2: the rules tests run in three jest workers, one …</text>
-<text x="856" y="2488" class="ok" text-anchor="end">CI passing</text>
-<text x="24" y="2522" class="fg h">BLOCKERS</text>
-<text x="856" y="2522" class="muted s" text-anchor="end">12 open</text>
-<line x1="24" y1="2530" x2="856" y2="2530" class="rule"/>
-<text x="24" y="2554" class="bad">owner to-do</text>
-<text x="120" y="2554" class="fg h">#688</text>
-<text x="190" y="2554" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
-<text x="856" y="2554" class="muted" text-anchor="end">1d</text>
-<text x="24" y="2576" class="bad">owner to-do</text>
-<text x="120" y="2576" class="fg h">#689</text>
-<text x="190" y="2576" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
-<text x="856" y="2576" class="muted" text-anchor="end">1d</text>
-<text x="24" y="2598" class="bad">owner to-do</text>
-<text x="120" y="2598" class="fg h">#690</text>
-<text x="190" y="2598" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
-<text x="856" y="2598" class="muted" text-anchor="end">1d</text>
-<text x="24" y="2620" class="bad">owner to-do</text>
-<text x="120" y="2620" class="fg h">#716</text>
-<text x="190" y="2620" class="fg">[owner] MO-O8: Register App Check (Play Integrity, device…</text>
-<text x="856" y="2620" class="muted" text-anchor="end">0d</text>
-<text x="24" y="2642" class="info">PR to merge</text>
-<text x="120" y="2642" class="fg h">#740</text>
-<text x="190" y="2642" class="fg">M1-213.2: the rules tests run in three jest workers, one …</text>
-<text x="24" y="2664" class="warn">task</text>
-<text x="120" y="2664" class="fg h">M1-47</text>
-<text x="190" y="2664" class="fg">waits on M1-23</text>
-<text x="24" y="2686" class="warn">task</text>
-<text x="120" y="2686" class="fg h">M1-48</text>
-<text x="190" y="2686" class="fg">waits on M1-23, M1-47</text>
-<text x="24" y="2708" class="warn">task</text>
-<text x="120" y="2708" class="fg h">M1-FU</text>
-<text x="190" y="2708" class="fg">waits on M1-23, M1-47, M1-48 +7</text>
-<text x="24" y="2730" class="warn">task</text>
-<text x="120" y="2730" class="fg h">M1-213.5</text>
-<text x="190" y="2730" class="fg">waits on M1-213.1, M1-213.2, M1-213.4</text>
-<text x="24" y="2752" class="warn">task</text>
-<text x="120" y="2752" class="fg h">M1-213.6</text>
-<text x="190" y="2752" class="fg">waits on M1-213.2</text>
-<text x="24" y="2774" class="warn">task</text>
-<text x="120" y="2774" class="fg h">M1-O24</text>
-<text x="190" y="2774" class="fg">waits on M1-213.5</text>
-<text x="24" y="2796" class="warn">task</text>
-<text x="120" y="2796" class="fg h">M1-O25</text>
-<text x="190" y="2796" class="fg">waits on M1-213.6</text>
+<text x="60" y="620" class="info">in progress #735</text>
+<text x="180" y="620" class="fg h">M1-213.4</text>
+<text x="262" y="620" class="fg">Tooling: PIT incremental history from main on PRs; main keeps the full run,…</text>
+<rect x="40" y="632" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="640" class="warn">blocked</text>
+<text x="180" y="640" class="fg h">M1-213.5</text>
+<text x="262" y="640" class="fg">Tooling: PIT in its own CI job beside unit, a new required check (check-speed…</text>
+<text x="262" y="654" class="muted s">waits on M1-213.2, M1-213.4</text>
+<rect x="40" y="666" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="674" class="warn">blocked</text>
+<text x="180" y="674" class="fg h">M1-213.6</text>
+<text x="262" y="674" class="fg">Tooling: the Nix check in its own CI job and the firebase job&apos;s setup beside i…</text>
+<text x="262" y="688" class="muted s">waits on M1-213.2</text>
+<rect x="39" y="703" width="10" height="3" class="muted mk-parked"/>
+<text x="60" y="708" class="muted">parked</text>
+<text x="180" y="708" class="fg h">M1-O23</text>
+<text x="262" y="708" class="fg">TalkBack on a device: what is heard after Change password ends in a field err…</text>
+<polygon points="39,724 44,719 49,724 44,729" class="bad mk-owner"/>
+<text x="60" y="728" class="bad">owner to-do</text>
+<text x="180" y="728" class="fg h">M1-O24</text>
+<text x="262" y="728" class="fg">Add the new PIT job to the main ruleset required list (M1-213.5 added it; do…</text>
+<text x="262" y="742" class="muted s">waits on M1-213.5</text>
+<text x="60" y="762" class="muted">+2 more open tasks</text>
+<rect x="24" y="786" width="832" height="498" rx="6" class="card"/>
+<text x="40" y="810" class="fg h">M2 Inventory lists</text>
+<text x="840" y="810" class="fg" text-anchor="end">30%  18/59</text>
+<text x="40" y="828" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
+<rect x="40" y="840" width="640" height="8" rx="3" class="track"/>
+<rect x="40" y="840" width="195" height="8" rx="3" class="bar"/>
+<polyline points="40,868 43,871 48,864" class="tick mk-done"/>
+<text x="60" y="872" class="ok">18 done</text>
+<polygon points="39,888 44,883 49,888 44,893" class="bad mk-owner"/>
+<text x="60" y="892" class="bad">owner to-do</text>
+<text x="180" y="892" class="fg h">M2-O2</text>
+<text x="262" y="892" class="fg">R10 device notes for M2 (docs/reviews/README.md 3.5)</text>
+<text x="262" y="906" class="muted s">waits on M2-29, M2-30.1, M2-30.2 +7</text>
+<polygon points="39,922 44,917 49,922 44,927" class="bad mk-owner"/>
+<text x="60" y="926" class="bad">owner to-do</text>
+<text x="180" y="926" class="fg h">M2-O3</text>
+<text x="262" y="926" class="fg">Decide the #713 startup fixes from the CI before figures: gate semantics for …</text>
+<text x="262" y="940" class="muted s">waits on M2-44</text>
+<circle cx="44" cy="956" r="4.5" class="ok mk-ready"/>
+<text x="60" y="960" class="ok">ready</text>
+<text x="180" y="960" class="fg h">M2-10</text>
+<text x="262" y="960" class="fg">Rules: counted item writes and the 2,000-item cap (itemCount, haveCount, co…</text>
+<rect x="40" y="972" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="980" class="warn">blocked</text>
+<text x="180" y="980" class="fg h">M2-11</text>
+<text x="262" y="980" class="fg">Rules: two-phase list delete (deleting flag; #208)</text>
+<text x="262" y="994" class="muted s">waits on M2-10</text>
+<rect x="40" y="1006" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1014" class="warn">blocked</text>
+<text x="180" y="1014" class="fg h">M2-12</text>
+<text x="262" y="1014" class="fg">Rules: Undo create with the original adder, and the own-uid anonymise</text>
+<text x="262" y="1028" class="muted s">waits on M2-10</text>
+<rect x="40" y="1040" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1048" class="warn">blocked</text>
+<text x="180" y="1048" class="fg h">M2-13</text>
+<text x="262" y="1048" class="fg">Rules: anonymise former members (M2.md L6, Q1 A) and its PLAN 3.1 and 3.2…</text>
+<text x="262" y="1062" class="muted s">waits on M2-12, M2-17</text>
+<rect x="40" y="1074" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1082" class="warn">blocked</text>
+<text x="180" y="1082" class="fg h">M2-14</text>
+<text x="262" y="1082" class="fg">Rules: list parts of HH-05, HH-06 and AUTH-04 (owner&apos;s unshare in Remove, eac…</text>
+<text x="262" y="1096" class="muted s">waits on M2-11</text>
+<polygon points="39,1116 49,1116 44,1107" class="info mk-progress"/>
+<text x="60" y="1116" class="info">in progress #748</text>
+<text x="180" y="1116" class="fg h">M2-15.2</text>
+<text x="262" y="1116" class="fg">App: the invite limit message (both window shapes denied, 20 in a live win…</text>
+<rect x="40" y="1128" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1136" class="warn">blocked</text>
+<text x="180" y="1136" class="fg h">M2-17</text>
+<text x="262" y="1136" class="fg">Rules fuzzing: extend the M1-06 reference model and fuzzer to lists and items</text>
+<text x="262" y="1150" class="muted s">waits on M2-11, M2-12, M2-14</text>
+<rect x="40" y="1162" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1170" class="warn">blocked</text>
+<text x="180" y="1170" class="fg h">M2-19</text>
+<text x="262" y="1170" class="fg">Data: items 1, the open list&apos;s listener, add and edit</text>
+<text x="262" y="1184" class="muted s">waits on M2-10</text>
+<rect x="40" y="1196" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1204" class="warn">blocked</text>
+<text x="180" y="1204" class="fg h">M2-20</text>
+<text x="262" y="1204" class="fg">Data: items 2, counted tick and delete, Undo, and the concurrency emulator te…</text>
+<text x="262" y="1218" class="muted s">waits on M2-19, M2-12</text>
+<rect x="40" y="1230" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1238" class="warn">blocked</text>
+<text x="180" y="1238" class="fg h">M2-21</text>
+<text x="262" y="1238" class="fg">Data: share, stop sharing and the resumable two-phase list delete</text>
+<text x="262" y="1252" class="muted s">waits on M2-20, M2-11</text>
+<text x="60" y="1272" class="muted">+29 more open tasks</text>
+<rect x="24" y="1296" width="832" height="98" rx="6" class="card"/>
+<text x="40" y="1320" class="fg h">M3 Packing rules (domain)</text>
+<text x="840" y="1320" class="fg" text-anchor="end">100%  2/2</text>
+<text x="40" y="1338" class="muted s">(After v1.) Scaling, per-person templates and merging as property-tested pure Kotlin.</text>
+<rect x="40" y="1350" width="640" height="8" rx="3" class="track"/>
+<rect x="40" y="1350" width="640" height="8" rx="3" class="full"/>
+<polyline points="40,1378 43,1381 48,1374" class="tick mk-done"/>
+<text x="60" y="1382" class="ok">2 done</text>
+<rect x="24" y="1406" width="832" height="66" rx="6" class="card"/>
+<text x="40" y="1430" class="fg h">M4 Packing templates and trips</text>
+<text x="840" y="1430" class="muted" text-anchor="end">not planned yet</text>
+<text x="40" y="1448" class="muted s">(After v1.) Template and rule editor, create a trip, trip checklist and one-off items.</text>
+<rect x="24" y="1484" width="832" height="66" rx="6" class="card"/>
+<text x="40" y="1508" class="fg h">M5 Barcode scanning</text>
+<text x="840" y="1508" class="muted" text-anchor="end">not planned yet</text>
+<text x="40" y="1526" class="muted s">(After v1.) Camera scanning, product lookup with a fallback to manual entry, duplicate warning.</text>
+<rect x="24" y="1562" width="832" height="266" rx="6" class="card"/>
+<text x="40" y="1586" class="fg h">M6 Release</text>
+<text x="840" y="1586" class="fg" text-anchor="end">65%  13/20</text>
+<text x="40" y="1604" class="muted s">Play internal track on each merge to main; App Check enforcement after the monitoring period.</text>
+<rect x="40" y="1616" width="640" height="8" rx="3" class="track"/>
+<rect x="40" y="1616" width="416" height="8" rx="3" class="bar"/>
+<polyline points="40,1644 43,1647 48,1640" class="tick mk-done"/>
+<text x="60" y="1648" class="ok">13 done</text>
+<circle cx="44" cy="1664" r="4.5" class="ok mk-ready"/>
+<text x="60" y="1668" class="ok">ready</text>
+<text x="180" y="1668" class="fg h">M6-05.1.…</text>
+<text x="262" y="1668" class="fg">ruff format, chunk 3: the 10 next-smallest unformatted files in scripts (iss…</text>
+<circle cx="44" cy="1684" r="4.5" class="ok mk-ready"/>
+<text x="60" y="1688" class="ok">ready</text>
+<text x="180" y="1688" class="fg h">M6-05.1.…</text>
+<text x="262" y="1688" class="fg">ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (…</text>
+<circle cx="44" cy="1704" r="4.5" class="ok mk-ready"/>
+<text x="60" y="1708" class="ok">ready</text>
+<text x="180" y="1708" class="fg h">M6-05.1.…</text>
+<text x="262" y="1708" class="fg">ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issu…</text>
+<circle cx="44" cy="1724" r="4.5" class="ok mk-ready"/>
+<text x="60" y="1728" class="ok">ready</text>
+<text x="180" y="1728" class="fg h">M6-05.1.…</text>
+<text x="262" y="1728" class="fg">mypy --strict, step 2c: the next six modules, one per-module section each (i…</text>
+<circle cx="44" cy="1744" r="4.5" class="ok mk-ready"/>
+<text x="60" y="1748" class="ok">ready</text>
+<text x="180" y="1748" class="fg h">M6-05.1.…</text>
+<text x="262" y="1748" class="fg">guards.sh: a line whose only change is added type annotations is not a remove…</text>
+<rect x="40" y="1760" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1768" class="warn">blocked</text>
+<text x="180" y="1768" class="fg h">M6-05.1.…</text>
+<text x="262" y="1768" class="fg">mypy --strict: test_pit_task.py</text>
+<text x="262" y="1782" class="muted s">waits on M6-05.1.2.2.2</text>
+<rect x="40" y="1794" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1802" class="warn">blocked</text>
+<text x="180" y="1802" class="fg h">M6-FU</text>
+<text x="262" y="1802" class="fg">Follow-up burn-down for M6</text>
+<text x="262" y="1816" class="muted s">waits on M6-05.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4 +3</text>
+<rect x="24" y="1840" width="832" height="442" rx="6" class="card"/>
+<text x="40" y="1864" class="fg h">MO Owner backlog</text>
+<text x="840" y="1864" class="fg" text-anchor="end">51%  15/29</text>
+<text x="40" y="1882" class="muted s">Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.</text>
+<rect x="40" y="1894" width="640" height="8" rx="3" class="track"/>
+<rect x="40" y="1894" width="331" height="8" rx="3" class="bar"/>
+<polyline points="40,1922 43,1925 48,1918" class="tick mk-done"/>
+<text x="60" y="1926" class="ok">15 done</text>
+<polygon points="39,1942 44,1937 49,1942 44,1947" class="bad mk-owner"/>
+<text x="60" y="1946" class="bad">owner to-do</text>
+<text x="180" y="1946" class="fg h">MO-O3</text>
+<text x="262" y="1946" class="fg">Check once in the real project what the email and password emulator tests r…</text>
+<polygon points="39,1962 44,1957 49,1962 44,1967" class="bad mk-owner"/>
+<text x="60" y="1966" class="bad">owner to-do</text>
+<text x="180" y="1966" class="fg h">MO-O4</text>
+<text x="262" y="1966" class="fg">Check once in the real project, with Google sign-in on, what the Google emul…</text>
+<polygon points="39,1982 44,1977 49,1982 44,1987" class="bad mk-owner"/>
+<text x="60" y="1986" class="bad">owner to-do</text>
+<text x="180" y="1986" class="fg h">MO-O5</text>
+<text x="262" y="1986" class="fg">Check once with a real Google sign-in which fields the Firebase Auth record k…</text>
+<polygon points="39,2002 44,1997 49,2002 44,2007" class="bad mk-owner"/>
+<text x="60" y="2006" class="bad">owner to-do</text>
+<text x="180" y="2006" class="fg h">MO-O8</text>
+<text x="262" y="2006" class="fg">Register App Check (Play Integrity, device integrity only) with the first rele…</text>
+<polygon points="39,2022 44,2017 49,2022 44,2027" class="bad mk-owner"/>
+<text x="60" y="2026" class="bad">owner to-do</text>
+<text x="180" y="2026" class="fg h">MO-O9</text>
+<text x="262" y="2026" class="fg">Adopt Git LFS for screenshot goldens (deferred: only when the revisit trigger …</text>
+<rect x="40" y="2038" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="2046" class="warn">blocked</text>
+<text x="180" y="2046" class="fg h">MO-01</text>
+<text x="262" y="2046" class="fg">Privacy text: replace the MO-O5 to-confirm marker in section 2 (en and da) …</text>
+<text x="262" y="2060" class="bad s">waits on MO-O5 (owner)</text>
+<rect x="40" y="2072" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="2080" class="warn">blocked</text>
+<text x="180" y="2080" class="fg h">MO-04.1</text>
+<text x="262" y="2080" class="fg">Privacy text: once the owner approves section 10, remove its draft marker an…</text>
+<text x="262" y="2094" class="bad s">waits on MO-O15 (owner)</text>
+<polygon points="39,2110 44,2105 49,2110 44,2115" class="bad mk-owner"/>
+<text x="60" y="2114" class="bad">owner to-do</text>
+<text x="180" y="2114" class="fg h">MO-O17</text>
+<text x="262" y="2114" class="fg">API keys, step 1: record both Firebase keys&apos; settings and 30-day traffic per AP…</text>
+<polygon points="39,2130 44,2125 49,2130 44,2135" class="bad mk-owner"/>
+<text x="60" y="2134" class="bad">owner to-do</text>
+<text x="180" y="2134" class="fg h">MO-O18</text>
+<text x="262" y="2134" class="fg">API keys, step 2: trim the Android key&apos;s API restrictions to the nine APIs the…</text>
+<text x="262" y="2148" class="bad s">waits on MO-O17 (owner)</text>
+<polygon points="39,2164 44,2159 49,2164 44,2169" class="bad mk-owner"/>
+<text x="60" y="2168" class="bad">owner to-do</text>
+<text x="180" y="2168" class="fg h">MO-O19</text>
+<text x="262" y="2168" class="fg">API keys, step 3: restrict the Android key to dk.bjarkebjarke.tally and the thr…</text>
+<text x="262" y="2182" class="bad s">waits on MO-O18 (owner), M1-217</text>
+<polygon points="39,2198 44,2193 49,2198 44,2203" class="bad mk-owner"/>
+<text x="60" y="2202" class="bad">owner to-do</text>
+<text x="180" y="2202" class="fg h">MO-O20</text>
+<text x="262" y="2202" class="fg">API keys, step 4: restrict the Browser key to the Auth action pages by HTTP re…</text>
+<text x="262" y="2216" class="bad s">waits on MO-O17 (owner)</text>
+<rect x="40" y="2228" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="2236" class="warn">blocked</text>
+<text x="180" y="2236" class="fg h">MO-07</text>
+<text x="262" y="2236" class="fg">Docs: record the hardened API key settings in M1.md R8 (final API lists, rest…</text>
+<text x="262" y="2250" class="bad s">waits on MO-O18 (owner), MO-O19 (owner), MO-O20 (owner)</text>
+<text x="60" y="2270" class="muted">+2 more open tasks</text>
+<text x="24" y="2316" class="fg h">Owner queue</text>
+<text x="856" y="2316" class="muted s" text-anchor="end">open PRs that are not drafts</text>
+<line x1="24" y1="2324" x2="856" y2="2324" class="rule"/>
+<text x="24" y="2348" class="fg h">#700</text>
+<text x="80" y="2348" class="fg">Bump the npm-minor-patch group in /firebase with 2 upda…</text>
+<text x="856" y="2348" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2370" class="fg h">#701</text>
+<text x="80" y="2370" class="fg">Bump the gradle-minor-patch group with 16 updates</text>
+<text x="856" y="2370" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2392" class="fg h">#702</text>
+<text x="80" y="2392" class="fg">Bump com.google.android.play:core-common from 1.0 to 2…</text>
+<text x="856" y="2392" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2414" class="fg h">#703</text>
+<text x="80" y="2414" class="fg">Bump com.google.android.gms:play-services-auth from 21.…</text>
+<text x="856" y="2414" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2436" class="fg h">#704</text>
+<text x="80" y="2436" class="fg">Bump detekt from 2.0.0-alpha.6 to 2.0.0-alpha.7</text>
+<text x="856" y="2436" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2458" class="fg h">#705</text>
+<text x="80" y="2458" class="fg">Bump com.google.android.gms:play-services-identity-crede…</text>
+<text x="856" y="2458" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2480" class="fg h">#740</text>
+<text x="80" y="2480" class="fg">M1-213.2: the rules tests run in three jest workers, one …</text>
+<text x="856" y="2480" class="ok" text-anchor="end">CI passing</text>
+<text x="24" y="2502" class="fg h">#747</text>
+<text x="80" y="2502" class="fg">M1-219: align the process docs with docs/DECISIONS.md</text>
+<text x="856" y="2502" class="ok" text-anchor="end">CI passing</text>
+<text x="24" y="2536" class="fg h">BLOCKERS</text>
+<text x="856" y="2536" class="muted s" text-anchor="end">13 open</text>
+<line x1="24" y1="2544" x2="856" y2="2544" class="rule"/>
+<text x="24" y="2568" class="bad">owner to-do</text>
+<text x="120" y="2568" class="fg h">#688</text>
+<text x="190" y="2568" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
+<text x="856" y="2568" class="muted" text-anchor="end">1d</text>
+<text x="24" y="2590" class="bad">owner to-do</text>
+<text x="120" y="2590" class="fg h">#689</text>
+<text x="190" y="2590" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
+<text x="856" y="2590" class="muted" text-anchor="end">1d</text>
+<text x="24" y="2612" class="bad">owner to-do</text>
+<text x="120" y="2612" class="fg h">#690</text>
+<text x="190" y="2612" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
+<text x="856" y="2612" class="muted" text-anchor="end">1d</text>
+<text x="24" y="2634" class="bad">owner to-do</text>
+<text x="120" y="2634" class="fg h">#716</text>
+<text x="190" y="2634" class="fg">[owner] MO-O8: Register App Check (Play Integrity, device…</text>
+<text x="856" y="2634" class="muted" text-anchor="end">0d</text>
+<text x="24" y="2656" class="info">PR to merge</text>
+<text x="120" y="2656" class="fg h">#740</text>
+<text x="190" y="2656" class="fg">M1-213.2: the rules tests run in three jest workers, one …</text>
+<text x="24" y="2678" class="info">PR to merge</text>
+<text x="120" y="2678" class="fg h">#747</text>
+<text x="190" y="2678" class="fg">M1-219: align the process docs with docs/DECISIONS.md</text>
+<text x="24" y="2700" class="warn">task</text>
+<text x="120" y="2700" class="fg h">M1-47</text>
+<text x="190" y="2700" class="fg">waits on M1-23</text>
+<text x="24" y="2722" class="warn">task</text>
+<text x="120" y="2722" class="fg h">M1-48</text>
+<text x="190" y="2722" class="fg">waits on M1-23, M1-47</text>
+<text x="24" y="2744" class="warn">task</text>
+<text x="120" y="2744" class="fg h">M1-FU</text>
+<text x="190" y="2744" class="fg">waits on M1-23, M1-47, M1-48 +6</text>
+<text x="24" y="2766" class="warn">task</text>
+<text x="120" y="2766" class="fg h">M1-213.5</text>
+<text x="190" y="2766" class="fg">waits on M1-213.2, M1-213.4</text>
+<text x="24" y="2788" class="warn">task</text>
+<text x="120" y="2788" class="fg h">M1-213.6</text>
+<text x="190" y="2788" class="fg">waits on M1-213.2</text>
+<text x="24" y="2810" class="warn">task</text>
+<text x="120" y="2810" class="fg h">M1-O24</text>
+<text x="190" y="2810" class="fg">waits on M1-213.5</text>
+<text x="24" y="2832" class="warn">task</text>
+<text x="120" y="2832" class="fg h">M1-O25</text>
+<text x="190" y="2832" class="fg">waits on M1-213.6</text>
 </svg>
