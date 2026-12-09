@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 246/262 (93%) | 16 |
+| M1 | Accounts and households | 247/263 (93%) | 16 |
 | M2 | Inventory lists | 18/59 (30%) | 41 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 246/262 done (93%), 16 open.
+**Progress:** 247/263 done (93%), 16 open.
 
 ### Tasks
 
@@ -374,6 +374,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-207 | Process&#58; the orchestrator sweeps sessions through a cheap subagent; routine worker results send n… | done | none | implementer |  |
 | M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
 | M1-217 | Tooling&#58; drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.p… | in progress | none | implementer | [#742](https://github.com/bondo/tally/issues/742) |
+| M1-217.1 | Tooling&#58; carry the ci.yml secret ban and surface rules of check_debug_apk.py into check_ci_hardeni… | done | none | implementer |  |
 | M1-198 | Tooling&#58; the Gradle gate self-tests get their own CI job (selftests), so the static job's 30 minu… | done | none | implementer |  |
 | M1-188 | Process&#58; the approver takes every owner-only PR merge (owner decision 7379631488 on #520) | done | none | implementer |  |
 | M1-208 | Tooling&#58; script the mechanical orchestrator steps (agent_metrics.py pacing line over state issues… | done | M1-191, M1-201 | implementer | [#672](https://github.com/bondo/tally/issues/672) |
@@ -883,7 +884,6 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **PR to merge** [#740](https://github.com/bondo/tally/issues/740): M1-213.2&#58; the rules tests run in three jest workers, one emulator project id each
-- **PR to merge** [#746](https://github.com/bondo/tally/issues/746): M1-217.1&#58; keep the ci.yml secret ban and surface rules in check_ci_hardening.py (first half of th…
 - **task** M1-47: waits on M1-23
 - **task** M1-48: waits on M1-23, M1-47
 - **task** M1-FU: waits on M1-23, M1-47, M1-48 +8
