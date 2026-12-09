@@ -75,6 +75,14 @@ ESLINT_VIOLATIONS = {
     "@typescript-eslint/no-unsafe-assignment": "export function f(j: string): number {\n    const v = JSON.parse(j);\n    return v;\n}\n",
 }
 PRETTIER_BAD = "export const a = {b:1,\n  c:2};\n"
+# M1-213.2 (check-speed item 2): the rules tests run in three jest workers on one emulator, each worker with its own project id. The suite
+# had 1224 tests, 61 of them "the fuzz finds the mutant" tests, all run in one process; they are three files fed from one list now.
+# These are floors, never lowered: a test or mutant dropped fails, a new one does not (a raise is a deliberate edit).
+WORKERS = 3
+MUTANT_TEST = "the fuzz finds the mutant: "
+MIN_MUTANTS = 61
+MIN_TESTS = 1224
+MUTANT_FILES = [f"fuzz-mutants-{i}.test.ts" for i in range(WORKERS)]
 
 
 def read(*parts):
@@ -291,6 +299,61 @@ def jest(options=None):
         return tool("jest", "--no-cache", "--rootDir", fx.dir)
 
 
+def mutant_problems(listing, mutant_files=MUTANT_FILES, minimum=MIN_MUTANTS):
+    """`listing` maps each test file to the titles of its tests. Every mutant test runs exactly once over the mutant files, none is left
+    out (at least `minimum`), and no mutant file is without one."""
+    problems = []
+    seen = {}
+    for name in mutant_files:
+        titles = [t for t in listing.get(name, []) if t.startswith(MUTANT_TEST)]
+        if not titles:
+            problems.append(f"{name}: no mutant test")
+        for t in titles:
+            seen.setdefault(t, []).append(name)
+    problems += [f"listed {len(files)} times: {t}" for t, files in seen.items() if len(files) > 1]
+    problems += [f"{name} runs a mutant test: {t}" for name, titles in listing.items() if name not in mutant_files
+                 for t in titles if t.startswith(MUTANT_TEST)]
+    if len(seen) < minimum:
+        problems.append(f"{len(seen)} mutants, at least {minimum} needed")
+    return problems
+
+
+def project_id_problems(files):
+    """`files` maps each test file to its text. Every initializeTestEnvironment call takes `projectId: h.PROJECT` (harness.ts: one id per
+    jest worker), so two workers never share a project and one clearFirestore never wipes another worker's data."""
+    problems = []
+    for name, text in files.items():
+        calls = text.split("initializeTestEnvironment(")[1:]
+        for call in calls:
+            if not re.match(r"\s*\{\s*projectId: h\.PROJECT\b", call):
+                problems.append(f"{name}: initializeTestEnvironment without projectId: h.PROJECT")
+    return problems
+
+
+def harness_project_problems(text):
+    code = "\n".join(ln for ln in text.splitlines() if not ln.strip().startswith("//"))
+    problems = []
+    if "JEST_WORKER_ID" not in code:
+        problems.append("harness.ts: PROJECT does not come from JEST_WORKER_ID")
+    if re.search(r'export const PROJECT = "', code):
+        problems.append("harness.ts: PROJECT is a fixed string")
+    return problems
+
+
+def collected_tests():
+    """Every test of the rules suite as jest collects it, without running one (no emulator): a name pattern nothing matches skips
+    them all, and a file whose tests are all skipped runs no hook."""
+    with tempfile.TemporaryDirectory() as out:
+        report = os.path.join(out, "report.json")
+        done = subprocess.run([os.path.join(BIN, "jest"), "--json", f"--outputFile={report}", "--testNamePattern=^(?!)$"],
+                              cwd=FB, capture_output=True, text=True, check=False)
+        if not os.path.exists(report):
+            raise AssertionError(done.stdout + done.stderr)
+        with open(report, encoding="utf-8") as f:
+            data = json.load(f)
+    return {os.path.basename(r["name"]): [a["fullName"] for a in r["assertionResults"]] for r in data["testResults"]}
+
+
 class HelperNegativeCases(unittest.TestCase):
     def test_commented_out_or_masked_command_does_not_count(self):
         cmd = "bash -c 'cd firebase && npm run typecheck --silent'"
@@ -449,7 +512,9 @@ class Config(unittest.TestCase):
         scripts = json.loads(read("firebase", "package.json"))["scripts"]
         for name, command in SCRIPTS.items():
             self.assertEqual(scripts.get(name), command, name)
-        self.assertIn("jest --runInBand", scripts["test"])
+        # M1-213.2: the rules tests run in three jest workers, one emulator project id each (not --runInBand).
+        self.assertNotIn("--runInBand", scripts["test"])
+        self.assertIn(f'"jest --maxWorkers={WORKERS}"', scripts["test"])
         self.assertTrue(scripts["test"].startswith("firebase emulators:exec --only firestore --project demo-tally"))
 
     def test_tsconfig_is_strict(self):
@@ -497,8 +562,10 @@ class Config(unittest.TestCase):
                                 "expect(want).toContainEqual(expect.stringMatching(/: allowed$/));"),
             "harness.test.ts": ("planTemplates throws on %s", "expected: %s", "a collection no probe touches"),
             # M1-06 (P17): the row check, the fuzz with the base cases first, its run count, the seeded mutants it must find.
-            "fuzz.test.ts": ("expect(ROWS).toEqual(h.allowedMethods(h.RULES));", "const RUNS = 3000;", "examples, ...(seed",
-                             'rejects.toThrow("the emulator says allowed, the model denied")'),
+            "fuzz.test.ts": ("expect(ROWS).toEqual(h.allowedMethods(h.RULES));", "examples, ...(seed"),
+            # M1-213.2: the mutants and RUNS live in one shared file; fuzz-mutants-0..2.test.ts each run a third of the list.
+            "fuzz-mutants.ts": ("export const RUNS = 3000;", "numRuns: 3 * RUNS, endOnFailure: true",
+                                'rejects.toThrow("the emulator says allowed, the model denied")'),
         }
         for name, needles in parts.items():
             lines = [ln for ln in read("firebase", "test", name).splitlines() if not ln.strip().startswith("//")]
@@ -660,6 +727,71 @@ class Behaviour(unittest.TestCase):
             with self.subTest(tool=args[0]):
                 code, out = tool(*args)
                 self.assertEqual(code, 0, out)
+
+
+class ParallelRulesTests(unittest.TestCase):
+    """M1-213.2 (check-speed item 2): three jest workers, one emulator project id each."""
+
+    GOOD = {f: [f"{MUTANT_TEST}m{i}", f"{MUTANT_TEST}m{i + 3}"] for i, f in enumerate(MUTANT_FILES)}
+
+    def test_mutant_check_accepts_the_mutants_split_over_the_three_files(self):
+        self.assertEqual(mutant_problems(self.GOOD, minimum=6), [])
+
+    def test_mutant_check_rejects_a_mutant_left_out(self):
+        short = {**self.GOOD, MUTANT_FILES[1]: self.GOOD[MUTANT_FILES[1]][:1]}
+        self.assertNotEqual(mutant_problems(short, minimum=6), [])
+
+    def test_mutant_check_rejects_a_mutant_listed_twice(self):
+        twice = {**self.GOOD, MUTANT_FILES[1]: [*self.GOOD[MUTANT_FILES[1]], f"{MUTANT_TEST}m0"]}
+        self.assertIn(f"listed 2 times: {MUTANT_TEST}m0", mutant_problems(twice, minimum=6))
+
+    def test_mutant_check_rejects_a_file_without_mutants(self):
+        empty = {**self.GOOD, MUTANT_FILES[2]: ["something else"]}
+        self.assertIn(f"{MUTANT_FILES[2]}: no mutant test", mutant_problems(empty, minimum=4))
+        self.assertIn(f"{MUTANT_FILES[2]}: no mutant test", mutant_problems({k: v for k, v in self.GOOD.items() if k != MUTANT_FILES[2]}, minimum=4))
+
+    def test_mutant_check_rejects_a_mutant_test_in_another_file(self):
+        stray = {**self.GOOD, "fuzz.test.ts": [f"{MUTANT_TEST}m0"]}
+        self.assertNotEqual(mutant_problems(stray, minimum=6), [])
+
+    def test_project_id_check_accepts_h_project_and_rejects_anything_else(self):
+        ok = "env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules } });\n"
+        self.assertEqual(project_id_problems({"a.test.ts": ok, "b.test.ts": "no environment\n"}), [])
+        self.assertEqual(project_id_problems({"a.test.ts": ok + ok}), [])
+        multi = "await initializeTestEnvironment({\n    projectId: h.PROJECT,\n    firestore: { rules },\n});\n"
+        self.assertEqual(project_id_problems({"a.test.ts": multi}), [])
+        for what, text in {
+            "literal": ok.replace("h.PROJECT", '"demo-tally"'),
+            "other constant": ok.replace("h.PROJECT", "PROJECT"),
+            "none": "await initializeTestEnvironment({ firestore: { rules } });\n",
+            "second call": ok + ok.replace("h.PROJECT", '"demo-tally"'),
+            "not an object": "await initializeTestEnvironment(options);\n",
+        }.items():
+            with self.subTest(what):
+                self.assertNotEqual(project_id_problems({"a.test.ts": text}), [])
+
+    def test_harness_project_check(self):
+        good = 'export const PROJECT = `demo-tally-${Number(process.env.JEST_WORKER_ID ?? "1") - 1}`;\n'
+        self.assertEqual(harness_project_problems(good), [])
+        self.assertNotEqual(harness_project_problems('export const PROJECT = "demo-tally";\n'), [])
+        self.assertNotEqual(harness_project_problems("// JEST_WORKER_ID\nexport const PROJECT = `demo-tally`;\n"), [])
+
+    def test_every_test_file_takes_its_project_id_from_the_harness(self):
+        names = sorted(n for n in os.listdir(os.path.join(FB, "test")) if n.endswith(".ts"))
+        files = {n: read("firebase", "test", n) for n in names if n != "harness.ts"}
+        self.assertEqual(project_id_problems(files), [])
+        self.assertEqual(harness_project_problems(read("firebase", "test", "harness.ts")), [])
+
+    def test_the_emulator_keeps_one_project_per_worker(self):
+        self.assertIs(json.loads(read("firebase", "firebase.json"))["emulators"]["singleProjectMode"], False)
+
+    def test_the_mutant_files_run_every_mutant_once_and_the_suite_loses_no_test(self):
+        listing = collected_tests()
+        self.assertEqual(mutant_problems(listing), [])
+        total = sum(len(titles) for titles in listing.values())
+        self.assertGreaterEqual(total, MIN_TESTS)
+        for name in MUTANT_FILES:
+            self.assertIn(name, listing)
 
 
 class NoLeftovers(unittest.TestCase):
