@@ -35,7 +35,7 @@ class TransferOwnershipEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val (toBob, toCat) = List(2) { checkNotNull(households.createInvite(home)) }
+            val (toBob, toCat) = List(2) { checkNotNull(households.inviteCode(home)) }
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
             val cat = signIn("Cat")
@@ -63,7 +63,7 @@ class TransferOwnershipEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val (toBob, toCat) = List(2) { checkNotNull(households.createInvite(home)) }
+            val (toBob, toCat) = List(2) { checkNotNull(households.inviteCode(home)) }
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
             val cat = signIn("Cat")
@@ -93,7 +93,7 @@ class TransferOwnershipEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val (toBob, toCat) = List(2) { checkNotNull(households.createInvite(home)) }
+            val (toBob, toCat) = List(2) { checkNotNull(households.inviteCode(home)) }
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
             val cat = signIn("Cat")
@@ -123,7 +123,7 @@ class TransferOwnershipEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
 

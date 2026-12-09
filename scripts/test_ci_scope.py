@@ -398,8 +398,11 @@ class CiWiring(unittest.TestCase):
     def test_the_unit_job_restores_and_saves_pits_history_with_no_condition(self):
         # M1-213.4: every mutation of the cache step is flagged; the real step is the shape pit_history_problems documents.
         self.assertEqual(pit_history_problems(ci_text()), [])
-        self.assertTrue(check_debug_apk.unit_conditions_ok(ci_text()))  # a step with no `if:` leaves the frozen allowlist alone
         step = "      - uses: " + PIT_CACHE_USES + "\n"
+        # A step with no `if:` leaves the unit-job condition rule alone; an `if:` on it breaks that rule (scripts/check_ci_hardening.py).
+        self.assertTrue(check_ci_hardening.unit_conditions_ok(ci_text()))
+        conditional = step.replace("      - uses: ", "      - if: github.event_name == 'pull_request'\n        uses: ")
+        self.assertFalse(check_ci_hardening.unit_conditions_ok(ci_text().replace(step, conditional, 1)))
         path = "          path: core/domain/build/pit-history\n"
         key = "          key: pit-history-${{ github.run_id }}\n"
         restore = "          restore-keys: pit-history-\n"

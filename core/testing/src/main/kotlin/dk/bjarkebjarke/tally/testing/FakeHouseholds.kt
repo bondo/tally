@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
+import dk.bjarkebjarke.tally.domain.household.InviteResult
 import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
@@ -32,7 +33,7 @@ class FakeHouseholds(
     val created = mutableListOf<String>()
     val invitesMade = mutableListOf<String>()
     var createResult: Membership = Membership.Member("h1")
-    var inviteResult: String? = "h1_secret"
+    var inviteResult: InviteResult = InviteResult.Created("h1_secret")
 
     /** HH-03: what [invite] and [join] answer, and the codes they were asked about. */
     var lookup: InviteLookup = InviteLookup.Open("Vestergade 12")
@@ -60,7 +61,7 @@ class FakeHouseholds(
         return result
     }
 
-    override suspend fun createInvite(householdId: String): String? {
+    override suspend fun createInvite(householdId: String): InviteResult {
         invitesMade += householdId
         gate?.await()
         return inviteResult
