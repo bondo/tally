@@ -2968,7 +2968,7 @@ notes = "Split from M2-15 (allow-then-require, its notes). area:security-rules. 
 id = "M2-15.2"
 title = "App: the invite limit message (both window shapes denied, 20 in a live window)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-15"]
@@ -4157,7 +4157,7 @@ status = "todo"
 assignee = "owner"
 risk = "high"
 depends_on = ["MO-O18", "M1-217"]
-notes = "docs/milestones/M1.md R8. Skipped if MO-O17 found the Android key in the Auth email links (the browser action page sends no Android headers, so every verification and reset link would fail): then this row's status becomes dropped with that reason in its notes, through a status-sync PR (an issue closed as not planned does not finish an owner task), which frees MO-07. Waits for the CI debug APK drop (owner decision 7522837739 item 2): the test key D7:6D:7F:... is not listed, so the main-push debug APK would be refused. No drop row exists yet (PR 723 drops only the GitHub APK rows), so the first step here is a check: the latest push to main has no tally-debug-<sha> artifact (Actions, the ci run of that push); if it has one, stop. The drop row's id goes into this row's depends_on when that row is written. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Android key (auto created by Firebase)', Application restrictions: Android apps; Add an item three times, each with package name dk.bjarkebjarke.tally and one SHA-1: 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7 (deployment certificate, signs installs today), DB:42:6C:11:42:71:36:14:2C:BE:8F:EB:5F:10:D6:10:05:30:16:B3 and 04:29:8E:64:70:DD:99:1A:A5:22:9A:CE:D3:58:31:1A:4A:33:3E:F9 (hybrid certificates Play may switch to; #695 comment 7520780779); Save. Wait 10 minutes, then run the R8 check (a) to (f) on the Play internal build installed from Play (a sideloaded or local build is refused by design) and post the result; a failed check is rolled back the same day. When Play rotates or adds a signing certificate, its SHA-1 is added here first. Done before App Check enforcement (M6)"
+notes = "docs/milestones/M1.md R8. Skipped if MO-O17 found the Android key in the Auth email links (the browser action page sends no Android headers, so every verification and reset link would fail): then this row's status becomes dropped with that reason in its notes, through a status-sync PR (an issue closed as not planned does not finish an owner task), which frees MO-07. Waits for the CI debug APK drop (owner decision 7522837739 item 2): the test key D7:6D:7F:... is not listed, so the main-push debug APK would be refused. The drop is M1-217 (in depends_on), so the first step here is a check: the latest push to main has no tally-debug-<sha> artifact (Actions, the ci run of that push); if it has one, stop. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Android key (auto created by Firebase)', Application restrictions: Android apps; Add an item three times, each with package name dk.bjarkebjarke.tally and one SHA-1: 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7 (deployment certificate, signs installs today), DB:42:6C:11:42:71:36:14:2C:BE:8F:EB:5F:10:D6:10:05:30:16:B3 and 04:29:8E:64:70:DD:99:1A:A5:22:9A:CE:D3:58:31:1A:4A:33:3E:F9 (hybrid certificates Play may switch to; #695 comment 7520780779); Save. Wait 10 minutes, then run the R8 check (a) to (f) on the Play internal build installed from Play (a sideloaded or local build is refused by design) and post the result; a failed check is rolled back the same day. When Play rotates or adds a signing certificate, its SHA-1 is added here first. Done before App Check enforcement (M6)"
 
 [[task]]
 id = "MO-O20"
@@ -4315,10 +4315,11 @@ notes = "docs/proposals/check-speed.md item 1; owner decision 7521575637 on #663
 id = "M1-213.2"
 title = "Tooling: the rules tests run in three jest workers, one emulator project id each (check-speed item 2)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
+pr = 740
 notes = "docs/proposals/check-speed.md item 2; owner decision 7521575637 on #663 (starts without an owner decision). Split the 61 'the fuzz finds the mutant' tests of firebase/test/fuzz.test.ts into three files fed from one shared list, take the project id from JEST_WORKER_ID (demo-tally-0..2) in harness.ts, drop --runInBand from npm test, set singleProjectMode: false in firebase/firebase.json, and update the --runInBand pin of scripts/test_firebase_ts.py. No fuzz or mutant case and no RUNS value is dropped or lowered (that would be a threshold change), and firestore.rules is not touched. Test first, failing before the change: a count check that the three files together run each of the 61 mutants exactly once and that the whole suite still runs all 1224 tests (as run_hook_tests.py counts tests), and that every test file takes its project id from harness.ts (h.PROJECT), with negative cases (a mutant left out, one listed twice, a file with no mutants, a test file whose initializeTestEnvironment does not use h.PROJECT). The PR changes the rules tests, so it carries the label area:security-rules (docs/PLAN.md 9.1), with the second reviewer that brings and no low-risk approval; risk stays normal. Expected: rules tests 571 s to about 200 s, firebase job 687 s to about 320 s (measured: 195 s against 613 s locally). Measure (owner rule 7517126875): the PR shows before and after CI times of the firebase job and its rules tests step, before = the runs the proposal cites (main 47973728331, rules PR 47968120132) or a fresh main run, after = this PR's own run (it changes firebase/, so the rules tests run) and the first main push after merge, from actions/runs/{id}/jobs, and how; plus the test count of both runs. Size about 100 changed lines. Implementer env (firebase/ is no process file); owner-only paths (CODEOWNERS /firebase/, /scripts/), so an owner or approver merge"
 
 [[task]]
@@ -4335,7 +4336,7 @@ notes = "docs/proposals/check-speed.md item 3; owner decision 7521575637 on #663
 id = "M1-213.4"
 title = "Tooling: PIT incremental history from main on PRs; main keeps the full run, threshold stays 80 (check-speed item 4)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -4380,7 +4381,7 @@ status = "parked"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-22.3", "M1-22.5", "M1-153"]
-notes = "Found by M1-22.5 (PR 618 round 1 review: after Change password the accessibility focus stays on the button, and whether TalkBack speaks a field's new error on a node without focus shows only on a device, ANDROID-BEST-PRACTICES section 7). The cloud sessions have no device or emulator (no KVM). With the main-push debug APK (M1-153) and TalkBack on, Account, Change password (M1-22.3): (a) a wrong current password and a 12-character new password, double-tap Change password: note what is heard, and what is heard when focus moves to the current password field (expected there: the field, then 'Wrong password.', not 'Invalid input'); (b) the right current password and a short new password: the same for the new field ('Use at least 12 characters'); (c) offline: 'This needs a connection' should be spoken once without moving focus (polite live region). Note the result on #15. If (a) or (b) is silent after the tap, or (c) is not spoken, file an issue for M1-22.5's screen (for (a) or (b): move focus to the first field in error, or announce it). Parked by owner decision 7452464017 on #593 (2026-12-06): postponed; the owner sets it back to todo."
+notes = "Found by M1-22.5 (PR 618 round 1 review: after Change password the accessibility focus stays on the button, and whether TalkBack speaks a field's new error on a node without focus shows only on a device, ANDROID-BEST-PRACTICES section 7). The cloud sessions have no device or emulator (no KVM). With the Play internal build (the debug APK is dropped, M1-217) and TalkBack on, Account, Change password (M1-22.3): (a) a wrong current password and a 12-character new password, double-tap Change password: note what is heard, and what is heard when focus moves to the current password field (expected there: the field, then 'Wrong password.', not 'Invalid input'); (b) the right current password and a short new password: the same for the new field ('Use at least 12 characters'); (c) offline: 'This needs a connection' should be spoken once without moving focus (polite live region). Note the result on #15. If (a) or (b) is silent after the tap, or (c) is not spoken, file an issue for M1-22.5's screen (for (a) or (b): move focus to the first field in error, or announce it). Parked by owner decision 7452464017 on #593 (2026-12-06): postponed; the owner sets it back to todo."
 
 [[task]]
 id = "M1-193"
@@ -4595,10 +4596,10 @@ notes = "Found by M1-22.5 (#620): those screens set isError on a text field with
 id = "M1-217"
 title = "Tooling: drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.py, README Debug APK)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
-depends_on = []
+depends_on = ["M1-217.1"]
 notes = "Owner decision 7522837739 on #663 item 2 (follows the GitHub APK drop, 7459587617: the Play internal track is the only install channel). Tooling env (.github/ is protected), owner-only merge, size M. Remove the push-to-main steps that write the test keystore and google-services.json, build and sign the debug APK and upload the `tally-debug-<sha>` artifact in ci.yml; delete scripts/check_debug_apk.py and its test; remove the matching rules from scripts/test_ci_scope.py (and ci_scope.py if it names them); drop README 'Debug APK'. Test-first with negative cases: a check that ci.yml has no step that uses TALLY_TEST_KEYSTORE_* or uploads an artifact named tally-debug, and the ci_scope tests pass without the removed rules. play-internal.yml and its check (check_play_internal.py, which exempts check_debug_apk.py) stay consistent: drop that exemption. Owner steps after it merges: delete the TALLY_TEST_KEYSTORE_* secrets and the test-key Android OAuth client (D7:6D:7F:...) if nothing else uses them. Size: about 1,350 changed lines, nearly all of it deletions (scripts/check_debug_apk.py 363 lines and scripts/test_check_debug_apk.py 898 lines, plus the ci.yml steps and their two wiring steps, the scripts/test_ci_scope.py, test_screenshots.py, test_coverage_impact.py and verify.sh references, and README Debug APK). It is one mechanical deletion that cannot be split: the check and its test read the ci.yml steps, so removing the steps without them (or the reverse) leaves CI red. The orchestrator records big-pr when that PR comes."
 
 [[task]]

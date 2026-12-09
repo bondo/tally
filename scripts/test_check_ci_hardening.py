@@ -4,9 +4,10 @@ Run: python3 -I scripts/test_check_ci_hardening.py
 
 The check runs on the real files first, then on copies with one defect each, which must each be reported: a job without a
 timeout, python3 or node taken from the runner image, `npm ci` that runs install scripts, a gitleaks download without
-retries or https-only redirects. M1-217.1 adds the ci.yml surface rules that the debug APK check (scripts/check_debug_apk.py) holds today and that
-must outlive it: no secret anywhere in ci.yml but the unit job's steps, the three APK secret names nowhere else, read-only permissions, the
-triggers, the uploads. M1-73 adds the CodeQL workflow rules (issue 189 item 7, Q6 A) and the rule that every `uses:` is
+retries or https-only redirects. M1-217 adds the rules that the dropped debug APK leaves (no test key, no tally-debug artifact, no README Debug
+APK section). M1-217.1 adds the ci.yml surface rules that the deleted debug APK check (scripts/check_debug_apk.py) held, so they outlive
+it: no secret anywhere in ci.yml, the three APK secret names nowhere else, read-only permissions, the triggers, the uploads.
+M1-73 adds the CodeQL workflow rules (issue 189 item 7, Q6 A) and the rule that every `uses:` is
 a commit sha with a version tag comment.
 """
 
@@ -36,6 +37,7 @@ REQ_CI = "scripts/requirements-ci.txt"
 REQ_CI_IN = "scripts/requirements-ci.in"
 REQ_LINT = "scripts/requirements-lint.txt"
 REQ_LINT_IN = "scripts/requirements-lint.in"
+README = "README.md"
 INSTALL_CI = "pip install --require-hashes -r scripts/requirements-ci.txt"
 INSTALL_LINT = "pip install --require-hashes -r scripts/requirements-lint.txt"
 HASH = "--hash=sha256:" + "0123456789abcdef" * 4
@@ -50,7 +52,7 @@ class Rules(unittest.TestCase):
         self.root = Path(tmp.name)
         shell = (p.relative_to(ROOT).as_posix() for p in (ROOT / "scripts").glob("*.sh"))
         workflows = (p.relative_to(ROOT).as_posix() for p in (ROOT / WORKFLOW_DIR).glob("*.y*ml"))
-        for name in (CI, STATUS, CODEQL, VERIFY, ADR, *workflows, REQ_CI, REQ_CI_IN, REQ_LINT, REQ_LINT_IN, *shell):
+        for name in (CI, STATUS, CODEQL, VERIFY, README, ADR, *workflows, REQ_CI, REQ_CI_IN, REQ_LINT, REQ_LINT_IN, *shell):
             if not (ROOT / name).exists():
                 continue  # a missing file is the check's finding, not the test's crash
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
@@ -495,7 +497,7 @@ class Rules(unittest.TestCase):
     def put_step(self, job, step):
         return self.edit_yaml(CI, lambda w: w["jobs"][job]["steps"].append(step))
 
-    def test_no_ci_job_but_the_unit_steps_names_a_secret(self):
+    def test_no_ci_job_names_a_secret(self):
         env = {"K": "${{ secrets.PLAY_UPLOAD_KEYSTORE_B64 }}"}
         cases = {
             "a step env": lambda w: w["jobs"]["static"]["steps"].append({"name": "x", "env": env, "run": "true"}),
@@ -508,11 +510,15 @@ class Rules(unittest.TestCase):
             "secrets: inherit": lambda w: w["jobs"]["static"].update(secrets="inherit"),
             "the whole context": lambda w: w["jobs"]["static"]["steps"].append({"name": "x", "run": "echo '${{ toJSON(secrets) }}'"}),
             "an index": lambda w: w["jobs"]["static"]["steps"].append({"name": "x", "run": "echo ${{ secrets['ANY_NAME'] }}"}),
+            # M1-217 (R2-01 on #742): the unit job's steps are scanned too. Not an APK secret name, so debug_apk_problems cannot be what flags them.
+            "a unit step env": lambda w: w["jobs"]["unit"]["steps"].append({"name": "x", "env": env, "run": "true"}),
+            "a unit step run line": lambda w: w["jobs"]["unit"]["steps"].append({"name": "x", "run": "echo ${{ secrets.ANY_NAME }}"}),
+            "a unit step `with`": lambda w: w["jobs"]["unit"]["steps"].append({"uses": f"actions/cache@{SHA}", "with": {"key": "${{ secrets.ANY_NAME }}"}}),
         }
         for name, change in cases.items():
             with self.subTest(name):
                 self.setUp()
-                self.flagged(self.edit_yaml(CI, change), "ci.yml", "secret")
+                self.flagged(self.edit_yaml(CI, change), "ci.yml", "needs none")
         self.setUp()
         self.assertEqual([p for p in c.problems(self.root) if "secret" in p], [])
 
@@ -611,6 +617,27 @@ class Rules(unittest.TestCase):
         self.assertFalse(c.unit_conditions_ok("jobs: {}"))
         mutated = {**c.EXPECTED_REPORTS, "with": {**c.EXPECTED_REPORTS["with"], "retention-days": 30}}
         self.assertFalse(c.unit_conditions_ok(yaml.safe_dump({"jobs": {"unit": {"steps": [mutated]}}})))
+
+    # M1-217 (owner decision 7522837739 item 2 on #663): the Play internal build is the only install channel, so CI builds no APK to download.
+    def test_ci_builds_and_uploads_no_debug_apk_and_reads_no_test_key(self):
+        keystore_use = {"env": {"K": "${{ secrets.TALLY_TEST_KEYSTORE_B64 }}"}, "run": "true"}
+        upload = {"uses": f"actions/upload-artifact@{SHA}", "with": {"name": "tally-debug-${{ github.sha }}", "path": "app/build/outputs/apk/debug/*.apk"}}
+        cases = {
+            "TALLY_TEST_KEYSTORE": keystore_use,
+            "GOOGLE_SERVICES_JSON": {"env": {"G": "${{ secrets.GOOGLE_SERVICES_JSON }}"}, "run": "true"},
+            "android.injected.signing": {"run": "./gradlew -Pandroid.injected.signing.store.file=x :app:assembleDebug"},
+            "tally-debug": upload,
+            "artifact upload": {**upload, "uses": f"Actions/Upload-Artifact@{SHA}", "with": {"name": "x", "path": "y"}},
+        }
+        for word, step in cases.items():
+            with self.subTest(word):
+                self.setUp()
+                self.flagged(self.edit_yaml(CI, lambda w, step=step: w["jobs"]["unit"]["steps"].append(step)), "ci.yml", word)
+
+    def test_no_workflow_file_names_the_test_keystore_and_the_readme_has_no_debug_apk_section(self):
+        self.flagged(self.edit(STATUS, "jobs:\n", "jobs:\n  # TALLY_TEST_KEYSTORE_B64 once signed the debug APK\n"), "status.yml", "TALLY_TEST_KEYSTORE")
+        self.setUp()
+        self.flagged(self.set_text(README, "# Tally\n\n## Debug APK\n\nDownload it.\n"), "README.md", "Debug APK")
 
     def test_the_adr_records_the_checksum_only_decision(self):
         self.flagged(self.set_text(ADR, "# ADR 0003\n"), "ADR", "verify-signatures")

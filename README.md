@@ -16,15 +16,7 @@ when issues change or `main` is pushed; how it works and what the markers mean: 
 The second picture is the dependency graph of the tasks that are not done: arrows run from a dependency to the task
 that waits on it, transitive arrows are left out, and each milestone band says how many of its tasks are done.
 
-## Debug APK
-
-Pushes to `main` (a newer push can cancel an older run) upload the debug APK that CI builds as an Actions artifact named `tally-debug-<short sha>`, kept for 30 days:
-open the CI run for the commit on the Actions tab and download it under Artifacts (the file is a zip with one `.apk`).
-The newest one: [successful CI runs of pushes to `main`](https://github.com/bondo/tally/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush+is%3Asuccess), newest on top; open the top run and download `tally-debug-<short sha>` under Artifacts.
-It is built with the real Firebase project config (`google-services.json` from the `GOOGLE_SERVICES_JSON` secret, M1-O1) and signed with the stable test key (`TALLY_TEST_KEYSTORE_B64`, alias `tally-test`), whose fingerprints are registered in Firebase (M3-O2, #454), so each new APK installs over the last one and Google sign-in can work (MO-O5).
-The repository is public, so this is a public artifact: anyone signed in to GitHub can download it, and the Firebase config in it is not a secret by design (owner decision 7301488046 on #475).
-What you do in it is real data in the real Firebase project: before MO-O2 (#291) approves the privacy text, nobody but you may use it. Install it on your own device only.
-The test key is not the release key (MO-O6). Pull requests build with the `demo-tally` stand-in (M1-30), read no secret and do not publish an APK; the job summary of each push to `main` shows the APK's certificate SHA-256.
+## Unit test reports
 
 When the unit test step of the `unit` job fails (pull request or push), CI keeps its unit test reports (the JUnit XML, with the failing class's output) as the artifact `unit-test-reports-<attempt>` for 7 days; a passing run uploads nothing (M1-164).
 

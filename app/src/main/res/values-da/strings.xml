@@ -136,6 +136,8 @@
     <string name="household_create_failed">Husstanden kunne ikke oprettes. Prøv igen.</string>
     <string name="household_already">Du er allerede i en husstand</string>
     <string name="household_invite_failed">Invitationen kunne ikke oprettes. Prøv igen.</string>
+    <string name="household_invite_limit">Husstandens grænse for invitationer er nået. Du kan invitere igen kl. %1$s.</string>
+    <string name="household_invite_limit_unknown">Husstandens grænse for invitationer er nået. Prøv igen senere.</string>
     <string name="household_revoke_failed">Invitationen kunne ikke tilbagekaldes. Prøv igen.</string>
     <plurals name="household_member_count">
         <item quantity="one">%d medlem</item>
