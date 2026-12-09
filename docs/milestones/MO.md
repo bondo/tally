@@ -11,7 +11,7 @@ finish and the next one can start (owner decision 7453732821 on #593, which amen
 
 **What moves here:**
 * every open owner task (`assignee = "owner"`, status `todo`) becomes `MO-O<n>`, in its old relative order;
-* every open agent task that depends on one of them becomes `MO-<nn>` (today MO-01, MO-02 and MO-03).
+* every open agent task that depends on one of them becomes `MO-<nn>` (today MO-01 and MO-02; MO-03 was dropped, 7459587617).
   A parked owner task (M1-O23) stays where it is until the owner unparks it.
 
 Each moved row keeps its old id in its notes as `was <old id> (7453732821)`, and the issue of an owner task is renamed

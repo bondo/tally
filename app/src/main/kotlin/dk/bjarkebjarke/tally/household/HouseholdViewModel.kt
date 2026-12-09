@@ -53,6 +53,13 @@ class HouseholdViewModel(
     private var watching: Job? = null
     private var inviteReads = 0
 
+    /**
+     * A create of the user's own is in flight. Its local write shows the new `householdId` before the batch commits,
+     * so the listeners start early and the rules refuse them (#724): what they show meanwhile is dropped, and they
+     * start again once the create is done.
+     */
+    private var creating = false
+
     init {
         viewModelScope.launch {
             me.current().distinctUntilChanged().collect { user -> follow(user?.uid.orEmpty(), user?.householdId) }
@@ -68,41 +75,49 @@ class HouseholdViewModel(
             HouseholdUiState(loaded = uid.isNotEmpty(), myUid = uid, householdId = householdId, newName = it.newName)
         }
         if (householdId == null) return
-        watching =
-            viewModelScope.launch {
-                launch { details.household(householdId).collect { s -> state.update { it.copy(household = s) } } }
-                launch { followMembers(householdId) }
-                refreshInvites(householdId)
-            }
+        watch(householdId)
     }
 
-    /**
-     * The members are live, the open invites are read once: a join deletes the used invite, so when the set of members
-     * changes after the first emission the invites are read again (#726). A rename, or a null list after the first
-     * emission, changes nothing.
-     */
-    private suspend fun followMembers(householdId: String) {
-        var known: Set<String>? = null
-        details.members(householdId).collect { m ->
-            state.update { it.copy(members = m.orEmpty()) }
-            val uids = m?.map { it.uid }?.toSet()
-            when {
-                uids == null -> if (known == null) known = emptySet()
-                known != null && known != uids -> viewModelScope.launch { refreshInvites(householdId) }
+    private fun watch(householdId: String) {
+        watching?.cancel()
+        watching =
+            viewModelScope.launch {
+                launch {
+                    details.household(householdId).collect { s ->
+                        if (!(creating && s == HouseholdState.Gone)) state.update { it.copy(household = s) }
+                    }
+                }
+                launch {
+                    // The invites are read once: a join deletes the used invite, so a changed member set after the
+                    // first emission reads them again (#726). A rename, or a null list later on, changes nothing.
+                    var known: Set<String>? = null
+                    details.members(householdId).collect { m ->
+                        if (!(creating && m == null)) state.update { it.copy(members = m.orEmpty()) }
+                        val uids = m?.map { it.uid }?.toSet()
+                        if (uids == null) {
+                            if (known == null) known = emptySet()
+                        } else {
+                            if (known != null && known != uids) launch { refreshInvites(householdId) }
+                            known = uids
+                        }
+                    }
+                }
+                refreshInvites(householdId, quietly = creating)
             }
-            if (uids != null) known = uids
-        }
     }
 
     /** Only the latest started read shows its result: an older, slower one must not bring back a deleted invite. */
-    private suspend fun refreshInvites(householdId: String) {
+    private suspend fun refreshInvites(
+        householdId: String,
+        quietly: Boolean = false,
+    ) {
         val read = ++inviteReads
         val open = connectivity.whenOnline { details.openInvites(householdId) }
         val invites = (open as? ConnectionResult.Done)?.value
         state.update {
             when {
                 it.householdId != householdId || read != inviteReads -> it
-                invites == null -> it.copy(invitesFailed = true)
+                invites == null -> if (quietly) it else it.copy(invitesFailed = true)
                 else -> it.copy(invites = rows(invites, clock()), invitesFailed = false)
             }
         }
@@ -125,9 +140,13 @@ class HouseholdViewModel(
             return
         }
         state.update { it.copy(busy = true, message = null) }
+        creating = true
         viewModelScope.launch {
             val result = connectivity.whenOnline { households.create(Validation.normalizedName(current.newName)) }
+            creating = false
             state.update { it.copy(busy = false, message = createMessage(result)) }
+            val created = ((result as? ConnectionResult.Done)?.value as? Membership.Member)?.householdId
+            if (created != null && created == state.value.householdId) watch(created) // the commit is done
         }
     }
 
