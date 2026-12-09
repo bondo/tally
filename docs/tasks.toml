@@ -4279,7 +4279,67 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7506927235 on #663. Analysis only: per-step and per-test timings of the CI jobs firebase, tasks, guards, unit, static and selftests (main run 47973728331 and four PR runs) and of scripts/verify.sh on a 4-core container; the cause of each slow suite; docs/proposals/check-speed.md ranks the changes by saving, size and risk and says which need the owner. No code, test, threshold, CI or process change; each fix is its own later tooling PR with the owner's go-ahead."
+notes = "Owner decision 7506927235 on #663. Analysis only: per-step and per-test timings of the CI jobs firebase, tasks, guards, unit, static and selftests (main run 47973728331 and four PR runs) and of scripts/verify.sh on a 4-core container; the cause of each slow suite; docs/proposals/check-speed.md ranks the changes by saving, size and risk and says which need the owner. No code, test, threshold, CI or process change; each fix is its own later tooling PR with the owner's go-ahead. Follow-up rows (owner decision 7521575637 on #663): items 1, 2, 3, 4, 5 and 7 are M1-213.1 to M1-213.6, with the owner steps M1-O24 and M1-O25; items 6 (fold the two gitenv re-runs) and 8 (maxParallelForks) are not approved, so they have no rows."
+
+[[task]]
+id = "M1-213.1"
+title = "Tooling: a warm Gradle daemon in the six gate self-test scripts, test_pit_task.py and testLicenseeGate (check-speed item 1)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "docs/proposals/check-speed.md item 1; owner decision 7521575637 on #663 (starts without an owner decision). Copy the DAEMON tuple of scripts/test_release_build_gate.py (--daemon, idle timeout 60 s) into test_warnings_gate.py, test_jdk_release_gate.py, test_java_api_level_gate.py, test_google_services_release_gate.py, test_test_settings_gate.py, test_spotless_gate.py, test_pit_task.py and the nested builds of testLicenseeGate (root build.gradle.kts); no gate, threshold or case changes. Test first, failing before the change: a wiring test that none of these passes --no-daemon or runs Gradle without the DAEMON arguments, with negative cases (a fixture script with --no-daemon, one without --daemon, one whose daemon flag is only in a comment, fails it), in a suite verify.sh and CI already run (for example scripts/test_ci_scope.py, which knows SELFTESTS) so no ci.yml change is needed; if CI wiring needs ci.yml, the task takes the tooling env. Expected: selftests 934 s to about 250 to 350 s, testLicenseeGate 260 s to about 50 s, PIT fixture tests 78 s to about 35 s. Measure (owner rule 7517126875): the PR shows before and after CI times of the same jobs and steps (selftests job and its gate step, static's detekt step with testLicenseeGate, unit's PIT fixture tests step), before = the runs the proposal cites (main 47973728331, Gradle PR 47975019943) or a fresh main run, after = this PR's own run (it changes the gate scripts, so ci_scope runs selftests and testLicenseeGate) and the first main push after merge; job and step times from actions/runs/{id}/jobs, and how they were read. Size about 30 changed lines plus the test. Implementer env (no process file); owner-only paths (CODEOWNERS /scripts/, *.gradle.kts), so an owner or approver merge"
+
+[[task]]
+id = "M1-213.2"
+title = "Tooling: the rules tests run in three jest workers, one emulator project id each (check-speed item 2)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "docs/proposals/check-speed.md item 2; owner decision 7521575637 on #663 (starts without an owner decision). Split the 61 'the fuzz finds the mutant' tests of firebase/test/fuzz.test.ts into three files fed from one shared list, take the project id from JEST_WORKER_ID (demo-tally-0..2) in harness.ts, drop --runInBand from npm test, set singleProjectMode: false in firebase/firebase.json, and update the --runInBand pin of scripts/test_firebase_ts.py. No fuzz or mutant case and no RUNS value is dropped or lowered (that would be a threshold change), and firestore.rules is not touched. Test first, failing before the change: a count check that the three files together run each of the 61 mutants exactly once and that the whole suite still runs all 1224 tests (as run_hook_tests.py counts tests), and that every test file takes its project id from harness.ts (h.PROJECT), with negative cases (a mutant left out, one listed twice, a file with no mutants, a test file whose initializeTestEnvironment does not use h.PROJECT). The PR changes the rules tests, so it carries the label area:security-rules (docs/PLAN.md 9.1), with the second reviewer that brings and no low-risk approval; risk stays normal. Expected: rules tests 571 s to about 200 s, firebase job 687 s to about 320 s (measured: 195 s against 613 s locally). Measure (owner rule 7517126875): the PR shows before and after CI times of the firebase job and its rules tests step, before = the runs the proposal cites (main 47973728331, rules PR 47968120132) or a fresh main run, after = this PR's own run (it changes firebase/, so the rules tests run) and the first main push after merge, from actions/runs/{id}/jobs, and how; plus the test count of both runs. Size about 100 changed lines. Implementer env (firebase/ is no process file); owner-only paths (CODEOWNERS /firebase/, /scripts/), so an owner or approver merge"
+
+[[task]]
+id = "M1-213.3"
+title = "Tooling: test_prompt_rules.py runs sharded over processes, as the hook tests are (check-speed item 3)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "docs/proposals/check-speed.md item 3; owner decision 7521575637 on #663 (starts without an owner decision). Run scripts/test_prompt_rules.py over 4 processes, reusing the partition and the count check of scripts/hooks/run_hook_tests.py (import or share it; editing it is a process-file change), split by test so the 6-test ResolveThreadSentenceTests (115 s alone) spreads too; wire it into verify.sh's prompt-rules-tests step and the tasks job of ci.yml. No test is dropped or skipped. Test first, failing before the change: the sharded run reports the same test and subtest count as a serial run (366 tests), and fails when a shard fails or a test is in no shard or in two, with negative cases. Expected: tasks job down by about 300 s (measured: 161 s against 459 s with a crude split). Measure (owner rule 7517126875): the PR shows before and after CI times of the tasks job and its prompt rule tests step, before = the runs the proposal cites (main 47973728331, rules PR 47968120132, Gradle PR 47975019943) or a fresh main run, after = this PR's own run and the first main push after merge, from actions/runs/{id}/jobs, and how; this suite varied 425 to 760 s on the same code, so give at least two after runs or say why not; local verify.sh step times too. Size about 60 changed lines. Tooling env (TALLY_TASK=tooling: .github/workflows/ci.yml), owner-only merge"
+
+[[task]]
+id = "M1-213.4"
+title = "Tooling: PIT incremental history from main on PRs; main keeps the full run, threshold stays 80 (check-speed item 4)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "docs/proposals/check-speed.md item 4; owner decision 7521575637 on #663 approves it (it changes how the mutation gate computes its result; the threshold stays 80). A main push runs all 846 mutants and saves PIT's history file to the Actions cache; a PR restores main's latest history read-only and passes the history arguments in build-logic PitestPlugin.kt, so a PR that does not touch core/domain or its tests re-runs few mutants. No threshold, mutator, target or timeout change (scripts/check_pit_config.py keeps passing as is). Test first, failing before the change, with negative cases: main runs without history input (a full run), a PR never writes the cache main reads, a missing or corrupt history falls back to a full run, and the threshold is still 80 (in test_pit_task.py or test_check_pit_config.py, and the ci.yml cache steps in test_ci_scope.py). Constraint: while PIT runs in the unit job, that job allows no step with if: or continue-on-error other than the frozen UNIT_CONDITIONAL_STEPS (scripts/check_debug_apk.py, enforced by test_ci_scope.py wiring_problems), so a push-only cache save is not available; the intended design is a cache restore and save with no if:, relying on GitHub's per-ref cache scoping (a PR's entry is never readable from main, and a PR reads main's). Widening UNIT_CONDITIONAL_STEPS is a guard change and out of scope unless the review agrees, with its own tests. Expected: on such PRs PIT 415 to 812 s to a few seconds, unit job 598 to 1046 s to about 200 to 250 s. Measure (owner rule 7517126875): the PR shows before and after CI times of the unit job and PIT's own time from the unit log, before = the runs the proposal cites (main 47973728331, UI PR 47992287530 and the other three) or a fresh main run, after = a PR run with history (a follow-up push after the first main run seeded it, or a throwaway PR that touches no core/domain file) and the first main push after merge (still the full run, same mutant count and score), and how. Size about 30 changed lines plus tests. Tooling env (TALLY_TASK=tooling: ci.yml), owner-only merge"
+
+[[task]]
+id = "M1-213.5"
+title = "Tooling: PIT in its own CI job beside unit, a new required check (check-speed item 5)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-213.1", "M1-213.2", "M1-213.3", "M1-213.4"]
+notes = "docs/proposals/check-speed.md item 5; owner decision 7521575637 on #663 approves it (a new required check, a branch protection change). The unit job runs Gradle with -x :core:domain:pitest (koverVerify depends on it, build.gradle.kts) and a new job (for example `pit`) runs only :core:domain:pitest; PIT moves, its threshold and inputs do not change. Waits for items 1 to 4: the proposal finds that alone it shortens no run (on main selftests is the long pole until item 1, then firebase at 687 s is above unit until item 2; on a run like the UI PR tasks is next until item 3, and on a core/domain PR firebase is next after item 3), and it pays off mainly with item 4. Test first, failing before the change, with negative cases: the new job runs pitest and no other job skips it without it (the -x is only in unit), it has no job-level if: or needs: and keeps its name, so it reports on every PR (add it to REQUIRED_JOBS in scripts/test_ci_scope.py, whose wiring_problems then fails a job-level if:, a needs: or a renamed name: on it; those three are its negative cases), and the REQUIRED_CHECKS list of scripts/test_firebase_ts.py, docs/BRANCH-PROTECTION.md and the docs/PLAN.md CI list name it (13 to 14 checks; if M1-213.6 merged first, 14 to 15). Owner step: M1-O24 adds the job to the main ruleset required list right after this PR merges, in the same sitting (BRANCH-PROTECTION.md section 6); until then the merge confirms by hand that the new job is green on the head. Measure (owner rule 7517126875): the PR shows before and after CI times of the unit job, the new job and the run wall time, before = the runs the proposal cites (main 47973728331, UI PR 47992287530) or a fresh main run after items 1 to 4 merged, after = this PR's own run and the first main push after merge, from actions/runs/{id}/jobs, and how. Size about 40 changed lines in ci.yml plus the required-check lists and tests. Tooling env (TALLY_TASK=tooling: ci.yml), owner-only merge"
+
+[[task]]
+id = "M1-213.6"
+title = "Tooling: the Nix check in its own CI job and the firebase job's setup beside its rules tests (check-speed item 7)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-213.2"]
+notes = "docs/proposals/check-speed.md item 7; owner decision 7521575637 on #663 approves it (the new job may become a required check). Move the Nix install and check_nix_shell.py --live (44 s) out of the firebase job into its own job, and run the rest of that job's serial setup (npm install, typecheck, lint, format, 60 s) so it does not wait in front of the rules tests; up to about 100 s off the firebase job. After item 2 (M1-213.2) the firebase job is shorter and this matters more, so it waits for it. Test first, failing before the change, with negative cases: the new job runs check_nix_shell.py --live and the firebase job no longer does, neither has a job-level if: or needs: (add the new job to REQUIRED_JOBS in scripts/test_ci_scope.py, whose wiring_problems then fails a job-level if:, a needs: or a renamed name: on it; those three are its negative cases), and every step the firebase job ran still runs in one of them (scripts/test_firebase_ts.py and test_check_nix_shell.py); test_firebase_ts.py requires every CI job to be a required check, so its REQUIRED_CHECKS list, docs/BRANCH-PROTECTION.md and the docs/PLAN.md CI list name the new job (13 to 14; if M1-213.5 merged first, 14 to 15). Owner step: M1-O25 adds it to the main ruleset required list right after this PR merges, in the same sitting. Measure (owner rule 7517126875): the PR shows before and after CI times of the firebase job (and its Nix and setup steps) and the new job, before = the runs the proposal cites (main 47973728331 and the four PR runs) or a fresh main run after M1-213.2, after = this PR's own run and the first main push after merge, from actions/runs/{id}/jobs, and how. Size about 30 changed lines in ci.yml plus the required-check lists and tests. Tooling env (TALLY_TASK=tooling: ci.yml), owner-only merge"
 
 [[task]]
 id = "M1-203"
@@ -4324,6 +4384,16 @@ pr = 586
 notes = "Owner decision 7412178313 item 1 on #545: no separate merge agent session. M1-193 states that the merge agent is the orchestrator and that the session rules are not used, but keeps their text to stay within its size: ORCHESTRATION 1.1 (send it to the merge agent, the one standing exception), 2.1 (role:merge-agent tag), 3.1 (merge-agent row), 5.4, 7.5 (the 7085221356 paragraph, Merge agent lifetime), 7.8 and 8.6, orchestrator.md (the spawn and rotation sentences, the archive sweep), agents/roles.yaml merge-agent, docs/PLAN.md, and their scripts/prompt_rules.py pins and tests (orch-merge-agent, the 7153510972 item 5 rows, the 7085221356 tests). Reword them for the orchestrator, move the pins to stale lists. Tooling env, process files"
 # slot 4
 [[task]]
+id = "M1-O24"
+title = "Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as required)"
+milestone = "M1"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M1-213.5"]
+notes = "Owner decision 7521575637 on #663 approves check-speed item 5 (PIT in its own CI job, a new required check). test_firebase_ts.py requires every CI job to be a required check, so M1-213.5 adds the job to docs/BRANCH-PROTECTION.md and docs/PLAN.md. Same sitting rule as M1-O11 (BRANCH-PROTECTION.md section 6): add it to the ruleset, source GitHub Actions, right after the M1-213.5 PR merges, never earlier, or every other open PR waits on `Expected, waiting for status` until it takes main in. Until then no ruleset rule requires the job, so the M1-213.5 merge must confirm by hand that it is green on the head"
+
+[[task]]
 id = "M1-204"
 title = "Cost rules (owner decision 7457791636): fewer orchestrator wakes, Sonnet-first implementers, Sonnet re-checks"
 milestone = "M1"
@@ -4354,6 +4424,16 @@ depends_on = []
 notes = "Owner decision 7435408408 on #582. tasks.py validate accepts parked (a done task may not depend on one, as for todo), derive gives it the state parked: never ready, a task whose own depends_on names it waits, while milestone-wide dependencies (milestone:Mx, the burn-down) skip parked tasks (owner decision 7436163716 on #582); the status page, picture and graph show the word parked. ORCHESTRATION 4.2 to 4.3 updated. Tooling env, owner merge"
 
 # slot 5
+[[task]]
+id = "M1-O25"
+title = "Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as required)"
+milestone = "M1"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M1-213.6"]
+notes = "Owner decision 7521575637 on #663 approves check-speed item 7 (the Nix check in its own job, which may become a required check). test_firebase_ts.py requires every CI job to be a required check, so M1-213.6 adds the job to docs/BRANCH-PROTECTION.md and docs/PLAN.md. Same sitting rule as M1-O11 (BRANCH-PROTECTION.md section 6): add it to the ruleset, source GitHub Actions, right after the M1-213.6 PR merges, never earlier, or every other open PR waits on `Expected, waiting for status` until it takes main in. Until then no ruleset rule requires the job, so the M1-213.6 merge must confirm by hand that it is green on the head"
+
 [[task]]
 id = "MO-05"
 title = "Release build: Google sign-in returns no session in the Play build"
