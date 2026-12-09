@@ -2607,8 +2607,8 @@ class TokenRulesAndOwnerMergeTests(unittest.TestCase):
              "7379631488)) the orchestrator checks", "(to the owner) the orchestrator checks"),
             ("then the orchestrator merges it: a `general` pr under the standing authorization, an owner-only pr as kind `owner-batch` once the "
              "owner's batch approval lists it (§7.5)", "then the owner merges it"),
-            ("by the **orchestrator**, with `scripts/update-branch.sh` (above) or with `update_pull_request_branch`",
-             "by the owner, with `update_pull_request_branch`"),
+            ("the orchestrator runs `scripts/update-branch.sh` (above) only when `merge_ready.py` refuses for another reason, "
+             "never as a routine step after each merge", "after each merge the owner updates the next ready pr"),
         ):
             with self.subTest(old=old):
                 self.assertIn("orch-owner-merge-exceptions", self.doc_replace("docs/ORCHESTRATION.md", old, new))
@@ -4023,7 +4023,8 @@ class Decisions7412178313Tests(unittest.TestCase):
 
 class Decisions7457791636Tests(unittest.TestCase):
     """Owner decision 7457791636 (#640, 2026-12-06), items 1 to 3, and docs/DECISIONS.md HO1: the orchestrator hands over at about 50% of its context window
-    (it replaces the 30% of 7457791636 item 1; the 200k rule of 7158603054 item 2 is unchanged), subscribes only to a PR whose merge is next, workers post the full WORKER-RESULT on the PR
+    (it replaces the 30% of 7457791636 item 1; the 200k rule of 7158603054 item 2 is unchanged), subscribes only to a PR whose merge is next,
+    workers post the full WORKER-RESULT on the PR
     and message only when blocking or needing the owner, implementers are Sonnet by default with explicit Opus exceptions, and delta re-checks use
     `recheck-reviewer`. Each phrase must be in the real file and pinned by a `decisions-7457` rule (deleting it fails the checker); the replaced
     wording must be rejected."""
@@ -4944,25 +4945,39 @@ class DecisionsDocAlignmentTests(unittest.TestCase):
 
     ORCH, REVIEW, CARD = "docs/ORCHESTRATION.md", "REVIEW.md", "agents/prompts/orchestrator-card.md"
     PINNED = (
-        (ORCH, '`decisions`: only the one-off owner decisions still in flight (a single pr or task; comment id and what); the standing rules are in `docs/decisions.md`, never in the block (§3.5).'),
-        (ORCH, "standing owner decisions (owner decision 7541568913 item 6): the standing rules are `docs/decisions.md`, which replaces the pinned standing-decisions comment 7457898961 and the state body's `decisions` list; it changes only through a decisions-only pr that the approver approves."),
-        (ORCH, "the block's `decisions` list keeps only one-off decisions still in flight (a single pr or task), and the orchestrator removes an entry once its pr merged, its task is done or a later decision replaced it"),
+        (ORCH, '`decisions`: only the one-off owner decisions still in flight (a single pr or task; comment id and what); the standing rules are '
+               'in `docs/decisions.md`, never in the block (§3.5).'),
+        (ORCH, "standing owner decisions (owner decision 7541568913 item 6): the standing rules are `docs/decisions.md`, which replaces the pinned "
+               "standing-decisions comment 7457898961 and the state body's `decisions` list; it changes only through a decisions-only pr that the "
+               "approver approves."),
+        (ORCH, "the block's `decisions` list keeps only one-off decisions still in flight (a single pr or task), and the orchestrator removes an "
+               "entry once its pr merged, its task is done or a later decision replaced it"),
         (ORCH, "carries over only the old block's `decisions` entries that are still in flight (one-off decisions, once)"),
         (ORCH, '3. the standing owner decisions are `docs/decisions.md`, not comments on the state issue; only the in-flight `decisions` entries move.'),
         (ORCH, 'then the state body and `docs/decisions.md` (the standing owner rules), then the comments since the last `handover`'),
-        (ORCH, 'worker sessions hold a slot, including an implementer whose pr waits for review and an idle implementer on a parked bug; an implementer whose pr has passed review does not (until its pr comes back to it), and reviewers, approvers and the orchestrator never hold one'),
-        (ORCH, 'the orchestrator sets the cap on non-m1 worker sessions itself, raising and lowering it from the daily pacing run (`scripts/agent_metrics.py pacing`: cap = ceil(((b - s)/h - o)/r), aiming at 100 % of the weekly budget at the next `resetsat`, clamped to 1..10 while weekly usage is below 90 %); there is no owner cap and no recompute at `resetsat` minus 24 h'),
+        (ORCH, 'worker sessions hold a slot, including an implementer whose pr waits for review and an idle implementer on a parked bug; an '
+               'implementer whose pr has passed review does not (until its pr comes back to it), and reviewers, approvers and the orchestrator '
+               'never hold one'),
+        (ORCH, 'the orchestrator sets the cap on non-m1 worker sessions itself, raising and lowering it from the daily pacing run '
+               '(`scripts/agent_metrics.py pacing`: cap = ceil(((b - s)/h - o)/r), aiming at 100 % of the weekly budget at the next `resetsat`, '
+               'clamped to 1..10 while weekly usage is below 90 %); there is no owner cap and no recompute at `resetsat` minus 24 h'),
         (ORCH, 'the worker cap is set by the orchestrator from the daily pacing run (§7.1), not by the owner'),
-        (ORCH, 'branches need not be up to date (docs/decisions.md mg4, owner decision 7541568913 item 4):** "require branches to be up to date before merging" stays off for good'),
+        (ORCH, 'branches need not be up to date (docs/decisions.md mg4, owner decision 7541568913 item 4):** "require branches to be up to date '
+               'before merging" stays off for good'),
         (ORCH, '`scripts/update-branch.sh` (above) only when `merge_ready.py` refuses for another reason'),
         (ORCH, 'no server-side update-branch is used while one starts no ci'),
         (ORCH, 'up to date stays off (mg4); when a branch had to be updated, `--wait` replaces the manual wait for ci'),
         (ORCH, 'its `status = "done"` flip lands at once in its own status-sync pr (docs/decisions.md mg1), never bundled with a feature pr'),
-        (ORCH, '`scripts/verify.sh --fast` on ui and docs tasks, for good, with their local run times recorded (owner decision 7541673061, ending the trial of 7506807547; docs/decisions.md mt3)'),
-        (ORCH, "on a ui or docs task run `scripts/verify.sh --fast` instead of the full local run and record your local verify run times in the pr body's test evidence (owner decision 7541673061)"),
-        ("implementer", 'a performance change states its metric and carries before and after figures from the same setup in the pr body, or says why none could be taken (owner decision 7517126875, `docs/decisions.md` mt1)'),
+        (ORCH, '`scripts/verify.sh --fast` on ui and docs tasks, for good, with their local run times recorded (owner decision 7541673061, ending '
+               'the trial of 7506807547; docs/decisions.md mt3)'),
+        (ORCH, "on a ui or docs task run `scripts/verify.sh --fast` instead of the full local run and record your local verify run times in the pr "
+               "body's test evidence (owner decision 7541673061)"),
+        ("implementer", 'a performance change states its metric and carries before and after figures from the same setup in the pr body, '
+                         'or says why none could be taken (owner decision 7517126875, `docs/decisions.md` mt1)'),
         ("orchestrator", 'carries over only the `decisions` entries still in flight (the standing rules are `docs/decisions.md`)'),
-        (REVIEW, '15. **performance (owner decision 7517126875, `docs/decisions.md` mt1)**: a change made for performance, or one that visibly changes it, states its metric and carries before and after figures from the same setup, or says why none could be taken; a missing statement or figure is a `minor` finding.'),
+        (REVIEW, '15. **performance (owner decision 7517126875, `docs/decisions.md` mt1)**: a change made for performance, or one that visibly '
+                 'changes it, states its metric and carries before and after figures from the same setup, or says why none could be taken; a '
+                 'missing statement or figure is a `minor` finding.'),
         (CARD, "the standing owner rules are in `docs/decisions.md` (read it with the state body)."),
     )
     STALE = (

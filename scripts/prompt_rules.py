@@ -564,26 +564,42 @@ _DECISIONS_7457_CARD_HANDOVER = (
 # decisions live (MS2), who sets the cap and who holds a slot (PC1, PC3), "up to date" stays off (MG4), the owner-task status flip (MG1), before and after
 # performance figures (MT1) and the permanent `verify.sh --fast` for UI and docs tasks (MT3). test_prompt_rules.DecisionsDocAlignmentTests lists the phrases.
 _ALIGN_ORCH = tuple(re.escape(t) for t in (
-    '`decisions`: only the one-off owner decisions still in flight (a single pr or task; comment id and what); the standing rules are in `docs/decisions.md`, never in the block (§3.5).',
-    "standing owner decisions (owner decision 7541568913 item 6): the standing rules are `docs/decisions.md`, which replaces the pinned standing-decisions comment 7457898961 and the state body's `decisions` list; it changes only through a decisions-only pr that the approver approves.",
-    "the block's `decisions` list keeps only one-off decisions still in flight (a single pr or task), and the orchestrator removes an entry once its pr merged, its task is done or a later decision replaced it",
+    '`decisions`: only the one-off owner decisions still in flight (a single pr or task; comment id and what); the standing rules are in '
+    '`docs/decisions.md`, never in the block (§3.5).',
+    "standing owner decisions (owner decision 7541568913 item 6): the standing rules are `docs/decisions.md`, which replaces the pinned "
+    "standing-decisions comment 7457898961 and the state body's `decisions` list; it changes only through a decisions-only pr that the approver "
+    "approves.",
+    "the block's `decisions` list keeps only one-off decisions still in flight (a single pr or task), and the orchestrator removes an entry once "
+    "its pr merged, its task is done or a later decision replaced it",
     "carries over only the old block's `decisions` entries that are still in flight (one-off decisions, once)",
     '3. the standing owner decisions are `docs/decisions.md`, not comments on the state issue; only the in-flight `decisions` entries move.',
     'then the state body and `docs/decisions.md` (the standing owner rules), then the comments since the last `handover`',
-    'worker sessions hold a slot, including an implementer whose pr waits for review and an idle implementer on a parked bug; an implementer whose pr has passed review does not (until its pr comes back to it), and reviewers, approvers and the orchestrator never hold one',
-    'the orchestrator sets the cap on non-m1 worker sessions itself, raising and lowering it from the daily pacing run (`scripts/agent_metrics.py pacing`: cap = ceil(((b - s)/h - o)/r), aiming at 100 % of the weekly budget at the next `resetsat`, clamped to 1..10 while weekly usage is below 90 %); there is no owner cap and no recompute at `resetsat` minus 24 h',
+    'worker sessions hold a slot, including an implementer whose pr waits for review and an idle implementer on a parked bug; an implementer whose '
+    'pr has passed review does not (until its pr comes back to it), and reviewers, approvers and the orchestrator never hold one',
+    'the orchestrator sets the cap on non-m1 worker sessions itself, raising and lowering it from the daily pacing run (`scripts/agent_metrics.py '
+    'pacing`: cap = ceil(((b - s)/h - o)/r), aiming at 100 % of the weekly budget at the next `resetsat`, clamped to 1..10 while weekly usage is '
+    'below 90 %); there is no owner cap and no recompute at `resetsat` minus 24 h',
     'the worker cap is set by the orchestrator from the daily pacing run (§7.1), not by the owner',
-    'branches need not be up to date (docs/decisions.md mg4, owner decision 7541568913 item 4):** "require branches to be up to date before merging" stays off for good',
+    'branches need not be up to date (docs/decisions.md mg4, owner decision 7541568913 item 4):** "require branches to be up to date before '
+    'merging" stays off for good',
     '`scripts/update-branch.sh` (above) only when `merge_ready.py` refuses for another reason',
     'no server-side update-branch is used while one starts no ci',
     'up to date stays off (mg4); when a branch had to be updated, `--wait` replaces the manual wait for ci',
     'its `status = "done"` flip lands at once in its own status-sync pr (docs/decisions.md mg1), never bundled with a feature pr',
-    '`scripts/verify.sh --fast` on ui and docs tasks, for good, with their local run times recorded (owner decision 7541673061, ending the trial of 7506807547; docs/decisions.md mt3)',
-    "on a ui or docs task run `scripts/verify.sh --fast` instead of the full local run and record your local verify run times in the pr body's test evidence (owner decision 7541673061)",
+    '`scripts/verify.sh --fast` on ui and docs tasks, for good, with their local run times recorded (owner decision 7541673061, ending the trial '
+    'of 7506807547; docs/decisions.md mt3)',
+    "on a ui or docs task run `scripts/verify.sh --fast` instead of the full local run and record your local verify run times in the pr body's "
+    "test evidence (owner decision 7541673061)",
 ))
-_ALIGN_ORCH_STALE = ('`decisions`: the standing owner decisions', "carries over the old block's `decisions` list once", 'the standing owner decisions stay the comments they are', 'strict up-to-date merge procedure', '`main` requires branches to be up to date', 'strict up-to-date stays on', 'the next pr that touches the file sets', 'on ui and docs tasks \\(owner decision 7506807547, #663\\)', 'cap = floor\\(', )
+_ALIGN_ORCH_STALE = (
+    '`decisions`: the standing owner decisions', "carries over the old block's `decisions` list once",
+    'the standing owner decisions stay the comments they are', 'strict up-to-date merge procedure', '`main` requires branches to be up to date',
+    'strict up-to-date stays on', 'the next pr that touches the file sets', 'on ui and docs tasks \\(owner decision 7506807547, #663\\)',
+    'cap = floor\\(',
+)
 _ALIGN_IMPLEMENTER = tuple(re.escape(t) for t in (
-    'a performance change states its metric and carries before and after figures from the same setup in the pr body, or says why none could be taken (owner decision 7517126875, `docs/decisions.md` mt1)',
+    'a performance change states its metric and carries before and after figures from the same setup in the pr body, or says why none could be '
+    'taken (owner decision 7517126875, `docs/decisions.md` mt1)',
 ))
 _ALIGN_IMPLEMENTER_STALE = ('a trial measured on minutes from spawn to first push', )
 _ALIGN_ORCHESTRATOR = tuple(re.escape(t) for t in (
@@ -591,7 +607,9 @@ _ALIGN_ORCHESTRATOR = tuple(re.escape(t) for t in (
 ))
 _ALIGN_ORCHESTRATOR_STALE = ('carries the `decisions` list over once', )
 _ALIGN_REVIEW = tuple(re.escape(t) for t in (
-    '15. **performance (owner decision 7517126875, `docs/decisions.md` mt1)**: a change made for performance, or one that visibly changes it, states its metric and carries before and after figures from the same setup, or says why none could be taken; a missing statement or figure is a `minor` finding.',
+    '15. **performance (owner decision 7517126875, `docs/decisions.md` mt1)**: a change made for performance, or one that visibly changes it, '
+    'states its metric and carries before and after figures from the same setup, or says why none could be taken; a missing statement or figure is '
+    'a `minor` finding.',
 ))
 _ALIGN_CARD = tuple(re.escape(t) for t in (
     "the standing owner rules are in `docs/decisions.md` (read it with the state body).",
@@ -1955,7 +1973,8 @@ DOC_RULES = (
             "approver model)",
             forbidden=_STALE_CHECKIN + (r"\| \*\*approver\*\* \| opus / high \| one pr",)),
     DocRule("decisions-doc-orch", ORCH, _ALIGN_ORCH,
-            "ORCHESTRATION 3.1, 3.5, 4.4, 5.2, 5.4, 7.1, 7.5, 7.7.5 and 8.2 follow docs/DECISIONS.md: standing rules in the file, in-flight one-offs in the block, "
+            "ORCHESTRATION 3.1, 3.5, 4.4, 5.2, 5.4, 7.1, 7.5, 7.7.5 and 8.2 follow docs/DECISIONS.md: standing rules in the file, in-flight "
+            "one-offs in the block, "
             "the orchestrator's own cap, slots, up to date off, the owner-task flip and verify --fast (#738)",
             forbidden=_ALIGN_ORCH_STALE),
     DocRule("decisions-doc-review", "REVIEW.md", _ALIGN_REVIEW,
@@ -2014,7 +2033,8 @@ DOC_RULES = (
             "PLAN 9.1: Sonnet is the implementer default, Opus only for the exceptions of roles.yaml (#640 comment 7457791636 item 2)",
             forbidden=(r"the opus implementer takes spikes",)),
     DocRule("decisions-7457-card", "agents/prompts/orchestrator-card.md", _DECISIONS_7457_CARD + _DECISIONS_7457_CARD_HANDOVER,
-            "the orchestrator card carries the merge-next subscription, the result delivery rule (#640 comment 7457791636) and the 50% handover (docs/DECISIONS.md HO1)",
+            "the orchestrator card carries the merge-next subscription, the result delivery rule (#640 comment 7457791636) and the 50% handover "
+            "(docs/DECISIONS.md HO1)",
             forbidden=(r"a worker's last action is a `send_message`", r"subscribe to pr activity only once a pr is ready",
                        r"about 30% of your context window")),
     DocRule("decisions-7457-roles-implementer", "agents/roles.yaml", _DECISIONS_7457_ROLES_IMPLEMENTER,
@@ -2745,7 +2765,8 @@ DOC_RULES = (
         "ORCHESTRATION carries the token-savings rules: effort, implementer context and fix rounds, PR size, the 150-line re-check, "
         "the 50% orchestrator handover (docs/DECISIONS.md HO1)",
         forbidden=(r"opus / high \(max for `risk:high`\)", r"second reviewer every round", r"max effort for `risk:high`",
-                   r"about 35% of a 1m window", r"about 30% of a 1m window", r"about 30% of its context window", r"about 50% of a 1m window \(40% of a 200k", r"daily pacing recompute",
+                   r"about 35% of a 1m window", r"about 30% of a 1m window", r"about 30% of its context window",
+                   r"about 50% of a 1m window \(40% of a 200k", r"daily pacing recompute",
                    r"this pr's scaling",
                    r"pending owner confirmation", r"pr #408's scaling", r"30% of a 200k", r"i\.e\. the orchestrator's first check-in of the utc day",
                    r"a `merge-agent` row that is not archived or failed", r"check that the state issue body names you as active before your first merge",
