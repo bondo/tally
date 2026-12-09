@@ -1,0 +1,92 @@
+package dk.bjarkebjarke.tally.home
+
+import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.household.HouseholdMember
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListRow
+import dk.bjarkebjarke.tally.domain.list.Progress
+import dk.bjarkebjarke.tally.domain.list.Sharing
+import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
+import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
+import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
+import dk.bjarkebjarke.tally.testing.FakeLists
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import java.time.Instant
+
+private fun list(
+    id: String,
+    by: String,
+    shared: String? = null,
+    updated: Long = 0,
+) = TallyList(id, ListKind.PLAIN, "n$id", by, shared, Instant.EPOCH, Instant.ofEpochSecond(updated), 30, 12)
+
+/** M2-29 (LIST-01): what the Lists view model shows, with fakes. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ListsViewModelTest {
+    private val lists = FakeLists("sam", "h1")
+    private val opened = FakeLastOpenedStore()
+    private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
+    private val details = FakeHouseholdDetails()
+
+    @Before
+    fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun resetDispatcher() = Dispatchers.resetMain()
+
+    private fun viewModel() = ListsViewModel(lists, opened, me, details)
+
+    private fun kotlinx.coroutines.test.TestScope.states(model: ListsViewModel): List<ListsUiState> {
+        val seen = mutableListOf<ListsUiState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect { seen += it } }
+        return seen
+    }
+
+    @Test
+    fun noListsIsALoadedEmptyScreen() =
+        runTest {
+            states(viewModel()).last() shouldBe ListsUiState.Loaded(emptyList())
+        }
+
+    @Test
+    fun showsOwnAndSharedListsWithProgressAndTheCreatorsName() =
+        runTest {
+            lists.seed(list("a", "sam", updated = 1))
+            lists.seed(list("b", "anna", "h1", updated = 2))
+            details.members.value = listOf(HouseholdMember("sam", "Sam"), HouseholdMember("anna", "Anna"))
+            states(viewModel()).last() shouldBe
+                ListsUiState.Loaded(
+                    listOf(
+                        ListRow("b", "nb", Progress(12, 30), Sharing.Shared("Anna")),
+                        ListRow("a", "na", Progress(12, 30), Sharing.Private),
+                    ),
+                )
+        }
+
+    @Test
+    fun theLastOpenedListIsFirst() =
+        runTest {
+            lists.seed(list("a", "sam", updated = 1))
+            lists.seed(list("b", "sam", updated = 2))
+            opened.times = mapOf("a" to 9_000L)
+            (states(viewModel()).last() as ListsUiState.Loaded).rows.map { it.id } shouldBe listOf("a", "b")
+        }
+
+    @Test
+    fun nothingIsShownWhileNobodyIsSignedIn() =
+        runTest {
+            me.user = null
+            states(viewModel()).last() shouldBe ListsUiState.Loading
+        }
+}
