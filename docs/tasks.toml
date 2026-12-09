@@ -4455,6 +4455,16 @@ notes = "Issue #724. After a create, the user doc shows the new householdId at o
 
 # slot 5
 [[task]]
+id = "M1-215"
+title = "Household screen: Open invites follow joins (#726)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner-reported bug #726: after an invite was accepted the household screen kept listing it under Open invites with a Revoke button until reopened. HouseholdViewModel read the invites once while the members are a live flow; it now reads them again when the member uid set changes after the first emission. No rules change"
+
+[[task]]
 id = "M1-O25"
 title = "Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as required)"
 milestone = "M1"
