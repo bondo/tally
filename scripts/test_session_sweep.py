@@ -48,9 +48,19 @@ class OwnLineTests(unittest.TestCase):
 class PromptTests(unittest.TestCase):
     def test_the_prompt_has_both_modes_and_the_compact_line(self):
         text = read(SWEEP)
-        for part in ("Mode: sweep", "Mode: archive", "get_session", "list_sessions", "archive_session", "ONE line per session",
-                     "never the raw", "id | role | status | bucket | context % | cost_usd | last action | needs_action",
-                     "at most 15 words", "scripts/agent_metrics.py session-row", "one comment on the state issue"):
+        for part in (
+            "Mode: sweep",
+            "Mode: archive",
+            "get_session",
+            "list_sessions",
+            "archive_session",
+            "ONE line per session",
+            "never the raw",
+            "id | role | status | bucket | context % | cost_usd | last action | needs_action",
+            "at most 15 words",
+            "scripts/agent_metrics.py session-row",
+            "one comment on the state issue",
+        ):
             with self.subTest(part=part):
                 self.assertIn(part, text)
 
@@ -124,9 +134,11 @@ class ReviewRound2Tests(unittest.TestCase):
 
     def test_r2_01_the_resume_cost_and_successor_reads_use_the_sweep(self):
         doc = self.doc()
-        for start, end in (("2. For each session on the `interrupted:`", "`send_message` the others"),
-                           ("put the cost of the sessions active in the closing window", "in the `usage-limit` incident row"),
-                           ("**Predecessor's workers**", "Workers never wake the successor")):
+        for start, end in (
+            ("2. For each session on the `interrupted:`", "`send_message` the others"),
+            ("put the cost of the sessions active in the closing window", "in the `usage-limit` incident row"),
+            ("**Predecessor's workers**", "Workers never wake the successor"),
+        ):
             with self.subTest(place=start[:40]):
                 text = doc.partition(start)[2].partition(end)[0]
                 self.assertTrue(text, start)
@@ -185,7 +197,6 @@ class RoutineResultTests(unittest.TestCase):
         for start, end in (("### 8.2 ", "### 8.3"), ("### 8.3 ", "### 8.4")):
             with self.subTest(section=start):
                 self.assertTrue(own_line(section(doc, start, end), ROUTINE))
-
 
 
 if __name__ == "__main__":

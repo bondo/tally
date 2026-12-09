@@ -21,14 +21,17 @@ RULES = "rules_version = '2';\nservice cloud.firestore {\n}\n"
 
 def api(release=None, ruleset=None):
     """A fake Rules API: path -> JSON (or an exception to raise)."""
-    pages = {f"projects/{PROJECT}/releases/cloud.firestore": {"name": "x", "rulesetName": NAME} if release is None else release,
-             NAME: {"name": NAME, "source": {"files": [{"name": "firestore.rules", "content": RULES}]}} if ruleset is None else ruleset}
+    pages = {
+        f"projects/{PROJECT}/releases/cloud.firestore": {"name": "x", "rulesetName": NAME} if release is None else release,
+        NAME: {"name": NAME, "source": {"files": [{"name": "firestore.rules", "content": RULES}]}} if ruleset is None else ruleset,
+    }
 
     def get(path):
         page = pages.get(path, r.ApiError(f"HTTP 404 on {path}"))
         if isinstance(page, Exception):
             raise page
         return page
+
     return get
 
 
@@ -44,8 +47,17 @@ class Readback(unittest.TestCase):
 
     def test_an_unexpected_ruleset_shape_is_flagged(self):
         two = {"source": {"files": [{"name": "firestore.rules", "content": RULES}, {"name": "x.rules", "content": ""}]}}
-        for ruleset in (two, {"source": {"files": [{"name": "other.rules", "content": RULES}]}}, {"source": {}}, {}, [],
-                        {"source": "x"}, {"source": []}, {"source": {"files": "x"}}, {"source": {"files": ["x"]}}):
+        for ruleset in (
+            two,
+            {"source": {"files": [{"name": "other.rules", "content": RULES}]}},
+            {"source": {}},
+            {},
+            [],
+            {"source": "x"},
+            {"source": []},
+            {"source": {"files": "x"}},
+            {"source": {"files": ["x"]}},
+        ):
             with self.subTest(ruleset):
                 problems, _ = r.compare(PROJECT, RULES, api(ruleset=ruleset))
                 self.assertTrue(problems)
@@ -80,6 +92,7 @@ class Readback(unittest.TestCase):
         def opener(req, timeout):
             seen.append((req.full_url, req.get_header("Authorization"), timeout))
             return io.BytesIO(json.dumps(api()(req.full_url.removeprefix(r.API))).encode())
+
         code, out = self.run_main(["--project", PROJECT, "--rules", self.rules_file()], {"RULES_ACCESS_TOKEN": "t0ken"}, opener)
         self.assertEqual(code, 0, out)
         self.assertEqual([u for u, _, _ in seen], [f"{r.API}projects/{PROJECT}/releases/cloud.firestore", r.API + NAME])
@@ -91,6 +104,7 @@ class Readback(unittest.TestCase):
     def test_main_compares_the_file_bytes_as_they_are(self):
         def opener(req, timeout):
             return io.BytesIO(json.dumps(api()(req.full_url.removeprefix(r.API))).encode())
+
         code, out = self.run_main(["--project", PROJECT, "--rules", self.rules_file(RULES.replace("\n", "\r\n"))], {"RULES_ACCESS_TOKEN": "t"}, opener)
         self.assertEqual(code, 1, out)
         self.assertIn("differs", out)
@@ -98,6 +112,7 @@ class Readback(unittest.TestCase):
     def test_an_unreadable_rules_file_is_one_line(self):
         def opener(req, timeout):
             raise AssertionError("no request may be sent")
+
         for path in (self.rules_file() + ".missing", self.rules_file("\udcff")):
             with self.subTest(path):
                 code, out = self.run_main(["--project", PROJECT, "--rules", path], {"RULES_ACCESS_TOKEN": "t"}, opener)
@@ -114,6 +129,7 @@ class Readback(unittest.TestCase):
 
         def opener(req, timeout):
             raise Err("u", 500, "x", None, io.BytesIO(b""))
+
         with self.assertRaises(r.ApiError):
             r.get_json("p", "t", opener)
         self.assertTrue(closed)
@@ -121,6 +137,7 @@ class Readback(unittest.TestCase):
     def test_main_refuses_a_bad_project_or_a_missing_token(self):
         def opener(req, timeout):
             raise AssertionError("no request may be sent")
+
         for project in ("", "../x", "a/b", "Tally", "x" * 31, "p?q=1"):
             with self.subTest(project):
                 code, out = self.run_main(["--project", project, "--rules", self.rules_file()], {"RULES_ACCESS_TOKEN": "t"}, opener)
@@ -134,9 +151,14 @@ class Readback(unittest.TestCase):
         def failing(exc):
             def opener(req, timeout):
                 raise exc
+
             return opener
-        for exc, word in ((urllib.error.HTTPError("u", 403, "Forbidden", None, io.BytesIO(b"{}")), "HTTP 403"),
-                          (urllib.error.URLError("down"), "URLError"), (TimeoutError(), "TimeoutError")):
+
+        for exc, word in (
+            (urllib.error.HTTPError("u", 403, "Forbidden", None, io.BytesIO(b"{}")), "HTTP 403"),
+            (urllib.error.URLError("down"), "URLError"),
+            (TimeoutError(), "TimeoutError"),
+        ):
             with self.subTest(word):
                 code, out = self.run_main(["--project", PROJECT, "--rules", self.rules_file()], {"RULES_ACCESS_TOKEN": "t"}, failing(exc))
                 self.assertEqual(code, 1)

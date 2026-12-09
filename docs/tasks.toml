@@ -3488,11 +3488,21 @@ notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the 
 id = "M6-05.1.1.1.1"
 title = "ruff format, chunk 3: the 10 next-smallest unformatted files in scripts (issue 40; 363 changed lines)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M6-05.1.1.1"]
 notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{test_rules_readback,orch_wake,collab_inbox,test_lint_workflows,status_fetch,test_status_publish,check_gradle_repos,test_check_pit_config,test_design_tokens,test_session_sweep}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 363 changed lines (measured with `git diff --no-index --numstat` on formatted copies, as the PR diff counts) and the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1.1 (tasks.py next-id M6-05.1.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. hooks/test_guards_mentions.py is left out (M6-05.1.1.2); scripts/design_tokens.py (61 changed lines) was dropped to stay under 400 and goes to the following chunk; scripts/repo_slug.py is left out (M6-05.1.1.4: a protected process file pinned as REPO_SLUG_SHA256)."
+
+[[task]]
+id = "M6-05.1.1.1.1.1"
+title = "ruff format, chunk 4: the 10 next-smallest unformatted files in scripts (issue 40; 362 changed lines)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.1.1.1"]
+notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{check_ci_hardening,test_shard_tests,check_pit_config,shard_tests,test_check_ci_hardening,design_tokens,spawn_msg,status_page,test_repo_slug,test_status_page}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 362 changed lines (measured with `git diff --no-index --numstat` on formatted copies, as the PR diff counts) and the tests still pass; the figure drifts when other PRs touch these files (chunk 3 measured 380 against a recorded 363), so re-measure and re-pick the smallest files if it passes about 400. This PR adds the next chunk's row as M6-05.1.1.1.1.1.1 (tasks.py next-id M6-05.1.1.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. Files formatted in earlier chunks can drift again (check_ci_hardening, test_shard_tests, check_pit_config, shard_tests, test_check_ci_hardening came back with 1 to 8 changed lines after chunk 2: included here); the wiring row must run the check on the whole tree. Left out: scripts/hooks/*.py (process path; guards.sh reads some reflowed lines as removed check settings, see M6-05.1.1.2), scripts/play_upload.py (M6-05.1.1.3), scripts/repo_slug.py (M6-05.1.1.4: a protected process file pinned as REPO_SLUG_SHA256)."
 
 [[task]]
 id = "M6-05.1.1.3"
