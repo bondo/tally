@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
+import dk.bjarkebjarke.tally.data.trace.tracedUntilFirst
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
@@ -47,7 +48,7 @@ class StartViewModel
 
         val uiState: StateFlow<StartUiState> =
             combine(
-                update.updateRequired().orElse(false),
+                update.updateRequired().orElse(false).tracedUntilFirst("gate:update"),
                 laterGates(session, gates),
                 resume.current,
             ) { required, later, resumed ->
@@ -120,9 +121,18 @@ private fun laterGates(
     session.signedIn().orElse(false).flatMapLatest { signedIn ->
         if (signedIn) {
             combine(
-                gates.email.verified().orElse(false),
-                gates.name.saved().orElse(false),
-                gates.notices.pending().orElse(null),
+                gates.email
+                    .verified()
+                    .orElse(false)
+                    .tracedUntilFirst("gate:emailVerified"),
+                gates.name
+                    .saved()
+                    .orElse(false)
+                    .tracedUntilFirst("gate:name"),
+                gates.notices
+                    .pending()
+                    .orElse(null)
+                    .tracedUntilFirst("gate:selfHeal"),
             ) { verified, saved, notice ->
                 StartFacts(false, signedIn = true, emailVerified = verified, nameSaved = saved, notice = notice)
             }
