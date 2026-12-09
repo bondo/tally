@@ -9,13 +9,13 @@ import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.TransactionOptions
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
-import dk.bjarkebjarke.tally.data.trace.AndroidSectionTracer
-import dk.bjarkebjarke.tally.data.trace.section
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
+import dk.bjarkebjarke.tally.trace.section
 import kotlinx.coroutines.tasks.await
 
 /**

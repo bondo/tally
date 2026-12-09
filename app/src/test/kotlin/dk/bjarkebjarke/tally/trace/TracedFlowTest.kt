@@ -1,8 +1,5 @@
 package dk.bjarkebjarke.tally.trace
 
-import dk.bjarkebjarke.tally.data.trace.SectionTracer
-import dk.bjarkebjarke.tally.data.trace.section
-import dk.bjarkebjarke.tally.data.trace.tracedUntilFirst
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred

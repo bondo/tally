@@ -1,4 +1,4 @@
-package dk.bjarkebjarke.tally.data.trace
+package dk.bjarkebjarke.tally.trace
 
 import androidx.tracing.Trace
 import kotlinx.coroutines.flow.Flow

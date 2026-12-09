@@ -6,7 +6,7 @@ import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
 import dagger.hilt.android.HiltAndroidApp
 import dk.bjarkebjarke.tally.account.PreferencesCrashReports
-import dk.bjarkebjarke.tally.data.trace.AndroidSectionTracer
+import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import javax.inject.Inject
 
 /** M1-30: the root of the Hilt graph (checklist section 1: dependency injection with Hilt). */
