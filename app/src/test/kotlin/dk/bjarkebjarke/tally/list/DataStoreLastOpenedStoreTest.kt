@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.list
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -10,6 +11,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.withTimeout
@@ -123,6 +125,25 @@ class DataStoreLastOpenedStoreTest {
             store.retain(emptySet()) shouldBe false
             store.clear() shouldBe false
             store.all() shouldBe mapOf("a" to 1L)
+        }
+
+    private fun failingReads(error: Throwable): DataStoreLastOpenedStore {
+        val real = dataStore()
+        return store(
+            object : DataStore<Preferences> by real {
+                override val data = flow<Preferences> { throw error }
+            },
+        )
+    }
+
+    @Test
+    fun anUnreadableFileIsNoTimesInTheFlow() =
+        runBlocking<Unit> { failingReads(IOException("read")).times().first() shouldBe emptyMap() }
+
+    @Test
+    fun otherReadErrorsAreNotSwallowedByTheFlow() =
+        runBlocking<Unit> {
+            shouldThrow<IllegalStateException> { failingReads(IllegalStateException("bug")).times().first() }
         }
 
     private fun corruptStore(): DataStoreLastOpenedStore {
