@@ -99,6 +99,14 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      # M1-213.4: PIT's history (see PitestPlugin.kt). A pull request reads the latest of its own ref or of main and reuses the results of
+      # classes and tests that did not change; main reads none and runs every mutant. The key is new on every run (an entry is never
+      # overwritten) and GitHub scopes caches by ref, so a pull request's entry is never read by main. No `if:` (see UNIT_CONDITIONAL_STEPS).
+      - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: core/domain/build/pit-history
+          key: pit-history-${{ github.run_id }}
+          restore-keys: pit-history-
       - name: unit tests and coverage
         # M1-137, see #436: on failure the log and job summary name every failing test (an ERR trap, because test_ci_scope.py allows only the two upload `if:`s on unit steps).
         run: |
