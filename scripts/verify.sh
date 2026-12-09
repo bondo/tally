@@ -110,7 +110,7 @@ step guards ./scripts/guards.sh
 # take no Gradle lock and read nothing Gradle writes (hook-tests: the hook scripts; prompt-rules-tests: the documents and scripts;
 # firebase-rules: the Firestore emulator and jest, node only). All three are joined just before the summary, in this order.
 step_launch hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4
-step_launch prompt-rules-tests python3 -I scripts/test_prompt_rules.py
+step_launch prompt-rules-tests python3 -I scripts/test_prompt_rules.py --jobs 4
 # The steps that install into, or write files in, firebase/ (npm ci, also inside the live Nix shell hook; the fixtures of firebase-ts-tests)
 # cannot overlap firebase-rules, whose jest reads node_modules and every file in firebase/. They run first, in the foreground.
 step firebase-install bash -c 'cd firebase && npm ci --ignore-scripts --silent'
@@ -130,6 +130,7 @@ else
   step_launch firebase-rules bash -c 'cd firebase && npm test --silent'
 fi
 step ci-scope-tests python3 -I scripts/test_ci_scope.py
+step shard-tests python3 -I scripts/test_shard_tests.py
 step verify-steps-tests python3 -I scripts/test_verify_steps.py
 # Issue 216 (owner decision 7003898899): the slow Gradle gate self-tests run only when one of their inputs changed since the
 # merge base with origin/main; anything but a clean `skip` from scripts/ci_scope.py runs them. CI on main always runs them.

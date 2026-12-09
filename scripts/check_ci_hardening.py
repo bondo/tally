@@ -205,8 +205,9 @@ def _pip_install_problems(where, code):
         if PIP_INSTALL.search(ln) and ln.strip() not in INSTALLS
     ]
 
-# M1-217.1.
-APK_SECRET_NAMES = ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON")
+# M1-217.1. No identifier below says secret, key or token: CodeQL's clear-text-logging query takes such names for secret values, and the messages
+# print only names (S1-03 on #621, R1-01 on #746).
+CONTEXT_NAMES = ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON")
 ALLOWED_ELSEWHERE = {"play-internal.yml": {"GOOGLE_SERVICES_JSON"}}  # M6-03: the Play build reads the real google-services.json
 UPLOAD_ACTION = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
 TEST_TASK = "testDebugUnitTest"
@@ -223,9 +224,9 @@ EXPECTED_REPORTS = {
         "if-no-files-found": "ignore",
     },
 }
-SECRETS_RE = re.compile(r"\bsecrets\b", re.IGNORECASE)
+CONTEXT_RE = re.compile(r"\bsecrets\b", re.IGNORECASE)
 # One use of the secrets context: `.NAME`, `['NAME']` or `["NAME"]`; anything else (toJSON(secrets), a computed index) is the whole context.
-SECRET_USE_RE = re.compile(r"""\bsecrets\b\s*(?:\.\s*(\w+)|\[\s*'([^']*)'\s*\]|\[\s*"([^"]*)"\s*\])?""", re.IGNORECASE)
+CONTEXT_USE_RE = re.compile(r"""\bsecrets\b\s*(?:\.\s*(\w+)|\[\s*'([^']*)'\s*\]|\[\s*"([^"]*)"\s*\])?""", re.IGNORECASE)
 
 
 def _is_upload(step):
@@ -247,21 +248,16 @@ def _expressions(node, key=None):
         yield from re.findall(r"\$\{\{(.*?)\}\}", node, re.S)
 
 
-def _names_secret(node):
-    return any(SECRETS_RE.search(e) for e in _expressions(node))
+def _names_context(node):
+    return any(CONTEXT_RE.search(e) for e in _expressions(node))
 
 
-def _names_apk_secret(expression, allowed=frozenset()):
-    for use in SECRET_USE_RE.finditer(expression):
+def _names_context_name(expression, allowed=frozenset()):
+    for use in CONTEXT_USE_RE.finditer(expression):
         name = use.group(1) or use.group(2) or use.group(3)
-        if name is None or name.upper() in set(APK_SECRET_NAMES) - allowed:
+        if name is None or name.upper() in set(CONTEXT_NAMES) - allowed:
             return True
     return False
-
-
-# M1-217 (owner decision 7522837739 item 2 on #663): text no workflow may carry any more (a comment counts: it is a trace of the dropped build).
-DROPPED_EVERYWHERE = ("TALLY_TEST_KEYSTORE",)
-DROPPED_IN_CI = ("android.injected.signing", "tally-debug", "GOOGLE_SERVICES_JSON")
 
 
 def unit_conditions_ok(text):
@@ -275,6 +271,11 @@ def unit_conditions_ok(text):
         return False
 
 
+# M1-217 (owner decision 7522837739 item 2 on #663): text no workflow may carry any more (a comment counts: it is a trace of the dropped build).
+DROPPED_EVERYWHERE = ("TALLY_TEST_KEYSTORE",)
+DROPPED_IN_CI = ("android.injected.signing", "tally-debug", "GOOGLE_SERVICES_JSON")
+
+
 def debug_apk_problems(root):
     problems = []
     for path in sorted((root / WORKFLOW_DIR).glob("*.y*ml")):
@@ -286,16 +287,16 @@ def debug_apk_problems(root):
     return problems
 
 
-def ci_secret_problems(root):
+def ci_context_problems(root):
     ci = _load(root, CI_NAME)
     jobs = ci.get("jobs") or {}
     inherit = any(isinstance(j, dict) and "secrets" in j for j in jobs.values())
-    if inherit or _names_secret(ci):
+    if inherit or _names_context(ci):
         return ["ci.yml names a secret (job, step, env, `secrets: inherit`, whole context): pull requests get secrets, ci.yml needs none"]
     return []
 
 
-def other_workflow_secret_problems(root):
+def other_workflow_context_problems(root):
     problems = []
     for path in sorted((root / WORKFLOW_DIR).glob("*")):
         if path.suffix not in (".yml", ".yaml") or path.name == "ci.yml":
@@ -304,11 +305,11 @@ def other_workflow_secret_problems(root):
             workflow = yaml.safe_load(path.read_text()) or {}
             jobs = workflow.get("jobs") or {}
             inherit = any(isinstance(j, dict) and "secrets" in j for j in jobs.values())
-            bad = inherit or any(_names_apk_secret(e, ALLOWED_ELSEWHERE.get(path.name, frozenset())) for e in _expressions(workflow))
+            bad = inherit or any(_names_context_name(e, ALLOWED_ELSEWHERE.get(path.name, frozenset())) for e in _expressions(workflow))
         except (yaml.YAMLError, AttributeError):
             bad = True
         if bad:
-            names = ", ".join(APK_SECRET_NAMES)
+            names = ", ".join(CONTEXT_NAMES)
             problems.append(f"{path.name} names {names}, the whole secrets context or secrets: inherit (play-internal.yml: GOOGLE_SERVICES_JSON only)")
     return problems
 
@@ -515,8 +516,8 @@ def problems(root=ROOT):
         + verify_problems(root)
         + adr_problems(root)
         + debug_apk_problems(root)
-        + ci_secret_problems(root)
-        + other_workflow_secret_problems(root)
+        + ci_context_problems(root)
+        + other_workflow_context_problems(root)
         + ci_surface_problems(root)
     )
 

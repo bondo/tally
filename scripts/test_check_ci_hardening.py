@@ -31,6 +31,7 @@ CODEQL = ".github/workflows/codeql.yml"
 VERIFY = "scripts/verify.sh"
 WORKFLOW_DIR = ".github/workflows"
 PLAY = ".github/workflows/play-internal.yml"
+PAGES = ".github/workflows/pages.yml"
 ADR = "docs/adr/0003-gradle-dependency-verification.md"
 REQ_CI = "scripts/requirements-ci.txt"
 REQ_CI_IN = "scripts/requirements-ci.in"
@@ -503,6 +504,7 @@ class Rules(unittest.TestCase):
             "a run line": lambda w: w["jobs"]["static"]["steps"].append({"name": "x", "run": "echo ${{ secrets.ANY_NAME }}"}),
             "a step `if`": lambda w: w["jobs"]["static"]["steps"].append({"name": "x", "if": "secrets.ANY_NAME != ''", "run": "true"}),
             "a job env": lambda w: w["jobs"]["static"].update(env=env),
+            "the unit job's own env": lambda w: w["jobs"]["unit"].update(env=env),
             "the workflow env": lambda w: w["env"].update(env),
             "a `with` value": lambda w: w["jobs"]["tasks"]["steps"].append({"uses": f"actions/cache@{SHA}", "with": {"key": "${{ secrets.ANY_NAME }}"}}),
             "secrets: inherit": lambda w: w["jobs"]["static"].update(secrets="inherit"),
@@ -517,12 +519,20 @@ class Rules(unittest.TestCase):
         self.assertEqual([p for p in c.problems(self.root) if "secret" in p], [])
 
     def test_the_other_workflows_name_the_apk_secrets_nowhere_but_play_internal_for_google_services(self):
-        for secret in ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON"):
+        for context_name in ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON"):
             for name in (STATUS, CODEQL):
-                with self.subTest((secret, name)):
+                with self.subTest((context_name, name)):
                     self.setUp()
-                    found = self.edit(name, "jobs:\n", f"jobs:\n  zz:\n    runs-on: x\n    env:\n      K: ${{{{ secrets.{secret} }}}}\n    steps: []\n")
+                    found = self.edit(name, "jobs:\n", f"jobs:\n  zz:\n    runs-on: x\n    env:\n      K: ${{{{ secrets.{context_name} }}}}\n    steps: []\n")
                     self.flagged(found, name.rsplit("/", 1)[1], "secret")
+        self.setUp()  # context property names are case-insensitive
+        lower = "jobs:\n  zz:\n    runs-on: x\n    env:\n      K: ${{ secrets.tally_test_keystore_b64 }}\n    steps: []\n"
+        self.flagged(self.edit(STATUS, "jobs:\n", lower), "status.yml", "secret")
+        for text in ("- [", "- a list\n"):  # an unreadable or non-mapping workflow cannot be shown clean
+            with self.subTest(text):
+                self.setUp()
+                (self.root / PAGES).write_text(text)  # the other rules read every workflow too, so ask this one directly
+                self.flagged(c.other_workflow_context_problems(self.root), "pages.yml", "secret")
         self.setUp()
         gs = "          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}\n"
         self.flagged(self.edit(PLAY, gs, gs + "          T: ${{ secrets.TALLY_TEST_KEYSTORE_B64 }}\n"), "play-internal.yml", "secret")
@@ -606,10 +616,10 @@ class Rules(unittest.TestCase):
 
     # M1-217 (owner decision 7522837739 item 2 on #663): the Play internal build is the only install channel, so CI builds no APK to download.
     def test_ci_builds_and_uploads_no_debug_apk_and_reads_no_test_key(self):
-        secret = {"env": {"K": "${{ secrets.TALLY_TEST_KEYSTORE_B64 }}"}, "run": "true"}
+        keystore_use = {"env": {"K": "${{ secrets.TALLY_TEST_KEYSTORE_B64 }}"}, "run": "true"}
         upload = {"uses": f"actions/upload-artifact@{SHA}", "with": {"name": "tally-debug-${{ github.sha }}", "path": "app/build/outputs/apk/debug/*.apk"}}
         cases = {
-            "TALLY_TEST_KEYSTORE": secret,
+            "TALLY_TEST_KEYSTORE": keystore_use,
             "GOOGLE_SERVICES_JSON": {"env": {"G": "${{ secrets.GOOGLE_SERVICES_JSON }}"}, "run": "true"},
             "android.injected.signing": {"run": "./gradlew -Pandroid.injected.signing.store.file=x :app:assembleDebug"},
             "tally-debug": upload,

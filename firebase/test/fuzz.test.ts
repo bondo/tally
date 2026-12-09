@@ -125,7 +125,10 @@ test.each<[string, m.Doc]>([
 // M2-16's createdBy mutant: 1775, 624 and 4574 cases on seeds 1 to 3. M2-15.1's (the invite
 // create's count): its count dropped 1067, 559 and 1463, the hash of another code 128, 147 and 671;
 // with its code variants, P3's another household's code 1357, 494 and 171, a secret of 21 or 23
-// characters 524, 14 and 2488. All under the cap of 3 * RUNS.
+// characters 524, 14 and 2488. All under the cap of 3 * RUNS. With M2-09's item templates (one case
+// in 8, drawn last, so the others are drawn as before), measured again on seed 1: each within 5416
+// cases (M2-15.1's count dropped; 1067 before), every other within 3741; the item mutants within
+// 1189 on seed 1 and 5593 on seeds 1 to 3 (a year in a plain list: 528, 4497, 5593).
 const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [
@@ -296,6 +299,19 @@ const MUTANTS: [string, string, string][] = [
         "(inLiveHousehold",
     ],
     ["Share: a rename too", "['sharedWith', 'updatedAt']", "['sharedWith', 'updatedAt', 'name']"],
+    ["Items: anyone's", "list.createdBy == request.auth.uid ||", "true ||"],
+    [
+        "Items: a year in a plain list",
+        "(list.kind == 'COLLECTION' && validYear(item.releaseYear))",
+        "validYear(item.releaseYear)",
+    ],
+    ["Items: a name of 201 code points", "'(?s).{1,200}'", "'(?s).{1,201}'"],
+    [
+        "Item update: createdBy changes",
+        "'updatedAt', 'updatedBy'])",
+        "'updatedAt', 'updatedBy', 'createdBy'])",
+    ],
+    ["Item update: no field checks", "validItem(item) && writesItemTo", "writesItemTo"],
 ];
 
 // Each mutant's `from` occurs once in the rules, so a later rules edit cannot retarget it unseen.
