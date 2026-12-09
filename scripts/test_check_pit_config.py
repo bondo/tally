@@ -40,8 +40,18 @@ GOOD_PLUGIN = (
     'mainClass.set("org.pitest.mutationtest.commandline.MutationCoverageReport")\n'
     'libs.findLibrary("pitest-command-line").get()\nlibs.findLibrary("pitest-junit5-plugin").get()\n'
     '"--mutators=${mutators.get().joinToString(",")}",\n"--mutationThreshold=${mutationThreshold.get()}",\n"--testPlugin=junit5",\n'
+    'providers.environmentVariable("GITHUB_EVENT_NAME").orNull == "pull_request"\n'
+    '"--historyInputLocation=${historyFile.get().asFile}",\n"--historyOutputLocation=${historyFile.get().asFile}",\n'
+    'doFirst { arguments.prepareHistory() }\ndoLast { arguments.trustHistory() }\n"history.tests.sha256"\n'
+    'val trusted = reuseHistory.get() && same && looksLikePitHistory(file)\n'
+)
+GOOD_DEPENDABOT = (
+    "updates:\n  - package-ecosystem: gradle\n    directory: /\n    schedule: { interval: weekly }\n"
+    "    ignore:\n      - dependency-name: \"org.pitest:pitest-command-line\"\n        versions: [\">1.22.1\"]\n"
+    "  - package-ecosystem: npm\n    directory: /firebase\n"
 )
 GOOD_CATALOG = (
+    '[versions]\npitest = "1.22.1"\n'
     '[libraries]\npitest-command-line = { module = "org.pitest:pitest-command-line", version.ref = "pitest" }\n'
     'pitest-junit5-plugin = { module = "org.pitest:pitest-junit5-plugin", version.ref = "pitestJunit5" }\n'
     '[plugins]\ntally-pitest = { id = "tally.pitest" }\n'
@@ -198,6 +208,40 @@ class Negative(unittest.TestCase):
                     GOOD_VERIFY.replace(step, "step pit-task-tests python3 -I scripts/test_pit_task.py || true\n")):
             with self.subTest(bad=bad):
                 self.assertTrue(self.check(verify=bad))
+
+    def test_pit_stays_on_a_version_that_has_its_own_history_and_the_plugin_uses_it(self):
+        # M1-213.4 (owner decision 7541314352): PIT 1.23.0 and later have no history (only ErroringHistoryFactory, which fails a run that
+        # asks for one), 1.22.1 is the last that does. A bump past it must fail here, not on the first pull request run.
+        for version in ("1.22.1", "1.22.0", "1.21.1", "1.9.11"):
+            with self.subTest(version=version):
+                self.assertEqual(self.check(catalog=GOOD_CATALOG.replace("1.22.1", version)), [])
+        for version in ("1.22.2", "1.23.0", "1.30.2", "2.0.0"):
+            with self.subTest(version=version):
+                self.assertTrue(self.check(catalog=GOOD_CATALOG.replace("1.22.1", version)))
+        self.assertTrue(self.check(catalog=GOOD_CATALOG.replace('pitest = "1.22.1"\n', "")))
+        self.assertTrue(self.check(catalog=GOOD_CATALOG.replace('pitest = "1.22.1"', '# pitest = "1.22.1"')))
+        # R1-01: results are reused only while the test classes are those of the run that wrote the history.
+        for needle in ("--historyInputLocation", "--historyOutputLocation", "GITHUB_EVENT_NAME", "pull_request",
+                       "doFirst { arguments.prepareHistory() }", "doLast { arguments.trustHistory() }", "history.tests.sha256",
+                       "looksLikePitHistory(file)"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, GOOD_PLUGIN)
+                self.assertTrue(self.check(plugin=GOOD_PLUGIN.replace(needle, "x")))
+
+    def test_dependabot_may_not_bump_pit_past_the_last_version_with_history(self):
+        self.assertEqual(c.dependabot_problems(GOOD_DEPENDABOT), [])
+        self.assertEqual(c.dependabot_problems(read(".github", "dependabot.yml")), [])
+        for name, bad in (
+            ("no ignore", GOOD_DEPENDABOT.replace("    ignore:\n", "    ignored:\n")),
+            ("other dependency", GOOD_DEPENDABOT.replace("pitest-command-line", "pitest-junit5-plugin")),
+            ("range starts too high", GOOD_DEPENDABOT.replace(">1.22.1", ">1.30.2")),
+            ("no range", GOOD_DEPENDABOT.replace('        versions: [">1.22.1"]\n', "")),
+            ("commented out", GOOD_DEPENDABOT.replace("      - dependency-name", "      # - dependency-name")),
+            ("not valid yaml", ":\n  - ["),
+            ("empty", ""),
+        ):
+            with self.subTest(name=name):
+                self.assertTrue(c.dependabot_problems(bad))
 
 
 if __name__ == "__main__":

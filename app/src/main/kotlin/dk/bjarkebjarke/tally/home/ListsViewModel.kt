@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
@@ -48,7 +49,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
 
 /**
  * Nothing until the overview's first value (signed out: nothing); then the rows of [ListRows], again at every change of
- * the lists, the household's members, who is signed in or (the next read) the last-opened times.
+ * the lists, the household's members, who is signed in or the last-opened times.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun listsState(
@@ -63,10 +64,13 @@ private fun listsState(
         } else {
             val names =
                 user.householdId?.let { hid ->
-                    details.members(hid).map { members -> members.orEmpty().associate { it.uid to it.displayName } }
+                    details
+                        .members(hid)
+                        .map { members -> members.orEmpty().associate { it.uid to it.displayName } }
+                        .onStart { emit(emptyMap()) } // rows at once (offline, no cached members); names fill in
                 } ?: flowOf(emptyMap())
-            combine(lists.overview(), names) { visible, byUid ->
-                ListsUiState.Loaded(ListRows.of(visible, lastOpened.all(), user.uid, byUid))
+            combine(lists.overview(), names, lastOpened.times()) { visible, byUid, opened ->
+                ListsUiState.Loaded(ListRows.of(visible, opened, user.uid, byUid))
             }
         }
     }

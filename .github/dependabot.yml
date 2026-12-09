@@ -9,6 +9,11 @@ updates:
     groups:
       gradle-minor-patch:
         update-types: [minor, patch]
+    # PIT 1.23.0 removed its own incremental history (M1-213.4: pull requests reuse main's mutation results), so PIT stays at 1.22.1 or older.
+    # Revisit when PIT has a free history again or the PR runs no longer need one, then remove this ignore.
+    ignore:
+      - dependency-name: "org.pitest:pitest-command-line"
+        versions: [">1.22.1"]
   - package-ecosystem: npm
     directory: /firebase
     schedule: { interval: weekly }

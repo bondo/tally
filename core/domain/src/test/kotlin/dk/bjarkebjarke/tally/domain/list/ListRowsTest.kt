@@ -69,6 +69,12 @@ class ListRowsTest :
             rows(lists, opened = mapOf("c" to 30_000L)).map { it.id } shouldBe listOf("c", "b", "a")
         }
 
+        test("an old open loses to a newer change of another list; the time is in milliseconds") {
+            val lists = listOf(tl("b", updated = 10), tl("c", updated = 1))
+            rows(lists, opened = mapOf("c" to 5_000L)).map { it.id } shouldBe listOf("b", "c")
+            rows(lists, opened = mapOf("c" to 10_001L)).map { it.id } shouldBe listOf("c", "b")
+        }
+
         test("property: the rows are overviewOrder's lists in its order, one per list") {
             checkAll(
                 Arb.list(Arb.int(0..50), 0..10).map { l ->
@@ -76,6 +82,24 @@ class ListRowsTest :
                 },
             ) {
                 rows(it).map { r -> r.id } shouldBe overviewOrder(it, emptyMap()).map { l -> l.id }
+            }
+        }
+
+        test("property: with times in milliseconds the rows follow overviewOrder; private holds when not shared") {
+            checkAll(
+                Arb.list(Arb.int(0..50), 0..10).map { l ->
+                    l.mapIndexed { i, u -> tl("i$i", shared = if (u % 2 == 0) "h" else null, updated = u.toLong()) }
+                },
+                Arb.list(Arb.int(0..60_000), 0..10),
+            ) { lists, times ->
+                val opened = lists.zip(times).associate { (l, t) -> l.id to t.toLong() }
+                val rows = rows(lists, opened)
+                rows.map { r -> r.id } shouldBe
+                    overviewOrder(lists, opened.mapValues { Instant.ofEpochMilli(it.value) }).map { l -> l.id }
+                rows.forEach { r ->
+                    (r.sharing == Sharing.Private) shouldBe
+                        (lists.first { it.id == r.id }.sharedWith == null)
+                }
             }
         }
     })

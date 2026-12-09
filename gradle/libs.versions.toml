@@ -28,7 +28,7 @@ spotless = "8.12.0"
 ktlint = "1.8.0"
 kover = "0.9.11"
 licensee = "1.14.1"
-pitest = "1.30.2"
+pitest = "1.22.1"
 # M1-124: the PIT JUnit 5 plugin runs Kotest 6 and JUnit 5 tests; its version is independent of PIT's.
 pitestJunit5 = "1.2.3"
 # Issue 254 / M1-02: the Firebase BoM pins Auth and Firestore. Dependabot bumps it; the Google Services plugin is M1-30.

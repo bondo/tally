@@ -14,7 +14,7 @@
     <string name="gate_update_title">Update the app</string>
     <string name="gate_update_body">This version of Tally is too old to work. Get the new version, then open it.</string>
     <string name="gate_update_button">Get the update</string>
-    <string name="gate_update_note">Opens the releases page on GitHub.</string>
+    <string name="gate_update_note">Opens Tally on Google Play.</string>
     <string name="gate_name_title">What should we call you?</string>
     <string name="gate_name_body_google">We filled this in from your Google account. Your household sees this name, never your email.</string>
     <string name="gate_name_continue">Continue</string>
@@ -137,6 +137,8 @@
     <string name="household_create_failed">The household could not be created. Try again.</string>
     <string name="household_already">You are already in a household</string>
     <string name="household_invite_failed">The invite could not be made. Try again.</string>
+    <string name="household_invite_limit">The invite limit for this household is reached. You can invite again at %1$s.</string>
+    <string name="household_invite_limit_unknown">The invite limit for this household is reached. Try again later.</string>
     <string name="household_revoke_failed">The invite could not be revoked. Try again.</string>
     <plurals name="household_member_count">
         <item quantity="one">%d member</item>

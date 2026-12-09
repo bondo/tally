@@ -26,8 +26,9 @@ const read = (...parts: string[]): string =>
     fs.readFileSync(path.join(__dirname, ...parts), "utf8");
 export const RULES = read("..", "firestore.rules");
 export const PLAN = read("..", "..", "docs", "PLAN.md");
-// One emulator project for both test files: `npm test` runs Jest with --runInBand.
-export const PROJECT = "demo-tally";
+// One emulator project per Jest worker (M1-213.2): `npm test` runs three workers on one emulator, and every
+// test clears its project, so workers must not share one. JEST_WORKER_ID counts from 1: demo-tally-0 to -2.
+export const PROJECT = `demo-tally-${String(Number(process.env.JEST_WORKER_ID ?? "1") - 1)}`;
 
 // The collections of the data-model block of PLAN section 3: the first word of each unindented line.
 // No block, no line or a word that is not a document path throws, so the suite cannot shrink unseen.

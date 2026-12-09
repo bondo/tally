@@ -7,7 +7,10 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import java.io.IOException
 
 /**
@@ -19,15 +22,18 @@ class DataStoreLastOpenedStore(
 ) : LastOpenedStore {
     override suspend fun all(): Map<String, Long> =
         try {
-            dataStore.data
-                .first()
-                .asMap()
-                .mapNotNull { (key, value) ->
-                    (value as? Long)?.let { key.name to it }
-                }.toMap()
+            dataStore.data.first().times()
         } catch (ignored: IOException) {
             emptyMap() // justified: an unreadable file is the same as no times, they only order the lists
         }
+
+    override fun times(): Flow<Map<String, Long>> =
+        dataStore.data
+            .map { it.times() }
+            .catch { e ->
+                if (e !is IOException) throw e
+                emit(emptyMap()) // justified: an unreadable file is the same as no times, they only order the lists
+            }
 
     override suspend fun save(
         listId: String,
@@ -55,3 +61,9 @@ class DataStoreLastOpenedStore(
             false
         }
 }
+
+private fun Preferences.times(): Map<String, Long> =
+    asMap()
+        .mapNotNull { (key, value) ->
+            (value as? Long)?.let { key.name to it }
+        }.toMap()

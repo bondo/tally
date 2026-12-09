@@ -302,7 +302,8 @@ def render(rows):
 DEFAULT_WORKER_RATE = "4"  # r, dollars per worker-hour, when none is given (owner decision 7246353514)
 
 
-PACING_HELP = """Recompute the daily pacing cap (ORCHESTRATION section 1.1 and 7.7.5; owner decisions 7140524328 and 7159312200).
+PACING_HELP = """Recompute the daily pacing cap (ORCHESTRATION section 1.1 and 7.7.5; owner decisions 7140524328 and 7159312200;
+docs/DECISIONS.md PC1: 7541568913 item 1 and 7541376561, 100 % of the weekly budget at the next reset, the cap rounded up).
 
 Reads saved `gh api` JSON of state-issue comments (several files: the current and the previous state issue; a
 `--paginate --slurp` list of pages is fine) and sums cost_usd of the metrics:session rows in comments created from the
@@ -317,9 +318,9 @@ The 24 h window is its own: rows posted in the last 24 h count in O and the burn
 Comments with no metrics block are ignored; a malformed block, a row with no
 usable cost_usd or a session_id seen twice is an error (exit 1, nothing printed), never a silent zero.
 
-  S = spent so far (comments + --live-usd); B = the calibrated weekly budget; t = 1.00 within 24 h of the reset, else 0.90; R = t*B - S;
+  S = spent so far (comments + --live-usd); B = the calibrated weekly budget; the target is 100 % of B at the next reset, so R = B - S;
   H = hours to the reset; O = orchestrator $/h and r = worker $/worker-hour (last 24 h; given by you, else O is derived and r is $4);
-  cap = floor((R/H - O) / r), clamped 1..10 while S is below 90 % of B, else 0..10.
+  cap = ceil(((B - S) / H - O) / r), clamped 1..10 while S is below 90 % of B, else 0..10.
 
 Nothing is read from the network: B, the reset time, "now", O and r are arguments (times: ISO 8601 with a zone, or epoch seconds)."""
 
@@ -472,14 +473,13 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
             live_count += 1
             day["orchestrator" if role == "orchestrator" else "worker"] += cost
     spent = posted + live
-    target = Fraction(100, 100) if hours <= 24 else Fraction(90, 100)
-    remaining = target * budget - spent
+    remaining = budget - spent
     per_hour = remaining / hours
     orch = day["orchestrator"] / 24 if orch_rate is None else orch_rate
-    raw = math.floor((per_hour - orch) / worker_rate)
+    raw = math.ceil((per_hour - orch) / worker_rate)
     floor = 1 if spent * 10 < budget * 9 else 0
     return {"week_start": week_start, "now": now, "resets_at": resets_at, "hours": hours, "counted": counted, "posted": posted,
-            "live": live, "live_lump": live_lump, "live_count": live_count, "spent": spent, "budget": budget, "target": target, "remaining": remaining,
+            "live": live, "live_lump": live_lump, "live_count": live_count, "spent": spent, "budget": budget, "remaining": remaining,
             "per_hour": per_hour, "orch": orch, "orch_given": orch_rate is not None, "worker_rate": worker_rate,
             "orch_24h": day["orchestrator"], "worker_24h": day["worker"], "raw": raw, "floor": floor,
             "cap": max(floor, min(10, raw))}, []
@@ -490,7 +490,7 @@ def _figures(v):
     return [("week_start", _stamp(v["week_start"])), ("now", _stamp(v["now"])), ("resets_at", _stamp(v["resets_at"])),
             ("hours_to_reset", _money(v["hours"])), ("sessions_counted", str(v["counted"])), ("live_usd", _money(v["live"])),
             ("spent_usd", _money(v["spent"])), ("weekly_pct", str(math.floor(v["spent"] * 100 / v["budget"]))),
-            ("target_pct", str(int(v["target"] * 100))), ("orchestrator_24h_usd", _money(v["orch_24h"])),
+            ("orchestrator_24h_usd", _money(v["orch_24h"])),
             ("worker_24h_usd", _money(v["worker_24h"])), ("orchestrator_rate_usd", _money(v["orch"])),
             ("worker_rate_usd", _money(v["worker_rate"])), ("remaining_usd", _money(v["remaining"])),
             ("budget_per_hour_usd", _money(v["per_hour"])), ("cap_unclamped", str(v["raw"])), ("cap", str(v["cap"]))]
@@ -512,7 +512,6 @@ def pacing_line(v, worker_arg, worker_given):
     else:
         o_text = f"O \u2248 {_usd(v['orch'], 2)}/h (orchestrator {_usd(v['orch_24h'], 2)} over the last 24 h)"
     live_words = "live sessions" if v["live_lump"] and not l_n else f"{l_n} live session{'' if l_n == 1 else 's'}"
-    t = _fixed(v["target"], 2)
     result = f"{v['raw']} \u2192 "
     if v["cap"] == v["raw"]:
         result += f"cap **{v['cap']}**"
@@ -520,13 +519,12 @@ def pacing_line(v, worker_arg, worker_given):
         why = "the maximum" if v["cap"] == 10 else "weekly below 90 %" if v["floor"] else "weekly at or above 90 %"
         result += f"clamped to **{v['cap']}** ({why})"
     total = (v["orch_24h"] + v["worker_24h"]) / 24
-    return (f"pacing {stamp(v['now'])}: resetsAt {stamp(v['resets_at'])}; t = {t} "
-            f"({'within 24 h of the reset' if v['hours'] <= 24 else 'more than 24 h left'}), H = {_fixed(v['hours'], 1)} h. "
+    return (f"pacing {stamp(v['now'])}: resetsAt {stamp(v['resets_at'])}; H = {_fixed(v['hours'], 1)} h. "
             f"S \u2248 {_usd(v['spent'], 0, True)} ({s_n} metrics:session row{'' if s_n == 1 else 's'} posted since "
             f"{stamp(v['week_start'])} = {_usd(v['posted'], 2, True)}, plus {live_words} \u2248 "
-            f"{_usd(v['live'], 2)}). B = {_usd(v['budget'], 0, True)}. R = {t}\u00b7B \u2212 S \u2248 {_usd(v['remaining'], 0, True)}, "
+            f"{_usd(v['live'], 2)}). B = {_usd(v['budget'], 0, True)}. R = B \u2212 S \u2248 {_usd(v['remaining'], 0, True)}, "
             f"R/H \u2248 {_usd(v['per_hour'], 1)}/h; {o_text}; r = {rate} ({'given' if worker_given else 'default'}) "
-            f"\u2192 formula cap = floor(({_fixed(v['per_hour'], 2)} \u2212 {_fixed(v['orch'], 2)}) / {worker_arg}) = {result}. "
+            f"\u2192 formula cap = ceil(({_fixed(v['per_hour'], 2)} \u2212 {_fixed(v['orch'], 2)}) / {worker_arg}) = {result}. "
             f"Burn over the last 24 h \u2248 {_usd(total, 0)}/h (orchestrators {_usd(v['orch_24h'] / 24, 1)}/h, "
             f"workers {_usd(v['worker_24h'] / 24, 1)}/h{'; the live lump is not in it' if v['live_lump'] else ''}).\n")
 

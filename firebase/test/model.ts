@@ -228,6 +228,33 @@ function createsList(x: Ctx, d: Doc, lid: string): boolean {
     return x.signedIn && id && keys && values && own && fresh && counts;
 }
 
+// Items follow their list (M2-09): its creator, or a member of its live sharedWith household.
+const follows = (x: Ctx, lid: string): boolean => {
+    const list = x.before.get(`lists/${lid}`);
+    return x.signedIn && !!list && (list.createdBy === x.uid || shares(x, list.sharedWith));
+};
+export const ITEM_KEYS = ["name", "have", "createdBy", "createdAt", "updatedAt", "updatedBy"];
+export const YEARS = ["releaseYear", "reReleaseYear"];
+// A year (OQ-6, OQ-19): a whole number from 1900 to the request's year + 50.
+const year = (v: Value | undefined): boolean =>
+    whole(v) && Number(v) >= 1900 && Number(v) <= new Date().getUTCFullYear() + 50;
+// An item after a write (M2-09): a name of 1-200 code points (L1), have a bool, written now by the
+// caller, its years only in a COLLECTION list, by someone who follows the list.
+function writesItem(x: Ctx, d: Doc, lid: string): boolean {
+    const kind = x.before.get(`lists/${lid}`)?.kind;
+    const years = YEARS.every((k) => !(k in d) || (kind === "COLLECTION" && year(d[k])));
+    const values = validName(d.name, 200) && typeof d.have === "boolean";
+    return values && d.updatedAt === NOW && d.updatedBy === x.uid && years && follows(x, lid);
+}
+// Create item: the six keys and the optional years (P4), the caller as createdBy, createdAt at or
+// before the request time (OQ-37).
+function createsItem(x: Ctx, d: Doc, lid: string): boolean {
+    const shape = keysAre(d, [...ITEM_KEYS, ...YEARS.filter((k) => k in d)]);
+    const at = d.createdAt;
+    const past = at === NOW || (at instanceof Date && at.getTime() <= Date.now());
+    return shape && d.createdBy === x.uid && past && writesItem(x, d, lid);
+}
+
 export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
     // Only that user, verified or not (AUTH-06, HH-03); created holding no household; deleted only
     // holding none, or when there is no doc (M1-08's rule, not in PLAN 3.1 yet: a repeated delete).
@@ -373,6 +400,17 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
                 x.signedIn && now && ((rename && (own || shares(x, x.old?.sharedWith))) || shape2)
             );
         },
+    },
+    // Items (M2-09): whoever follows the list reads and deletes them; create (createsItem); update,
+    // name, have and the years with updatedAt and updatedBy, never createdBy or createdAt.
+    "lists/{lid}/items/{iid}": {
+        get: follows,
+        list: follows,
+        create: (x, lid) => createsItem(x, x.doc, lid),
+        update: (x, lid) =>
+            only(x.old, x.doc, [...YEARS, "name", "have", "updatedAt", "updatedBy"]) &&
+            writesItem(x, x.doc, lid),
+        delete: follows,
     },
     // Anyone, even signed out (START-01); no client writes.
     "config/app": { get: () => true },

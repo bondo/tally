@@ -7,6 +7,7 @@ ci_scope.py (`selftests`, `gradle-exclude`); the CI jobs have no condition at al
 required check always runs and reports."""
 
 import importlib.util
+import io
 import os
 import posixpath
 import re
@@ -14,11 +15,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tokenize
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import check_debug_apk  # noqa: E402  # justified: must follow the sys.path insert above
+import check_ci_hardening  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_scope  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,7 +28,6 @@ SCRIPT = ROOT / "scripts" / "ci_scope.py"
 DEBUG_APK_IF = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 TEST_REPORTS_IF = "failure()"
 CLEANUP_IF = f"always() && {DEBUG_APK_IF}"
-KEYS_STEP = "      - name: test keystore and google-services.json for the debug APK (push to main only, M1-153)\n"
 REQUIRED_JOBS = ("wrapper", "static", "selftests", "unit", "firebase", "ui", "screenshots", "release-smoke", "guards", "secrets", "tasks", "python-lint",
                  "workflow-lint")
 
@@ -201,9 +202,42 @@ CI_STEPS = [
 ]
 
 
+PIT_CACHE_USES = "actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5"
+PIT_GRADLE_STEP = "unit tests and coverage"
+
+
+def pit_history_problems(text):
+    """M1-213.4: the unit job restores PIT's history of main and saves the new one, in one actions/cache step with no `if:`.
+
+    The key is new on every run (cache entries are immutable, so a fixed key would keep the first history for ever) and the restore key
+    is the prefix, so a run finds the latest entry of its own ref, then the base branch's, then main's. GitHub scopes caches by ref: a pull
+    request reads main's entries but main never reads a pull request's, so a PR's history cannot reach the full run on main. The step
+    sits before the Gradle step that runs PIT, and its path is the file PitestPlugin.kt writes (core/domain/build/pit-history).
+    """
+    unit = job_in(text, "unit") or ""
+    steps = [st for st in re.split(r"(?m)^(?=      - )", unit.split("    steps:\n", 1)[-1]) if "actions/cache" in st]
+    if len(steps) != 1:
+        return [f"unit: {len(steps)} actions/cache steps, want 1"]
+    step = steps[0]
+    problems = []
+    if f"uses: {PIT_CACHE_USES}\n" not in step:
+        problems.append("unit: cache step is not the pinned actions/cache")
+    if not re.search(r"(?m)^          path: core/domain/build/pit-history$", step):
+        problems.append("unit: cache path is not core/domain/build/pit-history")
+    if not re.search(r"(?m)^          key: pit-history-\$\{\{ github\.run_id \}\}$", step):
+        problems.append("unit: cache key is not pit-history-${{ github.run_id }}")
+    if not re.search(r"(?m)^          restore-keys: pit-history-$", step):
+        problems.append("unit: cache restore-keys is not pit-history-")
+    if re.search(r"(?m)^\s*(?:-\s+)?(?:if|continue-on-error):", step):
+        problems.append("unit: cache step has if or continue-on-error")
+    if unit.find("actions/cache") > unit.find(PIT_GRADLE_STEP) or unit.find(PIT_GRADLE_STEP) < 0:
+        problems.append("unit: cache step is not before the Gradle step that runs PIT")
+    return problems
+
+
 def wiring_problems(text):
     """What is wrong with a ci.yml text, as a list of messages (empty when the wiring is right)."""
-    problems = []
+    problems = pit_history_problems(text)
     for job, cmd, _source in CI_STEPS:
         body = job_in(text, job) or ""
         # No `$` match followed by a more-indented line: YAML folds that line into the run scalar (`|| true`, `--help`).
@@ -211,10 +245,9 @@ def wiring_problems(text):
             problems.append(f"{job}: does not run {cmd}")
     for job in dict.fromkeys(job for job, _cmd, _source in CI_STEPS):
         body = job_in(text, job) or ""
-        # M1-63, M1-164, M1-153: in the unit job an allowlist. Every step with an `if:`, continue-on-error or a secret must be one of
-        # the steps scripts/check_debug_apk.py freezes (the failure-only report upload, and the push-to-main and always() steps of the
-        # signed debug APK), each once; anything else is flagged, so a secret step with no `if:` fails too.
-        if job == "unit" and not check_debug_apk.unit_conditions_ok(text):
+        # M1-164, M1-217: in the unit job an allowlist: the only step with an `if:` or continue-on-error is the one scripts/check_ci_hardening.py
+        # freezes (the failure-only report upload), once. Secrets are not this check's: check_ci_hardening.py bans them anywhere in ci.yml.
+        if job == "unit" and not check_ci_hardening.unit_conditions_ok(text):
             problems.append("unit: if or continue-on-error")
         elif job != "unit" and (re.search(r"(?m)^\s*(?:-\s+)?if:", body) or "continue-on-error" in body):
             problems.append(f"{job}: if or continue-on-error")
@@ -362,6 +395,42 @@ class CiWiring(unittest.TestCase):
                 self.assertIn(keys, self.mutated_in("selftests", run, run + extra))
         self.assertIn("selftests: job missing", self.mutated("  selftests:\n    name: selftests\n", "  selftest:\n    name: selftest\n"))
 
+    def test_the_unit_job_restores_and_saves_pits_history_with_no_condition(self):
+        # M1-213.4: every mutation of the cache step is flagged; the real step is the shape pit_history_problems documents.
+        self.assertEqual(pit_history_problems(ci_text()), [])
+        step = "      - uses: " + PIT_CACHE_USES + "\n"
+        # A step with no `if:` leaves the unit-job condition rule alone; an `if:` on it breaks that rule (scripts/check_ci_hardening.py).
+        self.assertTrue(check_ci_hardening.unit_conditions_ok(ci_text()))
+        conditional = step.replace("      - uses: ", "      - if: github.event_name == 'pull_request'\n        uses: ")
+        self.assertFalse(check_ci_hardening.unit_conditions_ok(ci_text().replace(step, conditional, 1)))
+        path = "          path: core/domain/build/pit-history\n"
+        key = "          key: pit-history-${{ github.run_id }}\n"
+        restore = "          restore-keys: pit-history-\n"
+        cases = [
+            ("unit: 0 actions/cache steps, want 1", step, ""),
+            ("unit: cache step is not the pinned actions/cache", PIT_CACHE_USES, "actions/cache@v5"),
+            ("unit: cache step is not the pinned actions/cache", "# v5.0.5", "# v5.0.4"),
+            ("unit: cache path is not core/domain/build/pit-history", path, "          path: core/domain/build\n"),
+            ("unit: cache path is not core/domain/build/pit-history", path, "          path: build/pit-history\n"),
+            ("unit: cache key is not pit-history-${{ github.run_id }}", key, "          key: pit-history\n"),
+            ("unit: cache key is not pit-history-${{ github.run_id }}", key, "          key: pit-history-${{ github.sha }}\n"),
+            ("unit: cache restore-keys is not pit-history-", restore, ""),
+            ("unit: cache restore-keys is not pit-history-", restore, "          restore-keys: other-\n"),
+            ("unit: cache step has if or continue-on-error", step, "      - if: github.event_name == 'pull_request'\n        uses: " + PIT_CACHE_USES + "\n"),
+            ("unit: cache step has if or continue-on-error", restore, restore + "        continue-on-error: true\n"),
+            ("unit: if or continue-on-error", restore, restore + "        if: github.event_name == 'pull_request'\n"),
+        ]
+        for problem, old, new in cases:
+            with self.subTest(problem=problem, old=old[:40], new=new[:40]):
+                self.assertIn(problem, self.mutated_in("unit", old, new))
+        # Placed after the Gradle step it would restore the history only after PIT ran.
+        text = ci_text()
+        body = job_in(text, "unit")
+        start = body.index(step)
+        block = body[start:body.index("      - name: ", start + 1) if "      - name: " in body[start + 1:] else len(body)]
+        moved = body.replace(block, "", 1).replace("      - name: PIT task fixture tests", block + "      - name: PIT task fixture tests", 1)
+        self.assertIn("unit: cache step is not before the Gradle step that runs PIT", wiring_problems(text.replace(body, moved, 1)))
+
     def test_the_gate_selftests_run_in_no_other_job(self):
         # M1-198: back in the static job they would again leave too little of its 30 minutes for spotless, detekt and lint.
         step = "      - name: Gradle gate self-tests\n        run: python3 -I scripts/ci_scope.py selftests\n"
@@ -370,47 +439,20 @@ class CiWiring(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn(f"{name}: runs ci_scope.py selftests (only the selftests job may)", self.mutated_in(name, before, step + before))
 
-    def test_the_unit_job_may_carry_the_push_to_main_conditions_of_the_frozen_steps_only(self):
-        # M1-63, M1-153: the files, the signed build and the APK upload run on pushes to main only, the cleanup on always() and a push
-        # to main: the allowlist is those four exact steps (scripts/check_debug_apk.py freezes them); every other `if:` stays flagged.
-        step = f"      - name: upload\n        if: {DEBUG_APK_IF}\n        run: 'true'\n"
-        before = "      - name: coverage impact tests (M1-07)"
+    def test_the_unit_job_carries_no_push_to_main_condition_any_more(self):
+        # M1-217: the debug APK steps (keys, signed build, upload, cleanup) are gone, so no unit step may run on a push to main only.
         text = ci_text()
-        self.assertEqual(text.count(f"        if: {DEBUG_APK_IF}\n"), 3, "ci.yml has the keys, signed build and upload steps")
-        self.assertEqual(text.count(f"        if: {CLEANUP_IF}\n"), 1, "ci.yml has the cleanup step")
+        self.assertNotIn(DEBUG_APK_IF, text)
         self.assertEqual(wiring_problems(text), [])
-        twice = text.replace(before, step + before, 1)
-        self.assertIn("unit: if or continue-on-error", wiring_problems(twice))
-
-    def test_a_secret_step_in_the_unit_job_needs_its_frozen_push_to_main_if(self):
-        # M1-153: same-repo pull request runs receive repository secrets, so a secret step without the step-level `if:` fails.
-        text = ci_text()
-        no_if = text.replace(KEYS_STEP + f"        if: {DEBUG_APK_IF}\n", KEYS_STEP, 1)
-        self.assertNotEqual(no_if, text)
-        self.assertIn("unit: if or continue-on-error", wiring_problems(no_if))
         before = "      - name: coverage impact tests (M1-07)"
-        secret = "      - name: x\n        env:\n          X: ${{ secrets.GOOGLE_SERVICES_JSON }}\n        run: 'true'\n"
-        self.assertIn("unit: if or continue-on-error", wiring_problems(text.replace(before, secret + before, 1)))
-        for other in ("always()", DEBUG_APK_IF, f"failure() && {DEBUG_APK_IF}"):
-            with self.subTest(other):
-                self.assertIn("unit: if or continue-on-error", wiring_problems(text.replace(f"        if: {CLEANUP_IF}\n", f"        if: {other}\n", 1)))
-
-    def test_the_debug_apk_condition_is_allowed_in_no_other_job_and_in_no_other_form(self):
-        step = f"      - name: upload\n        if: {DEBUG_APK_IF}\n        run: 'true'\n"
-        in_static = ci_text().replace("      - name: gradle wrapper checksum check tests", step + "      - name: gradle wrapper checksum check tests", 1)
-        self.assertIn("static: if or continue-on-error", wiring_problems(in_static))
-        before = "      - name: coverage impact tests (M1-07)"
-        for other in ("github.event_name == 'push'", "github.ref == 'refs/heads/main'", "always()", f"{DEBUG_APK_IF} || true",
-                      "github.event_name == 'push' && github.ref == 'refs/heads/dev'"):
-            with self.subTest(other):
-                text = ci_text().replace(before, step.replace(DEBUG_APK_IF, other) + before, 1)
-                self.assertIn("unit: if or continue-on-error", wiring_problems(text))
-        with_coe = ci_text().replace(before, step + "        continue-on-error: true\n" + before, 1)
-        self.assertIn("unit: if or continue-on-error", wiring_problems(with_coe))
+        for condition in (DEBUG_APK_IF, CLEANUP_IF):
+            with self.subTest(condition):
+                step = f"      - name: upload\n        if: {condition}\n        run: 'true'\n"
+                self.assertIn("unit: if or continue-on-error", wiring_problems(text.replace(before, step + before, 1)))
 
     def test_the_unit_job_may_carry_the_one_failure_only_test_report_upload_condition(self):
         # M1-164: the unit job's test-report upload runs only after a failure, so its step has the second allowed `if:`
-        # (scripts/check_debug_apk.py freezes the step). It is allowed once; every other `if:` stays flagged.
+        # (scripts/check_ci_hardening.py freezes the step). It is allowed once; every other `if:` stays flagged.
         text = ci_text()
         self.assertEqual((job_in(text, "unit") or "").count(f"        if: {TEST_REPORTS_IF}\n"), 1, "ci.yml has the test-report upload step")
         self.assertEqual(wiring_problems(text), [])
@@ -435,16 +477,12 @@ class CiWiring(unittest.TestCase):
         on_run = on_run.replace(before, f"      - name: cat\n        if: {TEST_REPORTS_IF}\n        run: cat x\n" + before, 1)
         self.assertIn("unit: if or continue-on-error", wiring_problems(on_run))
 
-    def test_the_two_allowed_conditions_do_not_stand_in_for_each_other(self):
-        # Two APK-style conditions, or two failure-only ones, are one too many: each allowance is for exactly one step.
+    def test_a_second_failure_only_upload_is_one_too_many(self):
+        # The allowance is for exactly one step: the frozen report upload, once.
         text = ci_text()
-        two_apk = text.replace(f"        if: {TEST_REPORTS_IF}\n", f"        if: {DEBUG_APK_IF}\n", 1)
-        self.assertIn("unit: if or continue-on-error", wiring_problems(two_apk))
-        two_reports = text.replace(f"        if: {DEBUG_APK_IF}\n", f"        if: {TEST_REPORTS_IF}\n", 1)
-        self.assertIn("unit: if or continue-on-error", wiring_problems(two_reports))
-        cleanup_as_upload = text.replace(f"        if: {DEBUG_APK_IF}\n        uses:", f"        if: {CLEANUP_IF}\n        uses:", 1)
-        self.assertNotEqual(cleanup_as_upload, text)
-        self.assertIn("unit: if or continue-on-error", wiring_problems(cleanup_as_upload))
+        step = f"      - name: upload\n        if: {TEST_REPORTS_IF}\n        uses: x/y@z\n"
+        before = "      - name: coverage impact tests (M1-07)"
+        self.assertIn("unit: if or continue-on-error", wiring_problems(text.replace(before, step + before, 1)))
 
     def test_an_if_in_a_job_is_reported_once(self):
         text = ci_text().replace("      - name: gradle wrapper checksum check tests", "      - if: false\n        name: gradle wrapper checksum check tests", 1)
@@ -1100,7 +1138,7 @@ for name in hook-tests prompt-rules-tests firebase-rules guards; do step "$name"
 echo "SKIPPED $SKIPPED"
 """
 SLOW_STEP_LINES = ("step_launch hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4",
-                   "step_launch prompt-rules-tests python3 -I scripts/test_prompt_rules.py",
+                   "step_launch prompt-rules-tests python3 -I scripts/test_prompt_rules.py --jobs 4",
                    "step_launch firebase-rules bash -c 'cd firebase && npm test --silent'")
 SLOW_SKIP_LINE = "skip  %s (nothing they read changed since the merge base with origin/main; scripts/ci_scope.py)"
 
@@ -1182,6 +1220,110 @@ class VerifySlowWiring(unittest.TestCase):
             self.assertIn(cmd, ci)
         self.assertNotIn("verify.sh", "".join(ln for ln in ci.splitlines() if "run:" in ln))
         self.assertNotIn("local-steps", ci)
+
+
+class WarmDaemonWiring(unittest.TestCase):
+    """M1-213.1 (check-speed item 1): the gate self-tests, the PIT fixture tests and testLicenseeGate run every Gradle build on one warm
+    daemon (about 1.4 s a build against 11 to 22 s cold). A script that passes --no-daemon, builds without the DAEMON arguments or has
+    the daemon flag only in a comment, would silently bring the cold builds back."""
+
+    DAEMON_DEF = 'DAEMON = ("--daemon", "-Dorg.gradle.daemon.idletimeout=60000")'
+    SCRIPTS = (*ci_scope.SELFTESTS, "scripts/test_pit_task.py")
+    KTS_FLAGS = ('"--daemon"', '"-Dorg.gradle.daemon.idletimeout=60000"')
+
+    @staticmethod
+    def python_code(text):
+        """The text without its comments (tokenize, so a # inside a string stays)."""
+        lines = text.splitlines(keepends=True)
+        for tok in reversed([t for t in tokenize.generate_tokens(io.StringIO(text).readline) if t.type == tokenize.COMMENT]):
+            row, col = tok.start
+            lines[row - 1] = lines[row - 1][:col] + lines[row - 1][col + len(tok.string):]
+        return "".join(lines)
+
+    @classmethod
+    def python_problems(cls, text):
+        code = cls.python_code(text)
+        problems = []
+        if "--no-daemon" in code:
+            problems.append("passes --no-daemon")
+        if cls.DAEMON_DEF not in code.splitlines():
+            problems.append("does not define DAEMON")
+        gradle_lines = [ln for ln in code.splitlines() if "gradlew" in ln]
+        if not gradle_lines:
+            problems.append("does not run gradlew")
+        problems += [f"runs gradlew without *DAEMON: {ln.strip()}" for ln in gradle_lines if "*DAEMON" not in ln]
+        return problems
+
+    @classmethod
+    def licensee_problems(cls, build):
+        m = re.search(r"(?ms)^val testLicenseeGate =\n.*?^    }$", build)
+        body = re.sub(r"(?m)(^|\s)//.*$", "", re.sub(r"(?s)/\*.*?\*/", "", m.group(0) if m else ""))
+        problems = [] if m else ["no testLicenseeGate"]
+        if "--no-daemon" in body:
+            problems.append("passes --no-daemon")
+        problems += [f"nested build lacks {flag}" for flag in cls.KTS_FLAGS if not re.search(rf"(?m)^\s+{re.escape(flag)},$", body)]
+        return problems
+
+    def test_the_real_scripts_use_the_warm_daemon(self):
+        for script in self.SCRIPTS:
+            self.assertEqual(self.python_problems((ROOT / script).read_text(encoding="utf-8")), [], script)
+
+    def test_the_real_licensee_gate_uses_the_warm_daemon(self):
+        self.assertEqual(self.licensee_problems((ROOT / "build.gradle.kts").read_text(encoding="utf-8")), [])
+
+    def test_the_list_covers_the_six_gate_scripts_the_release_gate_and_the_pit_tests(self):
+        self.assertEqual(len(set(self.SCRIPTS)), 8)
+        for script in ("scripts/test_pit_task.py", "scripts/test_spotless_gate.py", "scripts/test_release_build_gate.py"):
+            self.assertIn(script, self.SCRIPTS)
+
+    GOOD = (
+        "import os\n" + DAEMON_DEF + "\n"
+        "def gradle(*args):\n"
+        '    cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", *DAEMON, *args]\n'
+    )
+
+    def test_a_fixture_script_that_is_right_passes(self):
+        self.assertEqual(self.python_problems(self.GOOD), [])
+
+    def test_no_daemon_is_flagged(self):
+        bad = self.GOOD.replace("*DAEMON,", '"--no-daemon",')
+        self.assertIn("passes --no-daemon", self.python_problems(bad))
+        self.assertTrue(any("without *DAEMON" in p for p in self.python_problems(bad)), self.python_problems(bad))
+        both = self.GOOD.replace("*DAEMON,", '*DAEMON, "--no-daemon",')
+        self.assertIn("passes --no-daemon", self.python_problems(both))
+
+    def test_a_build_without_the_daemon_arguments_is_flagged(self):
+        bad = self.GOOD.replace(" *DAEMON,", "")
+        self.assertTrue(any("without *DAEMON" in p for p in self.python_problems(bad)), self.python_problems(bad))
+
+    def test_a_daemon_flag_only_in_a_comment_is_flagged(self):
+        bad = self.GOOD.replace(" *DAEMON,", "") + "    # *DAEMON would go here\n"
+        self.assertTrue(any("without *DAEMON" in p for p in self.python_problems(bad)), self.python_problems(bad))
+        commented_def = self.GOOD.replace(self.DAEMON_DEF, "# " + self.DAEMON_DEF)
+        self.assertIn("does not define DAEMON", self.python_problems(commented_def))
+        trailing = self.GOOD.replace(" *DAEMON,", "").replace("*args]\n", "*args]  # *DAEMON\n")
+        self.assertTrue(any("without *DAEMON" in p for p in self.python_problems(trailing)), self.python_problems(trailing))
+
+    def test_a_changed_daemon_definition_or_no_gradle_call_is_flagged(self):
+        self.assertIn("does not define DAEMON", self.python_problems(self.GOOD.replace("idletimeout=60000", "idletimeout=1")))
+        self.assertIn("does not run gradlew", self.python_problems(self.DAEMON_DEF + "\n"))
+
+    def test_licensee_gate_mutations_are_flagged(self):
+        build = (ROOT / "build.gradle.kts").read_text(encoding="utf-8")
+        flags = '                        "--daemon",\n                        "-Dorg.gradle.daemon.idletimeout=60000",\n'
+        self.assertIn(flags, build)
+        cases = [
+            '                        "--no-daemon",\n',
+            flags + '                        "--no-daemon",\n',
+            '                        "-Dorg.gradle.daemon.idletimeout=60000",\n',
+            '                        "--daemon",\n',
+            '                        // "--daemon",\n                        // "-Dorg.gradle.daemon.idletimeout=60000",\n',
+            '                        /*\n' + flags + '                        */\n',
+            '                        /* "--daemon", */\n                        "-Dorg.gradle.daemon.idletimeout=60000",\n',
+        ]
+        for new in cases:
+            self.assertNotEqual(self.licensee_problems(build.replace(flags, new, 1)), [], new)
+        self.assertIn("no testLicenseeGate", self.licensee_problems("val x = 1\n"))
 
 
 if __name__ == "__main__":

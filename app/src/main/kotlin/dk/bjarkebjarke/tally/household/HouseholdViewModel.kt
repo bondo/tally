@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Households
+import dk.bjarkebjarke.tally.domain.household.InviteResult
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.domain.household.splitAtExpiry
@@ -38,6 +39,7 @@ class HouseholdViewModel(
     private val households: Households,
     private val details: HouseholdDetails,
     private val connectivity: Connectivity,
+    private val joins: JoinProgress,
     private val clock: () -> Long,
 ) : ViewModel() {
     @Inject
@@ -46,7 +48,8 @@ class HouseholdViewModel(
         households: Households,
         details: HouseholdDetails,
         connectivity: Connectivity,
-    ) : this(me, households, details, connectivity, System::currentTimeMillis)
+        joins: JoinProgress,
+    ) : this(me, households, details, connectivity, joins, System::currentTimeMillis)
 
     private val state = MutableStateFlow(HouseholdUiState())
     val uiState: StateFlow<HouseholdUiState> = state.asStateFlow()
@@ -60,7 +63,18 @@ class HouseholdViewModel(
      */
     private var creating = false
 
+    /** A create or a join of the user's own is open: the same early local write, the same refusals (#724, #732). */
+    private val settling get() = creating || joins.joining.value
+
     init {
+        viewModelScope.launch {
+            var wasJoining = false
+            joins.joining.collect { joining ->
+                // The join is done (the commit is in): listen again, whatever the refusals meanwhile.
+                if (wasJoining && !joining) state.value.householdId?.let { watch(it) }
+                wasJoining = joining
+            }
+        }
         viewModelScope.launch {
             me.current().distinctUntilChanged().collect { user -> follow(user?.uid.orEmpty(), user?.householdId) }
         }
@@ -84,7 +98,7 @@ class HouseholdViewModel(
             viewModelScope.launch {
                 launch {
                     details.household(householdId).collect { s ->
-                        if (!(creating && s == HouseholdState.Gone)) state.update { it.copy(household = s) }
+                        if (!(settling && s == HouseholdState.Gone)) state.update { it.copy(household = s) }
                     }
                 }
                 launch {
@@ -92,7 +106,7 @@ class HouseholdViewModel(
                     // first emission reads them again (#726). A rename, or a null list later on, changes nothing.
                     var known: Set<String>? = null
                     details.members(householdId).collect { m ->
-                        if (!(creating && m == null)) state.update { it.copy(members = m.orEmpty()) }
+                        if (!(settling && m == null)) state.update { it.copy(members = m.orEmpty()) }
                         val uids = m?.map { it.uid }?.toSet()
                         if (uids == null) {
                             if (known == null) known = emptySet()
@@ -102,7 +116,7 @@ class HouseholdViewModel(
                         }
                     }
                 }
-                refreshInvites(householdId, quietly = creating)
+                refreshInvites(householdId, quietly = settling)
             }
     }
 
@@ -157,14 +171,17 @@ class HouseholdViewModel(
         state.update { it.copy(busy = true, message = null) }
         viewModelScope.launch {
             val result = connectivity.whenOnline { households.createInvite(householdId) }
-            val code = (result as? ConnectionResult.Done)?.value
+            val made = (result as? ConnectionResult.Done)?.value
+            val code = (made as? InviteResult.Created)?.code
             state.update {
                 it.copy(
                     busy = false,
                     shareCode = code,
+                    inviteLimitResetsAt = (made as? InviteResult.LimitReached)?.resetsAtMs,
                     message =
                         when {
                             result == ConnectionResult.NeedsConnection -> HouseholdMessage.NeedsConnection
+                            made is InviteResult.LimitReached -> HouseholdMessage.InviteLimitReached
                             code == null -> HouseholdMessage.InviteFailed
                             else -> null
                         },
@@ -249,6 +266,8 @@ data class HouseholdUiState(
     val message: HouseholdMessage? = null,
     /** A new invite's code for the screen to share, then [HouseholdViewModel.shared]. */
     val shareCode: String? = null,
+    /** With [HouseholdMessage.InviteLimitReached]: when the invite window ends (epoch millis). */
+    val inviteLimitResetsAt: Long? = null,
     /** The leave, remove, make owner or delete the user was asked to confirm. */
     val confirm: ManageConfirm? = null,
 )
@@ -275,6 +294,7 @@ enum class HouseholdMessage {
     CreateFailed,
     AlreadyInHousehold,
     InviteFailed,
+    InviteLimitReached,
     RevokeFailed,
     TransferFirst,
     ManageFailed,

@@ -99,6 +99,14 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      # M1-213.4: PIT's history (see PitestPlugin.kt). A pull request reads the latest of its own ref or of main and reuses the results of
+      # classes and tests that did not change; main reads none and runs every mutant. The key is new on every run (an entry is never
+      # overwritten) and GitHub scopes caches by ref, so a pull request's entry is never read by main. No `if:` (see UNIT_CONDITIONAL_STEPS).
+      - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: core/domain/build/pit-history
+          key: pit-history-${{ github.run_id }}
+          restore-keys: pit-history-
       - name: unit tests and coverage
         # M1-137, see #436: on failure the log and job summary name every failing test (an ERR trap, because test_ci_scope.py allows only the two upload `if:`s on unit steps).
         run: |
@@ -116,47 +124,6 @@ jobs:
             core/*/build/test-results
           retention-days: 7
           if-no-files-found: ignore
-      - name: test keystore and google-services.json for the debug APK (push to main only, M1-153)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          TALLY_TEST_KEYSTORE_B64: ${{ secrets.TALLY_TEST_KEYSTORE_B64 }}
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          : "${TALLY_TEST_KEYSTORE_B64:?is empty}" "${GOOGLE_SERVICES_JSON:?is empty}"
-          umask 077
-          printf '%s' "$TALLY_TEST_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tally-test.p12"
-          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-      - name: debug APK with the real google-services.json, signed with the stable test key (push to main only, M1-153)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          TALLY_TEST_KEYSTORE_PASSWORD: ${{ secrets.TALLY_TEST_KEYSTORE_PASSWORD }}
-        run: |
-          set -o pipefail
-          : "${TALLY_TEST_KEYSTORE_PASSWORD:?is empty}"
-          ./gradlew -q --console=plain --no-build-cache -Pandroid.injected.signing.store.file="$RUNNER_TEMP/tally-test.p12" \
-            -Pandroid.injected.signing.store.password="$TALLY_TEST_KEYSTORE_PASSWORD" -Pandroid.injected.signing.key.alias=tally-test \
-            -Pandroid.injected.signing.key.password="$TALLY_TEST_KEYSTORE_PASSWORD" :app:assembleDebug
-          keytool -exportcert -storetype PKCS12 -keystore "$RUNNER_TEMP/tally-test.p12" -storepass:env TALLY_TEST_KEYSTORE_PASSWORD -alias tally-test -file "$RUNNER_TEMP/tally-test.cer"
-          want=$(sha256sum < "$RUNNER_TEMP/tally-test.cer" | cut -d ' ' -f 1)
-          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
-          certs=$("$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk) || { printf '%s\n' "$certs" "apksigner ($apksigner) failed" >&2; exit 1; }
-          got=$(sed -n 's/^.*certificate SHA-256 digest: //p' <<< "$certs" | sort -u)
-          test "$got" = "$want" || { printf '%s\n' "$certs" "APK signer SHA-256: ${got:-none} ($apksigner); tally-test key: $want" >&2; exit 1; }
-          echo "Debug APK signer certificate SHA-256 (the stable test key, compare with #454): $got" >> "$GITHUB_STEP_SUMMARY"
-      - name: short commit sha for the debug APK artifact name
-        id: sha
-        run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-      - name: debug APK artifact (push to main only, M1-63)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: tally-debug-${{ steps.sha.outputs.short }}
-          path: app/build/outputs/apk/debug/*.apk
-          retention-days: 30
-          if-no-files-found: error
-      - name: delete the test keystore and google-services.json (push to main only, M1-153)
-        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: rm -f "$RUNNER_TEMP/tally-test.p12" "$RUNNER_TEMP/tally-test.cer" app/google-services.json
       - name: coverage impact tests (M1-07)
         run: python3 -I scripts/test_coverage_impact.py
       - name: test impact, uncovered changed lines (M1-07)
@@ -408,8 +375,10 @@ jobs:
         run: python3 -I scripts/test_pages_deploy.py
       - name: pages workflow stays main-only and secret-free (M1-171)
         run: python3 -I scripts/check_pages_deploy.py
-      - name: prompt rule tests
-        run: python3 -I scripts/test_prompt_rules.py
+      - name: shard runner tests (M1-213.3)
+        run: python3 -I scripts/test_shard_tests.py
+      - name: prompt rule tests (four processes, split by test; M1-213.3)
+        run: python3 -I scripts/test_prompt_rules.py --jobs 4
       - name: agent prompts carry the collaborator rules
         run: python3 -I scripts/prompt_rules.py
       - name: docs/tasks.toml validates
@@ -440,10 +409,6 @@ jobs:
         run: python3 -I scripts/test_check_ui_emulators.py
       - name: ui job runs the data-layer tests inside the Auth and Firestore emulators (M1-02)
         run: python3 -I scripts/check_ui_emulators.py
-      - name: debug APK artifact wiring tests (M1-63)
-        run: python3 -I scripts/test_check_debug_apk.py
-      - name: debug APK artifact is uploaded on push to main only, with contents read (M1-63)
-        run: python3 -I scripts/check_debug_apk.py
       - name: release smoke build wiring tests (M1-33)
         run: python3 -I scripts/test_check_release_smoke.py
       - name: release smoke build with R8 stays wired, and the stand-in flag stays in that job only (M1-33)

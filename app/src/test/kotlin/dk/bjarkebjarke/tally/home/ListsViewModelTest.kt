@@ -14,6 +14,7 @@ import dk.bjarkebjarke.tally.testing.FakeLists
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -88,5 +89,34 @@ class ListsViewModelTest {
         runTest {
             me.user = null
             states(viewModel()).last() shouldBe ListsUiState.Loading
+        }
+
+    @Test
+    fun aListOpenedWhileTheScreenIsShownMovesUpAtOnce() =
+        runTest {
+            lists.seed(list("a", "sam", updated = 1))
+            lists.seed(list("b", "sam", updated = 2))
+            val seen = states(viewModel())
+            (seen.last() as ListsUiState.Loaded).rows.map { it.id } shouldBe listOf("b", "a")
+            opened.save("a", 9_000)
+            (seen.last() as ListsUiState.Loaded).rows.map { it.id } shouldBe listOf("a", "b")
+        }
+
+    @Test
+    fun rowsShowWithoutWaitingForTheMembersListener() =
+        runTest {
+            lists.seed(list("a", "sam", updated = 1))
+            details.scriptedMembers.add(emptyFlow())
+            states(viewModel()).last() shouldBe
+                ListsUiState.Loaded(listOf(ListRow("a", "na", Progress(12, 30), Sharing.Private)))
+        }
+
+    @Test
+    fun aUserWithoutAHouseholdSeesOwnLists() =
+        runTest {
+            me.user = CurrentUser("sam", null)
+            lists.seed(list("a", "sam", updated = 1))
+            states(viewModel()).last() shouldBe
+                ListsUiState.Loaded(listOf(ListRow("a", "na", Progress(12, 30), Sharing.Private)))
         }
 }

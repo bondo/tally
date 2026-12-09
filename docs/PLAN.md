@@ -495,7 +495,9 @@ Testing:
   implementation.
 * **Mutation testing** (PIT) on `core/domain`, so tests without real assertions
   can't satisfy the coverage gate. The mutation score floor starts at 80% (owner, #254, #15 comment 7057951193;
-  raised once measured, and the guard forbids lowering it).
+  raised once measured, and the guard forbids lowering it). PIT stays at 1.22.1, the last version with its own incremental history
+  (M1-213.4, owner decision 7541314352 on #733): a pull request run reuses the results of main's latest history while the module's
+  test classes are unchanged, and a main run (and any run without a usable history) runs every mutant.
 * Kover floors: **95% line and 90% branch on core/domain**, 80% overall across
   `domain`, `data` and `app` (generated and Compose preview code excluded).
 
@@ -582,7 +584,7 @@ enforce the rules rather than goodwill.
    trusted on their own; the review is the reviewer rounds and the merge under the owner's authorization.
 6. **Branch protection** on `main`: PR required, all 13 checks green (`wrapper`, `static`, `selftests`, `unit`, `firebase`, `ui`,
    `screenshots`, `release-smoke`, `guards`, `secrets`, `tasks`, `python-lint`, `workflow-lint`; source: GitHub Actions),
-   **squash merge only**, no force-push, no deletion, branch up to date. **0 required
+   **squash merge only**, no force-push, no deletion, no up-to-date requirement. **0 required
    approvals and Code Owners review off**: agents act as the owner's GitHub identity and
    GitHub does not let an author approve their own PR, so a required approval could never
    be met; the review is the reviewer rounds and the merge under the owner's authorization. **Empty bypass list**: a standing owner bypass
