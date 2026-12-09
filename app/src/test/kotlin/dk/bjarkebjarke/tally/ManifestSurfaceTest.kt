@@ -1,9 +1,11 @@
 package dk.bjarkebjarke.tally
 
 import dk.bjarkebjarke.tally.domain.household.InviteLink
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.w3c.dom.Element
 import java.io.File
@@ -124,8 +126,23 @@ class ManifestSurfaceTest {
             listOf("firebase_analytics_collection_enabled", "google_analytics_adid_collection_enabled")
     }
 
+    @Test
+    fun releaseTakesNothingFromTheBenchmarkBuildType() {
+        // M2-42: src/benchmark makes the benchmark APK profileable from the shell and lets it reach the Firebase
+        // emulator suite over plain HTTP. None of that may reach the release manifest.
+        elements("profileable").shouldBeEmpty()
+        val application = elements("application").single()
+        listOf("networkSecurityConfig", "usesCleartextTraffic", "debuggable").forEach { attribute ->
+            application.hasAttributeNS(ANDROID, attribute) shouldBe false
+        }
+        File(checkNotNull(System.getProperty(PROPERTY))).readText() shouldNotContain EMULATOR_HOST
+    }
+
     private companion object {
         const val ANDROID = "http://schemas.android.com/apk/res/android"
         const val PROPERTY = "tally.releaseManifest"
+
+        /** The host loopback as an Android emulator sees it: where the benchmark build finds the emulator suite. */
+        const val EMULATOR_HOST = "10.0.2.2"
     }
 }

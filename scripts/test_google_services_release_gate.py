@@ -1,14 +1,19 @@
 """A release build refuses the google-services.json stand-in (M1-30, PR 304 R1-02; docs/milestones/M1.md section 1).
 
 Run: python3 -I scripts/test_google_services_release_gate.py   (a slow Gradle self-test, scripts/ci_scope.py SELFTESTS)
-Without a real config, packaging non-debug fails unless -Ptally.allowStandInRelease=true (M1-33); debug is unaffected.
+Without a real config, packaging release fails unless -Ptally.allowStandInRelease=true (M1-33); debug is unaffected.
 With one, nothing is refused and no stand-in is made (the owner's file is used as is, else a temporary one).
+M2-42: the benchmark build type always takes the stand-in and is never refused (BenchmarkBuildType below).
 """
 
 import contextlib
+import re
+import shutil
 import subprocess
 import time
 import unittest
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -18,6 +23,11 @@ ROOT = Path(__file__).resolve().parent.parent
 DAEMON = ("--daemon", "-Dorg.gradle.daemon.idletimeout=60000")
 REFUSE = ":app:refuseGoogleServicesStandInRelease"
 TEMP_CONFIG = ROOT / "app/src/release/google-services.json"  # git-ignored; written only when no real config exists
+STAND_IN_FLAG = "-Ptally.allowStandInRelease=true"
+ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
+# The host loopback as an Android emulator sees it: where the benchmark build finds the Firebase emulator suite (M2-42).
+EMULATOR_HOST = b"10.0.2.2"
+PLAY_WORKFLOW = ROOT / ".github" / "workflows" / "play-internal.yml"
 
 
 def real_configs():
@@ -116,6 +126,86 @@ class DebugAppCheckNeverInRelease(unittest.TestCase):
         rc, out = gradle(":app:dependencies", "--configuration", "debugRuntimeClasspath")
         self.assertEqual(rc, 0, out)
         self.assertIn("firebase-appcheck-debug", out)
+
+
+def merged_manifest(variant):
+    found = list((ROOT / "app/build/intermediates/merged_manifests" / variant).rglob("AndroidManifest.xml"))
+    assert len(found) == 1, f"AGP's merged {variant} manifest moved: {found}"
+    return ET.parse(found[0]).getroot().find("application")
+
+
+def dex(apk):
+    with zipfile.ZipFile(apk) as z:
+        return b"".join(z.read(n) for n in z.namelist() if re.fullmatch(r"classes[0-9]*\.dex", n))
+
+
+def signing_config(report, variant):
+    """The `Config:` line of `variant` in :app:signingReport's output ("debug", "none", ...)."""
+    m = re.search(rf"^Variant: {variant}\n(?:(?!Variant: ).*\n)*?Config: (\S+)", report, re.M)
+    assert m, f"no Config line for {variant} in the signing report:\n{report}"
+    return m.group(1)
+
+
+class BenchmarkBuildType(unittest.TestCase):
+    """M2-42 (docs/milestones/M2.md section 6): the benchmark build type is release-like (R8, not debuggable), debug-signed and
+    profileable, for the startup measurement on the Firebase emulator suite (project demo-tally). It always takes the demo-tally
+    stand-in, beside the owner's real config too, so it reaches the suite's project, and it is never refused. Release still is,
+    and neither bundleRelease nor the Play workflow builds anything of benchmark."""
+
+    def test_benchmark_takes_the_stand_in_without_the_flag(self):
+        out = planned(":app:assembleBenchmark")
+        self.assertIn(":app:googleServicesStandInBenchmark", out)
+        self.assertNotIn("refuseGoogleServicesStandIn", out)
+
+    def test_benchmark_takes_the_stand_in_beside_a_real_config_too(self):
+        with a_real_config():
+            out = planned(":app:assembleBenchmark")
+        self.assertIn(":app:googleServicesStandInBenchmark", out)
+        self.assertNotIn("refuseGoogleServicesStandIn", out)
+
+    def test_release_is_still_refused_and_builds_nothing_of_benchmark(self):
+        if not real_configs():
+            self.assertIn(REFUSE, planned(":app:assembleRelease"))
+            self.assertIn(REFUSE, planned(":app:bundleRelease"))
+        for task in (":app:assembleRelease", ":app:bundleRelease"):
+            self.assertNotIn("Benchmark", planned(task, STAND_IN_FLAG), task)
+        workflow = PLAY_WORKFLOW.read_text()
+        self.assertIn(":app:bundleRelease", workflow)
+        self.assertNotIn("benchmark", workflow.lower())
+
+    def test_benchmark_is_debug_signed_and_release_stays_unsigned(self):
+        rc, report = gradle(":app:signingReport")
+        self.assertEqual(rc, 0, report)
+        self.assertEqual(signing_config(report, "benchmark"), "debug")
+        self.assertEqual(signing_config(report, "release"), "none")
+
+    def test_the_benchmark_apk_reaches_the_emulators_and_the_release_apk_does_not(self):
+        """Both with R8. The release build passes the stand-in flag as M1-33's smoke job does (the flag is not for scripts/*.sh)."""
+        outputs = {v: ROOT / "app/build/outputs/apk" / v for v in ("benchmark", "release")}
+        for variant, apks in outputs.items():
+            shutil.rmtree(apks, ignore_errors=True)
+            shutil.rmtree(ROOT / "app/build/intermediates/merged_manifests" / variant, ignore_errors=True)
+        rc, out = gradle(":app:assembleBenchmark", ":app:assembleRelease", STAND_IN_FLAG)
+        self.assertEqual(rc, 0, out)
+        apk = {v: next(iter(sorted(d.glob("*.apk"))), None) for v, d in outputs.items()}
+        self.assertTrue(all(apk.values()), apk)
+        for variant in outputs:
+            self.assertTrue((ROOT / f"app/build/outputs/mapping/{variant}/mapping.txt").stat().st_size > 0, f"R8 did not run on {variant}")
+        self.assertIn(EMULATOR_HOST, dex(apk["benchmark"]))
+        self.assertNotIn(EMULATOR_HOST, dex(apk["release"]))
+
+        benchmark = merged_manifest("benchmark")
+        self.assertEqual([p.get(ANDROID_NS + "shell") for p in benchmark.iter("profileable")], ["true"])
+        self.assertEqual(benchmark.get(ANDROID_NS + "networkSecurityConfig"), "@xml/benchmark_network_security_config")
+        self.assertIsNone(benchmark.get(ANDROID_NS + "debuggable"))
+        self.assertIsNone(benchmark.get(ANDROID_NS + "usesCleartextTraffic"))
+
+        release = merged_manifest("release")
+        self.assertEqual(list(release.iter("profileable")), [])
+        for attribute in ("networkSecurityConfig", "usesCleartextTraffic", "debuggable"):
+            self.assertIsNone(release.get(ANDROID_NS + attribute), attribute)
+        with zipfile.ZipFile(apk["release"]) as z:
+            self.assertEqual([n for n in z.namelist() if "benchmark_network_security_config" in n], [])
 
 
 if __name__ == "__main__":
