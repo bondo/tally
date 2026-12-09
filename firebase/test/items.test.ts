@@ -295,6 +295,7 @@ describe("Counted writes", () => {
         commit(db, LID, writes, list);
     const set = (iid: string, data: Fields = created(CAROL)): ItemWrite => [iid, data, "set"];
     const HAD: Fields = { ...STORED, have: true };
+    const RENAME = changed(CAROL, { name: "Oat milk" });
     const counts = (itemCount: number, haveCount: number, iid = "i1"): Fields => ({
         ...{ itemCount, haveCount, countedItem: iid, updatedAt: NOW },
     });
@@ -339,10 +340,20 @@ describe("Counted writes", () => {
         ["a tick without the list update", [["i1", TICK(CAROL)]], null],
         ["a delete without the list update", [["i1", null]], null],
         ["a count change with no item change", [], counter("i1", 0, 1)],
+        ["a count change with a rename of its item", [["i1", RENAME]], counter("i1", 0, 1)],
+        // The counter write's own guards: a create's count of an item that exists before the
+        // batch, a delete's of one that exists after it (#207).
+        ["a create's count naming a stored item", [], counter("i1", 1, 0)],
         [
-            "a count change with a rename of its item",
-            [["i1", changed(CAROL, { name: "Oat milk" })]],
-            counter("i1", 0, 1),
+            "a create's count with a rename of the item it names",
+            [["i1", RENAME]],
+            counter("i1", 1, 0),
+        ],
+        ["a delete's count naming a stored item", [], counter("i1", -1, 0)],
+        [
+            "a delete's count with a rename of the item it names",
+            [["i1", RENAME]],
+            counter("i1", -1, 0),
         ],
         ["a delete of a missing item", [["i9", null]], counter("i9", -1, 0)],
         ["a create counted by 2", [set("i2")], counter("i2", 2, 0)],
