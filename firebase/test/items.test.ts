@@ -360,6 +360,9 @@ describe("Counted writes", () => {
         ["a delete's count naming a stored item", [], DELETE],
         ["a delete's count with a rename of the item it names", [RENAMED], DELETE],
         ["a delete of a missing item", [["i9", null]], counter("i9", -1, 0)],
+        // Only the counter write's read of the missing item denies these two (R3-01).
+        ["a create's count naming a missing item it does not create", [], counter("i9", 1, 0)],
+        ["a delete's count naming a missing item without its delete", [], counter("i9", -1, 0)],
         ["a create counted by 2", [ADD], counter("i2", 2, 0)],
         ["a create of a had item not counted as had", [ADD_HAD], CREATE],
         ["a create counted as had", [ADD], counter("i2", 1, 1)],
