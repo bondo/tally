@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.DeleteAccountDialogs
 import dk.bjarkebjarke.tally.account.DeleteAccountStep
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.home.HomeScreen
 import dk.bjarkebjarke.tally.home.ListsUiState
@@ -135,13 +136,7 @@ fun TallyApp(
                             entry<StartStep.VerifyEmail> { verifyEmail() }
                             entry<StartStep.EnterName> { enterName() }
                             entry<StartStep.Notice> { key ->
-                                HomeScreen(
-                                    state = lists,
-                                    onHousehold = {},
-                                    avatarInitial = avatarInitial(),
-                                    onAccount = account?.let { {} },
-                                )
-                                HouseholdNoticeDialog(key.notice, onAcknowledgeNotice)
+                                NoticeOverHome(key.notice, lists, avatarInitial(), account != null, onAcknowledgeNotice)
                             }
                             entry<StartStep.Home> {
                                 HomeScreen(
@@ -166,6 +161,24 @@ fun TallyApp(
             }
         }
     }
+}
+
+/** The home, inert, behind a household notice: its avatar shows when there is an Account screen to open. */
+@Composable
+private fun NoticeOverHome(
+    notice: HouseholdNotice,
+    lists: ListsUiState,
+    avatarInitial: String,
+    hasAccount: Boolean,
+    onAcknowledge: () -> Unit,
+) {
+    HomeScreen(
+        state = lists,
+        onHousehold = {},
+        avatarInitial = avatarInitial,
+        onAccount = if (hasAccount) ({}) else null,
+    )
+    HouseholdNoticeDialog(notice, onAcknowledge)
 }
 
 /** Wireframe 38 after the start's finish of a deletion (M1-32.8); Go to household opens it over the home. */
