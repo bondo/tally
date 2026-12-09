@@ -177,7 +177,7 @@ The summary is lean: session counts and a row only for a session that is not `ru
 * `owner_queue`: owner to-dos (task id and issue number only), questions and approvals awaited, each with the orchestrator's follow-up action.
 * `follow_ups`: the count by severity from `tasks.py followups` (FOLLOW-UPS.md §8).
 * `next`: the next 1-3 actions, concrete enough for a cold successor.
-* `decisions`: the standing owner decisions (comment id and what), carried over once at a rotation (§3.5).
+* `decisions`: only the one-off owner decisions still in flight (a single PR or task; comment id and what); the standing rules are in `docs/DECISIONS.md`, never in the block (§3.5).
 
 ### 3.2 Who may edit
 
@@ -214,8 +214,10 @@ more comments; N comes from `gh api repos/{owner}/{repo}/issues/<current state i
 orchestrator runs `validate --comments N` on every wake that writes the body. Rotation happens **only at a handover boundary** (§5.4): the
 outgoing orchestrator does not open the new issue, its successor does, after the release.
 
-Pruning (owner decision 7443892009 item 1): the orchestrator may remove `decisions` entries of the state block that later decisions replaced,
-and lists the removed comment ids in a one-line `decision` comment. Rotation stays for the comment count and the end of a milestone.
+Standing owner decisions (owner decision 7541568913 item 6): the standing rules are `docs/DECISIONS.md`, which replaces the pinned standing-decisions comment 7457898961
+and the state body's `decisions` list; it changes only through a decisions-only PR that the approver approves. The block's `decisions` list keeps only one-off decisions
+still in flight (a single PR or task), and the orchestrator removes an entry once its PR merged, its task is done or a later decision replaced it, and lists the removed
+comment ids in a one-line `decision` comment (7443892009 item 1). Rotation stays for the comment count and the end of a milestone.
 
 ## 4. Tasks, dependencies and owner to-dos
 
@@ -345,7 +347,7 @@ python3 -I "$T/tasks.py" --ref "origin/$REF" --issues "$T/issues.json" --prs "$T
 | Claim (start) | Orchestrator | Add the task id to the worker's row (`sessions[].tasks`) in the block, then spawn. Release the claim when the worker ends |
 | Delivered, awaiting review or merge | Orchestrator | When a worker's result reports commits for a task, move its id from the session's `tasks` to the branch row's `in_review` in the block. It then shows in `review`, not in `ready`, so a cold successor can't re-spawn finished work |
 | `todo` → `done` (agent task) | The implementer, in the PR that delivers it, **on the tasks ref** | Usually in the final commit, alongside deleting the handoff file. The reviewer checks that the PR marks exactly its own tasks as done. Because merges are squash-only, `done` shows up on `main` exactly when the work merges. **Exception: tasks whose PR branch is the tasks ref (M0-09, M0-10, M0-12 and M0-FU on PR #16)** are set `done` only by the status-sync session below, after the review; an implementer on them leaves `status = "todo"` (else the task would leave `review` and unblock dependents before review). When the PR's branch is not the tasks ref (PR #1 before M0-O8), a **status-sync commit** on the tasks ref sets `done` for its finished tasks once the batch's latest round has verdict `ready_nits_only` and `reviewed_through` equals the branch head (or the owner accepted it). The orchestrator spawns a **one-off status-sync process session** (§8.4) for that, on the tasks-ref branch, holding its branch lock (§7.1); it changes only `docs/tasks.toml`. A reviewer doesn't flag such a commit for marking other PRs' tasks done. Status-sync is not picked from `ready`. Batches are sliced so a task's dependencies are synced before it starts: batch M0-2 covers M0-04, M0-05, M0-06; M0-07 and M0-08 are batch M0-3 |
-| Owner task finished | Owner | Close the issue (or merge the PR). This takes effect at once through `--issues`/`--prs`. The next PR that touches the file sets `status = "done"`; `drift` lists what is outstanding |
+| Owner task finished | Owner | Close the issue (or merge the PR). This takes effect at once through `--issues`/`--prs`. Its `status = "done"` flip lands at once in its own status-sync PR (docs/DECISIONS.md MG1), never bundled with a feature PR; `drift` lists what is outstanding |
 | `dropped` | Owner decision, recorded by the next PR | Add `notes` with the reason and a link to the decision comment |
 | Edits to ids or dependencies | Planner or process PR | Ids are never reused or renumbered **once published**. The renumbering when the follow-ups work was merged into this branch was a one-off, mapped below; do not repeat it |
 
@@ -440,7 +442,7 @@ successor takes them over only after the outgoing one has released them.
 ### 5.2 Incoming orchestrator checklist
 
 1. Read the orchestrator card (`agents/prompts/orchestrator-card.md`), then only the sections of this file it points to, as each step needs them
-   (owner decision 7269669470 group 1 on #431), then the state body, then the comments since the last `handover`.
+   (owner decision 7269669470 group 1 on #431), then the state body and `docs/DECISIONS.md` (the standing owner rules), then the comments since the last `handover`.
    Don't read predecessor transcripts. If there is no `handover` comment, or the predecessor
    isn't what the lock says, go to §5.3 first.
 2. Check that the state is true. For the session rows, run one session sweep (`agents/prompts/session-sweep.md`, a subagent started with the Agent tool, §7.3) and compare its lines with the rows, not raw `get_session` calls in your own context. For each branch row, compare
@@ -505,7 +507,7 @@ Never rotate mid-batch or without a handover.
    Do not open the new issue; do not move the pointer.
 2. **Incoming**, after `handover-released` (§5.2 step 5), as the first steps of its first wake:
    1. Open the new issue (label `orchestrator-state`) from [`orchestrator-state.md`](orchestrator-state.md): the body links back to the old issue
-      and carries over the old block's `decisions` list once; everything else is rebuilt from reality (§5.2 step 2). Set `orchestrator` to yourself,
+      and carries over only the old block's `decisions` entries that are still in flight (one-off decisions, once); everything else is rebuilt from reality (§5.2 step 2). Set `orchestrator` to yourself,
       run `render` and `validate --comments 0` on it, then write it.
    2. Post one `decision` comment on the old issue pointing to the new one (its last comment), and close the old issue as completed.
    3. Open the **pointer PR** (an implementer session or the owner, through the tooling environment): `STATE_ISSUE` = the new issue and
@@ -517,7 +519,7 @@ Never rotate mid-batch or without a handover.
       (the checks read the current and the previous issue); the one before the previous does not, so do not rotate twice before the pointer
       PR has landed.
    5. Update the link back from the old issue's last comment and tell the owner the new number in the `handover-ack` or the next `decision` comment.
-3. The standing owner decisions stay the comments they are (cited by number); only the `decisions` list moves.
+3. The standing owner decisions are `docs/DECISIONS.md`, not comments on the state issue; only the in-flight `decisions` entries move.
 
 ## 6. Metrics and incidents
 
@@ -616,7 +618,8 @@ When a batch closes, record rounds, findings per round, total cost and incidents
 * **Concurrency** (§7.7.6): for pipeline flow, not cost (owner decision of 2026-11-18, #15): up to 10 worker and reviewer sessions at once, more when independent work exists.
   The limits are file overlap (no two implementers on the same files unless merge commits resolve it cheaply), owner-merge queue depth and account rate limits (§7.7.6).
   A review starts as soon as its PR is ready, without waiting for a slot; subagents do not count.
-* **Reviews start on push (owner decision, #15 comment 7075952806):** the orchestrator spawns the reviewer as soon as the implementer has pushed, without waiting for CI. The implementer does not wait in a loop for CI after every fix push; it checks with `scripts/verify.sh`, pushes and ends its turn. CI must be green on the head before the PR is marked READY (§7.5) and before the merge request; a red CI is diagnosed at once (§7.4) and fixed in the next push. This bullet is the home of the rule; §7.5, §7.8, §8.2 and the role prompts point here. Which local check an implementer runs: `scripts/verify.sh --fast` on UI and docs tasks (owner decision 7506807547, #663); the full run stays for security-rules, sync-merge, release, `core/domain`, data and tooling (the implementer prompt is the home of that rule).
+* **Cap and slots (docs/DECISIONS.md PC1, PC3):** the orchestrator sets the cap on non-M1 worker sessions itself, raising and lowering it from the daily pacing run (`scripts/agent_metrics.py pacing`: cap = ceil(((B - S)/H - O)/r), aiming at 100 % of the weekly budget at the next `resetsAt`, clamped to 1..10 while weekly usage is below 90 %); there is no owner cap and no recompute at `resetsAt` minus 24 h (owner decisions 7541568913 item 1 and 7541376561). Worker sessions hold a slot, including an implementer whose PR waits for review and an idle implementer on a parked bug; an implementer whose PR has passed review does not (until its PR comes back to it), and reviewers, approvers and the orchestrator never hold one (7541568913 item 8).
+* **Reviews start on push (owner decision, #15 comment 7075952806):** the orchestrator spawns the reviewer as soon as the implementer has pushed, without waiting for CI. The implementer does not wait in a loop for CI after every fix push; it checks with `scripts/verify.sh`, pushes and ends its turn. CI must be green on the head before the PR is marked READY (§7.5) and before the merge request; a red CI is diagnosed at once (§7.4) and fixed in the next push. This bullet is the home of the rule; §7.5, §7.8, §8.2 and the role prompts point here. Which local check an implementer runs: `scripts/verify.sh --fast` on UI and docs tasks, for good, with their local run times recorded (owner decision 7541673061, ending the trial of 7506807547; docs/DECISIONS.md MT3); the full run stays for security-rules, sync-merge, release, `core/domain`, data and tooling (the implementer prompt is the home of that rule).
 * The orchestrator's own check-in (`send_later`; 3 hours while nothing is in flight, 45 minutes while work is in flight, §1.1) is re-scheduled on every wake (except while paused, §7.7.2), and it is
   the check-in for all workers too. **Every wake starts with the usage read of §7.7.1** (while paused: §7.7.2 step 6), before anything is spawned. A reviewer or short worker may get an extra earlier one (about 30 min). Record the
   trigger ids in the body and delete finished ones.
@@ -768,10 +771,9 @@ The orchestrator collects results in this order, from cheapest to most expensive
   `scripts/hooks/test_mark_ready.py` fail if the list holds anything else or the script accepts anything but a PR number.
 * **Updating a branch (owner decision, #15 comment 7008033864):** The orchestrator updates a PR's branch itself with `scripts/update-branch.sh <N> <expected head sha>` (owner decision, #15 comment 7008033864), then waits for the checks; the script is, with `scripts/merge_ready.py`, one of the two calls of its merge step. `scripts/update-branch.sh` makes one fixed PUT to `pulls/N/update-branch` with `expected_head_sha` (GitHub refuses a moved head). Same pattern as `mark-ready.sh`: exactly two arguments (digits, no leading zero; 40 lowercase hex), `/bin/bash -p`, `gh` only from fixed directories, fixed PATH; GH_HOST/GH_REPO cannot redirect the call.
   `.claude/settings.json` pre-allows exactly one more rule for it, `Bash(scripts/update-branch.sh *)`; the PreToolUse guard treats every file named `update-branch.sh` as a process file, allows the command only as the whole command, exactly `scripts/update-branch.sh <PR number> <40-hex sha>` from the project root, and only while the script is a regular file whose SHA-256 equals its pin (`UPDATE_BRANCH_SHA256`); the residual risks are those of `mark-ready.sh`. Tests: `scripts/hooks/test_update_branch.py`, `test_guard_update_branch.py`, `test_settings_permissions.py`.
-* **Strict up-to-date merge procedure:** `main` requires branches to be up to date, so merge one PR at a time. After each
-  merge, the next ready PR is updated: by the **orchestrator**, with `scripts/update-branch.sh` (above) or with `update_pull_request_branch`, passing `expectedHeadSha`
-  set to its current head, waits about 4 minutes for CI, and only then sends the merge request. This is the single
-  documented exception to "the orchestrator never commits or pushes" (§1 role table): it is a server-side merge of `main`,
+* **Branches need not be up to date (docs/DECISIONS.md MG4, owner decision 7541568913 item 4):** "Require branches to be up to date before merging" stays off for good, so PRs merge one after another without an update in between. The orchestrator runs
+  `scripts/update-branch.sh` (above) only when `merge_ready.py` refuses for another reason, never as a routine step after each merge; no server-side update-branch is used while one starts no CI. After an update it waits for CI on the new head (`--wait`)
+  and only then sends the merge request. This is the single documented exception to "the orchestrator never commits or pushes" (§1 role table): it is a server-side merge of `main`,
   not authored code. Do it only when no worker holds that branch (F6, two writers); otherwise the branch-holding worker
   merges `main` itself, or the orchestrator waits.
 * **Merge call (issue 136):** the orchestrator runs only `scripts/merge_ready.py <N> <sha> <kind>` (`<sha>` = the head the owner or orchestrator named; optional `--wait` and, for `owner-batch`, `--approval <comment-id>` come before the arguments), from a clean checkout of `origin/main` (`git status --porcelain` empty),
@@ -779,7 +781,7 @@ The orchestrator collects results in this order, from cheapest to most expensive
   no closing keyword precedes an issue number, and every changed file is in the kind's paths (see its header; `general` accepts only the allowlist above, `owner-batch` has no path limit but needs the batch approval, the earlier listed PRs merged, and a head that is the approved commit or only adds update-branch merges of `main` whose tree equals git's automatic merge, checked with `git merge-tree` in the clean checkout after fetching `pull/N/head`, D2 and R1-02 of #245); for `dependabot`, a workflow change may only re-pin actions, and each new
   `uses: owner/repo@<sha> # <tag>` pin must carry its tag comment and its `<sha>` must equal the commit that tag points to in `owner/repo` (`git ls-remote`, annotated tags dereferenced; a failed lookup refuses, R2-06); else it squash-merges via REST with
   `<sha>` pinned. With `--wait` only pending or not-yet-reported required checks are waited for (up to 15 minutes); anything else refuses at once. On a refusal it stops and reports. The script and its test are protected process files (PreToolUse guard); changing them is
-  an owner-only tooling change (`scripts/test_merge_ready.py` runs in `verify.sh` and CI). Strict up-to-date stays ON (D5): once the branch is updated, `--wait` replaces the manual wait for CI.
+  an owner-only tooling change (`scripts/test_merge_ready.py` runs in `verify.sh` and CI). Up to date stays off (MG4); when a branch had to be updated, `--wait` replaces the manual wait for CI.
   Permission (owner request, 2026-11-24): `.claude/settings.json` pre-allows `Bash(python3 -I scripts/merge_ready.py *)`, so the orchestrator writes the call exactly `python3 -I scripts/merge_ready.py [--wait] [--approval <comment-id>] <N> <sha> <kind>` (`-I` keeps `PYTHONPATH`, `PYTHONHOME` and the user site out). The PreToolUse guard sends every run of a `merge_ready.py` (directly or as an interpreter's script) to one check: allowed only as the whole command in exactly that shape (`--wait` first, `--approval <digits>` with `owner-batch` and only with it, a kind from its list), from the project root, while `scripts/merge_ready.py` and `scripts/repo_slug.py` (which it imports) are regular files whose SHA-256 equals their pins (`MERGE_READY_SHA256`, `REPO_SLUG_SHA256`) and nothing in `scripts/` can be imported in its place (the script puts `scripts/` first on `sys.path`): no standard library module name, no `repo_slug` package, extension or `.pyc` beside `repo_slug.py`, and in the `__pycache__` directory under `scripts/` only this interpreter's cache file of the pinned `repo_slug.py` (compared as code in a child process; a stale one is removed with that directory). Any edit of either file, the state issue pointer of §3.5 included, updates its pin in the same tooling PR. Residual risks: those of `mark-ready.sh` (above); `python3` is found through `PATH`, so a `python3` planted earlier in `PATH` runs under the rule (a wrapper with a fixed interpreter would close that, but changes the documented call); the script finds `gh` and `git` through `PATH`; system site-packages `.pth` files still run under `-I`. The auto-mode classifier decides independently of allow rules, so the rule is not a guarantee. Tests: `scripts/hooks/test_guard_merge_ready.py`, `test_settings_permissions.py`.
 * **Attaching the repository (owner request, 2026-11-24):** orchestrator sessions attach `bondo/tally` with push access through `mcp__claude-code-remote__add_repo`, and `.claude/settings.json` pre-allows that one MCP tool by its exact name. An MCP rule names a tool and takes no argument pattern, and the PreToolUse guard does not see MCP calls, so the rule applies to every session in this project and to any repository and access level the call names; the backend's own authorization (the GitHub app's grant) still applies. The auto-mode classifier decides independently of allow rules, so the rule is not a guarantee. Changing it is owner-only; `test_settings_permissions.py` pins it.
 * **Dependabot weekly routine:** once a week one batch triage worker reads the open Dependabot PRs and groups the bumps
@@ -908,7 +910,7 @@ but say so in the `Usage:` line.
    not trusted from the comment.
 
 **§7.7.5 Spend control.** There is no dollar cap, but limits can be forecast and made less likely:
-* **Concurrency:** a pipeline-flow rule (§7.1), never a cost control.
+* **Concurrency:** a pipeline-flow rule (§7.1), never a cost control; the worker cap is set by the orchestrator from the daily pacing run (§7.1), not by the owner.
 * **Track cost per round and per window:** the session row (§6.1, reviewer sessions are one per round) carries `cost_usd`. Once
   `scripts/agent_metrics.py` (M0.5-13) has produced `docs/agent-metrics.csv`, sum it; for rounds not saved there yet sum the `metrics:session` comments.
   At each pause, put the cost of the sessions active in the closing window (summed from the `cost_usd` of a session sweep, `agents/prompts/session-sweep.md` §7.3, never estimated) in the
@@ -971,6 +973,7 @@ Repo access and worker-prompt recipes: §7.8.
 Role: agents/prompts/implementer.md. Repo bondo/tally, PR {#N or none yet}, batch {batch}.
 Tasks: {task ids with titles} (docs/tasks.toml). Branch: {branch}. You are its only writer.
 Inputs: {Mx.md section / steps}, handoff/{branch_slug}.md if present.
+On a UI or docs task run `scripts/verify.sh --fast` instead of the full local run and record your local verify run times in the PR body's test evidence (owner decision 7541673061); the other areas keep the full run (implementer prompt).
 In the PR that finishes a task, set its status = "done" in docs/tasks.toml (unless your branch is the tasks ref, ORCHESTRATION §4.4: then leave it). Add any new task
 you discover there too, with dependencies.
 Refer to owner work by task id or issue number only.

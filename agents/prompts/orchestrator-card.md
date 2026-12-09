@@ -10,7 +10,7 @@ are read the same way (the part you need).
 A new orchestrator (a successor, or one the owner starts) does the incoming checklist first (§5.2; the bootstrap prompt is
 §8.1): verify the state, recreate the reminders, post `handover-ack`, and take the lock only on the `handover-released` that
 names it. With no `handover` comment, or a predecessor the lock does not name, go to §5.3 (arbitration, takeover, a dead
-predecessor). Then the routine below.
+predecessor). Then the routine below. The standing owner rules are in `docs/DECISIONS.md` (read it with the state body).
 
 ## Wake routine
 
