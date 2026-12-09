@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2832" viewBox="0 0 880 2832" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 243/261; M2 Inventory lists 15/58; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 13/20; MO Owner backlog 15/29), 8 PRs waiting, 13 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2832" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2744" viewBox="0 0 880 2744" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 244/262; M2 Inventory lists 16/59; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 13/20; MO Owner backlog 15/29), 6 PRs waiting, 11 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2744" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-09 06:33 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-09 07:23 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 73. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -22,13 +22,13 @@
 <text x="60" y="308" class="ok">35 done</text>
 <rect x="24" y="332" width="832" height="428" rx="6" class="card"/>
 <text x="40" y="356" class="fg h">M1 Accounts and households</text>
-<text x="840" y="356" class="fg" text-anchor="end">93%  243/261</text>
+<text x="840" y="356" class="fg" text-anchor="end">93%  244/262</text>
 <text x="840" y="374" class="info s" text-anchor="end">current</text>
 <text x="40" y="374" class="muted s">Google and email sign-in, households, invite links, members and ownership, with rules tests.</text>
 <rect x="40" y="386" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="386" width="595" height="8" rx="3" class="bar"/>
+<rect x="40" y="386" width="596" height="8" rx="3" class="bar"/>
 <polyline points="40,414 43,417 48,410" class="tick mk-done"/>
-<text x="60" y="418" class="ok">243 done</text>
+<text x="60" y="418" class="ok">244 done</text>
 <circle cx="44" cy="434" r="4.5" class="ok mk-ready"/>
 <text x="60" y="438" class="ok">ready</text>
 <text x="180" y="438" class="fg h">M1-23</text>
@@ -85,12 +85,12 @@
 <text x="60" y="748" class="muted">+6 more open tasks</text>
 <rect x="24" y="772" width="832" height="484" rx="6" class="card"/>
 <text x="40" y="796" class="fg h">M2 Inventory lists</text>
-<text x="840" y="796" class="fg" text-anchor="end">25%  15/58</text>
+<text x="840" y="796" class="fg" text-anchor="end">27%  16/59</text>
 <text x="40" y="814" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="826" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="826" width="165" height="8" rx="3" class="bar"/>
+<rect x="40" y="826" width="173" height="8" rx="3" class="bar"/>
 <polyline points="40,854 43,857 48,850" class="tick mk-done"/>
-<text x="60" y="858" class="ok">15 done</text>
+<text x="60" y="858" class="ok">16 done</text>
 <polygon points="39,874 44,869 49,874 44,879" class="bad mk-owner"/>
 <text x="60" y="878" class="bad">owner to-do</text>
 <text x="180" y="878" class="fg h">M2-O2</text>
@@ -140,14 +140,14 @@
 <text x="262" y="1156" class="fg">Rules fuzzing: extend the M1-06 reference model and fuzzer to lists and items</text>
 <text x="262" y="1170" class="muted s">waits on M2-11, M2-12, M2-14</text>
 <polygon points="39,1190 49,1190 44,1181" class="info mk-progress"/>
-<text x="60" y="1190" class="info">in progress #718</text>
-<text x="180" y="1190" class="fg h">M2-18</text>
-<text x="262" y="1190" class="fg">Data: lists 1, create, rename, the overview listeners and the read-cost esti…</text>
+<text x="60" y="1190" class="info">in progress #721</text>
+<text x="180" y="1190" class="fg h">M2-18.1</text>
+<text x="262" y="1190" class="fg">Data: lists 1, Firestore create, rename, the overview listeners, unsent chang…</text>
 <rect x="40" y="1202" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1210" class="warn">blocked</text>
 <text x="180" y="1210" class="fg h">M2-19</text>
 <text x="262" y="1210" class="fg">Data: items 1, the open list&apos;s listener, add and edit</text>
-<text x="262" y="1224" class="muted s">waits on M2-18, M2-10</text>
+<text x="262" y="1224" class="muted s">waits on M2-18.1, M2-10</text>
 <text x="60" y="1244" class="muted">+31 more open tasks</text>
 <rect x="24" y="1268" width="832" height="98" rx="6" class="card"/>
 <text x="40" y="1292" class="fg h">M3 Packing rules (domain)</text>
@@ -287,56 +287,44 @@
 <text x="24" y="2430" class="fg h">#705</text>
 <text x="80" y="2430" class="fg">Bump com.google.android.gms:play-services-identity-crede…</text>
 <text x="856" y="2430" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2452" class="fg h">#718</text>
-<text x="80" y="2452" class="fg">M2-18: Data: lists 1, create, rename, the overview liste…</text>
-<text x="856" y="2452" class="ok" text-anchor="end">CI passing</text>
-<text x="24" y="2474" class="fg h">#729</text>
-<text x="80" y="2474" class="fg">M1-215: Open invites follow joins (issue 726)</text>
-<text x="856" y="2474" class="ok" text-anchor="end">CI passing</text>
-<text x="24" y="2508" class="fg h">BLOCKERS</text>
-<text x="856" y="2508" class="muted s" text-anchor="end">13 open</text>
-<line x1="24" y1="2516" x2="856" y2="2516" class="rule"/>
+<text x="24" y="2464" class="fg h">BLOCKERS</text>
+<text x="856" y="2464" class="muted s" text-anchor="end">11 open</text>
+<line x1="24" y1="2472" x2="856" y2="2472" class="rule"/>
+<text x="24" y="2496" class="bad">owner to-do</text>
+<text x="120" y="2496" class="fg h">#688</text>
+<text x="190" y="2496" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
+<text x="856" y="2496" class="muted" text-anchor="end">1d</text>
+<text x="24" y="2518" class="bad">owner to-do</text>
+<text x="120" y="2518" class="fg h">#689</text>
+<text x="190" y="2518" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
+<text x="856" y="2518" class="muted" text-anchor="end">1d</text>
 <text x="24" y="2540" class="bad">owner to-do</text>
-<text x="120" y="2540" class="fg h">#688</text>
-<text x="190" y="2540" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
+<text x="120" y="2540" class="fg h">#690</text>
+<text x="190" y="2540" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
 <text x="856" y="2540" class="muted" text-anchor="end">1d</text>
 <text x="24" y="2562" class="bad">owner to-do</text>
-<text x="120" y="2562" class="fg h">#689</text>
-<text x="190" y="2562" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
-<text x="856" y="2562" class="muted" text-anchor="end">1d</text>
-<text x="24" y="2584" class="bad">owner to-do</text>
-<text x="120" y="2584" class="fg h">#690</text>
-<text x="190" y="2584" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
-<text x="856" y="2584" class="muted" text-anchor="end">1d</text>
-<text x="24" y="2606" class="bad">owner to-do</text>
-<text x="120" y="2606" class="fg h">#716</text>
-<text x="190" y="2606" class="fg">[owner] MO-O8: Register App Check (Play Integrity, device…</text>
-<text x="856" y="2606" class="muted" text-anchor="end">0d</text>
-<text x="24" y="2628" class="info">PR to merge</text>
-<text x="120" y="2628" class="fg h">#718</text>
-<text x="190" y="2628" class="fg">M2-18: Data: lists 1, create, rename, the overview liste…</text>
-<text x="24" y="2650" class="info">PR to merge</text>
-<text x="120" y="2650" class="fg h">#729</text>
-<text x="190" y="2650" class="fg">M1-215: Open invites follow joins (issue 726)</text>
+<text x="120" y="2562" class="fg h">#716</text>
+<text x="190" y="2562" class="fg">[owner] MO-O8: Register App Check (Play Integrity, device…</text>
+<text x="856" y="2562" class="muted" text-anchor="end">0d</text>
+<text x="24" y="2584" class="warn">task</text>
+<text x="120" y="2584" class="fg h">M1-47</text>
+<text x="190" y="2584" class="fg">waits on M1-23</text>
+<text x="24" y="2606" class="warn">task</text>
+<text x="120" y="2606" class="fg h">M1-48</text>
+<text x="190" y="2606" class="fg">waits on M1-23, M1-47</text>
+<text x="24" y="2628" class="warn">task</text>
+<text x="120" y="2628" class="fg h">M1-FU</text>
+<text x="190" y="2628" class="fg">waits on M1-23, M1-47, M1-48 +10</text>
+<text x="24" y="2650" class="warn">task</text>
+<text x="120" y="2650" class="fg h">M1-213.5</text>
+<text x="190" y="2650" class="fg">waits on M1-213.1, M1-213.2, M1-213.3 +1</text>
 <text x="24" y="2672" class="warn">task</text>
-<text x="120" y="2672" class="fg h">M1-47</text>
-<text x="190" y="2672" class="fg">waits on M1-23</text>
+<text x="120" y="2672" class="fg h">M1-213.6</text>
+<text x="190" y="2672" class="fg">waits on M1-213.2</text>
 <text x="24" y="2694" class="warn">task</text>
-<text x="120" y="2694" class="fg h">M1-48</text>
-<text x="190" y="2694" class="fg">waits on M1-23, M1-47</text>
+<text x="120" y="2694" class="fg h">M1-O24</text>
+<text x="190" y="2694" class="fg">waits on M1-213.5</text>
 <text x="24" y="2716" class="warn">task</text>
-<text x="120" y="2716" class="fg h">M1-FU</text>
-<text x="190" y="2716" class="fg">waits on M1-23, M1-47, M1-48 +10</text>
-<text x="24" y="2738" class="warn">task</text>
-<text x="120" y="2738" class="fg h">M1-213.5</text>
-<text x="190" y="2738" class="fg">waits on M1-213.1, M1-213.2, M1-213.3 +1</text>
-<text x="24" y="2760" class="warn">task</text>
-<text x="120" y="2760" class="fg h">M1-213.6</text>
-<text x="190" y="2760" class="fg">waits on M1-213.2</text>
-<text x="24" y="2782" class="warn">task</text>
-<text x="120" y="2782" class="fg h">M1-O24</text>
-<text x="190" y="2782" class="fg">waits on M1-213.5</text>
-<text x="24" y="2804" class="warn">task</text>
-<text x="120" y="2804" class="fg h">M1-O25</text>
-<text x="190" y="2804" class="fg">waits on M1-213.6</text>
+<text x="120" y="2716" class="fg h">M1-O25</text>
+<text x="190" y="2716" class="fg">waits on M1-213.6</text>
 </svg>
