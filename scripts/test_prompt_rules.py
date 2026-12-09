@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import prompt_rules  # noqa: E402  # justified: must follow the sys.path insert above
+import shard_tests
 import tasks
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,6 +24,11 @@ ROLES = ("orchestrator", "implementer", "reviewer", "planner", "design-reviewer"
 
 TIER0 = {"feedback", "idea", "decision", "needs-collaborator", "needs-owner"}
 NEVER = {"golden-update", "big-pr", "owner-todo", "orchestrator-state", "follow-up", "severity:*", "target:*", "owner-ok", "area:*"}
+
+
+# Rough seconds of the slow tests, each run alone (2026-12-09, M1-213.3); `--jobs N` spreads the tests over N processes by these (unlisted
+# count 1). Only balances the shards: a stale entry costs time, never coverage (test_shard_tests fails on a name that is not a test).
+SHARD_WEIGHTS = {}
 
 
 def real(role):
@@ -4976,4 +4982,4 @@ class Decisions7506807547Tests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    sys.exit(shard_tests.main(sys.modules[__name__], sys.argv[1:]))
