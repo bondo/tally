@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 253/264 (95%) | 11 |
-| M2 | Inventory lists | 19/59 (32%) | 40 |
+| M2 | Inventory lists | 20/59 (33%) | 39 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -424,7 +424,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 19/59 done (32%), 40 open.
+**Progress:** 20/59 done (33%), 39 open.
 
 ### Tasks
 
@@ -477,7 +477,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-35 | Offline banner (SYNC-01, OQ-14; wireframe 06) | blocked | M2-31 | implementer |  |
 | M2-36 | Done-when&#58; two-client sync UI test (SYNC-02) | blocked | M2-31 | implementer |  |
 | M2-37 | Privacy text en/da and the stories wording after the M2 decisions (docs) | blocked | M2-O1, M2-24, M2-25, M2-26, M2-28 | implementer |  |
-| M2-41 | Startup measurement 1&#58; report fully drawn when the start root is Ready, and trace sections for … | in progress | none | implementer | [#755](https://github.com/bondo/tally/issues/755) |
+| M2-41 | Startup measurement 1&#58; report fully drawn when the start root is Ready, and trace sections for … | done | none | implementer |  |
 | M2-42 | Startup measurement 2&#58; a benchmark build type (release-like, debug-signed) on the Firebase emul… | in progress | none | implementer | [#757](https://github.com/bondo/tally/issues/757) |
 | M2-43 | Startup measurement 3&#58; scripts/startup_measure.py part 1, seed the owner, sign in, one cold-sta… | blocked | M2-41, M2-42 | implementer |  |
 | M2-43.1 | Startup measurement 3b&#58; scripts/startup_measure.py part 2, the delayed and offline sets, base an… | blocked | M2-43 | implementer |  |
@@ -524,18 +524,17 @@ flowchart LR
     n25["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (blocked)"]:::blocked
     n26["M2-36 Done-when: two-client sync UI test (S… (blocked)"]:::blocked
     n27["M2-37 Privacy text en/da and the stories wor… (blocked)"]:::blocked
-    n28["M2-41 Startup measurement 1: report fully d… (in progress)"]:::progress
-    n29["M2-42 Startup measurement 2: a benchmark b… (in progress)"]:::progress
-    n30["M2-43 Startup measurement 3: scripts/startu… (blocked)"]:::blocked
-    n31["M2-43.1 Startup measurement 3b: scripts/start… (blocked)"]:::blocked
-    n32["M2-44 Startup measurement 4: CI workflow … (blocked)"]:::blocked
-    n33["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
-    n34["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
-    n35["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
-    n36["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
-    n37["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n38["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n39["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n28["M2-42 Startup measurement 2: a benchmark b… (in progress)"]:::progress
+    n29["M2-43 Startup measurement 3: scripts/startu… (blocked)"]:::blocked
+    n30["M2-43.1 Startup measurement 3b: scripts/start… (blocked)"]:::blocked
+    n31["M2-44 Startup measurement 4: CI workflow … (blocked)"]:::blocked
+    n32["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
+    n33["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
+    n34["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
+    n35["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
+    n36["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n37["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n38["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n17 --> n0
     n18 --> n0
     n19 --> n0
@@ -546,7 +545,7 @@ flowchart LR
     n24 --> n0
     n25 --> n0
     n16 --> n0
-    n32 --> n1
+    n31 --> n1
     n2 --> n3
     n2 --> n4
     n4 --> n5
@@ -563,7 +562,7 @@ flowchart LR
     n10 --> n11
     n6 --> n11
     n11 --> n12
-    n32 --> n12
+    n31 --> n12
     n14 --> n13
     n11 --> n13
     n4 --> n14
@@ -586,21 +585,44 @@ flowchart LR
     n13 --> n27
     n15 --> n27
     n16 --> n27
-    n28 --> n30
+    n28 --> n29
     n29 --> n30
     n30 --> n31
     n31 --> n32
-    n32 --> n33
+    n1 --> n32
+    n31 --> n33
     n1 --> n33
-    n32 --> n34
+    n32 --> n33
+    n12 --> n33
+    n31 --> n34
     n1 --> n34
     n33 --> n34
-    n12 --> n34
-    n32 --> n35
+    n31 --> n35
     n1 --> n35
-    n34 --> n35
-    n32 --> n36
-    n1 --> n36
+    n17 --> n36
+    n18 --> n36
+    n19 --> n36
+    n20 --> n36
+    n21 --> n36
+    n22 --> n36
+    n23 --> n36
+    n24 --> n36
+    n25 --> n36
+    n16 --> n36
+    n2 --> n37
+    n3 --> n37
+    n4 --> n37
+    n5 --> n37
+    n6 --> n37
+    n7 --> n37
+    n8 --> n37
+    n9 --> n37
+    n10 --> n37
+    n11 --> n37
+    n12 --> n37
+    n13 --> n37
+    n15 --> n37
+    n16 --> n37
     n17 --> n37
     n18 --> n37
     n19 --> n37
@@ -610,7 +632,18 @@ flowchart LR
     n23 --> n37
     n24 --> n37
     n25 --> n37
-    n16 --> n37
+    n26 --> n37
+    n27 --> n37
+    n36 --> n37
+    n14 --> n37
+    n28 --> n37
+    n29 --> n37
+    n30 --> n37
+    n31 --> n37
+    n32 --> n37
+    n33 --> n37
+    n34 --> n37
+    n35 --> n37
     n2 --> n38
     n3 --> n38
     n4 --> n38
@@ -623,6 +656,7 @@ flowchart LR
     n11 --> n38
     n12 --> n38
     n13 --> n38
+    n14 --> n38
     n15 --> n38
     n16 --> n38
     n17 --> n38
@@ -636,8 +670,6 @@ flowchart LR
     n25 --> n38
     n26 --> n38
     n27 --> n38
-    n37 --> n38
-    n14 --> n38
     n28 --> n38
     n29 --> n38
     n30 --> n38
@@ -647,43 +679,7 @@ flowchart LR
     n34 --> n38
     n35 --> n38
     n36 --> n38
-    n2 --> n39
-    n3 --> n39
-    n4 --> n39
-    n5 --> n39
-    n6 --> n39
-    n7 --> n39
-    n8 --> n39
-    n9 --> n39
-    n10 --> n39
-    n11 --> n39
-    n12 --> n39
-    n13 --> n39
-    n14 --> n39
-    n15 --> n39
-    n16 --> n39
-    n17 --> n39
-    n18 --> n39
-    n19 --> n39
-    n20 --> n39
-    n21 --> n39
-    n22 --> n39
-    n23 --> n39
-    n24 --> n39
-    n25 --> n39
-    n26 --> n39
-    n27 --> n39
-    n28 --> n39
-    n29 --> n39
-    n30 --> n39
-    n31 --> n39
-    n32 --> n39
-    n33 --> n39
-    n34 --> n39
-    n35 --> n39
-    n36 --> n39
-    n37 --> n39
-    n38 --> n39
+    n37 --> n38
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -866,7 +862,6 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
-- **PR to merge** [#755](https://github.com/bondo/tally/issues/755): M2-41&#58; report fully drawn at Ready, trace sections for the start gates (#713 fix 1)
 - **task** M1-47: waits on M1-23
 - **task** M1-48: waits on M1-23, M1-47
 - **task** M1-FU: waits on M1-23, M1-47, M1-48 +3
