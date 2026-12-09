@@ -19,14 +19,12 @@
     contents: read and security-events: write; the codeql-action steps share one pinned version. Default setup must be off before the
     first upload (owner task M1-O9), which no file can show,
   * M1-217.1 and M1-217 (review R1-02 on #742): what the deleted scripts/check_debug_apk.py froze about ci.yml and secrets. Same-repo pull request
-    runs receive repository secrets, so ci.yml names no secret anywhere (job, step, `if`, env, `with`, `secrets:` on a job, the whole context);
-    the debug APK is dropped (the Play internal build is the only install channel): no workflow names TALLY_TEST_KEYSTORE, ci.yml has no injected
-    signing, tally-debug artifact or GOOGLE_SERVICES_JSON, README.md has no "Debug APK" section, the unit job's only conditional step is its report
-    upload (unit_conditions_ok); no other workflow names TALLY_TEST_KEYSTORE_B64,
-    TALLY_TEST_KEYSTORE_PASSWORD or GOOGLE_SERVICES_JSON (play-internal.yml alone may name GOOGLE_SERVICES_JSON), the whole context or
-    `secrets: inherit`; ci.yml keeps `permissions: contents: read` (no override on the unit job), triggers pull_request and push to main only,
-    uploads an artifact only as the unit job's one report upload and the screenshots job's one, and its failure-only unit test report upload is the frozen
-    EXPECTED_REPORTS, after the step that runs testDebugUnitTest,
+    runs receive repository secrets, so ci.yml names no secret anywhere (job, step, `if`, env, `with`, `secrets:` on a job, the whole context).
+    The debug APK is dropped: no workflow names TALLY_TEST_KEYSTORE, ci.yml has no injected signing, tally-debug or GOOGLE_SERVICES_JSON, README.md
+    has no "Debug APK" section. No other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD or GOOGLE_SERVICES_JSON (play-internal.yml
+    alone may name the last), the whole context or `secrets: inherit`; ci.yml keeps `permissions: contents: read` (no override on the unit job),
+    triggers pull_request and push to main only, uploads an artifact only as the unit job's one failure-only test report (the frozen
+    EXPECTED_REPORTS, after the step that runs testDebugUnitTest) and the screenshots job's one, and the unit job's only conditional step is that upload,
   * verify.sh and the CI `tasks` job run this check and its tests, and docs/adr/0003-gradle-dependency-verification.md records that
     Gradle dependency verification is checksum-only (issue 189 item 6).
 Run: python3 -I scripts/check_ci_hardening.py  (exit 1 and one line per problem).
@@ -261,36 +259,29 @@ def _names_apk_secret(expression, allowed=frozenset()):
     return False
 
 
-# M1-217 (owner decision 7522837739 item 2 on #663: the Play internal build is the only install channel). Text no workflow may carry any more
-# (a comment counts: a leftover is a trace of the dropped build).
+# M1-217 (owner decision 7522837739 item 2 on #663): text no workflow may carry any more (a comment counts: it is a trace of the dropped build).
 DROPPED_EVERYWHERE = ("TALLY_TEST_KEYSTORE",)
 DROPPED_IN_CI = ("android.injected.signing", "tally-debug", "GOOGLE_SERVICES_JSON")
 
 
 def unit_conditions_ok(text):
-    """True when the unit job has no `if:` or continue-on-error of its own and its only step with an `if:`, continue-on-error or a
-    secret is EXPECTED_REPORTS, once (scripts/test_ci_scope.py and test_coverage_impact.py use this)."""
+    """True when the unit job has no `if:` or continue-on-error of its own and its only conditional step is EXPECTED_REPORTS (used by
+    scripts/test_ci_scope.py and test_coverage_impact.py; secrets are banned by ci_secret_problems)."""
     try:
-        unit = (yaml.safe_load(text) or {})["jobs"]["unit"]
-        steps = unit["steps"]
+        unit = yaml.safe_load(text)["jobs"]["unit"]
+        conditional = [s for s in unit["steps"] if "if" in s or "continue-on-error" in s]
+        return not {"if", "continue-on-error"} & set(unit) and conditional == [EXPECTED_REPORTS]
     except (yaml.YAMLError, KeyError, TypeError):
         return False
-    if not isinstance(unit, dict) or "if" in unit or "continue-on-error" in unit or not isinstance(steps, list):
-        return False
-    conditional = [s for s in steps if not isinstance(s, dict) or "if" in s or "continue-on-error" in s or _names_secret(s)]
-    return conditional == [EXPECTED_REPORTS] and steps.count(EXPECTED_REPORTS) == 1
 
 
 def debug_apk_problems(root):
     problems = []
-    for path in sorted((root / WORKFLOW_DIR).glob("*")):
-        if path.suffix not in (".yml", ".yaml"):
-            continue
+    for path in sorted((root / WORKFLOW_DIR).glob("*.y*ml")):
         text = path.read_text()
         dropped = DROPPED_EVERYWHERE + (DROPPED_IN_CI if path.name == "ci.yml" else ())
         problems += [f"{path.name}: names {word} (the debug APK is dropped, M1-217)" for word in dropped if word in text]
-    readme = root / README
-    if readme.is_file() and "## Debug APK" in readme.read_text().splitlines():
+    if "## Debug APK" in (root / README).read_text().splitlines():
         problems.append(f"{README} has a 'Debug APK' section (the debug APK is dropped, M1-217)")
     return problems
 

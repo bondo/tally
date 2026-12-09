@@ -588,54 +588,35 @@ class Rules(unittest.TestCase):
         self.flagged(self.edit_yaml(CI, continue_on_error), "ci.yml", "test report")
 
     # M1-217 (owner decision 7522837739 item 2 on #663): the Play internal build is the only install channel, so CI builds no APK to download.
-    def unit_step(self, step):
-        return self.edit_yaml(CI, lambda w: w["jobs"]["unit"]["steps"].append(step))
-
-    def test_ci_has_no_step_that_uses_the_test_keystore_secrets(self):
-        for name in ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD"):
-            with self.subTest(name):
-                self.setUp()
-                self.flagged(self.unit_step({"name": "k", "env": {name: f"${{{{ secrets.{name} }}}}"}, "run": "true"}), "ci.yml", "TALLY_TEST_KEYSTORE")
-
-    def test_no_workflow_file_names_the_test_keystore(self):
-        self.flagged(self.edit(STATUS, "jobs:\n", "jobs:\n  # TALLY_TEST_KEYSTORE_B64 once signed the debug APK\n"), "status.yml", "TALLY_TEST_KEYSTORE")
-
-    def test_ci_uploads_no_artifact_named_tally_debug(self):
+    def test_ci_builds_and_uploads_no_debug_apk_and_reads_no_test_key(self):
+        secret = {"env": {"K": "${{ secrets.TALLY_TEST_KEYSTORE_B64 }}"}, "run": "true"}
         upload = {"uses": f"actions/upload-artifact@{SHA}", "with": {"name": "tally-debug-${{ github.sha }}", "path": "app/build/outputs/apk/debug/*.apk"}}
-        self.flagged(self.unit_step(upload), "ci.yml", "tally-debug")
+        cases = {
+            "TALLY_TEST_KEYSTORE": secret,
+            "GOOGLE_SERVICES_JSON": {"env": {"G": "${{ secrets.GOOGLE_SERVICES_JSON }}"}, "run": "true"},
+            "android.injected.signing": {"run": "./gradlew -Pandroid.injected.signing.store.file=x :app:assembleDebug"},
+            "tally-debug": upload,
+            "artifact upload": {**upload, "uses": f"Actions/Upload-Artifact@{SHA}", "with": {"name": "x", "path": "y"}},
+        }
+        for word, step in cases.items():
+            with self.subTest(word):
+                self.setUp()
+                self.flagged(self.edit_yaml(CI, lambda w, step=step: w["jobs"]["unit"]["steps"].append(step)), "ci.yml", word)
 
-    def test_ci_injects_no_signing_config_into_gradle(self):
-        run = {"run": "./gradlew -Pandroid.injected.signing.store.file=x :app:assembleDebug"}
-        self.flagged(self.unit_step(run), "ci.yml", "android.injected.signing")
-
-    def test_ci_reads_no_google_services_secret(self):
-        step = {"env": {"G": "${{ secrets.GOOGLE_SERVICES_JSON }}"}, "run": "true"}
-        self.flagged(self.unit_step(step), "ci.yml", "GOOGLE_SERVICES_JSON")
-
-    def test_the_readme_has_no_debug_apk_section(self):
+    def test_no_workflow_file_names_the_test_keystore_and_the_readme_has_no_debug_apk_section(self):
+        self.flagged(self.edit(STATUS, "jobs:\n", "jobs:\n  # TALLY_TEST_KEYSTORE_B64 once signed the debug APK\n"), "status.yml", "TALLY_TEST_KEYSTORE")
+        self.setUp()
         self.flagged(self.set_text(README, "# Tally\n\n## Debug APK\n\nDownload it.\n"), "README.md", "Debug APK")
 
     def test_the_unit_job_keeps_only_the_one_failure_only_report_upload_conditional(self):
         text = (ROOT / CI).read_text()
         self.assertTrue(c.unit_conditions_ok(text))
         before = "      - name: coverage impact tests (M1-07)\n"
-        for extra in ("        if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n        run: 'true'\n",
-                      "        if: failure()\n        run: 'true'\n", "        continue-on-error: true\n        run: 'true'\n",
-                      "        env:\n          X: ${{ secrets.ANY }}\n        run: 'true'\n"):
+        for extra in ("        if: github.event_name == 'push'\n", "        if: failure()\n", "        continue-on-error: true\n"):
             with self.subTest(extra):
-                self.assertFalse(c.unit_conditions_ok(text.replace(before, f"      - name: x\n{extra}{before}", 1)))
+                self.assertFalse(c.unit_conditions_ok(text.replace(before, f"      - name: x\n{extra}        run: 'true'\n{before}", 1)))
         self.assertFalse(c.unit_conditions_ok(text.replace("          retention-days: 7\n", "          retention-days: 30\n", 1)))
         self.assertFalse(c.unit_conditions_ok(text.replace("    name: unit\n", "    name: unit\n    if: false\n", 1)))
-
-    def test_the_unit_job_has_the_report_upload_and_no_other_artifact_upload(self):
-        upload = {"uses": f"actions/upload-artifact@{SHA}", "with": {"name": "x", "path": "y"}}
-        self.flagged(self.unit_step(upload), "ci.yml", "artifact upload")
-        self.setUp()
-        self.flagged(self.unit_step({**upload, "uses": f"Actions/Upload-Artifact@{SHA}"}), "ci.yml", "artifact upload")
-
-    def test_no_unit_step_names_a_secret_any_more(self):
-        step = {"name": "k", "env": {"K": "${{ secrets.ANY_NAME }}"}, "run": "true"}
-        self.flagged(self.unit_step(step), "ci.yml", "secret")
 
     def test_the_adr_records_the_checksum_only_decision(self):
         self.flagged(self.set_text(ADR, "# ADR 0003\n"), "ADR", "verify-signatures")

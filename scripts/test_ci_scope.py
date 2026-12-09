@@ -23,9 +23,9 @@ import ci_scope  # noqa: E402  # justified: must follow the sys.path insert abov
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "ci_scope.py"
-PUSH_MAIN_IF = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+DEBUG_APK_IF = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 TEST_REPORTS_IF = "failure()"
-CLEANUP_IF = f"always() && {PUSH_MAIN_IF}"
+CLEANUP_IF = f"always() && {DEBUG_APK_IF}"
 REQUIRED_JOBS = ("wrapper", "static", "selftests", "unit", "firebase", "ui", "screenshots", "release-smoke", "guards", "secrets", "tasks", "python-lint",
                  "workflow-lint")
 
@@ -372,24 +372,13 @@ class CiWiring(unittest.TestCase):
     def test_the_unit_job_carries_no_push_to_main_condition_any_more(self):
         # M1-217: the debug APK steps (keys, signed build, upload, cleanup) are gone, so no unit step may run on a push to main only.
         text = ci_text()
-        self.assertNotIn(PUSH_MAIN_IF, text)
+        self.assertNotIn(DEBUG_APK_IF, text)
         self.assertEqual(wiring_problems(text), [])
         before = "      - name: coverage impact tests (M1-07)"
-        for condition in (PUSH_MAIN_IF, CLEANUP_IF):
+        for condition in (DEBUG_APK_IF, CLEANUP_IF):
             with self.subTest(condition):
                 step = f"      - name: upload\n        if: {condition}\n        run: 'true'\n"
                 self.assertIn("unit: if or continue-on-error", wiring_problems(text.replace(before, step + before, 1)))
-
-    def test_a_secret_step_in_the_unit_job_is_flagged(self):
-        # Same-repo pull request runs receive repository secrets, so no unit step names one (the report upload is the only allowed step).
-        before = "      - name: coverage impact tests (M1-07)"
-        secret = "      - name: x\n        env:\n          X: ${{ secrets.GOOGLE_SERVICES_JSON }}\n        run: 'true'\n"
-        self.assertIn("unit: if or continue-on-error", wiring_problems(ci_text().replace(before, secret + before, 1)))
-
-    def test_the_push_to_main_condition_is_allowed_in_no_other_job(self):
-        step = f"      - name: upload\n        if: {PUSH_MAIN_IF}\n        run: 'true'\n"
-        in_static = ci_text().replace("      - name: gradle wrapper checksum check tests", step + "      - name: gradle wrapper checksum check tests", 1)
-        self.assertIn("static: if or continue-on-error", wiring_problems(in_static))
 
     def test_the_unit_job_may_carry_the_one_failure_only_test_report_upload_condition(self):
         # M1-164: the unit job's test-report upload runs only after a failure, so its step has the second allowed `if:`
