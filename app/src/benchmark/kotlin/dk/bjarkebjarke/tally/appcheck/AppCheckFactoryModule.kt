@@ -9,6 +9,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import java.util.concurrent.TimeUnit
 
 /**
  * M2-42: the benchmark build runs on the Firebase emulator suite, which checks no App Check token, so its provider
@@ -23,18 +24,14 @@ object AppCheckFactoryModule {
 }
 
 private object NoNetworkProvider : AppCheckProvider {
-    override fun getToken(): Task<AppCheckToken> =
-        Tasks.forResult(
-            PlaceholderToken(System.currentTimeMillis() + LIFETIME_MS),
-        )
+    override fun getToken(): Task<AppCheckToken> = Tasks.forResult(PlaceholderToken())
 }
 
-private class PlaceholderToken(
-    private val expireTimeMillis: Long,
-) : AppCheckToken() {
+/** Valid for an hour, like a real token: App Check asks the provider again before it ends. */
+private class PlaceholderToken : AppCheckToken() {
+    private val expireTimeMillis = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(1)
+
     override fun getToken(): String = "benchmark-placeholder"
 
     override fun getExpireTimeMillis(): Long = expireTimeMillis
 }
-
-private const val LIFETIME_MS = 60 * 60 * 1000L

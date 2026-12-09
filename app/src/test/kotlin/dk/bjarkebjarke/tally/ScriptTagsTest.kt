@@ -49,9 +49,13 @@ class ScriptTagsTest {
     }
 
     @Test
-    fun theSignInScreenTagsItsEmailButton() {
-        compose.setContent { TallyApp(StartUiState.Ready(StartStep.SignIn)) }
+    fun theSignInScreenTagsItsEmailButtonAndOnlyTheHomeHasTheHomeTag() {
+        var step by mutableStateOf<StartStep>(StartStep.SignIn)
+        compose.setContent { TallyApp(StartUiState.Ready(step)) }
         compose.onNodeWithTag("signin_email_button").assertHasClickAction()
+        compose.onNodeWithTag("home").assertDoesNotExist()
+        step = StartStep.Home
+        compose.onNodeWithTag("home").assertExists()
     }
 
     @Test
@@ -64,14 +68,5 @@ class ScriptTagsTest {
         compose.onNodeWithTag("email_signin_email").assert(hasSetTextAction())
         compose.onNodeWithTag("email_signin_password").assert(hasSetTextAction())
         compose.onNodeWithTag("email_signin_button").assertHasClickAction()
-    }
-
-    @Test
-    fun theHomeHasItsTagAndTheSignInScreenDoesNot() {
-        var step by mutableStateOf<StartStep>(StartStep.SignIn)
-        compose.setContent { TallyApp(StartUiState.Ready(step)) }
-        compose.onNodeWithTag("home").assertDoesNotExist()
-        step = StartStep.Home
-        compose.onNodeWithTag("home").assertExists()
     }
 }

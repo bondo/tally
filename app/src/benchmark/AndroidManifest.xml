@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- M2-42: the benchmark build type only, never release or Play. The startup measurement (M2-43) profiles the app from the
-     shell, and Auth and Firestore talk plain HTTP to the Firebase emulator suite on the host, 10.0.2.2 from an Android emulator:
-     targetSdk 37 blocks cleartext by default, so the network security config allows it for that host alone. -->
+<!-- M2-42, the benchmark build type only (never release or Play): profileable from the shell for the startup measurement (M2-43),
+     and plain HTTP to the Firebase emulator suite at 10.0.2.2 alone (targetSdk 37 blocks cleartext by default). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application android:networkSecurityConfig="@xml/benchmark_network_security_config">

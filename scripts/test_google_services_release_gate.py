@@ -153,16 +153,12 @@ class BenchmarkBuildType(unittest.TestCase):
     stand-in, beside the owner's real config too, so it reaches the suite's project, and it is never refused. Release still is,
     and neither bundleRelease nor the Play workflow builds anything of benchmark."""
 
-    def test_benchmark_takes_the_stand_in_without_the_flag(self):
-        out = planned(":app:assembleBenchmark")
-        self.assertIn(":app:googleServicesStandInBenchmark", out)
-        self.assertNotIn("refuseGoogleServicesStandIn", out)
-
-    def test_benchmark_takes_the_stand_in_beside_a_real_config_too(self):
-        with a_real_config():
-            out = planned(":app:assembleBenchmark")
-        self.assertIn(":app:googleServicesStandInBenchmark", out)
-        self.assertNotIn("refuseGoogleServicesStandIn", out)
+    def test_benchmark_takes_the_stand_in_without_the_flag_and_beside_a_real_config_too(self):
+        for config in (contextlib.nullcontext, a_real_config):
+            with config():
+                out = planned(":app:assembleBenchmark")
+            self.assertIn(":app:googleServicesStandInBenchmark", out, config)
+            self.assertNotIn("refuseGoogleServicesStandIn", out, config)
 
     def test_release_is_still_refused_and_builds_nothing_of_benchmark(self):
         if not real_configs():

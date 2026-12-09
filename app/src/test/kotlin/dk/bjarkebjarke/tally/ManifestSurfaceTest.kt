@@ -135,14 +135,12 @@ class ManifestSurfaceTest {
         listOf("networkSecurityConfig", "usesCleartextTraffic", "debuggable").forEach { attribute ->
             application.hasAttributeNS(ANDROID, attribute) shouldBe false
         }
-        File(checkNotNull(System.getProperty(PROPERTY))).readText() shouldNotContain EMULATOR_HOST
+        // The host loopback as an Android emulator sees it: where the benchmark build finds the emulator suite.
+        File(checkNotNull(System.getProperty(PROPERTY))).readText() shouldNotContain "10.0.2.2"
     }
 
     private companion object {
         const val ANDROID = "http://schemas.android.com/apk/res/android"
         const val PROPERTY = "tally.releaseManifest"
-
-        /** The host loopback as an Android emulator sees it: where the benchmark build finds the emulator suite. */
-        const val EMULATOR_HOST = "10.0.2.2"
     }
 }
