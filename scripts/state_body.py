@@ -342,7 +342,8 @@ def summary(d: dict[str, Any]) -> str:
     first = min(times, key=lambda t: t if t.count(":") == 2 else t[:-1] + ":00Z") if times else None  # HH:MMZ and HH:MM:SSZ both occur
     out.append("\n**Scheduled tasks:** " + (f"{len(d['triggers'])}" + (f", next {first}" if first else "") if d["triggers"] else "none"))
     out.append("**PR subscriptions:** " + (", ".join(f"#{n}" for n in d["subscriptions"]) or "none"))
-    out.append("**Standing owner decisions:** " + (f"{len(d['decisions'])} (comment ids in the block)" if d["decisions"] else "none"))
+    in_flight = f"{len(d['decisions'])} (comment ids in the block; the standing rules are docs/DECISIONS.md)" if d["decisions"] else "none"
+    out.append("**In-flight owner decisions:** " + in_flight)
     return "\n".join(out)
 
 
