@@ -18,6 +18,13 @@
     actions, javascript-typescript and python are analysed once each on pull requests with `build-mode: none`; every job has exactly
     contents: read and security-events: write; the codeql-action steps share one pinned version. Default setup must be off before the
     first upload (owner task M1-O9), which no file can show,
+  * M1-217.1 (review R1-02 on #742): what scripts/check_debug_apk.py froze about ci.yml and secrets, kept for when M1-217 deletes it. Same-repo
+    pull request runs receive repository secrets, so ci.yml names no secret anywhere (job, step, `if`, env, `with`, `secrets:` on a job, the whole
+    context) but in the steps of the unit job, which the debug APK check still freezes; no other workflow names TALLY_TEST_KEYSTORE_B64,
+    TALLY_TEST_KEYSTORE_PASSWORD or GOOGLE_SERVICES_JSON (play-internal.yml alone may name GOOGLE_SERVICES_JSON), the whole context or
+    `secrets: inherit`; ci.yml keeps `permissions: contents: read` (no override on the unit job), triggers pull_request and push to main only,
+    uploads an artifact only in the unit and screenshots jobs (screenshots once), and its failure-only unit test report upload is the frozen
+    EXPECTED_REPORTS, after the step that runs testDebugUnitTest,
   * verify.sh and the CI `tasks` job run this check and its tests, and docs/adr/0003-gradle-dependency-verification.md records that
     Gradle dependency verification is checksum-only (issue 189 item 6).
 Run: python3 -I scripts/check_ci_hardening.py  (exit 1 and one line per problem).
@@ -30,8 +37,10 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-WORKFLOWS = (".github/workflows/ci.yml", ".github/workflows/status.yml")
+CI_NAME = ".github/workflows/ci.yml"
+WORKFLOWS = (CI_NAME, ".github/workflows/status.yml")
 CODEQL = ".github/workflows/codeql.yml"
+WORKFLOW_DIR = ".github/workflows"
 MAX_TIMEOUT = 60
 PYTHON_VERSION = "3.13"  # what the runner image shipped before the pin; 3.12 fails a hook test (chr() raises OverflowError there)
 NODE_VERSION = "22"
@@ -194,6 +203,111 @@ def _pip_install_problems(where, code):
         for ln in code.splitlines()
         if PIP_INSTALL.search(ln) and ln.strip() not in INSTALLS
     ]
+
+# M1-217.1.
+APK_SECRET_NAMES = ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON")
+ALLOWED_ELSEWHERE = {"play-internal.yml": {"GOOGLE_SERVICES_JSON"}}  # M6-03: the Play build reads the real google-services.json
+UPLOAD_ACTION = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+TEST_TASK = "testDebugUnitTest"
+# Frozen (an allowlist fails closed): the unit job's failure-only test reports (M1-164, issue 448). A pull request run may publish test reports
+# and screenshot diffs, so it reads no secret and its path is the test-result directories only.
+EXPECTED_REPORTS = {
+    "name": "unit test reports of a failing run (JUnit XML with the failing class's stdout; M1-164, issue 448)",
+    "if": "failure()",
+    "uses": UPLOAD_ACTION,
+    "with": {
+        "name": "unit-test-reports-${{ github.run_attempt }}",
+        "path": "app/build/test-results\ncore/*/build/test-results\n",
+        "retention-days": 7,
+        "if-no-files-found": "ignore",
+    },
+}
+SECRETS_RE = re.compile(r"\bsecrets\b", re.IGNORECASE)
+# One use of the secrets context: `.NAME`, `['NAME']` or `["NAME"]`; anything else (toJSON(secrets), a computed index) is the whole context.
+SECRET_USE_RE = re.compile(r"""\bsecrets\b\s*(?:\.\s*(\w+)|\[\s*'([^']*)'\s*\]|\[\s*"([^"]*)"\s*\])?""", re.IGNORECASE)
+
+
+def _is_upload(step):
+    # owner/repo is case-insensitive on GitHub: `Actions/Upload-Artifact@<sha>` uploads too
+    return isinstance(step, dict) and str(step.get("uses", "")).lower().startswith("actions/upload-artifact@")
+
+
+def _expressions(node, key=None):
+    """Every expression in a workflow node: the `${{ }}` parts of its strings, and each `if:` (an expression without them)."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            yield from _expressions(v, k)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _expressions(v)
+    elif isinstance(node, str):
+        if key == "if":
+            yield node
+        yield from re.findall(r"\$\{\{(.*?)\}\}", node, re.S)
+
+
+def _names_secret(node):
+    return any(SECRETS_RE.search(e) for e in _expressions(node))
+
+
+def _names_apk_secret(expression, allowed=frozenset()):
+    for use in SECRET_USE_RE.finditer(expression):
+        name = use.group(1) or use.group(2) or use.group(3)
+        if name is None or name.upper() in set(APK_SECRET_NAMES) - allowed:
+            return True
+    return False
+
+
+def ci_secret_problems(root):
+    ci = _load(root, CI_NAME)
+    jobs = ci.get("jobs") or {}
+    # The unit job's steps are the debug APK check's (scripts/check_debug_apk.py); everything else of ci.yml is scanned here.
+    rest = dict(ci, jobs={n: dict(j, steps=[] if n == "unit" else j.get("steps")) if isinstance(j, dict) else j for n, j in jobs.items()})
+    inherit = any(isinstance(j, dict) and "secrets" in j for j in jobs.values())
+    if inherit or _names_secret(rest):
+        return ["ci.yml names a secret outside the unit job's steps (job, step, env, `secrets: inherit`, whole context): pull requests get secrets"]
+    return []
+
+
+def other_workflow_secret_problems(root):
+    problems = []
+    for path in sorted((root / WORKFLOW_DIR).glob("*")):
+        if path.suffix not in (".yml", ".yaml") or path.name == "ci.yml":
+            continue
+        try:
+            workflow = yaml.safe_load(path.read_text()) or {}
+            jobs = workflow.get("jobs") or {}
+            inherit = any(isinstance(j, dict) and "secrets" in j for j in jobs.values())
+            bad = inherit or any(_names_apk_secret(e, ALLOWED_ELSEWHERE.get(path.name, frozenset())) for e in _expressions(workflow))
+        except (yaml.YAMLError, AttributeError):
+            bad = True
+        if bad:
+            names = ", ".join(APK_SECRET_NAMES)
+            problems.append(f"{path.name} names {names}, the whole secrets context or secrets: inherit (play-internal.yml: GOOGLE_SERVICES_JSON only)")
+    return problems
+
+
+def ci_surface_problems(root):
+    ci = _load(root, CI_NAME)
+    jobs = ci.get("jobs") or {}
+    unit = jobs.get("unit") or {}
+    steps = _steps(unit)
+    problems = []
+    if ci.get("permissions") != {"contents": "read"} or "permissions" in unit:
+        problems.append("ci.yml must keep the workflow `permissions: contents: read`, with no permissions of its own on the unit job")
+    triggers = ci.get("on", ci.get(True))
+    if not isinstance(triggers, dict) or set(triggers) != {"pull_request", "push"} or (triggers.get("push") or {}).get("branches") != ["main"]:
+        problems.append("ci.yml must trigger on pull_request and on push to main only (no pull_request_target, no release or other trigger)")
+    for name, job in jobs.items():
+        if name != "unit" and sum(_is_upload(s) for s in _steps(job)) > {"screenshots": 1}.get(name, 0):
+            problems.append("ci.yml: artifact upload outside the unit job and the screenshots job (once there)")
+    if steps.count(EXPECTED_REPORTS) != 1:
+        problems.append("ci.yml jobs.unit must have exactly one test report upload, equal to EXPECTED_REPORTS in check_ci_hardening.py")
+    else:
+        tests = next((i for i, s in enumerate(steps) if TEST_TASK in str(s.get("run", "")).split()), None)
+        if tests is None or tests > steps.index(EXPECTED_REPORTS):
+            problems.append(f"ci.yml jobs.unit: the step that runs {TEST_TASK} must come before the test report upload (failure() must see it fail)")
+    return problems
 
 
 def workflow_problems(root):
@@ -367,7 +481,17 @@ def adr_problems(root):
 
 def problems(root=ROOT):
     root = Path(root)
-    return workflow_problems(root) + pin_problems(root) + codeql_problems(root) + requirements_problems(root) + verify_problems(root) + adr_problems(root)
+    return (
+        workflow_problems(root)
+        + pin_problems(root)
+        + codeql_problems(root)
+        + requirements_problems(root)
+        + verify_problems(root)
+        + adr_problems(root)
+        + ci_secret_problems(root)
+        + other_workflow_secret_problems(root)
+        + ci_surface_problems(root)
+    )
 
 
 def main(root=ROOT):

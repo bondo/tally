@@ -527,7 +527,8 @@ class Rules(unittest.TestCase):
         self.setUp()
         self.flagged(self.edit(STATUS, "jobs:\n", "jobs:\n  zz:\n    runs-on: x\n    secrets: inherit\n"), "status.yml", "secret")
         self.setUp()
-        self.flagged(self.edit(STATUS, "jobs:\n", "jobs:\n  zz:\n    runs-on: x\n    env:\n      K: ${{ toJSON(secrets) }}\n    steps: []\n"), "status.yml", "secret")
+        whole = "jobs:\n  zz:\n    runs-on: x\n    env:\n      K: ${{ toJSON(secrets) }}\n    steps: []\n"
+        self.flagged(self.edit(STATUS, "jobs:\n", whole), "status.yml", "secret")
         # Other secrets (GITHUB_TOKEN, the Play upload key in play-internal.yml) and GOOGLE_SERVICES_JSON in play-internal.yml stay fine.
         self.setUp()
         self.assertEqual([p for p in c.problems(self.root) if "secret" in p], [])
@@ -578,7 +579,11 @@ class Rules(unittest.TestCase):
 
                 self.flagged(self.edit_yaml(CI, change), "ci.yml", "test report")
         self.setUp()
-        self.flagged(self.edit_yaml(CI, lambda w: next(s for s in w["jobs"]["unit"]["steps"] if s.get("if") == "failure()").update(**{"continue-on-error": True})), "ci.yml", "test report")
+
+        def continue_on_error(w):
+            next(s for s in w["jobs"]["unit"]["steps"] if s.get("if") == "failure()")["continue-on-error"] = True
+
+        self.flagged(self.edit_yaml(CI, continue_on_error), "ci.yml", "test report")
 
     def test_the_adr_records_the_checksum_only_decision(self):
         self.flagged(self.set_text(ADR, "# ADR 0003\n"), "ADR", "verify-signatures")
