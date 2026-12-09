@@ -134,6 +134,11 @@ const [WRITERS, WRITTEN] = [
     [L2, L2, L1, L3],
 ];
 const writer = (n: number): [string, string] => [WRITERS[n % 4] ?? CAROL, WRITTEN[n % 4] ?? L2];
+// The list update of a counted item write (M2-10, L2): the counts after it (the stored list's are 2
+// and 1), the item named.
+const count = (iid: string, itemCount: number, haveCount: number): m.Doc => ({
+    ...{ itemCount, haveCount, countedItem: iid, updatedAt: m.NOW },
+});
 
 // The n-th variant of a document: users doc holding null or an id, member doc of either role,
 // household live or a tombstone of any owner.
@@ -424,11 +429,13 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         ...draft(UIDS[n % 4] ?? ALICE, ITEMED),
         read: ITEM_READS[(n >> 2) % ITEM_READS.length],
     }),
-    // M2-09, Create item: by writer(n); by (n >> 2) % 7: the app's item (0); both years (1); a
-    // year of 1899 (2) or after the request's year + 50 (3); a name of 201 code points (4); a
-    // createdAt before the request (5) or after it (6). The tweaks change the other fields.
+    // M2-09, M2-10, Create item, counted: by writer(n); by (n >> 2) % 9: the app's item (0); both
+    // years (1); a year of 1899 (2) or after the request's year + 50 (3); a name of 201 code points
+    // (4); a createdAt before the request (5) or after it (6); the 2,000th item (7), the 2,001st (8).
+    // The tweaks change the other fields.
     "item: create": (n) => {
         const [uid, lid] = writer(n);
+        const v = (n >> 2) % 9;
         const changed = Array.of<m.Doc>(
             {},
             { releaseYear: 1900, reReleaseYear: MAX_YEAR },
@@ -437,15 +444,20 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             { name: "a".repeat(201) },
             { createdAt: m.T0 },
             { createdAt: LATE },
-        )[(n >> 2) % 7];
+        )[v];
         const doc: m.Doc = { ...STORED_ITEM, name: "Bread", createdBy: uid, createdAt: m.NOW };
         const data: m.Doc = { ...doc, updatedAt: m.NOW, updatedBy: uid, ...changed };
-        return draft(uid, ITEMED, set(item(lid, "i2"), data));
+        const items = [1999, 2000][v - 7] ?? 2;
+        const world = { ...ITEMED, [list(lid)]: { ...ITEMED[list(lid)], itemCount: items } };
+        const counted = up(list(lid), count("i2", items + 1, 1));
+        return draft(uid, world, set(item(lid, "i2"), data), counted);
     },
-    // M2-09, Update item: by writer(n); by (n >> 2) % 6: a tick (0); a rename (1); a year set
-    // (2), of 1899 (3); createdBy (4) or createdAt (5) changed.
+    // M2-09, M2-10, Update item: by writer(n); by (n >> 2) % 8: a counted tick (0); a rename (1);
+    // a year set (2), of 1899 (3); createdBy (4) or createdAt (5) changed; a counted tick with a
+    // rename (6); a second counted tick, of an item stored as had (7, #207).
     "item: update": (n) => {
         const [uid, lid] = writer(n);
+        const v = (n >> 2) % 8;
         const changed = Array.of<m.Doc>(
             { have: true },
             { name: "Oat milk" },
@@ -453,14 +465,18 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             { releaseYear: 1899 },
             { createdBy: BOB },
             { createdAt: m.NOW },
-        )[(n >> 2) % 6];
-        const data: m.Doc = { have: true, updatedAt: m.NOW, updatedBy: uid, ...changed };
-        return draft(uid, ITEMED, up(item(lid), data));
+            { have: true, name: "Oat milk" },
+            { have: true },
+        )[v];
+        const data: m.Doc = { updatedAt: m.NOW, updatedBy: uid, ...changed };
+        const had = v === 7 ? { [item(lid)]: { ...STORED_ITEM, have: true } } : {};
+        const counted = "have" in data ? [up(list(lid), count("i1", 2, 2))] : [];
+        return draft(uid, { ...ITEMED, ...had }, up(item(lid), data), ...counted);
     },
-    // M2-09, Delete item: by writer(n).
+    // M2-09, M2-10, Delete item, counted: by writer(n).
     "item: delete": (n) => {
         const [uid, lid] = writer(n);
-        return draft(uid, ITEMED, del(item(lid)));
+        return draft(uid, ITEMED, del(item(lid)), up(list(lid), count("i1", 1, 1)));
     },
 };
 export const EXTENSIONS = Object.keys(TEMPLATES).filter((t) => t.startsWith("M1-"));
@@ -490,6 +506,7 @@ const STORED: Record<string, m.Value[]> = {
     invitesInWindow: [1, 19, 20],
     countedInvite: [HASH, HASH.toLowerCase()],
     kind: ["PLAIN", "COLLECTION"],
+    have: [true, false],
 };
 // An `extra` key: one of PLAN section 3 for the collection that the write lacks (P4), or unknown.
 const KEYS: Record<string, string[]> = {

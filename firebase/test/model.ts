@@ -31,7 +31,8 @@ type Ctx = {
     after: World;
     where: Doc;
 };
-type Row = (x: Ctx & { old: Doc | undefined; doc: Doc }, ...ids: string[]) => boolean;
+type At = Ctx & { old: Doc | undefined; doc: Doc }; // a row's view of one document
+type Row = (x: At, ...ids: string[]) => boolean;
 
 // countedInvite of an invite's code (PLAN 3.1 Create invite, the invite cap): the upper-case hex
 // SHA-256, as hashing.sha256(code).toHexString() in the rules; the rules tests share it (M2-15).
@@ -246,13 +247,36 @@ function writesItem(x: Ctx, d: Doc, lid: string): boolean {
     const values = validName(d.name, 200) && typeof d.have === "boolean";
     return values && d.updatedAt === NOW && d.updatedBy === x.uid && years && follows(x, lid);
 }
+// The count of an item write (M2-10, L2): the list after the request names the item as countedItem
+// and its counts moved by `items` and `haves` from before it.
+function counts(x: Ctx, lid: string, iid: string, items: number, haves: number): boolean {
+    const [list, after] = [x.before.get(`lists/${lid}`), x.after.get(`lists/${lid}`)];
+    const moved = (k: string, by: number): boolean => after?.[k] === Number(list?.[k]) + by;
+    return after?.countedItem === iid && moved("itemCount", items) && moved("haveCount", haves);
+}
 // Create item: the six keys and the optional years (P4), the caller as createdBy, createdAt at or
-// before the request time (OQ-37).
-function createsItem(x: Ctx, d: Doc, lid: string): boolean {
+// before the request time (OQ-37); counted, to at most 2,000 items (L8).
+function createsItem(x: Ctx, d: Doc, lid: string, iid: string): boolean {
     const shape = keysAre(d, [...ITEM_KEYS, ...YEARS.filter((k) => k in d)]);
     const at = d.createdAt;
     const past = at === NOW || (at instanceof Date && at.getTime() <= Date.now());
-    return shape && d.createdBy === x.uid && past && writesItem(x, d, lid);
+    const counted = counts(x, lid, iid, 1, d.have === true ? 1 : 0);
+    const cap = Number(x.after.get(`lists/${lid}`)?.itemCount) <= 2000;
+    return shape && d.createdBy === x.uid && past && writesItem(x, d, lid) && counted && cap;
+}
+// The list's counter write (M2-10, Update list shape 3): the item countedItem names changes in the
+// request, created (itemCount +1, haveCount +1 when it is had), deleted (the same down, for the
+// stored item) or flipped (haveCount +1 or -1 alone); a get of a missing document or field fails.
+function countsChange(x: At, lid: string): boolean {
+    const path = `lists/${lid}/items/${String(x.doc.countedItem)}`;
+    const [b, a] = [x.before.get(path), x.after.get(path)];
+    const by = (k: string): number => Number(x.doc[k]) - Number(x.old?.[k]);
+    const had = (d: Doc | undefined): number => (d?.have === true ? 1 : 0);
+    const [items, haves] = [by("itemCount"), by("haveCount")];
+    if (items === 1) return !b && !!a && "have" in a && haves === had(a);
+    if (items === -1) return !!b && !a && "have" in b && haves === -had(b);
+    const flip = !!a && !!b && "have" in a && "have" in b && a.have !== b.have;
+    return items === 0 && flip && haves === (a.have === true ? 1 : -1);
 }
 
 export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
@@ -385,32 +409,47 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
     // the live sharedWith household on sharedWith == hid; the creator creates them (createsList).
     // Update list: the rename (shape 1), name (L1) and updatedAt, by the creator or such a member;
     // sharedWith and updatedAt (shape 2), by the creator, null to her live household or to null.
+    // The counter write (shape 3, M2-10): the counts, countedItem and updatedAt, by the people of
+    // shape 1, counting its item's change (countsChange).
     "lists/{lid}": {
         get: (x) => x.signedIn && (x.old?.createdBy === x.uid || shares(x, x.old?.sharedWith)),
         list: (x) => x.signedIn && (x.where.createdBy === x.uid || shares(x, x.where.sharedWith)),
         create: (x, lid) => createsList(x, x.doc, lid),
-        update: (x) => {
+        update: (x, lid) => {
             const own = x.old?.createdBy === x.uid;
             const now = x.doc.updatedAt === NOW && listInts(x.doc);
             const rename = only(x.old, x.doc, ["name", "updatedAt"]) && validName(x.doc.name, 80);
             const to = x.doc.sharedWith;
             const share = to === null || (x.old?.sharedWith === null && shares(x, to));
             const shape2 = only(x.old, x.doc, ["sharedWith", "updatedAt"]) && own && share;
-            return (
-                x.signedIn && now && ((rename && (own || shares(x, x.old?.sharedWith))) || shape2)
-            );
+            const counter = ["itemCount", "haveCount", "countedItem", "updatedAt"];
+            const shape3 =
+                only(x.old, x.doc, counter) &&
+                typeof x.doc.countedItem === "string" &&
+                countsChange(x, lid);
+            const people = own || shares(x, x.old?.sharedWith);
+            return x.signedIn && now && (((rename || shape3) && people) || shape2);
         },
     },
-    // Items (M2-09): whoever follows the list reads and deletes them; create (createsItem); update,
-    // name, have and the years with updatedAt and updatedBy, never createdBy or createdAt.
+    // Items (M2-09): whoever follows the list reads them; create (createsItem); update, name, have
+    // and the years with updatedAt and updatedBy, never createdBy or createdAt. M2-10: a create, a
+    // delete (of a stored item with have) and a flip of have are counted; a flip changes nothing else.
     "lists/{lid}/items/{iid}": {
         get: follows,
         list: follows,
-        create: (x, lid) => createsItem(x, x.doc, lid),
-        update: (x, lid) =>
-            only(x.old, x.doc, [...YEARS, "name", "have", "updatedAt", "updatedBy"]) &&
-            writesItem(x, x.doc, lid),
-        delete: follows,
+        create: (x, lid, iid) => createsItem(x, x.doc, lid, iid),
+        update: (x, lid, iid) => {
+            const keys = only(x.old, x.doc, [...YEARS, "name", "have", "updatedAt", "updatedBy"]);
+            const flip = x.old?.have !== x.doc.have;
+            const alone = only(x.old, x.doc, ["have", "updatedAt", "updatedBy"]);
+            const counted = alone && counts(x, lid, iid, 0, x.doc.have === true ? 1 : -1);
+            return keys && writesItem(x, x.doc, lid) && (!flip || counted);
+        },
+        delete: (x, lid, iid) =>
+            follows(x, lid) &&
+            !!x.old &&
+            "have" in x.old &&
+            counts(x, lid, iid, -1, x.old.have === true ? -1 : 0),
     },
     // Anyone, even signed out (START-01); no client writes.
     "config/app": { get: () => true },

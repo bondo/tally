@@ -12,9 +12,9 @@ rules_version = '2';
 // get, query and rename (lists 1). M2-08: share and stop sharing, and the members' get, query and
 // rename (lists 2; spike block d). M2-16: the soft delete nulls createdBy (Q1 A). M2-15.1: the
 // invite create requires the invite cap's count in its batch. M2-09: items, their fields and who
-// reads and writes them (no counters yet). Every later allow statement starts
-// `if signedIn() && ...` (rules.test.ts checks it), and its allow tests go through verifiedOnly
-// (firebase/test/harness.ts), which fails unless an unverified token is denied.
+// reads and writes them. M2-10: the counted item writes and the 2,000-item cap. Every later allow
+// statement starts `if signedIn() && ...` (rules.test.ts checks it), and its allow tests go through
+// verifiedOnly (firebase/test/harness.ts), which fails unless an unverified token is denied.
 // Layout (docs/adr/0002-rules-spike.md): one allow statement per method of a match; in its function
 // the conditions that make no get()/exists() call come first, so the ADR's call counts hold.
 // A push to main that changes this file, even a comment, deploys it after the owner's approval (M1-127).
@@ -52,6 +52,10 @@ service cloud.firestore {
 
     function listDoc(lid) {
       return /databases/$(database)/documents/lists/$(lid);
+    }
+
+    function itemDoc(lid, iid) {
+      return /databases/$(database)/documents/lists/$(lid)/items/$(iid);
     }
 
     // A name (PLAN 3.1 field validation, P4): 1-50 code points, not blank. The first regex counts
@@ -396,8 +400,10 @@ service cloud.firestore {
     // household (OQ-3). Shape (2): sharedWith and updatedAt, by the creator only (VIS-02, VIS-04),
     // from null to a household they are a member of while it is live, never from one household to
     // another; or to null always, so the self-heal after a leave, a removal or a soft delete passes.
-    // The other shapes and callers come with M2-10, M2-11 and M2-14.
-    function updatesList() {
+    // Shape (3), the counter write (M2-10): itemCount, haveCount, countedItem and updatedAt, by the
+    // people of shape (1), counting the change of the countedItem's item in the same batch
+    // (countsChange). The other shapes and callers come with M2-11 and M2-14.
+    function updatesList(lid) {
       let before = resource.data;
       let after = request.resource.data;
       let changed = after.diff(before).affectedKeys();
@@ -406,7 +412,28 @@ service cloud.firestore {
             && (before.createdBy == request.auth.uid || inLiveHousehold(before.sharedWith)))
           || (changed.hasOnly(['sharedWith', 'updatedAt']) && before.createdBy == request.auth.uid
             && (after.sharedWith == null
-              || (before.sharedWith == null && inLiveHousehold(after.sharedWith)))));
+              || (before.sharedWith == null && inLiveHousehold(after.sharedWith))))
+          || (changed.hasOnly(['itemCount', 'haveCount', 'countedItem', 'updatedAt'])
+            && after.countedItem is string && followsList(before)
+            && countsChange(itemDoc(lid, after.countedItem), before, after)));
+    }
+
+    // The counter write's count (M2 plan L2, #207): `item`, the list's countedItem, changes in the
+    // same batch and the counts move by exactly that change. A create adds 1 to itemCount and, when
+    // the new item is had, to haveCount; a delete takes the same away for the stored item; a flip of
+    // have moves haveCount alone by 1. So a write that counts nothing, a second tick or a second
+    // delete of one item (another phone, offline) is denied with its whole batch, and the counts
+    // always equal a recount. A get() of no document fails, so a delete of a missing item and a flip
+    // of a created or deleted one are denied. Each path tests itemCount, which makes no call, first;
+    // two calls.
+    function countsChange(item, before, after) {
+      return (after.itemCount == before.itemCount + 1 && !exists(item)
+          && after.haveCount == before.haveCount + (getAfter(item).data.have == true ? 1 : 0))
+        || (after.itemCount == before.itemCount - 1 && !existsAfter(item)
+          && after.haveCount == before.haveCount - (get(item).data.have == true ? 1 : 0))
+        || (after.itemCount == before.itemCount
+          && get(item).data.have != getAfter(item).data.have
+          && after.haveCount == before.haveCount + (getAfter(item).data.have == true ? 1 : -1));
     }
 
     // Items follow their list (PLAN 3.1 Reads, Items, Delete list, items): the same people as
@@ -439,26 +466,60 @@ service cloud.firestore {
         && followsList(list);
     }
 
+    // The count of an item write (M2 plan L2, #207): the list after the batch (`after`) names this
+    // item as countedItem, and its counts moved from `list`, the list before it, by `items` and
+    // `haves`, so one count admits one item. Makes no call.
+    function counts(iid, list, after, items, haves) {
+      return after.countedItem == iid && after.itemCount == list.itemCount + items
+        && after.haveCount == list.haveCount + haves;
+    }
+
     // Create item (PLAN 3.1 Items): the six keys and the two optional years (P4), the caller as
     // createdBy (Undo create's other adders come with M2-12), createdAt at or before the request
-    // time (OQ-37). The counted batch comes with M2-10, the deleting flag with M2-11.
-    function createsItem(lid) {
+    // time (OQ-37); counted (createsIn). The deleting flag comes with M2-11.
+    function createsItem(lid, iid) {
       let item = request.resource.data;
       let keys = ['name', 'have', 'createdBy', 'createdAt', 'updatedAt', 'updatedBy'];
       return item.keys().hasAll(keys)
         && item.keys().hasOnly(keys.concat(['releaseYear', 'reReleaseYear']))
         && validItem(item) && item.createdBy == request.auth.uid
         && item.createdAt is timestamp && item.createdAt <= request.time
-        && writesItemTo(item, get(listDoc(lid)).data);
+        && createsIn(item, iid, get(listDoc(lid)).data, getAfter(listDoc(lid)).data);
+    }
+
+    // A create's count (M2 plan L2, L8): one more item, and one more had when it is had, to at most
+    // 2,000 items, so the 2,001st is denied.
+    function createsIn(item, iid, list, after) {
+      return counts(iid, list, after, 1, item.have ? 1 : 0) && after.itemCount <= 2000
+        && writesItemTo(item, list);
     }
 
     // Update item (PLAN 3.1 Items): name, have and the years change, with updatedAt and updatedBy;
-    // createdBy and createdAt never (anonymise comes with M2-12).
-    function updatesItem(lid) {
+    // createdBy and createdAt never (anonymise comes with M2-12). An update that leaves have as it
+    // is (a name or year edit) is not counted; a flip of have is counted and changes nothing else,
+    // so an edit saved with a tick goes as its own update (M2 plan L2).
+    function updatesItem(lid, iid) {
       let item = request.resource.data;
-      return item.diff(resource.data).affectedKeys()
+      let changed = item.diff(resource.data).affectedKeys();
+      let flips = changed.hasAny(['have']);
+      return changed
           .hasOnly(['name', 'have', 'releaseYear', 'reReleaseYear', 'updatedAt', 'updatedBy'])
-        && validItem(item) && writesItemTo(item, get(listDoc(lid)).data);
+        && validItem(item)
+        && ((!flips && writesItemTo(item, get(listDoc(lid)).data))
+          || (flips && !changed.hasAny(['name', 'releaseYear', 'reReleaseYear'])
+            && flipsIn(item, iid, get(listDoc(lid)).data, getAfter(listDoc(lid)).data)));
+    }
+
+    // A flip's count: haveCount up 1 for a tick, down 1 for an untick, itemCount unchanged.
+    function flipsIn(item, iid, list, after) {
+      return counts(iid, list, after, 0, item.have ? 1 : -1) && writesItemTo(item, list);
+    }
+
+    // Delete item (PLAN 3.1 Delete list, items), counted: one item fewer, and one had fewer when the
+    // stored item was had; a delete of no document fails on resource.data. The deleting flag's
+    // delete without a count comes with M2-11.
+    function deletesItem(iid, list, after) {
+      return counts(iid, list, after, -1, resource.data.have == true ? -1 : 0) && followsList(list);
     }
 
     match /users/{uid} {
@@ -522,17 +583,18 @@ service cloud.firestore {
     match /lists/{lid} {
       allow get, list: if signedIn() && readsList();
       allow create: if signedIn() && createsList(lid);
-      allow update: if signedIn() && updatesList();
+      allow update: if signedIn() && updatesList(lid);
 
       // Items (PLAN 3.1): this match, never a bare /lists/{lid}/{document=**}, which also matches
       // the list doc, so an item rule would allow list writes (the #199 trap). These read only the
       // list, so a query of one list's items needs no filter; a collection-group query matches no
-      // rule. M2-10 adds the counted batch, M2-11 the deleting flag.
+      // rule. Every create, delete and flip of have is counted (M2-10); M2-11 adds the deleting flag.
       match /items/{iid} {
         allow get, list: if signedIn() && followsList(get(listDoc(lid)).data);
-        allow create: if signedIn() && createsItem(lid);
-        allow update: if signedIn() && updatesItem(lid);
-        allow delete: if signedIn() && followsList(get(listDoc(lid)).data);
+        allow create: if signedIn() && createsItem(lid, iid);
+        allow update: if signedIn() && updatesItem(lid, iid);
+        allow delete: if signedIn()
+          && deletesItem(iid, get(listDoc(lid)).data, getAfter(listDoc(lid)).data);
       }
     }
 

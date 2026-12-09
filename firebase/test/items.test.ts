@@ -438,29 +438,34 @@ describe("a tombstone member", () => {
 // /lists/{lid}/{document=**}, which also matches the list doc, so the item rules would allow
 // list-doc writes by a member who may write items.
 describe("the #199 trap: list-doc writes by a member who may write items", () => {
-    const ITEMISH = changed(CAROL, { name: "Food", have: true });
+    // An uncounted item update (have as stored): the list doc is seeded with have false.
+    const ITEMISH = changed(CAROL, { name: "Food", have: false });
+    const TRAPPED: Fields = { ...LISTS.aliceShared, have: false };
     const shared = (db: h.Db) => db.doc(listDoc("aliceShared"));
     const TRAP: [string, Fields | null][] = [
-        ["delete of the list doc", null],
         ["write of an item's fields to the list doc", ITEMISH],
     ];
     // The task's list-doc keys with an item's fields: Update list's shapes deny them, and under the
-    // trap the item update's hasOnly does too (the control below asserts both).
-    const KEYS: [string, Fields][] = [
+    // trap the item update's hasOnly does too. The list-doc delete as well: the counted item delete
+    // reads the list after the batch (M2-10), so the trap cannot allow it either until M2-11's
+    // uncounted delete of a deleting list. The control below asserts both.
+    const KEYS: [string, Fields | null][] = [
         ["change of createdBy", { ...ITEMISH, createdBy: CAROL }],
         ["change of sharedWith", { ...ITEMISH, sharedWith: null }],
         ["change of kind", { ...ITEMISH, kind: "PLAIN" }],
+        ["delete of the list doc", null],
     ];
     const write = (db: h.Db, data: Fields | null): Promise<void> =>
         data === null ? shared(db).delete() : shared(db).update(data);
 
     test.each([...TRAP, ...KEYS])("denied: a member's %s", async (_what, data) => {
+        await seed({ [listDoc("aliceShared")]: TRAPPED }); // the control's world
         await assertFails(write(c(CAROL).verified, data));
     });
 
     // The control: the trap allows exactly the TRAP writes, so their deny tests are not vacuous.
-    test("allowed under rules whose item match is /lists/{lid}/{document=**}", async () => {
-        const trapped = h.RULES.replace("match /items/{iid} {", "match /{document=**} {");
+    test("allowed under rules whose item match is /lists/{lid}/{iid=**}", async () => {
+        const trapped = h.RULES.replace("match /items/{iid} {", "match /{iid=**} {");
         expect(trapped).not.toBe(h.RULES);
         const projectId = `${h.PROJECT}-trap`;
         const trap = await initializeTestEnvironment({ projectId, firestore: { rules: trapped } });
@@ -468,12 +473,11 @@ describe("the #199 trap: list-doc writes by a member who may write items", () =>
             await trap.withSecurityRulesDisabled(async (admin) => {
                 await admin.firestore().doc(`households/${HOME}`).set(household(BOB, false));
                 await admin.firestore().doc(member(HOME, CAROL)).set(membership("member"));
-                await shared(admin.firestore()).set(LISTS.aliceShared ?? {});
+                await shared(admin.firestore()).set(TRAPPED);
             });
             const db = trap.authenticatedContext(CAROL, { email_verified: true }).firestore();
             for (const [, data] of KEYS) await assertFails(write(db, data));
             await assertSucceeds(write(db, ITEMISH));
-            await assertSucceeds(write(db, null));
         } finally {
             await trap.cleanup();
         }

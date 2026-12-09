@@ -206,7 +206,38 @@ export const MUTANTS: [string, string, string][] = [
         "'updatedAt', 'updatedBy'])",
         "'updatedAt', 'updatedBy', 'createdBy'])",
     ],
-    ["Item update: no field checks", "validItem(item) && writesItemTo", "writesItemTo"],
+    ["Item update: no field checks", "&& validItem(item)\n        && ((!flips", "&& ((!flips"],
+    [
+        "Counted create: without the list's count (L2)",
+        "return counts(iid, list, after, 1, item.have ? 1 : 0) && after",
+        "return after",
+    ],
+    ["Counted create: the 2,001st item (L8)", "after.itemCount <= 2000", "after.itemCount <= 2001"],
+    [
+        "Counted write: two items with one count (L2)",
+        "return after.countedItem == iid && ",
+        "return ",
+    ],
+    [
+        "Counted flip: without the list's count (L2)",
+        "return counts(iid, list, after, 0, item.have ? 1 : -1) && writesItemTo",
+        "return writesItemTo",
+    ],
+    [
+        "Counted flip: a name change inside it (L2)",
+        "(flips && !changed.hasAny(['name', 'releaseYear', 'reReleaseYear'])",
+        "(flips",
+    ],
+    [
+        "Counted delete: without the list's count (L2)",
+        "return counts(iid, list, after, -1, resource.data.have == true ? -1 : 0) && followsList",
+        "return followsList",
+    ],
+    [
+        "Counter write: a second tick counts again (#207)",
+        "get(item).data.have != getAfter(item).data.have\n          && ",
+        "",
+    ],
 ];
 
 export type Mutant = (typeof MUTANTS)[number];
