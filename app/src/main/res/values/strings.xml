@@ -14,7 +14,7 @@
     <string name="gate_update_title">Update the app</string>
     <string name="gate_update_body">This version of Tally is too old to work. Get the new version, then open it.</string>
     <string name="gate_update_button">Get the update</string>
-    <string name="gate_update_note">Opens the releases page on GitHub.</string>
+    <string name="gate_update_note">Opens Tally on Google Play.</string>
     <string name="gate_name_title">What should we call you?</string>
     <string name="gate_name_body_google">We filled this in from your Google account. Your household sees this name, never your email.</string>
     <string name="gate_name_continue">Continue</string>

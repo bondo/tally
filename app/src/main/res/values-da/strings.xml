@@ -14,7 +14,7 @@
     <string name="gate_update_title">Opdater appen</string>
     <string name="gate_update_body">Denne version af Tally er for gammel til at virke. Hent den nye version, og åbn den.</string>
     <string name="gate_update_button">Hent opdateringen</string>
-    <string name="gate_update_note">Åbner siden med udgivelser på GitHub.</string>
+    <string name="gate_update_note">Åbner Tally på Google Play.</string>
     <string name="gate_name_title">Hvad skal vi kalde dig?</string>
     <string name="gate_name_body_google">Vi har udfyldt det fra din Google-konto. Din husstand ser dette navn, aldrig din e-mail.</string>
     <string name="gate_name_continue">Fortsæt</string>
