@@ -352,6 +352,7 @@ Actions: **keep → X** (stays as rule X), **merge → X** (folded into X), **ge
 | 7541177966 | start all ready M1 | merge → TO1 | |
 | 7541314352 | M1-213.4: try another PIT version | task | #735 open |
 | 7541376561 | pacing: 100 % at reset, round up | merge → PC2 | current formula; agent_metrics.py still to change |
+| 7541673061 | verify --fast permanent (after this proposal) | keep → DECISIONS.md MT3 | ends the trial of 7506807547 |
 
 ## 4. Contradictions
 

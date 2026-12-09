@@ -87,6 +87,9 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   setup, or says why none could be taken, and reviewers check for it. (7517126875.)
 * **MT2 Trials.** Every trial names its metric and its end, and at the end the orchestrator reports the figures and
   asks the owner to keep or revert. (7368963250 item 1, 7506807547, 7541568913 item 5.)
+* **MT3 verify --fast for UI and docs.** Implementers on UI and docs tasks run `scripts/verify.sh --fast` instead of
+  the full local run, for good, and record their local run times; spawn prompts for those tasks say so.
+  (7541673061, ending the trial of 7506807547.)
 
 ## Misc
 
