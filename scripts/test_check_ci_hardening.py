@@ -4,7 +4,9 @@ Run: python3 -I scripts/test_check_ci_hardening.py
 
 The check runs on the real files first, then on copies with one defect each, which must each be reported: a job without a
 timeout, python3 or node taken from the runner image, `npm ci` that runs install scripts, a gitleaks download without
-retries or https-only redirects. M1-73 adds the CodeQL workflow rules (issue 189 item 7, Q6 A) and the rule that every `uses:` is
+retries or https-only redirects. M1-217 adds the rules that stay after the debug APK is dropped (the test key, the tally-debug artifact and the
+README "Debug APK" section stay gone, and the ci.yml surface that scripts/check_debug_apk.py used to freeze: permissions, triggers, uploads).
+M1-73 adds the CodeQL workflow rules (issue 189 item 7, Q6 A) and the rule that every `uses:` is
 a commit sha with a version tag comment.
 """
 
@@ -31,6 +33,7 @@ REQ_CI = "scripts/requirements-ci.txt"
 REQ_CI_IN = "scripts/requirements-ci.in"
 REQ_LINT = "scripts/requirements-lint.txt"
 REQ_LINT_IN = "scripts/requirements-lint.in"
+README = "README.md"
 INSTALL_CI = "pip install --require-hashes -r scripts/requirements-ci.txt"
 INSTALL_LINT = "pip install --require-hashes -r scripts/requirements-lint.txt"
 HASH = "--hash=sha256:" + "0123456789abcdef" * 4
@@ -44,7 +47,7 @@ class Rules(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         shell = (p.relative_to(ROOT).as_posix() for p in (ROOT / "scripts").glob("*.sh"))
-        for name in (CI, STATUS, CODEQL, VERIFY, ADR, REQ_CI, REQ_CI_IN, REQ_LINT, REQ_LINT_IN, *shell):
+        for name in (CI, STATUS, CODEQL, VERIFY, README, ADR, REQ_CI, REQ_CI_IN, REQ_LINT, REQ_LINT_IN, *shell):
             if not (ROOT / name).exists():
                 continue  # a missing file is the check's finding, not the test's crash
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
@@ -484,6 +487,93 @@ class Rules(unittest.TestCase):
             with self.subTest(cmd):
                 self.setUp()
                 self.flagged(self.edit(CI, f"        run: {cmd}\n", "        run: 'true'\n"), "ci.yml", cmd)
+
+    # M1-217 (owner decision 7522837739 item 2 on #663): the Play internal build is the only install channel, so CI builds no APK to download.
+    def unit_step(self, step):
+        return self.edit_yaml(CI, lambda w: w["jobs"]["unit"]["steps"].append(step))
+
+    def test_ci_has_no_step_that_uses_the_test_keystore_secrets(self):
+        for name in ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD"):
+            with self.subTest(name):
+                self.setUp()
+                self.flagged(self.unit_step({"name": "k", "env": {name: f"${{{{ secrets.{name} }}}}"}, "run": "true"}), "ci.yml", "TALLY_TEST_KEYSTORE")
+
+    def test_no_workflow_file_names_the_test_keystore(self):
+        self.flagged(self.edit(STATUS, "jobs:\n", "jobs:\n  # TALLY_TEST_KEYSTORE_B64 once signed the debug APK\n"), "status.yml", "TALLY_TEST_KEYSTORE")
+
+    def test_ci_uploads_no_artifact_named_tally_debug(self):
+        upload = {"uses": f"actions/upload-artifact@{SHA}", "with": {"name": "tally-debug-${{ github.sha }}", "path": "app/build/outputs/apk/debug/*.apk"}}
+        self.flagged(self.unit_step(upload), "ci.yml", "tally-debug")
+
+    def test_ci_injects_no_signing_config_into_gradle(self):
+        run = {"run": "./gradlew -Pandroid.injected.signing.store.file=x :app:assembleDebug"}
+        self.flagged(self.unit_step(run), "ci.yml", "android.injected.signing")
+
+    def test_ci_reads_no_google_services_secret(self):
+        step = {"env": {"G": "${{ secrets.GOOGLE_SERVICES_JSON }}"}, "run": "true"}
+        self.flagged(self.unit_step(step), "ci.yml", "GOOGLE_SERVICES_JSON")
+
+    def test_the_readme_has_no_debug_apk_section(self):
+        self.flagged(self.set_text(README, "# Tally\n\n## Debug APK\n\nDownload it.\n"), "README.md", "Debug APK")
+
+    def test_the_unit_job_keeps_only_the_one_failure_only_report_upload_conditional(self):
+        text = (ROOT / CI).read_text()
+        self.assertTrue(c.unit_conditions_ok(text))
+        before = "      - name: coverage impact tests (M1-07)\n"
+        for extra in ("        if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n        run: 'true'\n",
+                      "        if: failure()\n        run: 'true'\n", "        continue-on-error: true\n        run: 'true'\n",
+                      "        env:\n          X: ${{ secrets.ANY }}\n        run: 'true'\n"):
+            with self.subTest(extra):
+                self.assertFalse(c.unit_conditions_ok(text.replace(before, f"      - name: x\n{extra}{before}", 1)))
+        self.assertFalse(c.unit_conditions_ok(text.replace("          retention-days: 7\n", "          retention-days: 30\n", 1)))
+        self.assertFalse(c.unit_conditions_ok(text.replace("    name: unit\n", "    name: unit\n    if: false\n", 1)))
+
+    def test_the_workflow_keeps_read_only_permissions_and_no_unit_job_override(self):
+        self.flagged(self.edit_yaml(CI, lambda w: w.pop("permissions")), "ci.yml", "permissions")
+        self.setUp()
+        self.flagged(self.edit_yaml(CI, lambda w: w["permissions"].update(contents="write")), "ci.yml", "permissions")
+        self.setUp()
+        self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["unit"].update(permissions={"contents": "read"})), "ci.yml", "permissions")
+
+    def test_ci_triggers_on_pull_request_and_pushes_to_main_only(self):
+        def trigger(w):
+            w.setdefault("on", w.pop(True, None))
+
+        for change in (lambda w: w["on"].update(pull_request_target={}), lambda w: w["on"].update(release={}), lambda w: w["on"].pop("pull_request"),
+                       lambda w: w["on"]["push"].update(branches=["main", "dev"])):
+            with self.subTest(change):
+                self.setUp()
+                self.flagged(self.edit_yaml(CI, lambda w, change=change: (trigger(w), change(w))), "ci.yml", "trigger")
+
+    def test_only_the_unit_report_and_the_screenshot_diffs_are_uploaded(self):
+        upload = {"uses": f"actions/upload-artifact@{SHA}", "with": {"name": "x", "path": "y"}}
+        self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["static"]["steps"].append(upload)), "ci.yml", "artifact upload")
+        self.setUp()
+        self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["screenshots"]["steps"].append(upload)), "ci.yml", "artifact upload")
+        self.setUp()
+        self.flagged(self.unit_step(upload), "ci.yml", "artifact upload")
+        self.setUp()
+        self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["unit"]["steps"].append({**upload, "uses": f"Actions/Upload-Artifact@{SHA}"})), "ci.yml", "artifact upload")
+
+    def test_the_report_upload_comes_after_the_unit_tests_so_failure_sees_them(self):
+        def move(w):
+            steps = w["jobs"]["unit"]["steps"]
+            report = next(s for s in steps if s.get("uses", "").startswith("actions/upload-artifact@"))
+            steps.remove(report)
+            steps.insert(0, report)
+
+        self.flagged(self.edit_yaml(CI, move), "ci.yml", "test report")
+
+    def test_the_report_upload_is_the_frozen_mapping(self):
+        for key, value in (("name", "other"), ("path", "app/build/outputs/apk/debug/*.apk"), ("retention-days", 30), ("if-no-files-found", "error")):
+            with self.subTest(key):
+                self.setUp()
+
+                def change(w, key=key, value=value):
+                    step = next(s for s in w["jobs"]["unit"]["steps"] if s.get("uses", "").startswith("actions/upload-artifact@"))
+                    step["with"][key] = value
+
+                self.flagged(self.edit_yaml(CI, change), "ci.yml", "test report")
 
     def test_the_adr_records_the_checksum_only_decision(self):
         self.flagged(self.set_text(ADR, "# ADR 0003\n"), "ADR", "verify-signatures")
