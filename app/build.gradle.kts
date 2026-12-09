@@ -36,9 +36,8 @@ val appVersionCode =
         }
     }
 
-// M2-42 (docs/milestones/M2.md section 6): the benchmark build talks to the Firebase emulator suite at these ports, by default
-// firebase/firebase.json's; -Ptally.benchmark.authPort and -Ptally.benchmark.firestorePort move them (M2-43.1 may put a delaying
-// proxy in front of the suite). Anything but a port from 1 to 65535 in plain digits fails the build.
+// M2-42: the benchmark build's emulator suite ports, by default firebase/firebase.json's; -Ptally.benchmark.authPort and
+// -Ptally.benchmark.firestorePort move them (M2-43.1's delaying proxy). Anything but a port 1 to 65535 fails the build.
 val firebaseEmulators =
     (
         groovy.json
@@ -180,9 +179,8 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
-        // M2-42: the startup measurement's build, release-like (R8 and resource shrinking, not debuggable) but signed with the
-        // debug key, on the Firebase emulator suite (src/benchmark). The Play workflow builds bundleRelease alone; neither it
-        // nor bundleRelease builds this (scripts/test_google_services_release_gate.py).
+        // M2-42: the startup measurement's build, release-like but debug-signed, on the emulator suite (src/benchmark). Neither
+        // bundleRelease nor the Play workflow builds it (scripts/test_google_services_release_gate.py).
         create("benchmark") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
@@ -228,8 +226,7 @@ android {
 val googleServicesStandIn =
     !file("google-services.json").exists() && fileTree("src") { include("*/google-services.json") }.isEmpty
 
-// M2-42: the benchmark build always takes the stand-in, beside a real config too, so it reaches the emulator suite's project
-// (demo-tally), and packaging it is never refused.
+// M2-42: the benchmark build always takes the stand-in (the emulator suite's project, demo-tally) and is never refused.
 val standInBuildType = "benchmark"
 
 abstract class GoogleServicesStandIn : DefaultTask() {

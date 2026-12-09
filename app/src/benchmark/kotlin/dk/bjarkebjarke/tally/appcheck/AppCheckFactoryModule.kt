@@ -12,9 +12,8 @@ import dagger.hilt.components.SingletonComponent
 import java.util.concurrent.TimeUnit
 
 /**
- * M2-42: the benchmark build runs on the Firebase emulator suite, which checks no App Check token, so its provider
- * makes no network call: neither Play Integrity's attestation nor the debug provider's exchange, which would add
- * round trips the startup figures must not hold. Its placeholder token never reaches Firebase's servers.
+ * M2-42: the emulator suite checks no App Check token, so this provider makes no network call (no attestation or
+ * exchange round trip in the startup figures); its placeholder never reaches Firebase's servers.
  */
 @Module
 @InstallIn(SingletonComponent::class)

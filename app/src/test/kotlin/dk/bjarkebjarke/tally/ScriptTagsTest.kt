@@ -24,9 +24,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * M2-42: the startup measurement (M2-43) signs in once by driving the real email sign-in screen with uiautomator and
- * then checks that the home shows, on the benchmark build. uiautomator sees a test tag only as a resource id, so the
- * root exposes them, and the tags it taps are fixed here as literals: they are the script's contract.
+ * M2-42: M2-43's script signs in through the real email screen with uiautomator, which sees test tags only as resource
+ * ids, then finds the home. The tags are fixed here as literals: they are the script's contract.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")

@@ -21,7 +21,6 @@ import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
-import dk.bjarkebjarke.tally.data.session.PointEachNew
 import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
@@ -62,7 +61,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
-import io.kotest.matchers.types.shouldNotBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -191,14 +189,23 @@ class AppGraphTest {
         hilt.inject()
         firebaseEndpoints.shouldBeEmpty()
         firestoreEmulator.isPresent shouldBe false
-        field<Any>(firestoreSession, "newInstance").shouldNotBeInstanceOf<PointEachNew<*>>()
+        hostOfANewInstance(firestoreSession) shouldBe "firestore.googleapis.com"
     }
 
-    /** M2-42 (R1-01 of PR 757): on the benchmark build's emulator the session points every instance it makes. */
+    /** M2-42 (R1-01, R2-01 of PR 757): on the benchmark build's emulator, every instance the session makes. */
     @Test
-    fun aSessionOnAnEmulatorPointsEachNewInstance() {
+    fun aSessionOnAnEmulatorConnectsEachNewInstanceThere() {
         val session = SessionModule.firestoreSession(Optional.of(FirestoreEmulator("10.0.2.2", 8080)))
-        field<Any>(session, "newInstance").shouldBeInstanceOf<PointEachNew<*>>()
+        // The second is a new instance after the first ended, as after a sign-out's clear.
+        repeat(2) { hostOfANewInstance(session) shouldBe "10.0.2.2:8080" }
+    }
+
+    /** Where an instance from [session]'s factory connects (by name: no Firestore here); then ended, as by a clear. */
+    private fun hostOfANewInstance(session: FirestoreSession): String {
+        val instance = field<() -> Any>(session, "newInstance")()
+
+        fun Any.call(name: String): Any = checkNotNull(javaClass.getMethod(name).invoke(this))
+        return (instance.call("getFirestoreSettings").call("getHost") as String).also { instance.call("terminate") }
     }
 
     /** M1-62: with no minimum read, the update gate passes (the name gate is Firestore's since M1-39.2, below). */

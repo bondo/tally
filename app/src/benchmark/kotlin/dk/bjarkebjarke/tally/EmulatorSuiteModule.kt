@@ -8,12 +8,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import dk.bjarkebjarke.tally.data.session.FirestoreEmulator
 
-/**
- * M2-42: the benchmark build's Auth and Firestore talk to the Firebase emulator suite (project demo-tally, the
- * google-services stand-in) on the machine that runs the Android emulator, 10.0.2.2 from inside it, at the ports Gradle
- * gives (firebase/firebase.json's unless -Ptally.benchmark.authPort or firestorePort moves them). Only this build's
- * network security config allows the plain HTTP, and to that host alone.
- */
+/** M2-42: Auth and Firestore on the emulator suite (project demo-tally) on the host, 10.0.2.2, at Gradle's ports. */
 @Module
 @InstallIn(SingletonComponent::class)
 object EmulatorSuiteModule {

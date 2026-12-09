@@ -4,11 +4,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
 
-/**
- * M2-42 (R1-01 of PR 757): FirestoreSession.clear drops its instance and getInstance then answers a new one, which
- * must reach the emulator too. Until then getInstance answers the same one, already in use: Firestore refuses to
- * point it twice.
- */
+/** M2-42 (R1-01 of PR 757): each new instance (as after a clear) is pointed once; Firestore refuses a second time. */
 class PointEachNewTest {
     @Test
     fun pointsEachNewInstanceOnceBeforeAnsweringIt() {

@@ -148,10 +148,8 @@ def signing_config(report, variant):
 
 
 class BenchmarkBuildType(unittest.TestCase):
-    """M2-42 (docs/milestones/M2.md section 6): the benchmark build type is release-like (R8, not debuggable), debug-signed and
-    profileable, for the startup measurement on the Firebase emulator suite (project demo-tally). It always takes the demo-tally
-    stand-in, beside the owner's real config too, so it reaches the suite's project, and it is never refused. Release still is,
-    and neither bundleRelease nor the Play workflow builds anything of benchmark."""
+    """M2-42 (M2.md section 6): release-like (R8), debug-signed and profileable, on the emulator suite (demo-tally): always the stand-in,
+    never refused. Release still is, and neither bundleRelease nor the Play workflow builds anything of benchmark."""
 
     def test_benchmark_takes_the_stand_in_without_the_flag_and_beside_a_real_config_too(self):
         for config in (contextlib.nullcontext, a_real_config):
@@ -218,6 +216,13 @@ class BenchmarkBuildType(unittest.TestCase):
         for benchmark_only in (EMULATOR_HOST, b"benchmark-placeholder"):  # the emulator suite and the no-network App Check token
             self.assertIn(benchmark_only, dex(apk["benchmark"]))
             self.assertNotIn(benchmark_only, dex(apk["release"]))
+        # S2-01 of PR 757: the benchmark graph gives the Firestore session its emulator (and Auth its own); release's, none.
+        dagger = "dk/bjarkebjarke/tally/DaggerTallyApplication_HiltComponents_SingletonC.java"
+        graph = {v: (ROOT / "app/build/generated/hilt/component_sources" / v / dagger).read_text() for v in outputs}
+        self.assertIn("firestoreSession(Optional.of(EmulatorSuiteModule_FirestoreEmulatorFactory.firestoreEmulator()))", graph["benchmark"])
+        self.assertIn("ImmutableSet.<FirebaseEndpoints>of(EmulatorSuiteModule_AuthEmulatorFactory.authEmulator())", graph["benchmark"])
+        self.assertIn("firestoreSession(Optional.empty())", graph["release"])
+        self.assertNotIn("EmulatorSuiteModule", graph["release"])
 
         benchmark = merged_manifest("benchmark")
         self.assertEqual([p.get(ANDROID_NS + "shell") for p in benchmark.iter("profileable")], ["true"])
