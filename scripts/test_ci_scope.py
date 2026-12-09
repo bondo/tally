@@ -7,6 +7,7 @@ ci_scope.py (`selftests`, `gradle-exclude`); the CI jobs have no condition at al
 required check always runs and reports."""
 
 import importlib.util
+import io
 import os
 import posixpath
 import re
@@ -14,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tokenize
 import unittest
 from pathlib import Path
 
@@ -1182,6 +1184,110 @@ class VerifySlowWiring(unittest.TestCase):
             self.assertIn(cmd, ci)
         self.assertNotIn("verify.sh", "".join(ln for ln in ci.splitlines() if "run:" in ln))
         self.assertNotIn("local-steps", ci)
+
+
+class WarmDaemonWiring(unittest.TestCase):
+    """M1-213.1 (check-speed item 1): the gate self-tests, the PIT fixture tests and testLicenseeGate run every Gradle build on one warm
+    daemon (about 1.4 s a build against 11 to 22 s cold). A script that passes --no-daemon, builds without the DAEMON arguments or has
+    the daemon flag only in a comment, would silently bring the cold builds back."""
+
+    DAEMON_DEF = 'DAEMON = ("--daemon", "-Dorg.gradle.daemon.idletimeout=60000")'
+    SCRIPTS = (*ci_scope.SELFTESTS, "scripts/test_pit_task.py")
+    KTS_FLAGS = ('"--daemon"', '"-Dorg.gradle.daemon.idletimeout=60000"')
+
+    @staticmethod
+    def python_code(text):
+        """The text without its comments (tokenize, so a # inside a string stays)."""
+        lines = text.splitlines(keepends=True)
+        for tok in reversed([t for t in tokenize.generate_tokens(io.StringIO(text).readline) if t.type == tokenize.COMMENT]):
+            row, col = tok.start
+            lines[row - 1] = lines[row - 1][:col] + lines[row - 1][col + len(tok.string):]
+        return "".join(lines)
+
+    @classmethod
+    def python_problems(cls, text):
+        code = cls.python_code(text)
+        problems = []
+        if "--no-daemon" in code:
+            problems.append("passes --no-daemon")
+        if cls.DAEMON_DEF not in code.splitlines():
+            problems.append("does not define DAEMON")
+        gradle_lines = [ln for ln in code.splitlines() if "gradlew" in ln]
+        if not gradle_lines:
+            problems.append("does not run gradlew")
+        problems += [f"runs gradlew without *DAEMON: {ln.strip()}" for ln in gradle_lines if "*DAEMON" not in ln]
+        return problems
+
+    @classmethod
+    def licensee_problems(cls, build):
+        m = re.search(r"(?ms)^val testLicenseeGate =\n.*?^    }$", build)
+        body = re.sub(r"(?m)(^|\s)//.*$", "", re.sub(r"(?s)/\*.*?\*/", "", m.group(0) if m else ""))
+        problems = [] if m else ["no testLicenseeGate"]
+        if "--no-daemon" in body:
+            problems.append("passes --no-daemon")
+        problems += [f"nested build lacks {flag}" for flag in cls.KTS_FLAGS if not re.search(rf"(?m)^\s+{re.escape(flag)},$", body)]
+        return problems
+
+    def test_the_real_scripts_use_the_warm_daemon(self):
+        for script in self.SCRIPTS:
+            self.assertEqual(self.python_problems((ROOT / script).read_text(encoding="utf-8")), [], script)
+
+    def test_the_real_licensee_gate_uses_the_warm_daemon(self):
+        self.assertEqual(self.licensee_problems((ROOT / "build.gradle.kts").read_text(encoding="utf-8")), [])
+
+    def test_the_list_covers_the_six_gate_scripts_the_release_gate_and_the_pit_tests(self):
+        self.assertEqual(len(set(self.SCRIPTS)), 8)
+        for script in ("scripts/test_pit_task.py", "scripts/test_spotless_gate.py", "scripts/test_release_build_gate.py"):
+            self.assertIn(script, self.SCRIPTS)
+
+    GOOD = (
+        "import os\n" + DAEMON_DEF + "\n"
+        "def gradle(*args):\n"
+        '    cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", *DAEMON, *args]\n'
+    )
+
+    def test_a_fixture_script_that_is_right_passes(self):
+        self.assertEqual(self.python_problems(self.GOOD), [])
+
+    def test_no_daemon_is_flagged(self):
+        bad = self.GOOD.replace("*DAEMON,", '"--no-daemon",')
+        self.assertIn("passes --no-daemon", self.python_problems(bad))
+        self.assertTrue(any("without *DAEMON" in p for p in self.python_problems(bad)), self.python_problems(bad))
+        both = self.GOOD.replace("*DAEMON,", '*DAEMON, "--no-daemon",')
+        self.assertIn("passes --no-daemon", self.python_problems(both))
+
+    def test_a_build_without_the_daemon_arguments_is_flagged(self):
+        bad = self.GOOD.replace(" *DAEMON,", "")
+        self.assertTrue(any("without *DAEMON" in p for p in self.python_problems(bad)), self.python_problems(bad))
+
+    def test_a_daemon_flag_only_in_a_comment_is_flagged(self):
+        bad = self.GOOD.replace(" *DAEMON,", "") + "    # *DAEMON would go here\n"
+        self.assertTrue(any("without *DAEMON" in p for p in self.python_problems(bad)), self.python_problems(bad))
+        commented_def = self.GOOD.replace(self.DAEMON_DEF, "# " + self.DAEMON_DEF)
+        self.assertIn("does not define DAEMON", self.python_problems(commented_def))
+        trailing = self.GOOD.replace(" *DAEMON,", "").replace("*args]\n", "*args]  # *DAEMON\n")
+        self.assertTrue(any("without *DAEMON" in p for p in self.python_problems(trailing)), self.python_problems(trailing))
+
+    def test_a_changed_daemon_definition_or_no_gradle_call_is_flagged(self):
+        self.assertIn("does not define DAEMON", self.python_problems(self.GOOD.replace("idletimeout=60000", "idletimeout=1")))
+        self.assertIn("does not run gradlew", self.python_problems(self.DAEMON_DEF + "\n"))
+
+    def test_licensee_gate_mutations_are_flagged(self):
+        build = (ROOT / "build.gradle.kts").read_text(encoding="utf-8")
+        flags = '                        "--daemon",\n                        "-Dorg.gradle.daemon.idletimeout=60000",\n'
+        self.assertIn(flags, build)
+        cases = [
+            '                        "--no-daemon",\n',
+            flags + '                        "--no-daemon",\n',
+            '                        "-Dorg.gradle.daemon.idletimeout=60000",\n',
+            '                        "--daemon",\n',
+            '                        // "--daemon",\n                        // "-Dorg.gradle.daemon.idletimeout=60000",\n',
+            '                        /*\n' + flags + '                        */\n',
+            '                        /* "--daemon", */\n                        "-Dorg.gradle.daemon.idletimeout=60000",\n',
+        ]
+        for new in cases:
+            self.assertNotEqual(self.licensee_problems(build.replace(flags, new, 1)), [], new)
+        self.assertIn("no testLicenseeGate", self.licensee_problems("val x = 1\n"))
 
 
 if __name__ == "__main__":
