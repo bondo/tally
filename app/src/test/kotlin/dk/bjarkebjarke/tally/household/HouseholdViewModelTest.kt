@@ -37,7 +37,8 @@ class HouseholdViewModelTest {
     private val households = FakeHouseholds(membership)
     private val details = FakeHouseholdDetails()
     private val connectivity = FakeConnectivity()
-    private val viewModel by lazy { HouseholdViewModel(membership, households, details, connectivity) { now } }
+    private val joins = JoinProgress()
+    private val viewModel by lazy { HouseholdViewModel(membership, households, details, connectivity, joins) { now } }
     private val state get() = viewModel.uiState.value
 
     private val dispatcher = UnconfinedTestDispatcher()
@@ -295,6 +296,62 @@ class HouseholdViewModelTest {
         commit()
         details.openedFor shouldBe listOf("h1", "h1")
         state.invitesFailed shouldBe false
+    }
+
+    /** The join's local write shows the household; [JoinProgress] says the join is open until [done] (#732). */
+    private fun joinUntilCommit(): () -> Unit {
+        state.loaded // the screen is open (the view model exists) before the join starts
+        joins.started()
+        inHousehold() // the user doc, written locally by the join
+        return { joins.done() }
+    }
+
+    @Test
+    fun aHouseholdRefusedBeforeTheJoinCommitsIsListenedToAgainWhenTheJoinIsDone() {
+        details.scripted += refusedAndOpen()
+        val done = joinUntilCommit()
+        state.household shouldBe null // the refusal is not shown while the join is open
+        done()
+        details.listens shouldBe 2
+        state.household shouldBe HouseholdState.Live("Vestergade 12", "sam")
+    }
+
+    @Test
+    fun theMembersRefusedBeforeTheJoinCommitsAreListenedToAgainAndShown() {
+        val owner = HouseholdMember("sam", "Sam")
+        details.scriptedMembers += flowOf(listOf(owner), null)
+        details.members.value = listOf(owner)
+        val done = joinUntilCommit()
+        state.members shouldBe listOf(owner)
+        done()
+        details.memberListens shouldBe 2
+        state.members shouldBe listOf(owner)
+    }
+
+    @Test
+    fun theInvitesReadRefusedBeforeTheJoinCommitsAreReadAgain() {
+        details.scriptedInvites += null
+        val done = joinUntilCommit()
+        state.invitesFailed shouldBe false
+        done()
+        details.openedFor shouldBe listOf("h1", "h1")
+        state.invitesFailed shouldBe false
+    }
+
+    @Test
+    fun aFailedJoinListensToNothingAgain() {
+        joins.started()
+        joins.done()
+        (details.listens + details.memberListens) shouldBe 0
+    }
+
+    @Test
+    fun aRefusalAfterTheJoinIsDoneIsGoneAtOnce() {
+        val done = joinUntilCommit()
+        done()
+        details.household.value = HouseholdState.Gone
+        state.household shouldBe HouseholdState.Gone
+        details.listens shouldBe 2
     }
 
     @Test
