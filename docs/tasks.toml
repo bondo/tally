@@ -4431,7 +4431,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Issue #724. After a create, the user doc shows the new householdId at once (local write) and the household listener starts; the server can refuse that listen (PERMISSION_DENIED) before the create batch has committed, and a listener ends on its first error, so FirestoreHouseholdDetails emits Gone and the screen stays on it until a restart. HouseholdViewModel listens again (3 times, 1 s apart) when the household is refused within 60 s of the user's create tap; a refusal at any other time is Gone at once. No rules change."
+notes = "Issue #724. After a create, the user doc shows the new householdId at once (local write) and the household listener starts; the server can refuse that listen (PERMISSION_DENIED) before the create batch has committed, and a listener ends on its first error, so FirestoreHouseholdDetails emits Gone and the screen stays on it until a restart. While the user's own create is open, HouseholdViewModel drops a refused household (Gone) or members (null) result and a failed invites read, and starts the three listens again when households.create returns, after the commit (no timer). A refusal at any other time is Gone at once. No rules change. Join has the same race: M1-218."
 
 # slot 5
 [[task]]
@@ -4582,6 +4582,16 @@ risk = "normal"
 depends_on = ["M1-191", "M1-201"]
 pr = 672
 notes = "Owner decision 7464932794 on #663 (make the orchestrator cheaper), second of three rows. agent_metrics.py pacing: --live-json FILE (a list of {session_id, role, cost_usd}; a live session that already has a posted row counts once), the last-24-h orchestrator and worker totals, O derived from them unless --orchestrator-rate is given, r default $4, and --line, which prints the one-line pacing text in the shape of 7464798328 (t, H, S with its posted and live parts, B, R, R/H, O, r, the formula cap and its clamp, the 24 h burn); the existing parser and pacing figures are reused, offline over saved gh api comment lists. spawn_msg.py: --tasks-ref B reads the task rows from git show origin/B:docs/tasks.toml, for a task row that the PR adds itself (the M1-207 PR edits the 8.2 and 8.3 text in parallel; this change does not touch it). No fetch mode: the saved gh api files are the input. Tests first in test_agent_metrics.py (PacingLineTests) and test_spawn_msg.py (TasksRefTest). Tooling env"
+
+[[task]]
+id = "M1-218"
+title = "Join has the race of #724: listen again to household, members and invites when the join is done"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-214"]
+notes = "Follow-up R1-03 of #727 (issue #724). Joining writes users/{uid}.householdId locally before the join batch commits, so the household listeners of HouseholdViewModel (activity-scoped) can be refused and show Gone or 0 members until a restart. Same fix as M1-214: HouseholdViewModel drops the refusals while the join is open and starts the three listens again when the join returns; JoinViewModel hands the signal over. Tests first with the fakes."
 
 # slot 9
 [[task]]

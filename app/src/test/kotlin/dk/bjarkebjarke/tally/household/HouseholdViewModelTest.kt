@@ -226,9 +226,10 @@ class HouseholdViewModelTest {
     @Test
     fun theMembersRefusedBeforeTheCreateCommitsAreListenedToAgainAndShown() {
         val owner = HouseholdMember("sam", "Sam")
-        details.scriptedMembers += flowOf(null)
+        details.scriptedMembers += flowOf(listOf(owner), null) // the local cache, then the refusal
         details.members.value = listOf(owner)
         val commit = createUntilCommit()
+        state.members shouldBe listOf(owner) // the refusal is not shown while the create is open
         commit()
         details.memberListens shouldBe 2
         state.members shouldBe listOf(owner)
@@ -238,6 +239,7 @@ class HouseholdViewModelTest {
     fun theInvitesReadRefusedBeforeTheCreateCommitsAreReadAgain() {
         details.scriptedInvites += null
         val commit = createUntilCommit()
+        state.invitesFailed shouldBe false // the failed read is not shown while the create is open
         commit()
         details.openedFor shouldBe listOf("h1", "h1")
         state.invitesFailed shouldBe false
