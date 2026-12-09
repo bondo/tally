@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally
 
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
@@ -100,6 +101,10 @@ fun TallyApp(
     finishActions: DeleteAccountActions = NoDeleteAccountActions,
     onDismissTransferFirst: () -> Unit = {},
 ) {
+    // M2-41 (#713): fully drawn is the first frame of a Ready state, never the Loading background.
+    // The lambda captures a Boolean, so it is one instance until Ready changes (a new instance restarts the reporter).
+    val ready = state is StartUiState.Ready
+    ReportDrawnWhen { ready }
     TallyTheme(darkTheme) {
         Surface(modifier.fillMaxSize()) {
             if (state is StartUiState.FinishDeletion) DeleteAccountDialogs(state.ui, finishActions)
