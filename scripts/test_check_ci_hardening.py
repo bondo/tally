@@ -553,7 +553,8 @@ class Rules(unittest.TestCase):
         self.setUp()
         self.flagged(self.unit_step(upload), "ci.yml", "artifact upload")
         self.setUp()
-        self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["unit"]["steps"].append({**upload, "uses": f"Actions/Upload-Artifact@{SHA}"})), "ci.yml", "artifact upload")
+        other_case = {**upload, "uses": f"Actions/Upload-Artifact@{SHA}"}
+        self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["unit"]["steps"].append(other_case)), "ci.yml", "artifact upload")
 
     def test_the_report_upload_comes_after_the_unit_tests_so_failure_sees_them(self):
         def move(w):

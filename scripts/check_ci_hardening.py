@@ -287,7 +287,7 @@ def ci_surface_problems(root):
         if uploads > {"unit": 1, "screenshots": 1}.get(name, 0):
             problems.append("ci.yml: artifact upload outside the unit test reports and the screenshots diffs (a pull request may publish those, never an APK)")
     if steps.count(EXPECTED_REPORTS) != 1 or sum(_is_upload(s) for s in steps) != 1:
-        problems.append("ci.yml jobs.unit must have exactly one artifact upload, the test reports of a failing run, equal to EXPECTED_REPORTS in check_ci_hardening.py")
+        problems.append("ci.yml jobs.unit must have exactly one artifact upload, the test reports of a failing run, equal to EXPECTED_REPORTS here")
     else:
         tests = next((i for i, s in enumerate(steps) if TEST_TASK in str(s.get("run", "")).split()), None)
         if tests is None or tests > steps.index(EXPECTED_REPORTS):
@@ -466,7 +466,16 @@ def adr_problems(root):
 
 def problems(root=ROOT):
     root = Path(root)
-    return workflow_problems(root) + pin_problems(root) + codeql_problems(root) + requirements_problems(root) + verify_problems(root) + adr_problems(root) + debug_apk_problems(root) + ci_surface_problems(root)
+    return (
+        workflow_problems(root)
+        + pin_problems(root)
+        + codeql_problems(root)
+        + requirements_problems(root)
+        + verify_problems(root)
+        + adr_problems(root)
+        + debug_apk_problems(root)
+        + ci_surface_problems(root)
+    )
 
 
 def main(root=ROOT):
