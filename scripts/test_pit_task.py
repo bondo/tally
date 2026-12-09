@@ -7,6 +7,8 @@ Each fixture is a throwaway module :fakes in a temp directory, added to this bui
 """
 
 import os
+import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -89,11 +91,11 @@ class FixtureTest {
 """
 
 
-def gradle(*args, init=None):
+def gradle(*args, init=None, env=None):
     cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", "--no-daemon", *(["-I", init] if init else []), *args]
     # Retry only Maven/Gradle 429 (rate limit) so a throttled download is not read as a test failure.
     for attempt in range(5):
-        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, env=env)
         out = r.stdout + r.stderr
         if "429" in out and "Too Many Requests" in out and attempt < 4:
             time.sleep(10 * (attempt + 1))
@@ -156,6 +158,84 @@ class PitTaskTest(unittest.TestCase):
         failing = STRONG_TEST.replace("assertEquals(6, twice(3))", "assertEquals(7, twice(3))")
         rc, out, _, _ = self.run_fixture(failing, 0)
         self.assertNotEqual(rc, 0, out)
+
+
+HISTORY = os.path.join("build", "pit-history", "history.bin")
+REDUCED = re.compile(r"Incremental analysis reduced number of mutations by (\d+)")
+
+
+def ci_env(event):
+    """The process environment of a CI run of the given GitHub event (None: a local run, no GITHUB_EVENT_NAME at all)."""
+    env = {k: v for k, v in os.environ.items() if k != "GITHUB_EVENT_NAME"}
+    if event:
+        env["GITHUB_EVENT_NAME"] = event
+    return env
+
+
+class Fixture:
+    """One throwaway :fakes module that several PIT runs share, so a later run can find the history an earlier one wrote."""
+
+    def __init__(self, test_source):
+        self.dir = tempfile.mkdtemp()
+        self.write_tests(test_source)
+        write(os.path.join(self.dir, "build.gradle.kts"), BUILD % 80)
+        write(os.path.join(self.dir, "src", "main", "kotlin", "fixture", "Main.kt"), MAIN)
+        with tempfile.NamedTemporaryFile("w", suffix=".init.gradle", delete=False) as init:
+            init.write(SETTINGS_INIT % (ROOT, self.dir))
+        self.init = init.name
+
+    def write_tests(self, test_source):
+        write(os.path.join(self.dir, "src", "test", "kotlin", "fixture", "FixtureTest.kt"), test_source)
+
+    def history(self):
+        return os.path.join(self.dir, HISTORY)
+
+    def run(self, event):
+        rc, out = gradle(":fakes:pitest", init=self.init, env=ci_env(event))
+        reduced = sum(int(n) for n in REDUCED.findall(out))
+        return rc, out, reduced
+
+    def close(self):
+        os.unlink(self.init)
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+
+class PitHistoryTest(unittest.TestCase):
+    """M1-213.4 (check-speed item 4): a pull request reuses the mutation results of its unchanged classes and tests from the history
+    that main saved; main always runs every mutant. The history is PIT's own (pitest 1.22.1 is the last version that has one)."""
+
+    def fixture(self, test_source):
+        f = Fixture(test_source)
+        self.addCleanup(f.close)
+        return f
+
+    def test_a_pull_request_reuses_unchanged_results_and_a_changed_test_still_fails_the_threshold(self):
+        f = self.fixture(STRONG_TEST)
+        rc, out, reduced = f.run("pull_request")  # no history yet: a full run that writes it
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(reduced, 0, out)
+        self.assertTrue(os.path.isfile(f.history()), "the first run wrote no history file")
+        rc, out, reduced = f.run("pull_request")
+        self.assertEqual(rc, 0, out)
+        self.assertGreater(reduced, 0, "the second run did not reuse the first run's results:\n" + out)
+        # The threshold still decides: weaker tests make the reused results stale, so mutants run again and survive.
+        f.write_tests(WEAK_TEST)
+        rc, out, _ = f.run("pull_request")
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("threshold", out.lower())
+
+    def test_main_and_a_local_run_never_read_the_history_and_a_corrupt_one_falls_back_to_a_full_run(self):
+        f = self.fixture(STRONG_TEST)
+        for event in ("push", None):
+            rc, out, reduced = f.run(event)
+            self.assertEqual(rc, 0, out)
+            self.assertEqual(reduced, 0, f"event {event}: a run on main or local reused results of the history:\n" + out)
+            self.assertTrue(os.path.isfile(f.history()), f"event {event}: the run wrote no history file")
+        with open(f.history(), "wb") as h:
+            h.write(b"not a PIT history file")
+        rc, out, reduced = f.run("pull_request")
+        self.assertEqual(rc, 0, "a corrupt history file must fall back to a full run:\n" + out)
+        self.assertEqual(reduced, 0, out)
 
 
 class DomainWiring(unittest.TestCase):
