@@ -1221,7 +1221,7 @@ class WarmDaemonWiring(unittest.TestCase):
     @classmethod
     def licensee_problems(cls, build):
         m = re.search(r"(?ms)^val testLicenseeGate =\n.*?^    }$", build)
-        body = re.sub(r"(?m)(^|\s)//.*$", "", m.group(0) if m else "")
+        body = re.sub(r"(?m)(^|\s)//.*$", "", re.sub(r"(?s)/\*.*?\*/", "", m.group(0) if m else ""))
         problems = [] if m else ["no testLicenseeGate"]
         if "--no-daemon" in body:
             problems.append("passes --no-daemon")
