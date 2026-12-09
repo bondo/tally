@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2732" viewBox="0 0 880 2732" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 253/264; M2 Inventory lists 19/59; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 13/20; MO Owner backlog 15/29), 8 PRs waiting, 9 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2732" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2754" viewBox="0 0 880 2754" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 253/264; M2 Inventory lists 19/59; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 13/20; MO Owner backlog 15/29), 9 PRs waiting, 9 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2754" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-09 18:43 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-09 18:47 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 72. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -281,47 +281,48 @@
 <text x="24" y="2396" class="fg h">#705</text>
 <text x="80" y="2396" class="fg">Bump com.google.android.gms:play-services-identity-crede…</text>
 <text x="856" y="2396" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2418" class="fg h">#752</text>
-<text x="80" y="2418" class="fg">Bump actions/setup-node from 7.1.0 to 7.2.0</text>
+<text x="24" y="2418" class="fg h">#750</text>
+<text x="80" y="2418" class="fg">M2-29a: ListRows and ListsViewModel (first half of the …</text>
 <text x="856" y="2418" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2440" class="fg h">#753</text>
-<text x="80" y="2440" class="fg">Bump actions/cache from 5.0.5 to 6.1.0</text>
+<text x="24" y="2440" class="fg h">#752</text>
+<text x="80" y="2440" class="fg">Bump actions/setup-node from 7.1.0 to 7.2.0</text>
 <text x="856" y="2440" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2462" class="fg h">#754</text>
-<text x="80" y="2462" class="fg">Bump the gradle-minor-patch group across 1 directory wit…</text>
+<text x="24" y="2462" class="fg h">#753</text>
+<text x="80" y="2462" class="fg">Bump actions/cache from 5.0.5 to 6.1.0</text>
 <text x="856" y="2462" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2496" class="fg h">BLOCKERS</text>
-<text x="856" y="2496" class="muted s" text-anchor="end">9 open</text>
-<line x1="24" y1="2504" x2="856" y2="2504" class="rule"/>
-<text x="24" y="2528" class="bad">owner to-do</text>
-<text x="120" y="2528" class="fg h">#688</text>
-<text x="190" y="2528" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
-<text x="856" y="2528" class="muted" text-anchor="end">2d</text>
+<text x="24" y="2484" class="muted">+1 more</text>
+<text x="24" y="2518" class="fg h">BLOCKERS</text>
+<text x="856" y="2518" class="muted s" text-anchor="end">9 open</text>
+<line x1="24" y1="2526" x2="856" y2="2526" class="rule"/>
 <text x="24" y="2550" class="bad">owner to-do</text>
-<text x="120" y="2550" class="fg h">#689</text>
-<text x="190" y="2550" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
+<text x="120" y="2550" class="fg h">#688</text>
+<text x="190" y="2550" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
 <text x="856" y="2550" class="muted" text-anchor="end">2d</text>
 <text x="24" y="2572" class="bad">owner to-do</text>
-<text x="120" y="2572" class="fg h">#690</text>
-<text x="190" y="2572" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
+<text x="120" y="2572" class="fg h">#689</text>
+<text x="190" y="2572" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
 <text x="856" y="2572" class="muted" text-anchor="end">2d</text>
 <text x="24" y="2594" class="bad">owner to-do</text>
-<text x="120" y="2594" class="fg h">#716</text>
-<text x="190" y="2594" class="fg">[owner] MO-O8: Register App Check (Play Integrity, device…</text>
-<text x="856" y="2594" class="muted" text-anchor="end">1d</text>
-<text x="24" y="2616" class="warn">task</text>
-<text x="120" y="2616" class="fg h">M1-47</text>
-<text x="190" y="2616" class="fg">waits on M1-23</text>
+<text x="120" y="2594" class="fg h">#690</text>
+<text x="190" y="2594" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
+<text x="856" y="2594" class="muted" text-anchor="end">2d</text>
+<text x="24" y="2616" class="bad">owner to-do</text>
+<text x="120" y="2616" class="fg h">#716</text>
+<text x="190" y="2616" class="fg">[owner] MO-O8: Register App Check (Play Integrity, device…</text>
+<text x="856" y="2616" class="muted" text-anchor="end">1d</text>
 <text x="24" y="2638" class="warn">task</text>
-<text x="120" y="2638" class="fg h">M1-48</text>
-<text x="190" y="2638" class="fg">waits on M1-23, M1-47</text>
+<text x="120" y="2638" class="fg h">M1-47</text>
+<text x="190" y="2638" class="fg">waits on M1-23</text>
 <text x="24" y="2660" class="warn">task</text>
-<text x="120" y="2660" class="fg h">M1-FU</text>
-<text x="190" y="2660" class="fg">waits on M1-23, M1-47, M1-48 +3</text>
+<text x="120" y="2660" class="fg h">M1-48</text>
+<text x="190" y="2660" class="fg">waits on M1-23, M1-47</text>
 <text x="24" y="2682" class="warn">task</text>
-<text x="120" y="2682" class="fg h">M1-O24</text>
-<text x="190" y="2682" class="fg">waits on M1-213.5</text>
+<text x="120" y="2682" class="fg h">M1-FU</text>
+<text x="190" y="2682" class="fg">waits on M1-23, M1-47, M1-48 +3</text>
 <text x="24" y="2704" class="warn">task</text>
-<text x="120" y="2704" class="fg h">M1-O25</text>
-<text x="190" y="2704" class="fg">waits on M1-213.6</text>
+<text x="120" y="2704" class="fg h">M1-O24</text>
+<text x="190" y="2704" class="fg">waits on M1-213.5</text>
+<text x="24" y="2726" class="warn">task</text>
+<text x="120" y="2726" class="fg h">M1-O25</text>
+<text x="190" y="2726" class="fg">waits on M1-213.6</text>
 </svg>
