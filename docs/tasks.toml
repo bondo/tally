@@ -4601,6 +4601,16 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7522837739 on #663 item 2 (follows the GitHub APK drop, 7459587617: the Play internal track is the only install channel). Tooling env (.github/ is protected), owner-only merge, size M. Remove the push-to-main steps that write the test keystore and google-services.json, build and sign the debug APK and upload the `tally-debug-<sha>` artifact in ci.yml; delete scripts/check_debug_apk.py and its test; remove the matching rules from scripts/test_ci_scope.py (and ci_scope.py if it names them); drop README 'Debug APK'. Test-first with negative cases: a check that ci.yml has no step that uses TALLY_TEST_KEYSTORE_* or uploads an artifact named tally-debug, and the ci_scope tests pass without the removed rules. play-internal.yml and its check (check_play_internal.py, which exempts check_debug_apk.py) stay consistent: drop that exemption. Owner steps after it merges: delete the TALLY_TEST_KEYSTORE_* secrets and the test-key Android OAuth client (D7:6D:7F:...) if nothing else uses them. Size: about 1,350 changed lines, nearly all of it deletions (scripts/check_debug_apk.py 363 lines and scripts/test_check_debug_apk.py 898 lines, plus the ci.yml steps and their two wiring steps, the scripts/test_ci_scope.py, test_screenshots.py, test_coverage_impact.py and verify.sh references, and README Debug APK). It is one mechanical deletion that cannot be split: the check and its test read the ci.yml steps, so removing the steps without them (or the reverse) leaves CI red. The orchestrator records big-pr when that PR comes."
 
+[[task]]
+id = "M1-217.1"
+title = "Tooling: carry the ci.yml secret ban and surface rules of check_debug_apk.py into check_ci_hardening.py (review R1-02 on #742)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alone is 1612 changed lines, over the 1500 big-pr limit, and the deleted check's ci.yml-wide secret ban had no successor). Tooling env, owner merge, size S (about 240 added lines, no deletions). First: check_ci_hardening.py gains, with tests first and negative cases (wired already: verify.sh and the CI tasks job run it), ci.yml names no secret outside the unit job's steps (job, step, `if`, env, `with`, `secrets:` on a job, the whole context), no other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD, GOOGLE_SERVICES_JSON (play-internal.yml may name GOOGLE_SERVICES_JSON) or the whole context, the ci.yml permissions and trigger rules, uploads only in the unit and screenshots jobs, and the frozen failure-only unit test report upload (EXPECTED_REPORTS) after the unit tests. These pass at base, so check_debug_apk.py still runs beside them until M1-217 deletes it and extends the secret ban to the unit job's steps."
+
 # slot 8
 [[task]]
 id = "M1-198"
