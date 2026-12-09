@@ -11,7 +11,8 @@ rules_version = '2';
 // marker's writes, the owner's markers in a live household). M2-07: Create list and the creator's
 // get, query and rename (lists 1). M2-08: share and stop sharing, and the members' get, query and
 // rename (lists 2; spike block d). M2-16: the soft delete nulls createdBy (Q1 A). M2-15.1: the
-// invite create requires the invite cap's count in its batch. Every later allow statement starts
+// invite create requires the invite cap's count in its batch. M2-09: items, their fields and who
+// reads and writes them (no counters yet). Every later allow statement starts
 // `if signedIn() && ...` (rules.test.ts checks it), and its allow tests go through verifiedOnly
 // (firebase/test/harness.ts), which fails unless an unverified token is denied.
 // Layout (docs/adr/0002-rules-spike.md): one allow statement per method of a match; in its function
@@ -49,6 +50,10 @@ service cloud.firestore {
       return /databases/$(database)/documents/households/$(hid)/removed/$(uid);
     }
 
+    function listDoc(lid) {
+      return /databases/$(database)/documents/lists/$(lid);
+    }
+
     // A name (PLAN 3.1 field validation, P4): 1-50 code points, not blank. The first regex counts
     // them (`.` is one code point; (?s) lets it match a line break too). Not size(): on the emulator it
     // counts UTF-16 units, 100 for 50 non-BMP characters (option A, #15 comment 7083518706).
@@ -59,6 +64,11 @@ service cloud.firestore {
     // A list name (M2 plan L1): the same, 1-80 code points.
     function validListName(name) {
       return name is string && name.matches('(?s).{1,80}') && notBlank(name);
+    }
+
+    // An item name (M2 plan L1): the same, 1-200 code points.
+    function validItemName(name) {
+      return name is string && name.matches('(?s).{1,200}') && notBlank(name);
     }
 
     // Not blank (M1-90): some code point is neither U+0000 to U+0020, which trim() strips, nor
@@ -399,6 +409,58 @@ service cloud.firestore {
               || (before.sharedWith == null && inLiveHousehold(after.sharedWith)))));
     }
 
+    // Items follow their list (PLAN 3.1 Reads, Items, Delete list, items): the same people as
+    // Update list and the list read, its creator or a member of its live sharedWith household.
+    // `list` is the item's list, read with get() in the argument: one call, two more for a member;
+    // a list that does not exist fails the get.
+    function followsList(list) {
+      return list.createdBy == request.auth.uid || inLiveHousehold(list.sharedWith);
+    }
+
+    // An item after a create or update (PLAN 3.1 Items, field validation, P5): a name (L1), have a
+    // bool, written now by the caller. Makes no call.
+    function validItem(item) {
+      return validItemName(item.name) && item.have is bool
+        && item.updatedAt == request.time && item.updatedBy == request.auth.uid;
+    }
+
+    // A year (OQ-6, OQ-19): a whole number from 1900 to the request's year + 50.
+    function validYear(year) {
+      return year is int && year >= 1900 && year <= request.time.year() + 50;
+    }
+
+    // An item written to `list`: its years, each optional, only in a COLLECTION list; the caller
+    // follows the list.
+    function writesItemTo(item, list) {
+      return (!('releaseYear' in item)
+          || (list.kind == 'COLLECTION' && validYear(item.releaseYear)))
+        && (!('reReleaseYear' in item)
+          || (list.kind == 'COLLECTION' && validYear(item.reReleaseYear)))
+        && followsList(list);
+    }
+
+    // Create item (PLAN 3.1 Items): the six keys and the two optional years (P4), the caller as
+    // createdBy (Undo create's other adders come with M2-12), createdAt at or before the request
+    // time (OQ-37). The counted batch comes with M2-10, the deleting flag with M2-11.
+    function createsItem(lid) {
+      let item = request.resource.data;
+      let keys = ['name', 'have', 'createdBy', 'createdAt', 'updatedAt', 'updatedBy'];
+      return item.keys().hasAll(keys)
+        && item.keys().hasOnly(keys.concat(['releaseYear', 'reReleaseYear']))
+        && validItem(item) && item.createdBy == request.auth.uid
+        && item.createdAt is timestamp && item.createdAt <= request.time
+        && writesItemTo(item, get(listDoc(lid)).data);
+    }
+
+    // Update item (PLAN 3.1 Items): name, have and the years change, with updatedAt and updatedBy;
+    // createdBy and createdAt never (anonymise comes with M2-12).
+    function updatesItem(lid) {
+      let item = request.resource.data;
+      return item.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'have', 'releaseYear', 'reReleaseYear', 'updatedAt', 'updatedBy'])
+        && validItem(item) && writesItemTo(item, get(listDoc(lid)).data);
+    }
+
     match /users/{uid} {
       allow get: if isCaller(uid);
       allow create: if isCaller(uid) && validUser(request.resource.data)
@@ -461,6 +523,17 @@ service cloud.firestore {
       allow get, list: if signedIn() && readsList();
       allow create: if signedIn() && createsList(lid);
       allow update: if signedIn() && updatesList();
+
+      // Items (PLAN 3.1): this match, never a bare /lists/{lid}/{document=**}, which also matches
+      // the list doc, so an item rule would allow list writes (the #199 trap). These read only the
+      // list, so a query of one list's items needs no filter; a collection-group query matches no
+      // rule. M2-10 adds the counted batch, M2-11 the deleting flag.
+      match /items/{iid} {
+        allow get, list: if signedIn() && followsList(get(listDoc(lid)).data);
+        allow create: if signedIn() && createsItem(lid);
+        allow update: if signedIn() && updatesItem(lid);
+        allow delete: if signedIn() && followsList(get(listDoc(lid)).data);
+      }
     }
 
     // The app config document (PLAN 3, START-01): anyone reads it, even signed out, so an old app
