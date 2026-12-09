@@ -247,11 +247,13 @@ function writesItem(x: Ctx, d: Doc, lid: string): boolean {
     const values = validName(d.name, 200) && typeof d.have === "boolean";
     return values && d.updatedAt === NOW && d.updatedBy === x.uid && years && follows(x, lid);
 }
+// A count as the rules add it: anything but a number (a missing field, the request time) fails.
+const num = (v: Value | undefined): number => (typeof v === "number" ? v : NaN);
 // The count of an item write (M2-10, L2): the list after the request names the item as countedItem
 // and its counts moved by `items` and `haves` from before it.
 function counts(x: Ctx, lid: string, iid: string, items: number, haves: number): boolean {
     const [list, after] = [x.before.get(`lists/${lid}`), x.after.get(`lists/${lid}`)];
-    const moved = (k: string, by: number): boolean => after?.[k] === Number(list?.[k]) + by;
+    const moved = (k: string, by: number): boolean => after?.[k] === num(list?.[k]) + by;
     return after?.countedItem === iid && moved("itemCount", items) && moved("haveCount", haves);
 }
 // Create item: the six keys and the optional years (P4), the caller as createdBy, createdAt at or
@@ -261,7 +263,7 @@ function createsItem(x: Ctx, d: Doc, lid: string, iid: string): boolean {
     const at = d.createdAt;
     const past = at === NOW || (at instanceof Date && at.getTime() <= Date.now());
     const counted = counts(x, lid, iid, 1, d.have === true ? 1 : 0);
-    const cap = Number(x.after.get(`lists/${lid}`)?.itemCount) <= 2000;
+    const cap = num(x.after.get(`lists/${lid}`)?.itemCount) <= 2000;
     return shape && d.createdBy === x.uid && past && writesItem(x, d, lid) && counted && cap;
 }
 // The list's counter write (M2-10, Update list shape 3): the item countedItem names changes in the
@@ -270,7 +272,7 @@ function createsItem(x: Ctx, d: Doc, lid: string, iid: string): boolean {
 function countsChange(x: At, lid: string): boolean {
     const path = `lists/${lid}/items/${String(x.doc.countedItem)}`;
     const [b, a] = [x.before.get(path), x.after.get(path)];
-    const by = (k: string): number => Number(x.doc[k]) - Number(x.old?.[k]);
+    const by = (k: string): number => num(x.doc[k]) - num(x.old?.[k]);
     const had = (d: Doc | undefined): number => (d?.have === true ? 1 : 0);
     const [items, haves] = [by("itemCount"), by("haveCount")];
     if (items === 1) return !b && !!a && "have" in a && haves === had(a);
