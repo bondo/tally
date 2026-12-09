@@ -7,6 +7,7 @@ M2-42: the benchmark build type always takes the stand-in and is never refused (
 """
 
 import contextlib
+import json
 import re
 import shutil
 import subprocess
@@ -178,6 +179,26 @@ class BenchmarkBuildType(unittest.TestCase):
         self.assertEqual(rc, 0, report)
         self.assertEqual(signing_config(report, "benchmark"), "debug")
         self.assertEqual(signing_config(report, "release"), "none")
+
+    def test_the_emulator_ports_default_to_firebase_json_and_follow_the_properties(self):
+        """M2-43.1 may put a delaying proxy in front of the suite: the ports are Gradle properties, by default the suite's own."""
+        suite = json.loads((ROOT / "firebase/firebase.json").read_text())["emulators"]
+        build_config = ROOT / "app/build/generated/source/buildConfig/benchmark/dk/bjarkebjarke/tally/BuildConfig.java"
+        moved = ("-Ptally.benchmark.authPort=19099", "-Ptally.benchmark.firestorePort=65535")
+        for flags, auth, firestore in (((), suite["auth"]["port"], suite["firestore"]["port"]), (moved, 19099, 65535)):
+            rc, out = gradle(":app:generateBenchmarkBuildConfig", *flags)
+            self.assertEqual(rc, 0, out)
+            text = build_config.read_text()
+            self.assertIn(f"int AUTH_EMULATOR_PORT = {auth};", text, flags)
+            self.assertIn(f"int FIRESTORE_EMULATOR_PORT = {firestore};", text, flags)
+
+    def test_a_port_property_that_is_not_a_port_fails_the_build(self):
+        for flag in ("authPort=0", "authPort=65536", "authPort=09099", "authPort=", "firestorePort=80a", "firestorePort=-1"):
+            with self.subTest(flag=flag):
+                rc, out = gradle(":app:help", f"-Ptally.benchmark.{flag}")
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn(f"-Ptally.benchmark.{flag.split('=')[0]}", out)
+                self.assertIn("1 to 65535", out)
 
     def test_the_benchmark_apk_reaches_the_emulators_and_the_release_apk_does_not(self):
         """Both with R8. The release build passes the stand-in flag as M1-33's smoke job does (the flag is not for scripts/*.sh)."""

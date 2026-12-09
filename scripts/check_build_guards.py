@@ -14,7 +14,9 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    An overlay manifest (`src/<set>/`) without `allowBackup` is skipped only when its module has a main manifest with an `<application>`.
    The one scope exception: files of a `src/androidTest/` source set are not checked for cleartext (the test APK talks plain HTTP to the
    Auth emulator on 10.0.2.2 and is never shipped), and such a manifest without `allowBackup` needs no main manifest; every other source
-   set is checked.
+   set is checked. M2-42: a network security config of :app's `src/benchmark/` (the benchmark build type, never shipped: bundleRelease
+   builds release only) may permit cleartext only on top-level `<domain-config>`s that name 10.0.2.2 alone, without subdomains and
+   with no nested `<domain-config>` (it would inherit the permission); its manifest is checked like any other.
 
 3. Catalog-only coordinates (M1-59, follow-up 3). Libraries and plugins come from gradle/libs.versions.toml as `libs.<name>`. A Gradle file
    fails on: a string literal that starts with a literal `group:artifact` anywhere inside a `dependencies { }` block (so any
@@ -314,6 +316,23 @@ def is_android_test(p):
     return "/src/androidTest/" in "/" + p
 
 
+BENCHMARK_SET = "app/src/benchmark/"
+EMULATOR_HOST = "10.0.2.2"  # the host loopback as an Android emulator sees it, where the benchmark build finds the Firebase emulator suite
+
+
+def emulator_host_only(top, element):
+    """True for a `<domain-config>` directly under `top` whose domains are all exactly EMULATOR_HOST without subdomains, with no
+    nested `<domain-config>` (M2-42, the benchmark build type)."""
+    if local(element.tag) != "domain-config" or not any(c is element for c in top):
+        return False
+    if any(local(c.tag) == "domain-config" for c in element.iter() if c is not element):
+        return False
+    domains = [c for c in element if local(c.tag) == "domain"]
+    return bool(domains) and all(
+        (d.text or "").strip() == EMULATOR_HOST and plain_attrs(d).get("includeSubdomains", "false") == "false" for d in domains
+    )
+
+
 def load_manifests(root):
     """(application manifests as {path: root element}, other problems, number of manifest files seen)."""
     found, problems, seen = {}, [], 0
@@ -395,6 +414,8 @@ def manifest_problems(root):
             continue
         for element in top.iter():
             v = plain_attrs(element).get("cleartextTrafficPermitted")
+            if v == "true" and p.startswith(BENCHMARK_SET) and emulator_host_only(top, element):
+                continue
             if v is not None and v.lower() != "false":
                 problems.append(f'{p}: cleartextTrafficPermitted="{v}" on <{local(element.tag)}>; cleartext traffic must stay off')
     if not apps and not any("cannot parse" in x for x in problems):
