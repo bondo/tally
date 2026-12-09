@@ -1,0 +1,82 @@
+package dk.bjarkebjarke.tally.testing
+
+import dk.bjarkebjarke.tally.domain.ListValidation
+import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListOverview
+import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.list.UnsentChanges
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import java.time.Instant
+
+/**
+ * [Lists] over memory for [uid] while in [householdId]: the two overview queries are filters over [stored], a write
+ * counts as unsent in [unsent] until the test calls [acknowledge], and each write moves `updatedAt` one second on.
+ */
+class FakeLists(
+    private val uid: String,
+    householdId: String? = null,
+) : Lists {
+    private val stored = MutableStateFlow<List<TallyList>>(emptyList())
+    private val household = MutableStateFlow(householdId)
+    private var tick = 0L
+    val unsent = UnsentChanges()
+
+    var householdId: String? by household::value
+
+    /** A list as the server holds it, for a test's starting state. */
+    fun seed(list: TallyList) {
+        stored.value = stored.value + list
+    }
+
+    /** The server answers every write: no unsent change is left. */
+    fun acknowledge() = unsent.report(OVERVIEW, false)
+
+    override fun overview(): Flow<List<TallyList>> = combine(stored, household, ::visible)
+
+    private fun visible(
+        all: List<TallyList> = stored.value,
+        hid: String? = household.value,
+    ): List<TallyList> =
+        ListOverview.visible(
+            all.filter { it.createdBy == uid },
+            if (hid == null) emptyList() else all.filter { it.sharedWith == hid },
+        )
+
+    override suspend fun create(
+        kind: ListKind,
+        name: String,
+    ): ListCreation {
+        ListValidation.listName(name)?.let { return ListCreation.InvalidName(it) }
+        val now = Instant.ofEpochSecond(++tick)
+        val id = "list$tick"
+        seed(TallyList(id, kind, ListValidation.normalizedListName(name), uid, null, now, now, 0, 0))
+        unsent.report(OVERVIEW, true)
+        return ListCreation.Created(id)
+    }
+
+    override suspend fun rename(
+        listId: String,
+        name: String,
+    ): ListRename {
+        val invalid = ListValidation.listName(name)
+        val list = visible().firstOrNull { it.id == listId }
+        if (invalid != null || list == null) return invalid?.let { ListRename.InvalidName(it) } ?: ListRename.Failed
+        val renamed =
+            list.copy(
+                name = ListValidation.normalizedListName(name),
+                updatedAt = Instant.ofEpochSecond(++tick),
+            )
+        stored.value = stored.value.map { if (it.id == listId) renamed else it }
+        unsent.report(OVERVIEW, true)
+        return ListRename.Renamed
+    }
+
+    private companion object {
+        const val OVERVIEW = "overview"
+    }
+}

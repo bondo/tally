@@ -51,6 +51,7 @@ class HouseholdViewModel(
     private val state = MutableStateFlow(HouseholdUiState())
     val uiState: StateFlow<HouseholdUiState> = state.asStateFlow()
     private var watching: Job? = null
+    private var inviteReads = 0
 
     /**
      * A create of the user's own is in flight. Its local write shows the new `householdId` before the batch commits,
@@ -87,23 +88,35 @@ class HouseholdViewModel(
                     }
                 }
                 launch {
+                    // The invites are read once: a join deletes the used invite, so a changed member set after the
+                    // first emission reads them again (#726). A rename, or a null list later on, changes nothing.
+                    var known: Set<String>? = null
                     details.members(householdId).collect { m ->
                         if (!(creating && m == null)) state.update { it.copy(members = m.orEmpty()) }
+                        val uids = m?.map { it.uid }?.toSet()
+                        if (uids == null) {
+                            if (known == null) known = emptySet()
+                        } else {
+                            if (known != null && known != uids) launch { refreshInvites(householdId) }
+                            known = uids
+                        }
                     }
                 }
                 refreshInvites(householdId, quietly = creating)
             }
     }
 
+    /** Only the latest started read shows its result: an older, slower one must not bring back a deleted invite. */
     private suspend fun refreshInvites(
         householdId: String,
         quietly: Boolean = false,
     ) {
+        val read = ++inviteReads
         val open = connectivity.whenOnline { details.openInvites(householdId) }
         val invites = (open as? ConnectionResult.Done)?.value
         state.update {
             when {
-                it.householdId != householdId -> it
+                it.householdId != householdId || read != inviteReads -> it
                 invites == null -> if (quietly) it else it.copy(invitesFailed = true)
                 else -> it.copy(invites = rows(invites, clock()), invitesFailed = false)
             }
