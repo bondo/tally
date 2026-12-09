@@ -29,7 +29,7 @@ DEBUG_APK_IF = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 TEST_REPORTS_IF = "failure()"
 CLEANUP_IF = f"always() && {DEBUG_APK_IF}"
 REQUIRED_JOBS = ("wrapper", "static", "selftests", "unit", "firebase", "ui", "screenshots", "release-smoke", "guards", "secrets", "tasks", "python-lint",
-                 "workflow-lint")
+                 "workflow-lint", "firebase-tooling")
 
 
 class Classify(unittest.TestCase):
