@@ -93,7 +93,7 @@ class HouseholdsEmulatorTest {
             assertEquals(mapOf(ann to listOf("owner", "Ann")), members(home))
             assertEquals(listOf(home), fields("users/$ann", "householdId"))
 
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
             assertTrue(code, code.startsWith("${home}_"))
             assertEquals(
                 listOf(home, "Home", ann),
@@ -102,7 +102,7 @@ class HouseholdsEmulatorTest {
             assertEquals(now + Invites.LIFETIME_MS, read("invites/$code").getDate("expiresAt")?.time)
 
             val bob = signIn("Bob")
-            assertNull(households.createInvite(home)) // not a member: the household read is refused
+            assertNull(households.inviteCode(home)) // not a member: the household read is refused
             assertEquals(InviteLookup.Open("Home"), households.invite(code))
             assertEquals(Membership.Member(home), households.join(code))
             assertEquals(mapOf(ann to listOf("owner", "Ann"), bob to listOf("member", "Bob")), members(home))
@@ -120,9 +120,9 @@ class HouseholdsEmulatorTest {
         emulatorTest {
             signIn("Ann")
             val home = member(households.create("Home"))
-            val (revoked, open) = List(2) { checkNotNull(households.createInvite(home)) }
+            val (revoked, open) = List(2) { checkNotNull(households.inviteCode(home)) }
             now -= 8 * DAY_MS
-            val expired = checkNotNull(households.createInvite(home)) // the rules take any expiry up to 7 days
+            val expired = checkNotNull(households.inviteCode(home)) // the rules take any expiry up to 7 days
             now += 8 * DAY_MS
             session
                 .firestore()
@@ -156,11 +156,11 @@ class HouseholdsEmulatorTest {
         emulatorTest {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
             session.firestore().terminate().await() // the first step of a sign-out's clear(), not finished yet
 
             assertEquals(Membership.Failed, households.create("Second"))
-            assertNull(households.createInvite(home))
+            assertNull(households.inviteCode(home))
             assertEquals(InviteLookup.Failed, households.invite(code))
             assertEquals(Membership.Failed, households.join(code))
             assertEquals(listOf(HouseholdState.Failed), details.household(home).toList())
@@ -182,7 +182,7 @@ class HouseholdsEmulatorTest {
             val home = member(households.create("Home"))
             assertEquals(Membership.AlreadyInHousehold, households.create("Second"))
             assertEquals(listOf(home), fields("users/$ann", "householdId"))
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
 
             val bob = signIn("Bob")
             val away = member(households.create("Away"))
@@ -202,7 +202,7 @@ class HouseholdsEmulatorTest {
 
             auth.signOut()
             assertEquals(Membership.Failed, households.create("Home"))
-            assertNull(households.createInvite(home))
+            assertNull(households.inviteCode(home))
             assertEquals(InviteLookup.Failed, households.invite(code))
             assertEquals(Membership.Failed, households.join(code))
             assertEquals(listOf(HouseholdState.Failed), details.household(home).toList()) // not Gone: no refusal
@@ -222,9 +222,9 @@ class HouseholdsEmulatorTest {
         emulatorTest {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home)) // a read of the live household doc too
+            val code = checkNotNull(households.inviteCode(home)) // a read of the live household doc too
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
-            val second = checkNotNull(households.createInvite(home))
+            val second = checkNotNull(households.inviteCode(home))
             val bob = signIn("Bob")
             names.save(HouseholdNameCopy("away", "Away")) // a copy of another household
             assertEquals(Membership.Member(home), households.join(code))
@@ -259,15 +259,15 @@ class HouseholdsEmulatorTest {
         emulatorTest {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val (toBob, toCat) = List(2) { checkNotNull(households.createInvite(home)) }
+            val (toBob, toCat) = List(2) { checkNotNull(households.inviteCode(home)) }
             now -= 8 * DAY_MS
-            checkNotNull(households.createInvite(home)) // expired: Ann's cleanup deletes it
+            checkNotNull(households.inviteCode(home)) // expired: Ann's cleanup deletes it
             now += 8 * DAY_MS
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
-            val (bobOpen, bobRevoked) = List(2) { checkNotNull(households.createInvite(home)) }
+            val (bobOpen, bobRevoked) = List(2) { checkNotNull(households.inviteCode(home)) }
             now -= 8 * DAY_MS
-            val bobExpired = checkNotNull(households.createInvite(home))
+            val bobExpired = checkNotNull(households.inviteCode(home))
             now += 8 * DAY_MS
 
             // Bob lists only his own and deletes his expired one; Ann's expired one is not his to see
@@ -308,7 +308,7 @@ class HouseholdsEmulatorTest {
         emulatorTest {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val (toBob, toCat) = List(2) { checkNotNull(households.createInvite(home)) }
+            val (toBob, toCat) = List(2) { checkNotNull(households.inviteCode(home)) }
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
             names.save(HouseholdNameCopy("away", "Away"))
@@ -351,7 +351,7 @@ class HouseholdsEmulatorTest {
         emulatorTest {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val (toBob, toCat) = List(2) { checkNotNull(households.createInvite(home)) }
+            val (toBob, toCat) = List(2) { checkNotNull(households.inviteCode(home)) }
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
             assertEquals(HouseholdState.Live("Home", ann), details.household(home).first()) // the device saw the name
@@ -394,7 +394,7 @@ class HouseholdsEmulatorTest {
         emulatorTest {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
             signIn("Ann")
@@ -427,7 +427,7 @@ class HouseholdsEmulatorTest {
         emulatorTest {
             signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
             signIn("Ann")
@@ -515,12 +515,12 @@ class HouseholdsEmulatorTest {
         emulatorTest {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val kept = checkNotNull(households.createInvite(home))
-            val code = checkNotNull(households.createInvite(home))
+            val kept = checkNotNull(households.inviteCode(home))
+            val code = checkNotNull(households.inviteCode(home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
             moveInviteWindow(home) // Ann's 2 and Bob's 19 would be 21 in one window (M2-15)
-            repeat(LEAVER_INVITES) { checkNotNull(households.createInvite(home)) } // two pages and a full batch
+            repeat(LEAVER_INVITES) { checkNotNull(households.inviteCode(home)) } // two pages and a full batch
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
 
             assertEquals(Leaving.Left, households.leave(home))
@@ -538,8 +538,8 @@ class HouseholdsEmulatorTest {
         emulatorTest {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
-            val anns = setOf(code) + List(OVER_THE_BATCH) { checkNotNull(households.createInvite(home)) }
+            val code = checkNotNull(households.inviteCode(home))
+            val anns = setOf(code) + List(OVER_THE_BATCH) { checkNotNull(households.inviteCode(home)) }
             assertEquals(Leaving.Owner, households.leave(home)) // !O(uid): no page of invite deletes went first
             assertEquals(anns, invitesOf(home))
             assertTrue(read("households/$home/members/$ann").exists())
@@ -548,7 +548,7 @@ class HouseholdsEmulatorTest {
 
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
-            val bobs = List(OVER_THE_BATCH) { checkNotNull(households.createInvite(home)) }.toSet()
+            val bobs = List(OVER_THE_BATCH) { checkNotNull(households.inviteCode(home)) }.toSet()
             signIn("Ann")
             removeMember(home, bob)
             signIn("Bob")
@@ -565,10 +565,10 @@ class HouseholdsEmulatorTest {
         emulatorTest {
             signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
-            val bobs = List(OVER_THE_BATCH) { checkNotNull(households.createInvite(home)) }.toSet()
+            val bobs = List(OVER_THE_BATCH) { checkNotNull(households.inviteCode(home)) }.toSet()
             names.onSave = {
                 // between the Leave's household read and its invite query: a removal, in effect
                 session

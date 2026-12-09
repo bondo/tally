@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.household
 
+import android.app.Application
+import android.text.format.DateFormat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
@@ -23,8 +26,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.Date
 
 /** M1-19.2 and M1-19.4 (HH-01, HH-02, HH-04, wireframes 14 and 15): the household screen in English and Danish. */
+private const val LIMIT_END = 1_800_000_000_000L
+
 @RunWith(RobolectricTestRunner::class)
 class HouseholdScreenTest {
     @get:Rule
@@ -133,7 +139,7 @@ class HouseholdScreenTest {
                 HouseholdMessage.TransferFirst to "Transfer ownership before you leave the household",
                 HouseholdMessage.ManageFailed to "That could not be done. Try again.",
             )
-        expected.keys shouldBe HouseholdMessage.entries.toSet()
+        (expected.keys + HouseholdMessage.InviteLimitReached) shouldBe HouseholdMessage.entries.toSet()
         var state by mutableStateOf(HouseholdUiState(loaded = true))
         compose.setContent {
             TallyTheme(
@@ -156,6 +162,43 @@ class HouseholdScreenTest {
         (button.bottom <= message.top) shouldBe true
         (message.bottom <= join.top) shouldBe true
     }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theEnglishInviteLimitMessageNamesTheTimeTheWindowEnds() {
+        show(
+            HouseholdUiState(
+                loaded = true,
+                message = HouseholdMessage.InviteLimitReached,
+                inviteLimitResetsAt = LIMIT_END,
+            ),
+        )
+        compose
+            .onNodeWithText(
+                "The invite limit for this household is reached. You can invite again at ${timeOf(LIMIT_END)}.",
+            ).assertExists()
+        compose.onNodeWithText("Try again", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theDanishInviteLimitMessageNamesTheTimeTheWindowEnds() {
+        show(
+            HouseholdUiState(
+                loaded = true,
+                message = HouseholdMessage.InviteLimitReached,
+                inviteLimitResetsAt = LIMIT_END,
+            ),
+        )
+        compose
+            .onNodeWithText(
+                "Husstandens grænse for invitationer er nået. Du kan invitere igen kl. ${timeOf(LIMIT_END)}.",
+            ).assertExists()
+        compose.onNodeWithText("Prøv igen", substring = true).assertDoesNotExist()
+    }
+
+    private fun timeOf(ms: Long): String =
+        DateFormat.getTimeFormat(ApplicationProvider.getApplicationContext<Application>()).format(Date(ms))
 
     @Test
     @Config(qualifiers = "da")

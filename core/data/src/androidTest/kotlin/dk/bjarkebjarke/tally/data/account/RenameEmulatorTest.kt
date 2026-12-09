@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.account
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import dk.bjarkebjarke.tally.domain.household.Membership
 import kotlinx.coroutines.tasks.await
@@ -34,7 +35,7 @@ class RenameEmulatorTest {
     private suspend fun HouseholdsEmulatorTest.annAndBobAtHome(): Triple<String, String, String> {
         val ann = signIn("Ann")
         val home = member(households.create("Home"))
-        val code = checkNotNull(households.createInvite(home))
+        val code = checkNotNull(households.inviteCode(home))
         val bob = signIn("Bob")
         assertEquals(Membership.Member(home), households.join(code))
         return Triple(ann, bob, home)

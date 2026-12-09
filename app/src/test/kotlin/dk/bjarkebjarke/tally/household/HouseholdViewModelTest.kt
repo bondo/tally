@@ -5,6 +5,7 @@ import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.domain.household.InviteResult
 import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
@@ -217,9 +218,28 @@ class HouseholdViewModelTest {
         viewModel.invite()
         state.message shouldBe HouseholdMessage.NeedsConnection
         connectivity.online = true
-        households.inviteResult = null
+        households.inviteResult = InviteResult.Failed
         viewModel.invite()
         (state.message to state.shareCode) shouldBe (HouseholdMessage.InviteFailed to null)
+    }
+
+    @Test
+    fun aReachedInviteLimitSaysSoWithTheTimeTheWindowEndsAndLaterInvitesClearIt() {
+        inHousehold()
+        households.inviteResult = InviteResult.LimitReached(1_800_000_000_000L)
+        viewModel.invite()
+        (state.message to state.inviteLimitResetsAt) shouldBe
+            (HouseholdMessage.InviteLimitReached to 1_800_000_000_000L)
+        (state.shareCode to state.busy) shouldBe (null to false)
+        households.inviteResult = InviteResult.Created("h1_secret")
+        viewModel.invite()
+        (state.message to state.inviteLimitResetsAt) shouldBe (null to null)
+        state.shareCode shouldBe "h1_secret"
+        households.inviteResult = InviteResult.LimitReached(1L)
+        viewModel.invite()
+        connectivity.online = false
+        viewModel.invite()
+        (state.message to state.inviteLimitResetsAt) shouldBe (HouseholdMessage.NeedsConnection to null)
     }
 
     @Test
