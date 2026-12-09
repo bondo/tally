@@ -41,7 +41,8 @@ class Unevaluated(unittest.TestCase):
 
     def test_the_value_of_an_option_that_takes_one_may_hold_an_expansion(self):
         self.allow(['git commit -m "$MSG"', 'git commit -am "$MSG"', 'git commit -m "$(cat <<\'EOF\'\nx\nEOF\n)"', 'git commit -F "$F"',
-                    'git commit --message="$M" --author="$A"', 'git commit --message "$M"', 'git commit -m$M', 'git commit --amend -m "$(git log -1 --format=%B)"',
+                    'git commit --message="$M" --author="$A"', 'git commit --message "$M"', 'git commit -m$M',
+                    'git commit --amend -m "$(git log -1 --format=%B)"',
                     'git push -o "$X" origin work', 'git push --push-option="$X" origin work', 'git push origin "$(git branch --show-current)"',
                     'git push --force-with-lease="$X" origin work', 'git merge -m "$MSG" topic', 'git merge --message="$M" topic',
                     'git cherry-pick -m "$N" abc', 'git rebase -X "$S" main', "git commit -m x -- \"$f\"", "git push -u origin HEAD", "git status $x",

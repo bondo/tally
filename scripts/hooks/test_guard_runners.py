@@ -43,7 +43,8 @@ class Runners(unittest.TestCase):
                    f"setpriv --reuid 1000 {PUSH}", f"setpriv --reuid=1000 --regid=1000 --clear-groups {PUSH}", f"setpriv --no-new-privs {COMMIT}",
                    f"nsenter -t 1 -m {PUSH}", f"nsenter --target 1 --mount {PUSH}", f"nsenter --target=1 --net=/run/n {PUSH}",
                    f"nsenter -m/tmp/t {PUSH}", f"nsenter -mt {PUSH}", f"nsenter -S 0 -G 0 {COMMIT}", f"unshare -m {PUSH}",
-                   f"unshare --mount --pid --fork {PUSH}", f"unshare --map-user 1000 {PUSH}", f"unshare -r -- {PUSH}", f"unshare --propagation private {COMMIT}",
+                   f"unshare --mount --pid --fork {PUSH}", f"unshare --map-user 1000 {PUSH}", f"unshare -r -- {PUSH}",
+                   f"unshare --propagation private {COMMIT}",
                    f"unshare -mu/tmp/u {PUSH}", f"unshare --kill-child {PUSH}", "unshare -r git push origin main", "chroot / git push origin main"])
 
     def test_the_allowed_neighbours(self):
