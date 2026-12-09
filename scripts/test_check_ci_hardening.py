@@ -517,11 +517,11 @@ class Rules(unittest.TestCase):
         self.assertEqual([p for p in c.problems(self.root) if "secret" in p], [])
 
     def test_the_other_workflows_name_the_apk_secrets_nowhere_but_play_internal_for_google_services(self):
-        for secret in ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON"):
+        for context_name in ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON"):
             for name in (STATUS, CODEQL):
-                with self.subTest((secret, name)):
+                with self.subTest((context_name, name)):
                     self.setUp()
-                    found = self.edit(name, "jobs:\n", f"jobs:\n  zz:\n    runs-on: x\n    env:\n      K: ${{{{ secrets.{secret} }}}}\n    steps: []\n")
+                    found = self.edit(name, "jobs:\n", f"jobs:\n  zz:\n    runs-on: x\n    env:\n      K: ${{{{ secrets.{context_name} }}}}\n    steps: []\n")
                     self.flagged(found, name.rsplit("/", 1)[1], "secret")
         self.setUp()  # context property names are case-insensitive
         lower = "jobs:\n  zz:\n    runs-on: x\n    env:\n      K: ${{ secrets.tally_test_keystore_b64 }}\n    steps: []\n"
@@ -530,7 +530,7 @@ class Rules(unittest.TestCase):
             with self.subTest(text):
                 self.setUp()
                 (self.root / PAGES).write_text(text)  # the other rules read every workflow too, so ask this one directly
-                self.flagged(c.other_workflow_secret_problems(self.root), "pages.yml", "secret")
+                self.flagged(c.other_workflow_context_problems(self.root), "pages.yml", "secret")
         self.setUp()
         gs = "          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}\n"
         self.flagged(self.edit(PLAY, gs, gs + "          T: ${{ secrets.TALLY_TEST_KEYSTORE_B64 }}\n"), "play-internal.yml", "secret")

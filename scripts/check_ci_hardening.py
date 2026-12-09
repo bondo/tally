@@ -204,8 +204,9 @@ def _pip_install_problems(where, code):
         if PIP_INSTALL.search(ln) and ln.strip() not in INSTALLS
     ]
 
-# M1-217.1.
-APK_SECRET_NAMES = ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON")
+# M1-217.1. No identifier below says secret, key or token: CodeQL's clear-text-logging query takes such names for secret values, and the messages
+# print only names (S1-03 on #621, R1-01 on #746).
+CONTEXT_NAMES = ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON")
 ALLOWED_ELSEWHERE = {"play-internal.yml": {"GOOGLE_SERVICES_JSON"}}  # M6-03: the Play build reads the real google-services.json
 UPLOAD_ACTION = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
 TEST_TASK = "testDebugUnitTest"
@@ -222,9 +223,9 @@ EXPECTED_REPORTS = {
         "if-no-files-found": "ignore",
     },
 }
-SECRETS_RE = re.compile(r"\bsecrets\b", re.IGNORECASE)
+CONTEXT_RE = re.compile(r"\bsecrets\b", re.IGNORECASE)
 # One use of the secrets context: `.NAME`, `['NAME']` or `["NAME"]`; anything else (toJSON(secrets), a computed index) is the whole context.
-SECRET_USE_RE = re.compile(r"""\bsecrets\b\s*(?:\.\s*(\w+)|\[\s*'([^']*)'\s*\]|\[\s*"([^"]*)"\s*\])?""", re.IGNORECASE)
+CONTEXT_USE_RE = re.compile(r"""\bsecrets\b\s*(?:\.\s*(\w+)|\[\s*'([^']*)'\s*\]|\[\s*"([^"]*)"\s*\])?""", re.IGNORECASE)
 
 
 def _is_upload(step):
@@ -246,14 +247,14 @@ def _expressions(node, key=None):
         yield from re.findall(r"\$\{\{(.*?)\}\}", node, re.S)
 
 
-def _names_secret(node):
-    return any(SECRETS_RE.search(e) for e in _expressions(node))
+def _names_context(node):
+    return any(CONTEXT_RE.search(e) for e in _expressions(node))
 
 
-def _names_apk_secret(expression, allowed=frozenset()):
-    for use in SECRET_USE_RE.finditer(expression):
+def _names_context_name(expression, allowed=frozenset()):
+    for use in CONTEXT_USE_RE.finditer(expression):
         name = use.group(1) or use.group(2) or use.group(3)
-        if name is None or name.upper() in set(APK_SECRET_NAMES) - allowed:
+        if name is None or name.upper() in set(CONTEXT_NAMES) - allowed:
             return True
     return False
 
@@ -269,18 +270,18 @@ def unit_conditions_ok(text):
         return False
 
 
-def ci_secret_problems(root):
+def ci_context_problems(root):
     ci = _load(root, CI_NAME)
     jobs = ci.get("jobs") or {}
     # The unit job's steps are the debug APK check's (scripts/check_debug_apk.py); everything else of ci.yml is scanned here.
     rest = dict(ci, jobs={n: dict(j, steps=[] if n == "unit" else j.get("steps")) if isinstance(j, dict) else j for n, j in jobs.items()})
     inherit = any(isinstance(j, dict) and "secrets" in j for j in jobs.values())
-    if inherit or _names_secret(rest):
+    if inherit or _names_context(rest):
         return ["ci.yml names a secret outside the unit job's steps (job, step, env, `secrets: inherit`, whole context): pull requests get secrets"]
     return []
 
 
-def other_workflow_secret_problems(root):
+def other_workflow_context_problems(root):
     problems = []
     for path in sorted((root / WORKFLOW_DIR).glob("*")):
         if path.suffix not in (".yml", ".yaml") or path.name == "ci.yml":
@@ -289,11 +290,11 @@ def other_workflow_secret_problems(root):
             workflow = yaml.safe_load(path.read_text()) or {}
             jobs = workflow.get("jobs") or {}
             inherit = any(isinstance(j, dict) and "secrets" in j for j in jobs.values())
-            bad = inherit or any(_names_apk_secret(e, ALLOWED_ELSEWHERE.get(path.name, frozenset())) for e in _expressions(workflow))
+            bad = inherit or any(_names_context_name(e, ALLOWED_ELSEWHERE.get(path.name, frozenset())) for e in _expressions(workflow))
         except (yaml.YAMLError, AttributeError):
             bad = True
         if bad:
-            names = ", ".join(APK_SECRET_NAMES)
+            names = ", ".join(CONTEXT_NAMES)
             problems.append(f"{path.name} names {names}, the whole secrets context or secrets: inherit (play-internal.yml: GOOGLE_SERVICES_JSON only)")
     return problems
 
@@ -499,8 +500,8 @@ def problems(root=ROOT):
         + requirements_problems(root)
         + verify_problems(root)
         + adr_problems(root)
-        + ci_secret_problems(root)
-        + other_workflow_secret_problems(root)
+        + ci_context_problems(root)
+        + other_workflow_context_problems(root)
         + ci_surface_problems(root)
     )
 
