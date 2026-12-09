@@ -4935,10 +4935,86 @@ class MergeAgentRetiredTests(unittest.TestCase):
                 self.assertTrue([p for p in prompt_rules.check_card_text(card + "\n" + old + "\n", doc) if p.startswith("card-pin")])
 
 
+class DecisionsDocAlignmentTests(unittest.TestCase):
+    """docs/DECISIONS.md alignment (owner decision 7541568913 item 6; the process-doc changes listed in the body of #738): the standing decisions live in
+    `docs/DECISIONS.md` and the state block keeps only in-flight one-offs (MS2), the orchestrator sets the worker cap itself and worker sessions hold a slot
+    (PC1, PC3), "require branches to be up to date" stays off (MG4), the owner-task status flip has its own PR (MG1), performance changes carry before and
+    after figures (MT1) and `verify.sh --fast` for UI and docs tasks is permanent with run times recorded (MT3). Each phrase must be in the real file and
+    pinned by a `decisions-doc` rule (deleting it fails the checker); the replaced wording must be rejected."""
+
+    ORCH, REVIEW, CARD = "docs/ORCHESTRATION.md", "REVIEW.md", "agents/prompts/orchestrator-card.md"
+    PINNED = (
+        (ORCH, '`decisions`: only the one-off owner decisions still in flight (a single pr or task; comment id and what); the standing rules are in `docs/decisions.md`, never in the block (§3.5).'),
+        (ORCH, "standing owner decisions (owner decision 7541568913 item 6): the standing rules are `docs/decisions.md`, which replaces the pinned standing-decisions comment 7457898961 and the state body's `decisions` list; it changes only through a decisions-only pr that the approver approves."),
+        (ORCH, "the block's `decisions` list keeps only one-off decisions still in flight (a single pr or task), and the orchestrator removes an entry once its pr merged, its task is done or a later decision replaced it"),
+        (ORCH, "carries over only the old block's `decisions` entries that are still in flight (one-off decisions, once)"),
+        (ORCH, '3. the standing owner decisions are `docs/decisions.md`, not comments on the state issue; only the in-flight `decisions` entries move.'),
+        (ORCH, 'then the state body and `docs/decisions.md` (the standing owner rules), then the comments since the last `handover`'),
+        (ORCH, 'worker sessions hold a slot, including an implementer whose pr waits for review and an idle implementer on a parked bug; an implementer whose pr has passed review does not (until its pr comes back to it), and reviewers, approvers and the orchestrator never hold one'),
+        (ORCH, 'the orchestrator sets the cap on non-m1 worker sessions itself, raising and lowering it from the daily pacing run (`scripts/agent_metrics.py pacing`: cap = ceil(((b - s)/h - o)/r), aiming at 100 % of the weekly budget at the next `resetsat`, clamped to 1..10 while weekly usage is below 90 %); there is no owner cap and no recompute at `resetsat` minus 24 h'),
+        (ORCH, 'the worker cap is set by the orchestrator from the daily pacing run (§7.1), not by the owner'),
+        (ORCH, 'branches need not be up to date (docs/decisions.md mg4, owner decision 7541568913 item 4): "require branches to be up to date before merging" stays off for good'),
+        (ORCH, '`scripts/update-branch.sh` (above) only when `merge_ready.py` refuses for another reason'),
+        (ORCH, 'no server-side update-branch is used while one starts no ci'),
+        (ORCH, 'up to date stays off (mg4); when a branch had to be updated, `--wait` replaces the manual wait for ci'),
+        (ORCH, 'its `status = "done"` flip lands at once in its own status-sync pr (docs/decisions.md mg1), never bundled with a feature pr'),
+        (ORCH, '`scripts/verify.sh --fast` on ui and docs tasks, for good, with their local run times recorded (owner decision 7541673061, ending the trial of 7506807547; docs/decisions.md mt3)'),
+        (ORCH, "on a ui or docs task run `scripts/verify.sh --fast` instead of the full local run and record your local verify run times in the pr body's test evidence (owner decision 7541673061)"),
+        ("implementer", 'a performance change states its metric and carries before and after figures from the same setup in the pr body, or says why none could be taken (owner decision 7517126875, `docs/decisions.md` mt1)'),
+        ("orchestrator", 'carries over only the `decisions` entries still in flight (the standing rules are `docs/decisions.md`)'),
+        (REVIEW, '15. **performance (owner decision 7517126875, `docs/decisions.md` mt1)**: a change made for performance, or one that visibly changes it, states its metric and carries before and after figures from the same setup, or says why none could be taken; a missing statement or figure is a `minor` finding.'),
+        (CARD, "the standing owner rules are in `docs/decisions.md` (read it with the state body); the body's `decisions` list holds only one-off decisions still in flight."),
+    )
+    STALE = (
+        (ORCH, '* `decisions`: the standing owner decisions (comment id and what), carried over once at a rotation (§3.5).'),
+        (ORCH, "and carries over the old block's `decisions` list once; everything else is rebuilt from reality"),
+        (ORCH, '3. The standing owner decisions stay the comments they are (cited by number); only the `decisions` list moves.'),
+        (ORCH, '* **Strict up-to-date merge procedure:** `main` requires branches to be up to date, so merge one PR at a time.'),
+        (ORCH, 'Strict up-to-date stays ON (D5): once the branch is updated, `--wait` replaces the manual wait for CI.'),
+        (ORCH, 'The next PR that touches the file sets `status = "done"`; `drift` lists what is outstanding'),
+        (ORCH, '`scripts/verify.sh --fast` on UI and docs tasks (owner decision 7506807547, #663)'),
+        (ORCH, 'cap = floor((R/H - O) / r), clamped 1..10'),
+        ("implementer", 'a trial measured on minutes from spawn to first push and extra CI-red fix pushes'),
+        ("orchestrator", 'carries the `decisions` list over once'),
+    )
+
+    def text(self, key):
+        path = ROOT / key if "/" in key or key.endswith(".md") else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def problems(self, key, text):
+        found = prompt_rules.check_doc_text(key, text) if "/" in key or key.endswith(".md") else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("decisions-doc") or p.startswith("impl-verify-fast")]
+
+    def test_the_real_files_carry_every_phrase(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase, prompt_rules.normalize(self.text(key)).lower())
+
+    def test_the_real_files_pass_the_rules(self):
+        for key in sorted({k for k, _ in self.PINNED}):
+            with self.subTest(key=key):
+                self.assertEqual(self.problems(key, self.text(key)), [])
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key))
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(key, cut))
+
+    def test_the_replaced_wording_is_rejected(self):
+        for key, old in self.STALE:
+            with self.subTest(key=key, old=old[:60]):
+                self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
+
+
 class Decisions7506807547Tests(unittest.TestCase):
-    """Owner decision 7506807547 (#663, 2026-12-08), trial (M1-212): on a UI task or a docs task the implementer runs `scripts/verify.sh --fast` instead of
-    the full run and CI's `unit` job is the gate; the security-rules, sync-merge and release areas, `core/domain` and data code, and tooling keep the full
-    run. The phrases must be in the real prompt and pinned by the `impl-verify-fast-ui-docs` rule; the wording that widens or drops the scope must fail."""
+    """Owner decision 7506807547 (#663, 2026-12-08), made permanent by 7541673061 (docs/DECISIONS.md MT3): on a UI task or a docs task the implementer runs
+    `scripts/verify.sh --fast` instead of the full run, for good, records its local run times, and CI's `unit` job is the gate; the security-rules, sync-merge
+    and release areas, `core/domain` and data code, and tooling keep the full run. The phrases must be in the real prompt and pinned by the
+    `impl-verify-fast-ui-docs` rule; the wording that widens, drops the scope or calls it a trial must fail."""
 
     RULE = "impl-verify-fast-ui-docs"
     PHRASES = (
@@ -4946,7 +5022,9 @@ class Decisions7506807547Tests(unittest.TestCase):
         "`scripts/verify.sh --fast` replaces that full run",
         "ci's `unit` job is the gate",
         "the security-rules, sync-merge and release areas, `core/domain` and data code, and tooling keep the full run",
-        "owner decision 7506807547",
+        "owner decisions 7506807547 and 7541673061",
+        "before the pr is marked ready, for good, and ci's `unit` job is the gate",
+        "record your local `scripts/verify.sh` run times",
     )
 
     def text(self):
@@ -4968,6 +5046,8 @@ class Decisions7506807547Tests(unittest.TestCase):
             ("and tooling keep the full run", "and tooling run --fast too"),  # tooling must keep the full run
             ("`docs/` and `readme.md` only", "`docs/`, `readme.md` and `scripts/`"),  # docs scope widened
             ("ci's `unit` job is the gate", "nobody gates unit tests"),
+            ("for good, and ci's", "for a trial, and ci's"),  # permanent, not a trial
+            ("record your local `scripts/verify.sh` run times", "note the run times"),
         )
         for old, new in mutations:
             with self.subTest(old=old[:50]):
@@ -4982,7 +5062,7 @@ class Decisions7506807547Tests(unittest.TestCase):
 
     def test_orchestration_points_at_the_decision(self):
         doc = (ROOT / "docs/ORCHESTRATION.md").read_text(encoding="utf-8")
-        self.assertIn("`scripts/verify.sh --fast` on UI and docs tasks (owner decision 7506807547", doc)
+        self.assertIn("`scripts/verify.sh --fast` on UI and docs tasks, for good, with their local run times recorded (owner decision 7541673061", doc)
 
 
 if __name__ == "__main__":
