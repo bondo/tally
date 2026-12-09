@@ -1282,6 +1282,8 @@ class WarmDaemonWiring(unittest.TestCase):
             '                        "-Dorg.gradle.daemon.idletimeout=60000",\n',
             '                        "--daemon",\n',
             '                        // "--daemon",\n                        // "-Dorg.gradle.daemon.idletimeout=60000",\n',
+            '                        /*\n' + flags + '                        */\n',
+            '                        /* "--daemon", */\n                        "-Dorg.gradle.daemon.idletimeout=60000",\n',
         ]
         for new in cases:
             self.assertNotEqual(self.licensee_problems(build.replace(flags, new, 1)), [], new)
