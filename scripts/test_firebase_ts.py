@@ -319,14 +319,18 @@ def mutant_problems(listing, mutant_files=MUTANT_FILES, minimum=MIN_MUTANTS):
 
 
 def project_id_problems(files):
-    """`files` maps each test file to its text. Every initializeTestEnvironment call takes `projectId: h.PROJECT`, or a `projectId`
-    const built from it (harness.ts: one id per jest worker), so two workers never share a project and one clearFirestore never wipes
-    another worker's data."""
+    """`files` maps each test file to its text. Every initializeTestEnvironment call takes `projectId: h.PROJECT`, or a shorthand
+    `projectId` that the code right before the call binds from it (`const projectId = `${h.PROJECT}-x`;`, then the call, maybe as
+    `const env = await`): not a comment, another scope or an overwritten binding. harness.ts gives one id per jest worker, so two workers
+    never share a project and one clearFirestore never wipes another worker's data."""
     problems = []
     for name, text in files.items():
-        for call in text.split("initializeTestEnvironment(")[1:]:
-            own = re.match(r"\s*\{\s*projectId: h\.PROJECT\b", call)
-            bound = re.match(r"\s*\{\s*projectId\s*[,}]", call) and re.search(r"const projectId = `\$\{h\.PROJECT\}", text)
+        code = re.sub(r"//[^\n]*|/\*.*?\*/", "", text, flags=re.DOTALL)
+        for call in re.finditer(r"initializeTestEnvironment\(", code):
+            args = code[call.end():]
+            own = re.match(r"\s*\{\s*projectId: h\.PROJECT\b", args)
+            bind = r"const projectId = `\$\{h\.PROJECT\}[^`]*`;\s*(?:(?:const|let|var)\s+\w+\s*=\s*)?(?:await\s+)?\Z"
+            bound = re.match(r"\s*\{\s*projectId\s*[,}]", args) and re.search(bind, code[:call.start()])
             if not (own or bound):
                 problems.append(f"{name}: initializeTestEnvironment without projectId: h.PROJECT")
     return problems
@@ -764,11 +768,12 @@ class ParallelRulesTests(unittest.TestCase):
         self.assertEqual(project_id_problems({"a.test.ts": bound.replace("await", "// note\nawait")}), [])
         # S3-01: the binding is the one just before the call, as code: not a comment, not in another scope, not an overwritten one.
         literal = bound.replace("`${h.PROJECT}-trap`", '"demo-tally"')
+        binding, call = bound.split("\n", 1)
         for what, text in {
-            "binding only in a comment": "// " + bound.split("\n", 1)[0] + "\n" + literal,
-            "binding in a block comment": "/* " + bound.split("\n", 1)[0] + " */\n" + literal,
-            "binding in another scope": "function a() {\n" + bound.split("\n", 1)[0] + "\n}\nfunction b(projectId: string) {\n" + bound.split("\n", 1)[1] + "}\n",
-            "an earlier binding, then a literal one": bound.split("\n", 1)[0] + "\n" + literal,
+            "binding only in a comment": "// " + binding + "\n" + literal,
+            "binding in a block comment": "/* " + binding + " */\n" + literal,
+            "binding in another scope": "function a() {\n" + binding + "\n}\nfunction b(projectId: string) {\n" + call + "}\n",
+            "an earlier binding, then a literal one": binding + "\n" + literal,
             "binding, then a reassignment": bound.replace("await", 'projectId = "demo-tally";\nawait'),
             "second call after a literal binding": bound + literal,
             "shorthand bound to a literal": bound.replace("`${h.PROJECT}-trap`", '"demo-tally-trap"'),
