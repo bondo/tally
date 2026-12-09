@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
 import dk.bjarkebjarke.tally.domain.household.Membership
+import dk.bjarkebjarke.tally.household.JoinProgress
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +58,7 @@ class JoinViewModel
         private val me: CurrentMembership,
         private val households: Households,
         private val connectivity: Connectivity,
+        val progress: JoinProgress,
     ) : ViewModel() {
         private val state = MutableStateFlow<JoinUiState>(JoinUiState.Loading)
         val uiState: StateFlow<JoinUiState> = state.asStateFlow()

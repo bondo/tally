@@ -38,6 +38,7 @@ class HouseholdViewModel(
     private val households: Households,
     private val details: HouseholdDetails,
     private val connectivity: Connectivity,
+    val joins: JoinProgress,
     private val clock: () -> Long,
 ) : ViewModel() {
     @Inject
@@ -46,7 +47,8 @@ class HouseholdViewModel(
         households: Households,
         details: HouseholdDetails,
         connectivity: Connectivity,
-    ) : this(me, households, details, connectivity, System::currentTimeMillis)
+        joins: JoinProgress,
+    ) : this(me, households, details, connectivity, joins, System::currentTimeMillis)
 
     private val state = MutableStateFlow(HouseholdUiState())
     val uiState: StateFlow<HouseholdUiState> = state.asStateFlow()

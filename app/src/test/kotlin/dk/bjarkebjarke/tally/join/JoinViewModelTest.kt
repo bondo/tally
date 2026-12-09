@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.join
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
 import dk.bjarkebjarke.tally.domain.household.Membership
+import dk.bjarkebjarke.tally.household.JoinProgress
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
@@ -25,7 +26,8 @@ class JoinViewModelTest {
     private val membership = FakeCurrentMembership()
     private val households = FakeHouseholds(membership)
     private val connectivity = FakeConnectivity()
-    private val viewModel by lazy { JoinViewModel(membership, households, connectivity) }
+    private val progress = JoinProgress()
+    private val viewModel by lazy { JoinViewModel(membership, households, connectivity, progress) }
     private val state get() = viewModel.uiState.value
     private val open = JoinUiState.Open("Vestergade 12")
 
@@ -103,6 +105,28 @@ class JoinViewModelTest {
         viewModel.confirm()
         households.joined shouldBe listOf(CODE)
         state shouldBe JoinUiState.Joined
+    }
+
+    @Test
+    fun theJoinIsOpenForTheHouseholdScreenUntilItReturnsWhateverItAnswers() {
+        val gate = CompletableDeferred<Unit>()
+        households.gate = gate
+        viewModel.open(CODE)
+        viewModel.confirm()
+        progress.joining.value shouldBe true
+        gate.complete(Unit)
+        progress.joining.value shouldBe false
+        households.joinResult = Membership.Failed
+        viewModel.confirm()
+        progress.joining.value shouldBe false
+    }
+
+    @Test
+    fun anOfflineJoinIsNeverOpen() {
+        viewModel.open(CODE)
+        connectivity.online = false
+        viewModel.confirm()
+        progress.joining.value shouldBe false
     }
 
     @Test
