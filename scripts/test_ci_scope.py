@@ -28,8 +28,8 @@ SCRIPT = ROOT / "scripts" / "ci_scope.py"
 DEBUG_APK_IF = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 TEST_REPORTS_IF = "failure()"
 CLEANUP_IF = f"always() && {DEBUG_APK_IF}"
-REQUIRED_JOBS = ("wrapper", "static", "selftests", "unit", "firebase", "ui", "screenshots", "release-smoke", "guards", "secrets", "tasks", "python-lint",
-                 "workflow-lint")
+REQUIRED_JOBS = ("wrapper", "static", "selftests", "unit", "pit", "firebase", "ui", "screenshots", "release-smoke", "guards", "secrets", "tasks",
+                 "python-lint", "workflow-lint")
 
 
 class Classify(unittest.TestCase):
@@ -203,35 +203,68 @@ CI_STEPS = [
 
 
 PIT_CACHE_USES = "actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5"
-PIT_GRADLE_STEP = "unit tests and coverage"
+PIT_GRADLE_STEP = "mutation tests"
+PIT_TASK = ":core:domain:pitest"
+PIT_RUN = f"./gradlew -q --console=plain {PIT_TASK}"
+UNIT_RUN_END = f"koverVerify :app:assembleDebug :app:assembleDebugAndroidTest -x {PIT_TASK}"
 
 
 def pit_history_problems(text):
-    """M1-213.4: the unit job restores PIT's history of main and saves the new one, in one actions/cache step with no `if:`.
+    """M1-213.4, M1-213.5: the pit job restores PIT's history of main and saves the new one, in one actions/cache step with no `if:`.
 
     The key is new on every run (cache entries are immutable, so a fixed key would keep the first history for ever) and the restore key
     is the prefix, so a run finds the latest entry of its own ref, then the base branch's, then main's. GitHub scopes caches by ref: a pull
     request reads main's entries but main never reads a pull request's, so a PR's history cannot reach the full run on main. The step
     sits before the Gradle step that runs PIT, and its path is the file PitestPlugin.kt writes (core/domain/build/pit-history).
     """
-    unit = job_in(text, "unit") or ""
-    steps = [st for st in re.split(r"(?m)^(?=      - )", unit.split("    steps:\n", 1)[-1]) if "actions/cache" in st]
+    pit = job_in(text, "pit") or ""
+    steps = [st for st in re.split(r"(?m)^(?=      - )", pit.split("    steps:\n", 1)[-1]) if "actions/cache" in st]
     if len(steps) != 1:
-        return [f"unit: {len(steps)} actions/cache steps, want 1"]
+        return [f"pit: {len(steps)} actions/cache steps, want 1"]
     step = steps[0]
     problems = []
     if f"uses: {PIT_CACHE_USES}\n" not in step:
-        problems.append("unit: cache step is not the pinned actions/cache")
+        problems.append("pit: cache step is not the pinned actions/cache")
     if not re.search(r"(?m)^          path: core/domain/build/pit-history$", step):
-        problems.append("unit: cache path is not core/domain/build/pit-history")
+        problems.append("pit: cache path is not core/domain/build/pit-history")
     if not re.search(r"(?m)^          key: pit-history-\$\{\{ github\.run_id \}\}$", step):
-        problems.append("unit: cache key is not pit-history-${{ github.run_id }}")
+        problems.append("pit: cache key is not pit-history-${{ github.run_id }}")
     if not re.search(r"(?m)^          restore-keys: pit-history-$", step):
-        problems.append("unit: cache restore-keys is not pit-history-")
+        problems.append("pit: cache restore-keys is not pit-history-")
     if re.search(r"(?m)^\s*(?:-\s+)?(?:if|continue-on-error):", step):
-        problems.append("unit: cache step has if or continue-on-error")
-    if unit.find("actions/cache") > unit.find(PIT_GRADLE_STEP) or unit.find(PIT_GRADLE_STEP) < 0:
-        problems.append("unit: cache step is not before the Gradle step that runs PIT")
+        problems.append("pit: cache step has if or continue-on-error")
+    if pit.find("actions/cache") > pit.find(f"- name: {PIT_GRADLE_STEP}") or pit.find(f"- name: {PIT_GRADLE_STEP}") < 0:
+        problems.append("pit: cache step is not before the Gradle step that runs PIT")
+    return problems
+
+
+def uncommented(body):
+    return "\n".join(ln for ln in body.splitlines() if not ln.lstrip().startswith("#"))
+
+
+def pit_job_problems(text):
+    """M1-213.5: PIT runs in the pit job and nowhere else; the unit job leaves it out of koverVerify with `-x`, and only that job does."""
+    problems = []
+    pit = uncommented(job_in(text, "pit") or "")
+    if not re.search(rf"(?m)^        run: {re.escape(PIT_RUN)}$(?!\n {{9}})", pit):
+        problems.append(f"pit: does not run {PIT_RUN}")
+    if re.search(r"(?m)^\s*(?:-\s+)?if:", pit) or "continue-on-error" in pit:
+        problems.append("pit: if or continue-on-error")
+    if re.search(r"(?m)^    (?:permissions|env|container|services|defaults|strategy|outputs):", pit):
+        problems.append("pit: job-level key other than name, runs-on, timeout-minutes and steps")
+    if "-x " in pit:
+        problems.append("pit: excludes a task")
+    unit = uncommented(job_in(text, "unit") or "")
+    if not re.search(rf"(?m)^          \./gradlew [^\n]*testDebugUnitTest [^\n]*{re.escape(UNIT_RUN_END)}$(?!\n {{11}})", unit):
+        problems.append(f"unit: the Gradle step does not end with `{UNIT_RUN_END}`")
+    if "actions/cache" in unit:
+        problems.append("unit: has a cache step (PIT's history belongs to the pit job)")
+    for name in job_names(text):
+        body = uncommented(job_in(text, name) or "")
+        if name != "pit" and PIT_TASK in body and not (name == "unit" and body.count(PIT_TASK) == 1):
+            problems.append(f"{name}: names {PIT_TASK} (only the pit job runs it, and the unit job excludes it once)")
+        if name != "unit" and f"-x {PIT_TASK}" in body:
+            problems.append(f"{name}: excludes {PIT_TASK} (only the unit job may)")
     return problems
 
 
@@ -243,6 +276,7 @@ def wiring_problems(text):
         # No `$` match followed by a more-indented line: YAML folds that line into the run scalar (`|| true`, `--help`).
         if not re.search(rf"(?m)^        run: {re.escape(cmd)}$(?!\n {{9}})", body):
             problems.append(f"{job}: does not run {cmd}")
+    problems += pit_job_problems(text)
     for job in dict.fromkeys(job for job, _cmd, _source in CI_STEPS):
         body = job_in(text, job) or ""
         # M1-164, M1-217: in the unit job an allowlist: the only step with an `if:` or continue-on-error is the one scripts/check_ci_hardening.py
@@ -395,41 +429,79 @@ class CiWiring(unittest.TestCase):
                 self.assertIn(keys, self.mutated_in("selftests", run, run + extra))
         self.assertIn("selftests: job missing", self.mutated("  selftests:\n    name: selftests\n", "  selftest:\n    name: selftest\n"))
 
-    def test_the_unit_job_restores_and_saves_pits_history_with_no_condition(self):
+    def test_the_pit_job_restores_and_saves_pits_history_with_no_condition(self):
         # M1-213.4: every mutation of the cache step is flagged; the real step is the shape pit_history_problems documents.
         self.assertEqual(pit_history_problems(ci_text()), [])
         step = "      - uses: " + PIT_CACHE_USES + "\n"
-        # A step with no `if:` leaves the unit-job condition rule alone; an `if:` on it breaks that rule (scripts/check_ci_hardening.py).
         self.assertTrue(check_ci_hardening.unit_conditions_ok(ci_text()))
-        conditional = step.replace("      - uses: ", "      - if: github.event_name == 'pull_request'\n        uses: ")
-        self.assertFalse(check_ci_hardening.unit_conditions_ok(ci_text().replace(step, conditional, 1)))
         path = "          path: core/domain/build/pit-history\n"
         key = "          key: pit-history-${{ github.run_id }}\n"
         restore = "          restore-keys: pit-history-\n"
         cases = [
-            ("unit: 0 actions/cache steps, want 1", step, ""),
-            ("unit: cache step is not the pinned actions/cache", PIT_CACHE_USES, "actions/cache@v5"),
-            ("unit: cache step is not the pinned actions/cache", "# v5.0.5", "# v5.0.4"),
-            ("unit: cache path is not core/domain/build/pit-history", path, "          path: core/domain/build\n"),
-            ("unit: cache path is not core/domain/build/pit-history", path, "          path: build/pit-history\n"),
-            ("unit: cache key is not pit-history-${{ github.run_id }}", key, "          key: pit-history\n"),
-            ("unit: cache key is not pit-history-${{ github.run_id }}", key, "          key: pit-history-${{ github.sha }}\n"),
-            ("unit: cache restore-keys is not pit-history-", restore, ""),
-            ("unit: cache restore-keys is not pit-history-", restore, "          restore-keys: other-\n"),
-            ("unit: cache step has if or continue-on-error", step, "      - if: github.event_name == 'pull_request'\n        uses: " + PIT_CACHE_USES + "\n"),
-            ("unit: cache step has if or continue-on-error", restore, restore + "        continue-on-error: true\n"),
-            ("unit: if or continue-on-error", restore, restore + "        if: github.event_name == 'pull_request'\n"),
+            ("pit: 0 actions/cache steps, want 1", step, ""),
+            ("pit: cache step is not the pinned actions/cache", PIT_CACHE_USES, "actions/cache@v5"),
+            ("pit: cache step is not the pinned actions/cache", "# v5.0.5", "# v5.0.4"),
+            ("pit: cache path is not core/domain/build/pit-history", path, "          path: core/domain/build\n"),
+            ("pit: cache path is not core/domain/build/pit-history", path, "          path: build/pit-history\n"),
+            ("pit: cache key is not pit-history-${{ github.run_id }}", key, "          key: pit-history\n"),
+            ("pit: cache key is not pit-history-${{ github.run_id }}", key, "          key: pit-history-${{ github.sha }}\n"),
+            ("pit: cache restore-keys is not pit-history-", restore, ""),
+            ("pit: cache restore-keys is not pit-history-", restore, "          restore-keys: other-\n"),
+            ("pit: cache step has if or continue-on-error", step, "      - if: github.event_name == 'pull_request'\n        uses: " + PIT_CACHE_USES + "\n"),
+            ("pit: cache step has if or continue-on-error", restore, restore + "        continue-on-error: true\n"),
+            ("pit: if or continue-on-error", restore, restore + "        if: github.event_name == 'pull_request'\n"),
         ]
         for problem, old, new in cases:
             with self.subTest(problem=problem, old=old[:40], new=new[:40]):
-                self.assertIn(problem, self.mutated_in("unit", old, new))
+                self.assertIn(problem, self.mutated_in("pit", old, new))
         # Placed after the Gradle step it would restore the history only after PIT ran.
         text = ci_text()
-        body = job_in(text, "unit")
+        body = job_in(text, "pit")
         start = body.index(step)
         block = body[start:body.index("      - name: ", start + 1) if "      - name: " in body[start + 1:] else len(body)]
-        moved = body.replace(block, "", 1).replace("      - name: PIT task fixture tests", block + "      - name: PIT task fixture tests", 1)
-        self.assertIn("unit: cache step is not before the Gradle step that runs PIT", wiring_problems(text.replace(body, moved, 1)))
+        moved = body.replace(block, "", 1).rstrip("\n") + "\n" + block
+        self.assertIn("pit: cache step is not before the Gradle step that runs PIT", wiring_problems(text.replace(body, moved, 1)))
+
+    def test_pit_runs_in_its_own_job_and_the_unit_job_leaves_it_out(self):
+        # M1-213.5: PIT moved from the unit job (koverVerify depends on it) to the pit job; every way of putting it back or losing it is flagged.
+        text = ci_text()
+        self.assertEqual(pit_job_problems(text), [])
+        self.assertIn(UNIT_RUN_END, job_in(text, "unit") or "")
+        self.assertIn(PIT_RUN, job_in(text, "pit") or "")
+        run = f"        run: {PIT_RUN}\n"
+        gone = f"pit: does not run {PIT_RUN}"
+        unit_gone = f"unit: the Gradle step does not end with `{UNIT_RUN_END}`"
+        cases = [
+            ("pit", gone, run, ""),
+            ("pit", gone, run, f"        # run: {PIT_RUN}\n"),
+            ("pit", gone, run, run.rstrip() + " || true\n"),
+            ("pit", gone, run, run + "          || true\n"),
+            ("pit", gone, PIT_TASK, ":core:domain:test"),
+            ("pit", "pit: if or continue-on-error", run, run + "        if: github.event_name == 'push'\n"),
+            ("pit", "pit: if or continue-on-error", run, run + "        continue-on-error: true\n"),
+            ("pit", "pit: if or continue-on-error", "    steps:\n", "    steps:\n      - if: false\n        run: 'true'\n"),
+            ("pit", "pit: excludes a task", run, run.rstrip() + " -x detekt\n"),
+            ("pit", "pit: job-level key other than name, runs-on, timeout-minutes and steps", "    timeout-minutes: 30\n",
+             "    timeout-minutes: 30\n    env:\n      GRADLE_OPTS: -Xmx1g\n"),
+            ("unit", unit_gone, f" -x {PIT_TASK}", ""),
+            ("unit", unit_gone, f"-x {PIT_TASK}", "-x :core:domain:test"),
+            ("unit", f"unit: names {PIT_TASK} (only the pit job runs it, and the unit job excludes it once)", "      - name: coverage impact tests",
+             f"      - run: ./gradlew {PIT_TASK}\n      - name: coverage impact tests"),
+            ("unit", "unit: has a cache step (PIT's history belongs to the pit job)", "      - name: coverage impact tests",
+             f"      - uses: {PIT_CACHE_USES}\n      - name: coverage impact tests"),
+            ("static", f"static: names {PIT_TASK} (only the pit job runs it, and the unit job excludes it once)", "      - name: gradle repos check tests",
+             f"      - run: ./gradlew {PIT_TASK}\n      - name: gradle repos check tests"),
+            ("static", f"static: excludes {PIT_TASK} (only the unit job may)", "      - name: gradle repos check tests",
+             f"      - run: ./gradlew test -x {PIT_TASK}\n      - name: gradle repos check tests"),
+            ("tasks", f"tasks: names {PIT_TASK} (only the pit job runs it, and the unit job excludes it once)", "      - name: tasks.py tests",
+             f"      - run: ./gradlew {PIT_TASK}\n      - name: tasks.py tests"),
+        ]
+        for name, problem, old, new in cases:
+            with self.subTest(job=name, problem=problem, new=new[:50]):
+                self.assertIn(problem, self.mutated_in(name, old, new))
+        # A comment may name the task (ci.yml explains the split); it is no run and no exclusion.
+        self.assertEqual(pit_job_problems(text.replace("  unit:\n", f"  # {PIT_TASK} and -x {PIT_TASK} in a comment\n  unit:\n", 1)), [])
+        self.assertIn("pit: job missing", wiring_problems(text.replace("  pit:\n    name: pit\n", "  pit-moved:\n    name: pit-moved\n")))
 
     def test_the_gate_selftests_run_in_no_other_job(self):
         # M1-198: back in the static job they would again leave too little of its 30 minutes for spotless, detekt and lint.
