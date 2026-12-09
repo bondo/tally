@@ -109,7 +109,7 @@
 <path d="M623 167 H627 V254 H639" class="edge s0 crit" data-from="M1-48" data-to="M1-FU" marker-end="url(#ac0)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 241/257 done, 16 open</text>
 <text x="34" y="430" class="fg h">M2 Inventory lists: 15/58 done, 43 open</text>
-<text x="34" y="824" class="fg h">M6 Release: 12/19 done, 7 open</text>
+<text x="34" y="824" class="fg h">M6 Release: 13/20 done, 7 open</text>
 <text x="34" y="1026" class="fg h">MO Owner backlog: 12/29 done, 17 open</text>
 <g data-id="M1-32" data-state="ready"><title>M1-32: Account: delete account (AUTH-04) with recent sign-in, resumable (ready)</title><rect x="34" y="154" width="136" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="166" r="4.5" class="ok mk-ready"/><text x="54" y="171" class="fg n">M1-32</text></g>
 <g data-id="M1-23" data-state="blocked"><title>M1-23: Optional TOTP two-step verification (AUTH-09) (blocked)</title><rect x="185" y="154" width="136" height="24" rx="4" class="nd-blocked"/><rect x="191" y="162" width="8" height="8" class="warn mk-blocked"/><text x="205" y="171" class="fg n">M1-23</text></g>
@@ -216,5 +216,5 @@
 <text x="24" y="1406" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1426" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1446" class="muted s">104 transitive arrows hidden.</text>
-<text x="24" y="1466" class="muted s">Also not drawn: 395 dependencies on done or dropped tasks, 0 on whole milestones.</text>
+<text x="24" y="1466" class="muted s">Also not drawn: 396 dependencies on done or dropped tasks, 0 on whole milestones.</text>
 </svg>
