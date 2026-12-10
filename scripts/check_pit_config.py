@@ -1,7 +1,8 @@
 """Checks that PIT mutation testing stays wired on core/domain (M1-05, PLAN P16). Run: python3 -I scripts/check_pit_config.py
 
-Floor 80 (owner decision, issue 15): raise it later, never lower it. CI runs PIT through the unit job's Gradle call, because the root
-`koverVerify` task depends on `:core:domain:pitest`; verify.sh runs the same task as its own step (skipped with --fast, like unit tests).
+Floor 80 (owner decision, issue 15): raise it later, never lower it. CI runs PIT in its own `pit` job (M1-213.5; scripts/test_ci_scope.py
+holds that wiring) and the unit job leaves it out of `koverVerify` with `-x`; the root `koverVerify` task still depends on `:core:domain:pitest`, so a
+plain `koverVerify` runs it. verify.sh runs the task as its own step (skipped with --fast, like unit tests).
 This checker and its tests run in verify.sh and in the CI `tasks` job, and it requires that wiring to stay in ci.yml.
 M1-124: the task comes from the tally.pitest plugin of build-logic (PitestPlugin.kt), not gradle-pitest-plugin, which Gradle's isolated
 projects mode rejects. The checker reads that plugin and the version catalog too: they must keep PIT's command line, the JUnit 5 plugin
@@ -101,7 +102,7 @@ def problems(domain: str, root: str, verify: str, ci: str, plugin: str, catalog:
     elif int(m.group(1)) < FLOOR:
         out.append(f"pitest mutationThreshold {m.group(1)} is below the floor {FLOOR}")
     if not re.search(r'"koverVerify"\)\s*\{\s*dependsOn\("' + re.escape(TASK) + r'"\)', r):
-        out.append("root build.gradle.kts: koverVerify does not depend on " + TASK + " (CI runs it through the unit job)")
+        out.append("root build.gradle.kts: koverVerify does not depend on " + TASK + " (CI's unit job excludes it with -x and the pit job runs it, M1-213.5)")
     if not re.search(rf"(?m)^\s*step\s+mutation\s+gradle\s+{re.escape(TASK)}\s*$", v):
         out.append("verify.sh does not run `step mutation gradle " + TASK + "`")
     if not re.search(r"(?m)^\s*step\s+pit-task-tests\s+python3 -I scripts/test_pit_task\.py\s*$", v):
