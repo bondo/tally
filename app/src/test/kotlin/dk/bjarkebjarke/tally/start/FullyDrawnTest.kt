@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import dk.bjarkebjarke.tally.TallyApp
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.home.ListsUiState
 import io.kotest.matchers.shouldBe
@@ -89,6 +90,25 @@ class FullyDrawnTest {
     fun otherStepsDoNotWaitForTheLists() {
         show()
         state = StartUiState.Ready(StartStep.SignIn)
+        compose.waitForIdle()
+        reports shouldBe 1
+    }
+
+    /** R3-01: behind a household notice the home is shown, so it waits for the Lists too. */
+    @Test
+    fun doesNotReportBehindANoticeWhileTheListsAreLoading() {
+        show()
+        state = StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home")))
+        compose.waitForIdle()
+        reports shouldBe 0
+    }
+
+    @Test
+    fun reportsBehindANoticeOnceTheListsHaveTheirFirstValue() {
+        show()
+        state = StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home")))
+        compose.waitForIdle()
+        lists = ListsUiState.Loaded(emptyList())
         compose.waitForIdle()
         reports shouldBe 1
     }
