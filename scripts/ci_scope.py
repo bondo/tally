@@ -28,7 +28,7 @@ SELFTESTS = ("scripts/test_warnings_gate.py", "scripts/test_jdk_release_gate.py"
              "scripts/test_release_build_gate.py")
 # Anything that can change what the gate self-tests inspect or how the build is configured.
 RUN_SUFFIXES = (".gradle.kts", ".gradle", ".properties")
-RUN_PREFIXES = ("gradle/", "config/", "buildSrc/", "build-logic/", ".github/")
+RUN_PREFIXES = ("gradle/", "config/", "buildSrc/", "build-logic/", ".github/", "app/src/benchmark/")  # M2-42: the benchmark APK's checks
 RUN_FILES = {
     "gradlew",
     "gradlew.bat",
@@ -41,6 +41,7 @@ RUN_FILES = {
     "scripts/test_release_build_gate.py",
     "scripts/check_java_api_level.py",
     "scripts/ci_scope.py",
+    "firebase/firebase.json",  # M2-42: the benchmark build's emulator ports
 }
 # Locations that cannot (docs, tooling, firebase) or only via sources the gates never read (module `src` trees).
 SKIP_PREFIXES = ("docs/", "handoff/", "agents/", "firebase/", "scripts/", ".githooks/", ".claude/", "metrics/", "design/")

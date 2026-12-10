@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.data.household.FirestoreHouseholds
 import dk.bjarkebjarke.tally.data.session.CredentialManagerGoogleCredentials
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
+import dk.bjarkebjarke.tally.data.session.FirestoreEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
@@ -52,8 +53,10 @@ import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
+import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -73,6 +76,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
+import java.util.Optional
 import javax.inject.Inject
 import javax.inject.Provider
 import kotlin.coroutines.ContinuationInterceptor
@@ -167,10 +171,41 @@ class AppGraphTest {
     @Inject
     lateinit var minVersionStore: MinVersionStore
 
+    @Inject
+    lateinit var firebaseEndpoints: Set<@JvmSuppressWildcards FirebaseEndpoints>
+
+    @Inject
+    lateinit var firestoreEmulator: Optional<FirestoreEmulator>
+
     /** TallyApplication initialises Firebase in the app; the Hilt test application does not. */
     @Before
     fun firebase() {
         FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
+    }
+
+    /** M2-42: only the benchmark build (src/benchmark) moves Firebase to the emulator suite; this graph does not. */
+    @Test
+    fun firebaseKeepsItsOwnEndpoints() {
+        hilt.inject()
+        firebaseEndpoints.shouldBeEmpty()
+        firestoreEmulator.isPresent shouldBe false
+        hostOfANewInstance(firestoreSession) shouldBe "firestore.googleapis.com"
+    }
+
+    /** M2-42 (R1-01, R2-01 of PR 757): on the benchmark build's emulator, every instance the session makes. */
+    @Test
+    fun aSessionOnAnEmulatorConnectsEachNewInstanceThere() {
+        val session = SessionModule.firestoreSession(Optional.of(FirestoreEmulator("10.0.2.2", 8080)))
+        // The second is a new instance after the first ended, as after a sign-out's clear.
+        repeat(2) { hostOfANewInstance(session) shouldBe "10.0.2.2:8080" }
+    }
+
+    /** Where an instance from [session]'s factory connects (by name: no Firestore here); then ended, as by a clear. */
+    private fun hostOfANewInstance(session: FirestoreSession): String {
+        val instance = field<() -> Any>(session, "newInstance")()
+
+        fun Any.call(name: String): Any = checkNotNull(javaClass.getMethod(name).invoke(this))
+        return (instance.call("getFirestoreSettings").call("getHost") as String).also { instance.call("terminate") }
     }
 
     /** M1-62: with no minimum read, the update gate passes (the name gate is Firestore's since M1-39.2, below). */

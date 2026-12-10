@@ -134,7 +134,7 @@ private fun SignInContent(
                     ButtonLabel(R.drawable.ic_login, R.string.signin_google, SIGN_IN_GOOGLE_ICON_TAG)
                 }
             }
-            OutlinedButton(onEmail, Modifier.fillMaxWidth()) {
+            OutlinedButton(onEmail, Modifier.fillMaxWidth().testTag(SIGN_IN_EMAIL_BUTTON_TAG)) {
                 ButtonLabel(
                     R.drawable.ic_mail,
                     R.string.signin_email,
@@ -204,6 +204,9 @@ private const val ICON_ID = "icon"
 const val SIGN_IN_MARK_TAG = "signin_mark"
 const val SIGN_IN_GOOGLE_ICON_TAG = "signin_google_icon"
 const val SIGN_IN_EMAIL_ICON_TAG = "signin_email_icon"
+
+/** M2-42: the startup measurement (M2-43) taps it with uiautomator (ScriptTagsTest fixes it). */
+const val SIGN_IN_EMAIL_BUTTON_TAG = "signin_email_button"
 
 @StringRes
 private fun SignInMessage.text(): Int =

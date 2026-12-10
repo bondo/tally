@@ -49,6 +49,10 @@ import dk.bjarkebjarke.tally.TallyTheme
 
 const val SIGN_IN_BUTTON_TAG = "email_signin_button"
 
+/** M2-42: the startup measurement (M2-43) types into these with uiautomator (ScriptTagsTest fixes them). */
+const val EMAIL_FIELD_TAG = "email_signin_email"
+const val PASSWORD_FIELD_TAG = "email_signin_password"
+
 /** What the email screen's links and back arrow do; a null link is not shown (create, reset: M1-136, M1-135). */
 data class EmailSignInActions(
     val onBack: () -> Unit,
@@ -127,7 +131,7 @@ fun EmailSignInScreen(
             OutlinedTextField(
                 state.email,
                 edits.onEmail,
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().testTag(EMAIL_FIELD_TAG),
                 label = { Text(stringResource(R.string.auth_email)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
@@ -139,6 +143,7 @@ fun EmailSignInScreen(
                 edits.onTogglePassword,
                 state.error == EmailSignInError.WrongEmailOrPassword,
                 state.error?.let { stringResource(it.text(googleEnabled)) },
+                Modifier.testTag(PASSWORD_FIELD_TAG),
             )
             ErrorLine(state.error, googleEnabled)
             Button(

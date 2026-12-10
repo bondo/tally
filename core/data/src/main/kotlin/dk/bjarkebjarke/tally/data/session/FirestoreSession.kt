@@ -25,8 +25,11 @@ import kotlinx.coroutines.withContext
 class FirestoreSession(
     private val newInstance: () -> FirebaseFirestore,
 ) : LocalUserData {
-    /** The app's holder (M1-88): the default Firebase app's Firestore. */
-    constructor() : this({ FirebaseFirestore.getInstance() })
+    /** The app's holder (M1-88): the default Firebase app's Firestore, each instance on [emulator] if any (M2-42). */
+    constructor(emulator: FirestoreEmulator? = null) : this(
+        emulator?.let { e -> PointEachNew({ FirebaseFirestore.getInstance() }) { it.useEmulator(e.host, e.port) } }
+            ?: { FirebaseFirestore.getInstance() },
+    )
 
     private val lock = Any()
     private var current: FirebaseFirestore? = null
