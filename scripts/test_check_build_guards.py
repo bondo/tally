@@ -698,10 +698,62 @@ class Manifest(unittest.TestCase):
         }
         self.assertEqual(cbg.manifest_problems(tree(files)), [])
 
+    EMULATOR_DOMAIN = '<domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">10.0.2.2</domain></domain-config>'
+
+    def benchmark_problems(self, body, name="app/src/benchmark/res/xml/benchmark_network_security_config.xml"):
+        files = {
+            "app/src/main/AndroidManifest.xml": manifest('android:allowBackup="false"'),
+            name: f"<network-security-config>{body}</network-security-config>",
+        }
+        return cbg.manifest_problems(tree(files))
+
+    def test_the_benchmark_build_may_allow_cleartext_to_the_emulator_host_only(self):
+        """M2-42: the benchmark APK talks plain HTTP to the Firebase emulator suite on the host, 10.0.2.2 from an Android emulator. Only
+        :app's src/benchmark may allow that, and only as top-level domain-configs that name 10.0.2.2 alone, without subdomains."""
+        for ok in (
+            self.EMULATOR_DOMAIN,
+            '<domain-config cleartextTrafficPermitted="true"><domain> 10.0.2.2 </domain></domain-config>',
+            '<base-config cleartextTrafficPermitted="false"/>' + self.EMULATOR_DOMAIN,
+        ):
+            with self.subTest(ok=ok):
+                self.assertEqual(self.benchmark_problems(ok), [])
+
+    def test_the_benchmark_build_allows_no_other_cleartext(self):
+        for bad in (
+            '<base-config cleartextTrafficPermitted="true"/>',
+            '<domain-config cleartextTrafficPermitted="true"><domain>example.com</domain></domain-config>',
+            '<domain-config cleartextTrafficPermitted="true"><domain>10.0.2.2</domain><domain>example.com</domain></domain-config>',
+            '<domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="true">10.0.2.2</domain></domain-config>',
+            '<domain-config cleartextTrafficPermitted="true"></domain-config>',
+            '<domain-config cleartextTrafficPermitted="TRUE"><domain>10.0.2.2</domain></domain-config>',
+            '<domain-config cleartextTrafficPermitted="@bool/x"><domain>10.0.2.2</domain></domain-config>',
+            # a nested domain-config inherits cleartextTrafficPermitted from the one around it
+            '<domain-config cleartextTrafficPermitted="true"><domain>10.0.2.2</domain><domain-config><domain>a.com</domain></domain-config>'
+            "</domain-config>",
+            '<domain-config><domain>a.com</domain><domain-config cleartextTrafficPermitted="true"><domain>10.0.2.2</domain></domain-config>'
+            "</domain-config>",
+        ):
+            with self.subTest(bad=bad):
+                found = self.benchmark_problems(bad)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn("cleartextTrafficPermitted", found[0])
+
+    def test_only_the_apps_benchmark_source_set_may_allow_the_emulator_host(self):
+        for name in (
+            "app/src/main/res/xml/nsc.xml",
+            "app/src/release/res/xml/nsc.xml",
+            "app/src/debug/res/xml/nsc.xml",
+            "app/src/benchmarkRelease/res/xml/nsc.xml",
+            "core/data/src/benchmark/res/xml/nsc.xml",
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(len(self.benchmark_problems(self.EMULATOR_DOMAIN, name=name)), 1)
+
     def test_every_other_source_set_stays_checked_for_cleartext(self):
         nsc = '<network-security-config><base-config cleartextTrafficPermitted="true"/></network-security-config>'
         bad = 'android:allowBackup="false" android:usesCleartextTraffic="true"'
-        for src in ("debug", "release", "main", "test", "androidTestFixtures", "androidTestDebug", "foo/androidTest", "androidTest2"):
+        srcs = ("debug", "release", "main", "test", "benchmark", "androidTestFixtures", "androidTestDebug", "foo/androidTest", "androidTest2")
+        for src in srcs:
             with self.subTest(src=src):
                 base = {"app/src/main/AndroidManifest.xml": manifest('android:allowBackup="false"')}
                 in_manifest = dict(base, **{f"app/src/{src}/AndroidManifest.xml": manifest(bad)})
