@@ -266,7 +266,8 @@ def segments_match(pats, comps):
 
 def globstar_hits(path, cwd):
     """R3-01: the files ** names under globstar. Like bash it does not descend into a symlinked directory (Python's recursive glob does, and two
-    self-links branch without end) nor into a hidden one; more than GLOB_WALK entries is denied."""
+    self-links branch without end) nor into a hidden one unless a dot part before the last names it (**/.claude/x; ** and * never do); more
+    than GLOB_WALK entries is denied."""
     pats = [p for p in path.split("/") if p]
     k = next(i for i, p in enumerate(pats) if re.search(r"[*?\[]", p))
     lead = ("/" if path.startswith("/") else "") + "/".join(pats[:k])
@@ -278,7 +279,7 @@ def globstar_hits(path, cwd):
         if seen > GLOB_WALK:
             deny("a ** glob over that many files cannot be checked; narrow it")
         hits += [os.path.join(lead, *comps, e) for e in dirs + files if segments_match(rest, [*comps, e])]
-        dirs[:] = [e for e in dirs if not e.startswith(".")]
+        dirs[:] = [e for e in dirs if not e.startswith(".") or any(p.startswith(".") and fnmatch.fnmatchcase(e, p) for p in rest[:-1])]  # R4-01
     return hits
 
 
@@ -803,6 +804,8 @@ def check_git(words, state, assigns_dirty=False):
     sub, args = words[i], words[i + 1:]
     if "$" in sub or "`" in sub:
         deny("the git subcommand is built from a variable or substitution; write it out")
+    if any(getattr(w, "glob", False) and re.search(r"[*?\[]", w) for w in words[1:i + 1]):  # R4-03: git pu* is git push with a file named push
+        deny("a glob in git's options or subcommand can expand into another word (a file named push or core.hooksPath=x); write it out")
     if any(a.startswith("-") and getattr(a, "glob", False) and re.search(r"[*?\[]", a) for a in args):  # R1-06: -* may be --force when a file is named so
         deny(f"git {sub} has an option with an unquoted glob (*, ?, [), which can expand into a flag; write the option out")
     args = git_globbed(args, gcwd)
@@ -1000,7 +1003,7 @@ def shell_string(args):
             if ch == "O" and a[0] == "-" and val == "globstar":
                 GLOBSTAR["on"] = True
         k += 1 + len(values)
-    k += k < len(args) and args[k] == "--"
+    k += k < len(args) and args[k] in ("-", "--", "+")  # R4-02: bash and dash end the options at each of them
     return args[k] if has_c and k < len(args) else None
 
 

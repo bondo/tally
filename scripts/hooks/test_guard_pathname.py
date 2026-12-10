@@ -165,7 +165,8 @@ class Pathname(unittest.TestCase):
                    "bash --rcfile x -i -c ls", "bash --init-file x -i -c ls", "bash -c -O globstar 'git push --force origin work'",
                    "bash -o pipefail -c 'git push --force origin work'", "bash -c - 'git push --force origin work'",
                    "bash -c + 'git push --force origin work'", "sh -c - 'git push --force origin work'"], both=False)  # R4-02: - and + end the options
-        self.allow(["bash -c - 'git status'", "bash -c 'ls'", "bash -O nullglob -c ls", "bash -o pipefail -c ls", "bash +O dotglob -c ls", "bash -lc 'ls'", "sh -ec 'ls'"])
+        self.allow(["bash -c - 'git status'", "bash -c 'ls'", "bash -O nullglob -c ls", "bash -o pipefail -c ls", "bash +O dotglob -c ls", "bash -lc 'ls'",
+                    "sh -ec 'ls'"])
 
     def test_a_glob_in_a_git_word_is_read_as_the_files_it_matches(self):  # R3-03: bash passes git the names, so wor* is work:main
         d = repo()
