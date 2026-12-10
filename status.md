@@ -845,7 +845,6 @@ flowchart LR
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
 - **PR to merge** [#767](https://github.com/bondo/tally/issues/767): M1-222&#58; guard burn-down&#58; runners of a command string or program, brace/glob/tilde expansion (#…
 - **PR to merge** [#768](https://github.com/bondo/tally/issues/768): M1-223&#58; guard denies unevaluated expansions and stale values after git push/commit/merge/am/ch…
-- **PR to merge** [#771](https://github.com/bondo/tally/issues/771): ruff format, chunk 4&#58; 10 scripts files (M6-05.1.1.1.1.1, issue 40)
 - **PR to merge** [#772](https://github.com/bondo/tally/issues/772): M2 plan&#58; flow tests (owner decision 7576210653)
 - **PR to merge** [#774](https://github.com/bondo/tally/issues/774): M2-43&#58; startup measurement part 3a (seeding, parsing, summary)
 - **task** M1-48: waits on M1-47
