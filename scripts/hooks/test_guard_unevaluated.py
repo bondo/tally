@@ -60,11 +60,11 @@ class Unevaluated(unittest.TestCase):
                    "F=--force; if false\nthen\nF=ok\nfi\ngit push $F origin work",
                    "IFS=_; false && IFS=' '; P=--force_origin_work; git push $P", "IFS=_; IFS=' ' | true; P=--force_origin_work; git push $P",
                    "IFS=_; f() { IFS=' '; }; P=--force_origin_work; git push $P",
-                   "F=--force; false &&\nF=ok; git push $F origin work", "F=--force; true ||\nF=ok; git push $F origin work",
+                   "F=--force; coproc F=ok; git push $F origin work", "F=--force; false &&\nF=ok; git push $F origin work", "F=--force; true ||\nF=ok; git push $F origin work",
                    "F=--force; F=ok |\ntrue; git push $F origin work",
                    "F=--force; if false; then case y in (fi) :;; esac; F=ok; fi; git push $F origin work",
                    "F=--force; while false; do case y in (done) :;; esac; F=ok; done; git push $F origin work"])
-        self.allow(["F=-q; git push $F origin work", "F=-q; true &&\nF=-v; git status $F",
+        self.allow(["F=-q; git push $F origin work", "F=-q; true &&\nF=-v; git status $F", "coproc true; F=-q; git push $F origin work",
                     "if true; then :; fi; F=-q; git push $F origin work", "true && F=-q; git status $F",
                     "F=-q; true && git push $F origin work", "F=-q; echo x | cat; git push $F origin work", "f() { :; }; F=-q; git push $F origin work",
                     "IFS=_; P=-q_origin_work; git push $P", "for i in 1; do :; done; F=-q; git push $F origin work"])

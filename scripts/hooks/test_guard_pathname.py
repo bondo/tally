@@ -3,6 +3,7 @@
 Run: python3 -I -m unittest discover -s scripts/hooks"""
 
 import os
+import time
 import unittest
 
 import gitenv  # noqa: F401  # justified: imported for its side effect, drops GIT_DIR and friends (see gitenv.py)
@@ -44,6 +45,10 @@ class Pathname(unittest.TestCase):
                     "git log {--oneline}", "git log {--oneline,--stat}", "git push origin \\{work,main\\}", "git push {origin} work",
                     "git status {a..}", "git log --{oneline,stat}"])
 
+    def test_a_glob_in_a_git_option_is_denied(self):  # R1-06: with a file named --force in the directory, -* is --force
+        self.deny(["git push -* origin work", "git push --f* origin work", "git commit -m x --no-v*", "git push --forc[e] origin work"])
+        self.allow(["git push origin work", "git log --format=x", "git commit -m 'x -*'", "git push origin 'work*'", "git diff -- *.py"])
+
     def test_a_brace_expansion_cannot_hide_a_process_file(self):
         self.deny(["rm {CLAUDE,x}.md", "rm {x,REVIEW}.md", "touch .claude/{a,b}", "rm -r {agents,docs}", "touch .claude/{1..3}",
                    "cp /tmp/x {x,CLAUDE}.md", "rm CLAUDE.{md,x}"], both=False)
@@ -65,6 +70,24 @@ class Pathname(unittest.TestCase):
         self.deny(["echo {1..5000}{1..200}; git push --force origin work", "echo {1..100000000000000000000}", "echo {a,b}{a,b}{a,b}{a,b}{a,b}{a,b}"
                    "{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}"], both=False)
         self.allow(["echo {1..100}", "echo {a,b}{a,b}{a,b}"])
+
+    def test_a_glob_after_an_unknown_expansion_and_a_redirection_target_are_read(self):  # R1-04, R1-07
+        self.deny(["rm ${x}C*.md", "rm $(echo)C*.md", "cd docs && rm ~-/C*.md", "cd docs && rm $OLDPWD/C*.md", "echo x > {,CLAUDE.md}",
+                   "echo x > CLAUDE.m?", "echo x >> C*.md", "echo x > {a,CLAUDE.md}"], both=False)
+        self.allow(["rm ${x}notes*.md", "rm $BUILD/*", "echo x > out{1,2}.txt", "echo x > /tmp/o?t", "echo x 2>&1"])
+
+    def test_the_shell_options_that_change_globbing_are_denied_however_they_are_set(self):  # R1-03
+        self.deny(["read GLOBIGNORE <<< x; rm -rf ?claude", "printf -v GLOBIGNORE %s x; rm -rf ?claude", "shopt -s $(echo dotglob); rm -rf ?claude",
+                   "shopt -s globstar; rm -rf **/.claud[e]", "declare GLOBIGNORE=x; rm -rf ?claude"], both=False)
+        self.allow(["shopt -s nullglob", "shopt -q globstar_not_a_thing || true"])
+
+    def test_an_unmatched_brace_does_not_keep_the_hook_busy(self):  # R1-01: bash answers in a blink, and the hook has a deadline
+        for c in ("echo a" + "{" * 32000 + "; git push --force origin work", "echo " + "{" * 16000 + "}" * 16000 + "; git push --force origin work",
+                  "echo " + "{a" * 8000 + "; git push --force origin work"):
+            started = time.monotonic()
+            self.assertEqual(self.bash(c), 2)
+            self.assertLess(time.monotonic() - started, 10)
+        self.allow(["echo {a,{b,c}}", "echo a{b"])
 
     def test_a_glob_is_read_in_the_directory_the_command_runs_in(self):
         self.deny(["cd docs && rm ../C*.md"], both=False)

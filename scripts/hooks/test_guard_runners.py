@@ -37,6 +37,8 @@ class Runners(unittest.TestCase):
                    f"su -s /bin/sh -c '{COMMIT}' bob", f"su --session-command='{PUSH}' bob", f"runuser -u bob -- {PUSH}",
                    f"runuser bob -c '{PUSH}'", f"runuser -l bob -c '{COMMIT}'", f"sudo su -c '{PUSH}'", f"timeout 5 su -c '{PUSH}'",
                    "su --c 'git push --force origin work'", f"runuser --c '{PUSH}' bob",
+                   "su -ls /usr/bin/git root -- push --force origin work", "su -mps /usr/bin/git root -- push --force origin work",
+                   "runuser -ls /usr/bin/git bob -- push --force origin work", "su -lsX/usr/bin/git root -- push --force origin work",
                    "su -s /usr/bin/git root -- push --force origin work", "runuser --shell=/usr/bin/git bob push --force origin work",
                    "su -c 'git push origin main'", "flock /tmp/lk -c 'git reset --hard; git push origin main'"])
 
@@ -51,7 +53,7 @@ class Runners(unittest.TestCase):
 
     def test_the_allowed_neighbours(self):
         self.allow(["flock /tmp/lk -c 'git status'", "flock -n /tmp/lk git status", "flock --command='git log -1' /tmp/lk",
-                    "su -c 'git status' bob", "su -s /bin/bash -c 'git status' bob", "su --shell=/bin/sh bob -c ls",
+                    "su -c 'git status' bob", "su -s /bin/bash -c 'git status' bob", "su -ls /bin/bash bob -c ls", "su --shell=/bin/sh bob -c ls",
                     "su bob -c 'git diff'", "su -lc 'ls' bob", "runuser -u bob -- git status", "runuser bob -c 'git status'",
                     "chroot / git status", "chroot --userspec=bob:bob / ls", "setpriv --reuid 1000 git status", "setpriv --no-new-privs git log",
                     "nsenter -t 1 -m git status", "nsenter -m/tmp/t git status", "nsenter --target=1 --net=/run/n ls", "unshare -m git status",
