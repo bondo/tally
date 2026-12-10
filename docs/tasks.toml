@@ -2830,7 +2830,7 @@ milestone = "M2"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
+depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
 notes = "One issue per milestone from M2 (M0.5-25), assigned to the owner, mentioning the collaborator, rubric as the template; 3-5 feedback issues; the owner's scores decide"
 
 [[task]]
@@ -3166,13 +3166,23 @@ notes = "Split into M2-30.1 to M2-30.3 (owner decisions 7507409242 and 750881999
 
 [[task]]
 id = "M2-30.1"
-title = "Create list from the Lists screen (LIST-02; wireframe 04)"
+title = "Create-list dialog: view model, name, type chosen once, field error (LIST-02; wireframe 04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-29", "M2-18.1"]
+notes = "Split from M2-30, then split again before review (orchestrator, section 7.1): this part is the dialog with its view model, strings and tests (type chosen once, trimmed name, field error); M2-30.4 has the Lists-screen entry, the navigation to the open-list route (tested against a stub destination; the empty state itself is M2-31) and the dialog goldens. Compose tests per criterion"
+
+[[task]]
+id = "M2-30.4"
+title = "Create list entry on the Lists screen: open the dialog, open the new list's route, dialog goldens (LIST-02; wireframe 04)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-29", "M2-18.1"]
-notes = "Split from M2-30. LIST-02 (type chosen once, trimmed name, field error; the new list opens empty: .1 only navigates to the open-list route after create and tests that navigation against a stub destination; the empty state itself is M2-31). Compose tests per criterion, goldens"
+depends_on = ["M2-29", "M2-30.1"]
+notes = "Split from M2-30.1. Create list opens the M2-30.1 dialog; a created list navigates to the open-list route (a stub destination until M2-31, which shows the empty state of LIST-02), Back returns to the Lists screen. Navigation tests against the stub, goldens of the dialog (en, da, light, dark, Danish 200 %)"
 
 [[task]]
 id = "M2-30.2"
@@ -3202,7 +3212,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-29", "M2-20"]
-notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.1 opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
+notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.4 (dialog M2-30.1) opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
 
 [[task]]
 id = "M2-32"
@@ -3286,22 +3296,32 @@ notes = "#713, part 2 of 5 of the startup measurement (docs/milestones/M2.md sec
 
 [[task]]
 id = "M2-43"
-title = "Startup measurement 3: scripts/startup_measure.py part 1, seed the owner, sign in, one cold-start set with compiled code reset to fully drawn"
+title = "Startup measurement 3a: scripts/startup_measure.py, seed the owner through the emulator REST APIs, parse and summarize"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-41", "M2-42"]
-notes = "#713, part 3 of 5 of the startup measurement (docs/milestones/M2.md section 6); split for size (R1-03 of PR 714): this part is seeding, sign-in, the owner-path check and set P to JSON; M2-43.1 adds the other sets, base and head, the table and phone mode. Tooling env (TALLY_TASK=tooling: its tests are wired into ci.yml, a process file under .github/), owner merge. Python standard library only; test-first with a fake adb and a fake emulator REST server (no device in tests), negative cases, wired into verify.sh and its own ci.yml step. Against a running Android emulator and the Firebase emulator suite (project demo-tally) it seeds a household owner, the slow path (self-heal plus the owner's marker list), through the Auth and Firestore emulator REST APIs: an Auth user with a password and emailVerified true (accounts:update with `Authorization: Bearer owner`; the rules require email_verified, firestore.rules:24), users/{uid} with name and householdId (the name gate), households/{hid} with name, ownerUid and deleted: false (HouseholdReads.householdState is Live only for deleted == false, and the rules' managesMarkers needs it; only then does the home show and the marker list run), members/{uid} as owner, and one leftover removed marker households/{hid}/removed/{x} for a uid that is not a member and has no lists. It installs a benchmark APK (M2-42), signs in once through M2-42's route and checks, for every APK (base and head alike), that the run took the owner path: (1) after the warm-up run a uiautomator dump finds the home's tag, and (2) the seeded marker doc is gone within 30 s after the warm-up run (an outcome of the owner's marker work, which holds whether that work runs before the first value, as today, or after it, as after M2-23 and M2-46); before each set the script re-seeds the marker, so each set's warm-up run must delete it again. If either check fails, the set fails (a faster path must never give plausible figures). M2-41's selfHeal:markers trace section is a diagnostic in the optional trace, not a pass condition. Per run: force-stop, `cmd package compile --reset` (compiled code reset, as after an update), clear logcat, `am start -W`, wait for the `Fully drawn` line (30 s without it is a failed run, reported, never dropped), read TotalTime and Fully drawn. Set P (online): 10 runs, the first discarded; JSON with the runs and median, min and max of the other 9 per metric. About 400 changed lines with tests"
+notes = "Split again for size (PR 774 was +757 lines): this row is the seeding, TotalTime and Fully drawn parsing and the summary, with their tests (about 350 changed lines); M2-43.3 adds adb, the sign-in, the owner-path checks, the run loop and set P JSON. Original notes: #713, part 3 of 5 of the startup measurement (docs/milestones/M2.md section 6); split for size (R1-03 of PR 714): this part is seeding, sign-in, the owner-path check and set P to JSON; M2-43.1 adds the other sets, base and head, the table and phone mode. Tooling env (TALLY_TASK=tooling: its tests are wired into ci.yml, a process file under .github/), owner merge. Python standard library only; test-first with a fake adb and a fake emulator REST server (no device in tests), negative cases, wired into verify.sh and its own ci.yml step. Against a running Android emulator and the Firebase emulator suite (project demo-tally) it seeds a household owner, the slow path (self-heal plus the owner's marker list), through the Auth and Firestore emulator REST APIs: an Auth user with a password and emailVerified true (accounts:update with `Authorization: Bearer owner`; the rules require email_verified, firestore.rules:24), users/{uid} with name and householdId (the name gate), households/{hid} with name, ownerUid and deleted: false (HouseholdReads.householdState is Live only for deleted == false, and the rules' managesMarkers needs it; only then does the home show and the marker list run), members/{uid} as owner, and one leftover removed marker households/{hid}/removed/{x} for a uid that is not a member and has no lists. It installs a benchmark APK (M2-42), signs in once through M2-42's route and checks, for every APK (base and head alike), that the run took the owner path: (1) after the warm-up run a uiautomator dump finds the home's tag, and (2) the seeded marker doc is gone within 30 s after the warm-up run (an outcome of the owner's marker work, which holds whether that work runs before the first value, as today, or after it, as after M2-23 and M2-46); before each set the script re-seeds the marker, so each set's warm-up run must delete it again. If either check fails, the set fails (a faster path must never give plausible figures). M2-41's selfHeal:markers trace section is a diagnostic in the optional trace, not a pass condition. Per run: force-stop, `cmd package compile --reset` (compiled code reset, as after an update), clear logcat, `am start -W`, wait for the `Fully drawn` line (30 s without it is a failed run, reported, never dropped), read TotalTime and Fully drawn. Set P (online): 10 runs, the first discarded; JSON with the runs and median, min and max of the other 9 per metric. About 400 changed lines with tests"
 
 [[task]]
-id = "M2-43.1"
-title = "Startup measurement 3b: scripts/startup_measure.py part 2, the delayed and offline sets, base and head alternating, the figures table, phone mode"
+id = "M2-43.3"
+title = "Startup measurement 3b: scripts/startup_measure.py, adb, sign in, the owner-path checks, one cold-start set with compiled code reset to fully drawn"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-43"]
+notes = "Split from M2-43 for size (PR 774 was +757 lines): this row adds, on top of M2-43's seeding, parsing and summary, adb, the sign-in, the owner-path checks, the run loop and set P JSON. Original notes: #713, part 3 of 5 of the startup measurement (docs/milestones/M2.md section 6); split for size (R1-03 of PR 714): this part is seeding, sign-in, the owner-path check and set P to JSON; M2-43.1 adds the other sets, base and head, the table and phone mode. Tooling env (TALLY_TASK=tooling: its tests are wired into ci.yml, a process file under .github/), owner merge. Python standard library only; test-first with a fake adb and a fake emulator REST server (no device in tests), negative cases, wired into verify.sh and its own ci.yml step. Against a running Android emulator and the Firebase emulator suite (project demo-tally) it seeds a household owner, the slow path (self-heal plus the owner's marker list), through the Auth and Firestore emulator REST APIs: an Auth user with a password and emailVerified true (accounts:update with `Authorization: Bearer owner`; the rules require email_verified, firestore.rules:24), users/{uid} with name and householdId (the name gate), households/{hid} with name, ownerUid and deleted: false (HouseholdReads.householdState is Live only for deleted == false, and the rules' managesMarkers needs it; only then does the home show and the marker list run), members/{uid} as owner, and one leftover removed marker households/{hid}/removed/{x} for a uid that is not a member and has no lists. It installs a benchmark APK (M2-42), signs in once through M2-42's route and checks, for every APK (base and head alike), that the run took the owner path: (1) after the warm-up run a uiautomator dump finds the home's tag, and (2) the seeded marker doc is gone within 30 s after the warm-up run (an outcome of the owner's marker work, which holds whether that work runs before the first value, as today, or after it, as after M2-23 and M2-46); before each set the script re-seeds the marker, so each set's warm-up run must delete it again. If either check fails, the set fails (a faster path must never give plausible figures). M2-41's selfHeal:markers trace section is a diagnostic in the optional trace, not a pass condition. Per run: force-stop, `cmd package compile --reset` (compiled code reset, as after an update), clear logcat, `am start -W`, wait for the `Fully drawn` line (30 s without it is a failed run, reported, never dropped), read TotalTime and Fully drawn. Set P (online): 10 runs, the first discarded; JSON with the runs and median, min and max of the other 9 per metric. About 400 changed lines with tests"
+
+[[task]]
+id = "M2-43.1"
+title = "Startup measurement 3c: scripts/startup_measure.py part 2, the delayed and offline sets, base and head alternating, the figures table, phone mode"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-43", "M2-43.3"]
 notes = "#713, part 4 of 5 of the startup measurement (docs/milestones/M2.md section 6); split from M2-43 (R1-03 of PR 714). Tooling env (tests in ci.yml), owner merge. Test-first with M2-43's fakes, negative cases. Adds set P-RTT, a fixed delay on the traffic to the emulator suite so the gates' server round trips show (the suite answers with near-zero latency): first `adb emu network delay`; the script checks that the delay reached the suite traffic (the gate:selfHeal section grows by at least the delay times its sequential reads); if not, a standard-library delaying TCP proxy in the script in front of the suite ports (M2-42's port properties point the APK at it), or netem on the runner's loopback limited to the suite ports; only if all fail is P-RTT dropped, and the M2-44 run that finds it records that on #713 for M2-O3. Set O: airplane mode, the offline start. With two APKs (base and head) the runs alternate on the same emulator. A markdown table (per set and APK: median, min and max of Fully drawn and TotalTime, failed runs) for the job summary. Phone mode: against the owner's phone over adb, no seeding, signed in by hand. About 400 changed lines with tests; if it heads past about 500, the implementer stops and the planner splits the proxy and netem fallbacks off as M2-43.2, which M2-44 then also waits for"
 
 [[task]]
@@ -3371,7 +3391,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28", "M2-49"]
+depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28", "M2-49"]
 notes = "Opus worker, one-off prompt (docs/reviews/README.md 3.4); also the screens without a wireframe (export, M2.md section 1); result to owner and collaborator together; findings target the next milestone"
 
 [[task]]
@@ -3381,7 +3401,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49"]
 notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
