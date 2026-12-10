@@ -14,9 +14,9 @@ rules_version = '2';
 // invite create requires the invite cap's count in its batch. M2-09: items, their fields and who
 // reads and writes them. M2-10: the counted item writes and the 2,000-item cap. M2-11: the
 // two-phase list delete (the deleting flag, its uncounted item deletes, the list delete). M2-12:
-// Undo create's adders and the own-uid anonymise. Every later allow statement starts `if signedIn() && ...` (rules.test.ts checks it), and its allow tests
-// go through verifiedOnly (firebase/test/harness.ts), which fails unless an unverified token is
-// denied.
+// Undo create's adders and the own-uid anonymise. Every later allow statement starts
+// `if signedIn() && ...` (rules.test.ts checks it), and its allow tests go through verifiedOnly
+// (firebase/test/harness.ts), which fails unless an unverified token is denied.
 // Layout (docs/adr/0002-rules-spike.md): one allow statement per method of a match; in its function
 // the conditions that make no get()/exists() call come first, so the ADR's call counts hold.
 // A push to main that changes this file, even a comment, deploys it after the owner's approval (M1-127).

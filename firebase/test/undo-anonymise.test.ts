@@ -24,8 +24,9 @@ const c = (uid: string): Clients => {
 };
 
 // Alice and carol are plain members of HOME, bob its owner; eve owns AWAY; rita was removed from
-// HOME (no member doc), and the list rita created is still shared with it (not yet unshared); dan is a tombstone
-// member (his member doc still in TOMB after the soft delete), tom TOMB's owner; nobody knows zed.
+// HOME (no member doc), and the list rita created is still shared with it (not yet unshared); dan
+// is a tombstone member (his member doc still in TOMB after the soft delete), tom TOMB's owner;
+// nobody knows zed.
 const [ALICE, BOB, CAROL, EVE] = [h.UID, "bob", "carol", "eve"];
 const [RITA, DAN, TOM, ZED] = ["rita", "dan", "tom", "zed"];
 const [HOME, AWAY, TOMB] = ["household00000000001", "household00000000002", "household00000000003"];
@@ -127,13 +128,13 @@ describe("Undo create", () => {
         await assertFails(undo(uid, lid, createdBy)(c(uid).verified));
     });
 
-    // The caller check comes first: a stranger may not name the creator or a member either.
-    test.each<[string, string, string]>([
-        ["a removed member", RITA, "aliceShared"],
-        ["a non-member", EVE, "aliceShared"],
-        ["a tombstone member", DAN, "tomShared"],
-    ])("denied: an Undo by %s", async (_what, uid, lid) => {
-        await assertFails(undo(uid, lid, ALICE)(c(uid).verified));
+    // The caller check alone denies these: a stranger may not name the list's creator or null.
+    test.each<[string, string, string, string]>([
+        ["a removed member", RITA, "aliceShared", ALICE],
+        ["a non-member", EVE, "aliceShared", ALICE],
+        ["a tombstone member", DAN, "tomShared", TOM],
+    ])("denied: an Undo by %s", async (_what, uid, lid, creator) => {
+        await assertFails(undo(uid, lid, creator)(c(uid).verified));
         await assertFails(undo(uid, lid, null)(c(uid).verified));
     });
 });
@@ -189,6 +190,8 @@ describe("Own-uid anonymise", () => {
         ["a year set too", stored(CAROL), { ...BOTH, releaseYear: 1999 }],
         ["updatedAt changed", stored(CAROL), { ...BOTH, updatedAt: NOW }],
         ["an unknown key", stored(CAROL), { ...BOTH, color: "red" }],
+        ["createdBy removed", stored(CAROL), { createdBy: firebase.firestore.FieldValue.delete() }],
+        ["updatedBy removed", stored(CAROL), { updatedBy: firebase.firestore.FieldValue.delete() }],
     ])("denied: %s", async (_what, item, data) => {
         await seed({ [itemDoc(LID)]: item });
         await assertFails(anonymise(data)(c(CAROL).verified));
