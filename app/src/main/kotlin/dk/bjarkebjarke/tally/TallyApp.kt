@@ -106,9 +106,10 @@ fun TallyApp(
     finishActions: DeleteAccountActions = NoDeleteAccountActions,
     onDismissTransferFirst: () -> Unit = {},
 ) {
-    // M2-41 (#713): fully drawn is the first frame of a Ready state, never the Loading background.
-    // The lambda captures a Boolean, so it is one instance until Ready changes (a new instance restarts the reporter).
-    val ready = state is StartUiState.Ready
+    // M2-41 (#713): fully drawn is the first frame of a Ready state, never the Loading background; on the home (also
+    // behind a notice) it also waits for the Lists overview's first value, from the cache or the server (M2-29).
+    // The lambda captures a Boolean, so it is one instance until it changes (a new instance restarts the reporter).
+    val ready = isFullyDrawn(state, lists)
     ReportDrawnWhen { ready }
     TallyTheme(darkTheme) {
         Surface(modifier.fillMaxSize()) {
@@ -166,6 +167,16 @@ fun TallyApp(
             }
         }
     }
+}
+
+/** Ready, and on the home (also behind a notice) with the Lists overview's first value in (M2-29, #713). */
+private fun isFullyDrawn(
+    state: StartUiState,
+    lists: ListsUiState,
+): Boolean {
+    if (state !is StartUiState.Ready) return false
+    val onHome = state.route is StartStep.Home || state.route is StartStep.Notice
+    return !onHome || lists !is ListsUiState.Loading
 }
 
 /** The home, inert, behind a household notice: its avatar shows when there is an Account screen to open. */
