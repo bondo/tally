@@ -21,8 +21,10 @@ import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.DeleteAccountDialogs
 import dk.bjarkebjarke.tally.account.DeleteAccountStep
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.home.HomeScreen
+import dk.bjarkebjarke.tally.home.ListsUiState
 import dk.bjarkebjarke.tally.household.HouseholdNoticeDialog
 import dk.bjarkebjarke.tally.signin.NoVerifyEmailActions
 import dk.bjarkebjarke.tally.signin.SignInScreen
@@ -51,6 +53,7 @@ fun TallyApp(
     account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
+    lists: ListsUiState = ListsUiState.Loaded(emptyList()),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TallyApp(
@@ -66,6 +69,7 @@ fun TallyApp(
         account = account,
         changePassword = changePassword,
         avatarInitial = avatarInitial,
+        lists = lists,
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
         finishActions = viewModel.finishActions,
         onDismissTransferFirst = viewModel::transferFirstSeen,
@@ -99,13 +103,15 @@ fun TallyApp(
     account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
+    lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     onAcknowledgeNotice: () -> Unit = {},
     finishActions: DeleteAccountActions = NoDeleteAccountActions,
     onDismissTransferFirst: () -> Unit = {},
 ) {
-    // M2-41 (#713): fully drawn is the first frame of a Ready state, never the Loading background.
-    // The lambda captures a Boolean, so it is one instance until Ready changes (a new instance restarts the reporter).
-    val ready = state is StartUiState.Ready
+    // M2-41 (#713): fully drawn is the first frame of a Ready state, never the Loading background; on the home (also
+    // behind a notice) it also waits for the Lists overview's first value, from the cache or the server (M2-29).
+    // The lambda captures a Boolean, so it is one instance until it changes (a new instance restarts the reporter).
+    val ready = isFullyDrawn(state, lists)
     ReportDrawnWhen { ready }
     TallyTheme(darkTheme) {
         // M2-42: uiautomator sees test tags as resource ids, so the startup script (M2-43) drives the real screens.
@@ -139,15 +145,11 @@ fun TallyApp(
                             entry<StartStep.VerifyEmail> { verifyEmail() }
                             entry<StartStep.EnterName> { enterName() }
                             entry<StartStep.Notice> { key ->
-                                HomeScreen(
-                                    onHousehold = {},
-                                    avatarInitial = avatarInitial(),
-                                    onAccount = account?.let { {} },
-                                )
-                                HouseholdNoticeDialog(key.notice, onAcknowledgeNotice)
+                                NoticeOverHome(key.notice, lists, avatarInitial(), account != null, onAcknowledgeNotice)
                             }
                             entry<StartStep.Home> {
                                 HomeScreen(
+                                    state = lists,
                                     onHousehold = { opened = Opened.Household },
                                     avatarInitial = avatarInitial(),
                                     onAccount = account?.let { { opened = Opened.Account } },
@@ -168,6 +170,34 @@ fun TallyApp(
             }
         }
     }
+}
+
+/** Ready, and on the home (also behind a notice) with the Lists overview's first value in (M2-29, #713). */
+private fun isFullyDrawn(
+    state: StartUiState,
+    lists: ListsUiState,
+): Boolean {
+    if (state !is StartUiState.Ready) return false
+    val onHome = state.route is StartStep.Home || state.route is StartStep.Notice
+    return !onHome || lists !is ListsUiState.Loading
+}
+
+/** The home, inert, behind a household notice: its avatar shows when there is an Account screen to open. */
+@Composable
+private fun NoticeOverHome(
+    notice: HouseholdNotice,
+    lists: ListsUiState,
+    avatarInitial: String,
+    hasAccount: Boolean,
+    onAcknowledge: () -> Unit,
+) {
+    HomeScreen(
+        state = lists,
+        onHousehold = {},
+        avatarInitial = avatarInitial,
+        onAccount = if (hasAccount) ({}) else null,
+    )
+    HouseholdNoticeDialog(notice, onAcknowledge)
 }
 
 /** Wireframe 38 after the start's finish of a deletion (M1-32.8); Go to household opens it over the home. */
