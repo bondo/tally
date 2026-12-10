@@ -148,7 +148,6 @@ class ShardedRunTests(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertEqual(counts(out), (5, 3), out)
 
-
     def run_parallel_with_children(self, child, split=None, no_split_check=False):
         """run_parallel with every child replaced by `child(names) -> (exit code, output)`, so only the counts the parent reads decide."""
         f = self.fixture()

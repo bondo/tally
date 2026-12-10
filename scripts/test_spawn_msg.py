@@ -613,12 +613,12 @@ class ApproverTest(Base):
         self.assertIn("R1-02 Something wrong (no issue link recorded)", out)
 
     def test_a_pr_body_list_of_a_non_owner_author_is_not_a_record(self):
-        body = "### Deferred follow-ups\nR1-02 minor -> #77\n"
+        body = "### Deferred follow-ups\nR1-02 minor -> #31\n"
         code, out, _ = self.approve(comments=[comment(11, 1, findings=[finding("R1-02", status="deferred")])],
                                     **{"pr.json": json.dumps(pr_json(body=body, assoc="COLLABORATOR"))})
         self.assertEqual(code, 0)
         self.assertIn("(no issue link recorded)", out)
-        self.assertNotIn("#77", out)
+        self.assertNotIn("#31", out)
 
     def test_a_second_reviewer_round_is_labelled_not_mixed_into_the_reviewer_history(self):
         r = comment(11, 1, findings=[finding("R1-01", status="fixed")], verdict="ready_nits_only")
