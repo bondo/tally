@@ -3146,13 +3146,23 @@ notes = "Split into M2-30.1 to M2-30.3 (owner decisions 7507409242 and 750881999
 
 [[task]]
 id = "M2-30.1"
-title = "Create list from the Lists screen (LIST-02; wireframe 04)"
+title = "Create-list dialog: view model, name, type chosen once, field error (LIST-02; wireframe 04)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-29", "M2-18.1"]
-notes = "Split from M2-30. LIST-02 (type chosen once, trimmed name, field error; the new list opens empty: .1 only navigates to the open-list route after create and tests that navigation against a stub destination; the empty state itself is M2-31). Compose tests per criterion, goldens"
+notes = "Split from M2-30, then split again before review (orchestrator, section 7.1): this part is the dialog with its view model, strings and tests (type chosen once, trimmed name, field error); M2-30.4 has the Lists-screen entry, the navigation to the open-list route (tested against a stub destination; the empty state itself is M2-31) and the dialog goldens. Compose tests per criterion"
+
+[[task]]
+id = "M2-30.4"
+title = "Create list entry on the Lists screen: open the dialog, open the new list's route, dialog goldens (LIST-02; wireframe 04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-29", "M2-30.1"]
+notes = "Split from M2-30.1. Create list opens the M2-30.1 dialog; a created list navigates to the open-list route (a stub destination until M2-31, which shows the empty state of LIST-02), Back returns to the Lists screen. Navigation tests against the stub, goldens of the dialog (en, da, light, dark, Danish 200 %)"
 
 [[task]]
 id = "M2-30.2"
