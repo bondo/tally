@@ -195,6 +195,16 @@ describe("While the flag is set", () => {
         await h.verifiedOnly(c(CAROL), page("aliceShared", ["i1"]));
     });
 
+    // The rules read the list after the request only on the counted path.
+    test("verified only: the items and the list in one batch", async () => {
+        const all = async (db: h.Db): Promise<void> => {
+            const batch = db.batch();
+            for (const iid of ["i1", "i2"]) batch.delete(db.doc(itemDoc("aliceShared", iid)));
+            await batch.delete(db.doc(listDoc("aliceShared"))).commit();
+        };
+        await h.verifiedOnly(c(CAROL), all);
+    });
+
     // The list delete before the items are gone: what a modified client can do (M2 plan L4's
     // accepted residual); rules cannot count what is left.
     test("verified only: the list delete with items left", async () => {
@@ -206,7 +216,7 @@ describe("While the flag is set", () => {
         await assertFails(drop(lid)(c(uid).verified));
     });
 
-    const NEW: Fields = { ...STORED, name: "Bread", createdAt: NOW, updatedAt: NOW };
+    const NEW: Fields = { ...STORED, name: "Bread", createdBy: CAROL, createdAt: NOW };
     const mine = (data: Fields): Fields => ({ ...data, updatedAt: NOW, updatedBy: CAROL });
     test.each<[string, Request]>([
         ["a counted item create", counted("aliceShared", mine(NEW), 1, 0, "i3")],

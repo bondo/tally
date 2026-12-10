@@ -29,7 +29,10 @@ export const TIMEOUT = Math.max(300_000, 50 * (Number(process.env.FUZZ_RUNS) || 
 // tick's count: 1699, 3174, 3784). R1-01's, counts() reduced to countedItem == iid: 963, 199 and 1512,
 // and none in 9000 cases on seed 1 without the item world's countedItem (fuzz.ts, ITEMED). R3-01's:
 // a create's count of an item not created 1451, 1023, 650; a delete's of a missing item 25, 484,
-// 333. R4-01's, a list update that counts nothing: 32, 414, 3.
+// 333. R4-01's, a list update that counts nothing: 32, 414, 3. With M2-11's list delete templates
+// (one case in 16, by the value the item templates use), its eight on seeds 1 to 3 within 1760
+// cases (the counter write while deleting: 127, 249, 1760); the counted delete's, moved into the
+// deleting path, 1204, 2824, 1345.
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [
@@ -236,8 +239,8 @@ export const MUTANTS: [string, string, string][] = [
     ],
     [
         "Counted delete: without the list's count (L2)",
-        "return counts(iid, list, after, -1, resource.data.have == true ? -1 : 0) && followsList",
-        "return followsList",
+        "(deleting(list) || counts(iid, list, after, -1, resource.data.have == true ? -1 : 0))",
+        "true",
     ],
     [
         "Counted write: any counts, the item named (R1-01)",
@@ -265,6 +268,22 @@ export const MUTANTS: [string, string, string][] = [
         "Counter write: a second tick counts again (#207)",
         "get(item).data.have == (after.haveCount < before.haveCount)\n          && ",
         "",
+    ],
+    ["Flag: back to false (L4)", "after.deleting == true", "after.deleting is bool"],
+    ["Flag: with a rename (L4)", "['deleting', 'updatedAt']", "['deleting', 'updatedAt', 'name']"],
+    [
+        "Flag: by anyone (L4)",
+        "after.deleting == true\n            && followsList(before)",
+        "after.deleting == true",
+    ],
+    ["Items: written while the list is deleting (L4)", "return !deleting(list) && ", "return "],
+    ["Counter write: while the list is deleting (L4)", " && !deleting(before)", ""],
+    ["List delete: without the flag (L4)", "return deleting(resource.data) && ", "return "],
+    ["List delete: by anyone (L4)", " && followsList(resource.data);", ";"],
+    [
+        "Flagged item delete: by anyone (L4)",
+        "resource.data.have == true ? -1 : 0))\n        && followsList(list);",
+        "resource.data.have == true ? -1 : 0));",
     ],
 ];
 
