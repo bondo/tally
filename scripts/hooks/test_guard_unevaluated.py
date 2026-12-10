@@ -102,6 +102,16 @@ class Unevaluated(unittest.TestCase):
                    "trap 'F=--force' RETURN; f() { :; }; F=ok; f; git push $F origin work", "trap 'F=--force' err; F=ok; false; git push $F origin work"])
         self.allow(["trap 'echo x' EXIT; F=-q; git push $F origin work", "declare -r R=x; F=-q; git push $F origin work"])
 
+    def test_eval_assigns_in_this_shell(self):  # R2-01 of #768: eval's assignments, traps and namerefs hold after it
+        self.deny(["F=ok; eval F=--force; git push $F origin work", "F=ok; eval \"trap 'F=--force' DEBUG\"; git push $F origin work",
+                   "F=ok; eval 'declare -n R=F'; R=--force; git push $F origin work", "F=ok; g() { eval F=--force; }; g; git push $F origin work"])
+        self.allow(["F=-q; eval echo hi; git push $F origin work", "eval F=-q; git push $F origin work"])
+
+    def test_a_loop_body_nameref_and_a_subscripted_default_leave_the_target_unknown(self):  # R2-02, R2-03 of #768
+        self.deny(["F=ok; for i in 1 2; do git push $F origin work; declare -n R=F; R=--force; done", "F=; : ${F[0]:=--force}; git push $F origin work",
+                   "F=; : ${F[$i]=--force}; git push $F origin work"])
+        self.allow(["F=-q; : ${G[0]:=x}; git push $F origin work"])
+
     def test_every_listed_subcommand_checks_its_words(self):
         for sub in SUBS:
             self.deny([f"git {sub} $(echo --no-verify)"])
