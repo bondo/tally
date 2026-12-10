@@ -4,7 +4,7 @@ Owner decision 7576740539 (on #733): a test strategy based on ISTQB (CTFL v4.0) 
 strategy: what is tested at which level, by which technique, how hard, and when a milestone is done. The rules it builds on
 stay where they are: `CLAUDE.md` (test-first, negative cases, no skips), `REVIEW.md` (the checklist), `docs/PLAN.md` sections
 4 and 5 (floors and CI gates), `docs/reviews/README.md` (R7, R8, R10). Not adopted: formal IEEE 829 / ISO 29119-3 plan
-documents, TMap's full phase model, separate test-management tooling. The rows that build it are M2-66 to M2-79 (section 9).
+documents, TMap's full phase model, separate test-management tooling. The rows that build it are M2-66 to M2-80 (section 9).
 
 ## 1. Test levels (ISTQB) and where they run
 
@@ -163,6 +163,7 @@ a system-level test, and the stories traced at system level / only at lower leve
 | M2-77 | Compat 2: every supported fixture against the current rules; the supported floor | normal | A |
 | M2-78 | Compat 3: the rules deploy refuses while the live `minVersionCode` is below the floor | tooling, owner merge | A |
 | M2-79 | Queued offline writes rejected after a rules change: emulator test and the message | normal | A |
+| M2-80 | Read-only lists with a newer `schemaVersion` (owner decision 7578582042) | normal | B |
 
 Until a row lands, what it automates is done by hand: planners write "risk class A/B/C" in the notes now, and the R8
 worker counts what the scripts do not yet count. M1-48 waits for M2-66 to M2-69, so M1 closes with the line-level trace.
@@ -192,9 +193,10 @@ section is the write side.
 are checked-in fixtures. Every fixture at or above the floor runs against the current rules as the right actor (allow) and
 as the wrong actor (deny). The app's current writes must equal the newest fixture, so a shape change without a new fixture fails (M2-76).
 
-**`schemaVersion` policy: the owner decides** what an app does with a list whose `schemaVersion` is higher than it knows:
-read-only, hide, or ask to update. The options and a recommendation are in PR #776. No row implements a policy until the owner
-has decided; then the planner adds one.
+**`schemaVersion` policy: read-only** (owner decision 7578582042, from the options in PR #776). An app that meets a list
+whose `schemaVersion` is newer than it knows opens it read-only, with "Update the app to edit this list" and a Play link,
+and writes nothing in the newer shape; the data layer refuses such a write too. A breaking schema change also raises
+`minVersionCode` (the recipe above). M2-80 builds it.
 
 ## 11. Planner decisions (cheap to reverse; the plan reviewer checks each)
 
@@ -214,7 +216,7 @@ has decided; then the planner adds one.
 * **T8 Pairwise golden set**: the five goldens per screen today plus English dark 200 % and, on screens with an offline state,
   Danish light offline; seven cases cover every pair of the four factors.
 * **T9 Charters run inside R10**, no new owner task.
-* **T10 Ids M2-66 to M2-79**, after M2-49 (TOTP move, #770) and M2-50 to M2-65 (flow tests and device coverage, #772); all rows in M2.
+* **T10 Ids M2-66 to M2-80**, after M2-49 (TOTP move, #770) and M2-50 to M2-65 (flow tests and device coverage, #772); all rows in M2.
 * **T11 The class back-fill (M2-71) covers every open implementer row**, not only M2's, because the field becomes required.
 * **V1 The recipe lives here**, with a pointer from runbook R7 (`docs/milestones/M1.md`), so the test rules and the rollout
   steps stay in one place.
