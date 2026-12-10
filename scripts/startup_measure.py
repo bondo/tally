@@ -165,9 +165,19 @@ def input_text_arg(text):
     return re.sub(r"([&|;<>()$`\\\"'*?!#~^{}\[\]])", r"\\\1", text.replace(" ", "%s"))
 
 
+def dump_screen(adb):
+    """The uiautomator hierarchy as text, or None when the dump failed (a transition can fail it): a failed dump says nothing."""
+    rc, xml = adb.run("exec-out", "uiautomator", "dump", "/dev/tty")
+    return xml if rc == 0 and "<hierarchy" in xml else None
+
+
 def find_node(adb, tag):
-    """The centre of the node whose resource id is `tag` (M2-42 sets testTagsAsResourceId), or None."""
-    _, xml = adb.run("exec-out", "uiautomator", "dump", "/dev/tty")
+    """The centre of the node whose resource id is `tag` (M2-42 sets testTagsAsResourceId), or None (absent, or the dump failed)."""
+    xml = dump_screen(adb)
+    return None if xml is None else find_in(xml, tag)
+
+
+def find_in(xml, tag):
     for match in re.finditer(r'<node\b[^>]*>', xml):
         attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', match.group(0)))
         rid = attrs.get("resource-id", "")
@@ -204,7 +214,10 @@ def sign_in(adb, seed, package, sleep, clock):
     _tap_and_type(adb, PASSWORD_FIELD_TAG, seed.password, sleep, clock)
     _tap_and_type(adb, SIGN_IN_TAG, None, sleep, clock)
     deadline = clock() + SCREEN_WAIT_S
-    while find_node(adb, SIGN_IN_TAG):
+    while True:
+        xml = dump_screen(adb)  # signed in only on a dump that worked and no longer shows the button, never on a failed dump
+        if xml is not None and find_in(xml, SIGN_IN_TAG) is None:
+            return
         if clock() >= deadline:
             raise MeasureError(f"still on the email sign-in screen {SCREEN_WAIT_S} s after the sign-in tap (rejected credentials?)")
         sleep(1)
@@ -271,6 +284,14 @@ def measure_set(adb, emulators, apk, package, name, runs, sleep, clock):
         raise MeasureError("adb install failed: " + out.strip()[:200])
     seed = emulators.seed_owner()
     sign_in(adb, seed, package, sleep, clock)
+    # The sign-in's own marker work must be over first, or its delete could land after the re-seed and let check (2) pass without the
+    # warm-up run's work (it can run after the first value, as after M2-46); then stop the app so nothing of it is left in flight.
+    deadline = clock() + MARKER_WAIT_S
+    while emulators.marker_exists(seed):
+        if clock() >= deadline:
+            raise SetFailed(f"the run did not take the owner path: the seeded marker is still there {MARKER_WAIT_S} s after the sign-in")
+        sleep(1)
+    adb.shell("am", "force-stop", package)
     emulators.seed_marker(seed)  # before each set: its warm-up run must delete it again
     results = []
     for index in range(runs):
