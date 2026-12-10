@@ -227,16 +227,21 @@ def _suffix_kind(path):
 TILDE_DIR = re.compile(r"~([+-]?)(\d*)(?=/|$)")  # ~+ and ~0 are $PWD, ~- and ~N are other directories of the stack (#284)
 
 
+GLOBSTAR = {"on": False}  # set by shopt -s globstar; without it ** is * (R2-02)
+
+
 def glob_hits(path, cwd):
     """#284: the files that bash makes of a word with an unquoted * ? [ after the guard has read the line (no match: the word itself, judged as it is)."""
     if not re.search(r"[*?\[]", path) or "$" in path or "`" in path:
         return []
     if "[:" in path or sum(bool(re.search(r"[*?\[]", seg)) for seg in path.split("/")) > 3:  # POSIX classes differ; a deep walk could outlast the hook
         deny("a glob with a [:class:] or more than three wildcard path parts cannot be checked; write the path out")
+    if GLOBSTAR["on"] and path.count("**") > 1:  # a second ** adds no match and makes the walk cubic
+        deny("a glob with more than one ** cannot be checked; write the path out")
     path = path.replace("[^", "[!")  # bash reads [^x] as [!x]
     try:
-        # ** may match no directory (shopt -s globstar), so it is read recursively
-        hits = list(itertools.islice(glob.iglob(path, root_dir=cwd, recursive="**" in path), BRACE_LIMIT + 1))
+        # after shopt -s globstar ** may match no directory, so it is read recursively
+        hits = list(itertools.islice(glob.iglob(path, root_dir=cwd, recursive=GLOBSTAR["on"] and "**" in path), BRACE_LIMIT + 1))
     except (OSError, ValueError):
         return []
     if len(hits) > BRACE_LIMIT:
@@ -268,8 +273,9 @@ def protection(path, cwd):
         while (nb := re.sub(r"\$\{[^{}]*\}|\$\([^()]*\)|`[^`]*`", "", bare)) != bare:
             bare = nb
         bare = re.sub(r"\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?$!-]", "", bare)  # R3-05: special parameters are empty in the Bash tool's shell
-        if globbed and re.search(r"[*?\[]", bare) and (not bare.startswith("/") or path.startswith("$OLDPWD/")):  # R1-04 of #767: ${x}C*.md, ~-/C*.md
-            bases = [cwd] if not path.startswith("$OLDPWD/") else [cwd, *project_roots(cwd)]
+        # R1-04, R2-04 of #767: ${x}C*.md, ~-/C*.md, $(pwd)/C*.md ($D/* alone stays allowed)
+        if globbed and re.search(r"[*?\[]", bare) and bare.lstrip("/") != "*":
+            bases = [cwd] if not bare.startswith("/") else [cwd, *project_roots(cwd)]
             kinds = {protection(os.path.join(b, h), cwd) for b in bases for h in glob_hits(bare.lstrip("/"), b)}
             if kinds - {None}:
                 return "always" if "always" in kinds else "process"
@@ -818,6 +824,9 @@ def check_git(words, state, assigns_dirty=False):
     cur = branch(gcwd)
     if any(a.startswith("-") and getattr(a, "glob", False) and re.search(r"[*?\[]", a) for a in args):  # R1-06: -* may be --force when a file is named so
         deny(f"git {sub} has an option with an unquoted glob (*, ?, [), which can expand into a flag; write the option out")
+    for a in args:  # R2-06: *force is --force when a file is named --force
+        if getattr(a, "glob", False) and not a.startswith("-") and re.search(r"[*?\[]", a) and any(h.startswith("-") for h in glob_hits(a, gcwd)):
+            deny(f"git {sub} has an unquoted glob that matches a file named like an option (-...), so it expands into one; write it out")
     if sub in GIT_VALUE_OPTS and not state.get("floor") and (bad := unexpanded_word(sub, args)):
         deny(f"git {sub} {bad}: a variable or substitution the guard cannot expand may be a flag; write it out (the value of an option such as "
              "-m may hold one)")
@@ -1197,7 +1206,7 @@ def update_scope(cmd, state):
     """#282: count the if, loop, case and { } bodies that the leading reserved words of cmd open and close; an assignment inside one may not run."""
     k = 0
     stack = state.get("scope", ())
-    while k < len(cmd.words) and cmd.words[k] in RESERVED:
+    while k < len(cmd.words) and (cmd.words[k] in RESERVED or cmd.words[k] in ("time", "-p")):
         w = cmd.words[k]
         if w in SCOPE:
             stack += (SCOPE[w],)
@@ -1525,6 +1534,7 @@ def record_var(a, state, scoped=False):
 
 
 BRACE_LIMIT = 5000
+BRACE_CHARS = 2_000_000  # R2-01: the work, not only the words: each expansion step scans and copies its string
 BRACE_SEQ = re.compile(r"(-?\d+)\.\.(-?\d+)(?:\.\.(-?\d+))?|([A-Za-z])\.\.([A-Za-z])(?:\.\.(-?\d+))?")
 
 
@@ -1567,7 +1577,10 @@ def brace_pairs(s):
 def brace_expand(s, left=None):
     """#284: bash's brace expansion of s ({a,b}, {x..y}, nested and in sequence; ${...} and a body with no comma or sequence stay literal). Raises
     ValueError when it makes more than BRACE_LIMIT words (counted while it expands, so a huge product stops early)."""
-    left = [BRACE_LIMIT] if left is None else left
+    left = [BRACE_LIMIT, BRACE_CHARS] if left is None else left
+    left[1] -= len(s)
+    if left[1] < 0:
+        raise ValueError("brace expansion too much work")
     pairs = brace_pairs(s)
     for i in sorted(pairs):
         close, commas = pairs[i]
@@ -1637,6 +1650,8 @@ def check_simple(cmd, state, depth):
                 continue
             record_var(a, state, cmd.scoped)
         return
+    if any(cmd.words[k:k + 2] in (["for", "GLOBIGNORE"], ["select", "GLOBIGNORE"]) for k in range(len(cmd.words))):
+        deny("GLOBIGNORE changes how patterns expand in ways the guard cannot see")
     how = None if floor else sets_ifs(cmd, os.path.basename(words[0]), words[1:])
     if how == "default":
         state["ifs"], state["ifs_unknown"] = None, bool(state.get("ifs_taint"))
@@ -1667,7 +1682,10 @@ def check_simple(cmd, state, depth):
         return
     if prog in LINTER_FLAGS:
         check_linter(prog, args)
-    if prog == "shopt" and ({"extglob", "nocaseglob", "dotglob"} & set(args) or any(re.search(r"[$`]", a) for a in args)):
+    if prog == "shopt" and "globstar" in args:
+        GLOBSTAR["on"] = True
+    expands = any(re.search(r"[$`]", a) or (getattr(a, "glob", False) and re.search(r"[*?\[]", a)) for a in args)  # shopt dotglo? names dotglob
+    if prog == "shopt" and ({"extglob", "nocaseglob", "dotglob"} & set(args) or expands):
         deny("shopt extglob, nocaseglob and dotglob change how patterns expand in ways the guard cannot see (nor can it read a shopt word built "
              "from an expansion)")
     if prog in ("cd", "pushd"):
