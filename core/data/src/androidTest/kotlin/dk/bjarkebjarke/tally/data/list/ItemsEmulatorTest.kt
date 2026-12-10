@@ -12,9 +12,11 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -41,13 +43,24 @@ class ItemsEmulatorTest {
     @After
     fun tearDown() = on.tearDown()
 
-    /** [block] with [listId] open, as the screen holds it; [shown] is what the open list shows. */
+    /**
+     * [block] with [listId] open, as the screen holds it; [shown] is what the open list shows. The list's create is
+     * sent first, or, [offline], queued with the network off.
+     */
     private fun withOpen(
         kind: ListKind = ListKind.COLLECTION,
+        offline: Boolean = false,
         block: suspend CoroutineScope.(listId: String, shown: MutableStateFlow<OpenList>) -> Unit,
     ) = on.emulatorTest {
         on.signIn("Ann")
+        if (offline) {
+            on.session
+                .firestore()
+                .disableNetwork()
+                .await()
+        }
         val listId = (lists.create(kind, "Films") as ListCreation.Created).id
+        if (!offline) synced()
         val shown = MutableStateFlow<OpenList>(OpenList.Loading)
         val collector = launch { items.open(listId).collect { shown.value = it } }
         try {
@@ -111,6 +124,7 @@ class ItemsEmulatorTest {
                 items.add(listId, ItemFields("Milk", releaseYear = 2000)),
             )
             assertEquals(ItemAdd.Failed, items.add("noSuchList0000000000", ItemFields("Milk")))
+            assertEquals(ItemAdd.InvalidName(NameError.Empty), items.add("noSuchList0000000000", ItemFields(" ")))
             synced()
             assertEquals(0L, on.read("lists/$listId")["itemCount"])
             seed(listId, "itemCount", 2000) // the counts the 2,000th counted add leaves (M2.md L8)
@@ -119,12 +133,76 @@ class ItemsEmulatorTest {
         }
 
     @Test
-    fun aListBeingDeletedIsAccessLostAndAnAddToItFails() =
+    fun aListBeingDeletedIsAccessLostForGoodAndAnAddToItFails() =
         withOpen { listId, shown ->
+            val states = async { items.open(listId).toList() }
             shown.until { it is OpenList.Open }
             seed(listId, "deleting", true)
             shown.until { it == OpenList.AccessLost }
             assertEquals(ItemAdd.Failed, items.add(listId, ItemFields("Milk")))
+            seed(listId, "deleting", false) // no Open follows: the flow ended at access lost
+            assertEquals(OpenList.AccessLost, withTimeout(WAIT_MS) { states.await() }.last())
+        }
+
+    @Test
+    fun aListWithItemsNotYetInTheCopyIsLoadingNotEmpty() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            val listId = (lists.create(ListKind.PLAIN, "Home") as ListCreation.Created).id
+            items.add(listId, ItemFields("Milk"))
+            synced()
+            on.signIn("Ann") // a new instance with an empty copy
+            withTimeout(WAIT_MS) { lists.overview().first { it.isNotEmpty() } } // copies the list doc, not its items
+            on.session
+                .firestore()
+                .disableNetwork()
+                .await()
+            assertEquals(OpenList.Loading, withTimeout(WAIT_MS) { items.open(listId).first() })
+        }
+
+    @Test
+    fun aListCreatedOfflineStaysOpenWithItsItemWhenTheConnectionReturns() =
+        withOpen(offline = true) { listId, shown ->
+            shown.until { it is OpenList.Open }
+            val id = (items.add(listId, ItemFields("Milk")) as ItemAdd.Added).id
+            on.session
+                .firestore()
+                .enableNetwork()
+                .await() // the listens can reach the server before the create
+            synced()
+            withTimeout(WAIT_MS) { while (on.session.unsentChangesSeen()) delay(POLL_MS) }
+            assertEquals(listOf(id), (shown.value as? OpenList.Open)?.items?.map { it.id })
+        }
+
+    @Test
+    fun aSlowScreenStillGetsTheLatestItemsAfterManyChanges() =
+        withOpen(offline = true) { listId, _ ->
+            val slow = MutableStateFlow<OpenList>(OpenList.Loading)
+            val collector =
+                launch {
+                    items.open(listId).collect { state ->
+                        delay(POLL_MS)
+                        slow.value = state
+                    }
+                }
+            try {
+                repeat(MANY) { items.add(listId, ItemFields("Item $it")) }
+                slow.until { (it as? OpenList.Open)?.items?.size == MANY }
+            } finally {
+                collector.cancel()
+            }
+        }
+
+    @Test
+    fun onTheInstanceASignOutTerminatedAnAddFailsAndTheOpenListIsAccessLostWithoutThrowing() =
+        withOpen { listId, shown ->
+            shown.until { it is OpenList.Open }
+            on.session
+                .firestore()
+                .terminate()
+                .await()
+            assertEquals(ItemAdd.Failed, items.add(listId, ItemFields("Milk")))
+            assertEquals(OpenList.AccessLost, withTimeout(WAIT_MS) { items.open(listId).first() })
         }
 
     @Test
@@ -161,5 +239,6 @@ class ItemsEmulatorTest {
         const val YEAR = 2026
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
+        const val MANY = 70 // more snapshots than a callbackFlow's buffer of 64
     }
 }
