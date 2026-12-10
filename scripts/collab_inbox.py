@@ -43,13 +43,11 @@ WRITE_ROLES = {"write", "maintain", "admin"}
 DEFAULT_MAX_CHARS = 1500
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
-_TS_RE =re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})")
+_TS_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})")
 _HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
 _SCRIPT_STYLE = re.compile(r"<(script|style)\b[^>]*>.*?(?:</\1\s*>|\Z)", re.S | re.I)
 _TAG = re.compile(r"<[A-Za-z/!?][^<>]*>")
-_MD_COMMENT = re.compile(
-    r"^[ \t]*\[[^\]\n]+\]:[ \t]*(?:#|<>)(?:[ \t]+(?:\([^\n]*\)|\"[^\n]*\"|'[^\n]*'))?[ \t]*$", re.M
-)
+_MD_COMMENT = re.compile(r"^[ \t]*\[[^\]\n]+\]:[ \t]*(?:#|<>)(?:[ \t]+(?:\([^\n]*\)|\"[^\n]*\"|'[^\n]*'))?[ \t]*$", re.M)
 _MAX_PASSES = 32
 _RAW_FACTOR = 4  # raw text is clipped to this many times max_chars before stripping
 _BLANK_RUNS = re.compile(r"\n{3,}")
@@ -86,10 +84,7 @@ def strip_hidden(text):
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     for _ in range(_MAX_PASSES):
         before = text
-        text = "".join(
-            ch for ch in text
-            if ch in "\n\t" or unicodedata.category(ch) not in ("Cc", "Cf", "Cs", "Co", "Cn")
-        )
+        text = "".join(ch for ch in text if ch in "\n\t" or unicodedata.category(ch) not in ("Cc", "Cf", "Cs", "Co", "Cn"))
         text = _HTML_COMMENT.sub("", text)
         text = _SCRIPT_STYLE.sub("", text)
         text = _MD_COMMENT.sub("", text)
@@ -188,11 +183,18 @@ def normalize(item, where="item"):
     else:
         raise ValueError(f"{where}: unrecognised shape (not an issue, PR, comment, line comment or review)")
     return {
-        "kind": kind, "number": number, "state": state, "is_comment": is_comment,
-        "created": created, "updated": max(stamps), "stamps": stamps,
+        "kind": kind,
+        "number": number,
+        "state": state,
+        "is_comment": is_comment,
+        "created": created,
+        "updated": max(stamps),
+        "stamps": stamps,
         "id": item.get("id") if isinstance(item.get("id"), int) else 0,
-        "user": item.get("user"), "association": item.get("author_association"),
-        "text": text if isinstance(text, str) else "", "url": item.get("html_url"),
+        "user": item.get("user"),
+        "association": item.get("author_association"),
+        "text": text if isinstance(text, str) else "",
+        "url": item.get("html_url"),
     }
 
 
@@ -206,8 +208,7 @@ def role_index(collaborators):
             raise ValueError(f"collaborators[{i}]: expected an object with a numeric id")
         role = c.get("role_name")
         perms = c.get("permissions") if isinstance(c.get("permissions"), dict) else {}
-        write = role in WRITE_ROLES if isinstance(role, str) else any(
-            perms.get(k) is True for k in ("admin", "maintain", "push"))
+        write = role in WRITE_ROLES if isinstance(role, str) else any(perms.get(k) is True for k in ("admin", "maintain", "push"))
         out[c["id"]] = out.get(c["id"], False) or write
     return out
 
