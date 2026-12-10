@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 261/268 (97%) | 7 |
+| M1 | Accounts and households | 262/268 (97%) | 6 |
 | M2 | Inventory lists | 27/96 (28%) | 69 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 261/268 done (97%), 7 open.
+**Progress:** 262/268 done (97%), 6 open.
 
 ### Tasks
 
@@ -285,7 +285,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-68 | Root check tasks without cross-project reads&#58; checkWarningsAsErrors, checkJdkRelease, checkJavaAp… | done | M1-46 | implementer | [#359](https://github.com/bondo/tally/issues/359) |
 | M1-84 | Isolated projects&#58; module build files read the root through isolated.rootProject, check 4 denies o… | done | M1-68 | implementer | [#384](https://github.com/bondo/tally/issues/384) |
 | M1-69 | Nested builds&#58; dependency verification for the licensee fixture build (issue 217 item 4), check_gr… | done | M1-46 | implementer | [#328](https://github.com/bondo/tally/issues/328) |
-| M1-47 | R12 screens vs wireframes for M1 (issue 65 review catalogue) | in progress | M1-16, M1-17, M1-19, M1-20, M1-21, M1-22, M1-25, M1-122, M1-123, M1-125, M1-27, M1-32, M1-39, M1-03, M1-04 | process | [#789](https://github.com/bondo/tally/issues/789) |
+| M1-47 | R12 screens vs wireframes for M1 (issue 65 review catalogue) | done | M1-16, M1-17, M1-19, M1-20, M1-21, M1-22, M1-25, M1-122, M1-123, M1-125, M1-27, M1-32, M1-39, M1-03, M1-04 | process |  |
 | M1-48 | R8 milestone quality review for M1 (issue 65 review catalogue) | blocked | M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-08, M1-09, M1-10, M1-11, M1-12, M1-13, M1-14, M1-15, M1-16, M1-17, M1-18, M1-19, M1-20, M1-21, M1-22, M1-24, M1-25, M1-122, M1-123, M1-125, M1-26, M1-27, M1-28, M1-29, M1-30, M1-60, M1-62, M1-31, M1-32, M1-33, M1-35, M1-36, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-45, M1-46, M1-47, M1-49, M1-50, M1-51, M1-52, M1-53, M1-54, M1-68, M1-69, M1-82, M2-66, M2-67, M2-68, M2-69 | process |  |
 | M1-34 | guards.sh&#58; compare line length per tool across all style files, with ruff and flake8 defaults (is… | done | none | implementer |  |
 | M1-77 | State issue part A&#58; one JSON block in the body, typed schema, scripts/state_body.py validate | done | none | implementer | [#340](https://github.com/bondo/tally/issues/340) |
@@ -394,24 +394,21 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M1-47 R12 screens vs wireframes for M1 (is… (in progress)"]:::progress
-    n1["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
-    n2["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n3["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n4["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n5["M1-O24 Add the new PIT job to the main rules… (owner to-do)"]:::owner
-    n6["M1-O25 Add the new Nix check job to the main… (owner to-do)"]:::owner
-    n7["M2-66 Trace 1: acceptance-line ids in the sto… (ready)"]:::ext
-    n8["M2-67 Trace 2: trace tags in test files, the … (blocked)"]:::ext
-    n9["M2-68 Trace 3: trace tags on the existing tes… (blocked)"]:::ext
-    n10["M2-69 Trace 4: trace tags on the existing tes… (blocked)"]:::ext
+    n0["M1-48 R8 milestone quality review for M1 (… (blocked)"]:::blocked
+    n1["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n2["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n4["M1-O24 Add the new PIT job to the main rules… (owner to-do)"]:::owner
+    n5["M1-O25 Add the new Nix check job to the main… (owner to-do)"]:::owner
+    n6["M2-66 Trace 1: acceptance-line ids in the sto… (ready)"]:::ext
+    n7["M2-67 Trace 2: trace tags in test files, the … (blocked)"]:::ext
+    n8["M2-68 Trace 3: trace tags on the existing tes… (blocked)"]:::ext
+    n9["M2-69 Trace 4: trace tags on the existing tes… (blocked)"]:::ext
+    n6 --> n0
+    n7 --> n0
+    n8 --> n0
+    n9 --> n0
     n0 --> n1
-    n7 --> n1
-    n8 --> n1
-    n9 --> n1
-    n10 --> n1
-    n0 --> n2
-    n1 --> n2
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1039,5 +1036,5 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
-- **task** M1-48: waits on M1-47, M2-66, M2-67 +2
-- **task** M1-FU: waits on M1-47, M1-48
+- **task** M1-48: waits on M2-66, M2-67, M2-68 +1
+- **task** M1-FU: waits on M1-48
