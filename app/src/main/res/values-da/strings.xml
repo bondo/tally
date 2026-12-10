@@ -195,4 +195,16 @@
     <string name="lists_private">Privat</string>
     <string name="lists_shared">Delt</string>
     <string name="lists_shared_by">Delt af %1$s</string>
+    <string name="new_list_title">Ny liste</string>
+    <string name="new_list_name">Listens navn</string>
+    <string name="new_list_name_empty">Skriv et navn</string>
+    <string name="new_list_name_long">Brug højst 80 tegn</string>
+    <string name="new_list_type">Listetype</string>
+    <string name="new_list_plain">Almindelig liste</string>
+    <string name="new_list_plain_note">Ting med et navn, sorteret efter navn</string>
+    <string name="new_list_collection">Samling</string>
+    <string name="new_list_collection_note">Ting med udgivelses- og genudgivelsesår, sorteret efter år</string>
+    <string name="new_list_type_fixed">Typen kan ikke ændres senere.</string>
+    <string name="new_list_cancel">Annuller</string>
+    <string name="new_list_create">Opret</string>
 </resources>

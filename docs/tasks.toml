@@ -2053,11 +2053,11 @@ notes = "Split from M1-32.8 (size). Wire ResumeDeletion into the start: StartVie
 id = "M1-23"
 title = "Optional TOTP two-step verification (AUTH-09)"
 milestone = "M1"
-status = "todo"
+status = "dropped"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32", "M1-O3"]
-notes = "Dropped if the Identity Platform upgrade needs billing (OQ-25, M1-O3). Names the QR code library for the licence approval (#198 item 7). M1-23 checks whether TOTP enrollment works while mfa.state is DISABLED and, if it is refused, reports to the orchestrator, which asks the owner before any change"
+notes = "moved to M2-49 (owner decision 7575777540)"
 
 [[task]]
 id = "M1-25"
@@ -2548,7 +2548,7 @@ milestone = "M1"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M1-16", "M1-17", "M1-19", "M1-20", "M1-21", "M1-22", "M1-23", "M1-25", "M1-122", "M1-123", "M1-125", "M1-27", "M1-32", "M1-39", "M1-03", "M1-04"]
+depends_on = ["M1-16", "M1-17", "M1-19", "M1-20", "M1-21", "M1-22", "M1-25", "M1-122", "M1-123", "M1-125", "M1-27", "M1-32", "M1-39", "M1-03", "M1-04"]
 notes = "Opus worker, one-off prompt (docs/reviews/README.md section 3.4); result to owner and collaborator together; findings target M2"
 
 [[task]]
@@ -2558,7 +2558,7 @@ milestone = "M1"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M1-02", "M1-03", "M1-04", "M1-05", "M1-06", "M1-07", "M1-08", "M1-09", "M1-10", "M1-11", "M1-12", "M1-13", "M1-14", "M1-15", "M1-16", "M1-17", "M1-18", "M1-19", "M1-20", "M1-21", "M1-22", "M1-23", "M1-24", "M1-25", "M1-122", "M1-123", "M1-125", "M1-26", "M1-27", "M1-28", "M1-29", "M1-30", "M1-60", "M1-62", "M1-31", "M1-32", "M1-33", "M1-35", "M1-36", "M1-37", "M1-38", "M1-39", "M1-40", "M1-41", "M1-42", "M1-43", "M1-44", "M1-45", "M1-46", "M1-47", "M1-49", "M1-50", "M1-51", "M1-52", "M1-53", "M1-54", "M1-68", "M1-69", "M1-82"]
+depends_on = ["M1-02", "M1-03", "M1-04", "M1-05", "M1-06", "M1-07", "M1-08", "M1-09", "M1-10", "M1-11", "M1-12", "M1-13", "M1-14", "M1-15", "M1-16", "M1-17", "M1-18", "M1-19", "M1-20", "M1-21", "M1-22", "M1-24", "M1-25", "M1-122", "M1-123", "M1-125", "M1-26", "M1-27", "M1-28", "M1-29", "M1-30", "M1-60", "M1-62", "M1-31", "M1-32", "M1-33", "M1-35", "M1-36", "M1-37", "M1-38", "M1-39", "M1-40", "M1-41", "M1-42", "M1-43", "M1-44", "M1-45", "M1-46", "M1-47", "M1-49", "M1-50", "M1-51", "M1-52", "M1-53", "M1-54", "M1-68", "M1-69", "M1-82"]
 notes = "Opus worker (docs/reviews/README.md section 3.2): story-to-test trace incl. START-01 and AUTH-12, escaped issues; findings target M2. Add M1-34 here and to M1-FU when PR #249 merges"
 
 [[task]]
@@ -2615,6 +2615,16 @@ depends_on = ["M1-77", "M1-78", "M1-80"]
 notes = "Process PR (2c), docs and prompt text only. Owner decision 7076085601 item 1: comments on the state issue only for decisions, approvals, vetoes, handovers, takeovers, lock-lost, incidents, PAUSED/RESUMED, metrics blocks and the weekly digest; progress goes to the body (Updated: and the block). The 4.3 ready query reads the body with tasks.py --state; the template becomes prose, the generated summary and the block. Owner merge (docs/ORCHESTRATION.md, agents/prompts/). Merge origin/main first if PR 322 lands before it. From M1-78: the rotation steps name `state_body.py validate --comments N` (the rotate: lines) and the pointer PR that sets STATE_ISSUE and PREVIOUS_STATE_ISSUE in merge_ready.py (owner merge; approvals on the new issue refuse until it lands), and the veto and 7085221356 checks read the current and the previous state issue; the places that post an approval or read the body on #15 move to the current state issue: agents/prompts/approver.md:13, docs/ORCHESTRATION.md:644, agents/prompts/orchestrator.md:104 and the 'Read the body with' line of scripts/state_body.py"
 
 [[task]]
+id = "M1-222"
+title = "Guard burn-down: runners of a command string or program, brace/glob/tilde expansion (#283, #284)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Batch M1-FU (follow-up burn-down, owner decision 7565299318 on #733). #283: flock/su/runuser -c strings and chroot, setpriv, nsenter, unshare go through the nested check. #284: brace expansion before the git and path checks, globs read against the files in the directory (also in redirection targets and after an unknown expansion, or in a git option), ~+, ~- and ~N, a 5000-word bound, shopt or bash -O extglob/nocaseglob/dotglob and GLOBIGNORE, BASHOPTS, SHELLOPTS denied (globstar read recursively without following symlinks, entering a hidden directory only when a dot part before the last names it, one ** at most, 20000 entries at most), a glob in a git argument read as the files it matches and one in git's options or subcommand denied, sh -c's string read after the options (also after a lone - or +), su/runuser -s with a non-shell program denied. #282 was split off for size to M1-223. Tooling env, process files (scripts/hooks/)"
+
+[[task]]
 id = "M1-FU"
 title = "Follow-up burn-down for M1"
 milestone = "M1"
@@ -2653,7 +2663,7 @@ assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1"]
 issue = 374
-notes = "Runbook: docs/milestones/M1.md R2 (and R3, the MFA reset). If billing is needed, M1-23 is dropped"
+notes = "Runbook: docs/milestones/M1.md R2 (and R3, the MFA reset). If billing is needed, M2-49 is dropped"
 
 [[task]]
 id = "M1-O6"
@@ -2810,7 +2820,7 @@ milestone = "M2"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
+depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
 notes = "One issue per milestone from M2 (M0.5-25), assigned to the owner, mentioning the collaborator, rubric as the template; 3-5 feedback issues; the owner's scores decide"
 
 [[task]]
@@ -3146,13 +3156,23 @@ notes = "Split into M2-30.1 to M2-30.3 (owner decisions 7507409242 and 750881999
 
 [[task]]
 id = "M2-30.1"
-title = "Create list from the Lists screen (LIST-02; wireframe 04)"
+title = "Create-list dialog: view model, name, type chosen once, field error (LIST-02; wireframe 04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-29", "M2-18.1"]
+notes = "Split from M2-30, then split again before review (orchestrator, section 7.1): this part is the dialog with its view model, strings and tests (type chosen once, trimmed name, field error); M2-30.4 has the Lists-screen entry, the navigation to the open-list route (tested against a stub destination; the empty state itself is M2-31) and the dialog goldens. Compose tests per criterion"
+
+[[task]]
+id = "M2-30.4"
+title = "Create list entry on the Lists screen: open the dialog, open the new list's route, dialog goldens (LIST-02; wireframe 04)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-29", "M2-18.1"]
-notes = "Split from M2-30. LIST-02 (type chosen once, trimmed name, field error; the new list opens empty: .1 only navigates to the open-list route after create and tests that navigation against a stub destination; the empty state itself is M2-31). Compose tests per criterion, goldens"
+depends_on = ["M2-29", "M2-30.1"]
+notes = "Split from M2-30.1. Create list opens the M2-30.1 dialog; a created list navigates to the open-list route (a stub destination until M2-31, which shows the empty state of LIST-02), Back returns to the Lists screen. Navigation tests against the stub, goldens of the dialog (en, da, light, dark, Danish 200 %)"
 
 [[task]]
 id = "M2-30.2"
@@ -3182,7 +3202,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-29", "M2-20"]
-notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.1 opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
+notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.4 (dialog M2-30.1) opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
 
 [[task]]
 id = "M2-32"
@@ -3345,13 +3365,23 @@ depends_on = ["M2-44", "M2-O3"]
 notes = "#713 fix 5, optional: M2-O3 decides whether it goes ahead (dropped otherwise). MainActivity creates AccountScreens' four view models (Account, YourName, DeleteAccount, ChangePassword) only inside the Account entry, so YourNameViewModel's listener no longer starts in onCreate; TallyApplication runs crashReports.applyStored() off the main thread, still before any report can be sent (privacy Q3: a test that nothing is sent before the stored choice is applied). Tests first. Measure before and after with the M2-44 startup job; the expected saving is tens of ms, so use a 30-run set or the Perfetto MainActivity.onCreate slice and say if it is within noise; figures in the PR body (owner rule 7517126875). About 150 changed lines"
 
 [[task]]
+id = "M2-49"
+title = "Optional TOTP two-step verification (AUTH-09)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32", "M1-O3"]
+notes = "Moved from M1-23 (owner decision 7575777540 on #733), so the rest of M1 is not blocked by it. Dropped if the Identity Platform upgrade needs billing (OQ-25, M1-O3). Names the QR code library for the licence approval (#198 item 7). M2-49 checks whether TOTP enrollment works while mfa.state is DISABLED and, if it is refused, reports to the orchestrator, which asks the owner before any change. Earlier work: handoff/m1-totp-23.md, branch m1/totp-23 @75ac147. Waits for the owner's answer on #744 (mfa.state enrollment check); the implementer parked on branch m1/totp-23 resumes it"
+
+[[task]]
 id = "M2-38"
 title = "R12 screens vs wireframes for M2 (issue 65 review catalogue)"
 milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
+depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28", "M2-49"]
 notes = "Opus worker, one-off prompt (docs/reviews/README.md 3.4); also the screens without a wireframe (export, M2.md section 1); result to owner and collaborator together; findings target the next milestone"
 
 [[task]]
@@ -3361,8 +3391,8 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48"]
-notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04, the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49"]
+notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
 id = "M2-FU"
@@ -3508,11 +3538,21 @@ notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the 
 id = "M6-05.1.1.1.1.1"
 title = "ruff format, chunk 4: the 10 next-smallest unformatted files in scripts (issue 40; 365 changed lines)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M6-05.1.1.1.1"]
 notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{check_ci_hardening,test_shard_tests,check_pit_config,shard_tests,test_check_ci_hardening,design_tokens,spawn_msg,status_page,ci_scope,test_status_page}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 365 changed lines (measured with `git diff --no-index --numstat` on formatted copies, as the PR diff counts) and the tests still pass; the figure drifts when other PRs touch these files (chunk 3 measured 380 against a recorded 363), so re-measure and re-pick the smallest files if it passes about 400. This PR adds the next chunk's row as M6-05.1.1.1.1.1.1 (tasks.py next-id M6-05.1.1.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. Files formatted in earlier chunks can drift again (check_ci_hardening, test_shard_tests, check_pit_config, shard_tests, test_check_ci_hardening came back with 1 to 8 changed lines after chunk 2: included here); the wiring row must run the check on the whole tree. Left out: scripts/test_check_pit_config.py (M6-05.1.1.5), scripts/hooks/*.py (process path; guards.sh reads some reflowed lines as removed check settings, see M6-05.1.1.2), scripts/play_upload.py (M6-05.1.1.3), scripts/repo_slug.py (M6-05.1.1.4: a protected process file pinned as REPO_SLUG_SHA256), scripts/test_repo_slug.py (a process file too: PROTECTED in scripts/hooks/pretooluse_guard.py, tooling env, with or after M6-05.1.1.4)."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1"
+title = "ruff format, chunk 5: the next-smallest unformatted files in scripts (issue 40; about 359 changed lines)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.1.1.1.1"]
+notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{test_check_release_smoke,test_verify_steps,check_play_internal,test_play_upload,test_accident_check}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still about 359 changed lines (4+82+84+92+97 measured at chunk 4; `git diff --no-index --numstat` on formatted copies, as the PR diff counts) and the tests still pass; the figure drifts when other PRs touch these files, so re-measure and re-pick the smallest files if it passes about 400. This PR adds the next chunk's row as M6-05.1.1.1.1.1.1.1 (tasks.py next-id M6-05.1.1.1.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`, which must run on the whole tree. Next smallest after these: test_rules_deploy (97), test_status_graph (100), test_check_gradle_repos (104), test_firebase_ts (106). Still left out: scripts/test_check_pit_config.py (M6-05.1.1.5), scripts/hooks/*.py (M6-05.1.1.2), scripts/play_upload.py (M6-05.1.1.3), scripts/repo_slug.py and scripts/test_repo_slug.py (M6-05.1.1.4)."
 
 [[task]]
 id = "M6-05.1.1.3"

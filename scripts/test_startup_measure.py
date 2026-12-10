@@ -1,13 +1,11 @@
-"""Tests for scripts/startup_measure.py, part 1 (M2-43, #713): seed the owner, sign in, one cold-start set.
+"""Tests for scripts/startup_measure.py, parts 3a and 3b (M2-43, M2-43.3, #713): seeding, parsing, summary, sign-in, run loop, set P.
 
 Run: python3 -I scripts/test_startup_measure.py
 
-No device and no Firebase: a fake adb (a callable over the argument list) and a fake emulator suite (a real HTTP server on loopback that
-speaks the few Auth and Firestore REST calls the script makes).
+No device and no Firebase: a fake adb (a callable over the argument list) and a fake emulator suite (a real HTTP server on loopback that speaks the few Auth and Firestore REST calls the script makes).
 """
 
 import json
-import re
 import sys
 import threading
 import unittest
@@ -58,9 +56,8 @@ class FakeSuite:
                         return self._send(403, {"error": "no admin"})
                     suite.users[body["localId"]]["emailVerified"] = body["emailVerified"]
                     return self._send(200, {"localId": body["localId"]})
-                m = re.search(r"/documents/(.+)$", path)
-                if m:
-                    name = m.group(1)
+                _, sep, name = path.partition("/documents/")
+                if sep and name:
                     if self.headers.get("Authorization") != "Bearer owner":
                         return self._send(403, {"error": "rules"})
                     if method == "PATCH":

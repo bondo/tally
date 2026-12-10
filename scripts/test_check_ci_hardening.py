@@ -560,8 +560,12 @@ class Rules(unittest.TestCase):
         def trigger(w):
             w.setdefault("on", w.pop(True, None))
 
-        for change in (lambda w: w["on"].update(pull_request_target={}), lambda w: w["on"].update(release={}), lambda w: w["on"].pop("pull_request"),
-                       lambda w: w["on"]["push"].update(branches=["main", "dev"])):
+        for change in (
+            lambda w: w["on"].update(pull_request_target={}),
+            lambda w: w["on"].update(release={}),
+            lambda w: w["on"].pop("pull_request"),
+            lambda w: w["on"]["push"].update(branches=["main", "dev"]),
+        ):
             with self.subTest(change):
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, lambda w, change=change: (trigger(w), change(w))), "ci.yml", "trigger")

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Cold-start measurement, part 1 (M2-43, #713; docs/milestones/M2.md section 6): seed a household owner, sign in, one set P.
+"""Cold-start measurement, part 3a (M2-43, #713; docs/milestones/M2.md section 6): seed a household owner, parse and summarize.
 
-Against a running Android emulator and the Firebase emulator suite (project demo-tally) it seeds the slow path (self-heal plus the owner's
-marker list) through the Auth and Firestore REST APIs, installs a benchmark APK (M2-42), signs in once through the real email screen,
-checks that the run took the owner path, and measures set P (online): per run force-stop, `cmd package compile --reset`, clear logcat,
-`am start -W`, then the `Fully drawn` line. The first run is the warm-up and is discarded; the JSON has every run and the median, min and
-max of the others. M2-43.1 adds the other sets, base and head, the table and phone mode. Python standard library only.
+Seeds the slow path (self-heal plus the owner's marker list) through the Auth and Firestore emulator REST APIs (project demo-tally):
+a verified-email user, the users doc's name, a Live household, the owner's member doc and one leftover removed marker. Also the pure
+parts of a run: TotalTime and `Fully drawn` parsing, and the summary (the first run is the warm-up and is discarded; median, min and
+max of the others, a failed run counted never dropped). Part 3b (M2-43.3) adds adb, the sign-in,
+the owner-path check, set P and the CLI; M2-43.1 (3c) adds the other sets, base and head, the table and phone mode. Python standard library only.
 
 Usage: scripts/startup_measure.py --apk app/build/outputs/apk/benchmark/app-benchmark.apk [--out figures.json] [--runs 10] [--serial S]
 """
