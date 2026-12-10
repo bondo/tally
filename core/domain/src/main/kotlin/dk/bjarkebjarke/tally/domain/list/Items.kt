@@ -42,22 +42,25 @@ object ItemEdits {
         fields: ItemFields,
         currentYear: Int,
     ): ItemInputError? =
-        ListValidation
-            .years(kind, fields.releaseYear, fields.reReleaseYear, currentYear)
-            ?.let { ItemInputError.Years(it) }
+        ListValidation.itemName(fields.name)?.let { ItemInputError.Name(it) }
+            ?: ListValidation
+                .years(kind, fields.releaseYear, fields.reReleaseYear, currentYear)
+                ?.let { ItemInputError.Years(it) }
 
+    /** The Save of [wanted] over [stored]: only the fields that differ, the name as it would be saved. */
     fun plan(
         itemId: String,
         stored: ItemFields,
         wanted: ItemFields,
-    ): ItemSavePlan =
-        ItemSavePlan(
-            emptySet(),
-            ItemChange.SetHave(itemId, wanted.have).takeIf {
-                wanted.have !=
-                    stored.have
-            },
-        )
+    ): ItemSavePlan {
+        val changed =
+            buildSet {
+                if (ListValidation.normalizedItemName(wanted.name) != stored.name) add(ItemField.Name)
+                if (wanted.releaseYear != stored.releaseYear) add(ItemField.ReleaseYear)
+                if (wanted.reReleaseYear != stored.reReleaseYear) add(ItemField.ReReleaseYear)
+            }
+        return ItemSavePlan(changed, ItemChange.SetHave(itemId, wanted.have).takeIf { wanted.have != stored.have })
+    }
 }
 
 /** The open list (M2-19): the list doc and its items, from one listener each. */
