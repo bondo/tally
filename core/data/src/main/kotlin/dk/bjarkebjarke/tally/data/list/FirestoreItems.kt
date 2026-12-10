@@ -26,6 +26,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.tasks.await
 import java.time.Year
 import java.time.ZoneOffset
@@ -56,14 +57,20 @@ class FirestoreItems(
             }
         val items =
             listen("open.$listId.items", { it.metadata }, { items(listId).addSnapshotListener(INCLUDE, it) }) {
-                it?.documents?.mapNotNull(::item)
+                it?.let { snap -> snap.documents.mapNotNull(::item) to snap.metadata.isFromCache }
             }
+        // An empty copy of a list with items has not read them yet. Access lost is final: the flow ends there, so a
+        // later offline snapshot of the gone list cannot turn it back into loading.
         return combine(list, items) { doc, read ->
             when {
                 read == null -> OpenList.AccessLost
-                doc is OpenList.Open -> doc.copy(items = read)
-                else -> doc
+                doc !is OpenList.Open -> doc
+                read.first.isEmpty() && read.second && doc.list.itemCount > 0 -> OpenList.Loading
+                else -> doc.copy(items = read.first)
             }
+        }.transformWhile {
+            emit(it)
+            it != OpenList.AccessLost
         }
     }
 
@@ -96,17 +103,7 @@ class FirestoreItems(
         fields: ItemFields,
     ): ItemAdd {
         val uid = auth.currentUser?.uid
-        val list = cachedList(listId)
-        val name = ListValidation.itemName(fields.name)
-        val years = list?.let { ListValidation.years(it.kind, fields.releaseYear, fields.reReleaseYear, currentYear()) }
-        val refused =
-            when {
-                uid == null || list == null -> ItemAdd.Failed
-                name != null -> ItemAdd.InvalidName(name)
-                years != null -> ItemAdd.InvalidYears(years)
-                CountedWrites.isFull(list.itemCount) -> ItemAdd.ListFull
-                else -> null
-            }
+        val refused = refusal(fields, uid, cachedList(listId))
         if (refused != null || uid == null) return refused ?: ItemAdd.Failed
         val item = items(listId).document()
         val set =
@@ -116,6 +113,23 @@ class FirestoreItems(
                 (CREATED_AT to NOW) + set
         commit(listId, checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, false), null)), item, created, uid)
         return ItemAdd.Added(item.id)
+    }
+
+    /** Why [fields] cannot be added: the name first, then a list not in the copy, the years, the cap of M2.md L8. */
+    private fun refusal(
+        fields: ItemFields,
+        uid: String?,
+        list: TallyList?,
+    ): ItemAdd? {
+        val name = ListValidation.itemName(fields.name)
+        val years = list?.let { ListValidation.years(it.kind, fields.releaseYear, fields.reReleaseYear, currentYear()) }
+        return when {
+            name != null -> ItemAdd.InvalidName(name)
+            uid == null || list == null -> ItemAdd.Failed
+            years != null -> ItemAdd.InvalidYears(years)
+            CountedWrites.isFull(list.itemCount) -> ItemAdd.ListFull
+            else -> null
+        }
     }
 
     /**

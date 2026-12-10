@@ -20,7 +20,6 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -145,6 +144,8 @@ class ItemsEmulatorTest {
     fun anAddOfflineShowsAtOnceIsAnUnsentChangeWhileTheListIsOpenAndIsSentOnReconnect() =
         withOpen { listId, shown ->
             shown.until { it is OpenList.Open }
+            synced() // the list's create is sent: only the add below is unsent
+            withTimeout(WAIT_MS) { while (on.session.unsentChangesSeen()) delay(POLL_MS) }
             val db = on.session.firestore()
             db.disableNetwork().await()
             val id = (items.add(listId, ItemFields("Offline")) as ItemAdd.Added).id
