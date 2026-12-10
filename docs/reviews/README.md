@@ -77,6 +77,8 @@ Checklist, one comment on the milestone issue, follow-up issues for gaps (label 
 4. ADRs vs `docs/ANDROID-BEST-PRACTICES.md`: decisions that deviate from the checklist are recorded, not silent.
 5. From M2: the debug Firestore read counter (D-2.4) against the budget in the plan.
 6. Findings are ranked by the goals order; at most 10 follow-up issues, the rest named in the comment.
+7. The exit criteria and the test completion report of `docs/TESTING.md` section 6 (owner decision 7576740539): the report goes in
+   this comment; trace and coverage gaps become test-only rows of the same milestone, not follow-up issues.
 
 ### 3.3 R11 pre-release review (Opus worker + owner go/no-go, before each release)
 1. Play checks: `targetSdk`, a release (R8-minified) smoke build installs and starts, version code, manifest permissions
