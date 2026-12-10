@@ -55,7 +55,9 @@ security-rules and sync-merge, a second reviewer in the three protected areas, R
 |---|---|---|---|---|
 | A | component **and** integration | equivalence partitions and boundary values on every input; decision table or elementary comparison for every rule and permission (an allow and a deny per changed rule); state transitions for every lifecycle; property tests or the fuzzer for invariants; PIT on domain code | a system-level step on the flow tests' harness when the row changes a flow of `docs/product/flow.md` | as today for `risk:high` (above) |
 | B | component | partitions and boundary values; state transitions for screen states | integration when the row changes `core/data` or `firebase/`; goldens and screen tests for UI | R1 (Opus) as today |
-| C | any level (none for a docs-only row) | partitions | | R1 as today; small fix-only rechecks per REVIEW Loop and cap 6 |
+| C | any level | partitions | | R1 as today; small fix-only rechecks per REVIEW Loop and cap 6 |
+
+A docs-only row, marked `(docs)` at the end of its title as M2-03 and M2-37 are, needs no test in any class and is counted apart.
 
 ## 4. Test design techniques and when each applies
 
