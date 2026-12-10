@@ -1,8 +1,9 @@
-"""Tests for scripts/startup_measure.py, part 1a (M2-43, #713): seeding the owner, parsing, the summary.
+"""Tests for scripts/startup_measure.py, part 1 (M2-43, #713): seed the owner, sign in, one cold-start set.
 
 Run: python3 -I scripts/test_startup_measure.py
 
-No Firebase: a fake emulator suite (a real HTTP server on loopback that speaks the few Auth and Firestore REST calls the script makes).
+No device and no Firebase: a fake adb (a callable over the argument list) and a fake emulator suite (a real HTTP server on loopback that
+speaks the few Auth and Firestore REST calls the script makes).
 """
 
 import json
@@ -91,6 +92,83 @@ class FakeSuite:
     def close(self):
         self.server.shutdown()
         self.server.server_close()
+
+
+def node(tag, x):
+    return f'<node resource-id="{tag}" bounds="[{x},100][{x + 50},200]" />'
+
+
+class FakeDevice:
+    """adb over a list of arguments: a screen machine for sign-in and the start commands. `on_start` runs for every `am start`."""
+
+    def __init__(self, suite=None, drawn=None, owner_path=True, fully_drawn_missing_at=(), typed_ok=True):
+        self.calls = []
+        self.screen = "welcome"
+        self.fields = {}
+        self.focus = None
+        self.suite = suite
+        self.starts = 0
+        self.drawn = drawn or [(500 + i, 800 + i) for i in range(10)]
+        self.owner_path = owner_path
+        self.missing = set(fully_drawn_missing_at)
+        self.typed_ok = typed_ok
+        self.log = ""
+        self.signed_in = False
+
+    TAGS = {"signin_email_button": 10, "email_signin_email": 210, "email_signin_password": 410, "email_signin_button": 610, "home": 810}
+
+    def __call__(self, args):
+        self.calls.append(list(args))
+        joined = " ".join(args)
+        if "uiautomator dump" in joined:
+            tags = {"welcome": ["signin_email_button"], "email": ["email_signin_email", "email_signin_password", "email_signin_button"]}
+            xml = "".join(node(t, self.TAGS[t]) for t in tags.get(self.screen, [])) if self.screen != "home" or not self.owner_path else node("home", 810)
+            return 0, f"<?xml version='1.0'?><hierarchy>{xml}</hierarchy>\nUI hierchary dumped to: /dev/tty"
+        if "input tap" in joined:
+            x = int(args[-2])
+            tag = next((t for t, left in self.TAGS.items() if left < x < left + 50), None)
+            if tag == "signin_email_button" and self.screen == "welcome":
+                self.screen = "email"
+            elif tag in ("email_signin_email", "email_signin_password"):
+                self.focus = tag
+            elif tag == "email_signin_button" and self.screen == "email" and self.suite and self.typed_ok and self.known_email():
+                self.screen, self.signed_in = "home", True
+            return 0, ""
+        if "input text" in joined:
+            self.fields[self.focus] = args[-1]
+            return 0, ""
+        if "am start" in joined and "-W" not in args:
+            return 0, ""
+        if "am start" in joined:
+            self.starts += 1
+            self.log = ""
+            if self.screen == "home" and self.owner_path and self.suite is not None:
+                self.suite.docs = {k: v for k, v in self.suite.docs.items() if "/removed/" not in k}
+            run = self.starts - 1
+            total, drawn = self.drawn[min(run, len(self.drawn) - 1)] if self.drawn else (0, 0)
+            if run not in self.missing and self.signed_in:
+                self.log = f"12-01 10:00:00.000 1 1 I ActivityTaskManager: Fully drawn {PKG}/.MainActivity: +{drawn // 1000}s{drawn % 1000}ms\n"
+            return 0, f"Status: ok\nTotalTime: {total}\nWaitTime: {total + 5}\n"
+        if "logcat -d" in joined:
+            return 0, self.log
+        return 0, ""
+
+    def known_email(self):
+        return self.fields.get("email_signin_email") in {u["email"] for u in self.suite.users.values()}
+
+    def has(self, text):
+        return any(text in " ".join(c) for c in self.calls)
+
+
+class Clock:
+    def __init__(self):
+        self.now = 0.0
+
+    def time(self):
+        return self.now
+
+    def sleep(self, s):
+        self.now += s
 
 
 class Parse(unittest.TestCase):
@@ -197,8 +275,159 @@ class Seeding(unittest.TestCase):
             emu.seed_owner()
 
 
-if __name__ == "__main__":
-    unittest.main()
+class SignIn(unittest.TestCase):
+    def setUp(self):
+        self.suite = FakeSuite()
+        self.addCleanup(self.suite.close)
+        self.emu = sm.Emulators(self.suite.url, self.suite.url, "demo-tally")
+        self.seed = self.emu.seed_owner()
+        self.clock = Clock()
+
+    def test_signs_in_through_the_real_screens(self):
+        device = FakeDevice(self.suite)
+        sm.sign_in(sm.Adb(device), self.seed, PKG, self.clock.sleep, self.clock.time)
+        self.assertTrue(device.signed_in)
+        self.assertEqual(device.fields["email_signin_email"], self.seed.email)
+        self.assertEqual(device.fields["email_signin_password"], self.seed.password)
+
+    def test_a_screen_that_never_shows_the_sign_in_button_fails(self):
+        device = FakeDevice(self.suite)
+        device.screen = "blank"
+        with self.assertRaises(sm.MeasureError):
+            sm.sign_in(sm.Adb(device), self.seed, PKG, self.clock.sleep, self.clock.time)
+
+    def test_a_rejected_sign_in_fails(self):
+        device = FakeDevice(self.suite, typed_ok=False)
+        with self.assertRaises(sm.MeasureError):
+            sm.sign_in(sm.Adb(device), self.seed, PKG, self.clock.sleep, self.clock.time)
+
+    def test_text_with_spaces_or_shell_characters_is_escaped_for_input_text(self):
+        self.assertEqual(sm.input_text_arg("a b&c"), "a%sb\\&c")
+
+
+class OneRun(unittest.TestCase):
+    def setUp(self):
+        self.clock = Clock()
+
+    def run_once(self, device):
+        return sm.run_once(sm.Adb(device), PKG, self.clock.sleep, self.clock.time)
+
+    def test_the_command_order_is_force_stop_reset_clear_start(self):
+        device = FakeDevice()
+        device.signed_in = True
+        self.run_once(device)
+        words = [" ".join(c) for c in device.calls]
+        order = [next(i for i, w in enumerate(words) if key in w) for key in ("force-stop", "compile --reset", "logcat -c", "am start -W")]
+        self.assertEqual(order, sorted(order))
+        self.assertTrue(device.has(f"compile --reset {PKG}"))
+
+    def test_reads_total_time_and_fully_drawn(self):
+        device = FakeDevice(drawn=[(700, 1500)])
+        device.signed_in = True
+        self.assertEqual(self.run_once(device), {"ok": True, "total_time_ms": 700, "fully_drawn_ms": 1500})
+
+    def test_no_fully_drawn_within_30_s_is_a_failed_run(self):
+        device = FakeDevice(fully_drawn_missing_at=(0,))
+        device.signed_in = True
+        run = self.run_once(device)
+        self.assertFalse(run["ok"])
+        self.assertIn("Fully drawn", run["error"])
+        self.assertGreaterEqual(self.clock.now, 30)
+
+    def test_a_failing_compile_reset_is_a_failed_run(self):
+        base = FakeDevice()
+
+        def device(args):
+            return (1, "Error") if "compile --reset" in " ".join(args) else base(args)
+
+        run = self.run_once(device)
+        self.assertFalse(run["ok"])
+
+
+class OneSet(unittest.TestCase):
+    def setUp(self):
+        self.suite = FakeSuite()
+        self.addCleanup(self.suite.close)
+        self.emu = sm.Emulators(self.suite.url, self.suite.url, "demo-tally")
+        self.clock = Clock()
+
+    def run_set(self, device, runs=10):
+        return sm.measure_set(sm.Adb(device), self.emu, "apk/benchmark.apk", PKG, "P", runs, self.clock.sleep, self.clock.time)
+
+    def test_a_set_installs_signs_in_runs_and_reports_json(self):
+        device = FakeDevice(self.suite)
+        result = self.run_set(device)
+        self.assertTrue(device.has("install"))
+        self.assertTrue(device.signed_in)
+        self.assertEqual(len(result["runs"]), 10)
+        self.assertEqual(result["set"], "P")
+        self.assertEqual(result["summary"]["counted_runs"], 9)
+        self.assertEqual(result["summary"]["total_time_ms"], {"median": 505, "min": 501, "max": 509})
+        json.dumps(result)
+
+    def test_the_marker_is_reseeded_before_the_set_and_gone_after_the_warm_up(self):
+        device = FakeDevice(self.suite)
+        self.run_set(device)
+        self.assertFalse(any("/removed/" in k for k in self.suite.docs))
+        puts = [path for method, path, auth, body in self.suite.requests if method == "PATCH" and "/removed/" in path]
+        self.assertGreaterEqual(len(puts), 2)
+
+    def test_a_set_that_took_a_faster_path_fails(self):
+        device = FakeDevice(self.suite, owner_path=False)
+        with self.assertRaises(sm.SetFailed) as ctx:
+            self.run_set(device)
+        self.assertIn("owner path", str(ctx.exception))
+
+    def test_a_set_whose_marker_survives_the_warm_up_fails(self):
+        # The fake app never deletes the marker: every start puts back what the base fake removed.
+        class Lazy(FakeDevice):
+            def __call__(inner, args):
+                saved = dict(self.suite.docs)
+                out = super().__call__(args)
+                if "am start" in " ".join(args):
+                    self.suite.docs.update({k: v for k, v in saved.items() if "/removed/" in k})
+                return out
+
+        with self.assertRaises(sm.SetFailed) as ctx:
+            self.run_set(Lazy(self.suite))
+        self.assertIn("marker", str(ctx.exception))
+        self.assertGreaterEqual(self.clock.now, 30)
+
+    def test_a_failed_install_fails_the_set_before_any_seed(self):
+        def device(args):
+            return (1, "Failure") if "install" in args else (0, "")
+
+        with self.assertRaises(sm.MeasureError):
+            self.run_set(device)
+        self.assertEqual(self.suite.users, {})
+
+    def test_a_failed_run_is_reported_in_the_set(self):
+        device = FakeDevice(self.suite, fully_drawn_missing_at=(4,))
+        result = self.run_set(device)
+        self.assertEqual(result["summary"]["failed_runs"], 1)
+        self.assertEqual(len(result["runs"]), 10)
+
+    def test_the_warm_up_run_is_not_in_the_figures(self):
+        device = FakeDevice(self.suite, drawn=[(99999, 99999)] + [(100, 200)] * 9)
+        result = self.run_set(device)
+        self.assertEqual(result["summary"]["fully_drawn_ms"], {"median": 200, "min": 200, "max": 200})
+
+
+class Cli(unittest.TestCase):
+    def test_requires_an_apk(self):
+        with self.assertRaises(SystemExit):
+            sm.parse_args([])
+
+    def test_defaults(self):
+        args = sm.parse_args(["--apk", "a.apk"])
+        self.assertEqual(args.runs, 10)
+        self.assertEqual(args.project, "demo-tally")
+        self.assertEqual(args.auth_url, "http://127.0.0.1:9099")
+        self.assertEqual(args.firestore_url, "http://127.0.0.1:8080")
+
+    def test_fewer_than_two_runs_is_refused(self):
+        with self.assertRaises(SystemExit):
+            sm.parse_args(["--apk", "a.apk", "--runs", "1"])
 
 
 if __name__ == "__main__":
