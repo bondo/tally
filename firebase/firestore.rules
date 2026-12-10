@@ -538,9 +538,12 @@ service cloud.firestore {
     // Delete item (PLAN 3.1 Delete list, items), counted: one item fewer, and one had fewer when the
     // stored item was had; a delete of no document fails on resource.data. While the list is
     // deleting (M2-11, L4) it needs no count and never reads the item, so a finisher's page that
-    // holds an item another finisher already deleted is allowed while the list exists.
-    function deletesItem(iid, list, after) {
-      return (deleting(list) || counts(iid, list, after, -1, resource.data.have == true ? -1 : 0))
+    // holds an item another finisher already deleted is allowed while the list exists. The list after
+    // the batch is read inside the counted operand, never as an argument (charged even unused, ADR
+    // 0002 (e)), so a delete while the list is deleting makes one call fewer.
+    function deletesItem(lid, iid, list) {
+      return (deleting(list)
+          || counts(iid, list, getAfter(listDoc(lid)).data, -1, resource.data.have == true ? -1 : 0))
         && followsList(list);
     }
 
@@ -617,8 +620,7 @@ service cloud.firestore {
         allow get, list: if signedIn() && followsList(get(listDoc(lid)).data);
         allow create: if signedIn() && createsItem(lid, iid);
         allow update: if signedIn() && updatesItem(lid, iid);
-        allow delete: if signedIn()
-          && deletesItem(iid, get(listDoc(lid)).data, getAfter(listDoc(lid)).data);
+        allow delete: if signedIn() && deletesItem(lid, iid, get(listDoc(lid)).data);
       }
     }
 

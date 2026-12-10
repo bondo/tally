@@ -200,7 +200,8 @@ describe("While the flag is set", () => {
         await h.verifiedOnly(c(CAROL), page("aliceShared", ["i1"]));
     });
 
-    // The rules read the list after the request only on the counted path.
+    // Allowed although the list is gone after the batch: the rules read the list after the request only
+    // on the counted path (R1-01).
     test("verified only: the items and the list in one batch", async () => {
         const all = async (db: h.Db): Promise<void> => {
             const batch = db.batch();

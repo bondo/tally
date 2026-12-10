@@ -239,7 +239,7 @@ export const MUTANTS: [string, string, string][] = [
     ],
     [
         "Counted delete: without the list's count (L2)",
-        "(deleting(list) || counts(iid, list, after, -1, resource.data.have == true ? -1 : 0))",
+        "(deleting(list)\n          || counts(iid, list, getAfter(listDoc(lid)).data, -1, resource.data.have == true ? -1 : 0))",
         "true",
     ],
     [
