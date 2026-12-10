@@ -2,12 +2,24 @@
 {x..y}, then ~+ and ~-, then globs, after the guard has read the line, so a flag or a process file can hide in them.
 Run: python3 -I -m unittest discover -s scripts/hooks"""
 
+import json
 import os
+import subprocess
+import sys
 import time
 import unittest
 
 import gitenv  # noqa: F401  # justified: imported for its side effect, drops GIT_DIR and friends (see gitenv.py)
-from test_pretooluse_guard import TOOLING, repo, run
+from test_pretooluse_guard import GUARD, TOOLING, clean_env, repo, run
+
+
+def bounded(c, d):
+    """The guard's exit code for c in d, or "timeout" when it takes more than 10 s (a hook that hangs loses its verdict)."""
+    try:
+        return subprocess.run([sys.executable, "-I", GUARD], input=json.dumps({"tool_name": "Bash", "tool_input": {"command": c}, "cwd": d}),
+                              capture_output=True, text=True, env=clean_env(None), timeout=10).returncode
+    except subprocess.TimeoutExpired:
+        return "timeout"
 
 
 class Pathname(unittest.TestCase):
@@ -113,6 +125,42 @@ class Pathname(unittest.TestCase):
             self.assertEqual(run("Bash", {"command": c}, d), 0, c)
             self.assertLess(time.monotonic() - started, 10)
         self.assertEqual(self.bash("shopt -s globstar; rm **/.claud[e]"), 2)
+
+    def test_a_recursive_glob_does_not_follow_symlinked_directories(self):  # R3-01: bash's ** does not, and two self-links branch without end
+        d = repo()
+        for name in ("l1", "l2"):
+            os.symlink(".", os.path.join(d, name))
+        os.makedirs(os.path.join(d, "sub", ".claude"))
+        for c, want in (("shopt -s globstar; rm -f **/x; git push --force origin work", 2), ("shopt -s globstar; rm **/x", 0),
+                        ("shopt -s globstar; rm -rf **/.claude", 2), ("shopt -s globstar; rm -rf **/.claud[e]", 2), ("shopt -s globstar; ls **/l1", 0)):
+            self.assertEqual(bounded(c, d), want, c)
+
+    def test_a_recursive_glob_over_too_many_entries_is_denied(self):  # R3-01: the walk is bounded by entries, not by matches
+        d = repo()
+        for k in range(20001):
+            open(os.path.join(d, f"f{k}"), "w").close()
+        self.assertEqual(bounded("shopt -s globstar; rm **/x", d), 2)
+        self.assertEqual(run("Bash", {"command": "rm *x"}, d), 0)
+
+    def test_a_shell_started_with_a_glob_option_is_read_like_shopt(self):  # R3-02
+        self.deny(["bash -O dotglob -c 'rm -rf ?claude'", "env BASHOPTS=dotglob bash -c 'rm -rf ?claude'", "bash -O extglob -c 'git push origin @(-)-force HEAD:work'",
+                   "bash -O nocaseglob -c 'rm claude.m?'", "bash -O globstar -c 'rm -rf **/.claud[e]'", "bash -c -O dotglob 'rm -rf ?claude'",
+                   "bash -cO dotglob 'rm -rf ?claude'", "bash -O $(echo dotglob) -c 'rm -rf ?claude'", "bash -O dotglo? -c 'rm -rf ?claude'",
+                   "export BASHOPTS=dotglob; bash -c 'rm -rf ?claude'", "SHELLOPTS=x bash -c ls", "read BASHOPTS <<< dotglob",
+                   "bash --rcfile x -i -c ls", "bash --init-file x -i -c ls", "bash -c -O globstar 'git push --force origin work'",
+                   "bash -o pipefail -c 'git push --force origin work'"], both=False)
+        self.allow(["bash -c 'ls'", "bash -O nullglob -c ls", "bash -o pipefail -c ls", "bash +O dotglob -c ls", "bash -lc 'ls'", "sh -ec 'ls'"])
+
+    def test_a_glob_in_a_git_word_is_read_as_the_files_it_matches(self):  # R3-03: bash passes git the names, so wor* is work:main
+        d = repo()
+        for name in ("work:main", "--force", "a.py"):
+            open(os.path.join(d, name), "w").close()
+        for c in ("git push origin wor*", "git push origin *:main", "git push origin wor[k]:main", "git push *force origin work"):
+            with self.subTest(c=c):
+                self.assertEqual(run("Bash", {"command": c}, d), 2)
+        for c in ("git diff -- *.py", "git add *.py", "git push origin wo*k"):
+            with self.subTest(c=c):
+                self.assertEqual(run("Bash", {"command": c}, d), 0)
 
     def test_a_glob_is_read_in_the_directory_the_command_runs_in(self):
         self.deny(["cd docs && rm ../C*.md"], both=False)
