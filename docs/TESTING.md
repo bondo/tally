@@ -10,7 +10,7 @@ documents, TMap's full phase model, separate test-management tooling. The rows t
 
 | Level | What it tests here | Where the tests live | `scripts/verify.sh` step | `.github/workflows/ci.yml` job |
 |---|---|---|---|---|
-| Component | Pure Kotlin domain (Kotest, property tests), view models and screens with fakes (Robolectric), screenshot goldens, the scripts and hooks | `core/domain/src/test`, `core/testing/src/test`, `app/src/test`, `scripts/test_*.py`, `scripts/hooks` | `unit-tests`, `coverage`, `mutation`, `screenshots`, `hook-tests`, the `*-tests` steps | `unit`, `pit`, `screenshots`, `tasks`, `guards`, `selftests` |
+| Component | Pure Kotlin domain (Kotest, property tests), view models and screens with fakes (Robolectric), screenshot goldens, the scripts and hooks | `core/*/src/test`, `app/src/test`, `scripts/test_*.py`, `scripts/hooks` | `unit-tests`, `coverage`, `mutation`, `screenshots`, `hook-tests`, the `*-tests` steps | `unit`, `pit`, `screenshots`, `tasks`, `guards`, `selftests` |
 | Component integration | Firestore rules against the emulator (allow/deny matrix, fuzzer, mutants); repositories against the Auth and Firestore emulators | `firebase/test`; `core/data/src/androidTest` | `firebase-rules` (rules); none for the emulator androidTests (`build` only assembles them) | `firebase`, `firebase-tooling`; `ui` |
 | System | The installed app with its real graph on an Android emulator against the emulator suite; the R8 release APK launched | `app/src/androidTest` (flow tests M2-50 to M2-52, M2-36); the `release-smoke` job (M2-54) | none (CI only) | `ui`, `release-smoke` |
 | System integration | The real Firebase project and Play: rules deploy and read-back, the internal-track upload | `scripts/rules_readback.py`, `scripts/play_upload.py` (their tests are component level) | the checker steps only | `.github/workflows/rules-deploy.yml`, `.github/workflows/play-internal.yml` |
@@ -43,21 +43,25 @@ M2-70; until then in the notes as "risk class A"), the reviewer checks it (REVIE
 | **Medium**: wrong behaviour on a main path that a user notices | C | B | B |
 | **Low**: wording, looks, a tooling convenience | C | C | C |
 
-Likelihood is **high** for concurrency, offline and merge, Firestore rules, auth state, a new library or platform API, or code
-with no tests yet; **medium** for new screen or view-model logic and changes to a shared module; **low** for text, config,
-docs and changes inside one tested pure function.
+Likelihood is the chance of a defect in the change, not of the situation that triggers it. It is **high** for concurrency,
+offline and merge, Firestore rules, auth state, a new library or platform API, or code with no tests yet; **medium** for new
+screen or view-model logic and changes to a shared module; **low** for text, config, docs and changes inside one tested pure function.
 
 **Folded in, unchanged:** the protected areas `security-rules`, `sync-merge` and `release` are always class A. Class A is
 exactly `risk = "high"` (PLAN 9.1), so effort, reviewers and approvals stay as they are: a max-effort first reviewer for
 security-rules and sync-merge, a second reviewer in the three protected areas, R7, and the same people approve the same PRs.
 
-| Class | Required levels (measured, section 8) | Techniques (section 4) | Also required (reviewed) | Reviewers |
+| Class | Required levels (measured, section 8; see below) | Techniques (section 4) | Also required (reviewed) | Reviewers |
 |---|---|---|---|---|
-| A | component **and** integration | equivalence partitions and boundary values on every input; decision table or elementary comparison for every rule and permission (an allow and a deny per changed rule); state transitions for every lifecycle; property tests or the fuzzer for invariants; PIT on domain code | a system-level step on the flow tests' harness when the row changes a flow of `docs/product/flow.md` | as today for `risk:high` (above) |
-| B | component | partitions and boundary values; state transitions for screen states | integration when the row changes `core/data` or `firebase/`; goldens and screen tests for UI | R1 (Opus) as today |
+| A | app code: component **and** integration; rules only: integration; tooling only: component | equivalence partitions and boundary values on every input; decision table or elementary comparison for every rule and permission (an allow and a deny per changed rule); state transitions for every lifecycle; property tests or the fuzzer for invariants; PIT on domain code | a system-level step on the flow tests' harness when the row changes a flow of `docs/product/flow.md` | as today for `risk:high` (above) |
+| B | at least one level | partitions and boundary values; state transitions for screen states | integration when the row changes `core/data` or `firebase/`; goldens and screen tests for UI | R1 (Opus) as today |
 | C | any level | partitions | | R1 as today; small fix-only rechecks per REVIEW Loop and cap 6 |
 
 A docs-only row, marked `(docs)` at the end of its title as M2-03 and M2-37 are, needs no test in any class and is counted apart.
+A row's kind comes from where its tagged tests live: any under `core/` or `app/` makes it an app-code row; only `firebase/test`
+a rules row (rules have no component level); only `scripts/` a tooling row, whose integration is its CI job on the PR and on
+`main`, which the reviewer checks (a deploy or upload job cannot run on a PR). A row counts as covered through any tag that
+names its task id, with or without acceptance lines (section 5).
 
 ## 4. Test design techniques and when each applies
 
@@ -70,7 +74,7 @@ A docs-only row, marked `(docs)` at the end of its title as M2-03 and M2-37 are,
 | State transition testing (CTFL 4.2.4) | lifecycles: auth states, membership, two-phase list delete, denied-write classes, sync states | L4 delete phases (M2-11, M2-21); `DeniedWrite` classes (M2-06) |
 | Process cycle test (TMap PCT), test depth level 1; level 2 for class A flows | a user flow across screens in `docs/product/flow.md` | the flow tests M2-50 to M2-52 |
 | Data cycle test (TMap, CRUD) | an entity that is created, read, updated and deleted by different actors | lists and items across creator and member (M2-18 to M2-21) |
-| Data combination test, pairwise (TMap DCoT) | locale × theme × font scale × offline on a screen | the golden set: the 2×2 of en/da × light/dark at 100 % online, Danish light 200 %, plus English dark 200 % and Danish light offline (M2-75) |
+| Data combination test, pairwise (TMap DCoT) | locale × theme × font scale × offline on a screen | the golden set: the 2×2 of en/da × light/dark at 100 % online, Danish light 200 %, plus English dark 200 % (offline on screens with an offline state) and Danish light 100 % offline there (M2-75) |
 | Property-based testing | domain invariants over many inputs | PLAN 4 invariants; the sync simulation (M2-06) |
 | Mutation testing | checking that domain tests assert | PIT on `core/domain` |
 | Checklist-based testing (CTFL 4.4.3) | every review | `REVIEW.md` |
@@ -83,7 +87,8 @@ A docs-only row, marked `(docs)` at the end of its title as M2-03 and M2-37 are,
   its end, for example `<!-- ac: LIST-02.3 M2 -->` (M2-66). Ids follow the line order once, are then fixed, and a removed id
   is never reused. A story split across milestones (HH-05, HH-06, AUTH-04) gives each line the milestone that builds it.
 * A test names what it covers in a comment on the test or its class: `trace: M2-30.1 LIST-02.1 LIST-02.3` (task id first,
-  then line ids; `//` in Kotlin and TypeScript, `#` in Python). The level comes from the file's directory (section 1).
+  then line ids; `//` in Kotlin and TypeScript, `#` in Python). A row whose tests assert no acceptance line (tooling, the
+  compat suite) tags its task id alone: `trace: M2-78`. The level comes from the file's directory (section 1).
 * `trace.py check` (M2-66, M2-67; in `verify.sh` and the `tasks` job) fails on a line without an id, a duplicate or
   malformed id, a tag naming an unknown line or task, and, for a closed milestone (every row finished) or with
   `--milestone Mx`, on an acceptance line no test names. `trace.py report` prints traced, charter-only and untraced lines
@@ -159,11 +164,11 @@ a system-level test, and the stories traced at system level / only at lower leve
 | M2-73 | Coverage model: the donut numbers from repository data | normal | B |
 | M2-74 | Donut graphs on the status page | normal | C |
 | M2-75 | Pairwise golden set | normal | C |
-| M2-76 | Compat 1: the app's Firestore write shapes as a checked-in fixture (section 10) | normal | B |
+| M2-76 | Compat 1: the app's Firestore write shapes as a checked-in fixture (section 10) | normal | A |
 | M2-77 | Compat 2: every supported fixture against the current rules; the supported floor | normal | A |
 | M2-78 | Compat 3: the rules deploy refuses while the live `minVersionCode` is below the floor | tooling, owner merge | A |
 | M2-79 | Queued offline writes rejected after a rules change: emulator test and the message | normal | A |
-| M2-80 | Read-only lists with a newer `schemaVersion` (owner decision 7578582042) | normal | B |
+| M2-80 | Read-only lists with a newer `schemaVersion` (owner decision 7578582042) | normal | A |
 
 Until a row lands, what it automates is done by hand: planners write "risk class A/B/C" in the notes now, and the R8
 worker counts what the scripts do not yet count. M1-48 waits for M2-66 to M2-69, so M1 closes with the line-level trace.
@@ -210,11 +215,13 @@ and writes nothing in the newer shape; the data layer refuses such a write too. 
 * **T4 M1-48 waits for M2-66 to M2-69** (about four PRs). Weighed: a hand trace at story level, which the back-fill redoes.
 * **T5 `risk_class` only on implementer rows, class A exactly `risk = "high"`**, so reviewers and approvals do not change.
   Weighed: separate impact and likelihood fields (more to keep right, no reader needs them).
-* **T6 Measured levels are coarse** (A: component and integration; B: component; C: any); the rest of section 3 is reviewed.
+* **T6 Measured levels are coarse** (A: component and integration for app code, integration for rules, component for tooling;
+  B and C: any level); the rest of section 3 is reviewed. Task-only tags let a row with no acceptance line count (R1-04).
 * **T7 Donuts in their own SVG next to `status.svg`**, published as `status.md` is, so `.github/workflows/status.yml` keeps
   its steps (M2-74 is a normal-env row). Weighed: inside `status.svg` (it crowds the front picture).
-* **T8 Pairwise golden set**: the five goldens per screen today plus English dark 200 % and, on screens with an offline state,
-  Danish light offline; seven cases cover every pair of the four factors.
+* **T8 Pairwise golden set**: the five goldens per screen today plus English dark 200 %; on screens with an offline state that
+  case is offline and Danish light 100 % offline is added. Seven cases cover every pair of the four factors there, six cover
+  every pair of the three on the other screens (checked by enumerating the pairs; R1-01).
 * **T9 Charters run inside R10**, no new owner task.
 * **T10 Ids M2-66 to M2-80**, after M2-49 (TOTP move, #770) and M2-50 to M2-65 (flow tests and device coverage, #772); all rows in M2.
 * **T11 The class back-fill (M2-71) covers every open implementer row**, not only M2's, because the field becomes required.
