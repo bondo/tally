@@ -79,7 +79,7 @@ class Pathname(unittest.TestCase):
     def test_the_shell_options_that_change_globbing_are_denied_however_they_are_set(self):  # R1-03
         self.deny(["read GLOBIGNORE <<< x; rm -rf ?claude", "printf -v GLOBIGNORE %s x; rm -rf ?claude", "shopt -s $(echo dotglob); rm -rf ?claude",
                    "shopt -s globstar; rm -rf **/.claud[e]", "declare GLOBIGNORE=x; rm -rf ?claude"], both=False)
-        self.allow(["shopt -s nullglob", "shopt -q globstar_not_a_thing || true"])
+        self.allow(["shopt -s nullglob", "shopt -s globstar", "rm **/notes.md", "shopt -q globstar_not_a_thing || true"])
 
     def test_an_unmatched_brace_does_not_keep_the_hook_busy(self):  # R1-01: bash answers in a blink, and the hook has a deadline
         for c in ("echo a" + "{" * 32000 + "; git push --force origin work", "echo " + "{" * 16000 + "}" * 16000 + "; git push --force origin work",

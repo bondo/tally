@@ -235,7 +235,8 @@ def glob_hits(path, cwd):
         deny("a glob with a [:class:] or more than three wildcard path parts cannot be checked; write the path out")
     path = path.replace("[^", "[!")  # bash reads [^x] as [!x]
     try:
-        hits = list(itertools.islice(glob.iglob(path, root_dir=cwd), BRACE_LIMIT + 1))
+        # ** may match no directory (shopt -s globstar), so it is read recursively
+        hits = list(itertools.islice(glob.iglob(path, root_dir=cwd, recursive="**" in path), BRACE_LIMIT + 1))
     except (OSError, ValueError):
         return []
     if len(hits) > BRACE_LIMIT:
@@ -267,6 +268,11 @@ def protection(path, cwd):
         while (nb := re.sub(r"\$\{[^{}]*\}|\$\([^()]*\)|`[^`]*`", "", bare)) != bare:
             bare = nb
         bare = re.sub(r"\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?$!-]", "", bare)  # R3-05: special parameters are empty in the Bash tool's shell
+        if globbed and re.search(r"[*?\[]", bare) and (not bare.startswith("/") or path.startswith("$OLDPWD/")):  # R1-04 of #767: ${x}C*.md, ~-/C*.md
+            bases = [cwd] if not path.startswith("$OLDPWD/") else [cwd, *project_roots(cwd)]
+            kinds = {protection(os.path.join(b, h), cwd) for b in bases for h in glob_hits(bare.lstrip("/"), b)}
+            if kinds - {None}:
+                return "always" if "always" in kinds else "process"
         loose = re.sub(r"\$\{[^}]*\}|\$\([^)]*\)", "", bare)  # R4-07: ${x#{} and $(: '(') hold a { or (, so the loop above leaves them
         kinds = {_suffix_kind(path), _suffix_kind(bare), _suffix_kind(loose), _suffix_kind(re.split(r"[)}'\"\\`]", path)[-1]),
                  "process" if re.search(r"\$[({]", bare) else None}  # an expansion the guard cannot strip may split any protected name
@@ -810,6 +816,8 @@ def check_git(words, state, assigns_dirty=False):
     flags, pos = split_args(args)
     raw, flags = flags, [re.split(r"[$`]", f, maxsplit=1)[0] for f in flags]  # R1-03: --force$Q is --force followed by whatever $Q holds; R2-01: only to deny
     cur = branch(gcwd)
+    if any(a.startswith("-") and getattr(a, "glob", False) and re.search(r"[*?\[]", a) for a in args):  # R1-06: -* may be --force when a file is named so
+        deny(f"git {sub} has an option with an unquoted glob (*, ?, [), which can expand into a flag; write the option out")
     if sub in GIT_VALUE_OPTS and not state.get("floor") and (bad := unexpanded_word(sub, args)):
         deny(f"git {sub} {bad}: a variable or substitution the guard cannot expand may be a flag; write it out (the value of an option such as "
              "-m may hold one)")
@@ -965,8 +973,18 @@ def command_strings(args):
 
 def shell_values(args):
     """#283: the values of -s and --shell among args (su and runuser run that program with the arguments after the user)."""
-    return [a.split("=", 1)[1] if "=" in a else args[k + 1] if k + 1 < len(args) else "" for k, a in enumerate(args)
-            if opt(a, "--shell", 4)] + [a[2:] or args[k + 1] if a[2:] or k + 1 < len(args) else "" for k, a in enumerate(args) if a.startswith("-s")]
+    out = []
+    for k, a in enumerate(args):
+        nxt = args[k + 1] if k + 1 < len(args) else ""
+        if opt(a, "--shell", 4):
+            out.append(a.split("=", 1)[1] if "=" in a else nxt)
+        elif a.startswith("-") and not a.startswith("--"):
+            for idx, ch in enumerate(a[1:], 2):  # a cluster such as -ls X: the first letter that takes a value ends it (R1-02)
+                if ch == "s":
+                    out.append(a[idx:] or nxt)
+                if ch in "sgGwc":
+                    break
+    return out
 
 
 def unwrap(words, mode="shell"):
@@ -1187,7 +1205,7 @@ def update_scope(cmd, state):
             stack = stack[:-1]
         k += 2 if w == "function" else 1
     state["scope"] = stack
-    cmd.scoped = cmd.maybe or bool(stack)
+    cmd.scoped = cmd.maybe or bool(stack) or "coproc" in cmd.words[:k]  # coproc runs its command asynchronously, in a subshell (R1-05)
 
 
 def stdin_texts(cmd):
@@ -1527,32 +1545,38 @@ def brace_sequence(body):
     return [chr(c) for c in (range(lo, hi + 1, step) if lo <= hi else range(lo, hi - 1, -step))]
 
 
-def brace_expand(s, left=None):
-    """#284: bash's brace expansion of s ({a,b}, {x..y}, nested and in sequence; ${...} and a body with no comma or sequence stay literal). Raises
-    ValueError when it makes more than BRACE_LIMIT words (counted while it expands, so a huge product stops early)."""
-    left = [BRACE_LIMIT] if left is None else left
-    i = 0
+def brace_pairs(s):
+    """R1-01: one pass over s: {index of an opening brace: (index of its closing brace, the commas at its own depth)}; ${...} is skipped and an
+    unmatched { has no entry."""
+    stack, pairs, i = [], {}, 0
     while i < len(s):
         if s.startswith("${", i):
             i = s.find("}", i) + 1 or len(s)
             continue
         if s[i] == "{":
-            j, depth, commas = i + 1, 1, []
-            while j < len(s) and depth:
-                if s.startswith("${", j):
-                    j = s.find("}", j) + 1 or len(s)
-                    continue
-                depth += (s[j] == "{") - (s[j] == "}")
-                if s[j] == "," and depth == 1:
-                    commas.append(j)
-                j += 1
-            if depth == 0:
-                body = s[i + 1:j - 1]
-                cuts = [i] + commas + [j - 1]
-                items = [s[a + 1:b] for a, b in zip(cuts, cuts[1:], strict=False)] if commas else brace_sequence(body)
-                if items is not None:
-                    return [r for it in items for r in brace_expand(s[:i] + it + s[j:], left)]
+            stack.append((i, []))
+        elif s[i] == "}" and stack:
+            start, commas = stack.pop()
+            pairs[start] = (i, commas)
+        elif s[i] == "," and stack:
+            stack[-1][1].append(i)
         i += 1
+    return pairs
+
+
+def brace_expand(s, left=None):
+    """#284: bash's brace expansion of s ({a,b}, {x..y}, nested and in sequence; ${...} and a body with no comma or sequence stay literal). Raises
+    ValueError when it makes more than BRACE_LIMIT words (counted while it expands, so a huge product stops early)."""
+    left = [BRACE_LIMIT] if left is None else left
+    pairs = brace_pairs(s)
+    for i in sorted(pairs):
+        close, commas = pairs[i]
+        if not commas and close - i > 64:  # a sequence such as {1..5000} is short; do not slice a long body that cannot be one
+            continue
+        cuts = [i] + commas + [close]
+        items = [s[a + 1:b] for a, b in zip(cuts, cuts[1:], strict=False)] if commas else brace_sequence(s[i + 1:close])
+        if items is not None:
+            return [r for it in items for r in brace_expand(s[:i] + it + s[close + 1:], left)]
     left[0] -= 1
     if left[0] < 0:
         raise ValueError("brace expansion too large")
@@ -1587,7 +1611,11 @@ def check_simple(cmd, state, depth):
     if cmd.gettext:  # R5-01: bash looks $"..." up in a message catalog when it parses the line, so its value cannot be known here
         deny('a $"..." word is translated by bash when it parses the line, so the guard cannot read it; write "..." without the $')
     for t in cmd.writes:
-        guard_target(expand(t, state), state, "redirect to")
+        tw = Word(t)
+        tw.glob = True
+        for w in brace_words([tw]) if "{" in t else [tw]:  # R1-07: > {,CLAUDE.md} and > CLAUDE.m? write the process file
+            w.glob = bool(re.search(r"[*?\[]", w))
+            guard_target(expand(w, state), state, "redirect to")
     floor = state.get("floor")  # the floor pass judges the line with main's semantics, and check_bash denies if either pass does
     assigns, words, nested, wrappers = unwrap(cmd.words, "floor" if floor else "prog" if cmd.prog_first else "shell")
     for a in assigns:
@@ -1639,8 +1667,9 @@ def check_simple(cmd, state, depth):
         return
     if prog in LINTER_FLAGS:
         check_linter(prog, args)
-    if prog == "shopt" and {"extglob", "nocaseglob", "dotglob"} & set(args):
-        deny("shopt extglob, nocaseglob and dotglob change how patterns expand in ways the guard cannot see")
+    if prog == "shopt" and ({"extglob", "nocaseglob", "dotglob"} & set(args) or any(re.search(r"[$`]", a) for a in args)):
+        deny("shopt extglob, nocaseglob and dotglob change how patterns expand in ways the guard cannot see (nor can it read a shopt word built "
+             "from an expansion)")
     if prog in ("cd", "pushd"):
         tgt = [a for a in args if not a.startswith("-")]
         t = tgt[-1] if tgt else "~"
@@ -1671,8 +1700,8 @@ def check_simple(cmd, state, depth):
             if any(not a.startswith("-") and ("=" not in a or re.search(r"[$`]", a.split("=", 1)[1])) for a in args):
                 deny("a nameref without a literal target cannot be followed; write declare -n NAME=TARGET")
             names += [a.split("=", 1)[1] for a in args if "=" in a and not a.startswith("-")]
-        if any(GIT_CONFIG_NAME.match(a) for a in names):
-            deny("a GIT_CONFIG_* variable set this way (read, printf -v, export without a value) cannot be checked; assign it with NAME=value")
+        if any(GIT_CONFIG_NAME.match(a) or a == "GLOBIGNORE" for a in names):
+            deny("a GIT_CONFIG_* variable or GLOBIGNORE set this way (read, printf -v, export without a value) cannot be checked; assign it with NAME=value")
     if prog in ("export", "declare", "typeset", "readonly", "local"):
         return
     texts = stdin_texts(cmd)

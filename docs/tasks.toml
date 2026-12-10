@@ -2622,7 +2622,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Batch M1-FU (follow-up burn-down, owner decision 7565299318 on #733). #283: flock/su/runuser -c strings and chroot, setpriv, nsenter, unshare go through the nested check. #284: brace expansion before the git and path checks, globs read against the files in the directory, ~+ and ~-. #282: a push, commit, merge, am, cherry-pick or rebase word with an unexpanded $ or backtick is denied except an option's value; an assignment after && || &, in a pipeline, if, loop, case or { } body leaves the variable unknown. Tooling env, process files (scripts/hooks/)"
+notes = "Batch M1-FU (follow-up burn-down, owner decision 7565299318 on #733). #283: flock/su/runuser -c strings and chroot, setpriv, nsenter, unshare go through the nested check. #284: brace expansion before the git and path checks, globs read against the files in the directory (also in redirection targets and after an unknown expansion, or in a git option), ~+, ~- and ~N, a 5000-word bound, shopt extglob/nocaseglob/dotglob/globstar and GLOBIGNORE denied, su/runuser -s with a non-shell program denied. #282: a push, commit, merge, am, cherry-pick or rebase word with an unexpanded $ or backtick is denied except an option's value; an assignment after && || &, in a pipeline, if, loop, case or { } body leaves the variable unknown. Tooling env, process files (scripts/hooks/)"
 
 [[task]]
 id = "M1-FU"
