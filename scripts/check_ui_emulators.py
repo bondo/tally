@@ -1,6 +1,6 @@
 """Checks that the Auth and Firestore emulators sit behind the `ui` job (M1-02, #254).
 
-  * firebase.json starts both emulators on the ports FirebaseEmulator.kt (the :core:data androidTest helper) uses, for a `demo-` project,
+  * firebase.json starts both emulators on the ports EmulatorRest.kt (the :core:testing-android helper) uses, for a `demo-` project,
   * ci.yml `ui` job: the parsed job equals one frozen mapping (EXPECTED_UI), which runs the `:app` and `:core:data` connected tests inside
     `firebase emulators:exec --only auth,firestore --project demo-tally`. Any other key, step, flag, `if`, `needs` or fallback fails,
   * verify.sh and the CI `tasks` job run this check and its tests; verify.sh compiles the :core:data androidTest sources,
@@ -17,7 +17,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-HELPER = "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/FirebaseEmulator.kt"
+HELPER = "core/testing-android/src/main/kotlin/dk/bjarkebjarke/tally/testing/android/EmulatorRest.kt"  # M2-50: the ports and the project live in :core:testing-android; FirebaseEmulator.kt aliases them
 SMOKE = "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/EmulatorSmokeTest.kt"
 TESTS_CMD = "python3 -I scripts/test_check_ui_emulators.py"
 CHECK_CMD = "python3 -I scripts/check_ui_emulators.py"
@@ -99,10 +99,10 @@ def firebase_problems(root):
             problems.append(f"firebase.json has no emulators.{emulator} entry with a host and a port")
         elif str(entry["port"]) != _constant(helper, constant):
             problems.append(
-                f"firebase.json emulators.{emulator} port {entry['port']} differs from {constant} {_constant(helper, constant)} in FirebaseEmulator.kt"
+                f"firebase.json emulators.{emulator} port {entry['port']} differs from {constant} {_constant(helper, constant)} in EmulatorRest.kt"
             )
     if not (_constant(helper, "PROJECT_ID") or "").startswith("demo-tally"):
-        problems.append("FirebaseEmulator.kt PROJECT_ID must be demo-tally (a demo- project never reaches the real Firebase)")
+        problems.append("EmulatorRest.kt PROJECT_ID must be demo-tally (a demo- project never reaches the real Firebase)")
     return problems
 
 
@@ -135,7 +135,7 @@ def data_module_problems(root):
     if not re.search(r"(?m)^\s*useJUnitPlatform\(\)\s*$", plugin):
         problems.append(JUNIT_PROBLEM)
     smoke = (root / SMOKE).read_text() if (root / SMOKE).is_file() else ""
-    if "@Test" not in smoke or "FirebaseEmulator.requireRunning()" not in smoke:
+    if "@Test" not in smoke or "EmulatorRest.requireRunning()" not in smoke:
         problems.append("core/data androidTest has no @Test that talks to the emulators (EmulatorSmokeTest)")
     return problems
 
