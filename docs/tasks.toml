@@ -2615,6 +2615,16 @@ depends_on = ["M1-77", "M1-78", "M1-80"]
 notes = "Process PR (2c), docs and prompt text only. Owner decision 7076085601 item 1: comments on the state issue only for decisions, approvals, vetoes, handovers, takeovers, lock-lost, incidents, PAUSED/RESUMED, metrics blocks and the weekly digest; progress goes to the body (Updated: and the block). The 4.3 ready query reads the body with tasks.py --state; the template becomes prose, the generated summary and the block. Owner merge (docs/ORCHESTRATION.md, agents/prompts/). Merge origin/main first if PR 322 lands before it. From M1-78: the rotation steps name `state_body.py validate --comments N` (the rotate: lines) and the pointer PR that sets STATE_ISSUE and PREVIOUS_STATE_ISSUE in merge_ready.py (owner merge; approvals on the new issue refuse until it lands), and the veto and 7085221356 checks read the current and the previous state issue; the places that post an approval or read the body on #15 move to the current state issue: agents/prompts/approver.md:13, docs/ORCHESTRATION.md:644, agents/prompts/orchestrator.md:104 and the 'Read the body with' line of scripts/state_body.py"
 
 [[task]]
+id = "M1-222"
+title = "Guard burn-down: runners of a command string or program, brace/glob/tilde expansion (#283, #284)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Batch M1-FU (follow-up burn-down, owner decision 7565299318 on #733). #283: flock/su/runuser -c strings and chroot, setpriv, nsenter, unshare go through the nested check. #284: brace expansion before the git and path checks, globs read against the files in the directory (also in redirection targets and after an unknown expansion, or in a git option), ~+, ~- and ~N, a 5000-word bound, shopt or bash -O extglob/nocaseglob/dotglob and GLOBIGNORE, BASHOPTS, SHELLOPTS denied (globstar read recursively without following symlinks, entering a hidden directory only when a dot part before the last names it, one ** at most, 20000 entries at most), a glob in a git argument read as the files it matches and one in git's options or subcommand denied, sh -c's string read after the options (also after a lone - or +), su/runuser -s with a non-shell program denied. #282 was split off for size to M1-223. Tooling env, process files (scripts/hooks/)"
+
+[[task]]
 id = "M1-FU"
 title = "Follow-up burn-down for M1"
 milestone = "M1"
@@ -2810,7 +2820,7 @@ milestone = "M2"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
+depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28"]
 notes = "One issue per milestone from M2 (M0.5-25), assigned to the owner, mentioning the collaborator, rubric as the template; 3-5 feedback issues; the owner's scores decide"
 
 [[task]]
@@ -3146,13 +3156,23 @@ notes = "Split into M2-30.1 to M2-30.3 (owner decisions 7507409242 and 750881999
 
 [[task]]
 id = "M2-30.1"
-title = "Create list from the Lists screen (LIST-02; wireframe 04)"
+title = "Create-list dialog: view model, name, type chosen once, field error (LIST-02; wireframe 04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-29", "M2-18.1"]
+notes = "Split from M2-30, then split again before review (orchestrator, section 7.1): this part is the dialog with its view model, strings and tests (type chosen once, trimmed name, field error); M2-30.4 has the Lists-screen entry, the navigation to the open-list route (tested against a stub destination; the empty state itself is M2-31) and the dialog goldens. Compose tests per criterion"
+
+[[task]]
+id = "M2-30.4"
+title = "Create list entry on the Lists screen: open the dialog, open the new list's route, dialog goldens (LIST-02; wireframe 04)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-29", "M2-18.1"]
-notes = "Split from M2-30. LIST-02 (type chosen once, trimmed name, field error; the new list opens empty: .1 only navigates to the open-list route after create and tests that navigation against a stub destination; the empty state itself is M2-31). Compose tests per criterion, goldens"
+depends_on = ["M2-29", "M2-30.1"]
+notes = "Split from M2-30.1. Create list opens the M2-30.1 dialog; a created list navigates to the open-list route (a stub destination until M2-31, which shows the empty state of LIST-02), Back returns to the Lists screen. Navigation tests against the stub, goldens of the dialog (en, da, light, dark, Danish 200 %)"
 
 [[task]]
 id = "M2-30.2"
@@ -3182,7 +3202,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-29", "M2-20"]
-notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.1 opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
+notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.4 (dialog M2-30.1) opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
 
 [[task]]
 id = "M2-32"
@@ -3361,7 +3381,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28", "M2-49"]
+depends_on = ["M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-28", "M2-49"]
 notes = "Opus worker, one-off prompt (docs/reviews/README.md 3.4); also the screens without a wireframe (export, M2.md section 1); result to owner and collaborator together; findings target the next milestone"
 
 [[task]]
@@ -3371,7 +3391,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49"]
 notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
