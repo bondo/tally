@@ -461,7 +461,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-28 | Export data and UI&#58; Account row, JSON or CSV choice, the system file picker | blocked | M2-27, M2-19 | implementer |  |
 | M2-29 | Lists screen (LIST-01; wireframes 02, 03), replacing the M1 home | done | M2-18.1, M2-26 | implementer |  |
 | M2-30 | Create, rename and delete list (LIST-02..04; wireframes 04, 11) | dropped | M2-31, M2-21 | implementer |  |
-| M2-30.1 | Create list from the Lists screen (LIST-02; wireframe 04) | ready | M2-29, M2-18.1 | implementer |  |
+| M2-30.1 | Create list from the Lists screen (LIST-02; wireframe 04) | in progress | M2-29, M2-18.1 | implementer | [#773](https://github.com/bondo/tally/issues/773) |
 | M2-30.2 | Rename list from the open list's menu (LIST-03; wireframes 04 (name only), 10) | blocked | M2-31, M2-30.1 | implementer |  |
 | M2-30.3 | Delete list (LIST-04; wireframe 11; confirm with name and item count as &lt;plurals&gt;, #198 item… | blocked | M2-30.2, M2-21 | implementer |  |
 | M2-31 | Open list&#58; sorted items, progress, show only missing, I have it (ITEM-04, ITEM-05; wireframe… | blocked | M2-29, M2-20 | implementer |  |
@@ -473,7 +473,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-37 | Privacy text en/da and the stories wording after the M2 decisions (docs) | blocked | M2-O1, M2-24, M2-25, M2-26, M2-28 | implementer |  |
 | M2-41 | Startup measurement 1&#58; report fully drawn when the start root is Ready, and trace sections for … | done | none | implementer |  |
 | M2-42 | Startup measurement 2&#58; a benchmark build type (release-like, debug-signed) on the Firebase emul… | done | none | implementer |  |
-| M2-43 | Startup measurement 3&#58; scripts/startup_measure.py part 1, seed the owner, sign in, one cold-sta… | ready | M2-41, M2-42 | implementer |  |
+| M2-43 | Startup measurement 3&#58; scripts/startup_measure.py part 1, seed the owner, sign in, one cold-sta… | in progress | M2-41, M2-42 | implementer | [#774](https://github.com/bondo/tally/issues/774) |
 | M2-43.1 | Startup measurement 3b&#58; scripts/startup_measure.py part 2, the delayed and offline sets, base an… | blocked | M2-43 | implementer |  |
 | M2-44 | Startup measurement 4&#58; CI workflow that measures the cold start on a GitHub runner emulator a… | blocked | M2-43.1 | implementer |  |
 | M2-45 | Update gate emits the stored minimum first, then the fetched one, so the first frame does not … | blocked | M2-44, M2-O3 | implementer |  |
@@ -506,7 +506,7 @@ flowchart LR
     n13["M2-40 Data: the AUTH-04 list calls over Fireb… (blocked)"]:::blocked
     n14["M2-25 Data: anonymise former members on a… (blocked)"]:::blocked
     n15["M2-28 Export data and UI: Account row, JSON … (blocked)"]:::blocked
-    n16["M2-30.1 Create list from the Lists screen (LIS… (ready)"]:::ready
+    n16["M2-30.1 Create list from the Lists screen (LIS… (in progress)"]:::progress
     n17["M2-30.2 Rename list from the open list's men… (blocked)"]:::blocked
     n18["M2-30.3 Delete list (LIST-04#59; wireframe 11#59; c… (blocked)"]:::blocked
     n19["M2-31 Open list: sorted items, progress, sho… (blocked)"]:::blocked
@@ -516,7 +516,7 @@ flowchart LR
     n23["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (blocked)"]:::blocked
     n24["M2-36 Done-when: two-client sync UI test (S… (blocked)"]:::blocked
     n25["M2-37 Privacy text en/da and the stories wor… (blocked)"]:::blocked
-    n26["M2-43 Startup measurement 3: scripts/startu… (ready)"]:::ready
+    n26["M2-43 Startup measurement 3: scripts/startu… (in progress)"]:::progress
     n27["M2-43.1 Startup measurement 3b: scripts/start… (blocked)"]:::blocked
     n28["M2-44 Startup measurement 4: CI workflow … (blocked)"]:::blocked
     n29["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
@@ -842,6 +842,7 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
+- **PR to merge** [#771](https://github.com/bondo/tally/issues/771): ruff format, chunk 4&#58; 10 scripts files (M6-05.1.1.1.1.1, issue 40)
 - **task** M1-47: waits on M1-23
 - **task** M1-48: waits on M1-23, M1-47
 - **task** M1-FU: waits on M1-23, M1-47, M1-48
