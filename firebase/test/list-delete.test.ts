@@ -144,7 +144,8 @@ describe("Set the flag (Update list shape 4)", () => {
         await h.verifiedOnly(c(uid), flag(lid));
     });
 
-    // It only ever goes one way, so a repeat (another phone, offline) changes nothing.
+    // It only ever goes one way, so a repeat (another phone, offline) changes only updatedAt: shape 1
+    // (a rename to the same name) allows it as well as shape 4.
     test("verified only: the flag again on a flagged list", async () => {
         await flagAll();
         await h.verifiedOnly(c(CAROL), flag("aliceShared"));
