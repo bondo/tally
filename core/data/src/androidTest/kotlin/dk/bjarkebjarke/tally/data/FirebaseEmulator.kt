@@ -33,6 +33,9 @@ object FirebaseEmulator {
     private const val ALLOW_ALL_RULES =
         "rules_version = '2'; service cloud.firestore { match /databases/{db}/documents " +
             "{ match /{doc=**} { allow read, write: if true; } } }"
+    private const val ITEMS_UNREADABLE_RULES =
+        "rules_version = '2'; service cloud.firestore { match /databases/{db}/documents { match /lists/{l} " +
+            "{ allow read, write: if true; match /items/{i} { allow write: if true; } } } }"
 
     /** Fails the test, naming the service, when nothing listens at [host]:[port]: the emulators are not running. */
     fun requireReachable(
@@ -118,6 +121,9 @@ object FirebaseEmulator {
 
     /** Replaces the Firestore emulator's rules with allow-all ones, for a test of the plumbing and not of the rules. */
     fun loadAllowAllRules() = putRules(ALLOW_ALL_RULES)
+
+    /** Replaces the rules with ones under which lists are read and written and items written, but no item is read. */
+    fun loadItemsUnreadableRules() = putRules(ITEMS_UNREADABLE_RULES)
 
     /** Puts back the project's own rules (`firebase/firestore.rules`, synced into the test APK's assets). */
     fun restoreProjectRules() {

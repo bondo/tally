@@ -2,6 +2,8 @@ package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.Tasks
+import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.MetadataChanges
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
@@ -29,6 +31,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit.MILLISECONDS
 
 /**
  * M2-19 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreItems]' open list and
@@ -171,6 +175,31 @@ class ItemsEmulatorTest {
             val bread = (items.add(listId, ItemFields("Bread")) as ItemAdd.Added).id // only a live listener shows it
             shown.until { it == OpenList.AccessLost || (it as? OpenList.Open)?.items?.size == 2 }
             assertEquals(setOf(id, bread), (shown.value as? OpenList.Open)?.items?.map { it.id }?.toSet())
+        }
+
+    @Test
+    fun aListWhoseItemsListenIsDeniedBeforeItsCreateLandsStaysOpen() =
+        withOpen(offline = true) { listId, shown ->
+            shown.until { it is OpenList.Open } // the list listener saw the create unsent
+            FirebaseEmulator.loadItemsUnreadableRules() // the items listen is denied, the list listen is not (S3-01)
+            // Probes on the same queries, called on the main thread after the open list's listeners: the collector
+            // waits on this thread till the items listen is denied and the list's server snapshot has nothing unsent.
+            val (synced, denied) = CountDownLatch(1) to CountDownLatch(1)
+            val db = on.session.firestore()
+            val probes =
+                listOf(
+                    db.document("lists/$listId").addSnapshotListener(MetadataChanges.INCLUDE) { snap, _ ->
+                        if (snap?.metadata?.hasPendingWrites() == false) synced.countDown()
+                    },
+                    db.collection("lists/$listId/items").addSnapshotListener { _, e -> e?.let { denied.countDown() } },
+                )
+            db.enableNetwork()
+            assertTrue(synced.await(WAIT_MS, MILLISECONDS) && denied.await(WAIT_MS, MILLISECONDS))
+            probes.forEach(ListenerRegistration::remove)
+            FirebaseEmulator.restoreProjectRules()
+            val bread = (items.add(listId, ItemFields("Bread")) as ItemAdd.Added).id // only a live listener shows it
+            shown.until { it == OpenList.AccessLost || (it as? OpenList.Open)?.items?.size == 1 }
+            assertEquals(listOf(bread), (shown.value as? OpenList.Open)?.items?.map { it.id })
         }
 
     @Test
