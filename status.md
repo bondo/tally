@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 13/20 (65%) | 7 |
+| M6 | Release | 14/22 (63%) | 8 |
 | MO | Owner backlog | 15/29 (51%) | 14 |
 
 ## M0 Foundation and process
@@ -714,7 +714,7 @@ Not planned yet.
 
 Play internal track on each merge to main; App Check enforcement after the monitoring period.
 
-**Progress:** 13/20 done (65%), 7 open.
+**Progress:** 14/22 done (63%), 8 open.
 
 ### Tasks
 
@@ -727,9 +727,11 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1 | M6-FU batch 1&#58; follow-ups #611 (play_gate.py unopenable runner file), #614 (static job headroom,… | done | none | implementer | [#644](https://github.com/bondo/tally/issues/644) |
 | M6-05.1.1 | ruff format, chunk 1&#58; the 16 small files in scripts/hooks (issue 40; about 370 changed lines) | done | none | implementer |  |
 | M6-05.1.1.1 | ruff format, chunk 2&#58; the 33 smallest unformatted files in scripts (issue 40; 415 changed lines) | done | M6-05.1.1 | implementer |  |
-| M6-05.1.1.1.1 | ruff format, chunk 3&#58; the 10 next-smallest unformatted files in scripts (issue 40; 363 changed l… | in progress | M6-05.1.1.1 | implementer | [#765](https://github.com/bondo/tally/issues/765) |
+| M6-05.1.1.1.1 | ruff format, chunk 3&#58; 9 of the 10 next-smallest unformatted files in scripts (issue 40; 318 chan… | done | M6-05.1.1.1 | implementer |  |
+| M6-05.1.1.1.1.1 | ruff format, chunk 4&#58; the 10 next-smallest unformatted files in scripts (issue 40; 365 changed l… | ready | M6-05.1.1.1.1 | implementer |  |
 | M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | ready | M6-05.1.1 | implementer |  |
 | M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | ready | M6-05.1.1 | implementer |  |
+| M6-05.1.1.5 | ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… | parked | M6-05.1.1 | implementer |  |
 | M6-05.1.1.2 | ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture li… | done | M6-05.1.1, M1-205 | implementer |  |
 | M6-05.1.2 | mypy --strict, step 1&#58; the twelve modules with the fewest errors, one per-module section each… | done | none | implementer |  |
 | M6-05.1.2.1 | mypy --strict, step 2a&#58; the next six modules with the fewest errors, one per-module section ea… | done | M6-05.1.2 | implementer |  |
@@ -739,7 +741,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | blocked | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -747,20 +749,21 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M6-05.1.1.1.1 ruff format, chunk 3: the 10 next-sma… (in progress)"]:::progress
+    n0["M6-05.1.1.1.1.1 ruff format, chunk 4: the 10 next-sma… (ready)"]:::ready
     n1["M6-05.1.1.3 ruff format scripts/play_upload.py tog… (ready)"]:::ready
     n2["M6-05.1.1.4 ruff format scripts/repo_slug.py toget… (ready)"]:::ready
-    n3["M6-05.1.2.2.1 mypy --strict, step 2c: the next six … (ready)"]:::ready
-    n4["M6-05.1.2.2.2 guards.sh: a line whose only change is… (ready)"]:::ready
-    n5["M6-05.1.2.2.3 mypy --strict: test_pit_task.py (blocked)"]:::blocked
-    n6["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
-    n4 --> n5
-    n0 --> n6
-    n1 --> n6
-    n2 --> n6
-    n3 --> n6
-    n4 --> n6
+    n3["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
+    n4["M6-05.1.2.2.1 mypy --strict, step 2c: the next six … (ready)"]:::ready
+    n5["M6-05.1.2.2.2 guards.sh: a line whose only change is… (ready)"]:::ready
+    n6["M6-05.1.2.2.3 mypy --strict: test_pit_task.py (blocked)"]:::blocked
+    n7["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n5 --> n6
+    n0 --> n7
+    n1 --> n7
+    n2 --> n7
+    n4 --> n7
+    n5 --> n7
+    n6 --> n7
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -856,8 +859,6 @@ flowchart LR
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
 - **PR to merge** [#749](https://github.com/bondo/tally/issues/749): M2-29&#58; Lists screen (LIST-01), replacing the M1 home
-- **PR to merge** [#751](https://github.com/bondo/tally/issues/751): M2-10&#58; counted item writes and the 2,000-item cap (rules)
-- **PR to merge** [#757](https://github.com/bondo/tally/issues/757): M2-42&#58; benchmark build type (release-like, debug-signed) on the Firebase emulator suite, with a…
 - **task** M1-47: waits on M1-23
 - **task** M1-48: waits on M1-23, M1-47
 - **task** M1-FU: waits on M1-23, M1-47, M1-48
