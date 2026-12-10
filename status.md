@@ -443,7 +443,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-08 | Rules&#58; share, stop sharing, members' access and the sharedWith query (lists 2; spike d) | done | M2-07 | implementer |  |
 | M2-09 | Rules&#58; items, fields and access (lists/{lid}/items/{iid}; counters come in M2-10) | done | M2-08 | implementer |  |
 | M2-10 | Rules&#58; counted item writes and the 2,000-item cap (itemCount, haveCount, countedItem) | done | M2-09 | implementer |  |
-| M2-11 | Rules&#58; two-phase list delete (deleting flag; #208) | ready | M2-10 | implementer |  |
+| M2-11 | Rules&#58; two-phase list delete (deleting flag; #208) | in progress | M2-10 | implementer | [#783](https://github.com/bondo/tally/issues/783) |
 | M2-12 | Rules&#58; Undo create with the original adder, and the own-uid anonymise | ready | M2-10 | implementer |  |
 | M2-13 | Rules&#58; anonymise former members (M2.md L6, Q1 A) and its PLAN 3.1 and 3.2 rows | blocked | M2-12, M2-O1, M2-17 | implementer |  |
 | M2-14 | Rules&#58; list parts of HH-05, HH-06 and AUTH-04 (owner's unshare in Remove, each batch order) | blocked | M2-08, M2-11 | implementer |  |
@@ -454,7 +454,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-17 | Rules fuzzing&#58; extend the M1-06 reference model and fuzzer to lists and items | blocked | M2-11, M2-12, M2-14 | implementer |  |
 | M2-18 | Data&#58; lists 1, the Lists contract, the overview merge, unsent changes and FakeLists (part 1 of 2;… | done | M2-04, M2-08 | implementer |  |
 | M2-18.1 | Data&#58; lists 1, Firestore create, rename, the overview listeners, unsent changes wiring and the r… | done | M2-18 | implementer |  |
-| M2-19 | Data&#58; items 1, the open list's listener, add and edit | ready | M2-18.1, M2-06, M2-10 | implementer |  |
+| M2-19 | Data&#58; items 1, the open list's listener, add and edit | in progress | M2-18.1, M2-06, M2-10 | implementer | [#781](https://github.com/bondo/tally/issues/781) |
 | M2-20 | Data&#58; items 2, counted tick and delete, Undo, and the concurrency emulator tests (#207) | blocked | M2-19, M2-12 | implementer |  |
 | M2-21 | Data&#58; share, stop sharing and the resumable two-phase list delete | blocked | M2-20, M2-11 | implementer |  |
 | M2-22 | Data&#58; list parts of Leave and the self-heal (unshare own lists before the batch or the clear) | blocked | M2-21, M2-14 | implementer |  |
@@ -476,7 +476,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-33 | Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09) | blocked | M2-32 | implementer |  |
 | M2-34 | Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) | blocked | M2-30.2 | implementer |  |
 | M2-35 | Offline banner (SYNC-01, OQ-14; wireframe 06) | blocked | M2-31 | implementer |  |
-| M2-50 | Flow tests 1&#58; &#58;core&#58;testing-android, the Firebase emulator REST helpers shared by both androidTes… | ready | none | implementer |  |
+| M2-50 | Flow tests 1&#58; &#58;core&#58;testing-android, the Firebase emulator REST helpers shared by both androidTes… | in progress | none | implementer | [#782](https://github.com/bondo/tally/issues/782) |
 | M2-50.2 | Flow tests 1a&#58; cleartext to 10.0.2.2 for the debug app, the build guard's exception and the releas… | ready | none | implementer |  |
 | M2-50.3 | Flow tests 1c&#58; the Hilt androidTest harness that runs the real app against the emulator suite, an… | blocked | M2-50, M2-50.2 | implementer |  |
 | M2-50.1 | Flow tests 1d&#58; sign-up smoke through the real UI against the Auth emulator | blocked | M2-50.3 | implementer |  |
@@ -535,12 +535,12 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
-    n2["M2-11 Rules: two-phase list delete (deleting… (ready)"]:::ready
+    n2["M2-11 Rules: two-phase list delete (deleting… (in progress)"]:::progress
     n3["M2-12 Rules: Undo create with the original a… (ready)"]:::ready
     n4["M2-13 Rules: anonymise former members (M… (blocked)"]:::blocked
     n5["M2-14 Rules: list parts of HH-05, HH-06 and A… (blocked)"]:::blocked
     n6["M2-17 Rules fuzzing: extend the M1-06 refere… (blocked)"]:::blocked
-    n7["M2-19 Data: items 1, the open list's listene… (ready)"]:::ready
+    n7["M2-19 Data: items 1, the open list's listene… (in progress)"]:::progress
     n8["M2-20 Data: items 2, counted tick and delete… (blocked)"]:::blocked
     n9["M2-21 Data: share, stop sharing and the resu… (blocked)"]:::blocked
     n10["M2-22 Data: list parts of Leave and the self-… (blocked)"]:::blocked
@@ -556,7 +556,7 @@ flowchart LR
     n20["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
     n21["M2-34 Share and stop sharing (VIS-02, VIS-04#59;… (blocked)"]:::blocked
     n22["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (blocked)"]:::blocked
-    n23["M2-50 Flow tests 1: :core:testing-android, t… (ready)"]:::ready
+    n23["M2-50 Flow tests 1: :core:testing-android, t… (in progress)"]:::progress
     n24["M2-50.2 Flow tests 1a: cleartext to 10.0.2.2 f… (ready)"]:::ready
     n25["M2-50.3 Flow tests 1c: the Hilt androidTest ha… (blocked)"]:::blocked
     n26["M2-50.1 Flow tests 1d: sign-up smoke through … (blocked)"]:::blocked
