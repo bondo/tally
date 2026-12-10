@@ -51,11 +51,11 @@ class FirestoreItems(
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
     override fun open(listId: String): Flow<OpenList> {
-        val local = AtomicBoolean() // the list doc's latest snapshot had a write of this phone's unsent (R1-01)
+        val local = AtomicBoolean() // a list doc snapshot had a write of this phone's unsent (R1-01, S3-01)
         val list = listen("open.$listId.list", { it.metadata }, local) { list(listId).addSnapshotListener(INCLUDE, it) }
         val items = listen("open.$listId.items", { it.metadata }) { items(listId).addSnapshotListener(INCLUDE, it) }
         // An empty copy of a list with items has not read them. A denied listen is unreadable (SYNC-02) unless the list
-        // listener, which keeps a write unsent past its acknowledgement, saw one: a create can land after the listens.
+        // listener saw a write unsent: a create can land after the listens, and after only one of them was denied.
         return combine(list, items) { doc, snap ->
             val read = doc.takeIf(DocumentSnapshot::exists)?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
             when {
@@ -84,7 +84,7 @@ class FirestoreItems(
     /**
      * [register]'s listener as a conflated flow of its latest snapshot, reporting `hasPendingWrites` under [key] (L19).
      * An error, or a registration on the instance a sign-out terminated, ends it with a [FirebaseFirestoreException].
-     * [pending] holds the latest snapshot's `hasPendingWrites`, false till the first.
+     * [pending] is set once a snapshot of this registration had `hasPendingWrites`, so a later one cannot clear it.
      */
     private fun <S : Any> listen(
         key: String,
@@ -99,7 +99,7 @@ class FirestoreItems(
                     if (error != null) {
                         close(error)
                     } else if (snap != null) {
-                        session.unsent.report(key, metadata(snap).hasPendingWrites().also(pending::set))
+                        session.unsent.report(key, metadata(snap).hasPendingWrites().also { if (it) pending.set(true) })
                         trySend(snap)
                     }
                 }

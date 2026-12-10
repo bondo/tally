@@ -54,7 +54,7 @@ sealed interface ItemAdd {
  * `CancellationException`.
  */
 interface Items {
-    /** [listId]'s list and items, following pending local writes; detached when the collector stops. */
+    /** [listId]'s list and items with pending local writes, till the collector stops; collect each call once. */
     fun open(listId: String): Flow<OpenList>
 
     /** Adds [fields], not had, as a counted create (M2.md L2) under a new auto-id; queued at once, also offline. */
