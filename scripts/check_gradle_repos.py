@@ -46,10 +46,38 @@ ONLY_GOOGLE = re.compile(r"\s*google\s*\(\s*\)\s*;?\s*")
 GOOGLE_URL = r"https?://(?:dl\.google\.com/(?:dl/)?android/maven2|maven\.google\.com)/?"
 CENTRAL_URL = r"https?://(?:repo\.maven\.apache\.org|repo1\.maven\.org)/maven2/?"
 CALL_LAMBDA = re.compile(r"\s*\)(?:\s*\))?\s*\{")  # the `) {` after maven("<url>") or maven(uri("<url>")): a trailing lambda follows
-HARD_KEYWORDS = frozenset({  # a backtick name of one of these stays backticked (see _strip)
-    "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is", "null", "object", "package",
-    "return", "super", "this", "throw", "true", "try", "typealias", "typeof", "val", "var", "when", "while",
-})
+HARD_KEYWORDS = frozenset(
+    {  # a backtick name of one of these stays backticked (see _strip)
+        "as",
+        "break",
+        "class",
+        "continue",
+        "do",
+        "else",
+        "false",
+        "for",
+        "fun",
+        "if",
+        "in",
+        "interface",
+        "is",
+        "null",
+        "object",
+        "package",
+        "return",
+        "super",
+        "this",
+        "throw",
+        "true",
+        "try",
+        "typealias",
+        "typeof",
+        "val",
+        "var",
+        "when",
+        "while",
+    }
+)
 APPLY = re.compile(r"(?<!\w)`?apply`?\s*([({])")  # a backtick apply is the same function
 
 
@@ -445,9 +473,7 @@ def check_verification(meta, props_text, verify_text=""):
         m = None if line.lstrip().startswith(("#", "!")) else prop.fullmatch(line.rstrip()) or prop.match(line)
         if m and m.group(1).lower() in ("off", "lenient"):
             problems.append(f"gradle.properties: {VERIFICATION_PROP}={m.group(1).lower()} disables verification")
-    flags = re.compile(
-        r"(?:--dependency-verification|\s-F|-D" + re.escape(VERIFICATION_PROP) + r")(?:\s*=\s*|\s+|(?<=-F))[\"']?(?:off|lenient)\b", re.I
-    )
+    flags = re.compile(r"(?:--dependency-verification|\s-F|-D" + re.escape(VERIFICATION_PROP) + r")(?:\s*=\s*|\s+|(?<=-F))[\"']?(?:off|lenient)\b", re.I)
     if any(flags.search(ln) for ln in verify_text.splitlines() if not ln.lstrip().startswith("#")):
         problems.append("scripts/verify.sh: switches Gradle dependency verification off")
     if meta is None:
@@ -548,7 +574,8 @@ def main(root):
     problems += check_properties((root / "gradle.properties").read_text(encoding="utf-8"))
     meta = root / "gradle" / META
     problems += check_verification(
-        meta.read_text(encoding="utf-8") if meta.is_file() else None, (root / "gradle.properties").read_text(encoding="utf-8"),
+        meta.read_text(encoding="utf-8") if meta.is_file() else None,
+        (root / "gradle.properties").read_text(encoding="utf-8"),
         (root / "scripts" / "verify.sh").read_text(encoding="utf-8"),
     )
     # M1-69 (issue 217 item 4): the nested builds. build-logic is an included build, so the root metadata covers its artifacts and the

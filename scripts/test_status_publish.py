@@ -17,8 +17,7 @@ ENV = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull, "GIT_TE
 
 
 def svg(stamp="2026-11-13 12:00 UTC", body="one"):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg"><text>{body}</text>'
-            f'<text id="{status_visual.STAMP_ID}">updated {stamp}</text></svg>\n')
+    return f'<svg xmlns="http://www.w3.org/2000/svg"><text>{body}</text><text id="{status_visual.STAMP_ID}">updated {stamp}</text></svg>\n'
 
 
 def git(cwd, *args):
@@ -61,14 +60,12 @@ class Publish(unittest.TestCase):
         self.assertEqual(git(self.origin, "show", "refs/heads/status:status.svg"), svg().strip())
         self.assertIn("generated_at", git(self.origin, "show", "refs/heads/status:status.json"))
         self.assertEqual(git(self.origin, "log", "-1", "--format=%P", "refs/heads/status"), "")
-        self.assertEqual(sorted(git(self.origin, "ls-tree", "--name-only", "refs/heads/status").split()),
-                         ["status.json", "status.svg"])
+        self.assertEqual(sorted(git(self.origin, "ls-tree", "--name-only", "refs/heads/status").split()), ["status.json", "status.svg"])
 
     def test_publishes_the_detail_page_found_next_to_the_svg(self):
         self.assertEqual(self.publish(md="# page\n"), "created")
         self.assertEqual(git(self.origin, "show", "refs/heads/status:status.md"), "# page")
-        self.assertEqual(sorted(git(self.origin, "ls-tree", "--name-only", "refs/heads/status").split()),
-                         ["status.json", "status.md", "status.svg"])
+        self.assertEqual(sorted(git(self.origin, "ls-tree", "--name-only", "refs/heads/status").split()), ["status.json", "status.md", "status.svg"])
 
     def test_an_explicit_md_path_is_used(self):
         other = Path(self.tmp.name) / "elsewhere.md"
@@ -118,13 +115,13 @@ class Publish(unittest.TestCase):
     def test_publishes_the_graph_found_next_to_the_svg(self):
         self.assertEqual(self.publish(graph="<svg>g</svg>\n"), "created")
         self.assertEqual(git(self.origin, "show", "refs/heads/status:status-graph.svg"), "<svg>g</svg>")
-        self.assertEqual(git(self.origin, "ls-tree", "--name-only", "refs/heads/status").split(),
-                         ["status-graph.svg", "status.json", "status.svg"])
+        self.assertEqual(git(self.origin, "ls-tree", "--name-only", "refs/heads/status").split(), ["status-graph.svg", "status.json", "status.svg"])
 
     def test_the_graph_is_published_with_the_page_too(self):
         self.publish(md="# page\n", graph="<svg>g</svg>\n")
-        self.assertEqual(git(self.origin, "ls-tree", "--name-only", "refs/heads/status").split(),
-                         ["status-graph.svg", "status.json", "status.md", "status.svg"])
+        self.assertEqual(
+            git(self.origin, "ls-tree", "--name-only", "refs/heads/status").split(), ["status-graph.svg", "status.json", "status.md", "status.svg"]
+        )
 
     def test_an_unchanged_graph_makes_no_commit_and_a_changed_one_does(self):
         self.publish(graph="<svg>g</svg>\n")
@@ -207,12 +204,20 @@ class Publish(unittest.TestCase):
     def test_cli_reports_the_outcome(self):
         self.svg.write_text(svg())
         self.json.write_text("{}")
-        r = subprocess.run([sys.executable, "-I", str(SCRIPT), "--repo", str(self.work), "--svg", str(self.svg),
-                            "--json", str(self.json)], capture_output=True, text=True, env={**os.environ, **ENV})
+        r = subprocess.run(
+            [sys.executable, "-I", str(SCRIPT), "--repo", str(self.work), "--svg", str(self.svg), "--json", str(self.json)],
+            capture_output=True,
+            text=True,
+            env={**os.environ, **ENV},
+        )
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("created", r.stdout)
-        r = subprocess.run([sys.executable, "-I", str(SCRIPT), "--repo", str(self.work), "--svg", "/nonexistent.svg",
-                            "--json", str(self.json)], capture_output=True, text=True, env={**os.environ, **ENV})
+        r = subprocess.run(
+            [sys.executable, "-I", str(SCRIPT), "--repo", str(self.work), "--svg", "/nonexistent.svg", "--json", str(self.json)],
+            capture_output=True,
+            text=True,
+            env={**os.environ, **ENV},
+        )
         self.assertEqual(r.returncode, 2)
 
 

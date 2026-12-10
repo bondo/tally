@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M2-42, the benchmark build type only (never release or Play): profileable from the shell for the startup measurement (M2-43),
+     and plain HTTP to the Firebase emulator suite at 10.0.2.2 alone (targetSdk 37 blocks cleartext by default). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application android:networkSecurityConfig="@xml/benchmark_network_security_config">
+        <profileable android:shell="true" />
+    </application>
+
+</manifest>
