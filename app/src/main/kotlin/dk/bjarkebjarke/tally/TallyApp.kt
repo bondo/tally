@@ -54,6 +54,9 @@ fun TallyApp(
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
+    onCreateList: () -> Unit = {},
+    createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
+    openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TallyApp(
@@ -73,6 +76,9 @@ fun TallyApp(
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
         finishActions = viewModel.finishActions,
         onDismissTransferFirst = viewModel::transferFirstSeen,
+        onCreateList = onCreateList,
+        createList = createList,
+        openList = openList,
     )
 }
 
@@ -107,6 +113,9 @@ fun TallyApp(
     onAcknowledgeNotice: () -> Unit = {},
     finishActions: DeleteAccountActions = NoDeleteAccountActions,
     onDismissTransferFirst: () -> Unit = {},
+    onCreateList: () -> Unit = {},
+    createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
+    openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) {
     // M2-41 (#713): fully drawn is the first frame of a Ready state, never the Loading background; on the home (also
     // behind a notice) it also waits for the Lists overview's first value, from the cache or the server (M2-29).
@@ -120,24 +129,27 @@ fun TallyApp(
             if (state is StartUiState.Ready) {
                 // Saved across a recreated activity (R1-05), reset by a new step; closing it twice is harmless (R1-04).
                 var opened by rememberSaveable(state.route) { mutableStateOf(Opened.None) }
+                // M2-30.4: the list just created, open above the home (its screen is M2-31's; a stub until then).
+                var openedList by rememberSaveable(state.route) { mutableStateOf<String?>(null) }
 
                 fun close(screen: Opened) {
                     if (opened == screen) opened = screen.back
                 }
                 val onHome = state.route is StartStep.Home
                 val invite = pendingInvite?.takeIf { onHome }
-                val backStack: List<Any> =
-                    buildList {
-                        add(state.route)
-                        if (onHome && (account != null || opened == Opened.Household)) addAll(opened.keys)
-                        if (invite != null) add(JoinKey(invite))
-                    }
+                val backStack = backStackOf(state.route, account != null, opened, openedList, invite)
                 if (state.transferFirst && onHome) {
                     TransferFirstAfterResume(onDismissTransferFirst) { opened = Opened.Household }
                 }
                 NavDisplay(
                     backStack = backStack,
-                    onBack = { if (invite != null) onInviteClose() else close(opened) },
+                    onBack = {
+                        when {
+                            invite != null -> onInviteClose()
+                            openedList != null -> openedList = null
+                            else -> close(opened)
+                        }
+                    },
                     entryProvider =
                         entryProvider {
                             entry<StartStep.Update> { UpdateScreen() }
@@ -150,11 +162,14 @@ fun TallyApp(
                             entry<StartStep.Home> {
                                 HomeScreen(
                                     state = lists,
+                                    onCreateList = onCreateList,
                                     onHousehold = { opened = Opened.Household },
                                     avatarInitial = avatarInitial(),
                                     onAccount = account?.let { { opened = Opened.Account } },
                                 )
+                                createList { id -> openedList = id }
                             }
+                            entry<OpenListKey> { key -> openList(key.id) { openedList = null } }
                             entry<HouseholdKey> { household { close(Opened.Household) } }
                             entry<JoinKey> { key -> join(key.code, onInviteClose) }
                             entry<AccountKey> {
@@ -171,6 +186,26 @@ fun TallyApp(
         }
     }
 }
+
+/**
+ * The back stack: the step, then on the home what it opened ([opened] when there is an Account to open or the household
+ * screen is open; [openedList]), then an invite's join screen.
+ */
+private fun backStackOf(
+    route: Any,
+    hasAccount: Boolean,
+    opened: Opened,
+    openedList: String?,
+    invite: String?,
+): List<Any> =
+    buildList {
+        add(route)
+        if (route is StartStep.Home) {
+            if (hasAccount || opened == Opened.Household) addAll(opened.keys)
+            openedList?.let { add(OpenListKey(it)) }
+        }
+        invite?.let { add(JoinKey(it)) }
+    }
 
 /** Ready, and on the home (also behind a notice) with the Lists overview's first value in (M2-29, #713). */
 private fun isFullyDrawn(
@@ -223,6 +258,11 @@ private data object HouseholdKey
 /** The join screen's place on the back stack above the home (M1-20): one entry per invite code. */
 private data class JoinKey(
     val code: String,
+)
+
+/** The open list's place on the back stack above the home (M2-30.4; the screen itself is M2-31). */
+private data class OpenListKey(
+    val id: String,
 )
 
 /** The Account screen's place on the back stack above the home (M1-123). */

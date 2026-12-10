@@ -483,7 +483,7 @@ inputs are bounded by validation (`nights <= 365`, `travellers <= 50`, `amount`,
 **Search, sort and filter**: pure functions over item lists (text match on name, notes
 and barcode, using the same normalization; tag filter; sort by name, created or updated).
 
-Testing:
+Testing (strategy: levels, risk classes, techniques and exit criteria in `docs/TESTING.md`, owner decision 7576740539):
 * Kotest + JUnit5.
 * **Property-based tests** with Unicode-aware generators (not just ASCII). Invariants:
   * quantities don't depend on template order or grouping: combining in any
