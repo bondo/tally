@@ -18,6 +18,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -35,6 +36,9 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 
+/** M2-42: the startup measurement (M2-43) finds the home by it with uiautomator (ScriptTagsTest fixes it). */
+const val HOME_TAG = "home"
+
 /**
  * The M1 home (Q1 A, see #194): the Lists screen of wireframe 02 in its empty state, without "Create list"; M2 fills
  * it. The top bar's household icon (M1-19.3) opens the household screen through [onHousehold]; the avatar (M1-123)
@@ -50,7 +54,7 @@ fun HomeScreen(
 ) {
     val accountDescription = stringResource(R.string.account_open)
     Scaffold(
-        modifier,
+        modifier.testTag(HOME_TAG),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.lists_title), Modifier.semantics { heading() }) },

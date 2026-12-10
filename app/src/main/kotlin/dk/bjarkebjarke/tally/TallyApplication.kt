@@ -18,6 +18,9 @@ class TallyApplication : Application() {
     @Inject
     lateinit var crashReports: PreferencesCrashReports
 
+    @Inject
+    lateinit var firebaseEndpoints: Set<@JvmSuppressWildcards FirebaseEndpoints>
+
     override fun onCreate() {
         super.onCreate()
         // M2-41: the section is synchronous here, so no suspend block is needed.
@@ -35,6 +38,8 @@ class TallyApplication : Application() {
         // initializeApp is idempotent: the init provider did it in a running app, Robolectric has none.
         FirebaseApp.initializeApp(this)?.let {
             FirebaseAppCheck.getInstance(it).installAppCheckProviderFactory(appCheckFactory)
+            // M2-42: the benchmark build's emulator suite, before any Auth or Firestore call; none in debug or release.
+            firebaseEndpoints.forEach { endpoints -> endpoints.apply(it) }
             // M1-122: the manifest keeps Crashlytics off; it follows the stored "Send crash reports" choice from here.
             crashReports.applyStored()
         }
