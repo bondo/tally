@@ -1097,26 +1097,69 @@ def check_command_string(command, state, depth=0):
                 state["ifs_unknown"] = state["ifs_taint"] = True
             check_command_string(s, child(state), depth + 1)
         if not floor:
-            update_scope(cmd, state)
+            if LOOPS & set(lead_words(cmd)):  # R1-02, R1-04 of #768: the body runs again, so what it assigns may hold before any command of it
+                for name in loop_names(cmds, k):
+                    forget(name, state)
+            update_scope(cmd, state, k > 0 and cmds[k - 1].group == "open" or cmd.piped is not None)
+            for name in re.findall(r"\$\{([A-Za-z_]\w*):?=", " ".join([*cmd.words, *cmd.writes, *cmd.heredocs])):  # ${F:=x} assigns F (R1-04)
+                forget(name, state)
+            if "}" in state["scope"]:  # R1-03 of #768: a function body runs again at each call, so what it assigns is never known after it
+                state["volatile"] = state.get("volatile", frozenset()) | assigned_names(cmd)
         check_simple(cmd, state, depth)
 
 
 SCOPE = {"if": "fi", "while": "done", "until": "done", "for": "done", "select": "done", "case": "esac", "{": "}"}  # opener -> its closer
+LOOPS = {"while", "until", "for", "select"}
 
 
-def update_scope(cmd, state):
-    """#282: count the if, loop, case and { } bodies that the leading reserved words of cmd open and close; an assignment inside one may not run."""
+def lead_words(cmd):
+    """The leading reserved words of cmd (with time -p, and a function's name)."""
     k = 0
-    stack = state.get("scope", ())
     while k < len(cmd.words) and (cmd.words[k] in RESERVED or cmd.words[k] in ("time", "-p")):
-        w = cmd.words[k]
+        k += 2 if cmd.words[k] == "function" else 1
+    return cmd.words[:k]
+
+
+def assigned_names(cmd):
+    """R1-02, R1-03 of #768: every name cmd may assign, generously: NAME=, NAME+=, NAME[, -vNAME and every word that could be a name (read F,
+    for F in, export F); forgetting a name too many only makes the guard stricter."""
+    names = set()
+    for w in cmd.words:
+        if m := re.match(r"(?:-v)?([A-Za-z_]\w*)(?:\+?=|\[|$)", w):
+            names.add(m.group(1))
+    return frozenset(names)
+
+
+def loop_names(cmds, k):
+    """R1-02 of #768: the names that the loop opened by cmds[k] may assign, up to its done (the condition and the loop variable included)."""
+    names, depth = set(), 0
+    for c in cmds[k:]:
+        names |= assigned_names(c)
+        for w in lead_words(c):
+            depth += w in LOOPS
+            depth -= w == "done"
+        if depth <= 0:
+            break
+    return names
+
+
+def forget(name, state):
+    state["vars"].pop(name, None)
+    if name == "IFS":
+        state["ifs_unknown"] = state["ifs_taint"] = True
+
+
+def update_scope(cmd, state, pattern=False):
+    """#282: count the if, loop, case and { } bodies that the leading reserved words of cmd open and close; an assignment inside one may not run.
+    pattern: cmd follows a ( or a |, where an esac is a case pattern, not the closer (R1-01 of #768)."""
+    stack = state.get("scope", ())
+    for k, w in enumerate(lead_words(cmd)):
         if w in SCOPE:
             stack += (SCOPE[w],)
-        elif stack and w == stack[-1]:  # only the innermost body's own closer ends it: a case pattern (fi) must not
+        elif stack and w == stack[-1] and not (k == 0 and pattern and w == "esac"):  # only the innermost body's own closer ends it (fi, done)
             stack = stack[:-1]
-        k += 2 if w == "function" else 1
     state["scope"] = stack
-    cmd.scoped = cmd.maybe or bool(stack) or "coproc" in cmd.words[:k]  # coproc runs its command asynchronously, in a subshell (R1-05)
+    cmd.scoped = cmd.maybe or bool(stack) or "coproc" in lead_words(cmd)  # coproc runs its command asynchronously, in a subshell (R1-05)
 
 
 def stdin_texts(cmd):
@@ -1412,10 +1455,8 @@ def record_var(a, state, scoped=False):
     """Remember the value of NAME=v, NAME+=v (also by export and declare, R3-09) and the IFS it may set. scoped (#282): the assignment may not
     run or runs in a subshell, so the variable is unknown from here on (and so is IFS)."""
     name, plus, val = ASSIGN_PARTS.match(a).groups()
-    if scoped and not state.get("floor"):
-        state["vars"].pop(name, None)
-        if name == "IFS":
-            state["ifs_unknown"] = state["ifs_taint"] = True
+    if (scoped or name in state.get("volatile", ()) or state.get("untracked")) and not state.get("floor"):  # R1-03, R1-05 of #768
+        forget(name, state)
         return
     if not state.get("floor"):  # main tracked no IFS
         track_ifs(a, state)
@@ -1525,6 +1566,11 @@ def check_simple(cmd, state, depth):
             if any(not a.startswith("-") and ("=" not in a or re.search(r"[$`]", a.split("=", 1)[1])) for a in args):
                 deny("a nameref without a literal target cannot be followed; write declare -n NAME=TARGET")
             names += [a.split("=", 1)[1] for a in args if "=" in a and not a.startswith("-")]
+            if not state.get("floor"):  # R1-05 of #768: R=v assigns the target out of sight, so neither name is known from here on
+                pairs = {n for a in args if "=" in a and not a.startswith("-") for n in a.split("=", 1)}
+                state["volatile"] = state.get("volatile", frozenset()) | pairs
+                for n in pairs:
+                    forget(n, state)
         if any(GIT_CONFIG_NAME.match(a) for a in names):
             deny("a GIT_CONFIG_* variable set this way (read, printf -v, export without a value) cannot be checked; assign it with NAME=value")
     if prog in ("export", "declare", "typeset", "readonly", "local"):
@@ -1545,6 +1591,12 @@ def check_simple(cmd, state, depth):
         check_command_string(" ".join(args), child(state), depth + 1)
         return
     if prog == "trap":  # the first non-option argument is a command string the shell runs later (R5-01)
+        if not floor and any(a.upper() in ("DEBUG", "RETURN", "ERR") for a in args):  # R1-05 of #768: it may run before any later command
+            state["untracked"] = True
+            for name in list(state["vars"]):
+                forget(name, state)
+            if any("IFS" in a for a in args):
+                state["ifs_unknown"] = state["ifs_taint"] = True
         for body in [a for a in args if not a.startswith("-")][:1]:
             check_command_string(body, child(state), depth + 1)
         return
