@@ -43,7 +43,8 @@ spare (the join's member create: 7 of 10).
 | Query invites (M1-12) or lists on `sharedWith` (M2-08) | membership 1, household 1 (LIVE or `O(uid)`) = 2 | yes |
 | Create list; the creator's get, `createdBy == uid` query and rename (M2-07); stop sharing (M2-08) | 0 | yes |
 | A member's get and rename of a shared list; the creator's share (M2-08) | membership 1, household 1 (LIVE) = 2 | yes |
-| An item get, query, create, update or delete (M2-09) | the list 1; a member's + membership 1, household 1 (LIVE) = 3 | yes |
+| An item get, query, or update that leaves `have` as it is (M2-09) | the list 1; a member's + membership 1, household 1 (LIVE) = 3 | yes |
+| A counted item create, flip of `have` or delete (M2-10) | the item write: the list before and after the batch 2, a member's + membership 1, household 1 = 4; the list's counter write: a member's membership 1, household 1, the counted item before and after the batch 2 = 4; = 8 | yes |
 | Delete an invite (M1-12) | creator's, owner's or tombstone cleanup's 1, a member's expired cleanup 2, the joiner's 3 | yes |
 | P6 delete and users-doc clear (M1-95); display name (M1-10, M1-39) | 2; 1 | yes |
 | Leave (M1-11, M1-31) | member delete 1, users-doc clear 1, each own invite 1, each + margin 1 = 4 + 2k | k ≤ 8 |
@@ -58,8 +59,14 @@ spare (the join's member create: 7 of 10).
   `exists(users/uid)` (a `get()` of no document fails); in the transfer `LIVE` and `O(uid)` on both documents and `M(new)`
   before and after (the role checks); in the list read and share, `hid is string` for a null `sharedWith` (a number is
   isolated in `firebase/test/sharing.test.ts`); in the invite create, `LIVE` and `M(uid)` (the household update's
-  count path, which the create requires since M2-15.1). They stay, as PLAN 3.1 has them, so each rule
-  holds on its own; their deny tests in M1-53 and M1-54 pass through either check. M1-53 still isolates the transfer's
+  count path, which the create requires since M2-15.1); in a counted item write (M2-10), the caller (the item write and
+  the list's counter write both read the list before the batch, and a counted item write needs the counter write). The
+  counts' change is checked on both sides too. The item write's is isolated by a write without the list update in a list
+  that already names the item. Of the counter write's, its guards and its reads of the item are isolated (a count naming
+  a stored item, a count with no item change, a second tick, #207, and a count naming a missing item, R3-01), and the
+  flip's step of 1 by a list update that counts nothing (R4-01); the other deltas, itemCount on each path and haveCount
+  on the create and delete paths, are checked on both sides and cannot be isolated, like the caller. They stay, as PLAN
+  3.1 has them, so each rule holds on its own; their deny tests in M1-53 and M1-54 pass through either check. M1-53 still isolates the transfer's
   `LIVE` and `O(uid)` on each document, in worlds the app never makes (a member's cached role already `owner` while
   `ownerUid` is unchanged); `M(new)` cannot be isolated even so. M1-54 isolates the join's `invite.householdId == hid` the
   same way: another household's invite, deleted in the batch through the owner's path by its owner, who has no member doc

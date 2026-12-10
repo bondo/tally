@@ -12,8 +12,11 @@ import * as h from "./harness";
 // updates and deletes them; a name of 1-200 code points, have a bool, years only in COLLECTION
 // lists, whole numbers from 1900 to the request's year + 50; createdAt <= request.time on create,
 // updatedAt the request time and updatedBy the caller on every write; createdBy and createdAt never
-// change. Counted writes are M2-10's, the deleting flag M2-11's, Undo create and anonymise M2-12's.
-// Each test seeds its world with rules off; every allow test goes through h.verifiedOnly.
+// change. M2-10 (M2 plan L2, L8, #207): every create, delete and change of have is a counted batch,
+// the item write plus a list update that moves the counts by exactly that change and names the item
+// as countedItem; the 2,001st item is denied. The deleting flag is M2-11's, Undo create and
+// anonymise M2-12's. Each test seeds its world with rules off; every allow test goes through
+// h.verifiedOnly.
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 let env: RulesTestEnvironment;
@@ -63,11 +66,33 @@ const changed = (uid: string, d: Fields): Fields => ({ ...d, updatedAt: NOW, upd
 const TICK = (uid: string): Fields => changed(uid, { have: true });
 const without = (fields: Fields, key: string): Fields =>
     Object.fromEntries(Object.entries(fields).filter(([k]) => k !== key));
+// The list update of a counted write (L2): the counts by `items` and `haves`, the item named.
+const counter = (iid: string, items: number, haves: number): Fields => ({
+    itemCount: firebase.firestore.FieldValue.increment(items),
+    haveCount: firebase.firestore.FieldValue.increment(haves),
+    ...{ countedItem: iid, updatedAt: NOW },
+});
+type ItemWrite = [iid: string, data: Fields | null, op?: "set"]; // null: a delete; else an update
+// One batch: item writes in `lid`, then the list update `list` unless it is null.
+async function commit(db: h.Db, lid: string, writes: ItemWrite[], list: Fields | null) {
+    const batch = db.batch();
+    for (const [iid, data, op] of writes) {
+        const doc = db.doc(itemDoc(lid, iid));
+        if (data === null) batch.delete(doc);
+        else if (op === "set") batch.set(doc, data);
+        else batch.update(doc, data);
+    }
+    if (list !== null) batch.update(db.doc(listDoc(lid)), list);
+    await batch.commit();
+}
+// The app's counted batches (L2) on the seeded item i1 (have false) and a new i2; an update that
+// leaves have as it is writes no list.
 const create = (db: h.Db, lid: string, data: Fields): Promise<void> =>
-    db.doc(itemDoc(lid, "i2")).set(data);
+    commit(db, lid, [["i2", data, "set"]], counter("i2", 1, data.have === true ? 1 : 0));
 const update = (db: h.Db, lid: string, data: Fields): Promise<void> =>
-    db.doc(itemDoc(lid)).update(data);
-const remove = (db: h.Db, lid: string): Promise<void> => db.doc(itemDoc(lid)).delete();
+    commit(db, lid, [["i1", data]], "have" in data ? counter("i1", 0, data.have ? 1 : -1) : null);
+const remove = (db: h.Db, lid: string): Promise<void> =>
+    commit(db, lid, [["i1", null]], counter("i1", -1, 0));
 
 async function seed(docs: Record<string, Fields>): Promise<void> {
     await env.withSecurityRulesDisabled(async (admin) => {
@@ -262,6 +287,113 @@ describe("Delete item", () => {
     });
 });
 
+// M2-10 (PLAN 3.1 Items, Update list shape 3; M2 plan L2, L8; #207): carol, a member, in alice's
+// shared collection, whose i1 (and i0 in the deny rows) is stored with have false.
+describe("Counted writes", () => {
+    const LID = "aliceShared";
+    const send = (writes: ItemWrite[], list: Fields | null) => (db: h.Db) =>
+        commit(db, LID, writes, list);
+    const set = (iid: string, data: Fields = created(CAROL)): ItemWrite => [iid, data, "set"];
+    const HAD: Fields = { ...STORED, have: true };
+    const [ADD, ADD3] = [set("i2"), set("i3")];
+    const ADD_HAD = set("i2", mine({ have: true }));
+    const TICKED: ItemWrite = ["i1", TICK(CAROL)];
+    const UNTICKED: ItemWrite = ["i1", changed(CAROL, { have: false })];
+    const RENAMED: ItemWrite = ["i1", changed(CAROL, { name: "Oat milk" })];
+    const GONE: ItemWrite = ["i1", null];
+    const [CREATE, TICK1, DELETE] = [
+        counter("i2", 1, 0),
+        counter("i1", 0, 1),
+        counter("i1", -1, 0),
+    ];
+    const counts = (itemCount: number, haveCount: number, iid = "i1"): Fields => ({
+        ...{ itemCount, haveCount, countedItem: iid, updatedAt: NOW },
+    });
+    const listWith = (fields: Fields): Fields => ({ ...LISTS.aliceShared, ...fields });
+
+    test.each<[string, Record<string, Fields>, ItemWrite[], Fields]>([
+        ["a create of a had item", {}, [ADD_HAD], counter("i2", 1, 1)],
+        ["an untick", { [itemDoc(LID)]: HAD }, [UNTICKED], counter("i1", 0, -1)],
+        ["a delete of a had item", { [itemDoc(LID)]: HAD }, [GONE], counter("i1", -1, -1)],
+        ["the counts written as values", {}, [TICKED], counts(1, 1)],
+        ["the 2,000th item", { [listDoc(LID)]: listWith({ itemCount: 1999 }) }, [ADD], CREATE],
+    ])("verified only: %s", async (_what, docs, writes, list) => {
+        await seed(docs);
+        await h.verifiedOnly(c(CAROL), send(writes, list));
+    });
+
+    test("denied: the 2,001st item", async () => {
+        await seed({ [listDoc(LID)]: listWith({ itemCount: 2000 }) });
+        await assertFails(send([ADD], CREATE)(c(CAROL).verified));
+    });
+
+    // The #207 cases: the same counted batch again, as a second phone sends it offline.
+    test.each<[string, ItemWrite[], Fields]>([
+        ["tick", [TICKED], TICK1],
+        ["delete", [GONE], DELETE],
+    ])("denied: a second %s of the same item", async (_what, writes, list) => {
+        await assertSucceeds(send(writes, list)(c(CAROL).verified));
+        await assertFails(send(writes, list)(c(CAROL).verified));
+    });
+
+    // The list already names the item (its last counted write), so only the item write's counts
+    // deny these; i1 is stored as had (R1-01).
+    test.each<[string, Fields, ItemWrite]>([
+        ["an untick of the item last ticked", { haveCount: 1, countedItem: "i1" }, UNTICKED],
+        ["a create of the item last deleted", { countedItem: "i5" }, set("i5")],
+        ["a delete of the item last created", { itemCount: 2, countedItem: "i1" }, GONE],
+    ])("denied without the list update: %s", async (_what, list, write) => {
+        await seed({ [listDoc(LID)]: listWith(list), [itemDoc(LID)]: HAD });
+        await assertFails(send([write], null)(c(CAROL).verified));
+    });
+
+    test.each<[string, ItemWrite[], Fields | null]>([
+        ["a create without the list update", [ADD], null],
+        ["a tick without the list update", [TICKED], null],
+        ["a delete without the list update", [GONE], null],
+        ["a count change with no item change", [], TICK1],
+        ["a list update that counts nothing", [], counter("i1", 0, 0)], // R4-01
+        ["a count change with a rename of its item", [RENAMED], TICK1],
+        // The counter write's own guards: a create's count of an item that exists before the
+        // batch, a delete's of one that exists after it (#207).
+        ["a create's count naming a stored item", [], counter("i1", 1, 0)],
+        ["a create's count with a rename of the item it names", [RENAMED], counter("i1", 1, 0)],
+        ["a delete's count naming a stored item", [], DELETE],
+        ["a delete's count with a rename of the item it names", [RENAMED], DELETE],
+        ["a delete of a missing item", [["i9", null]], counter("i9", -1, 0)],
+        // Only the counter write's read of the missing item denies these two (R3-01).
+        ["a create's count naming a missing item it does not create", [], counter("i9", 1, 0)],
+        ["a delete's count naming a missing item without its delete", [], counter("i9", -1, 0)],
+        ["a create counted by 2", [ADD], counter("i2", 2, 0)],
+        ["a create of a had item not counted as had", [ADD_HAD], CREATE],
+        ["a create counted as had", [ADD], counter("i2", 1, 1)],
+        ["a tick counted by 2", [TICKED], counter("i1", 0, 2)],
+        ["a tick counted as a create", [TICKED], counter("i1", 1, 1)],
+        ["a tick counted down", [TICKED], counter("i1", 0, -1)],
+        ["a delete counted by 2", [GONE], counter("i1", -2, 0)],
+        ["a delete not counted", [GONE], counter("i1", 0, 0)],
+        ["a create that names another item", [ADD], counter("i1", 1, 0)],
+        ["a create whose countedItem is no string", [ADD], { ...CREATE, countedItem: 2 }],
+        ["two creates with one count", [ADD, ADD3], CREATE],
+        ["two creates counted by 2", [ADD, ADD3], counter("i2", 2, 0)],
+        ["two ticks with one count", [TICKED, ["i0", TICK(CAROL)]], TICK1],
+        ["two deletes with one count", [GONE, ["i0", null]], DELETE],
+        ["a create and a delete, counted as no change", [ADD, GONE], counter("i2", 0, 0)],
+        ["a name change inside a counted flip", [["i1", { ...TICK(CAROL), name: "Oat" }]], TICK1],
+        [
+            "a year change inside a counted flip",
+            [["i1", { ...TICK(CAROL), releaseYear: 1999 }]],
+            TICK1,
+        ],
+        ["a rename of the list with the count", [TICKED], { ...TICK1, name: "Fish" }],
+        ["the count without updatedAt the request time", [TICKED], { ...TICK1, updatedAt: T0 }],
+        ["the count with an updatedBy key", [TICKED], { ...TICK1, updatedBy: CAROL }],
+    ])("denied: %s", async (_what, writes, list) => {
+        await seed({ [itemDoc(LID, "i0")]: STORED });
+        await assertFails(send(writes, list)(c(CAROL).verified));
+    });
+});
+
 // Dan's member doc is still in TOMB after the soft delete; the same request under a live TOMB is
 // allowed, so only LIVE denies it (PLAN 3.1 Update list, the tombstone member).
 describe("a tombstone member", () => {
@@ -283,29 +415,34 @@ describe("a tombstone member", () => {
 // /lists/{lid}/{document=**}, which also matches the list doc, so the item rules would allow
 // list-doc writes by a member who may write items.
 describe("the #199 trap: list-doc writes by a member who may write items", () => {
-    const ITEMISH = changed(CAROL, { name: "Food", have: true });
+    // An uncounted item update (have as stored): the list doc is seeded with have false.
+    const ITEMISH = changed(CAROL, { name: "Food", have: false });
+    const TRAPPED: Fields = { ...LISTS.aliceShared, have: false };
     const shared = (db: h.Db) => db.doc(listDoc("aliceShared"));
     const TRAP: [string, Fields | null][] = [
-        ["delete of the list doc", null],
         ["write of an item's fields to the list doc", ITEMISH],
     ];
     // The task's list-doc keys with an item's fields: Update list's shapes deny them, and under the
-    // trap the item update's hasOnly does too (the control below asserts both).
-    const KEYS: [string, Fields][] = [
+    // trap the item update's hasOnly does too. The list-doc delete as well: under the trap the
+    // counted item delete reads the list after the batch (M2-10), and M2-11's flagged one allows
+    // it only where its list delete does too. The control below asserts both.
+    const KEYS: [string, Fields | null][] = [
         ["change of createdBy", { ...ITEMISH, createdBy: CAROL }],
         ["change of sharedWith", { ...ITEMISH, sharedWith: null }],
         ["change of kind", { ...ITEMISH, kind: "PLAIN" }],
+        ["delete of the list doc", null],
     ];
     const write = (db: h.Db, data: Fields | null): Promise<void> =>
         data === null ? shared(db).delete() : shared(db).update(data);
 
     test.each([...TRAP, ...KEYS])("denied: a member's %s", async (_what, data) => {
+        await seed({ [listDoc("aliceShared")]: TRAPPED }); // the control's world
         await assertFails(write(c(CAROL).verified, data));
     });
 
     // The control: the trap allows exactly the TRAP writes, so their deny tests are not vacuous.
-    test("allowed under rules whose item match is /lists/{lid}/{document=**}", async () => {
-        const trapped = h.RULES.replace("match /items/{iid} {", "match /{document=**} {");
+    test("allowed under rules whose item match is /lists/{lid}/{iid=**}", async () => {
+        const trapped = h.RULES.replace("match /items/{iid} {", "match /{iid=**} {");
         expect(trapped).not.toBe(h.RULES);
         const projectId = `${h.PROJECT}-trap`;
         const trap = await initializeTestEnvironment({ projectId, firestore: { rules: trapped } });
@@ -313,12 +450,11 @@ describe("the #199 trap: list-doc writes by a member who may write items", () =>
             await trap.withSecurityRulesDisabled(async (admin) => {
                 await admin.firestore().doc(`households/${HOME}`).set(household(BOB, false));
                 await admin.firestore().doc(member(HOME, CAROL)).set(membership("member"));
-                await shared(admin.firestore()).set(LISTS.aliceShared ?? {});
+                await shared(admin.firestore()).set(TRAPPED);
             });
             const db = trap.authenticatedContext(CAROL, { email_verified: true }).firestore();
             for (const [, data] of KEYS) await assertFails(write(db, data));
             await assertSucceeds(write(db, ITEMISH));
-            await assertSucceeds(write(db, null));
         } finally {
             await trap.cleanup();
         }

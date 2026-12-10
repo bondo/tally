@@ -49,7 +49,7 @@ def flatten(suite: unittest.TestSuite) -> Iterator[unittest.TestCase]:
 
 def test_ids(module: ModuleType) -> list[str]:
     """Every test of the module as `Class.test_name`, the form the children are given."""
-    return [t.id()[len(t.__module__) + 1:] for t in flatten(unittest.TestLoader().loadTestsFromModule(module))]
+    return [t.id()[len(t.__module__) + 1 :] for t in flatten(unittest.TestLoader().loadTestsFromModule(module))]
 
 
 def run_serial(module: ModuleType, names: list[str]) -> int:
@@ -77,7 +77,7 @@ def split_problem(ids: list[str], shards: list[list[str]]) -> str | None:
 def shard_counts(out: str) -> tuple[int, int] | None:
     for ln in reversed(out.splitlines()):
         if ln.startswith(SHARD_LINE):
-            tests, subtests = ln[len(SHARD_LINE):].replace(",", "").split()[::2]
+            tests, subtests = ln[len(SHARD_LINE) :].replace(",", "").split()[::2]
             return int(tests), int(subtests)
     return None
 
