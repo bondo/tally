@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.domain.list
 
-import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.YearsError
 import kotlinx.coroutines.flow.Flow
@@ -11,30 +10,6 @@ data class ItemFields(
     val releaseYear: Int? = null,
     val reReleaseYear: Int? = null,
 )
-
-sealed interface ItemInputError {
-    data class Name(
-        val error: NameError,
-    ) : ItemInputError
-
-    data class Years(
-        val error: YearsError,
-    ) : ItemInputError
-}
-
-/** Pure checks of item adds and edits (PLAN 3.1 Items, M2.md L1). */
-object ItemEdits {
-    /** The name's error first (M2.md L1), then the years' (OQ-6, OQ-19); null when [fields] may be saved. */
-    fun input(
-        kind: ListKind,
-        fields: ItemFields,
-        currentYear: Int,
-    ): ItemInputError? =
-        ListValidation.itemName(fields.name)?.let { ItemInputError.Name(it) }
-            ?: ListValidation
-                .years(kind, fields.releaseYear, fields.reReleaseYear, currentYear)
-                ?.let { ItemInputError.Years(it) }
-}
 
 /** The open list (M2-19): the list doc and its items, from one listener each. */
 sealed interface OpenList {
@@ -55,8 +30,13 @@ sealed interface ItemAdd {
         val id: String,
     ) : ItemAdd
 
-    data class Invalid(
-        val error: ItemInputError,
+    data class InvalidName(
+        val error: NameError,
+    ) : ItemAdd
+
+    /** A year out of range (OQ-6), or any year on a plain list (OQ-19). */
+    data class InvalidYears(
+        val error: YearsError,
     ) : ItemAdd
 
     /** The list holds [CountedWrites.MAX_ITEMS] items (M2.md L8). */

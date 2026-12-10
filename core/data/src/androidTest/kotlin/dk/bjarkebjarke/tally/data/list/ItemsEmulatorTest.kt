@@ -8,7 +8,6 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.YearsError
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
-import dk.bjarkebjarke.tally.domain.list.ItemInputError
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
@@ -19,7 +18,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -86,27 +84,54 @@ class ItemsEmulatorTest {
             assertEquals(listOf(1L, 0L, id), listOf(list["itemCount"], list["haveCount"], list["countedItem"]))
         }
 
+    /** Seeds what another flow writes (M2-21's delete flag, 2,000 adds) with the rules off. */
+    private suspend fun seed(
+        listId: String,
+        field: String,
+        value: Any,
+    ) {
+        FirebaseEmulator.loadAllowAllRules()
+        try {
+            on.session
+                .firestore()
+                .document("lists/$listId")
+                .update(field, value)
+                .await()
+        } finally {
+            FirebaseEmulator.restoreProjectRules()
+        }
+    }
+
     @Test
-    fun anInvalidAddOrOneToAListNotInTheCopyWritesNothing() =
+    fun anInvalidAddOneToAFullListOrOneToAListNotInTheCopyWritesNothing() =
         withOpen(ListKind.PLAIN) { listId, shown ->
             shown.until { it is OpenList.Open }
-            assertEquals(ItemAdd.Invalid(ItemInputError.Name(NameError.Empty)), items.add(listId, ItemFields(" ")))
+            assertEquals(ItemAdd.InvalidName(NameError.Empty), items.add(listId, ItemFields(" ")))
             assertEquals(
-                ItemAdd.Invalid(ItemInputError.Years(YearsError.NotOnPlainList)),
+                ItemAdd.InvalidYears(YearsError.NotOnPlainList),
                 items.add(listId, ItemFields("Milk", releaseYear = 2000)),
             )
             assertEquals(ItemAdd.Failed, items.add("noSuchList0000000000", ItemFields("Milk")))
             synced()
             assertEquals(0L, on.read("lists/$listId")["itemCount"])
+            seed(listId, "itemCount", 2000) // the counts the 2,000th counted add leaves (M2.md L8)
+            shown.until { (it as? OpenList.Open)?.list?.itemCount == 2000 }
+            assertEquals(ItemAdd.ListFull, items.add(listId, ItemFields("Milk")))
         }
 
     @Test
-    fun aListThatIsGoneOrNotReadableIsAccessLost() =
+    fun aListBeingDeletedIsAccessLostAndAnAddToItFails() =
         withOpen { listId, shown ->
             shown.until { it is OpenList.Open }
-            FirebaseEmulator.commitAsAdmin(JSONObject().put("delete", FirebaseEmulator.document("lists/$listId")))
+            seed(listId, "deleting", true)
             shown.until { it == OpenList.AccessLost }
+            assertEquals(ItemAdd.Failed, items.add(listId, ItemFields("Milk")))
+        }
 
+    @Test
+    fun aListThatIsNotReadableOrDoesNotExistIsAccessLost() =
+        on.emulatorTest {
+            on.signIn("Ann")
             val annsList = (lists.create(ListKind.PLAIN, "Ann's") as ListCreation.Created).id
             synced()
             on.signIn("Bob")

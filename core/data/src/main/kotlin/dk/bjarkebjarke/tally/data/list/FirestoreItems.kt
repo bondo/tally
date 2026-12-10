@@ -16,7 +16,6 @@ import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemBatch
 import dk.bjarkebjarke.tally.domain.list.ItemChange
-import dk.bjarkebjarke.tally.domain.list.ItemEdits
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.Items
@@ -98,19 +97,23 @@ class FirestoreItems(
     ): ItemAdd {
         val uid = auth.currentUser?.uid
         val list = cachedList(listId)
-        val invalid = list?.let { ItemEdits.input(it.kind, fields, currentYear()) }
+        val name = ListValidation.itemName(fields.name)
+        val years = list?.let { ListValidation.years(it.kind, fields.releaseYear, fields.reReleaseYear, currentYear()) }
         val refused =
             when {
                 uid == null || list == null -> ItemAdd.Failed
-                invalid != null -> ItemAdd.Invalid(invalid)
+                name != null -> ItemAdd.InvalidName(name)
+                years != null -> ItemAdd.InvalidYears(years)
                 CountedWrites.isFull(list.itemCount) -> ItemAdd.ListFull
                 else -> null
             }
         if (refused != null || uid == null) return refused ?: ItemAdd.Failed
         val item = items(listId).document()
-        val years =
+        val set =
             listOfNotNull(fields.releaseYear?.let { RELEASE to it }, fields.reReleaseYear?.let { RE_RELEASE to it })
-        val created = mapOf(NAME to name(fields), HAVE to false, CREATED_BY to uid, CREATED_AT to NOW) + years
+        val created =
+            mapOf(NAME to ListValidation.normalizedItemName(fields.name), HAVE to false, CREATED_BY to uid) +
+                (CREATED_AT to NOW) + set
         commit(listId, checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, false), null)), item, created, uid)
         return ItemAdd.Added(item.id)
     }
@@ -168,8 +171,6 @@ private const val CREATED_BY = "createdBy"
 private const val CREATED_AT = "createdAt"
 private const val UPDATED_AT = "updatedAt"
 private val NOW: FieldValue = FieldValue.serverTimestamp()
-
-private fun name(fields: ItemFields) = ListValidation.normalizedItemName(fields.name)
 
 private fun item(doc: DocumentSnapshot): ListItem? =
     doc.getString(NAME)?.let { name ->
