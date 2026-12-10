@@ -3036,7 +3036,7 @@ notes = "FirestoreLists (create with auto-id and counts 0, rename with update() 
 
 [[task]]
 id = "M2-19"
-title = "Data: items 1, the open list's listener, add and edit"
+title = "Data: items 1, the open list's listeners and the counted add (part 1 of M2-19)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
@@ -3052,7 +3052,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-19"]
-notes = "area:sync-merge. Items.save: update() of the changed name and years only (a cleared year is FieldValue.delete()), never set(merge); a changed have as M2-06's counted batch of its own through FirestoreItems.commit (PLAN 3.1 Items); an edit of an item not in the copy answers removed; a queued edit the server denies is read back from the server and shown as 'item removed' (PLAN 3.2) or access lost (SYNC-02) through a notices flow. A pure save plan in core/domain with property tests (exactly the differing fields; the flip only when have changes). Emulator tests: the split save (list updatedAt unchanged by an edit; a rename with a tick both land), an offline edit racing another phone's counted delete (the item does not come back). A first version of all of it is in M2-19's PR commits 70563dc and ddb6785 (PR #781, git fetch origin pull/781/head)"
+notes = "area:sync-merge. Items.save: update() of the changed name and years only (a cleared year is FieldValue.delete()), never set(merge); a changed have as M2-06's counted batch of its own through FirestoreItems.commit (PLAN 3.1 Items); an edit of an item not in the copy answers removed; a queued edit the server denies is left to M2-20, which builds the read-back and messages of every denied write ('item removed', PLAN 3.2). FakeItems in :core:testing (memory-backed open, add and save, as FakeLists; M2.md section 1). A pure save plan in core/domain with property tests (exactly the differing fields; the flip only when have changes). Emulator tests: the split save (list updatedAt unchanged by an edit; a rename with a tick both land), an offline edit racing another phone's counted delete (the item does not come back). A first version of all of it is in M2-19's PR commits 70563dc and ddb6785 (PR #781, git fetch origin pull/781/head)"
 
 [[task]]
 id = "M2-20"
@@ -3061,7 +3061,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-19", "M2-12"]
+depends_on = ["M2-19", "M2-19.1", "M2-12"]
 notes = "area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write is classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache), keeping its later changes of each item (classify takes the last) for Superseded (this client changed the item again since: neither resent nor shown; a create only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, M2-20 plans all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included; Stale is planned again and resent; Rejected is resent once, an Undo with createdBy null, then dropped); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). M2-20 owns the handling after a denial (resends, replays, the per-item record, messages) and settles it with emulator tests. Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
 
 [[task]]
