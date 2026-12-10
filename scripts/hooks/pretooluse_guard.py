@@ -240,13 +240,46 @@ def glob_hits(path, cwd):
         deny("a glob with more than one ** cannot be checked; write the path out")
     path = path.replace("[^", "[!")  # bash reads [^x] as [!x]
     try:
-        # after shopt -s globstar ** may match no directory, so it is read recursively
-        hits = list(itertools.islice(glob.iglob(path, root_dir=cwd, recursive=GLOBSTAR["on"] and "**" in path), BRACE_LIMIT + 1))
+        if GLOBSTAR["on"] and "**" in path.split("/"):  # after shopt -s globstar ** may match no directory, so it is read recursively
+            hits = globstar_hits(path, cwd)
+        else:
+            hits = list(itertools.islice(glob.iglob(path, root_dir=cwd), BRACE_LIMIT + 1))
     except (OSError, ValueError):
         return []
     if len(hits) > BRACE_LIMIT:
         deny("a glob that matches thousands of files cannot be checked; narrow it")
     return sorted(hits)
+
+
+GLOB_WALK = 20000  # R3-01: directory entries a ** walk may visit; the walk is bounded by its work, not by its matches
+
+
+def segments_match(pats, comps):
+    """R3-01: bash's match of path parts: ** is any run of parts that are not hidden, any other part is one fnmatch part (a leading . only by a .)."""
+    if not pats:
+        return not comps
+    if pats[0] == "**":
+        return any(segments_match(pats[1:], comps[j:]) for j in range(len(comps) + 1) if not any(c.startswith(".") for c in comps[:j]))
+    return (bool(comps) and (not comps[0].startswith(".") or pats[0].startswith(".")) and fnmatch.fnmatchcase(comps[0], pats[0])
+            and segments_match(pats[1:], comps[1:]))
+
+
+def globstar_hits(path, cwd):
+    """R3-01: the files ** names under globstar. Like bash it does not descend into a symlinked directory (Python's recursive glob does, and two
+    self-links branch without end) nor into a hidden one; more than GLOB_WALK entries is denied."""
+    pats = [p for p in path.split("/") if p]
+    k = next(i for i, p in enumerate(pats) if re.search(r"[*?\[]", p))
+    lead = ("/" if path.startswith("/") else "") + "/".join(pats[:k])
+    base, rest, hits, seen = os.path.join(cwd, lead) if lead else cwd, pats[k:], [], 0
+    for top, dirs, files in os.walk(base):  # followlinks is False
+        rel = os.path.relpath(top, base)
+        comps = [] if rel == "." else rel.split(os.sep)
+        seen += len(dirs) + len(files)
+        if seen > GLOB_WALK:
+            deny("a ** glob over that many files cannot be checked; narrow it")
+        hits += [os.path.join(lead, *comps, e) for e in dirs + files if segments_match(rest, [*comps, e])]
+        dirs[:] = [e for e in dirs if not e.startswith(".")]
+    return hits
 
 
 def protection(path, cwd):
@@ -720,6 +753,15 @@ def push_positionals(args):
     return out
 
 
+def git_globbed(args, gcwd):
+    """R2-06, R3-03: git gets the files an unquoted glob matches, so the checks read those (*force is --force, wor* is work:main); no match: the word."""
+    out = []
+    for a in args:
+        hits = glob_hits(a, gcwd) if getattr(a, "glob", False) and re.search(r"[*?\[]", a) else []
+        out += [Word(h) for h in hits] or [a]
+    return out
+
+
 def norm_ref(ref):
     return re.sub(r"^(refs/)?(heads/)?", "", ref)
 
@@ -761,14 +803,12 @@ def check_git(words, state, assigns_dirty=False):
     sub, args = words[i], words[i + 1:]
     if "$" in sub or "`" in sub:
         deny("the git subcommand is built from a variable or substitution; write it out")
+    if any(a.startswith("-") and getattr(a, "glob", False) and re.search(r"[*?\[]", a) for a in args):  # R1-06: -* may be --force when a file is named so
+        deny(f"git {sub} has an option with an unquoted glob (*, ?, [), which can expand into a flag; write the option out")
+    args = git_globbed(args, gcwd)
     flags, pos = split_args(args)
     raw, flags = flags, [re.split(r"[$`]", f, maxsplit=1)[0] for f in flags]  # R1-03: --force$Q is --force followed by whatever $Q holds; R2-01: only to deny
     cur = branch(gcwd)
-    if any(a.startswith("-") and getattr(a, "glob", False) and re.search(r"[*?\[]", a) for a in args):  # R1-06: -* may be --force when a file is named so
-        deny(f"git {sub} has an option with an unquoted glob (*, ?, [), which can expand into a flag; write the option out")
-    for a in args:  # R2-06: *force is --force when a file is named --force
-        if getattr(a, "glob", False) and not a.startswith("-") and re.search(r"[*?\[]", a) and any(h.startswith("-") for h in glob_hits(a, gcwd)):
-            deny(f"git {sub} has an unquoted glob that matches a file named like an option (-...), so it expands into one; write it out")
     if state.get("xargs") and sub in SENSITIVE_SUBS:
         deny(f"git {sub} gets its arguments from xargs, which cannot be checked; write the arguments out")
     if sub not in GIT_COMMON:
@@ -935,6 +975,35 @@ def shell_values(args):
     return out
 
 
+GLOB_OPTS = {"extglob", "nocaseglob", "dotglob"}  # shopt options that change what a pattern expands to in ways the guard does not model
+GLOB_VARS = {"GLOBIGNORE", "BASHOPTS", "SHELLOPTS"}  # variables that do the same (BASHOPTS and SHELLOPTS set shopt and set -o options)
+
+
+def shell_string(args):
+    """R3-02: the command string of sh -c: the first word after the options (bash -c -O globstar 'cmd' runs cmd), or None without -c. Reads -O as
+    shopt -s: extglob, nocaseglob, dotglob and a name built by an expansion or glob are denied, and globstar is set; a startup file is denied."""
+    k, has_c = 0, False
+    while k < len(args) and args[k][:1] in ("-", "+") and args[k] not in ("-", "--", "+"):
+        a = args[k]
+        if a in ("--rcfile", "--init-file"):
+            deny("bash --rcfile and --init-file run a file the guard cannot read; write the commands out")
+        if a.startswith("--"):
+            k += 1
+            continue
+        has_c = has_c or (a[0] == "-" and "c" in a[1:])
+        values = [ch for ch in a[1:] if ch in "oO"]  # each o or O in a cluster takes the next word
+        for j, ch in enumerate(values, 1):
+            val = args[k + j] if k + j < len(args) else ""
+            if ch == "O" and a[0] == "-" and (val in GLOB_OPTS or re.search(r"[$`*?\[]", val)):
+                deny("bash -O extglob, nocaseglob and dotglob change how patterns expand in ways the guard cannot see (nor can it read an option "
+                     "name built from an expansion)")
+            if ch == "O" and a[0] == "-" and val == "globstar":
+                GLOBSTAR["on"] = True
+        k += 1 + len(values)
+    k += k < len(args) and args[k] == "--"
+    return args[k] if has_c and k < len(args) else None
+
+
 def unwrap(words, mode="shell"):
     """Strip env assignments, reserved words and wrapper commands.
     Returns (assignments, rest, nested command strings, wrapper names)."""
@@ -1040,8 +1109,8 @@ def check_linter(prog, args):
 
 def check_assign(a):
     name, plus, val = ASSIGN_PARTS.match(a).groups()
-    if name == "GLOBIGNORE":
-        deny("GLOBIGNORE changes how patterns expand in ways the guard cannot see")
+    if name in GLOB_VARS:
+        deny(f"{name} changes how patterns expand in ways the guard cannot see")
     if name in CONFIG_FILE_VARS:
         deny(f"{name} swaps git's config file, which can disable the hooks or hide aliases")
     if name.startswith("GIT_CONFIG") and plus:  # R4-06: bash joins X=a X+=b, and += may append to a value the guard cannot see
@@ -1562,8 +1631,8 @@ def check_simple(cmd, state, depth):
                 continue
             record_var(a, state)
         return
-    if any(cmd.words[k:k + 2] in (["for", "GLOBIGNORE"], ["select", "GLOBIGNORE"]) for k in range(len(cmd.words))):
-        deny("GLOBIGNORE changes how patterns expand in ways the guard cannot see")
+    if any(cmd.words[k] in ("for", "select") and cmd.words[k + 1] in GLOB_VARS for k in range(len(cmd.words) - 1)):
+        deny("GLOBIGNORE, BASHOPTS and SHELLOPTS change how patterns expand in ways the guard cannot see")
     how = None if floor else sets_ifs(cmd, os.path.basename(words[0]), words[1:])
     if how == "default":
         state["ifs"], state["ifs_unknown"] = None, bool(state.get("ifs_taint"))
@@ -1629,19 +1698,17 @@ def check_simple(cmd, state, depth):
             if any(not a.startswith("-") and ("=" not in a or re.search(r"[$`]", a.split("=", 1)[1])) for a in args):
                 deny("a nameref without a literal target cannot be followed; write declare -n NAME=TARGET")
             names += [a.split("=", 1)[1] for a in args if "=" in a and not a.startswith("-")]
-        if any(GIT_CONFIG_NAME.match(a) or a == "GLOBIGNORE" for a in names):
-            deny("a GIT_CONFIG_* variable or GLOBIGNORE set this way (read, printf -v, export without a value) cannot be checked; assign it with NAME=value")
+        if any(GIT_CONFIG_NAME.match(a) or a in GLOB_VARS for a in names):
+            deny("a GIT_CONFIG_* variable, GLOBIGNORE, BASHOPTS or SHELLOPTS set this way (read, printf -v, export without a value) cannot be checked; "
+                 "assign it with NAME=value")
     if prog in ("export", "declare", "typeset", "readonly", "local"):
         return
     texts = stdin_texts(cmd)
     if prog in SHELLS:
         ran_c = False
-        for k, a in enumerate(args):
-            if a.startswith("-") and not a.startswith("--") and "c" in a[1:] and k + 1 < len(args):
-                # a new shell starts with the default IFS
-                check_command_string(args[k + 1], child(state, ifs=None, ifs_unknown=bool(state.get("ifs_taint"))), depth + 1)
-                ran_c = True
-                break
+        if (string := shell_string(args)) is not None:  # a new shell starts with the default IFS
+            check_command_string(string, child(state, ifs=None, ifs_unknown=bool(state.get("ifs_taint"))), depth + 1)
+            ran_c = True
         for body in (cmd.heredocs if ran_c else texts):
             check_command_string(body, child(state), depth + 1)
         return

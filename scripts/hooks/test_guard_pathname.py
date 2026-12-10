@@ -130,9 +130,9 @@ class Pathname(unittest.TestCase):
         d = repo()
         for name in ("l1", "l2"):
             os.symlink(".", os.path.join(d, name))
-        os.makedirs(os.path.join(d, "sub", ".claude"))
+        open(os.path.join(d, "CLAUDE.md"), "w").close()
         for c, want in (("shopt -s globstar; rm -f **/x; git push --force origin work", 2), ("shopt -s globstar; rm **/x", 0),
-                        ("shopt -s globstar; rm -rf **/.claude", 2), ("shopt -s globstar; rm -rf **/.claud[e]", 2), ("shopt -s globstar; ls **/l1", 0)):
+                        ("shopt -s globstar; rm **/CLAUDE.m?", 2), ("shopt -s globstar; ls **/l1", 0)):
             self.assertEqual(bounded(c, d), want, c)
 
     def test_a_recursive_glob_over_too_many_entries_is_denied(self):  # R3-01: the walk is bounded by entries, not by matches
@@ -143,7 +143,8 @@ class Pathname(unittest.TestCase):
         self.assertEqual(run("Bash", {"command": "rm *x"}, d), 0)
 
     def test_a_shell_started_with_a_glob_option_is_read_like_shopt(self):  # R3-02
-        self.deny(["bash -O dotglob -c 'rm -rf ?claude'", "env BASHOPTS=dotglob bash -c 'rm -rf ?claude'", "bash -O extglob -c 'git push origin @(-)-force HEAD:work'",
+        self.deny(["bash -O dotglob -c 'rm -rf ?claude'", "env BASHOPTS=dotglob bash -c 'rm -rf ?claude'",
+                   "bash -O extglob -c 'git push origin @(-)-force HEAD:work'",
                    "bash -O nocaseglob -c 'rm claude.m?'", "bash -O globstar -c 'rm -rf **/.claud[e]'", "bash -c -O dotglob 'rm -rf ?claude'",
                    "bash -cO dotglob 'rm -rf ?claude'", "bash -O $(echo dotglob) -c 'rm -rf ?claude'", "bash -O dotglo? -c 'rm -rf ?claude'",
                    "export BASHOPTS=dotglob; bash -c 'rm -rf ?claude'", "SHELLOPTS=x bash -c ls", "read BASHOPTS <<< dotglob",
