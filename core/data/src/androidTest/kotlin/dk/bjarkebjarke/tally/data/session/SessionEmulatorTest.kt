@@ -17,6 +17,8 @@ import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
+import dk.bjarkebjarke.tally.testing.android.AuthEmulator
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
@@ -61,7 +63,7 @@ class SessionEmulatorTest {
 
     @Before
     fun setUp() {
-        FirebaseEmulator.requireRunning()
+        EmulatorRest.requireRunning()
         app = FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext)
         auth = FirebaseAuth.getInstance(app)
         auth.signOut() // Firebase restores a user an earlier run left signed in
@@ -283,7 +285,7 @@ class SessionEmulatorTest {
             val watched = ReportedClears(userData)
             SignedOutCleanup(authentication, watched, externalScope).start()
 
-            FirebaseEmulator.disableUser(user.uid)
+            AuthEmulator.disableUser(user.uid)
             val refused =
                 try {
                     user.getIdToken(true).await()

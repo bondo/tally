@@ -30,7 +30,7 @@ class AdminSeedEmulatorTest {
 
     @Before
     fun setUp() {
-        FirebaseEmulator.requireRunning()
+        EmulatorRest.requireRunning()
         app = FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext)
         FirebaseEmulator.restoreProjectRules()
     }
