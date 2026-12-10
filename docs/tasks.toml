@@ -2053,11 +2053,11 @@ notes = "Split from M1-32.8 (size). Wire ResumeDeletion into the start: StartVie
 id = "M1-23"
 title = "Optional TOTP two-step verification (AUTH-09)"
 milestone = "M1"
-status = "todo"
+status = "dropped"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32", "M1-O3"]
-notes = "Dropped if the Identity Platform upgrade needs billing (OQ-25, M1-O3). Names the QR code library for the licence approval (#198 item 7). M1-23 checks whether TOTP enrollment works while mfa.state is DISABLED and, if it is refused, reports to the orchestrator, which asks the owner before any change"
+notes = "moved to M2-49 (owner decision 7575777540)"
 
 [[task]]
 id = "M1-25"
@@ -2548,7 +2548,7 @@ milestone = "M1"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M1-16", "M1-17", "M1-19", "M1-20", "M1-21", "M1-22", "M1-23", "M1-25", "M1-122", "M1-123", "M1-125", "M1-27", "M1-32", "M1-39", "M1-03", "M1-04"]
+depends_on = ["M1-16", "M1-17", "M1-19", "M1-20", "M1-21", "M1-22", "M1-25", "M1-122", "M1-123", "M1-125", "M1-27", "M1-32", "M1-39", "M1-03", "M1-04"]
 notes = "Opus worker, one-off prompt (docs/reviews/README.md section 3.4); result to owner and collaborator together; findings target M2"
 
 [[task]]
@@ -2558,7 +2558,7 @@ milestone = "M1"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M1-02", "M1-03", "M1-04", "M1-05", "M1-06", "M1-07", "M1-08", "M1-09", "M1-10", "M1-11", "M1-12", "M1-13", "M1-14", "M1-15", "M1-16", "M1-17", "M1-18", "M1-19", "M1-20", "M1-21", "M1-22", "M1-23", "M1-24", "M1-25", "M1-122", "M1-123", "M1-125", "M1-26", "M1-27", "M1-28", "M1-29", "M1-30", "M1-60", "M1-62", "M1-31", "M1-32", "M1-33", "M1-35", "M1-36", "M1-37", "M1-38", "M1-39", "M1-40", "M1-41", "M1-42", "M1-43", "M1-44", "M1-45", "M1-46", "M1-47", "M1-49", "M1-50", "M1-51", "M1-52", "M1-53", "M1-54", "M1-68", "M1-69", "M1-82"]
+depends_on = ["M1-02", "M1-03", "M1-04", "M1-05", "M1-06", "M1-07", "M1-08", "M1-09", "M1-10", "M1-11", "M1-12", "M1-13", "M1-14", "M1-15", "M1-16", "M1-17", "M1-18", "M1-19", "M1-20", "M1-21", "M1-22", "M1-24", "M1-25", "M1-122", "M1-123", "M1-125", "M1-26", "M1-27", "M1-28", "M1-29", "M1-30", "M1-60", "M1-62", "M1-31", "M1-32", "M1-33", "M1-35", "M1-36", "M1-37", "M1-38", "M1-39", "M1-40", "M1-41", "M1-42", "M1-43", "M1-44", "M1-45", "M1-46", "M1-47", "M1-49", "M1-50", "M1-51", "M1-52", "M1-53", "M1-54", "M1-68", "M1-69", "M1-82"]
 notes = "Opus worker (docs/reviews/README.md section 3.2): story-to-test trace incl. START-01 and AUTH-12, escaped issues; findings target M2. Add M1-34 here and to M1-FU when PR #249 merges"
 
 [[task]]
@@ -2653,7 +2653,7 @@ assignee = "owner"
 risk = "normal"
 depends_on = ["M1-O1"]
 issue = 374
-notes = "Runbook: docs/milestones/M1.md R2 (and R3, the MFA reset). If billing is needed, M1-23 is dropped"
+notes = "Runbook: docs/milestones/M1.md R2 (and R3, the MFA reset). If billing is needed, M2-49 is dropped"
 
 [[task]]
 id = "M1-O6"
@@ -3333,6 +3333,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-44", "M2-O3"]
 notes = "#713 fix 5, optional: M2-O3 decides whether it goes ahead (dropped otherwise). MainActivity creates AccountScreens' four view models (Account, YourName, DeleteAccount, ChangePassword) only inside the Account entry, so YourNameViewModel's listener no longer starts in onCreate; TallyApplication runs crashReports.applyStored() off the main thread, still before any report can be sent (privacy Q3: a test that nothing is sent before the stored choice is applied). Tests first. Measure before and after with the M2-44 startup job; the expected saving is tens of ms, so use a 30-run set or the Perfetto MainActivity.onCreate slice and say if it is within noise; figures in the PR body (owner rule 7517126875). About 150 changed lines"
+
+[[task]]
+id = "M2-49"
+title = "Optional TOTP two-step verification (AUTH-09)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32", "M1-O3"]
+notes = "Moved from M1-23 (owner decision 7575777540 on #733), so the rest of M1 is not blocked by it. Dropped if the Identity Platform upgrade needs billing (OQ-25, M1-O3). Names the QR code library for the licence approval (#198 item 7). M1-23 checks whether TOTP enrollment works while mfa.state is DISABLED and, if it is refused, reports to the orchestrator, which asks the owner before any change. Earlier work: handoff/m1-totp-23.md, branch m1/totp-23 @75ac147"
 
 [[task]]
 id = "M2-38"
