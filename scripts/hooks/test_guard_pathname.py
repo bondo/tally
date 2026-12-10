@@ -46,6 +46,9 @@ class Pathname(unittest.TestCase):
                     "git status {a..}", "git log --{oneline,stat}"])
 
     def test_a_glob_in_a_git_option_is_denied(self):  # R1-06: with a file named --force in the directory, -* is --force
+        open(os.path.join(self.d, "--force"), "w").close()  # R2-06: *force is --force when a file is named so (the file stays: git push origin work is unaffected)
+        self.deny(["git push origin *force HEAD:work", "git push origin ??force HEAD:work", "git push origin [-][-]force HEAD:work"])
+        self.allow(["git push origin *nothing HEAD:work", "git diff -- *.py"])
         self.deny(["git push -* origin work", "git push --f* origin work", "git commit -m x --no-v*", "git push --forc[e] origin work"])
         self.allow(["git push origin work", "git log --format=x", "git commit -m 'x -*'", "git push origin 'work*'", "git diff -- *.py"])
 
@@ -72,13 +75,15 @@ class Pathname(unittest.TestCase):
         self.allow(["echo {1..100}", "echo {a,b}{a,b}{a,b}"])
 
     def test_a_glob_after_an_unknown_expansion_and_a_redirection_target_are_read(self):  # R1-04, R1-07
-        self.deny(["rm ${x}C*.md", "rm $(echo)C*.md", "cd docs && rm ~-/C*.md", "cd docs && rm $OLDPWD/C*.md", "echo x > {,CLAUDE.md}",
+        self.deny(["rm ${x}C*.md", "rm $(echo)C*.md", "rm $(pwd)/C*.md", 'rm "$(pwd)"/C*.md', "D=$(pwd); rm $D/C*.md", "cd docs && rm ~-/C*.md", "cd docs && rm $OLDPWD/C*.md", "echo x > {,CLAUDE.md}",
                    "echo x > CLAUDE.m?", "echo x >> C*.md", "echo x > {a,CLAUDE.md}"], both=False)
-        self.allow(["rm ${x}notes*.md", "rm $BUILD/*", "echo x > out{1,2}.txt", "echo x > /tmp/o?t", "echo x 2>&1"])
+        self.allow(["rm ${x}notes*.md", "rm $BUILD/*", "rm $BUILD/*.log", "echo x > out{1,2}.txt", "echo x > /tmp/o?t", "echo x 2>&1"])
 
     def test_the_shell_options_that_change_globbing_are_denied_however_they_are_set(self):  # R1-03
         self.deny(["read GLOBIGNORE <<< x; rm -rf ?claude", "printf -v GLOBIGNORE %s x; rm -rf ?claude", "shopt -s $(echo dotglob); rm -rf ?claude",
-                   "shopt -s globstar; rm -rf **/.claud[e]", "declare GLOBIGNORE=x; rm -rf ?claude"], both=False)
+                   "shopt -s globstar; rm -rf **/.claud[e]", "declare GLOBIGNORE=x; rm -rf ?claude",
+                   "for GLOBIGNORE in x; do rm -rf ?claude; done", "select GLOBIGNORE in x; do rm -rf ?claude; done", "shopt -s dotglo?; rm -rf ?claude",
+                   "shopt -s dotglo[b]; rm -rf ?claude"], both=False)
         self.allow(["shopt -s nullglob", "shopt -s globstar", "rm **/notes.md", "shopt -q globstar_not_a_thing || true"])
 
     def test_an_unmatched_brace_does_not_keep_the_hook_busy(self):  # R1-01: bash answers in a blink, and the hook has a deadline
@@ -87,7 +92,25 @@ class Pathname(unittest.TestCase):
             started = time.monotonic()
             self.assertEqual(self.bash(c), 2)
             self.assertLess(time.monotonic() - started, 10)
+        for c in ("echo " + "{,}" * 12 + "a" * 30000 + "; git push --force origin work", "echo " + "{,}" * 12 + "{" * 30000 + "; git push --force origin work"):  # R2-01
+            started = time.monotonic()
+            self.assertEqual(self.bash(c), 2)
+            self.assertLess(time.monotonic() - started, 10)
         self.allow(["echo {a,{b,c}}", "echo a{b"])
+
+    def test_a_recursive_glob_has_bounded_work(self):  # R2-02: more than one ** is redundant under globstar, and ** is * without it
+        d = repo()
+        deep = os.path.join(d, *["a"] * 150)
+        os.makedirs(deep)
+        for c in ("shopt -s globstar; rm **/**/**/x", "shopt -s globstar; rm -f **/**/x; git push --force origin work"):
+            started = time.monotonic()
+            self.assertEqual(run("Bash", {"command": c}, d), 2, c)
+            self.assertLess(time.monotonic() - started, 10)
+        for c in ("rm **/**/**/x", "shopt -s globstar; rm **/x"):
+            started = time.monotonic()
+            self.assertEqual(run("Bash", {"command": c}, d), 0, c)
+            self.assertLess(time.monotonic() - started, 10)
+        self.assertEqual(self.bash("shopt -s globstar; rm **/.claud[e]"), 2)
 
     def test_a_glob_is_read_in_the_directory_the_command_runs_in(self):
         self.deny(["cd docs && rm ../C*.md"], both=False)
