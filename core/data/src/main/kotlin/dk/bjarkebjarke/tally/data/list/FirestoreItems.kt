@@ -47,14 +47,12 @@ class FirestoreItems(
     override fun open(listId: String): Flow<OpenList> {
         val list =
             listen("open.$listId.list", { it.metadata }, { list(listId).addSnapshotListener(INCLUDE, it) }) {
-                val read = it?.takeIf(DocumentSnapshot::exists)?.let(::tallyList)?.takeUnless(TallyList::deleting)
+                val read = it?.takeIf(DocumentSnapshot::exists)?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
+                // Not in the copy: loading till the server answers; else gone, being deleted or unreadable (SYNC-02).
                 when {
                     read != null -> OpenList.Open(read, emptyList())
-
                     it?.metadata?.isFromCache == true && !it.exists() -> OpenList.Loading
-
-                    // the server answers next
-                    else -> OpenList.AccessLost // gone, being deleted or not readable (SYNC-02)
+                    else -> OpenList.AccessLost
                 }
             }
         val items =
@@ -101,43 +99,36 @@ class FirestoreItems(
         val uid = auth.currentUser?.uid
         val list = cachedList(listId)
         val invalid = list?.let { ItemEdits.input(it.kind, fields, currentYear()) }
-        return when {
-            uid == null || list == null -> {
-                ItemAdd.Failed
+        val refused =
+            when {
+                uid == null || list == null -> ItemAdd.Failed
+                invalid != null -> ItemAdd.Invalid(invalid)
+                CountedWrites.isFull(list.itemCount) -> ItemAdd.ListFull
+                else -> null
             }
-
-            invalid != null -> {
-                ItemAdd.Invalid(invalid)
-            }
-
-            CountedWrites.isFull(list.itemCount) -> {
-                ItemAdd.ListFull
-            }
-
-            else -> {
-                val item = items(listId).document()
-                val years =
-                    listOfNotNull(
-                        fields.releaseYear?.let { RELEASE to it },
-                        fields.reReleaseYear?.let { RE_RELEASE to it },
-                    )
-                val created = mapOf(NAME to name(fields), HAVE to false, CREATED_BY to uid, CREATED_AT to NOW) + years
-                val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, false), null))
-                commit(listId, batch, item, created + stamp(uid))
-                ItemAdd.Added(item.id)
-            }
-        }
+        if (refused != null || uid == null) return refused ?: ItemAdd.Failed
+        val item = items(listId).document()
+        val years =
+            listOfNotNull(fields.releaseYear?.let { RELEASE to it }, fields.reReleaseYear?.let { RE_RELEASE to it })
+        val created = mapOf(NAME to name(fields), HAVE to false, CREATED_BY to uid, CREATED_AT to NOW) + years
+        commit(listId, checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, false), null)), item, created, uid)
+        return ItemAdd.Added(item.id)
     }
 
-    /** The item write of [batch] on [ref] with [fields] and, when it counts something, the list's counter update. */
+    /**
+     * The item write of [batch] on [ref] with [fields], stamped by [uid], and, when it counts something, the list's
+     * counter update (M2.md L2). M2-19.1 and M2-20 send their flips through it too.
+     */
     private fun commit(
         listId: String,
         batch: ItemBatch,
         ref: DocumentReference,
         fields: Map<String, Any>,
+        uid: String,
     ) {
+        val stamped = fields + mapOf(UPDATED_AT to NOW, "updatedBy" to uid)
         val write = session.firestore().batch()
-        if (batch.write == ItemWrite.Create) write.set(ref, fields) else write.update(ref, fields)
+        if (batch.write == ItemWrite.Create) write.set(ref, stamped) else write.update(ref, stamped)
         batch.countedItem?.let { counted ->
             val counts =
                 listOf("itemCount" to batch.itemCountDelta, "haveCount" to batch.haveCountDelta)
@@ -154,7 +145,7 @@ class FirestoreItems(
 
     /** The open list in the phone's copy, which its listener keeps; null when it is not there or being deleted. */
     private suspend fun cachedList(listId: String): TallyList? =
-        cached(list(listId))?.let(::tallyList)?.takeUnless(TallyList::deleting)
+        cached(list(listId))?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
 
     private suspend fun cached(ref: DocumentReference): DocumentSnapshot? =
         try {
@@ -180,8 +171,6 @@ private val NOW: FieldValue = FieldValue.serverTimestamp()
 
 private fun name(fields: ItemFields) = ListValidation.normalizedItemName(fields.name)
 
-private fun stamp(uid: String) = mapOf(UPDATED_AT to NOW, "updatedBy" to uid)
-
 private fun item(doc: DocumentSnapshot): ListItem? =
     doc.getString(NAME)?.let { name ->
         ListItem(
@@ -191,8 +180,8 @@ private fun item(doc: DocumentSnapshot): ListItem? =
             releaseYear = doc.getLong(RELEASE)?.toInt(),
             reReleaseYear = doc.getLong(RE_RELEASE)?.toInt(),
             createdBy = doc.getString(CREATED_BY),
-            createdAt = instant(doc, CREATED_AT),
-            updatedAt = instant(doc, UPDATED_AT),
+            createdAt = ListDocs.instant(doc, CREATED_AT),
+            updatedAt = ListDocs.instant(doc, UPDATED_AT),
             updatedBy = doc.getString("updatedBy"),
         )
     }

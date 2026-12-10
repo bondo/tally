@@ -82,7 +82,7 @@ class FirestoreLists(
                         trySend(emptyList())
                     } else {
                         session.unsent.report(key, snap.metadata.hasPendingWrites())
-                        trySend(snap.documents.mapNotNull(::tallyList))
+                        trySend(snap.documents.mapNotNull(ListDocs::toList))
                     }
                 }
             awaitClose {
@@ -162,29 +162,31 @@ class FirestoreLists(
     }
 }
 
-/** A list doc as the overview and the open list read it; null when it lacks its kind or name. */
-internal fun tallyList(doc: DocumentSnapshot): TallyList? {
-    val kind = doc.getString("kind")?.let { runCatching { ListKind.valueOf(it) }.getOrNull() }
-    val name = doc.getString("name")
-    return if (kind == null || name == null) {
-        null
-    } else {
-        TallyList(
-            id = doc.id,
-            kind = kind,
-            name = name,
-            createdBy = doc.getString("createdBy"),
-            sharedWith = doc.getString("sharedWith"),
-            createdAt = instant(doc, "createdAt"),
-            updatedAt = instant(doc, "updatedAt"),
-            itemCount = doc.getLong("itemCount")?.toInt() ?: 0,
-            haveCount = doc.getLong("haveCount")?.toInt() ?: 0,
-            deleting = doc.getBoolean("deleting") ?: false,
-        )
+/** A list doc as the overview and the open list read it (M2-18, M2-19). */
+internal object ListDocs {
+    fun toList(doc: DocumentSnapshot): TallyList? {
+        val kind = doc.getString("kind")?.let { runCatching { ListKind.valueOf(it) }.getOrNull() }
+        val name = doc.getString("name")
+        return if (kind == null || name == null) {
+            null
+        } else {
+            TallyList(
+                id = doc.id,
+                kind = kind,
+                name = name,
+                createdBy = doc.getString("createdBy"),
+                sharedWith = doc.getString("sharedWith"),
+                createdAt = instant(doc, "createdAt"),
+                updatedAt = instant(doc, "updatedAt"),
+                itemCount = doc.getLong("itemCount")?.toInt() ?: 0,
+                haveCount = doc.getLong("haveCount")?.toInt() ?: 0,
+                deleting = doc.getBoolean("deleting") ?: false,
+            )
+        }
     }
-}
 
-internal fun instant(
-    doc: DocumentSnapshot,
-    field: String,
-): Instant = (doc.getTimestamp(field, ESTIMATE) ?: Timestamp.now()).toDate().toInstant()
+    fun instant(
+        doc: DocumentSnapshot,
+        field: String,
+    ): Instant = (doc.getTimestamp(field, ESTIMATE) ?: Timestamp.now()).toDate().toInstant()
+}
