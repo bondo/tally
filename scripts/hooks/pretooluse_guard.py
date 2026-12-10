@@ -1101,7 +1101,7 @@ def check_command_string(command, state, depth=0):
                 for name in loop_names(cmds, k):
                     forget(name, state)
             update_scope(cmd, state, k > 0 and cmds[k - 1].group == "open" or cmd.piped is not None)
-            for name in re.findall(r"\$\{([A-Za-z_]\w*):?=", " ".join([*cmd.words, *cmd.writes, *cmd.heredocs])):  # ${F:=x} assigns F (R1-04)
+            for name in re.findall(r"\$\{([A-Za-z_]\w*)(?:\[[^]]*\])?:?=", " ".join([*cmd.words, *cmd.writes, *cmd.heredocs])):  # ${F:=x} assigns F (R1-04)
                 forget(name, state)
             if "}" in state["scope"]:  # R1-03 of #768: a function body runs again at each call, so what it assigns is never known after it
                 state["volatile"] = state.get("volatile", frozenset()) | assigned_names(cmd)
@@ -1126,6 +1126,8 @@ def assigned_names(cmd):
     names = set()
     for w in cmd.words:
         if m := re.match(r"(?:-v)?([A-Za-z_]\w*)(?:\+?=|\[|$)", w):
+            names.add(m.group(1))
+        if m := re.fullmatch(r"[A-Za-z_]\w*=([A-Za-z_]\w*)", w):  # R2-02 of #768: R=F may be a nameref, which assigns F
             names.add(m.group(1))
     return frozenset(names)
 
@@ -1587,8 +1589,8 @@ def check_simple(cmd, state, depth):
         for body in (cmd.heredocs if ran_c else texts):
             check_command_string(body, child(state), depth + 1)
         return
-    if prog == "eval":
-        check_command_string(" ".join(args), child(state), depth + 1)
+    if prog == "eval":  # R2-01 of #768: eval runs in this shell, so what it assigns, traps and namerefs holds after it (the floor kept main's child)
+        check_command_string(" ".join(args), child(state) if floor else state, depth + 1)
         return
     if prog == "trap":  # the first non-option argument is a command string the shell runs later (R5-01)
         if not floor and any(a.upper() in ("DEBUG", "RETURN", "ERR") for a in args):  # R1-05 of #768: it may run before any later command
