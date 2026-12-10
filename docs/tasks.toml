@@ -2898,7 +2898,7 @@ notes = "area:security-rules. The item match is never a bare /lists/{lid}/{docum
 id = "M2-10"
 title = "Rules: counted item writes and the 2,000-item cap (itemCount, haveCount, countedItem)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-09"]
@@ -2912,7 +2912,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-10"]
-notes = "M2.md L4, area:security-rules. Allow: setting deleting: true (only it and updatedAt), item deletes without counters while it is set (also of an item already gone: the rule has the caller check of Update list and reads the list, never the item), the list delete while it is set. Deny: the list delete without the flag, the flag back to false, a non-member's item delete and list delete while it is set, an item create or update while it is set, a counted write while it is set, the flag set by a non-member, a tombstone member's flag, flagged item delete and list delete (seeded with rules off, so only LIVE denies them). Closes #208"
+notes = "M2.md L4, area:security-rules. Allow: setting deleting: true (only it and updatedAt), item deletes without counters while it is set (also of an item already gone: the rule has the caller check of Update list and reads the list, never the item), the list delete while it is set. Deny: the list delete without the flag, the flag back to false, a non-member's item delete and list delete while it is set, an item create or update while it is set, a counted write while it is set, the flag set by a non-member, a tombstone member's flag, flagged item delete and list delete (seeded with rules off, so only LIVE denies them). The #199 trap's list-doc delete stays among the denied keys (KEYS) in firebase/test/items.test.ts: under the trap the flagged item delete allows it only where M2-11's list delete allows it too, so no world has the trap allow it and the rules deny it. Closes #208"
 
 [[task]]
 id = "M2-12"
