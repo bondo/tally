@@ -3486,13 +3486,23 @@ notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the 
 
 [[task]]
 id = "M6-05.1.1.1.1"
-title = "ruff format, chunk 3: the 10 next-smallest unformatted files in scripts (issue 40; 363 changed lines)"
+title = "ruff format, chunk 3: 9 of the 10 next-smallest unformatted files in scripts (issue 40; 318 changed lines)"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.1.1"]
+notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{test_rules_readback,orch_wake,collab_inbox,test_lint_workflows,status_fetch,test_status_publish,check_gradle_repos,test_check_pit_config,test_design_tokens,test_session_sweep}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 363 changed lines (measured with `git diff --no-index --numstat` on formatted copies, as the PR diff counts) and the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1.1 (tasks.py next-id M6-05.1.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. hooks/test_guards_mentions.py is left out (M6-05.1.1.2); scripts/design_tokens.py (61 changed lines) was dropped to stay under 400 and goes to the following chunk; scripts/repo_slug.py is left out (M6-05.1.1.4: a protected process file pinned as REPO_SLUG_SHA256). Found while pushing: the pre-push guard (scripts/guards.sh) reads two reflowed shapes in scripts/test_check_pit_config.py as removed check settings (a list split one element per line, and a line joined into a concatenation), so that file is left out of this chunk (62 changed lines, M6-05.1.1.5); the 9 others are 318 changed lines at the current main (380 with it, against the 363 recorded when the row was written)."
+
+[[task]]
+id = "M6-05.1.1.1.1.1"
+title = "ruff format, chunk 4: the 10 next-smallest unformatted files in scripts (issue 40; 365 changed lines)"
 milestone = "M6"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M6-05.1.1.1"]
-notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{test_rules_readback,orch_wake,collab_inbox,test_lint_workflows,status_fetch,test_status_publish,check_gradle_repos,test_check_pit_config,test_design_tokens,test_session_sweep}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 363 changed lines (measured with `git diff --no-index --numstat` on formatted copies, as the PR diff counts) and the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1.1 (tasks.py next-id M6-05.1.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. hooks/test_guards_mentions.py is left out (M6-05.1.1.2); scripts/design_tokens.py (61 changed lines) was dropped to stay under 400 and goes to the following chunk; scripts/repo_slug.py is left out (M6-05.1.1.4: a protected process file pinned as REPO_SLUG_SHA256)."
+depends_on = ["M6-05.1.1.1.1"]
+notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{check_ci_hardening,test_shard_tests,check_pit_config,shard_tests,test_check_ci_hardening,design_tokens,spawn_msg,status_page,ci_scope,test_status_page}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 365 changed lines (measured with `git diff --no-index --numstat` on formatted copies, as the PR diff counts) and the tests still pass; the figure drifts when other PRs touch these files (chunk 3 measured 380 against a recorded 363), so re-measure and re-pick the smallest files if it passes about 400. This PR adds the next chunk's row as M6-05.1.1.1.1.1.1 (tasks.py next-id M6-05.1.1.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. Files formatted in earlier chunks can drift again (check_ci_hardening, test_shard_tests, check_pit_config, shard_tests, test_check_ci_hardening came back with 1 to 8 changed lines after chunk 2: included here); the wiring row must run the check on the whole tree. Left out: scripts/test_check_pit_config.py (M6-05.1.1.5), scripts/hooks/*.py (process path; guards.sh reads some reflowed lines as removed check settings, see M6-05.1.1.2), scripts/play_upload.py (M6-05.1.1.3), scripts/repo_slug.py (M6-05.1.1.4: a protected process file pinned as REPO_SLUG_SHA256), scripts/test_repo_slug.py (a process file too: PROTECTED in scripts/hooks/pretooluse_guard.py, tooling env, with or after M6-05.1.1.4)."
 
 [[task]]
 id = "M6-05.1.1.3"
@@ -3513,6 +3523,16 @@ assignee = "implementer"
 risk = "high"
 depends_on = ["M6-05.1.1"]
 notes = "Found in the M6-05.1.1.1 review (round 3, R3-01). Tooling env (TALLY_TASK=tooling: scripts/repo_slug.py is in PROTECTED and its pin is in scripts/hooks/pretooluse_guard.py, a process path), owner merge. merge_ready.py imports scripts/repo_slug.py, which is pinned as REPO_SLUG_SHA256 (checked by merge_ready_is_pinned and by test_content_pins in scripts/hooks/test_guard_merge_ready.py). ruff format changes the file (+22/-8), the old pin then no longer matches, and the merge path (`python3 -I scripts/merge_ready.py`) is denied. Format the file and update REPO_SLUG_SHA256 in the same PR (ORCHESTRATION: an edit of the file updates its pin in the same tooling PR). Risk high: merge-path guard. Do not work around it with a suppression"
+
+[[task]]
+id = "M6-05.1.1.5"
+title = "ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40; 62 changed lines)"
+milestone = "M6"
+status = "parked"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-05.1.1"]
+notes = "Found in M6-05.1.1.1.1: `ruff format` changes 62 lines of scripts/test_check_pit_config.py, and the pre-push guard (scripts/guards.sh, the removed-check-setting rule) refuses two of them: the three-element `MutationCoverageReport`/`--testPlugin=junit5`/`--mutationThreshold` list that ruff splits one element per line, and the `pitest { ... mutationThreshold.set(80) }` fixture string that ruff joins into one concatenation line. Parked until the owner decides that guards.sh accepts a formatter's rewrap of these two shapes, as M1-205 did for the shape of M6-05.1.1.2; that guards.sh change (a process path: tooling env, owner merge) is its own task, and this row then depends on it and goes back to todo. Formatting this file is not itself a process-path edit. Do not work around it by rewording the fixtures or with a suppression."
 
 [[task]]
 id = "M6-05.1.1.2"
@@ -4229,6 +4249,16 @@ risk = "normal"
 depends_on = ["M1-209"]
 notes = "Owner decision 7485531888 on #663 (keep the 50 % handover point of 7465274043 and measure it; the docs' 30 % reverting to 50 % is a separate tooling follow-up). The orchestrator handover comment carries one `handover-metrics:` line (context % at the first check-in, context % at handover, check-in turns), and the metrics:session row gets the optional columns context_pct_first_checkin, context_pct_handover and checkin_turns (scripts/agent_metrics.py, session-row with arguments or --handover-comment), written in ORCHESTRATION 5.1, 5.2, 6.1 and orchestrator-card step 15. Tests first in test_agent_metrics.py. Re-running docs/proposals/orchestrator-handover-point.md over about 10 sessions is the row M1-211. Tooling env, process files"
 
+[[task]]
+id = "M1-220"
+title = "Process: merge_ready.py refuses a merge when main changed a file the PR also changes since the PR's merge base"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7562826131 item 1 on #733. Incident: #742 deleted scripts/check_debug_apk.py after #735's CI had run, and #735 then merged with a new test calling it, so main went red until #756. 'Require branches to be up to date' stays off for good (DECISIONS MG4), so merge_ready.py takes the merge base of the PR head and main (at or before what its CI saw), lists the files main changed since it (one unpaged compare answer, at most 300 files, 300 or more refuses; a rename lists both names, a delete its path) and refuses when any is also changed by the PR (old name of a rename included), naming the files and saying merge main into the PR and let CI run. A disjoint change and a PR that contains main merge as before. Tests first with negative cases (scripts/test_merge_ready.py, in verify.sh and CI), ORCHESTRATION 7.5 and BRANCH-PROTECTION updated, the guard pin MERGE_READY_SHA256 moved, nothing removed from DECISIONS.md. Tooling environment, process files"
+
 # slot 1
 [[task]]
 id = "M1-191"
@@ -4253,7 +4283,7 @@ notes = "Owner decision 7453628849 item 2 on #593: the orchestrator hand-wrote t
 id = "M1-211"
 title = "Analysis: re-run the orchestrator handover-point analysis over about 10 sessions with the handover columns"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-210"]
@@ -4356,10 +4386,11 @@ notes = "docs/proposals/check-speed.md item 4; owner decision 7521575637 on #663
 id = "M1-213.5"
 title = "Tooling: PIT in its own CI job beside unit, a new required check (check-speed item 5)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-213.1", "M1-213.2", "M1-213.3", "M1-213.4"]
+pr = 760
 notes = "docs/proposals/check-speed.md item 5; owner decision 7521575637 on #663 approves it (a new required check, a branch protection change). The unit job runs Gradle with -x :core:domain:pitest (koverVerify depends on it, build.gradle.kts) and a new job (for example `pit`) runs only :core:domain:pitest; PIT moves, its threshold and inputs do not change. Waits for items 1 to 4: the proposal finds that alone it shortens no run (on main selftests is the long pole until item 1, then firebase at 687 s is above unit until item 2; on a run like the UI PR tasks is next until item 3, and on a core/domain PR firebase is next after item 3), and it pays off mainly with item 4. Test first, failing before the change, with negative cases: the new job runs pitest and no other job skips it without it (the -x is only in unit), it has no job-level if: or needs: and keeps its name, so it reports on every PR (add it to REQUIRED_JOBS in scripts/test_ci_scope.py, whose wiring_problems then fails a job-level if:, a needs: or a renamed name: on it; those three are its negative cases), and the REQUIRED_CHECKS list of scripts/test_firebase_ts.py, docs/BRANCH-PROTECTION.md and the docs/PLAN.md CI list name it (13 to 14 checks; if M1-213.6 merged first, 14 to 15). Owner step: M1-O24 adds the job to the main ruleset required list right after this PR merges, in the same sitting (BRANCH-PROTECTION.md section 6); until then the merge confirms by hand that the new job is green on the head. Measure (owner rule 7517126875): the PR shows before and after CI times of the unit job, the new job and the run wall time, before = the runs the proposal cites (main 47973728331, UI PR 47992287530) or a fresh main run after items 1 to 4 merged, after = this PR's own run and the first main push after merge, from actions/runs/{id}/jobs, and how. Size about 40 changed lines in ci.yml plus the required-check lists and tests. Tooling env (TALLY_TASK=tooling: ci.yml), owner-only merge"
 
 [[task]]

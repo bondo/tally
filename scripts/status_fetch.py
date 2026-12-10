@@ -76,10 +76,17 @@ def fetch(api: Callable[[str], Any], repo: str, sleep: Callable[[float], None] =
             sleep(2)
             detail = api(f"repos/{repo}/pulls/{n}")
         runs = api(f"repos/{repo}/commits/{sha}/check-runs?per_page=100").get("check_runs", [])
-        prs.append({"number": n, "title": p.get("title", ""), "draft": p.get("draft") is True,
-                    "behind": detail.get("mergeable_state") == "behind",
-                    "merge_unknown": detail.get("mergeable_state") == "unknown", "ci": ci_state(runs),
-                    "labels": [x["name"] if isinstance(x, dict) else x for x in p.get("labels", [])]})
+        prs.append(
+            {
+                "number": n,
+                "title": p.get("title", ""),
+                "draft": p.get("draft") is True,
+                "behind": detail.get("mergeable_state") == "behind",
+                "merge_unknown": detail.get("mergeable_state") == "unknown",
+                "ci": ci_state(runs),
+                "labels": [x["name"] if isinstance(x, dict) else x for x in p.get("labels", [])],
+            }
+        )
     issues, outside = {}, set()
     for label, state in ISSUE_LABELS:
         for i in api(f"repos/{repo}/issues?state={state}&labels={label}&per_page=100"):
@@ -91,11 +98,19 @@ def fetch(api: Callable[[str], Any], repo: str, sleep: Callable[[float], None] =
                     outside.add(int(i["number"]))
             else:
                 issues[int(i["number"])] = {
-                    "number": int(i["number"]), "title": i.get("title", ""), "state": i.get("state", "open"),
-                    "state_reason": i.get("state_reason"), "created_at": i.get("created_at"),
-                    "labels": [x["name"] if isinstance(x, dict) else x for x in i.get("labels", [])]}
-    return {"fetched_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "prs": prs,
-            "outside_questions": len(outside), "issues": [issues[k] for k in sorted(issues)]}
+                    "number": int(i["number"]),
+                    "title": i.get("title", ""),
+                    "state": i.get("state", "open"),
+                    "state_reason": i.get("state_reason"),
+                    "created_at": i.get("created_at"),
+                    "labels": [x["name"] if isinstance(x, dict) else x for x in i.get("labels", [])],
+                }
+    return {
+        "fetched_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "prs": prs,
+        "outside_questions": len(outside),
+        "issues": [issues[k] for k in sorted(issues)],
+    }
 
 
 def main(argv: list[str] | None = None) -> int:

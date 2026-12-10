@@ -67,11 +67,13 @@ class FetchError(Exception):
 
 def make_runner():
     """The real runner: argv -> CompletedProcess (text), run in the checkout; a missing tool or a timeout is a failed call."""
+
     def run(argv):
         try:
             return subprocess.run(argv, capture_output=True, text=True, cwd=HERE.parent, timeout=CALL_TIMEOUT, check=False)
         except (OSError, subprocess.TimeoutExpired) as e:
             return subprocess.CompletedProcess(argv, 127, "", f"{type(e).__name__}: {e}")
+
     return run
 
 
@@ -155,9 +157,11 @@ def fetch(dest, run, slug):
         (dest / name).write_text(_need(run, ["git", "show", f"origin/{ref}:{src}"]), encoding="utf-8")
 
     search = [*gh, "-X", "GET", "search/issues", "--paginate", "--slurp", "-f", "per_page=100", "-f"]
-    for name, q in (("issues.json", f"repo:{slug} is:issue -label:follow-up"),
-                    ("prs.json", f"repo:{slug} is:pr is:merged"),
-                    ("followups.json", f"repo:{slug} is:issue is:open label:follow-up")):
+    for name, q in (
+        ("issues.json", f"repo:{slug} is:issue -label:follow-up"),
+        ("prs.json", f"repo:{slug} is:pr is:merged"),
+        ("followups.json", f"repo:{slug} is:issue is:open label:follow-up"),
+    ):
         (dest / name).write_text(_need(run, [*search, f"q={q}"]), encoding="utf-8")
 
     since = block.get("inbox_since")
@@ -167,9 +171,11 @@ def fetch(dest, run, slug):
         return []  # an unreadable cursor: the state body is reported invalid by the digest, the inbox is not guessed
     paged = [*gh, "-X", "GET", "--paginate", "--slurp", "-f", "per_page=100"]
     since_args = ["-f", f"since={since}"]
-    for name, path, extra in (("inbox-issues.json", "issues", ["-f", "state=all"]),
-                              ("inbox-comments.json", "issues/comments", []),
-                              ("inbox-review-comments.json", "pulls/comments", [])):
+    for name, path, extra in (
+        ("inbox-issues.json", "issues", ["-f", "state=all"]),
+        ("inbox-comments.json", "issues/comments", []),
+        ("inbox-review-comments.json", "pulls/comments", []),
+    ):
         (dest / name).write_text(_need(run, [*paged, *since_args, *extra, f"repos/{slug}/{path}"]), encoding="utf-8")
     open_prs = _pages(_need(run, [*paged, "-f", "state=open", f"repos/{slug}/pulls"]), "open pull requests")
     numbers = [pr["number"] for page in open_prs for pr in page]
@@ -215,6 +221,7 @@ def _branch_status(run, repo, ref):
 def _accident_files(dest, run, slug, since, numbers, paged, agent_branches):
     """Write the files accident_check.py reads (its docstring): whole PR and issue objects, never the list forms, which lack merged_by,
     closed_by and mergeable_state. The commit list is fetched for the PRs whose head branch the state body lists (7.6 item 2(e))."""
+
     def get(path, *extra):
         call = ["gh", "api", *extra, path]
         return _pages(_need(run, call), " ".join(call))
@@ -228,8 +235,16 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches):
         raise FetchError(f"a full page of {len(closed)} closed PRs may reach past {since} (or its last updated_at is unreadable): merges cannot all be read")
     save("merged-prs.json", [get(f"repos/{slug}/pulls/{p['number']}") for p in closed if _at_or_after(p.get("merged_at"), cutoff)])
     listed = _flat(json.loads((dest / "inbox-issues.json").read_text(encoding="utf-8")))
-    save("closed-issues.json", [get(f"repos/{slug}/issues/{i['number']}") for i in listed if i.get("state") == "closed"
-                                and str(i.get("title", "")).lower().startswith(accident_check.OWNER_TITLE) and _at_or_after(i.get("closed_at"), cutoff)])
+    save(
+        "closed-issues.json",
+        [
+            get(f"repos/{slug}/issues/{i['number']}")
+            for i in listed
+            if i.get("state") == "closed"
+            and str(i.get("title", "")).lower().startswith(accident_check.OWNER_TITLE)
+            and _at_or_after(i.get("closed_at"), cutoff)
+        ],
+    )
     # 7.6 item 2(c): a label is recorded on the state issue current then, so a rotation must not hide it (merge_ready.py reads approvals alike)
     issues = [merge_ready.STATE_ISSUE, *([merge_ready.PREVIOUS_STATE_ISSUE] if merge_ready.PREVIOUS_STATE_ISSUE else [])]
     save("state-comments.json", [c for number in issues for c in _flat(get(f"repos/{slug}/issues/{number}/comments", *PAGED))])
