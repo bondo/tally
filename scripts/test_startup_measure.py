@@ -50,7 +50,7 @@ class FakeSuite:
                 suite.requests.append((method, self.path, self.headers.get("Authorization"), body))
                 path = self.path.split("?")[0]
                 if path.endswith("/accounts:signUp"):
-                    uid = "uid%d" % (len(suite.users) + 1)
+                    uid = f"uid{len(suite.users) + 1}"
                     suite.users[uid] = {"email": body["email"], "password": body["password"], "emailVerified": False}
                     return self._send(200, {"localId": uid, "idToken": "tok"})
                 if path.endswith("/accounts:update"):
@@ -86,7 +86,7 @@ class FakeSuite:
                 self._handle("DELETE")
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.url = "http://127.0.0.1:%d" % self.server.server_address[1]
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def close(self):
@@ -95,7 +95,7 @@ class FakeSuite:
 
 
 def node(tag, x):
-    return '<node resource-id="%s" bounds="[%d,100][%d,200]" />' % (tag, x, x + 50)
+    return f'<node resource-id="{tag}" bounds="[{x},100][{x + 50},200]" />'
 
 
 class FakeDevice:
@@ -123,7 +123,7 @@ class FakeDevice:
         if "uiautomator dump" in joined:
             tags = {"welcome": ["signin_email_button"], "email": ["email_signin_email", "email_signin_password", "email_signin_button"]}
             xml = "".join(node(t, self.TAGS[t]) for t in tags.get(self.screen, [])) if self.screen != "home" or not self.owner_path else node("home", 810)
-            return 0, "<?xml version='1.0'?><hierarchy>%s</hierarchy>\nUI hierchary dumped to: /dev/tty" % xml
+            return 0, f"<?xml version='1.0'?><hierarchy>{xml}</hierarchy>\nUI hierchary dumped to: /dev/tty"
         if "input tap" in joined:
             x = int(args[-2])
             tag = next((t for t, left in self.TAGS.items() if left < x < left + 50), None)
@@ -131,26 +131,30 @@ class FakeDevice:
                 self.screen = "email"
             elif tag in ("email_signin_email", "email_signin_password"):
                 self.focus = tag
-            elif tag == "email_signin_button" and self.screen == "email":
-                if self.suite and self.typed_ok and self.fields.get("email_signin_email") in {u["email"] for u in self.suite.users.values()}:
-                    self.screen, self.signed_in = "home", True
+            elif tag == "email_signin_button" and self.screen == "email" and self.suite and self.typed_ok and self.known_email():
+                self.screen, self.signed_in = "home", True
             return 0, ""
         if "input text" in joined:
             self.fields[self.focus] = args[-1]
             return 0, ""
+        if "am start" in joined and "-W" not in args:
+            return 0, ""
         if "am start" in joined:
             self.starts += 1
             self.log = ""
-            if self.screen == "home" and self.starts > 1 and self.owner_path and self.suite is not None:
+            if self.screen == "home" and self.owner_path and self.suite is not None:
                 self.suite.docs = {k: v for k, v in self.suite.docs.items() if "/removed/" not in k}
             run = self.starts - 1
             total, drawn = self.drawn[min(run, len(self.drawn) - 1)] if self.drawn else (0, 0)
             if run not in self.missing and self.signed_in:
-                self.log = "12-01 10:00:00.000 1 1 I ActivityTaskManager: Fully drawn %s/.MainActivity: +%ds%dms\n" % (PKG, drawn // 1000, drawn % 1000)
-            return 0, "Status: ok\nTotalTime: %d\nWaitTime: %d\n" % (total, total + 5)
+                self.log = f"12-01 10:00:00.000 1 1 I ActivityTaskManager: Fully drawn {PKG}/.MainActivity: +{drawn // 1000}s{drawn % 1000}ms\n"
+            return 0, f"Status: ok\nTotalTime: {total}\nWaitTime: {total + 5}\n"
         if "logcat -d" in joined:
             return 0, self.log
         return 0, ""
+
+    def known_email(self):
+        return self.fields.get("email_signin_email") in {u["email"] for u in self.suite.users.values()}
 
     def has(self, text):
         return any(text in " ".join(c) for c in self.calls)
@@ -175,7 +179,7 @@ class Parse(unittest.TestCase):
         self.assertIsNone(sm.parse_total_time("Error: Activity not started"))
 
     def test_fully_drawn_forms(self):
-        line = "I ActivityTaskManager: Fully drawn %s/.MainActivity: " % PKG
+        line = f"I ActivityTaskManager: Fully drawn {PKG}/.MainActivity: "
         self.assertEqual(sm.parse_fully_drawn(line + "+1s234ms"), 1234)
         self.assertEqual(sm.parse_fully_drawn(line + "+987ms"), 987)
         self.assertEqual(sm.parse_fully_drawn(line + "+2s0ms"), 2000)
@@ -183,7 +187,7 @@ class Parse(unittest.TestCase):
 
     def test_fully_drawn_ignores_other_packages_and_lines(self):
         self.assertIsNone(sm.parse_fully_drawn("I ActivityTaskManager: Fully drawn other.app/.Main: +1s0ms"))
-        self.assertIsNone(sm.parse_fully_drawn("I ActivityTaskManager: Displayed %s/.MainActivity: +1s0ms" % PKG))
+        self.assertIsNone(sm.parse_fully_drawn(f"I ActivityTaskManager: Displayed {PKG}/.MainActivity: +1s0ms"))
         self.assertIsNone(sm.parse_fully_drawn(""))
 
 
@@ -197,11 +201,15 @@ class Summary(unittest.TestCase):
         self.assertEqual(s["failed_runs"], 0)
 
     def test_median_of_an_even_count_is_whole_numbers(self):
-        runs = [{"ok": True, "total_time_ms": t, "fully_drawn_ms": t} for t in (0, 1, 2, 4)]
+        runs = [{"ok": True, "total_time_ms": t, "fully_drawn_ms": t} for t in (0, 1, 2, 4, 8)]
         self.assertEqual(sm.summarize(runs)["total_time_ms"]["median"], 3)
 
     def test_a_failed_run_is_counted_never_dropped(self):
-        runs = [{"ok": True, "total_time_ms": 1, "fully_drawn_ms": 1}, {"ok": False, "error": "no Fully drawn"}, {"ok": True, "total_time_ms": 3, "fully_drawn_ms": 3}]
+        runs = [
+            {"ok": True, "total_time_ms": 1, "fully_drawn_ms": 1},
+            {"ok": False, "error": "no Fully drawn"},
+            {"ok": True, "total_time_ms": 3, "fully_drawn_ms": 3},
+        ]
         s = sm.summarize(runs)
         self.assertEqual(s["failed_runs"], 1)
         self.assertEqual(s["counted_runs"], 1)
@@ -230,19 +238,19 @@ class Seeding(unittest.TestCase):
         self.assertTrue(user["emailVerified"])
         self.assertEqual(user["password"], seed.password)
         docs = self.suite.docs
-        self.assertEqual(docs["users/%s" % seed.uid]["householdId"], {"stringValue": seed.household_id})
-        self.assertIn("name", docs["users/%s" % seed.uid])
-        household = docs["households/%s" % seed.household_id]
+        self.assertEqual(docs[f"users/{seed.uid}"]["householdId"], {"stringValue": seed.household_id})
+        self.assertIn("name", docs[f"users/{seed.uid}"])
+        household = docs[f"households/{seed.household_id}"]
         self.assertEqual(household["ownerUid"], {"stringValue": seed.uid})
         self.assertEqual(household["deleted"], {"booleanValue": False})
         self.assertIn("name", household)
-        self.assertEqual(docs["households/%s/members/%s" % (seed.household_id, seed.uid)]["role"], {"stringValue": "owner"})
+        self.assertEqual(docs[f"households/{seed.household_id}/members/{seed.uid}"]["role"], {"stringValue": "owner"})
 
     def test_marker_is_for_a_uid_that_is_not_a_member(self):
         seed = self.emu.seed_owner()
         self.assertNotEqual(seed.marker_uid, seed.uid)
-        self.assertIn("households/%s/removed/%s" % (seed.household_id, seed.marker_uid), self.suite.docs)
-        self.assertNotIn("households/%s/members/%s" % (seed.household_id, seed.marker_uid), self.suite.docs)
+        self.assertIn(f"households/{seed.household_id}/removed/{seed.marker_uid}", self.suite.docs)
+        self.assertNotIn(f"households/{seed.household_id}/members/{seed.marker_uid}", self.suite.docs)
 
     def test_admin_calls_carry_the_owner_bearer(self):
         self.emu.seed_owner()
@@ -311,7 +319,7 @@ class OneRun(unittest.TestCase):
         words = [" ".join(c) for c in device.calls]
         order = [next(i for i, w in enumerate(words) if key in w) for key in ("force-stop", "compile --reset", "logcat -c", "am start -W")]
         self.assertEqual(order, sorted(order))
-        self.assertTrue(device.has("compile --reset %s" % PKG))
+        self.assertTrue(device.has(f"compile --reset {PKG}"))
 
     def test_reads_total_time_and_fully_drawn(self):
         device = FakeDevice(drawn=[(700, 1500)])
@@ -384,6 +392,14 @@ class OneSet(unittest.TestCase):
             self.run_set(Lazy(self.suite))
         self.assertIn("marker", str(ctx.exception))
         self.assertGreaterEqual(self.clock.now, 30)
+
+    def test_a_failed_install_fails_the_set_before_any_seed(self):
+        def device(args):
+            return (1, "Failure") if "install" in args else (0, "")
+
+        with self.assertRaises(sm.MeasureError):
+            self.run_set(device)
+        self.assertEqual(self.suite.users, {})
 
     def test_a_failed_run_is_reported_in_the_set(self):
         device = FakeDevice(self.suite, fully_drawn_missing_at=(4,))
