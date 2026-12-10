@@ -43,6 +43,12 @@ object EmulatorRest {
         requireReachable(HOST, FIRESTORE_PORT, "Firestore")
     }
 
+    /** Which emulator a call goes to, for the message when it is not reachable, and the admin token if any. */
+    internal class Target(
+        val service: String,
+        val authorization: String? = null,
+    )
+
     /** Replaces the Firestore emulator's rules with [rules] (the text of a `firestore.rules` file). */
     fun putRules(rules: String) =
         send(
@@ -53,7 +59,7 @@ object EmulatorRest {
                 JSONObject().put("files", JSONArray().put(JSONObject().put("name", RULES_FILE).put("content", rules))),
             ),
             "Loading rules",
-            service = "Firestore",
+            Target("Firestore"),
         )
 
     /**
@@ -72,26 +78,24 @@ object EmulatorRest {
             URL("http://$HOST:$port/v1/projects/$PROJECT_ID/databases/(default)/documents/$path"),
             JSONObject().put("fields", values),
             "Seeding $path",
-            authorization = ADMIN,
-            service = "Firestore",
+            Target("Firestore", ADMIN),
         )
     }
 
-    /** Answers the response body. A refused connection fails naming [service], as [requireReachable]. */
+    /** Answers the response body. A refused connection fails naming the [Target]'s service, as [requireReachable]. */
     internal fun send(
         method: String,
         url: URL,
         body: JSONObject?,
         what: String,
-        authorization: String? = null,
-        service: String = "Auth",
+        target: Target = Target("Auth"),
     ): String {
         val connection = url.openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = CONNECT_TIMEOUT_MS
             connection.requestMethod = method
             connection.setRequestProperty("Content-Type", "application/json")
-            authorization?.let { connection.setRequestProperty("Authorization", it) }
+            target.authorization?.let { connection.setRequestProperty("Authorization", it) }
             try {
                 if (body != null) {
                     connection.doOutput = true
@@ -101,7 +105,7 @@ object EmulatorRest {
                     "$what failed: HTTP ${connection.responseCode}"
                 }
             } catch (e: java.net.ConnectException) {
-                requireReachable(url.host, url.port, service)
+                requireReachable(url.host, url.port, target.service)
                 throw e
             }
             return connection.inputStream.bufferedReader().use { it.readText() }
