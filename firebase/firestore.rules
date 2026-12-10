@@ -13,8 +13,8 @@ rules_version = '2';
 // rename (lists 2; spike block d). M2-16: the soft delete nulls createdBy (Q1 A). M2-15.1: the
 // invite create requires the invite cap's count in its batch. M2-09: items, their fields and who
 // reads and writes them. M2-10: the counted item writes and the 2,000-item cap. M2-11: the
-// two-phase list delete (the deleting flag, its uncounted item deletes, the list delete). Every
-// later allow statement starts `if signedIn() && ...` (rules.test.ts checks it), and its allow tests
+// two-phase list delete (the deleting flag, its uncounted item deletes, the list delete). M2-12:
+// Undo create's adders and the own-uid anonymise. Every later allow statement starts `if signedIn() && ...` (rules.test.ts checks it), and its allow tests
 // go through verifiedOnly (firebase/test/harness.ts), which fails unless an unverified token is
 // denied.
 // Layout (docs/adr/0002-rules-spike.md): one allow statement per method of a match; in its function
@@ -494,15 +494,15 @@ service cloud.firestore {
         && after.haveCount == list.haveCount + haves;
     }
 
-    // Create item (PLAN 3.1 Items): the six keys and the two optional years (P4), the caller as
-    // createdBy (Undo create's other adders come with M2-12), createdAt at or before the request
-    // time (OQ-37); counted (createsIn); never while the list is deleting (writesItemTo).
+    // Create item (PLAN 3.1 Items): the six keys and the two optional years (P4), createdAt at or
+    // before the request time (OQ-37); counted (createsIn); never while the list is deleting
+    // (writesItemTo); an adder of addedBy.
     function createsItem(lid, iid) {
       let item = request.resource.data;
       let keys = ['name', 'have', 'createdBy', 'createdAt', 'updatedAt', 'updatedBy'];
       return item.keys().hasAll(keys)
         && item.keys().hasOnly(keys.concat(['releaseYear', 'reReleaseYear']))
-        && validItem(item) && item.createdBy == request.auth.uid
+        && validItem(item)
         && item.createdAt is timestamp && item.createdAt <= request.time
         && createsIn(item, iid, get(listDoc(lid)).data, getAfter(listDoc(lid)).data);
     }
@@ -511,23 +511,53 @@ service cloud.firestore {
     // 2,000 items, so the 2,001st is denied.
     function createsIn(item, iid, list, after) {
       return counts(iid, list, after, 1, item.have ? 1 : 0) && after.itemCount <= 2000
-        && writesItemTo(item, list);
+        && writesItemTo(item, list) && addedBy(item.createdBy, list);
+    }
+
+    // The adder of a create (PLAN 3.2 Undo, M2 plan L5): the caller (a normal create); or, for the
+    // Undo that restores a removed item, null, the list's creator, or a uid with a member doc in
+    // the list's sharedWith household (M(uid), one call, made only on that path). So an Undo never
+    // restores the uid of someone who left, was removed or deleted their account. Not a string
+    // (a number names a document too, P4) fails before the call.
+    function addedBy(uid, list) {
+      return uid == request.auth.uid || uid == null || uid == list.createdBy
+        || (uid is string && list.sharedWith is string
+          && exists(memberDoc(list.sharedWith, uid)));
     }
 
     // Update item (PLAN 3.1 Items): name, have and the years change, with updatedAt and updatedBy;
-    // createdBy and createdAt never (anonymise comes with M2-12). An update that leaves have as it
-    // is (a name or year edit) is not counted; a flip of have is counted and changes nothing else,
-    // so an edit saved with a tick goes as its own update (M2 plan L2).
+    // createdBy and createdAt never, except in the anonymise (anonymises). An update that leaves
+    // have as it is (a name or year edit) is not counted; a flip of have is counted and changes
+    // nothing else, so an edit saved with a tick goes as its own update (M2 plan L2). Each path
+    // fails on its changed keys or validItem, which make no call, before the other's calls.
     function updatesItem(lid, iid) {
       let item = request.resource.data;
       let changed = item.diff(resource.data).affectedKeys();
       let flips = changed.hasAny(['have']);
-      return changed
+      return (changed
           .hasOnly(['name', 'have', 'releaseYear', 'reReleaseYear', 'updatedAt', 'updatedBy'])
         && validItem(item)
         && ((!flips && writesItemTo(item, get(listDoc(lid)).data))
           || (flips && !changed.hasAny(['name', 'releaseYear', 'reReleaseYear'])
-            && flipsIn(item, iid, get(listDoc(lid)).data, getAfter(listDoc(lid)).data)));
+            && flipsIn(item, iid, get(listDoc(lid)).data, getAfter(listDoc(lid)).data))))
+        || (changed.hasOnly(['createdBy', 'updatedBy'])
+          && anonymises(resource.data, item, get(listDoc(lid)).data));
+    }
+
+    // Anonymise (PLAN 3.1 Items, Account deletion; M2 plan L6; AUTH-04, OQ-18): only createdBy
+    // and/or updatedBy change, each from the caller's own uid to null, so updatedAt and have stay
+    // (no counter write) and null never goes back to a uid; by the people of Update item, never
+    // while the list is deleting (its finish step removes the items instead). A write that nulls
+    // nothing left (a resumed page) changes nothing and is allowed. The former members' uids (Q1 A)
+    // come with M2-13. The list's get: one call, two more for a member.
+    function anonymises(before, after, list) {
+      return nullsOwn(before.createdBy, after.createdBy)
+        && nullsOwn(before.updatedBy, after.updatedBy) && !deleting(list) && followsList(list);
+    }
+
+    // A uid kept, or the caller's own uid set to null (anonymises). Makes no call.
+    function nullsOwn(before, after) {
+      return after == before || (before == request.auth.uid && after == null);
     }
 
     // A flip's count: haveCount up 1 for a tick, down 1 for an untick, itemCount unchanged.
