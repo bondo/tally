@@ -23,7 +23,13 @@ export const TIMEOUT = Math.max(300_000, 50 * (Number(process.env.FUZZ_RUNS) || 
 // characters 524, 14 and 2488. All under the cap of 3 * RUNS. With M2-09's item templates (one case
 // in 8, drawn last, so the others are drawn as before), measured again on seed 1: each within 5416
 // cases (M2-15.1's count dropped; 1067 before), every other within 3741; the item mutants within
-// 1189 on seed 1 and 5593 on seeds 1 to 3 (a year in a plain list: 528, 4497, 5593).
+// 1189 on seed 1 and 5593 on seeds 1 to 3 (a year in a plain list: 528, 4497, 5593). With M2-10's
+// counted item templates, the item mutants and M2-10's thirteen within 3125 cases on seed 1 and 6411
+// on seeds 1 to 3 (a year in a plain list: 3125, 1223, 6411; the counted ones within 3784, a second
+// tick's count: 1699, 3174, 3784). R1-01's, counts() reduced to countedItem == iid: 963, 199 and 1512,
+// and none in 9000 cases on seed 1 without the item world's countedItem (fuzz.ts, ITEMED). R3-01's:
+// a create's count of an item not created 1451, 1023, 650; a delete's of a missing item 25, 484,
+// 333. R4-01's, a list update that counts nothing: 32, 414, 3.
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [
@@ -206,7 +212,60 @@ export const MUTANTS: [string, string, string][] = [
         "'updatedAt', 'updatedBy'])",
         "'updatedAt', 'updatedBy', 'createdBy'])",
     ],
-    ["Item update: no field checks", "validItem(item) && writesItemTo", "writesItemTo"],
+    ["Item update: no field checks", "&& validItem(item)\n        && ((!flips", "&& ((!flips"],
+    [
+        "Counted create: without the list's count (L2)",
+        "return counts(iid, list, after, 1, item.have ? 1 : 0) && after",
+        "return after",
+    ],
+    ["Counted create: the 2,001st item (L8)", "after.itemCount <= 2000", "after.itemCount <= 2001"],
+    [
+        "Counted write: two items with one count (L2)",
+        "return after.countedItem == iid && ",
+        "return ",
+    ],
+    [
+        "Counted flip: without the list's count (L2)",
+        "return counts(iid, list, after, 0, item.have ? 1 : -1) && writesItemTo",
+        "return writesItemTo",
+    ],
+    [
+        "Counted flip: a name change inside it (L2)",
+        "(flips && !changed.hasAny(['name', 'releaseYear', 'reReleaseYear'])",
+        "(flips",
+    ],
+    [
+        "Counted delete: without the list's count (L2)",
+        "return counts(iid, list, after, -1, resource.data.have == true ? -1 : 0) && followsList",
+        "return followsList",
+    ],
+    [
+        "Counted write: any counts, the item named (R1-01)",
+        "return after.countedItem == iid && after.itemCount == list.itemCount + items\n        && after.haveCount == list.haveCount + haves;",
+        "return after.countedItem == iid;",
+    ],
+    [
+        "Counter write: a create's count of an item the batch does not create (R3-01)",
+        "\n          && after.haveCount == before.haveCount + (getAfter(item).data.have == true ? 1 : 0))",
+        ")",
+    ],
+    [
+        "Counter write: a delete's count of a missing item (R3-01)",
+        "\n          && after.haveCount == before.haveCount - (get(item).data.have == true ? 1 : 0))",
+        ")",
+    ],
+    [
+        "Counter write: a list update that counts nothing (R4-01)",
+        " && (after.haveCount - before.haveCount) in [1, -1]",
+        "",
+    ],
+    ["Counter write: a create's count of a stored item", " && !exists(item)", ""],
+    ["Counter write: a delete's count of a kept item", " && !existsAfter(item)", ""],
+    [
+        "Counter write: a second tick counts again (#207)",
+        "get(item).data.have == (after.haveCount < before.haveCount)\n          && ",
+        "",
+    ],
 ];
 
 export type Mutant = (typeof MUTANTS)[number];
