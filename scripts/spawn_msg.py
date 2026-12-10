@@ -73,7 +73,8 @@ MAX_PAGES = 30
 DEFER_RE = re.compile(r"^[ \t]*(?:[-*][ \t]+)?(?:decision:[ \t]*)?(?:defer[ \t]+)?`?([A-Z]\d+-\d+)`?(?:[ \t]+[a-z]+)?[ \t]*(?:\u2192|->)[ \t]*#(\d+)", re.M)
 DEFERRED_SECTION_RE = re.compile(r"^#{2,4}[ \t]+Deferred follow-ups[ \t]*$(.*?)(?=^#{1,4}[ \t]|\Z)", re.S | re.M)
 TASK_ROWS_RE = re.compile(
-    r"^if this PR's docs/tasks\.toml diff changes more than status lines: \"(.*)\" (\(owner decision[^)]*\)); otherwise omit this line$", re.S)
+    r"^if this PR's docs/tasks\.toml diff changes more than status lines: \"(.*)\" (\(owner decision[^)]*\)); otherwise omit this line$", re.S
+)
 
 
 class Problem(Exception):
@@ -132,9 +133,9 @@ def template(doc, role):
     m = re.search(rf"^### {re.escape(number)} .*$", text, re.M)
     if not m:
         raise Problem(f"{doc}: section {number} not found")
-    rest = text[m.end():]
+    rest = text[m.end() :]
     nxt = re.search(r"^#{1,3} ", rest, re.M)
-    block = re.search(r"^```[^\n]*\n(.*?)^```[ \t]*$", rest[:nxt.start()] if nxt else rest, re.S | re.M)
+    block = re.search(r"^```[^\n]*\n(.*?)^```[ \t]*$", rest[: nxt.start()] if nxt else rest, re.S | re.M)
     if not block:
         raise Problem(f"{doc}: section {number} has no fenced template")
     return block.group(1)
@@ -142,6 +143,7 @@ def template(doc, role):
 
 def fill(tpl, values):
     """Single pass, so placeholder text inside a value is never expanded. A value that starts with a newline replaces the space before it."""
+
     def sub(m):
         key = " ".join(m.group(2).split())
         task_rows = TASK_ROWS_RE.match(key)
@@ -154,6 +156,7 @@ def fill(tpl, values):
         else:
             raise Problem(f"template placeholder {{{key}}} is not known to spawn_msg.py")
         return value if value.startswith("\n") else m.group(1) + value
+
     out = PLACEHOLDER_RE.sub(sub, tpl)
     return "".join(line + "\n" for line in out.split("\n") if "\x00DROP\x00" not in line).rstrip("\n") + "\n"
 
@@ -173,8 +176,9 @@ def rounds(comments):
                 continue
             if not isinstance(data, dict) or isinstance(data.get("round"), bool) or not isinstance(data.get("round"), int):
                 continue
-            found = [f for f in data.get("findings", []) if isinstance(f, dict) and isinstance(f.get("id"), str)] \
-                if isinstance(data.get("findings"), list) else []
+            found = (
+                [f for f in data.get("findings", []) if isinstance(f, dict) and isinstance(f.get("id"), str)] if isinstance(data.get("findings"), list) else []
+            )
             head = RANGE_HEAD_RE.match(str(data.get("reviewed_range", "")).partition("..")[2])
             out.append((data["round"], head.group(1) if head else None, one_line(data.get("verdict", "unknown")), c.get("id", "?"), found))
             break
@@ -214,8 +218,9 @@ def deferral_records(pr, comments, history):
     latest = latest_findings(history)
     ids = [i for i, f in latest.items() if f.get("status") == "deferred" or (i in links and f.get("status") not in ("fixed", "withdrawn", "disputed"))]
     ids += [i for i in links if i not in latest]
-    records = [" ".join(filter(None, (i, one_line(latest.get(i, {}).get("title", "")), f"-> #{links[i]}" if i in links else "(no issue link recorded)")))
-               for i in ids]
+    records = [
+        " ".join(filter(None, (i, one_line(latest.get(i, {}).get("title", "")), f"-> #{links[i]}" if i in links else "(no issue link recorded)"))) for i in ids
+    ]
     accepted = [one_line(t.strip().split("\n", 1)[0]) for t in owner_texts(comments) if t.strip().lower().startswith("accepted:")]
     if accepted:
         records.append(f"the PR was accepted without another round: {accepted[-1]}")
@@ -267,9 +272,14 @@ def build(role, dest, a):
     if role == "approver":
         comments = read_json(dest, "comments.json", need_list=True)
         history = rounds(comments)
-        return {"pr": str(number), "head_sha": head, "orchestrator_session": a.orchestrator, "state_issue": str(a.state_issue),
-                "round history": "; ".join(f"round {e[0]} ({round_label(e)}): {e[2]}" for e in history) or "none",
-                "deferral records": deferral_records(pr, comments, history)}
+        return {
+            "pr": str(number),
+            "head_sha": head,
+            "orchestrator_session": a.orchestrator,
+            "state_issue": str(a.state_issue),
+            "round history": "; ".join(f"round {e[0]} ({round_label(e)}): {e[2]}" for e in history) or "none",
+            "deferral records": deferral_records(pr, comments, history),
+        }
     if role == "reviewer":
         history = rounds(read_json(dest, "comments.json", need_list=True))
         base = field(read_json(dest, "compare.json"), "merge_base_commit.sha", "compare.json", SHA_RE)
@@ -277,11 +287,16 @@ def build(role, dest, a):
         latest = latest_findings(history)
         if history and history[-1][1] is None:
             raise Problem(f"comments.json: round {history[-1][0]} has no readable reviewed_range head (never fall back to an older round)")
-        values = {"pr": str(number), "head_sha": head, "orchestrator_session": a.orchestrator, "base_sha": base,
-                  "round": str((history[-1][0] if history else 0) + 1), "reviewed_through": history[-1][1] if history else base,
-                  "ids with one line each": "; ".join(f"{i} {one_line(f.get('title', ''))}" for i, f in latest.items()
-                                                      if f.get("status") == "open") or "none",
-                  "task ids": ", ".join(done) or "none"}
+        values = {
+            "pr": str(number),
+            "head_sha": head,
+            "orchestrator_session": a.orchestrator,
+            "base_sha": base,
+            "round": str((history[-1][0] if history else 0) + 1),
+            "reviewed_through": history[-1][1] if history else base,
+            "ids with one line each": "; ".join(f"{i} {one_line(f.get('title', ''))}" for i, f in latest.items() if f.get("status") == "open") or "none",
+            "task ids": ", ".join(done) or "none",
+        }
         if more:
             values["task rows"] = ""
         return values
@@ -321,14 +336,19 @@ def implementer(a, number, pr, branch):
             raise Problem(f"--task {tid}: not a task id")
         if tid not in titles:
             if title is None:
-                raise Problem(f"--task {tid}: not a row of {source[source.index(' ') + 1:]}" + (" (a new task row needs --title)" if number is None else ""))
+                raise Problem(f"--task {tid}: not a row of {source[source.index(' ') + 1 :]}" + (" (a new task row needs --title)" if number is None else ""))
             titles[tid] = title
-    return {"#N or none yet": f"#{number}" if number is not None else NO_PR, "PR #N or the PR": f"PR #{number}" if number is not None else "the PR",
-            "branch": branch, "branch_slug": branch.replace("/", "-"), "orchestrator_session": a.orchestrator,
-            "batch": a.batch or "+".join(a.task),
-            "task ids with titles": "; ".join(f'{t} "{one_line(titles[t])}"' for t in a.task),
-            "Mx.md section / steps": inputs,
-            "fenced_collaborator_text or none": collaborator_text(pr, a.collab)}
+    return {
+        "#N or none yet": f"#{number}" if number is not None else NO_PR,
+        "PR #N or the PR": f"PR #{number}" if number is not None else "the PR",
+        "branch": branch,
+        "branch_slug": branch.replace("/", "-"),
+        "orchestrator_session": a.orchestrator,
+        "batch": a.batch or "+".join(a.task),
+        "task ids with titles": "; ".join(f'{t} "{one_line(titles[t])}"' for t in a.task),
+        "Mx.md section / steps": inputs,
+        "fenced_collaborator_text or none": collaborator_text(pr, a.collab),
+    }
 
 
 def fetch(dest, run, slug, number):

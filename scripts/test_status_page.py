@@ -52,10 +52,13 @@ class Structure(unittest.TestCase):
     def test_a_long_depends_on_list_is_never_cut_off(self):
         # a burn-down task lists every task of its milestone; clipping the cell hid ids the graph only shows for open tasks
         ids = [f"A-{n:02d}" for n in range(10, 40)]
-        extra = "".join(f'\n[[task]]\nid = "{i}"\ntitle = "t"\nmilestone = "A"\nstatus = "done"\nassignee = "implementer"\n'
-                        f'risk = "normal"\ndepends_on = []\n' for i in ids)
-        extra += ('\n[[task]]\nid = "A-FU"\ntitle = "Burn down"\nmilestone = "A"\nstatus = "todo"\nassignee = "implementer"\n'
-                  'risk = "normal"\ndepends_on = ' + json.dumps(ids) + "\n")
+        extra = "".join(
+            f'\n[[task]]\nid = "{i}"\ntitle = "t"\nmilestone = "A"\nstatus = "done"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = []\n' for i in ids
+        )
+        extra += (
+            '\n[[task]]\nid = "A-FU"\ntitle = "Burn down"\nmilestone = "A"\nstatus = "todo"\nassignee = "implementer"\n'
+            'risk = "normal"\ndepends_on = ' + json.dumps(ids) + "\n"
+        )
         row = next(r for r in page(tasks=fx.TASKS + extra).splitlines() if r.startswith("| A-FU "))
         deps = row.split("|")[4]
         self.assertGreater(len(deps), 100)
@@ -64,8 +67,7 @@ class Structure(unittest.TestCase):
         self.assertNotIn("\u2026", deps)
 
     def test_rows_show_status_dependencies_and_who(self):
-        rows = {r.split("|")[1].strip(): [c.strip() for c in r.strip().strip("|").split("|")]
-                for r in page().splitlines() if re.match(r"\| [AB]-", r)}
+        rows = {r.split("|")[1].strip(): [c.strip() for c in r.strip().strip("|").split("|")] for r in page().splitlines() if re.match(r"\| [AB]-", r)}
         self.assertEqual(rows["A-01"][2:], ["done", "none", "implementer", ""])
         self.assertEqual(rows["A-02"][2], "ready")
         self.assertEqual(rows["A-02"][3], "A-01")
@@ -115,11 +117,22 @@ class Blockers(unittest.TestCase):
         self.assertEqual(sec.count("Waiting "), status_visual.MAX_BLOCKERS + 6)
 
     def test_kinds_refs_and_no_ages(self):
-        issues = [fx.issue(7, "[owner] A-O1: do it", ["owner-todo"]), fx.issue(8, "Waiting for the API", ["blocked"]),
-                  fx.issue(9, "Pick a colour", ["needs-owner"])]
+        issues = [
+            fx.issue(7, "[owner] A-O1: do it", ["owner-todo"]),
+            fx.issue(8, "Waiting for the API", ["blocked"]),
+            fx.issue(9, "Pick a colour", ["needs-owner"]),
+        ]
         sec = page(PAGE_REPO, prs=[fx.pr(20)], issues=issues).split("## Blockers")[1]
-        for needle in ("owner to-do", "[#7](https://github.com/o/r/issues/7)", "blocked", "needs owner", "PR to merge",
-                       "[#20](https://github.com/o/r/issues/20)", "A-04", "waits on A-O1"):
+        for needle in (
+            "owner to-do",
+            "[#7](https://github.com/o/r/issues/7)",
+            "blocked",
+            "needs owner",
+            "PR to merge",
+            "[#20](https://github.com/o/r/issues/20)",
+            "A-04",
+            "waits on A-O1",
+        ):
             self.assertIn(needle, sec)
         self.assertNotRegex(sec, r"\b\d+d\b")
 
@@ -166,15 +179,28 @@ class DependencyGraph(unittest.TestCase):
         self.assertNotIn(":::parked", "\n".join(mermaid(milestone_section(page(), "A"))))
 
     def test_a_milestone_with_nothing_open_has_no_graph(self):
-        text = fx.TASKS.replace('status = "todo"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = ["milestone:A"]',
-                                'status = "done"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = []')
+        text = fx.TASKS.replace(
+            'status = "todo"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = ["milestone:A"]',
+            'status = "done"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = []',
+        )
         sec = milestone_section(page(tasks=text), "B")
         self.assertEqual(mermaid(sec), [])
         self.assertIn("Nothing open.", sec)
 
     def test_every_graph_line_has_a_known_shape_whatever_the_titles_say(self):
-        nasty = ['x"]; click n1 href "javascript:alert(1)', "<script>alert(1)</script>", "a|b]c[d{e}(f)", "`code`", "#35; &amp; &quot;",
-                 "line\nbreak\r\nand\ttab", "‮evil", "y" * 3000, "end\"\n```\n# injected heading", "%% comment", "--> n9"]
+        nasty = [
+            'x"]; click n1 href "javascript:alert(1)',
+            "<script>alert(1)</script>",
+            "a|b]c[d{e}(f)",
+            "`code`",
+            "#35; &amp; &quot;",
+            "line\nbreak\r\nand\ttab",
+            "‮evil",
+            "y" * 3000,
+            'end"\n```\n# injected heading',
+            "%% comment",
+            "--> n9",
+        ]
         shape = re.compile(r'^(flowchart LR|\s+n\d+\["[^"\n]*"\](:::\w+)?|\s+n\d+ --> n\d+|\s+classDef \w+ [^\n]*)$')
         for title in nasty:
             with self.subTest(title=title[:25]):
@@ -197,8 +223,10 @@ class DependencyGraph(unittest.TestCase):
 
 
 class CrossMilestone(unittest.TestCase):
-    EXTRA = ('\n[[task]]\nid = "B-02"\ntitle = "Needs an alpha task"\nmilestone = "B"\nstatus = "todo"\nassignee = "implementer"\n'
-             'risk = "normal"\ndepends_on = ["A-O1"]\n')
+    EXTRA = (
+        '\n[[task]]\nid = "B-02"\ntitle = "Needs an alpha task"\nmilestone = "B"\nstatus = "todo"\nassignee = "implementer"\n'
+        'risk = "normal"\ndepends_on = ["A-O1"]\n'
+    )
 
     def node_lines(self, mid):
         return [ln for ln in mermaid(milestone_section(page(tasks=fx.TASKS + self.EXTRA), mid)) if ln.strip().startswith("n") and "[" in ln]
@@ -221,8 +249,20 @@ class CrossMilestone(unittest.TestCase):
 
 class Escaping(unittest.TestCase):
     def test_table_cells_cannot_break_the_row_or_inject_markup(self):
-        nasty = ["a|b", "<script>alert(1)</script>", "[x](http://evil.example)", "![i](http://evil.example/p.png)", "line\nbreak",
-                 "`tick`", "\\|", "<!-- c -->", "&lt;b&gt;", "x" * 3000, "‮evil", "| fake | row |"]
+        nasty = [
+            "a|b",
+            "<script>alert(1)</script>",
+            "[x](http://evil.example)",
+            "![i](http://evil.example/p.png)",
+            "line\nbreak",
+            "`tick`",
+            "\\|",
+            "<!-- c -->",
+            "&lt;b&gt;",
+            "x" * 3000,
+            "‮evil",
+            "| fake | row |",
+        ]
         for title in nasty:
             with self.subTest(title=title[:25]):
                 text = page(tasks=with_title("A-02", title))
