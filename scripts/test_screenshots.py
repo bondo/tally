@@ -77,7 +77,7 @@ class Script(unittest.TestCase):
         self.assertIn(str(DIFF_DIR), got.stdout + got.stderr)
 
     def test_a_failing_verify_names_the_failing_test_and_a_passing_one_adds_no_noise(self):
-        # M1-137, see #436: the ci.yml screenshots job may not gain steps (check_screenshots.py, check_debug_apk.py), so the script names them.
+        # M1-137, see #436: the ci.yml screenshots job may not gain steps (check_screenshots.py, check_ci_hardening.py), so the script names them.
         bad = '<testsuite><testcase classname="a.ShotTest" name="homeLight"><failure message="px"/></testcase></testsuite>'
         results = self.root / "app" / "build" / "test-results" / "verifyRoborazziDebug"
         results.mkdir(parents=True)

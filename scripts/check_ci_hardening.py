@@ -18,13 +18,13 @@
     actions, javascript-typescript and python are analysed once each on pull requests with `build-mode: none`; every job has exactly
     contents: read and security-events: write; the codeql-action steps share one pinned version. Default setup must be off before the
     first upload (owner task M1-O9), which no file can show,
-  * M1-217.1 (review R1-02 on #742): what scripts/check_debug_apk.py froze about ci.yml and secrets, kept for when M1-217 deletes it. Same-repo
-    pull request runs receive repository secrets, so ci.yml names no secret anywhere (job, step, `if`, env, `with`, `secrets:` on a job, the whole
-    context) but in the steps of the unit job, which the debug APK check still freezes; no other workflow names TALLY_TEST_KEYSTORE_B64,
-    TALLY_TEST_KEYSTORE_PASSWORD or GOOGLE_SERVICES_JSON (play-internal.yml alone may name GOOGLE_SERVICES_JSON), the whole context or
-    `secrets: inherit`; ci.yml keeps `permissions: contents: read` (no override on the unit job), triggers pull_request and push to main only,
-    uploads an artifact only in the unit and screenshots jobs (screenshots once), and its failure-only unit test report upload is the frozen
-    EXPECTED_REPORTS, after the step that runs testDebugUnitTest,
+  * M1-217.1 and M1-217 (review R1-02 on #742): what the deleted scripts/check_debug_apk.py froze about ci.yml and secrets. Same-repo pull request
+    runs receive repository secrets, so ci.yml names no secret anywhere (job, step, `if`, env, `with`, `secrets:` on a job, the whole context).
+    The debug APK is dropped: no workflow names TALLY_TEST_KEYSTORE, ci.yml has no injected signing, tally-debug or GOOGLE_SERVICES_JSON, README.md
+    has no "Debug APK" section. No other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD or GOOGLE_SERVICES_JSON (play-internal.yml
+    alone may name the last), the whole context or `secrets: inherit`; ci.yml keeps `permissions: contents: read` (no override on the unit job),
+    triggers pull_request and push to main only, uploads an artifact only as the unit job's one failure-only test report (the frozen
+    EXPECTED_REPORTS, after the step that runs testDebugUnitTest) and the screenshots job's one, and the unit job's only conditional step is that upload,
   * verify.sh and the CI `tasks` job run this check and its tests, and docs/adr/0003-gradle-dependency-verification.md records that
     Gradle dependency verification is checksum-only (issue 189 item 6).
 Run: python3 -I scripts/check_ci_hardening.py  (exit 1 and one line per problem).
@@ -41,6 +41,7 @@ CI_NAME = ".github/workflows/ci.yml"
 WORKFLOWS = (CI_NAME, ".github/workflows/status.yml")
 CODEQL = ".github/workflows/codeql.yml"
 WORKFLOW_DIR = ".github/workflows"
+README = "README.md"
 MAX_TIMEOUT = 60
 PYTHON_VERSION = "3.13"  # what the runner image shipped before the pin; 3.12 fails a hook test (chr() raises OverflowError there)
 NODE_VERSION = "22"
@@ -261,7 +262,7 @@ def _names_context_name(expression, allowed=frozenset()):
 
 def unit_conditions_ok(text):
     """True when the unit job has no `if:` or continue-on-error of its own and its only conditional step is EXPECTED_REPORTS (for
-    scripts/test_ci_scope.py and test_coverage_impact.py, once M1-217 has removed the debug APK steps that were conditional too)."""
+    scripts/test_ci_scope.py and test_coverage_impact.py). It looks at `if:` and continue-on-error only; secrets are ci_context_problems'."""
     try:
         unit = yaml.safe_load(text)["jobs"]["unit"]
         conditional = [s for s in unit["steps"] if "if" in s or "continue-on-error" in s]
@@ -270,14 +271,28 @@ def unit_conditions_ok(text):
         return False
 
 
+# M1-217 (owner decision 7522837739 item 2 on #663): text no workflow may carry any more (a comment counts: it is a trace of the dropped build).
+DROPPED_EVERYWHERE = ("TALLY_TEST_KEYSTORE",)
+DROPPED_IN_CI = ("android.injected.signing", "tally-debug", "GOOGLE_SERVICES_JSON")
+
+
+def debug_apk_problems(root):
+    problems = []
+    for path in sorted((root / WORKFLOW_DIR).glob("*.y*ml")):
+        text = path.read_text()
+        dropped = DROPPED_EVERYWHERE + (DROPPED_IN_CI if path.name == "ci.yml" else ())
+        problems += [f"{path.name}: names {word} (the debug APK is dropped, M1-217)" for word in dropped if word in text]
+    if "## Debug APK" in (root / README).read_text().splitlines():
+        problems.append(f"{README} has a 'Debug APK' section (the debug APK is dropped, M1-217)")
+    return problems
+
+
 def ci_context_problems(root):
     ci = _load(root, CI_NAME)
     jobs = ci.get("jobs") or {}
-    # The unit job's steps are the debug APK check's (scripts/check_debug_apk.py); everything else of ci.yml is scanned here.
-    rest = dict(ci, jobs={n: dict(j, steps=[] if n == "unit" else j.get("steps")) if isinstance(j, dict) else j for n, j in jobs.items()})
     inherit = any(isinstance(j, dict) and "secrets" in j for j in jobs.values())
-    if inherit or _names_context(rest):
-        return ["ci.yml names a secret outside the unit job's steps (job, step, env, `secrets: inherit`, whole context): pull requests get secrets"]
+    if inherit or _names_context(ci):
+        return ["ci.yml names a secret (job, step, env, `secrets: inherit`, whole context): pull requests get secrets, ci.yml needs none"]
     return []
 
 
@@ -311,8 +326,8 @@ def ci_surface_problems(root):
     if not isinstance(triggers, dict) or set(triggers) != {"pull_request", "push"} or (triggers.get("push") or {}).get("branches") != ["main"]:
         problems.append("ci.yml must trigger on pull_request and on push to main only (no pull_request_target, no release or other trigger)")
     for name, job in jobs.items():
-        if name != "unit" and sum(_is_upload(s) for s in _steps(job)) > {"screenshots": 1}.get(name, 0):
-            problems.append("ci.yml: artifact upload outside the unit job and the screenshots job (once there)")
+        if sum(_is_upload(s) for s in _steps(job)) > {"unit": 1, "screenshots": 1}.get(name, 0):
+            problems.append("ci.yml: artifact upload outside the unit test reports and the screenshots diffs (once each; never an APK)")
     if steps.count(EXPECTED_REPORTS) != 1:
         problems.append("ci.yml jobs.unit must have exactly one test report upload, equal to EXPECTED_REPORTS in check_ci_hardening.py")
     else:
@@ -500,6 +515,7 @@ def problems(root=ROOT):
         + requirements_problems(root)
         + verify_problems(root)
         + adr_problems(root)
+        + debug_apk_problems(root)
         + ci_context_problems(root)
         + other_workflow_context_problems(root)
         + ci_surface_problems(root)

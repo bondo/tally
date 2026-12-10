@@ -14,6 +14,7 @@ import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
+import dk.bjarkebjarke.tally.domain.household.InviteResult
 import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.LEAVE_BATCH_INVITES
 import dk.bjarkebjarke.tally.domain.household.Leaving
@@ -48,6 +49,7 @@ class FirestoreHouseholds(
     private val removal = FirestoreRemoveMember(session, names)
     private val transfer = FirestoreTransferOwnership(session, names)
     private val deletion = FirestoreDeleteHousehold(session, names)
+    private val counting = FirestoreInviteCount(session, clock)
 
     /** The app's household writes (M1-19.3): on the default Firebase app's Auth, the session's. */
     constructor(session: FirestoreSession, names: HouseholdNameStore) : this(session, FirebaseAuth.getInstance(), names)
@@ -87,8 +89,8 @@ class FirestoreHouseholds(
      * +1, as [Invites.opensWindow] guesses from the household doc and the phone's clock; a denied guess is tried once
      * with the other shape. When both are denied nothing was written.
      */
-    override suspend fun createInvite(householdId: String): String? {
-        val uid = auth.currentUser?.uid ?: return null
+    override suspend fun createInvite(householdId: String): InviteResult {
+        val uid = auth.currentUser?.uid ?: return InviteResult.Failed
         val db = session.firestore()
         return try {
             val household = started { db.document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
@@ -98,40 +100,10 @@ class FirestoreHouseholds(
             val invite = mapOf(HOUSEHOLD_ID to householdId, "createdBy" to uid, "expiresAt" to expiresAt)
             val fields = invite + mapOf("createdAt" to NOW, "householdName" to household.getString("name"))
             val opens = Invites.opensWindow(household.getTimestamp(INVITE_WINDOW)?.toDate()?.time, clock())
-            try {
-                countedInviteBatch(householdId, code, fields, opens)
-            } catch (denied: FirebaseFirestoreException) {
-                if (denied.code != PERMISSION_DENIED) throw denied
-                countedInviteBatch(householdId, code, fields, !opens)
-            }
-            code
+            counting.write(householdId, code, fields, opens)
         } catch (expected: FirebaseFirestoreException) {
-            null
+            InviteResult.Failed
         }
-    }
-
-    /** The invite and the household's count: a new window at the server's time, or +1 by increment (PLAN 3.1). */
-    private suspend fun countedInviteBatch(
-        householdId: String,
-        code: String,
-        invite: Map<String, Any?>,
-        opensWindow: Boolean,
-    ) {
-        val db = session.firestore()
-        val count =
-            if (opensWindow) {
-                mapOf(INVITE_WINDOW to NOW, INVITES_IN_WINDOW to 1)
-            } else {
-                mapOf(INVITES_IN_WINDOW to FieldValue.increment(1))
-            }
-        val counted = count + ("countedInvite" to Invites.countedInvite(code))
-        started {
-            db
-                .batch()
-                .set(db.document("$INVITES/$code"), invite)
-                .update(db.document("$HOUSEHOLDS/$householdId"), counted)
-                .commit()
-        }.await()
     }
 
     /**
@@ -253,15 +225,12 @@ class FirestoreHouseholds(
     /** PLAN 3.1 Delete household as [FirestoreDeleteHousehold] sends it. */
     override suspend fun deleteHousehold(householdId: String): Deletion =
         auth.currentUser?.uid?.let { deletion.delete(it, householdId) } ?: Deletion.Failed
-
-    private companion object {
-        /** The server's time of the write, which the rules compare with `request.time`. */
-        val NOW: FieldValue = FieldValue.serverTimestamp()
-        const val INVITE_WINDOW = "inviteWindow"
-        const val INVITES_IN_WINDOW = "invitesInWindow"
-    }
 }
 
+/** The server's time of the write, which the rules compare with `request.time`. */
+internal val NOW: FieldValue = FieldValue.serverTimestamp()
+internal const val INVITE_WINDOW = "inviteWindow"
+internal const val INVITES_IN_WINDOW = "invitesInWindow"
 internal const val HOUSEHOLDS = "households"
 internal const val HOUSEHOLD_ID = "householdId"
 internal const val OWNER_UID = "ownerUid"

@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import check_debug_apk  # noqa: E402  # justified: must follow the sys.path insert above
+import check_ci_hardening  # noqa: E402  # justified: must follow the sys.path insert above
 import coverage_impact as ci  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -317,8 +317,8 @@ def ci_problems(text):
         problems.append("unit: the coverage impact tests step is missing or changed")
     elif CI_XML_STEP in unit and unit.index(CI_TESTS_STEP) > unit.index(CI_XML_STEP):
         problems.append("unit: the coverage impact tests run after the report they test")
-    # M1-63, M1-164, M1-153: the only unit steps with an `if:` (or a secret) are the ones scripts/check_debug_apk.py freezes, each once.
-    if not check_debug_apk.unit_conditions_ok(text):
+    # M1-164, M1-217: the only unit step with an `if:` or continue-on-error is the failure-only report upload scripts/check_ci_hardening.py freezes, once.
+    if not check_ci_hardening.unit_conditions_ok(text):
         problems.append("unit: if or continue-on-error")
     return problems
 

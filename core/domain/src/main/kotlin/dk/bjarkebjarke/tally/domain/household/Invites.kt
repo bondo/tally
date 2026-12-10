@@ -59,4 +59,17 @@ object Invites {
         windowStartMs: Long?,
         nowMs: Long,
     ): Boolean = windowStartMs == null || nowMs >= windowStartMs + WINDOW_MS
+
+    /**
+     * When the invite limit ends, from the household doc's count and window start and the phone's clock: the window's
+     * end when it holds [CAP] invites and is still live, else null (no limit to show).
+     */
+    fun limitResetsAt(
+        invitesInWindow: Long?,
+        windowStartMs: Long?,
+        nowMs: Long,
+    ): Long? {
+        val windowEnd = windowStartMs?.plus(WINDOW_MS)
+        return if ((invitesInWindow ?: 0L) >= CAP && windowEnd != null && nowMs < windowEnd) windowEnd else null
+    }
 }

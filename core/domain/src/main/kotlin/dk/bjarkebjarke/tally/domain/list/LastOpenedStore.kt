@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.domain.list
 
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
 /**
@@ -13,6 +14,9 @@ import kotlinx.coroutines.withContext
 interface LastOpenedStore {
     /** Every stored time by list id. */
     suspend fun all(): Map<String, Long>
+
+    /** Every stored time by list id, again after each write, so a list that was just opened moves up at once. */
+    fun times(): Flow<Map<String, Long>>
 
     /** Stores [atMs] as [listId]'s time in place of any other; false when it could not be written. */
     suspend fun save(

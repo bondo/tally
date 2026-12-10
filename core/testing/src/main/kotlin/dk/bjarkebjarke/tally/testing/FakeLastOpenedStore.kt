@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.testing
 
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The last-opened times in memory (M2-26); [steps] gets "clearLastOpened". */
 class FakeLastOpenedStore(
@@ -9,9 +11,12 @@ class FakeLastOpenedStore(
     var deleteFails: Boolean = false,
     val steps: MutableList<String> = mutableListOf(),
 ) : LastOpenedStore {
-    var times: Map<String, Long> = initial
+    private val flow = MutableStateFlow(initial)
+    var times: Map<String, Long> by flow::value
 
     override suspend fun all() = times
+
+    override fun times(): Flow<Map<String, Long>> = flow
 
     override suspend fun save(
         listId: String,

@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
@@ -71,10 +72,10 @@ class DeleteAccountEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
-            val bobsInvite = checkNotNull(households.createInvite(home))
+            val bobsInvite = checkNotNull(households.inviteCode(home))
             val dan = signIn("Dan") // no household
             val eve = signIn("Eve")
             val eves = member(households.create("Eves")) // the last member of it
@@ -106,7 +107,7 @@ class DeleteAccountEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
             signIn("Ann")
@@ -173,7 +174,7 @@ class DeleteAccountEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
             assertEquals(false, deletion.hasOtherMembers(ann, home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))

@@ -43,10 +43,10 @@ class RemoveMemberEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val (toBob, again, kept) = List(3) { checkNotNull(households.createInvite(home)) }
+            val (toBob, again, kept) = List(3) { checkNotNull(households.inviteCode(home)) }
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
-            repeat(REMOVED_INVITES) { checkNotNull(households.createInvite(home)) } // two pages and a full batch
+            repeat(REMOVED_INVITES) { checkNotNull(households.inviteCode(home)) } // two pages and a full batch
 
             signIn("Ann")
             assertEquals(Removal.Removed, households.removeMember(home, bob))
@@ -72,7 +72,7 @@ class RemoveMemberEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val (toBob, again, toCat) = List(3) { checkNotNull(households.createInvite(home)) }
+            val (toBob, again, toCat) = List(3) { checkNotNull(households.inviteCode(home)) }
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
             val cat = signIn("Cat")
@@ -107,7 +107,7 @@ class RemoveMemberEmulatorTest {
         fixture {
             signIn("Ann")
             val home = member(households.create("Home"))
-            val codes = List(LEFT_MARKERS) { checkNotNull(households.createInvite(home)) }
+            val codes = List(LEFT_MARKERS) { checkNotNull(households.inviteCode(home)) }
             val gone =
                 codes.mapIndexed { i, code ->
                     signIn("Member$i").also { assertEquals(Membership.Member(home), households.join(code)) }
@@ -125,12 +125,12 @@ class RemoveMemberEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val (toBob, toCat) = List(2) { checkNotNull(households.createInvite(home)) }
+            val (toBob, toCat) = List(2) { checkNotNull(households.inviteCode(home)) }
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
             val cat = signIn("Cat")
             assertEquals(Membership.Member(home), households.join(toCat))
-            val cats = List(OVER_THE_REMOVE_BATCH) { checkNotNull(households.createInvite(home)) }.toSet()
+            val cats = List(OVER_THE_REMOVE_BATCH) { checkNotNull(households.inviteCode(home)) }.toSet()
 
             signIn("Bob") // a plain member: no page of Cat's invites goes first
             assertEquals(Removal.NotOwner, households.removeMember(home, cat))
@@ -151,10 +151,10 @@ class RemoveMemberEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
-            val bobs = List(OVER_THE_REMOVE_BATCH) { checkNotNull(households.createInvite(home)) }.toSet()
+            val bobs = List(OVER_THE_REMOVE_BATCH) { checkNotNull(households.inviteCode(home)) }.toSet()
             signIn("Ann")
             names.onSave = {
                 // between the removal's household read and its invite query: Ann hands the household to Bob (M1-53)

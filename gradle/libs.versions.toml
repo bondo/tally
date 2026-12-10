@@ -4,6 +4,7 @@ kotlin = "2.4.21"
 composeBom = "2026.09.00"
 activityCompose = "1.13.0"
 coreKtx = "1.19.1"
+tracing = "1.2.0"
 lifecycle = "2.10.0"
 datastore = "1.1.7"
 kotest = "6.2.7"
@@ -28,7 +29,7 @@ spotless = "8.12.0"
 ktlint = "1.8.0"
 kover = "0.9.11"
 licensee = "1.14.1"
-pitest = "1.30.2"
+pitest = "1.22.1"
 # M1-124: the PIT JUnit 5 plugin runs Kotest 6 and JUnit 5 tests; its version is independent of PIT's.
 pitestJunit5 = "1.2.3"
 # Issue 254 / M1-02: the Firebase BoM pins Auth and Firestore. Dependabot bumps it; the Google Services plugin is M1-30.
@@ -51,6 +52,7 @@ kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-cor
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test-jvm", version.ref = "kotlinxCoroutines" }
 compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version.ref = "composeRulesDetekt" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
+androidx-tracing = { module = "androidx.tracing:tracing", version.ref = "tracing" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }

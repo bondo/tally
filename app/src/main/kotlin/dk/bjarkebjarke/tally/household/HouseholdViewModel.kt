@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Households
+import dk.bjarkebjarke.tally.domain.household.InviteResult
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.domain.household.splitAtExpiry
@@ -170,14 +171,17 @@ class HouseholdViewModel(
         state.update { it.copy(busy = true, message = null) }
         viewModelScope.launch {
             val result = connectivity.whenOnline { households.createInvite(householdId) }
-            val code = (result as? ConnectionResult.Done)?.value
+            val made = (result as? ConnectionResult.Done)?.value
+            val code = (made as? InviteResult.Created)?.code
             state.update {
                 it.copy(
                     busy = false,
                     shareCode = code,
+                    inviteLimitResetsAt = (made as? InviteResult.LimitReached)?.resetsAtMs,
                     message =
                         when {
                             result == ConnectionResult.NeedsConnection -> HouseholdMessage.NeedsConnection
+                            made is InviteResult.LimitReached -> HouseholdMessage.InviteLimitReached
                             code == null -> HouseholdMessage.InviteFailed
                             else -> null
                         },
@@ -262,6 +266,8 @@ data class HouseholdUiState(
     val message: HouseholdMessage? = null,
     /** A new invite's code for the screen to share, then [HouseholdViewModel.shared]. */
     val shareCode: String? = null,
+    /** With [HouseholdMessage.InviteLimitReached]: when the invite window ends (epoch millis). */
+    val inviteLimitResetsAt: Long? = null,
     /** The leave, remove, make owner or delete the user was asked to confirm. */
     val confirm: ManageConfirm? = null,
 )
@@ -288,6 +294,7 @@ enum class HouseholdMessage {
     CreateFailed,
     AlreadyInHousehold,
     InviteFailed,
+    InviteLimitReached,
     RevokeFailed,
     TransferFirst,
     ManageFailed,

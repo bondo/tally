@@ -5,6 +5,7 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -90,7 +91,7 @@ class ListsEmulatorTest {
         fixture {
             on.signIn("Ann")
             val home = on.member(on.households.create("Home"))
-            val code = checkNotNull(on.households.createInvite(home))
+            val code = checkNotNull(on.households.inviteCode(home))
             val mine = (lists.create(ListKind.PLAIN, "Mine") as ListCreation.Created).id
             val shared = (lists.create(ListKind.PLAIN, "Shared") as ListCreation.Created).id
             val going = (lists.create(ListKind.PLAIN, "Going") as ListCreation.Created).id
