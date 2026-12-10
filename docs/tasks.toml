@@ -3262,7 +3262,17 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7576210653 item 1 (docs/milestones/M2.md section 7, F5); split for size (R1-03 and R2-01 of PR 772: the harness is M2-50.3, the debug cleartext M2-50.2). Normal env (core/, settings.gradle.kts; no process file). A new Android library :core:testing-android (settings include, build file on the existing Android library convention, manifest) gets the emulator half of :core:data's androidTest FirebaseEmulator: the Auth and Firestore emulator REST calls (oobCodes, openVerificationLink, resetPassword, accounts, accountExists, disableUser, emailPrivacy, rules loading) and a new admin write past the rules for seeding (the Firestore emulator's `Authorization: Bearer owner`). The Context, FirebaseApp and Firestore half stays in :core:data; :core:testing stays a JVM module (org.json belongs in an APK only). Moved, not copied: :core:data's androidTest uses the module, and every :core:data emulator test keeps passing in the ui job. Tests first: the admin seeding write is new code, so an emulator test in :core:data shows a doc written past the rules (allowed) that the same write as a signed-in user is denied (negative), and a REST call to a stopped port fails naming the service (as requireReachable). About 300 changed lines (a move counts as a delete and an add)"
+notes = "Owner decision 7576210653 item 1 (docs/milestones/M2.md section 7, F5); split for size (R1-03 and R2-01 of PR 772: the harness is M2-50.3, the debug cleartext M2-50.2). Normal env (core/, settings.gradle.kts; no process file). A new Android library :core:testing-android (settings include, build file on the existing Android library convention, manifest) gets the emulator half of :core:data's androidTest FirebaseEmulator: the Auth and Firestore emulator REST calls (oobCodes, openVerificationLink, resetPassword, accounts, accountExists, disableUser, emailPrivacy, rules loading) (the admin seeding write is M2-50.4). The Context, FirebaseApp and Firestore half stays in :core:data; :core:testing stays a JVM module (org.json belongs in an APK only). Moved, not copied: :core:data's androidTest uses the module, and every :core:data emulator test keeps passing in the ui job. Tests first: the module is a move, so every :core:data emulator test keeps passing in the ui job. About 435 counted lines (a move counts as a delete and an add; the seeding write was split out for size, PR 782)"
+
+[[task]]
+id = "M2-50.4"
+title = "Flow tests 1e: an admin seeding write in :core:testing-android, a Firestore document written past the rules"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-50"]
+notes = "Split from M2-50 for size (PR 782 was 551 counted lines). Owner decision 7576210653 item 1 (M2.md section 7, F5). Normal env (core/testing-android, core/data androidTest). EmulatorRest.seedDocument(path, fields, port): the Firestore emulator's REST write with `Authorization: Bearer owner`, which skips the rules, for seeding what a flow test starts from; a refused connection fails naming the service (as requireReachable). Tests first: an emulator test in :core:data shows a doc written past the rules (allowed, read back under allow-all rules), and negative cases: the same write as a signed-in user is denied (PERMISSION_DENIED), and a REST call to a stopped port fails with 'Firestore emulator is not reachable'. The first commit may hold a stub that throws so the test compiles and fails for the right reason. About 120 changed lines"
 
 [[task]]
 id = "M2-50.2"

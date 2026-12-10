@@ -83,5 +83,5 @@ object AuthEmulator {
         body: JSONObject?,
         what: String,
         authorization: String? = null,
-    ) = EmulatorRest.send(method, url, body, what, EmulatorRest.Target("Auth", authorization))
+    ) = EmulatorRest.send(method, url, body, what, authorization)
 }
