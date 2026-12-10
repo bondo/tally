@@ -17,7 +17,8 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-HELPER = "core/testing-android/src/main/kotlin/dk/bjarkebjarke/tally/testing/android/EmulatorRest.kt"  # M2-50: the ports and the project live in :core:testing-android; FirebaseEmulator.kt aliases them
+# M2-50: the ports and the project live in :core:testing-android; FirebaseEmulator.kt aliases them.
+HELPER = "core/testing-android/src/main/kotlin/dk/bjarkebjarke/tally/testing/android/EmulatorRest.kt"
 SMOKE = "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/EmulatorSmokeTest.kt"
 TESTS_CMD = "python3 -I scripts/test_check_ui_emulators.py"
 CHECK_CMD = "python3 -I scripts/check_ui_emulators.py"
