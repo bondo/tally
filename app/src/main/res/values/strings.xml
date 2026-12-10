@@ -196,4 +196,16 @@
     <string name="lists_private">Private</string>
     <string name="lists_shared">Shared</string>
     <string name="lists_shared_by">Shared by %1$s</string>
+    <string name="new_list_title">New list</string>
+    <string name="new_list_name">List name</string>
+    <string name="new_list_name_empty">Enter a name</string>
+    <string name="new_list_name_long">Use at most 80 characters</string>
+    <string name="new_list_type">List type</string>
+    <string name="new_list_plain">Plain list</string>
+    <string name="new_list_plain_note">Items with a name, sorted by name</string>
+    <string name="new_list_collection">Collection</string>
+    <string name="new_list_collection_note">Items with release and re-release year, sorted by year</string>
+    <string name="new_list_type_fixed">The type cannot be changed later.</string>
+    <string name="new_list_cancel">Cancel</string>
+    <string name="new_list_create">Create</string>
 </resources>
