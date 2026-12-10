@@ -30,6 +30,7 @@ object FirebaseEmulator {
     private const val UNREACHABLE_PORT = 1
     private const val CONNECT_TIMEOUT_MS = 2_000
     private const val RULES_FILE = "firestore.rules"
+    private const val DOCUMENTS = "projects/$PROJECT_ID/databases/(default)/documents"
     private const val ALLOW_ALL_RULES =
         "rules_version = '2'; service cloud.firestore { match /databases/{db}/documents " +
             "{ match /{doc=**} { allow read, write: if true; } } }"
@@ -138,6 +139,22 @@ object FirebaseEmulator {
             "Disabling the user",
             authorization = "Bearer owner",
         )
+
+    /**
+     * Commits [writes] (REST `Write` objects naming documents by their path) past the rules, as an administrator: the
+     * Firestore emulator takes the token `owner` as admin access. For another phone's write while this one is offline.
+     */
+    fun commitAsAdmin(vararg writes: JSONObject) =
+        send(
+            "POST",
+            URL("http://$HOST:$FIRESTORE_PORT/v1/$DOCUMENTS:commit"),
+            JSONObject().put("writes", JSONArray(writes.toList())),
+            "Committing as an administrator",
+            authorization = "Bearer owner",
+        )
+
+    /** A REST document name. */
+    fun document(path: String) = "$DOCUMENTS/$path"
 
     /** Turns email enumeration protection on (as in the real project, M1-O1, M1.md R1) or off (the default). */
     fun emailPrivacy(on: Boolean) {
