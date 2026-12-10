@@ -1590,7 +1590,9 @@ def check_simple(cmd, state, depth):
             check_command_string(body, child(state), depth + 1)
         return
     if prog == "eval":  # R2-01 of #768: eval runs in this shell, so what it assigns, traps and namerefs holds after it (the floor kept main's child)
+        scope = state.get("scope", ())  # R3-01 of #768: bash parses eval's string on its own, so a closer in it ends no outer body
         check_command_string(" ".join(args), child(state) if floor else state, depth + 1)
+        state["scope"] = scope
         return
     if prog == "trap":  # the first non-option argument is a command string the shell runs later (R5-01)
         if not floor and any(a.upper() in ("DEBUG", "RETURN", "ERR") for a in args):  # R1-05 of #768: it may run before any later command
