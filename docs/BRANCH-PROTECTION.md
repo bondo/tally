@@ -56,10 +56,10 @@ Tick these rules:
 | - Allowed merge methods | **Squash** only |
 | Require status checks to pass | on |
 | - Require branches to be up to date before merging | off (docs/DECISIONS.md MG4) |
-| - Status checks that are required | the 13 checks below, each with its source set to **GitHub Actions** |
+| - Status checks that are required | the 14 checks below, each with its source set to **GitHub Actions** |
 
-Required checks (13): `wrapper`, `static`, `selftests`, `unit`, `firebase`, `ui`, `screenshots`, `release-smoke`, `guards`, `secrets`, `tasks`,
-`python-lint`, `workflow-lint`. These are all the jobs in `ci.yml`; `scripts/test_firebase_ts.py` fails when the
+Required checks (14): `wrapper`, `static`, `selftests`, `unit`, `firebase`, `ui`, `screenshots`, `release-smoke`, `guards`, `secrets`, `tasks`,
+`python-lint`, `workflow-lint`, `firebase-tooling`. These are all the jobs in `ci.yml`; `scripts/test_firebase_ts.py` fails when the
 jobs, this list and the list in `docs/PLAN.md` differ.
 
 For each check, set the source (the "Integration" / app dropdown, **[unverified]** label) to **GitHub
