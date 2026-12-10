@@ -20,7 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** M2-30.1 (LIST-02): Create list opens the dialog; a created list opens its route (a stub until M2-31). */
+/** M2-30.4 (LIST-02): Create list opens the dialog; a created list opens its route (a stub until M2-31). */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
 class CreateListNavigationTest {
@@ -60,6 +60,22 @@ class CreateListNavigationTest {
         compose.onNodeWithText("OPEN $id").assertExists()
         compose.onNodeWithText("New list").assertDoesNotExist()
         compose.onNodeWithText("OPEN $id").performClick() // the stub's Back
+        compose.waitForIdle()
+        compose.onNodeWithText("Create list").assertExists()
+        compose.onNodeWithText("OPEN $id").assertDoesNotExist()
+    }
+
+    /** System Back (gesture or button) is the only way out of the stub route in the app: it must reach the Lists. */
+    @Test
+    fun systemBackFromTheOpenedListReturnsToTheLists() {
+        show()
+        compose.onNodeWithText("Create list").performClick()
+        compose.onNodeWithText("List name").performTextInput("Movies")
+        compose.onNodeWithText("Create").performClick()
+        compose.waitForIdle()
+        val id = stored().single().id
+        compose.onNodeWithText("OPEN $id").assertExists()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
         compose.onNodeWithText("Create list").assertExists()
         compose.onNodeWithText("OPEN $id").assertDoesNotExist()

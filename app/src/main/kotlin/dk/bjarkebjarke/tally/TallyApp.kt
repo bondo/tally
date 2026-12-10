@@ -129,7 +129,7 @@ fun TallyApp(
             if (state is StartUiState.Ready) {
                 // Saved across a recreated activity (R1-05), reset by a new step; closing it twice is harmless (R1-04).
                 var opened by rememberSaveable(state.route) { mutableStateOf(Opened.None) }
-                // M2-30.1: the list just created, open above the home (its screen is M2-31's; a stub until then).
+                // M2-30.4: the list just created, open above the home (its screen is M2-31's; a stub until then).
                 var openedList by rememberSaveable(state.route) { mutableStateOf<String?>(null) }
 
                 fun close(screen: Opened) {
@@ -260,7 +260,7 @@ private data class JoinKey(
     val code: String,
 )
 
-/** The open list's place on the back stack above the home (M2-30.1; the screen itself is M2-31). */
+/** The open list's place on the back stack above the home (M2-30.4; the screen itself is M2-31). */
 private data class OpenListKey(
     val id: String,
 )

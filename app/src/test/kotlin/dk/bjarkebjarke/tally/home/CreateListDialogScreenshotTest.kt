@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * M2-30.1 goldens of "New list" with the empty-name field error (LIST-02, wireframe 04) over the Lists screen: light
+ * M2-30.4 goldens of "New list" with the empty-name field error (LIST-02, wireframe 04) over the Lists screen: light
  * and dark in English and Danish and Danish light at 200 % font scale (owner decision Q3 A).
  */
 @RunWith(RobolectricTestRunner::class)
