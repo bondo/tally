@@ -2,7 +2,8 @@
 
 Run: python3 -I scripts/test_startup_measure.py
 
-No device and no Firebase: a fake adb (a callable over the argument list) and a fake emulator suite (a real HTTP server on loopback that speaks the few Auth and Firestore REST calls the script makes).
+No device and no Firebase: a fake adb (a callable over the argument list) and a fake emulator suite
+(a real HTTP server on loopback that speaks the few Auth and Firestore REST calls the script makes).
 """
 
 import json
