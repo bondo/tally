@@ -47,12 +47,10 @@ class CreateListViewModel
         /** "Create list": the dialog opens with an empty name and the plain type; an open dialog stays as it is. */
         fun open() = state.update { it ?: CreateListDraft("", ListKind.PLAIN, null) }
 
-        /** The text typed; the field error goes. */
         fun nameChanged(name: String) = state.update { it?.copy(name = name, error = null) }
 
         fun kindChosen(kind: ListKind) = state.update { it?.copy(kind = kind) }
 
-        /** Nothing is created; the next opening starts empty. */
         fun cancel() {
             state.value = null
         }

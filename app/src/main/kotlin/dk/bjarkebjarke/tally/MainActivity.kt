@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -20,8 +19,6 @@ import dk.bjarkebjarke.tally.account.avatarInitialOf
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
-import dk.bjarkebjarke.tally.home.CreateListRoute
-import dk.bjarkebjarke.tally.home.CreateListViewModel
 import dk.bjarkebjarke.tally.home.ListsViewModel
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
@@ -67,7 +64,6 @@ class MainActivity : ComponentActivity() {
     private val changePasswordModel: ChangePasswordViewModel by viewModels()
     private val deleteAccountModel: DeleteAccountViewModel by viewModels()
     private val listsModel: ListsViewModel by viewModels()
-    private val createListModel: CreateListViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -121,8 +117,6 @@ class MainActivity : ComponentActivity() {
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
-                onCreateList = createListModel::open,
-                createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
@@ -137,33 +131,30 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 enterName = { NameStepRoute(nameStepModel) },
-                signIn = { SignInContent() },
+                signIn = {
+                    val created by createAccountModel.uiState.collectAsStateWithLifecycle()
+                    SignInFlow(
+                        signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
+                        emailSignIn = { onBack, onCreate, onForgot ->
+                            EmailSignInRoute(
+                                emailSignInModel,
+                                EmailSignInActions(onBack, onForgotPassword = onForgot, onCreateAccount = onCreate),
+                            )
+                        },
+                        createAccount = { onBack -> CreateAccountRoute(createAccountModel, onBack) },
+                        resetPassword = { onBack -> ResetPasswordRoute(resetPasswordModel, onBack) },
+                        checkYourEmail = created.checkYourEmail,
+                        verifyEmail = {
+                            VerifyEmailRoute(
+                                verifyEmailModel,
+                                email = created.checkedEmail,
+                                onSignedOut = createAccountModel::checkYourEmailShown,
+                            )
+                        },
+                    )
+                },
             )
         }
-    }
-
-    @Composable
-    private fun SignInContent() {
-        val created by createAccountModel.uiState.collectAsStateWithLifecycle()
-        SignInFlow(
-            signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
-            emailSignIn = { onBack, onCreate, onForgot ->
-                EmailSignInRoute(
-                    emailSignInModel,
-                    EmailSignInActions(onBack, onForgotPassword = onForgot, onCreateAccount = onCreate),
-                )
-            },
-            createAccount = { onBack -> CreateAccountRoute(createAccountModel, onBack) },
-            resetPassword = { onBack -> ResetPasswordRoute(resetPasswordModel, onBack) },
-            checkYourEmail = created.checkYourEmail,
-            verifyEmail = {
-                VerifyEmailRoute(
-                    verifyEmailModel,
-                    email = created.checkedEmail,
-                    onSignedOut = createAccountModel::checkYourEmailShown,
-                )
-            },
-        )
     }
 }
 
