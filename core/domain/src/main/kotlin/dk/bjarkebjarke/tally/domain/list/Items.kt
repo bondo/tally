@@ -13,7 +13,7 @@ data class ItemFields(
 
 /** The open list (M2-19): the list doc and its items, from one listener each. */
 sealed interface OpenList {
-    /** Nothing read yet: the phone's copy does not hold the list. */
+    /** Nothing read yet: the phone's copy holds neither the list nor, for a list with items, any of its items. */
     data object Loading : OpenList
 
     data class Open(
@@ -21,7 +21,10 @@ sealed interface OpenList {
         val items: List<ListItem>,
     ) : OpenList
 
-    /** The list is gone, being deleted (M2.md L4) or no longer readable (SYNC-02): the screen leaves it. */
+    /**
+     * The list is gone, being deleted (M2.md L4) or no longer readable (SYNC-02): the screen leaves it. It follows the
+     * list doc's listener, so a removal or a deleted household shows only once the list doc changes (R1-06).
+     */
     data object AccessLost : OpenList
 }
 

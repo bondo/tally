@@ -16,6 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -43,10 +44,7 @@ class ItemsEmulatorTest {
     @After
     fun tearDown() = on.tearDown()
 
-    /**
-     * [block] with [listId] open, as the screen holds it; [shown] is what the open list shows. The list's create is
-     * sent first, or, [offline], queued with the network off.
-     */
+    /** [block] with [listId] open, as the screen holds it, [shown] what it shows; [offline]: the create is queued. */
     private fun withOpen(
         kind: ListKind = ListKind.COLLECTION,
         offline: Boolean = false,
@@ -178,13 +176,7 @@ class ItemsEmulatorTest {
     fun aSlowScreenStillGetsTheLatestItemsAfterManyChanges() =
         withOpen(offline = true) { listId, _ ->
             val slow = MutableStateFlow<OpenList>(OpenList.Loading)
-            val collector =
-                launch {
-                    items.open(listId).collect { state ->
-                        delay(POLL_MS)
-                        slow.value = state
-                    }
-                }
+            val collector = launch { items.open(listId).onEach { delay(POLL_MS) }.collect { slow.value = it } }
             try {
                 repeat(MANY) { items.add(listId, ItemFields("Item $it")) }
                 slow.until { (it as? OpenList.Open)?.items?.size == MANY }

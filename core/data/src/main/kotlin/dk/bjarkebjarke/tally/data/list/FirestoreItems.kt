@@ -6,10 +6,12 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
@@ -25,7 +27,10 @@ import dk.bjarkebjarke.tally.domain.list.TallyList
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.tasks.await
 import java.time.Year
@@ -45,74 +50,94 @@ class FirestoreItems(
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
     override fun open(listId: String): Flow<OpenList> {
-        val list =
-            listen("open.$listId.list", { it.metadata }, { list(listId).addSnapshotListener(INCLUDE, it) }) {
-                val read = it?.takeIf(DocumentSnapshot::exists)?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
-                // Not in the copy: loading till the server answers; else gone, being deleted or unreadable (SYNC-02).
-                when {
-                    read != null -> OpenList.Open(read, emptyList())
-                    it?.metadata?.isFromCache == true && !it.exists() -> OpenList.Loading
-                    else -> OpenList.AccessLost
-                }
-            }
-        val items =
-            listen("open.$listId.items", { it.metadata }, { items(listId).addSnapshotListener(INCLUDE, it) }) {
-                it?.let { snap -> snap.documents.mapNotNull(::item) to snap.metadata.isFromCache }
-            }
-        // An empty copy of a list with items has not read them yet. Access lost is final: the flow ends there, so a
-        // later offline snapshot of the gone list cannot turn it back into loading.
-        return combine(list, items) { doc, read ->
+        val list = listen("open.$listId.list", { it.metadata }) { list(listId).addSnapshotListener(INCLUDE, it) }
+        val items = listen("open.$listId.items", { it.metadata }) { items(listId).addSnapshotListener(INCLUDE, it) }
+        // An empty copy of a list with items has not read them. A denied listen is unreadable (SYNC-02) unless this
+        // phone had a write of the list unsent, as its create can land after the listens (R1-01). Access lost ends it.
+        return combine(list, items) { doc, snap ->
+            val read = doc.takeIf(DocumentSnapshot::exists)?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
             when {
+                read == null && doc.metadata.isFromCache && !doc.exists() -> OpenList.Loading
                 read == null -> OpenList.AccessLost
-                doc !is OpenList.Open -> doc
-                read.first.isEmpty() && read.second && doc.list.itemCount > 0 -> OpenList.Loading
-                else -> doc.copy(items = read.first)
+                snap.isEmpty && snap.metadata.isFromCache && read.itemCount > 0 -> OpenList.Loading
+                else -> OpenList.Open(read, snap.documents.mapNotNull(::item))
             }
-        }.transformWhile {
-            emit(it)
-            it != OpenList.AccessLost
-        }
+        }.retryWhen { cause, _ -> cause is FirebaseFirestoreException && sentPendingWrite(listId) }
+            .catch { if (it is FirebaseFirestoreException) emit(OpenList.AccessLost) else throw it }
+            .transformWhile {
+                emit(it)
+                it != OpenList.AccessLost
+            }
     }
 
-    /** One listener's reads, null for a failed one; it reports and detaches under [key] as the overview's do. */
-    private fun <S, T> listen(
+    /** Whether the list doc had a write of this phone's not yet sent, once every queued write is sent. */
+    private suspend fun sentPendingWrite(listId: String): Boolean =
+        try {
+            val pending = started { list(listId).get(Source.CACHE) }.await().metadata.hasPendingWrites()
+            if (pending) started { session.firestore().waitForPendingWrites() }.await()
+            pending
+        } catch (expected: FirebaseFirestoreException) {
+            false // not in the copy, a user change failed the wait, or the instance was terminated
+        }
+
+    /**
+     * [register]'s listener as a conflated flow of its latest snapshot, reporting `hasPendingWrites` under [key] (L19).
+     * An error, or a registration on the instance a sign-out terminated, ends it with a [FirebaseFirestoreException].
+     */
+    private fun <S : Any> listen(
         key: String,
         metadata: (S) -> SnapshotMetadata,
         register: (EventListener<S>) -> ListenerRegistration,
-        read: (S?) -> T,
-    ): Flow<T> =
+    ): Flow<S> =
         callbackFlow {
-            val registration =
-                register { snap, error ->
-                    val ok = snap?.takeIf { error == null }
-                    if (ok == null) {
-                        session.unsent.detach(key)
-                    } else {
-                        session.unsent.report(key, metadata(ok).hasPendingWrites())
+            val listener =
+                EventListener<S> { snap, error ->
+                    if (error != null) {
+                        close(error)
+                    } else if (snap != null) {
+                        session.unsent.report(key, metadata(snap).hasPendingWrites())
+                        trySend(snap)
                     }
-                    trySend(read(ok))
                 }
+            val registration =
+                try {
+                    register(listener)
+                } catch (expected: IllegalStateException) {
+                    null
+                }
+            if (registration == null) close(FirebaseFirestoreException("terminated", Code.ABORTED))
             awaitClose {
-                registration.remove()
+                registration?.remove()
                 session.unsent.detach(key)
             }
-        }
+        }.conflate()
 
     override suspend fun add(
         listId: String,
         fields: ItemFields,
     ): ItemAdd {
         val uid = auth.currentUser?.uid
-        val refused = refusal(fields, uid, cachedList(listId))
+        val refused = refusal(fields, uid, uid?.let { cachedList(listId) })
         if (refused != null || uid == null) return refused ?: ItemAdd.Failed
-        val item = items(listId).document()
         val set =
             listOfNotNull(fields.releaseYear?.let { RELEASE to it }, fields.reReleaseYear?.let { RE_RELEASE to it })
         val created =
             mapOf(NAME to ListValidation.normalizedItemName(fields.name), HAVE to false, CREATED_BY to uid) +
                 (CREATED_AT to NOW) + set
-        commit(listId, checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, false), null)), item, created, uid)
-        return ItemAdd.Added(item.id)
+        return try {
+            // nothing in here suspends, so the IllegalStateException is never a CancellationException
+            val item = items(listId).document()
+            commit(
+                listId,
+                checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, false), null)),
+                item,
+                created,
+                uid,
+            )
+            ItemAdd.Added(item.id)
+        } catch (expected: IllegalStateException) {
+            ItemAdd.Failed // the instance a sign-out terminated
+        }
     }
 
     /** Why [fields] cannot be added: the name first, then a list not in the copy, the years, the cap of M2.md L8. */
@@ -166,7 +191,7 @@ class FirestoreItems(
 
     private suspend fun cached(ref: DocumentReference): DocumentSnapshot? =
         try {
-            ref.get(Source.CACHE).await().takeIf { it.exists() }
+            started { ref.get(Source.CACHE) }.await().takeIf { it.exists() }
         } catch (expected: FirebaseFirestoreException) {
             null // not in the copy, or the instance was terminated
         }
