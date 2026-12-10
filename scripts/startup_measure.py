@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Cold-start measurement, part 1a (M2-43, #713; docs/milestones/M2.md section 6): seed a household owner, parse and summarize.
+"""Cold-start measurement, part 3a (M2-43, #713; docs/milestones/M2.md section 6): seed a household owner, parse and summarize.
 
 Seeds the slow path (self-heal plus the owner's marker list) through the Auth and Firestore emulator REST APIs (project demo-tally):
 a verified-email user, the users doc's name, a Live household, the owner's member doc and one leftover removed marker. Also the pure
 parts of a run: TotalTime and `Fully drawn` parsing, and the summary (the first run is the warm-up and is discarded; median, min and
-max of the others, a failed run counted never dropped). Part 1b (M2-43.0) adds adb, the sign-in, the owner-path check, set P and the
-CLI; M2-43.1 the other sets, base and head, the table and phone mode. Python standard library only.
+max of the others, a failed run counted never dropped). Part 3b (M2-43.3) adds adb, the sign-in, the owner-path check, set P and the
+CLI; M2-43.1 (3c) the other sets, base and head, the table and phone mode. Python standard library only.
 """
 
 import json
