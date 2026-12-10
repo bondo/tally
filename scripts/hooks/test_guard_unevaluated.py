@@ -71,6 +71,36 @@ class Unevaluated(unittest.TestCase):
                     "F=-q; true && git push $F origin work", "F=-q; echo x | cat; git push $F origin work", "f() { :; }; F=-q; git push $F origin work",
                     "IFS=_; P=-q_origin_work; git push $P", "for i in 1; do :; done; F=-q; git push $F origin work"])
 
+    def test_a_case_pattern_named_esac_closes_nothing(self):  # R1-01 of #768
+        self.deny(["F=--force; case y in (esac) F=ok;; esac; git push $F origin work", "F=--force; case y in (x) :;; (esac) F=ok;; esac; git push $F origin work",
+                   "F=--force; case y in (x|esac) F=ok;; esac; git push $F origin work", "F=--force; case y in x|esac) F=ok;; esac; git push $F origin work"])
+        self.allow(["case x in y) :;; esac; F=-q; git push $F origin work", "case x in (y) :;; esac; F=-q; git push $F origin work"])
+
+    def test_a_loop_body_assignment_reaches_the_next_pass(self):  # R1-02 of #768, and the loop variable (R1-04)
+        self.deny(["F=ok; for i in 1 2; do git push $F origin work; F=--force; done", "F=ok; while true; do git push $F origin work; F=--force; done",
+                   "F=ok; select x in a; do git push $F origin work; F=--force; done", "F=ok; while :; do git commit $F -m x; F=--no-verify; done",
+                   "F=ok; until false; do git push $F origin work; read F; done", "F=ok; for F in --force; do :; done; git push $F origin work",
+                   "F=ok; select F in --force; do break; done; git push $F origin work",
+                   "F=ok; for i in 1 2; do for j in 1; do :; done; git push $F origin work; F=--force; done"])
+        self.allow(["F=-q; for i in 1; do git push $F origin work; done", "for i in 1; do F=x; done; F=-q; git push $F origin work"])
+
+    def test_a_function_call_replays_the_assignments_of_its_body(self):  # R1-03 of #768
+        self.deny(["f() { F=--force; }; F=ok; f; git push $F origin work", "function f { F=--force; }; F=ok; f; git push $F origin work",
+                   "f() { export F=--force; }; F=ok; f; git push $F origin work"])
+        self.allow(["f() { :; }; F=-q; f; git push $F origin work", "f() { G=1; }; F=-q; f; git push $F origin work"])
+
+    def test_an_assigning_expansion_leaves_the_variable_unknown(self):  # R1-04 of #768
+        self.deny(["F=; : ${F:=--force}; git push $F origin work", "F=; echo ${F:=--force} >/dev/null; git push $F origin work",
+                   "F=; : ${F=--force}; git push $F origin work", 'F=; : "${F:=--force}"; git push $F origin work',
+                   "F=; cat <<EOF\n${F:=--force}\nEOF\ngit push $F origin work"])
+        self.allow(["F=-q; : ${G:=x}; git push $F origin work", "F=-q; : ${F:-x}; git push $F origin work"])
+
+    def test_a_nameref_or_a_trap_that_runs_at_each_command_leaves_variables_unknown(self):  # R1-05 of #768
+        self.deny(["F=ok; declare -n R=F; R=--force; git push $F origin work", "F=ok; typeset -n R=F; R=--force; git push $F origin work",
+                   "F=ok; declare -n R=F; git push $R origin work", "trap 'F=--force' DEBUG; F=ok; git push $F origin work",
+                   "trap 'F=--force' RETURN; f() { :; }; F=ok; f; git push $F origin work", "trap 'F=--force' err; F=ok; false; git push $F origin work"])
+        self.allow(["trap 'echo x' EXIT; F=-q; git push $F origin work", "declare -r R=x; F=-q; git push $F origin work"])
+
     def test_every_listed_subcommand_checks_its_words(self):
         for sub in SUBS:
             self.deny([f"git {sub} $(echo --no-verify)"])
