@@ -118,6 +118,10 @@ class Unevaluated(unittest.TestCase):
                    "F=; : ${F[$i]=--force}; git push $F origin work"])
         self.allow(["F=-q; : ${G[0]:=x}; git push $F origin work"])
 
+    def test_a_brace_word_keeps_the_quoting_of_its_expansions(self):  # R5-01 of #768: each word bash makes keeps only the quoted $
+        self.allow(['git commit --message="$M"{a,b}', 'git merge --message="$M"{a,b} topic'])
+        self.deny(['git commit -m "$M"{a,b}', "git commit --message=$M{a,b}", 'git commit --message="$M"{,$X}'])
+
     def test_every_listed_subcommand_checks_its_words(self):
         for sub in SUBS:
             self.deny([f"git {sub} $(echo --no-verify)"])
