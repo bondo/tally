@@ -53,8 +53,8 @@
 <path d="M1129 547 H1133 V562 H1315 V542 H1327" class="edge s3" data-from="M2-38" data-to="M2-39" marker-end="url(#ah3)"/>
 <path d="M1496 546 H1509" class="edge s0" data-from="M2-39" data-to="M2-FU" marker-end="url(#ah0)"/>
 <path d="M757 475 H762 V444 H772" class="edge s3" data-from="M2-40" data-to="M2-24" marker-end="url(#ah3)"/>
-<path d="M202 546 H217" class="edge s1" data-from="M2-43" data-to="M2-43.1" marker-end="url(#ah1)"/>
-<path d="M386 546 H403" class="edge s2" data-from="M2-43.1" data-to="M2-44" marker-end="url(#ah2)"/>
+<path d="M386 546 H403" class="edge s1" data-from="M2-43.1" data-to="M2-44" marker-end="url(#ah1)"/>
+<path d="M202 546 H217" class="edge s2" data-from="M2-43.3" data-to="M2-43.1" marker-end="url(#ah2)"/>
 <path d="M572 543 H577 V562 H762 V552 H772" class="edge s0" data-from="M2-44" data-to="M2-23" marker-end="url(#ah0)"/>
 <path d="M572 551 H578 V650 H588" class="edge s0" data-from="M2-44" data-to="M2-O3" marker-end="url(#ah0)"/>
 <path d="M941 679 H945 V622 H960" class="edge s1" data-from="M2-45" data-to="M2-46" marker-end="url(#ah1)"/>
@@ -83,7 +83,7 @@
 <path d="M202 196 H217" class="edge s3 crit" data-from="M1-47" data-to="M1-48" marker-end="url(#ac3)"/>
 <path d="M386 196 H403" class="edge s4 crit" data-from="M1-48" data-to="M1-FU" marker-end="url(#ac4)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 260/267 done, 7 open</text>
-<text x="34" y="332" class="fg h">M2 Inventory lists: 24/61 done, 37 open</text>
+<text x="34" y="332" class="fg h">M2 Inventory lists: 25/62 done, 37 open</text>
 <text x="34" y="724" class="fg h">M6 Release: 15/23 done, 8 open</text>
 <text x="34" y="956" class="fg h">MO Owner backlog: 15/29 done, 14 open</text>
 <g data-id="M1-47" data-state="ready"><title>M1-47: R12 screens vs wireframes for M1 (issue 65 review catalogue) (ready)</title><rect x="34" y="184" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="196" r="4.5" class="ok mk-ready"/><text x="54" y="201" class="fg n">M1-47</text></g>
@@ -119,8 +119,8 @@
 <g data-id="M2-35" data-state="blocked"><title>M2-35: Offline banner (SYNC-01, OQ-14; wireframe 06) (blocked)</title><rect x="589" y="534" width="168" height="24" rx="4" class="nd-blocked"/><rect x="595" y="542" width="8" height="8" class="warn mk-blocked"/><text x="609" y="551" class="fg n">M2-35</text></g>
 <g data-id="M2-36" data-state="blocked"><title>M2-36: Done-when: two-client sync UI test (SYNC-02) (blocked)</title><rect x="589" y="574" width="168" height="24" rx="4" class="nd-blocked"/><rect x="595" y="582" width="8" height="8" class="warn mk-blocked"/><text x="609" y="591" class="fg n">M2-36</text></g>
 <g data-id="M2-37" data-state="blocked"><title>M2-37: Privacy text en/da and the stories wording after the M2 decisions (docs) (blocked)</title><rect x="961" y="382" width="168" height="24" rx="4" class="nd-blocked"/><rect x="967" y="390" width="8" height="8" class="warn mk-blocked"/><text x="981" y="399" class="fg n">M2-37</text></g>
-<g data-id="M2-43" data-state="review"><title>M2-43: Startup measurement 3: scripts/startup_measure.py part 1, seed the owner, sign in, one cold-sta… (in progress)</title><rect x="34" y="534" width="168" height="24" rx="4" class="nd-review"/><polygon points="39,550 49,550 44,541" class="info mk-progress"/><text x="54" y="551" class="fg n">M2-43</text></g>
-<g data-id="M2-43.1" data-state="blocked"><title>M2-43.1: Startup measurement 3b: scripts/startup_measure.py part 2, the delayed and offline sets, base an… (blocked)</title><rect x="218" y="534" width="168" height="24" rx="4" class="nd-blocked"/><rect x="224" y="542" width="8" height="8" class="warn mk-blocked"/><text x="238" y="551" class="fg n">M2-43.1</text></g>
+<g data-id="M2-43.3" data-state="review"><title>M2-43.3: Startup measurement 3b: scripts/startup_measure.py, adb, sign in, the owner-path checks, one co… (in progress)</title><rect x="34" y="534" width="168" height="24" rx="4" class="nd-review"/><polygon points="39,550 49,550 44,541" class="info mk-progress"/><text x="54" y="551" class="fg n">M2-43.3</text></g>
+<g data-id="M2-43.1" data-state="blocked"><title>M2-43.1: Startup measurement 3c: scripts/startup_measure.py part 2, the delayed and offline sets, base an… (blocked)</title><rect x="218" y="534" width="168" height="24" rx="4" class="nd-blocked"/><rect x="224" y="542" width="8" height="8" class="warn mk-blocked"/><text x="238" y="551" class="fg n">M2-43.1</text></g>
 <g data-id="M2-44" data-state="blocked"><title>M2-44: Startup measurement 4: CI workflow that measures the cold start on a GitHub runner emulator a… (blocked)</title><rect x="404" y="534" width="168" height="24" rx="4" class="nd-blocked"/><rect x="410" y="542" width="8" height="8" class="warn mk-blocked"/><text x="424" y="551" class="fg n">M2-44</text></g>
 <g data-id="M2-45" data-state="blocked"><title>M2-45: Update gate emits the stored minimum first, then the fetched one, so the first frame does not … (blocked)</title><rect x="773" y="666" width="168" height="24" rx="4" class="nd-blocked"/><rect x="779" y="674" width="8" height="8" class="warn mk-blocked"/><text x="793" y="683" class="fg n">M2-45</text></g>
 <g data-id="M2-46" data-state="blocked"><title>M2-46: Self-heal off the first frame: pending() emits no notice first and runs its server reads in the b… (blocked)</title><rect x="961" y="604" width="168" height="24" rx="4" class="nd-blocked"/><rect x="967" y="612" width="8" height="8" class="warn mk-blocked"/><text x="981" y="621" class="fg n">M2-46</text></g>
@@ -174,5 +174,5 @@
 <text x="24" y="1274" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1294" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1314" class="muted s">79 transitive arrows hidden.</text>
-<text x="24" y="1334" class="muted s">Also not drawn: 436 dependencies on done or dropped tasks, 0 on whole milestones.</text>
+<text x="24" y="1334" class="muted s">Also not drawn: 438 dependencies on done or dropped tasks, 0 on whole milestones.</text>
 </svg>

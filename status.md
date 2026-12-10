@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 260/267 (97%) | 7 |
-| M2 | Inventory lists | 24/61 (39%) | 37 |
+| M2 | Inventory lists | 25/62 (40%) | 37 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -415,7 +415,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 24/61 done (39%), 37 open.
+**Progress:** 25/62 done (40%), 37 open.
 
 ### Tasks
 
@@ -471,8 +471,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-37 | Privacy text en/da and the stories wording after the M2 decisions (docs) | blocked | M2-O1, M2-24, M2-25, M2-26, M2-28 | implementer |  |
 | M2-41 | Startup measurement 1&#58; report fully drawn when the start root is Ready, and trace sections for … | done | none | implementer |  |
 | M2-42 | Startup measurement 2&#58; a benchmark build type (release-like, debug-signed) on the Firebase emul… | done | none | implementer |  |
-| M2-43 | Startup measurement 3&#58; scripts/startup_measure.py part 1, seed the owner, sign in, one cold-sta… | in progress | M2-41, M2-42 | implementer | [#774](https://github.com/bondo/tally/issues/774) |
-| M2-43.1 | Startup measurement 3b&#58; scripts/startup_measure.py part 2, the delayed and offline sets, base an… | blocked | M2-43 | implementer |  |
+| M2-43 | Startup measurement 3a&#58; scripts/startup_measure.py, seed the owner through the emulator REST A… | done | M2-41, M2-42 | implementer |  |
+| M2-43.3 | Startup measurement 3b&#58; scripts/startup_measure.py, adb, sign in, the owner-path checks, one co… | in progress | M2-43 | implementer | [#775](https://github.com/bondo/tally/issues/775) |
+| M2-43.1 | Startup measurement 3c&#58; scripts/startup_measure.py part 2, the delayed and offline sets, base an… | blocked | M2-43, M2-43.3 | implementer |  |
 | M2-44 | Startup measurement 4&#58; CI workflow that measures the cold start on a GitHub runner emulator a… | blocked | M2-43.1 | implementer |  |
 | M2-45 | Update gate emits the stored minimum first, then the fetched one, so the first frame does not … | blocked | M2-44, M2-O3 | implementer |  |
 | M2-46 | Self-heal off the first frame&#58; pending() emits no notice first and runs its server reads in the b… | blocked | M2-44, M2-O3, M2-45, M2-23 | implementer |  |
@@ -480,8 +481,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-48 | Optional&#58; create the account view models only on the Account screen, and apply the stored crash-r… | blocked | M2-44, M2-O3 | implementer |  |
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | ready | M1-32, M1-O3 | implementer |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
-| M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49 | process |  |
-| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-40, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-38, M2-39 | implementer |  |
+| M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49 | process |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-40, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-38, M2-39 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -515,8 +516,8 @@ flowchart LR
     n23["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (blocked)"]:::blocked
     n24["M2-36 Done-when: two-client sync UI test (S… (blocked)"]:::blocked
     n25["M2-37 Privacy text en/da and the stories wor… (blocked)"]:::blocked
-    n26["M2-43 Startup measurement 3: scripts/startu… (in progress)"]:::progress
-    n27["M2-43.1 Startup measurement 3b: scripts/start… (blocked)"]:::blocked
+    n26["M2-43.3 Startup measurement 3b: scripts/start… (in progress)"]:::progress
+    n27["M2-43.1 Startup measurement 3c: scripts/start… (blocked)"]:::blocked
     n28["M2-44 Startup measurement 4: CI workflow … (blocked)"]:::blocked
     n29["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
     n30["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
@@ -845,8 +846,8 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
+- **PR to merge** [#768](https://github.com/bondo/tally/issues/768): M1-223&#58; guard denies unevaluated expansions and stale values after git push/commit/merge/am/ch…
 - **PR to merge** [#772](https://github.com/bondo/tally/issues/772): M2 plan&#58; flow tests (owner decision 7576210653)
-- **PR to merge** [#774](https://github.com/bondo/tally/issues/774): M2-43&#58; startup measurement part 3a (seeding, parsing, summary)
 - **PR to merge** [#776](https://github.com/bondo/tally/issues/776): Test strategy (owner decision 7576740539)&#58; docs/TESTING.md, version drift (7577984652), task row…
 - **task** M1-48: waits on M1-47
 - **task** M1-FU: waits on M1-47, M1-48
