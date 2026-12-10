@@ -19,7 +19,6 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class CreateListViewModelTest {
     private val lists = FakeLists("sam")
-    private val created = mutableListOf<String>()
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -47,10 +46,10 @@ class CreateListViewModelTest {
     fun anEmptyNameShowsTheFieldErrorAndCreatesNothing() =
         runTest {
             val model = model().apply { open() }
-            model.create { created += it }
+            model.create()
             model.uiState.value shouldBe CreateListDraft("", ListKind.PLAIN, NameError.Empty)
             stored() shouldBe emptyList()
-            created shouldBe emptyList()
+            model.created.value shouldBe null
         }
 
     @Test
@@ -58,7 +57,7 @@ class CreateListViewModelTest {
         runTest {
             val model = model().apply { open() }
             model.nameChanged("    ")
-            model.create { created += it }
+            model.create()
             model.uiState.value?.error shouldBe NameError.Empty
             stored() shouldBe emptyList()
         }
@@ -68,7 +67,7 @@ class CreateListViewModelTest {
         runTest {
             val model = model().apply { open() }
             model.nameChanged("x".repeat(81))
-            model.create { created += it }
+            model.create()
             model.uiState.value?.error shouldBe NameError.TooLong
             stored() shouldBe emptyList()
         }
@@ -77,7 +76,7 @@ class CreateListViewModelTest {
     fun typingClearsTheFieldError() =
         runTest {
             val model = model().apply { open() }
-            model.create { created += it }
+            model.create()
             model.nameChanged("M")
             model.uiState.value shouldBe CreateListDraft("M", ListKind.PLAIN, null)
         }
@@ -87,12 +86,12 @@ class CreateListViewModelTest {
         runTest {
             val model = model().apply { open() }
             model.nameChanged("  Movies \n")
-            model.create { created += it }
+            model.create()
             val list = stored().single()
             list.name shouldBe "Movies"
             list.kind shouldBe ListKind.PLAIN
             list.sharedWith shouldBe null
-            created shouldBe listOf(list.id)
+            model.created.value shouldBe list.id
             model.uiState.value shouldBe null
         }
 
@@ -102,7 +101,7 @@ class CreateListViewModelTest {
             val model = model().apply { open() }
             model.nameChanged("Mobiles")
             model.kindChosen(ListKind.COLLECTION)
-            model.create { created += it }
+            model.create()
             stored().single().kind shouldBe ListKind.COLLECTION
         }
 
@@ -120,13 +119,19 @@ class CreateListViewModelTest {
         }
 
     @Test
-    fun aSecondCreateWhileOneIsDoneDoesNotMakeASecondList() =
+    fun theScreenOpeningTheNewListClearsItsId() =
         runTest {
             val model = model().apply { open() }
             model.nameChanged("Movies")
-            model.create { created += it }
-            model.create { created += it } // the dialog is closed: nothing to create
-            stored().size shouldBe 1
-            created.size shouldBe 1
+            model.create()
+            model.createdShown()
+            model.created.value shouldBe null
+        }
+
+    @Test
+    fun createWhileTheDialogIsClosedMakesNoList() =
+        runTest {
+            model().create()
+            stored() shouldBe emptyList()
         }
 }

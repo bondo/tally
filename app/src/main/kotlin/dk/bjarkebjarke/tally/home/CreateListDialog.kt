@@ -21,7 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
@@ -45,13 +46,20 @@ fun CreateListRoute(
     model: CreateListViewModel,
     openCreated: (String) -> Unit,
 ) {
-    val draft = model.uiState.collectAsState().value ?: return
+    val created = model.created.collectAsStateWithLifecycle().value
+    SideEffect {
+        if (created != null) {
+            openCreated(created)
+            model.createdShown()
+        }
+    }
+    val draft = model.uiState.collectAsStateWithLifecycle().value ?: return
     CreateListDialog(
         draft,
         CreateListActions(
             onName = model::nameChanged,
             onKind = model::kindChosen,
-            onCreate = { model.create(openCreated) },
+            onCreate = model::create,
             onCancel = model::cancel,
         ),
     )

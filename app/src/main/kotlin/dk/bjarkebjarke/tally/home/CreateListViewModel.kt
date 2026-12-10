@@ -7,7 +7,6 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Lists
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,7 +41,10 @@ class CreateListViewModel
     ) : ViewModel() {
         private val state = MutableStateFlow<CreateListDraft?>(null)
         val uiState: StateFlow<CreateListDraft?> = state.asStateFlow()
-        private var creating: Job? = null
+        private val createdId = MutableStateFlow<String?>(null)
+
+        /** The id of the list just created, until [createdShown]: the screen opens it (state, not a callback). */
+        val created: StateFlow<String?> = createdId.asStateFlow()
 
         /** "Create list": the dialog opens with an empty name and the plain type; an open dialog stays as it is. */
         fun open() = state.update { it ?: CreateListDraft("", ListKind.PLAIN, null) }
@@ -56,29 +58,32 @@ class CreateListViewModel
         }
 
         /**
-         * Creates the list; on success the dialog closes and [onCreated] gets the new id. An invalid name keeps the
+         * Creates the list; on success the dialog closes and [created] holds the new id. An invalid name keeps the
          * dialog open with the field error and creates nothing.
          */
-        fun create(onCreated: (String) -> Unit) {
+        fun create() {
             val draft = state.value ?: return
-            if (creating?.isActive == true) return
-            creating =
-                viewModelScope.launch {
-                    // Failed: nobody is signed in, and the start gates leave this screen.
-                    when (val result = lists.create(draft.kind, draft.name)) {
-                        is ListCreation.Created -> {
-                            state.value = null
-                            onCreated(result.id)
-                        }
+            viewModelScope.launch {
+                // Failed: nobody is signed in, and the start gates leave this screen.
+                when (val result = lists.create(draft.kind, draft.name)) {
+                    is ListCreation.Created -> {
+                        state.value = null
+                        createdId.value = result.id
+                    }
 
-                        is ListCreation.InvalidName -> {
-                            state.update { it?.copy(error = result.error) }
-                        }
+                    is ListCreation.InvalidName -> {
+                        state.update { it?.copy(error = result.error) }
+                    }
 
-                        ListCreation.Failed -> {
-                            state.update { it }
-                        }
+                    ListCreation.Failed -> {
+                        state.update { it }
                     }
                 }
+            }
+        }
+
+        /** The screen has opened [created]. */
+        fun createdShown() {
+            createdId.value = null
         }
     }
