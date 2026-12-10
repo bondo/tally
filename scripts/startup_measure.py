@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
-"""Cold-start measurement, part 1a (M2-43, #713; docs/milestones/M2.md section 6): seed a household owner, parse and summarize.
+"""Cold-start measurement, part 1 (M2-43, #713; docs/milestones/M2.md section 6): seed a household owner, sign in, one set P.
 
-Seeds the slow path (self-heal plus the owner's marker list) through the Auth and Firestore emulator REST APIs (project demo-tally):
-a verified-email user, the users doc's name, a Live household, the owner's member doc and one leftover removed marker. Also the pure
-parts of a run: TotalTime and `Fully drawn` parsing, and the summary (the first run is the warm-up and is discarded; median, min and
-max of the others, a failed run counted never dropped). Part 1b (M2-43.0) adds adb, the sign-in, the owner-path check, set P and the
-CLI; M2-43.1 the other sets, base and head, the table and phone mode. Python standard library only.
+Against a running Android emulator and the Firebase emulator suite (project demo-tally) it seeds the slow path (self-heal plus the owner's
+marker list) through the Auth and Firestore REST APIs, installs a benchmark APK (M2-42), signs in once through the real email screen,
+checks that the run took the owner path, and measures set P (online): per run force-stop, `cmd package compile --reset`, clear logcat,
+`am start -W`, then the `Fully drawn` line. The first run is the warm-up and is discarded; the JSON has every run and the median, min and
+max of the others. M2-43.1 adds the other sets, base and head, the table and phone mode. Python standard library only.
+
+Usage: scripts/startup_measure.py --apk app/build/outputs/apk/benchmark/app-benchmark.apk [--out figures.json] [--runs 10] [--serial S]
 """
 
+import argparse
 import json
 import re
 import secrets
+import subprocess
+import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -113,6 +119,32 @@ class Emulators:
         return seed
 
 
+class Adb:
+    """adb over a runner: runner(args) -> (returncode, output), args without the leading `adb`."""
+
+    def __init__(self, runner):
+        self.runner = runner
+
+    def run(self, *args):
+        return self.runner(list(args))
+
+    def shell(self, *args):
+        return self.run("shell", *args)
+
+
+def subprocess_runner(adb="adb", serial=None):
+    prefix = [adb] + (["-s", serial] if serial else [])
+
+    def run(args):
+        try:
+            done = subprocess.run(prefix + args, capture_output=True, text=True, timeout=180, check=False)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return 255, str(error)
+        return done.returncode, done.stdout + done.stderr
+
+    return run
+
+
 def parse_total_time(output):
     match = re.search(r"TotalTime:\s*(\d+)", output)
     return int(match.group(1)) if match else None
@@ -126,6 +158,77 @@ def parse_fully_drawn(log, package=PACKAGE):
         return None
     minutes, seconds, millis = (int(g or 0) for g in match.groups())
     return (minutes * 60 + seconds) * 1000 + millis
+
+
+def input_text_arg(text):
+    """`adb shell input text` takes %s for a space and the shell would eat these characters."""
+    return re.sub(r"([&|;<>()$`\\\"'*?!#~^{}\[\]])", r"\\\1", text.replace(" ", "%s"))
+
+
+def find_node(adb, tag):
+    """The centre of the node whose resource id is `tag` (M2-42 sets testTagsAsResourceId), or None."""
+    _, xml = adb.run("exec-out", "uiautomator", "dump", "/dev/tty")
+    for match in re.finditer(r'<node\b[^>]*>', xml):
+        attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', match.group(0)))
+        rid = attrs.get("resource-id", "")
+        bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", attrs.get("bounds", ""))
+        if (rid == tag or rid.endswith("/" + tag)) and bounds:
+            x1, y1, x2, y2 = (int(g) for g in bounds.groups())
+            return (x1 + x2) // 2, (y1 + y2) // 2
+    return None
+
+
+def wait_for(adb, tag, sleep, clock, seconds=SCREEN_WAIT_S):
+    deadline = clock() + seconds
+    while True:
+        found = find_node(adb, tag)
+        if found:
+            return found
+        if clock() >= deadline:
+            raise MeasureError(f"no node tagged {tag!r} within {seconds} s")
+        sleep(1)
+
+
+def _tap_and_type(adb, tag, text, sleep, clock):
+    x, y = wait_for(adb, tag, sleep, clock)
+    adb.shell("input", "tap", str(x), str(y))
+    if text is not None:
+        adb.shell("input", "text", input_text_arg(text))
+
+
+def sign_in(adb, seed, package, sleep, clock):
+    """Once, through the real email sign-in screen (M2-42's route); the session stays in the app's data for every later run."""
+    adb.shell("am", "start", "-n", f"{package}/{ACTIVITY}")
+    _tap_and_type(adb, EMAIL_BUTTON_TAG, None, sleep, clock)
+    _tap_and_type(adb, EMAIL_FIELD_TAG, seed.email, sleep, clock)
+    _tap_and_type(adb, PASSWORD_FIELD_TAG, seed.password, sleep, clock)
+    _tap_and_type(adb, SIGN_IN_TAG, None, sleep, clock)
+    deadline = clock() + SCREEN_WAIT_S
+    while find_node(adb, SIGN_IN_TAG):
+        if clock() >= deadline:
+            raise MeasureError(f"still on the email sign-in screen {SCREEN_WAIT_S} s after the sign-in tap (rejected credentials?)")
+        sleep(1)
+
+
+def run_once(adb, package, sleep, clock):
+    adb.shell("am", "force-stop", package)
+    rc, out = adb.shell("cmd", "package", "compile", "--reset", package)
+    if rc != 0:
+        return {"ok": False, "error": "compile --reset failed: " + out.strip()[:200]}
+    adb.shell("logcat", "-c")
+    rc, out = adb.shell("am", "start", "-W", "-n", f"{package}/{ACTIVITY}")
+    total = parse_total_time(out)
+    if rc != 0 or total is None:
+        return {"ok": False, "error": "am start -W gave no TotalTime: " + out.strip()[:200]}
+    deadline = clock() + FULLY_DRAWN_WAIT_S
+    while True:
+        _, log = adb.shell("logcat", "-d")
+        drawn = parse_fully_drawn(log, package)
+        if drawn is not None:
+            return {"ok": True, "total_time_ms": total, "fully_drawn_ms": drawn}
+        if clock() >= deadline:
+            return {"ok": False, "error": f"no Fully drawn line within {FULLY_DRAWN_WAIT_S} s"}
+        sleep(1)
 
 
 def _stats(values):
@@ -145,3 +248,72 @@ def summarize(runs):
         "total_time_ms": _stats([r["total_time_ms"] for r in good]) if good else None,
         "fully_drawn_ms": _stats([r["fully_drawn_ms"] for r in good]) if good else None,
     }
+
+
+def check_owner_path(adb, emulators, seed, sleep, clock):
+    """After the warm-up run: the home's tag is on screen, and the seeded marker is gone within 30 s (the owner's marker work ran)."""
+    try:
+        wait_for(adb, HOME_TAG, sleep, clock, seconds=10)
+    except MeasureError as error:
+        raise SetFailed("the run did not take the owner path: the home's tag is not on screen") from error
+    deadline = clock() + MARKER_WAIT_S
+    while emulators.marker_exists(seed):
+        if clock() >= deadline:
+            raise SetFailed(f"the run did not take the owner path: the seeded marker is still there {MARKER_WAIT_S} s after the warm-up run")
+        sleep(1)
+
+
+def measure_set(adb, emulators, apk, package, name, runs, sleep, clock):
+    """One set: a clean install, the seed, one sign-in, the marker re-seeded, then `runs` runs with the owner-path check after the first."""
+    adb.run("uninstall", package)
+    rc, out = adb.run("install", "-r", "-g", apk)
+    if rc != 0:
+        raise MeasureError("adb install failed: " + out.strip()[:200])
+    seed = emulators.seed_owner()
+    sign_in(adb, seed, package, sleep, clock)
+    emulators.seed_marker(seed)  # before each set: its warm-up run must delete it again
+    results = []
+    for index in range(runs):
+        results.append(run_once(adb, package, sleep, clock))
+        if index == 0:
+            check_owner_path(adb, emulators, seed, sleep, clock)
+    return {"set": name, "apk": apk, "runs": results, "summary": summarize(results)}
+
+
+def parse_args(argv):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--apk", required=True, help="the benchmark APK (M2-42)")
+    parser.add_argument("--package", default=PACKAGE)
+    parser.add_argument("--runs", type=int, default=10, help="runs per set, the first discarded (at least 2)")
+    parser.add_argument("--project", default="demo-tally")
+    parser.add_argument("--auth-url", default="http://127.0.0.1:9099")
+    parser.add_argument("--firestore-url", default="http://127.0.0.1:8080")
+    parser.add_argument("--adb", default="adb")
+    parser.add_argument("--serial", default=None)
+    parser.add_argument("--out", default=None, help="write the JSON here (default: stdout)")
+    args = parser.parse_args(argv)
+    if args.runs < 2:
+        parser.error("--runs must be at least 2 (the first run is discarded)")
+    return args
+
+
+def main(argv=None):
+    args = parse_args(sys.argv[1:] if argv is None else argv)
+    adb = Adb(subprocess_runner(args.adb, args.serial))
+    emulators = Emulators(args.auth_url, args.firestore_url, args.project)
+    try:
+        result = measure_set(adb, emulators, args.apk, args.package, "P", args.runs, time.sleep, time.monotonic)
+    except MeasureError as error:
+        print("startup_measure: " + str(error), file=sys.stderr)
+        return 1
+    text = json.dumps(result, indent=2) + "\n"
+    if args.out:
+        with open(args.out, "w") as handle:
+            handle.write(text)
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
