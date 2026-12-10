@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.Tasks
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
@@ -11,6 +12,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -163,22 +165,25 @@ class ItemsEmulatorTest {
         withOpen(offline = true) { listId, shown ->
             shown.until { it is OpenList.Open }
             val id = (items.add(listId, ItemFields("Milk")) as ItemAdd.Added).id
-            on.session
-                .firestore()
-                .enableNetwork()
-                .await() // the listens can reach the server before the create
-            synced()
-            withTimeout(WAIT_MS) { while (on.session.unsentChangesSeen()) delay(POLL_MS) }
-            assertEquals(listOf(id), (shown.value as? OpenList.Open)?.items?.map { it.id })
+            val db = on.session.firestore()
+            db.enableNetwork() // the listens reach the server before the create
+            Tasks.await(db.waitForPendingWrites()) // the collector waits on this thread till the create is acknowledged
+            val bread = (items.add(listId, ItemFields("Bread")) as ItemAdd.Added).id // only a live listener shows it
+            shown.until { it == OpenList.AccessLost || (it as? OpenList.Open)?.items?.size == 2 }
+            assertEquals(setOf(id, bread), (shown.value as? OpenList.Open)?.items?.map { it.id }?.toSet())
         }
 
     @Test
     fun aSlowScreenStillGetsTheLatestItemsAfterManyChanges() =
-        withOpen(offline = true) { listId, _ ->
+        withOpen(offline = true) { listId, shown ->
             val slow = MutableStateFlow<OpenList>(OpenList.Loading)
-            val collector = launch { items.open(listId).onEach { delay(POLL_MS) }.collect { slow.value = it } }
+            val added = CompletableDeferred<Unit>() // the slow screen takes nothing till every snapshot is delivered
+            val collector = launch { items.open(listId).onEach { added.await() }.collect { slow.value = it } }
             try {
                 repeat(MANY) { items.add(listId, ItemFields("Item $it")) }
+                shown.until { (it as? OpenList.Open)?.items?.size == MANY }
+                delay(POLL_MS) // the slow screen's listeners are called after the screen's
+                added.complete(Unit)
                 slow.until { (it as? OpenList.Open)?.items?.size == MANY }
             } finally {
                 collector.cancel()

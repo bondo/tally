@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.tasks.await
@@ -110,7 +109,7 @@ class FirestoreItems(
                 registration?.remove()
                 session.unsent.detach(key)
             }
-        }.conflate()
+        }
 
     override suspend fun add(
         listId: String,
