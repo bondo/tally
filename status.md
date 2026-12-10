@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 260/267 (97%) | 7 |
-| M2 | Inventory lists | 23/60 (38%) | 37 |
+| M2 | Inventory lists | 24/61 (39%) | 37 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -415,7 +415,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 23/60 done (38%), 37 open.
+**Progress:** 24/61 done (39%), 37 open.
 
 ### Tasks
 
@@ -424,7 +424,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-02 | Brainstorm AI features Tally could add, possibly only for whitelisted or paying users&#58; a proposal… | done | none | planner | [#634](https://github.com/bondo/tally/issues/634) |
 | M2-01 | Plan M2&#58; docs/milestones/M2.md and PR-sized tasks in this file | done | M2-02 | planner | [#645](https://github.com/bondo/tally/issues/645) |
 | M2-O1 | Answer the M2 planning questions Q1-Q3 (docs/milestones/M2.md section 3) | done | none | owner |  |
-| M2-O2 | R10 device notes for M2 (docs/reviews/README.md 3.5) | owner to-do | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28 | owner |  |
+| M2-O2 | R10 device notes for M2 (docs/reviews/README.md 3.5) | owner to-do | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28 | owner |  |
 | M2-O3 | Decide the #713 startup fixes from the CI before figures&#58; gate semantics for fixes 2a and 2b, and… | owner to-do | M2-44 | owner |  |
 | M2-03 | PLAN amendments from the M2 plan&#58; lists data model, names, counters, caps, two-phase delete,… | done | none | implementer | [#646](https://github.com/bondo/tally/issues/646) |
 | M2-04 | Domain&#58; list and item models and validation (list name 1-80, item name 1-200, years 1900 to c… | done | none | implementer |  |
@@ -458,7 +458,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-28 | Export data and UI&#58; Account row, JSON or CSV choice, the system file picker | blocked | M2-27, M2-19 | implementer |  |
 | M2-29 | Lists screen (LIST-01; wireframes 02, 03), replacing the M1 home | done | M2-18.1, M2-26 | implementer |  |
 | M2-30 | Create, rename and delete list (LIST-02..04; wireframes 04, 11) | dropped | M2-31, M2-21 | implementer |  |
-| M2-30.1 | Create list from the Lists screen (LIST-02; wireframe 04) | in progress | M2-29, M2-18.1 | implementer | [#773](https://github.com/bondo/tally/issues/773) |
+| M2-30.1 | Create-list dialog&#58; view model, name, type chosen once, field error (LIST-02; wireframe 04) | done | M2-29, M2-18.1 | implementer |  |
+| M2-30.4 | Create list entry on the Lists screen&#58; open the dialog, open the new list's route, dialog goldens … | in progress | M2-29, M2-30.1 | implementer | [#777](https://github.com/bondo/tally/issues/777) |
 | M2-30.2 | Rename list from the open list's menu (LIST-03; wireframes 04 (name only), 10) | blocked | M2-31, M2-30.1 | implementer |  |
 | M2-30.3 | Delete list (LIST-04; wireframe 11; confirm with name and item count as &lt;plurals&gt;, #198 item… | blocked | M2-30.2, M2-21 | implementer |  |
 | M2-31 | Open list&#58; sorted items, progress, show only missing, I have it (ITEM-04, ITEM-05; wireframe… | blocked | M2-29, M2-20 | implementer |  |
@@ -478,9 +479,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-47 | Optional&#58; SplashScreen over the Loading state, with a ceiling (#713 fix 3) | blocked | M2-44, M2-O3, M2-46 | implementer |  |
 | M2-48 | Optional&#58; create the account view models only on the Account screen, and apply the stored crash-r… | blocked | M2-44, M2-O3 | implementer |  |
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | ready | M1-32, M1-O3 | implementer |  |
-| M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
-| M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49 | process |  |
-| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-40, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-38, M2-39 | implementer |  |
+| M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
+| M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49 | process |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-40, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-38, M2-39 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -504,7 +505,7 @@ flowchart LR
     n13["M2-40 Data: the AUTH-04 list calls over Fireb… (blocked)"]:::blocked
     n14["M2-25 Data: anonymise former members on a… (blocked)"]:::blocked
     n15["M2-28 Export data and UI: Account row, JSON … (blocked)"]:::blocked
-    n16["M2-30.1 Create list from the Lists screen (LIS… (in progress)"]:::progress
+    n16["M2-30.4 Create list entry on the Lists screen: … (in progress)"]:::progress
     n17["M2-30.2 Rename list from the open list's men… (blocked)"]:::blocked
     n18["M2-30.3 Delete list (LIST-04#59; wireframe 11#59; c… (blocked)"]:::blocked
     n19["M2-31 Open list: sorted items, progress, sho… (blocked)"]:::blocked
@@ -525,9 +526,9 @@ flowchart LR
     n34["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n35["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n36["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n16 --> n0
     n17 --> n0
     n18 --> n0
+    n16 --> n0
     n19 --> n0
     n20 --> n0
     n21 --> n0
@@ -557,7 +558,6 @@ flowchart LR
     n4 --> n14
     n7 --> n15
     n19 --> n17
-    n16 --> n17
     n17 --> n18
     n9 --> n18
     n8 --> n19
@@ -582,9 +582,9 @@ flowchart LR
     n30 --> n31
     n28 --> n32
     n1 --> n32
-    n16 --> n34
     n17 --> n34
     n18 --> n34
+    n16 --> n34
     n19 --> n34
     n20 --> n34
     n21 --> n34
@@ -605,9 +605,9 @@ flowchart LR
     n12 --> n35
     n14 --> n35
     n15 --> n35
-    n16 --> n35
     n17 --> n35
     n18 --> n35
+    n16 --> n35
     n19 --> n35
     n20 --> n35
     n21 --> n35
@@ -845,9 +845,7 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
-- **PR to merge** [#768](https://github.com/bondo/tally/issues/768): M1-223&#58; guard denies unevaluated expansions and stale values after git push/commit/merge/am/ch…
 - **PR to merge** [#772](https://github.com/bondo/tally/issues/772): M2 plan&#58; flow tests (owner decision 7576210653)
-- **PR to merge** [#773](https://github.com/bondo/tally/issues/773): M2-30.1&#58; Create-list dialog&#58; view model, name, type chosen once, field error (LIST-02; wirefra…
 - **PR to merge** [#774](https://github.com/bondo/tally/issues/774): M2-43&#58; startup measurement part 3a (seeding, parsing, summary)
 - **PR to merge** [#776](https://github.com/bondo/tally/issues/776): Test strategy (owner decision 7576740539)&#58; docs/TESTING.md, version drift (7577984652), task row…
 - **task** M1-48: waits on M1-47
