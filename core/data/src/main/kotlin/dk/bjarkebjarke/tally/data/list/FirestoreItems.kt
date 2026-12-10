@@ -29,11 +29,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.tasks.await
 import java.time.Year
 import java.time.ZoneOffset
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * [Items] over Firestore (M2-19, PLAN 3.1 Items, 3.2). An open list is two snapshot listeners, the list doc and its
@@ -49,10 +51,11 @@ class FirestoreItems(
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
     override fun open(listId: String): Flow<OpenList> {
-        val list = listen("open.$listId.list", { it.metadata }) { list(listId).addSnapshotListener(INCLUDE, it) }
+        val local = AtomicBoolean() // the list doc's latest snapshot had a write of this phone's unsent (R1-01)
+        val list = listen("open.$listId.list", { it.metadata }, local) { list(listId).addSnapshotListener(INCLUDE, it) }
         val items = listen("open.$listId.items", { it.metadata }) { items(listId).addSnapshotListener(INCLUDE, it) }
-        // An empty copy of a list with items has not read them. A denied listen is unreadable (SYNC-02) unless this
-        // phone had a write of the list unsent, as its create can land after the listens (R1-01). Access lost ends it.
+        // An empty copy of a list with items has not read them. A denied listen is unreadable (SYNC-02) unless the list
+        // listener, which keeps a write unsent past its acknowledgement, saw one: a create can land after the listens.
         return combine(list, items) { doc, snap ->
             val read = doc.takeIf(DocumentSnapshot::exists)?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
             when {
@@ -61,7 +64,7 @@ class FirestoreItems(
                 snap.isEmpty && snap.metadata.isFromCache && read.itemCount > 0 -> OpenList.Loading
                 else -> OpenList.Open(read, snap.documents.mapNotNull(::item))
             }
-        }.retryWhen { cause, _ -> cause is FirebaseFirestoreException && sentPendingWrite(listId) }
+        }.retryWhen { cause, _ -> cause is FirebaseFirestoreException && local.get() && sent() }
             .catch { if (it is FirebaseFirestoreException) emit(OpenList.AccessLost) else throw it }
             .transformWhile {
                 emit(it)
@@ -69,32 +72,34 @@ class FirestoreItems(
             }
     }
 
-    /** Whether the list doc had a write of this phone's not yet sent, once every queued write is sent. */
-    private suspend fun sentPendingWrite(listId: String): Boolean =
+    /** Whether every queued write was sent; false when a user change failed the wait or the instance was terminated. */
+    private suspend fun sent(): Boolean =
         try {
-            val pending = started { list(listId).get(Source.CACHE) }.await().metadata.hasPendingWrites()
-            if (pending) started { session.firestore().waitForPendingWrites() }.await()
-            pending
+            started { session.firestore().waitForPendingWrites() }.await()
+            true
         } catch (expected: FirebaseFirestoreException) {
-            false // not in the copy, a user change failed the wait, or the instance was terminated
+            false
         }
 
     /**
      * [register]'s listener as a conflated flow of its latest snapshot, reporting `hasPendingWrites` under [key] (L19).
      * An error, or a registration on the instance a sign-out terminated, ends it with a [FirebaseFirestoreException].
+     * [pending] holds the latest snapshot's `hasPendingWrites`, false till the first.
      */
     private fun <S : Any> listen(
         key: String,
         metadata: (S) -> SnapshotMetadata,
+        pending: AtomicBoolean = AtomicBoolean(),
         register: (EventListener<S>) -> ListenerRegistration,
     ): Flow<S> =
         callbackFlow {
+            pending.set(false)
             val listener =
                 EventListener<S> { snap, error ->
                     if (error != null) {
                         close(error)
                     } else if (snap != null) {
-                        session.unsent.report(key, metadata(snap).hasPendingWrites())
+                        session.unsent.report(key, metadata(snap).hasPendingWrites().also(pending::set))
                         trySend(snap)
                     }
                 }
@@ -109,7 +114,7 @@ class FirestoreItems(
                 registration?.remove()
                 session.unsent.detach(key)
             }
-        }
+        }.conflate()
 
     override suspend fun add(
         listId: String,
