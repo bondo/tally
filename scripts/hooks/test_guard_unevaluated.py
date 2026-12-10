@@ -107,6 +107,12 @@ class Unevaluated(unittest.TestCase):
                    "F=ok; eval 'declare -n R=F'; R=--force; git push $F origin work", "F=ok; g() { eval F=--force; }; g; git push $F origin work"])
         self.allow(["F=-q; eval echo hi; git push $F origin work", "eval F=-q; git push $F origin work"])
 
+    def test_a_closer_inside_eval_does_not_end_an_outer_body(self):  # R3-01 of #768: bash parses eval's string on its own
+        self.deny(["F=--force; if false; then eval fi; F=ok; fi; git push $F origin work",
+                   "F=--force; while false; do eval done; F=ok; done; git push $F origin work",
+                   "F=--force; case y in x) eval esac; F=ok;; esac; git push $F origin work", "f() { eval '}'; F=--force; }; F=ok; f; git push $F origin work"])
+        self.allow(["F=-q; if true; then eval echo hi; fi; G=1; git push $F origin work"])
+
     def test_a_loop_body_nameref_and_a_subscripted_default_leave_the_target_unknown(self):  # R2-02, R2-03 of #768
         self.deny(["F=ok; for i in 1 2; do git push $F origin work; declare -n R=F; R=--force; done", "F=; : ${F[0]:=--force}; git push $F origin work",
                    "F=; : ${F[$i]=--force}; git push $F origin work"])
