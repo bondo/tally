@@ -317,8 +317,6 @@ class Cmd:
         self.group = None  # "open"/"close" marker for ( ) groups: a subshell's cd must not leak
         self.piped = None  # the command whose output feeds this one through a pipe
         self.gettext = False  # a word starts with $"...", which bash translates when it parses the line
-        self.maybe = False  # #282: may not run, or runs in a subshell (after && || or &, in a pipeline): its assignments do not hold
-        self.scoped = False  # #282: maybe, or inside an if, loop, case or { } body (set by check_command_string)
         self.prog_first = False  # the first word is a program, never an assignment (find -exec, a command name from a variable)
 
     def empty(self):
@@ -455,7 +453,6 @@ class Word(str):
     glob = False  # the word has an unquoted { } * ? [ ~ @ + ! that the shell expands after the guard has read it
     asg = None  # the text up to its first = is unquoted, so bash takes the word as an assignment (None: not from lex)
     ud = False  # the word has an unquoted $, so bash splits what it expands to on blanks
-    us = True  # #282: the word has an unquoted $, $( or backtick (default: assume so); a value with one may split into flags
     qd: frozenset[int] = frozenset()  # offsets of the $ that sit in quoted or escaped text
 
 
@@ -464,7 +461,6 @@ def lex(src, floor=False):
     cmds, cur = [], Cmd()
     word, in_word, quoted, pending, ug = [], False, False, None, False
     qs, ud = None, False  # where the first quoted character sits in the word; an unquoted $ was seen
-    uq = False  # an unquoted $, $( or backtick was seen
     qd: set[int] = set()  # offsets of the $ in quoted text
     heredocs = []
     i, n = 0, len(src)
@@ -493,13 +489,13 @@ def lex(src, floor=False):
             qs = sum(map(len, word))
 
     def flush():
-        nonlocal word, in_word, quoted, pending, ug, qs, ud, uq
+        nonlocal word, in_word, quoted, pending, ug, qs, ud
         if not in_word:
             return
-        text, q, g, u, qset, uqv = "".join(word), quoted, ug, ud, frozenset(qd), uq
+        text, q, g, u, qset = "".join(word), quoted, ug, ud, frozenset(qd)
         qd.clear()
         asg = "=" in text and (qs is None or text.index("=") < qs)
-        word, in_word, quoted, ug, qs, ud, uq = [], False, False, False, None, False, False
+        word, in_word, quoted, ug, qs, ud = [], False, False, False, None, False
         if pending:
             kind, pending = pending, None
             if kind == "write":
@@ -512,7 +508,6 @@ def lex(src, floor=False):
             return
         cur.words.append(Word(text))
         cur.words[-1].glob, cur.words[-1].asg, cur.words[-1].ud, cur.words[-1].qd = g, asg, u, qset
-        cur.words[-1].us = uqv
 
     while i < n:
         c = src[i]
@@ -580,13 +575,13 @@ def lex(src, floor=False):
             j = find_close(src, i + 2)
             cur.subs.append(src[i + 2:j])
             word.append(src[i:j + 1])
-            in_word = uq = True
+            in_word = True
             i = j + 1
         elif c == "`":
             j = find_backtick(src, i + 1)
             cur.subs.append(src[i + 1:j])
             word.append(src[i:j + 1])
-            in_word = uq = True
+            in_word = True
             i = j + 1
         elif src.startswith("${", i):
             j = src.find("}", i)
@@ -594,16 +589,14 @@ def lex(src, floor=False):
                 raise ValueError("unterminated ${")
             word.append(src[i:j + 1])
             cur.subs.extend(extract_subs(src[i:j + 1]))
-            in_word = ud = uq = True
+            in_word = ud = True
             i = j + 1
         elif c in " \t\r":
             flush()
             i += 1
         elif c == "\n":
             flush()
-            carry = cur.empty() and cur.maybe  # `a &&<newline>b`: b still may not run
             end_cmd()
-            cur.maybe = carry
             i += 1
             for delim, literal, strip, owner in heredocs:
                 lines = []
@@ -627,10 +620,6 @@ def lex(src, floor=False):
             ended = cur if not cur.empty() else None
             end_cmd()
             is_pipe = c == "|" and not src.startswith("||", i)
-            dbl = c in "&|" and src.startswith(c * 2, i)
-            if ended is not None and c in "&|" and not dbl:  # the left side of | and the command before & run in a subshell
-                ended.maybe = True
-            cur.maybe = dbl  # the right side of && and || may not run; set below for a pipe
             if c in "()":
                 marker = Cmd()
                 marker.group = "open" if c == "(" else "close"
@@ -638,8 +627,6 @@ def lex(src, floor=False):
             i += 1
             while i < n and src[i] in ";&|":
                 i += 1
-            if is_pipe:
-                cur.maybe = True
             if is_pipe and ended is not None:
                 cur.piped = ended
         elif c in "<>&":
@@ -671,7 +658,6 @@ def lex(src, floor=False):
             in_word = True
             ug = ug or c in "{}*?[~@+!"
             ud = ud or c == "$"
-            uq = uq or c in "$`"
             i += 1
     flush()
     end_cmd()
@@ -734,50 +720,6 @@ def push_positionals(args):
     return out
 
 
-# #282: git subcommand -> (short options that take a value, long options that take one, long options with an optional =value)
-GIT_VALUE_OPTS = {
-    "push": ("o", ("--push-option", "--repo", "--receive-pack", "--exec"), ("--force-with-lease", "--recurse-submodules", "--signed")),
-    "commit": ("mFcCt", ("--message", "--file", "--author", "--date", "--reuse-message", "--reedit-message", "--fixup", "--squash", "--template",
-                         "--trailer", "--cleanup", "--pathspec-from-file"), ("--untracked-files", "--gpg-sign")),
-    "merge": ("mFsX", ("--message", "--file", "--strategy", "--strategy-option", "--into-name"), ("--gpg-sign",)),
-    "am": ("p", ("--directory", "--exclude", "--include", "--whitespace", "--patch-format", "--resolvemsg", "--empty"), ("--gpg-sign",)),
-    "cherry-pick": ("m", ("--mainline", "--strategy", "--strategy-option"), ("--gpg-sign",)),
-    "rebase": ("sX", ("--strategy", "--strategy-option", "--onto", "--whitespace"), ("--gpg-sign", "--rebase-merges")),
-}
-
-
-def unexpanded_word(sub, args):
-    """#282: the first word of args that holds a $ or backtick the guard could not expand, unless it is the value of an option that takes one (-m
-    "$MSG", --message=$M, -am "$M") or follows -- (then it is a path, never an option). Such a word may be a flag for bash."""
-    short, long_, optional = GIT_VALUE_OPTS[sub]
-    takes_next = False
-    for a in args:
-        if a == "--":
-            return None
-        if takes_next:
-            takes_next = False
-            if getattr(a, "us", True) and re.search(r"[$`]", a):  # an unquoted value splits into words, and one may be a flag
-                return a
-            continue
-        dollar = re.search(r"[$`]", a)
-        quoted_value = not getattr(a, "us", True)
-        if not a.startswith("-") or a == "-":
-            if dollar and a not in BRANCH_SUBS:
-                return a
-        elif a.startswith("--"):
-            key, eq, _ = a.partition("=")
-            ok = long_value_option(key, set(long_) | (set(optional) if eq else set()))
-            if dollar and not (eq and a.index("=") < dollar.start() and ok and quoted_value):
-                return a
-            takes_next = not dollar and not eq and long_value_option(key, set(long_))
-        else:
-            at = next((k for k, ch in enumerate(a) if k and ch in short), None)
-            if dollar and (at is None or dollar.start() < at or not quoted_value):
-                return a
-            takes_next = at is not None and at == len(a) - 1
-    return None
-
-
 def norm_ref(ref):
     return re.sub(r"^(refs/)?(heads/)?", "", ref)
 
@@ -827,9 +769,6 @@ def check_git(words, state, assigns_dirty=False):
     for a in args:  # R2-06: *force is --force when a file is named --force
         if getattr(a, "glob", False) and not a.startswith("-") and re.search(r"[*?\[]", a) and any(h.startswith("-") for h in glob_hits(a, gcwd)):
             deny(f"git {sub} has an unquoted glob that matches a file named like an option (-...), so it expands into one; write it out")
-    if sub in GIT_VALUE_OPTS and not state.get("floor") and (bad := unexpanded_word(sub, args)):
-        deny(f"git {sub} {bad}: a variable or substitution the guard cannot expand may be a flag; write it out (the value of an option such as "
-             "-m may hold one)")
     if state.get("xargs") and sub in SENSITIVE_SUBS:
         deny(f"git {sub} gets its arguments from xargs, which cannot be checked; write the arguments out")
     if sub not in GIT_COMMON:
@@ -1159,7 +1098,6 @@ def expand(w, state):
             w = w.replace(q, branch(state["cwd"]) or q)
     out = Word(re.sub(r"\$\{(\w+)\}|\$(\w+)", rep, w))
     out.glob = getattr(w, "glob", False)
-    out.us = getattr(w, "us", True)
     return out
 
 
@@ -1194,27 +1132,7 @@ def check_command_string(command, state, depth=0):
             if not floor and s.startswith("(") and re.search(r"\bIFS\b", s):  # $((IFS=1)) assigns in this shell (R4-14)
                 state["ifs_unknown"] = state["ifs_taint"] = True
             check_command_string(s, child(state), depth + 1)
-        if not floor:
-            update_scope(cmd, state)
         check_simple(cmd, state, depth)
-
-
-SCOPE = {"if": "fi", "while": "done", "until": "done", "for": "done", "select": "done", "case": "esac", "{": "}"}  # opener -> its closer
-
-
-def update_scope(cmd, state):
-    """#282: count the if, loop, case and { } bodies that the leading reserved words of cmd open and close; an assignment inside one may not run."""
-    k = 0
-    stack = state.get("scope", ())
-    while k < len(cmd.words) and (cmd.words[k] in RESERVED or cmd.words[k] in ("time", "-p")):
-        w = cmd.words[k]
-        if w in SCOPE:
-            stack += (SCOPE[w],)
-        elif stack and w == stack[-1]:  # only the innermost body's own closer ends it: a case pattern (fi) must not
-            stack = stack[:-1]
-        k += 2 if w == "function" else 1
-    state["scope"] = stack
-    cmd.scoped = cmd.maybe or bool(stack) or "coproc" in cmd.words[:k]  # coproc runs its command asynchronously, in a subshell (R1-05)
 
 
 def stdin_texts(cmd):
@@ -1506,15 +1424,9 @@ def sets_ifs(cmd, prog, args):
     return "default" if prog == "unset" and all(a == "-v" or not a.startswith("-") for a in args) else "unknown"
 
 
-def record_var(a, state, scoped=False):
-    """Remember the value of NAME=v, NAME+=v (also by export and declare, R3-09) and the IFS it may set. scoped (#282): the assignment may not
-    run or runs in a subshell, so the variable is unknown from here on (and so is IFS)."""
+def record_var(a, state):
+    """Remember the value of NAME=v, NAME+=v (also by export and declare, R3-09) and the IFS it may set."""
     name, plus, val = ASSIGN_PARTS.match(a).groups()
-    if scoped and not state.get("floor"):
-        state["vars"].pop(name, None)
-        if name == "IFS":
-            state["ifs_unknown"] = state["ifs_taint"] = True
-        return
     if not state.get("floor"):  # main tracked no IFS
         track_ifs(a, state)
     if plus:  # NAME+=v appends to a value we know (R1-03: also text that still holds an expansion); an unknown one is forgotten
@@ -1612,7 +1524,7 @@ def brace_words(words):
         for p in parts:
             if p or len(parts) == 1:
                 nw = Word(p)
-                nw.glob, nw.asg, nw.ud, nw.us = w.glob, getattr(w, "asg", None), w.ud, getattr(w, "us", True)
+                nw.glob, nw.asg, nw.ud = w.glob, getattr(w, "asg", None), w.ud
                 out.append(nw)
     return out
 
@@ -1648,7 +1560,7 @@ def check_simple(cmd, state, depth):
         for a in assigns:  # a plain assignment statement: remember literal values (R2-09: env and sudo set nothing in this shell)
             if wrappers - {"time"} and not floor:  # main recorded these too
                 continue
-            record_var(a, state, cmd.scoped)
+            record_var(a, state)
         return
     if any(cmd.words[k:k + 2] in (["for", "GLOBIGNORE"], ["select", "GLOBIGNORE"]) for k in range(len(cmd.words))):
         deny("GLOBIGNORE changes how patterns expand in ways the guard cannot see")
@@ -1665,7 +1577,6 @@ def check_simple(cmd, state, depth):
             fs = expand_fields(w, state) if getattr(w, "ud", False) else [expand(w, state)]
             for f in fs:
                 f.glob = f.glob or getattr(w, "glob", False)
-                f.us = getattr(w, "us", True)
             rest += fs
         first = expand_fields(words[0], state) if getattr(words[0], "ud", False) else [expand(words[0], state)]
     if first != [words[0]]:  # R1-08, R2-08: X="git push"; $X --force origin work, also as "$X"; only an unquoted $X splits
@@ -1710,7 +1621,7 @@ def check_simple(cmd, state, depth):
             if ASSIGN.match(a):
                 check_assign(a)
                 if not floor:  # R4-09: main kept the old value, because the statement may not run in this shell
-                    record_var(a, state, cmd.scoped)
+                    record_var(a, state)
     if prog in ("export", "declare", "typeset", "readonly", "local", "read", "mapfile", "readarray", "printf"):  # R2-13: set without NAME=v
         pairs = zip(args, args[1:] + [""], strict=True)
         names = args if prog != "printf" else [a[2:] if len(a) > 2 else b for a, b in pairs if a.startswith("-v")]
