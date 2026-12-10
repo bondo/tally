@@ -17,8 +17,10 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   budget B (PC2) at the next `resetsAt`, clamped to 1..10 while weekly usage is below 90 %.
   (7541568913 item 1, 7541376561, 7140524328, 7246353514; replaces every owner cap value, last 7540998101 item 1.)
 * **PC2 Fixed budget.** The weekly budget B is fixed at $1,600 per week. Weekly-usage readings the owner reads out
-  no longer recalibrate B; they stay in the state body and its comments, not in this file.
-  (owner decision 7566120962 on #733; replaces 7140524328 and 7153392516 item 3.)
+  no longer recalibrate B; they stay in the state body and its comments, not in this file. A reading only flags a
+  mismatch: when it and S/B differ by 15 points or more, the orchestrator tells the owner and B stays as it is; the
+  platform's `seven_day` warning stays the hard brake (PC5).
+  (owner decision 7566120962 items 1-2 on #733; replaces the calibration of 7140524328 and 7153392516 item 3.)
 * **PC3 Who holds a slot.** Worker sessions hold a slot, including an implementer whose PR waits for review and an
   idle implementer on a parked bug; an implementer whose PR has passed review does not (until its PR comes back to
   it), and reviewers, approvers and the orchestrator never hold a slot. (7269473325, 7377296950, 7401925598 item 1, 7541568913 item 8; 7082584746,
