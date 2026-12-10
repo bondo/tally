@@ -205,6 +205,7 @@ def _pip_install_problems(where, code):
         if PIP_INSTALL.search(ln) and ln.strip() not in INSTALLS
     ]
 
+
 # M1-217.1. No identifier below says secret, key or token: CodeQL's clear-text-logging query takes such names for secret values, and the messages
 # print only names (S1-03 on #621, R1-01 on #746).
 CONTEXT_NAMES = ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON")
