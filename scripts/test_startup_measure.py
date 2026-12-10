@@ -6,12 +6,19 @@ No device and no Firebase: a fake adb (a callable over the argument list) and a 
 (a real HTTP server on loopback that speaks the few Auth and Firestore REST calls the script makes).
 """
 
+import io
 import json
+import os
+import stat
 import sys
+import tempfile
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from contextlib import redirect_stderr
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import startup_measure as sm  # noqa: E402  # justified: must follow the sys.path insert above
@@ -99,7 +106,7 @@ def node(tag, x):
 class FakeDevice:
     """adb over a list of arguments: a screen machine for sign-in and the start commands. `on_start` runs for every `am start`."""
 
-    def __init__(self, suite=None, drawn=None, owner_path=True, fully_drawn_missing_at=(), typed_ok=True):
+    def __init__(self, suite=None, drawn=None, owner_path=True, fully_drawn_missing_at=(), typed_ok=True, signin_deletes_marker=True, cold_start_deletes=True):
         self.calls = []
         self.screen = "welcome"
         self.fields = {}
@@ -112,6 +119,10 @@ class FakeDevice:
         self.typed_ok = typed_ok
         self.log = ""
         self.signed_in = False
+        self.signin_deletes_marker = signin_deletes_marker
+        self.cold_start_deletes = cold_start_deletes
+        self.fail_next_dump = False
+        self.fail_dump_after_tap = False
 
     TAGS = {"signin_email_button": 10, "email_signin_email": 210, "email_signin_password": 410, "email_signin_button": 610, "home": 810}
 
@@ -119,6 +130,9 @@ class FakeDevice:
         self.calls.append(list(args))
         joined = " ".join(args)
         if "uiautomator dump" in joined:
+            if self.fail_next_dump:
+                self.fail_next_dump = False
+                return 1, "ERROR: null root node returned by UiTestAutomationBridge."
             tags = {"welcome": ["signin_email_button"], "email": ["email_signin_email", "email_signin_password", "email_signin_button"]}
             xml = "".join(node(t, self.TAGS[t]) for t in tags.get(self.screen, [])) if self.screen != "home" or not self.owner_path else node("home", 810)
             return 0, f"<?xml version='1.0'?><hierarchy>{xml}</hierarchy>\nUI hierchary dumped to: /dev/tty"
@@ -131,6 +145,10 @@ class FakeDevice:
                 self.focus = tag
             elif tag == "email_signin_button" and self.screen == "email" and self.suite and self.typed_ok and self.known_email():
                 self.screen, self.signed_in = "home", True
+                if self.signin_deletes_marker and self.owner_path:
+                    self.drop_markers()
+            if tag == "email_signin_button":
+                self.fail_next_dump = self.fail_dump_after_tap
             return 0, ""
         if "input text" in joined:
             self.fields[self.focus] = args[-1]
@@ -140,7 +158,7 @@ class FakeDevice:
         if "am start" in joined:
             self.starts += 1
             self.log = ""
-            if self.screen == "home" and self.owner_path and self.suite is not None:
+            if self.screen == "home" and self.owner_path and self.cold_start_deletes and self.suite is not None:
                 self.suite.docs = {k: v for k, v in self.suite.docs.items() if "/removed/" not in k}
             run = self.starts - 1
             total, drawn = self.drawn[min(run, len(self.drawn) - 1)] if self.drawn else (0, 0)
@@ -150,6 +168,10 @@ class FakeDevice:
         if "logcat -d" in joined:
             return 0, self.log
         return 0, ""
+
+    def drop_markers(self):
+        if self.suite is not None:
+            self.suite.docs = {k: v for k, v in self.suite.docs.items() if "/removed/" not in k}
 
     def known_email(self):
         return self.fields.get("email_signin_email") in {u["email"] for u in self.suite.users.values()}
@@ -299,6 +321,13 @@ class SignIn(unittest.TestCase):
         with self.assertRaises(sm.MeasureError):
             sm.sign_in(sm.Adb(device), self.seed, PKG, self.clock.sleep, self.clock.time)
 
+    def test_a_failed_dump_after_the_tap_is_not_read_as_signed_in(self):
+        device = FakeDevice(self.suite, typed_ok=False)
+        device.fail_dump_after_tap = True
+        with self.assertRaises(sm.MeasureError):
+            sm.sign_in(sm.Adb(device), self.seed, PKG, self.clock.sleep, self.clock.time)
+        self.assertFalse(device.signed_in)
+
     def test_text_with_spaces_or_shell_characters_is_escaped_for_input_text(self):
         self.assertEqual(sm.input_text_arg("a b&c"), "a%sb\\&c")
 
@@ -391,6 +420,21 @@ class OneSet(unittest.TestCase):
         self.assertIn("marker", str(ctx.exception))
         self.assertGreaterEqual(self.clock.now, 30)
 
+    def test_a_sign_in_marker_delete_that_lands_late_fails_the_set(self):
+        # The sign-in's own delete only lands at the next force-stop, and no cold start deletes anything. Re-seeding at once would let
+        # check (2) pass vacuously; waiting for the delete first (and then force-stopping) must fail the set instead.
+        class LateDelete(FakeDevice):
+            def __call__(inner, args):
+                if "force-stop" in " ".join(args) and inner.signed_in:
+                    inner.drop_markers()
+                return super().__call__(args)
+
+        device = LateDelete(self.suite, signin_deletes_marker=False, cold_start_deletes=False)
+        with self.assertRaises(sm.MeasureError) as ctx:
+            self.run_set(device)
+        self.assertIn("marker", str(ctx.exception))
+        self.assertGreaterEqual(self.clock.now, 30)
+
     def test_a_failed_install_fails_the_set_before_any_seed(self):
         def device(args):
             return (1, "Failure") if "install" in args else (0, "")
@@ -426,6 +470,59 @@ class Cli(unittest.TestCase):
     def test_fewer_than_two_runs_is_refused(self):
         with self.assertRaises(SystemExit):
             sm.parse_args(["--apk", "a.apk", "--runs", "1"])
+
+
+class Entry(unittest.TestCase):
+    def setUp(self):
+        self.suite = FakeSuite()
+        self.addCleanup(self.suite.close)
+        self.clock = Clock()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def main(self, device, *extra):
+        emu = sm.Emulators(self.suite.url, self.suite.url, "demo-tally")
+        out = Path(self.tmp.name) / "figures.json"
+        fake_time = SimpleNamespace(sleep=self.clock.sleep, monotonic=self.clock.time)
+        err = io.StringIO()
+        with (
+            mock.patch.object(sm, "subprocess_runner", lambda adb, serial: device),
+            mock.patch.object(sm, "Emulators", lambda *a, **k: emu),
+            mock.patch.object(sm, "time", fake_time),
+            redirect_stderr(err),
+        ):
+            code = sm.main(["--apk", "a.apk", "--out", str(out), *extra])
+        return code, out, err.getvalue()
+
+    def test_a_good_set_exits_0_and_writes_the_json(self):
+        code, out, _ = self.main(FakeDevice(self.suite))
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out.read_text())["set"], "P")
+
+    def test_a_failed_install_exits_1_with_a_message_and_no_file(self):
+        code, out, err = self.main(lambda args: (1, "Failure") if "install" in args else (0, ""))
+        self.assertEqual(code, 1)
+        self.assertIn("adb install failed", err)
+        self.assertFalse(out.exists())
+
+    def test_a_set_that_took_a_faster_path_exits_1(self):
+        code, out, err = self.main(FakeDevice(self.suite, owner_path=False))
+        self.assertEqual(code, 1)
+        self.assertIn("owner path", err)
+
+    def test_serial_and_adb_reach_the_runner(self):
+        script = Path(self.tmp.name) / "fakeadb"
+        script.write_text('#!/bin/sh\necho "$@"\n')
+        script.chmod(script.stat().st_mode | stat.S_IXUSR)
+        rc, out = sm.subprocess_runner(str(script), "SER1")(["shell", "x"])
+        self.assertEqual((rc, out.strip()), (0, "-s SER1 shell x"))
+        rc, out = sm.subprocess_runner(str(script), None)(["shell", "x"])
+        self.assertEqual(out.strip(), "shell x")
+
+    def test_a_missing_adb_is_255_not_a_crash(self):
+        rc, out = sm.subprocess_runner(os.path.join(self.tmp.name, "nope"), None)(["devices"])
+        self.assertEqual(rc, 255)
+        self.assertTrue(out)
 
 
 if __name__ == "__main__":
