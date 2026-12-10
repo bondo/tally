@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import dk.bjarkebjarke.tally.TallyApp
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.home.ListsUiState
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -26,6 +27,7 @@ class FullyDrawnTest {
 
     private var reports = 0
     private var state by mutableStateOf<StartUiState>(StartUiState.Loading)
+    private var lists by mutableStateOf<ListsUiState>(ListsUiState.Loading)
 
     private val owner =
         object : FullyDrawnReporterOwner {
@@ -34,7 +36,7 @@ class FullyDrawnTest {
 
     private fun show() {
         compose.setContent {
-            CompositionLocalProvider(LocalFullyDrawnReporterOwner provides owner) { TallyApp(state) }
+            CompositionLocalProvider(LocalFullyDrawnReporterOwner provides owner) { TallyApp(state, lists = lists) }
         }
     }
 
@@ -62,5 +64,32 @@ class FullyDrawnTest {
         state = StartUiState.FinishDeletion(DeleteAccountUiState())
         compose.waitForIdle()
         reports shouldBe 0
+    }
+
+    /** M2-29 (#713): on the home the Lists overview's first value (cache or server) is part of fully drawn. */
+    @Test
+    fun doesNotReportOnTheHomeWhileTheListsAreLoading() {
+        show()
+        state = StartUiState.Ready(StartStep.Home)
+        compose.waitForIdle()
+        reports shouldBe 0
+    }
+
+    @Test
+    fun reportsOnTheHomeOnceTheListsHaveTheirFirstValue() {
+        show()
+        state = StartUiState.Ready(StartStep.Home)
+        compose.waitForIdle()
+        lists = ListsUiState.Loaded(emptyList())
+        compose.waitForIdle()
+        reports shouldBe 1
+    }
+
+    @Test
+    fun otherStepsDoNotWaitForTheLists() {
+        show()
+        state = StartUiState.Ready(StartStep.SignIn)
+        compose.waitForIdle()
+        reports shouldBe 1
     }
 }
