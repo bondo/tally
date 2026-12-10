@@ -72,7 +72,8 @@ class Unevaluated(unittest.TestCase):
                     "IFS=_; P=-q_origin_work; git push $P", "for i in 1; do :; done; F=-q; git push $F origin work"])
 
     def test_a_case_pattern_named_esac_closes_nothing(self):  # R1-01 of #768
-        self.deny(["F=--force; case y in (esac) F=ok;; esac; git push $F origin work", "F=--force; case y in (x) :;; (esac) F=ok;; esac; git push $F origin work",
+        self.deny(["F=--force; case y in (esac) F=ok;; esac; git push $F origin work",
+                   "F=--force; case y in (x) :;; (esac) F=ok;; esac; git push $F origin work",
                    "F=--force; case y in (x|esac) F=ok;; esac; git push $F origin work", "F=--force; case y in x|esac) F=ok;; esac; git push $F origin work"])
         self.allow(["case x in y) :;; esac; F=-q; git push $F origin work", "case x in (y) :;; esac; F=-q; git push $F origin work"])
 
