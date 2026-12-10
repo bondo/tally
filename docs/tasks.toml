@@ -3225,14 +3225,64 @@ depends_on = ["M2-31"]
 notes = "From snapshot metadata (isFromCache, hasPendingWrites) and the connectivity helper; the banner text only, no counter (M2.md L14, #198 item 5); en and da. Compose tests, goldens"
 
 [[task]]
+id = "M2-50"
+title = "Flow tests 1: the app under test on the Firebase emulator suite (Hilt androidTest harness) and a sign-up smoke through the real UI"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7576210653 item 1 (docs/milestones/M2.md section 7, F2 to F5). Normal env (app/ only, no process file). Today :app's androidTest only renders TallyApp(SIGN_IN) with no graph; the emulator androidTests are :core:data only. This row makes :app:connectedDebugAndroidTest (already run by the ui job inside `firebase emulators:exec --only auth,firestore --project demo-tally`, so no ci.yml change) able to drive the real MainActivity, real Hilt graph and real screens against the emulator suite: hilt-android-testing and kspAndroidTest, a test runner on a `@CustomTestApplication` over an open base extracted from TallyApplication (so onCreate's App Check, endpoints and crash-report setup run as shipped), an androidTest Hilt module that binds M2-42's FirebaseEndpoints (Auth at 10.0.2.2:9099) and FirestoreEmulator (8080), and an App Check factory with no network call replacing debug's (@TestInstallIn, as src/benchmark's); the debug manifest allows cleartext to 10.0.2.2 only (the app process uses the app APK's network security config, not the test APK's). The Auth emulator REST helpers (oobCodes, open the verification link, accounts:lookup) are shared with :core:data's FirebaseEmulator, not copied. TallyAppTest keeps passing. Test first, each failing before the change: (1) a signed-out launch of MainActivity shows the sign-in screen; (2) Create account through the real email screens with a fresh email shows Check your email, and accounts:lookup on the Auth emulator finds that email (the app talks to the emulator, not production); negative cases: (3) Create account again with the same email shows the email-in-use field error and the emulator still holds exactly one account for it; (4) release's merged manifest has no networkSecurityConfig and no cleartext allowance, and release's dex has no androidTest module or emulator host (extend M2-42's release checks); (5) the debug network security config allows 10.0.2.2 and nothing else (no base-config cleartext). Unique emails per run, no global wipe of the suite (the :core:data tests share it), every test signs out at the end. ATF checks on (P15). The PR body gives the ui job's duration before and after. About 350 changed lines"
+
+[[task]]
+id = "M2-51"
+title = "Flow tests 2: end-to-end journey, two users through the real UI: sign-up and verification, name, create household, invite, the second user joins"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-50"]
+notes = "Owner decision 7576210653 item 1 (M2.md section 7, F1, F5 to F7, F9). Normal env. One androidTest in :app on M2-50's harness, run by the ui job; two users one after the other on one emulator (F1), email and password only (no Google account on the CI emulator; F5); nodes found by string resources and test tags, never English literals. Steps, each a named helper so a failure names its step (part 3 reuses them): user A creates an account, opens the verification link through the Auth emulator's oobCodes (as a mail app would), taps the verified button, saves a name (AUTH-12), creates a household (HH-01), taps Invite someone and the test captures the link from the share sheet (Espresso-Intents stubs the chooser; F6), signs out from Account; user B creates an account, verifies, saves a name, the captured link opens MainActivity as an ACTION_VIEW intent (the path of a tapped link, PendingInvite), the join screen names A's household, B joins (HH-03) and B's household screen lists both display names with A as the owner. Negative cases: before the link is opened, the verified button keeps A on Check your email (#195, Q2 A); a link whose code is changed in one character shows the invite-not-valid message and B stays without a household, then the real link joins. Test-only row (no product code): a step that finds a product bug commits that failing test first and the fix follows (CLAUDE.md), otherwise the PR body shows each assertion failing once for the right reason (for example the household check with B's display name changed). If the invite step fails as #725 describes (Invite someone shows an error for a freshly created household), the implementer pushes the failing test on the branch, comments the failing step and its output on #725 and reports blocked (#725 is parked by the owner, 7540998101): no workaround, no skip (F9). ATF checks on. The PR body gives the ui job's duration. About 400 changed lines"
+
+[[task]]
+id = "M2-52"
+title = "Flow tests 3: the journey goes on: a shared and a private list, an item, the second user sees the shared list and its item"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-51", "M2-30.1", "M2-32", "M2-34"]
+notes = "Owner decision 7576210653 item 1, its list part (M2.md section 7, F1, F3). Normal env. Extends M2-51's journey with its step helpers (one journey, or a second test that runs part 2's steps first if that keeps the failure clearer; the PR says which and the ui job's duration). After B joins, B signs out; A signs in through the email sign-in screen (an existing account, a path part 2 does not take), creates a collection list (LIST-02, M2-30.1) and a plain list, adds an item with a release year to the collection list and an item to the plain list (ITEM-01, M2-32), ticks I have it on the first (ITEM-04, M2-31), shares the collection list with the household (VIS-02, M2-34) and signs out (the sign-out clears local data, so B's view can only come from the server). B signs in: the Lists screen shows the shared list with A's display name and progress 1 of 1 (LIST-01); B opens it and sees the item's name, year and I have it checked (ITEM-05). Negative cases: A's plain list is not on B's Lists screen (private by default, VIS-01); before A shares, nothing of A's is on B's Lists screen (one sign-in swap more, or the plain list alone if the swap makes the test too slow: the PR says which). Not M2-36's case (F3): no second client at once, no live update timing, no offline catch-up. Test-only row, test first as M2-51 (a found product bug: the failing test first, then the fix; otherwise each assertion shown failing once for the right reason in the PR body, for example the private-list check with the plain list shared). ATF checks on. About 250 changed lines"
+
+[[task]]
+id = "M2-53"
+title = "Tooling: the ui job prints the :app androidTest result XML on failure, as it does for :core:data"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7576210653 item 1 (M2.md section 7, F10). Tooling env (TALLY_TASK=tooling: .github/workflows/ci.yml), owner merge. Gradle's log names no failing instrumented test; the ui job's fallback prints only core/data's result XML, so a failing journey (M2-50 to M2-52) or M2-36 would show nothing readable. The fallback also prints :app's connected test results (app/build/outputs, the androidTest-results XML), size-capped like today's. Test first: scripts/test_check_ui_emulators.py expects the new EXPECTED_UI and fails on today's job; negative cases: a fallback that drops core/data's XML, one that prints app's only, and one that swallows the failure (no `false`) each fail check_ui_emulators.py. Nothing else in the ui job changes (the 45-minute timeout stays unless M2-50 to M2-52's figures show it is needed; that is then this row's or a later tooling row's change). About 40 changed lines"
+
+[[task]]
+id = "M2-54"
+title = "Tooling: release smoke installs and launches the R8-minified release APK on the emulator and reaches the sign-in screen"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "Owner decision 7576210653 item 2 (M2.md section 7, F7, F8). Tooling env (TALLY_TASK=tooling: ci.yml), owner merge; risk high and second reviewer (PLAN 9.1, release work). Today release-smoke only builds :app:assembleRelease (unsigned, demo-tally stand-in, M1-33). The job keeps that build and its mapping-file and unsigned checks, then: signs a copy of the unsigned APK with a throwaway key made in the job (keytool with a random password, apksigner from the runner's SDK build-tools; no secret, nothing uploaded; the build output itself stays unsigned), enables KVM and boots reactivecircus/android-emulator-runner pinned and configured as in the ui job (API 34 google_apis x86_64), and runs a new scripts/release_launch.py (standard library) that installs the signed copy, starts the launcher activity with `am start -W`, and passes only when within 60 s a uiautomator dump holds the sign-in screen's test tag (testTagsAsResourceId is on in TallyApp, main source set), the app process is alive and logcat has no FATAL EXCEPTION or AndroidRuntime crash for the package. Online with the emulator's default network: the stand-in project has no backend, so every server call fails, and sign-in must show anyway (F8); a launch stuck on Loading is a finding to report, not an assertion to change. Test first with a fake adb (no device in tests), wired into verify.sh and the ci.yml tasks job, negative cases: install fails; the tag never appears (timeout); another screen's tag only; the process died; a crash line in logcat for the package (and a crash of another package does not fail it); the dump unreadable. check_release_smoke.py's EXPECTED_JOB, docstring and tests change in the same PR (test first): the stand-in flag stays allowed in release-smoke only, the timeout goes from 30 to 45 minutes for the emulator, and no upload, secret or signing key from outside the job appears. PLAN section 4's release-smoke line says it now installs and launches. About 350 changed lines"
+
+[[task]]
 id = "M2-36"
 title = "Done-when: two-client sync UI test (SYNC-02)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-31"]
-notes = "M2.md L16. An androidTest with a second FirebaseApp (another verified user in the same household) on the emulator: client A ticks and renames an item, client B's open-list screen shows it within 10 s without a refresh; also a change on B while A is offline arrives after enableNetwork"
+depends_on = ["M2-31", "M2-50"]
+notes = "M2.md L16. An androidTest with a second FirebaseApp (another verified user in the same household) on the emulator: client A ticks and renames an item, client B's open-list screen shows it within 10 s without a refresh; also a change on B while A is offline arrives after enableNetwork. Client B's screen runs on M2-50's harness (the app under test on the emulator suite; M2.md section 7, F3), not a second one; the sequential two-user journey through the screens is M2-51 and M2-52, so this row asserts only the concurrent case: live update within 10 s and the offline catch-up"
 
 [[task]]
 id = "M2-37"
@@ -3351,7 +3401,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-50", "M2-51", "M2-52", "M2-53", "M2-54"]
 notes = "Opus worker (docs/reviews/README.md 3.2): story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04, the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
