@@ -96,11 +96,11 @@ From M1 on (M1-48, M2-39), the R8 worker checks these and puts the report in its
 | # | Exit criterion | Measured by |
 |---|---|---|
 | E1 | 100 % of the milestone's acceptance lines traced to an automated test, or to a charter run recorded on the R10 issue | `trace.py check --milestone Mx` exits 0 |
-| E2 | 100 % of the milestone's done class A and class B rows covered at their required levels (section 3) | the risk-class donut (M2-62, M2-63) |
+| E2 | 100 % of the milestone's done class A and class B rows covered at their required levels (section 3); rows done before M2-60 have no class and are counted apart | the risk-class donut (M2-62, M2-63) |
 | E3 | every story of the milestone with a flow in `docs/product/flow.md` has a line traced from a system-level test or a charter run; the PLAN 7 done-when test passes | the system-level donut; the `ui` job |
 | E4 | all 15 required checks green on `main` at the milestone's last merge; Kover 95 % line / 90 % branch on `core/domain` and 80 % overall; PIT at or above its floor; no drop against the previous milestone | CI; R8 item 2 |
 | E5 | no open blocker or major issue targeting the milestone; every `escaped` issue has a test that fails without its fix | issues; R8 item 3 |
-| E6 | the owner ran the milestone's charters (from M2) and filed their notes | the R10 issue |
+| E6 | from M2 (M1 had no R10): the owner ran the charters picked for the milestone and filed their notes | the R10 issue |
 | E7 | from M2: Firestore reads per action within the PLAN 3.3 budget | R8 item 5 |
 
 A criterion not met is a finding. Trace gaps (E1) and coverage gaps (E2) become test-only rows **in the same milestone**,
