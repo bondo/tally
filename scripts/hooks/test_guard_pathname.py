@@ -142,6 +142,20 @@ class Pathname(unittest.TestCase):
         self.assertEqual(bounded("shopt -s globstar; rm **/x", d), 2)
         self.assertEqual(run("Bash", {"command": "rm *x"}, d), 0)
 
+    def test_a_recursive_glob_enters_a_hidden_directory_only_when_a_dot_part_names_it(self):  # R4-01: as bash does
+        d = repo()
+        os.makedirs(os.path.join(d, ".claude"))
+        open(os.path.join(d, ".claude", "settings.json"), "w").close()
+        os.makedirs(os.path.join(d, ".big"))
+        for k in range(20001):
+            open(os.path.join(d, ".big", f"f{k}"), "w").close()
+        for c in ("shopt -s globstar; rm -f **/.claude/settings.json", "shopt -s globstar; rm -f **/.c*/settings.json",
+                  "shopt -s globstar; rm -f **/.claude/*",
+                  "shopt -s globstar; echo x > **/.claude/settings.json", "bash -O globstar -c 'rm -f **/.claude/settings.json'"):
+            self.assertEqual(bounded(c, d), 2, c)
+        for c in ("shopt -s globstar; rm **/notes.md", "shopt -s globstar; rm -f **/.DS_Store"):  # ** and * never enter .big
+            self.assertEqual(bounded(c, d), 0, c)
+
     def test_a_shell_started_with_a_glob_option_is_read_like_shopt(self):  # R3-02
         self.deny(["bash -O dotglob -c 'rm -rf ?claude'", "env BASHOPTS=dotglob bash -c 'rm -rf ?claude'",
                    "bash -O extglob -c 'git push origin @(-)-force HEAD:work'",
@@ -149,17 +163,21 @@ class Pathname(unittest.TestCase):
                    "bash -cO dotglob 'rm -rf ?claude'", "bash -O $(echo dotglob) -c 'rm -rf ?claude'", "bash -O dotglo? -c 'rm -rf ?claude'",
                    "export BASHOPTS=dotglob; bash -c 'rm -rf ?claude'", "SHELLOPTS=x bash -c ls", "read BASHOPTS <<< dotglob",
                    "bash --rcfile x -i -c ls", "bash --init-file x -i -c ls", "bash -c -O globstar 'git push --force origin work'",
-                   "bash -o pipefail -c 'git push --force origin work'"], both=False)
-        self.allow(["bash -c 'ls'", "bash -O nullglob -c ls", "bash -o pipefail -c ls", "bash +O dotglob -c ls", "bash -lc 'ls'", "sh -ec 'ls'"])
+                   "bash -o pipefail -c 'git push --force origin work'", "bash -c - 'git push --force origin work'",
+                   "bash -c + 'git push --force origin work'", "sh -c - 'git push --force origin work'"], both=False)  # R4-02: - and + end the options
+        self.allow(["bash -c - 'git status'", "bash -c 'ls'", "bash -O nullglob -c ls", "bash -o pipefail -c ls", "bash +O dotglob -c ls", "bash -lc 'ls'", "sh -ec 'ls'"])
 
     def test_a_glob_in_a_git_word_is_read_as_the_files_it_matches(self):  # R3-03: bash passes git the names, so wor* is work:main
         d = repo()
-        for name in ("work:main", "--force", "a.py"):
+        for name in ("work:main", "--force", "a.py", "push", "core.hooksPath=x"):
             open(os.path.join(d, name), "w").close()
-        for c in ("git push origin wor*", "git push origin *:main", "git push origin wor[k]:main", "git push *force origin work"):
+        for c in ("git push origin wor*", "git push origin *:main", "git push origin wor[k]:main", "git push *force origin work",
+                  "git pu* --force origin work", "git p[u]sh --force origin work", "env git pu* --force origin work",
+                  "git -c core.hooksPat?=x commit -m y"):  # R4-03: a glob in git's options or subcommand is denied
             with self.subTest(c=c):
                 self.assertEqual(run("Bash", {"command": c}, d), 2)
-        for c in ("git diff -- *.py", "git add *.py", "git push origin wo*k"):
+        for c in ("git diff -- *.py", "git add *.py", "git push origin wo*k", "git push origin work", "git -C . status", "git -C ~ status",
+                  "git -c user.name=t commit -m y"):
             with self.subTest(c=c):
                 self.assertEqual(run("Bash", {"command": c}, d), 0)
 
