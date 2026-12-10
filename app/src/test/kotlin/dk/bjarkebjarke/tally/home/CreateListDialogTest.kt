@@ -89,7 +89,6 @@ class CreateListDialogTest {
         compose.onNodeWithText("Skriv et navn").assertIsDisplayed()
         compose.onNodeWithText("Almindelig liste").assertIsSelected()
         compose.onNodeWithText("Samling").assertIsDisplayed()
-        // the dialog scrolls on a small screen: the line is there, maybe below the fold
         compose.onNodeWithText("Typen kan ikke ændres senere.").assertExists()
         compose.onNodeWithText("Opret").assertIsDisplayed()
         compose.onNodeWithText("Annuller").assertIsDisplayed()

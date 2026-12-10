@@ -123,9 +123,7 @@ def dependabot_problems(text: str) -> list[str]:
     last = ".".join(map(str, LAST_VERSION_WITH_HISTORY))
     for update in gradle:
         for ignore in update.get("ignore") or []:
-            if isinstance(ignore, dict) and ignore.get("dependency-name") == "org.pitest:pitest-command-line" and f">{last}" in (
-                ignore.get("versions") or []
-            ):
+            if isinstance(ignore, dict) and ignore.get("dependency-name") == "org.pitest:pitest-command-line" and f">{last}" in (ignore.get("versions") or []):
                 return []
     return [f'.github/dependabot.yml: the gradle updates must ignore org.pitest:pitest-command-line versions [">{last}"] (PIT has no history after it)']
 
