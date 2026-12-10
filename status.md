@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 14/22 (63%) | 8 |
+| M6 | Release | 15/23 (65%) | 8 |
 | MO | Owner backlog | 15/29 (51%) | 14 |
 
 ## M0 Foundation and process
@@ -699,7 +699,7 @@ Not planned yet.
 
 Play internal track on each merge to main; App Check enforcement after the monitoring period.
 
-**Progress:** 14/22 done (63%), 8 open.
+**Progress:** 15/23 done (65%), 8 open.
 
 ### Tasks
 
@@ -713,7 +713,8 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.1 | ruff format, chunk 1&#58; the 16 small files in scripts/hooks (issue 40; about 370 changed lines) | done | none | implementer |  |
 | M6-05.1.1.1 | ruff format, chunk 2&#58; the 33 smallest unformatted files in scripts (issue 40; 415 changed lines) | done | M6-05.1.1 | implementer |  |
 | M6-05.1.1.1.1 | ruff format, chunk 3&#58; 9 of the 10 next-smallest unformatted files in scripts (issue 40; 318 chan… | done | M6-05.1.1.1 | implementer |  |
-| M6-05.1.1.1.1.1 | ruff format, chunk 4&#58; the 10 next-smallest unformatted files in scripts (issue 40; 365 changed l… | ready | M6-05.1.1.1.1 | implementer |  |
+| M6-05.1.1.1.1.1 | ruff format, chunk 4&#58; the 10 next-smallest unformatted files in scripts (issue 40; 365 changed l… | done | M6-05.1.1.1.1 | implementer |  |
+| M6-05.1.1.1.1.… | ruff format, chunk 5&#58; the next-smallest unformatted files in scripts (issue 40; about 359 change… | ready | M6-05.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | ready | M6-05.1.1 | implementer |  |
 | M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | ready | M6-05.1.1 | implementer |  |
 | M6-05.1.1.5 | ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… | parked | M6-05.1.1 | implementer |  |
@@ -726,7 +727,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | blocked | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -734,7 +735,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M6-05.1.1.1.1.1 ruff format, chunk 4: the 10 next-sma… (ready)"]:::ready
+    n0["M6-05.1.1.1.1.1.1 ruff format, chunk 5: the next-smalle… (ready)"]:::ready
     n1["M6-05.1.1.3 ruff format scripts/play_upload.py tog… (ready)"]:::ready
     n2["M6-05.1.1.4 ruff format scripts/repo_slug.py toget… (ready)"]:::ready
     n3["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
