@@ -15,7 +15,7 @@ import tempfile
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -480,24 +480,42 @@ class Entry(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
 
-    def main(self, device, *extra):
+    def main(self, device, *extra, out_args=True, stdout=None):
         emu = sm.Emulators(self.suite.url, self.suite.url, "demo-tally")
         out = Path(self.tmp.name) / "figures.json"
         fake_time = SimpleNamespace(sleep=self.clock.sleep, monotonic=self.clock.time)
         err = io.StringIO()
+        self.runner_args = []
+
+        def runner(adb, serial):
+            self.runner_args.append((adb, serial))
+            return device
+
         with (
-            mock.patch.object(sm, "subprocess_runner", lambda adb, serial: device),
+            mock.patch.object(sm, "subprocess_runner", runner),
+            redirect_stdout(stdout or io.StringIO()),
             mock.patch.object(sm, "Emulators", lambda *a, **k: emu),
             mock.patch.object(sm, "time", fake_time),
             redirect_stderr(err),
         ):
-            code = sm.main(["--apk", "a.apk", "--out", str(out), *extra])
+            code = sm.main(["--apk", "a.apk", *(["--out", str(out)] if out_args else []), *extra])
         return code, out, err.getvalue()
 
     def test_a_good_set_exits_0_and_writes_the_json(self):
         code, out, _ = self.main(FakeDevice(self.suite))
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out.read_text())["set"], "P")
+
+    def test_adb_and_serial_given_to_main_reach_the_runner(self):
+        self.main(FakeDevice(self.suite), "--adb", "myadb", "--serial", "SER1")
+        self.assertEqual(self.runner_args, [("myadb", "SER1")])
+
+    def test_without_out_the_json_goes_to_stdout(self):
+        printed = io.StringIO()
+        code, out, _ = self.main(FakeDevice(self.suite), out_args=False, stdout=printed)
+        self.assertEqual(code, 0)
+        self.assertFalse(out.exists())
+        self.assertEqual(json.loads(printed.getvalue())["set"], "P")
 
     def test_a_failed_install_exits_1_with_a_message_and_no_file(self):
         code, out, err = self.main(lambda args: (1, "Failure") if "install" in args else (0, ""))
