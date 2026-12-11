@@ -4721,6 +4721,16 @@ notes = "Owner decision 7566120962 items 1-3 on #733. Decisions-only: PC2 now fi
 
 # slot 2
 [[task]]
+id = "M2-82"
+title = "Tooling: scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and get_session replies; the sweep subagent only makes the calls and runs it"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7614004730 item 2 on #778 (standing rule MS3: a script over an agent when a script does the job more reliably). scripts/session_sweep.py is a formatter: it reads saved list_sessions and get_session replies (JSON files) and prints the Mode: sweep lines of agents/prompts/session-sweep.md (`id | role | status | bucket | context % | cost_usd | last action | needs_action`, sorted by bucket, then the count line), with the rules of that mode (context % from used_tokens / max_tokens as a whole percent in whole-number arithmetic, `?` where a field is missing, disconnected and fallback marks, last action at most 15 words on one line without pipe). The MCP session tools (list_sessions, get_session, archive_session) cannot be called from a script, so the calls stay with a cheap subagent; the sweep prompt then has the subagent only make the calls, save the replies and run the script, and print its output. Everything after the calls is the script, as agent_metrics.py session-row already is for archive mode. Test-first (commit the failing tests first, wired into scripts/verify.sh and CI like the other script tests): a golden test of a saved reply set against the exact expected lines; negative cases: a reply with no usage field (`?`), used_tokens 0, a missing role tag, a session with a pipe or newline in its last action, a completed session dropped in the sweep, an empty list (only the count line), malformed JSON (a message naming the file, exit 1), and a property test that the output is one line per kept session. Files: scripts/session_sweep.py, scripts/test_session_sweep_script.py (name distinct from the existing prompt test), scripts/verify.sh, agents/prompts/session-sweep.md (the Mode: sweep text). Environment: TALLY_TASK=tooling, because agents/ is a process-file path (the script and its tests alone are not); process-file edit, so the approver merges. Archive mode is unchanged. About 300 changed lines"
+
+[[task]]
 id = "M1-192"
 title = "Tooling: context_guard re-arms its reminders after a compaction, and the 1M hard stage fires before autocompaction"
 milestone = "M1"
