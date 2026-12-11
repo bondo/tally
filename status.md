@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 264/272 (97%) | 8 |
+| M1 | Accounts and households | 265/272 (97%) | 7 |
 | M2 | Inventory lists | 35/100 (35%) | 65 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 264/272 done (97%), 8 open.
+**Progress:** 265/272 done (97%), 7 open.
 
 ### Tasks
 
@@ -363,22 +363,22 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O23 | TalkBack on a device&#58; what is heard after Change password ends in a field error (M1-22.5) | parked | M1-22.3, M1-22.5, M1-153 | owner |  |
 | M1-193 | Process&#58; the orchestrator merges with merge_ready.py itself and approves low-risk owner-only P… | done | none | implementer | [#579](https://github.com/bondo/tally/issues/579) |
 | M1-193.1 | Process&#58; remove the retired merge agent session's text and pins (rotation, row, tag, 7085221356 … | done | M1-193 | implementer | [#586](https://github.com/bondo/tally/issues/586) |
-| M1-224 | Tooling&#58; agent_metrics.py pacing follows the state-issue chain over the 7-day window and accept… | ready | none | implementer |  |
+| M1-224 | Tooling&#58; agent_metrics.py pacing follows the state-issue chain over the 7-day window and accept… | done | none | implementer |  |
 | M1-O24 | Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as requir… | done | M1-213.5 | owner |  |
 | M1-204 | Cost rules (owner decision 7457791636)&#58; fewer orchestrator wakes, Sonnet-first implementers, S… | done | none | implementer |  |
 | M1-184 | Tooling&#58; parallel PRs stop conflicting on docs/tasks.toml and picking the same id (per-digit slot… | done | none | implementer |  |
 | M1-194 | Task schema&#58; a &#96;parked&#96; status (deferred, not ready) in docs/tasks.toml; M1-138 moves to it | done | none | implementer |  |
 | M1-214 | Issue 724&#58; the household shows 'no longer available' right after the user's own create | done | none | implementer |  |
-| M1-225 | Tooling&#58; owner usage readings as rows, and an agent_metrics.py &#96;calibrate&#96; command that fits B… | blocked | M1-224 | implementer |  |
+| M1-225 | Tooling&#58; owner usage readings as rows, and an agent_metrics.py &#96;calibrate&#96; command that fits B… | ready | M1-224 | implementer |  |
 | M1-215 | Household screen&#58; Open invites follow joins (#726) | done | none | implementer |  |
 | M1-O25 | Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as … | done | M1-213.6 | owner |  |
 | M1-205 | Tooling&#58; guards.sh does not read a formatter's rewrap of a check setting as removed | done | none | implementer | [#661](https://github.com/bondo/tally/issues/661) |
 | M1-185 | Process&#58; the orchestrator posts the owner's batch approvals given in its session, accepted by the … | done | none | implementer | [#531](https://github.com/bondo/tally/issues/531) |
-| M1-226 | Tooling&#58; one cost ledger that is never rotated (session rows leave the state issues) | blocked | M1-224 | implementer |  |
+| M1-226 | Tooling&#58; one cost ledger that is never rotated (session rows leave the state issues) | ready | M1-224 | implementer |  |
 | M1-196 | Process&#58; the orchestrator may prune superseded decisions from the state block; rotation stays for… | done | none | implementer | [#622](https://github.com/bondo/tally/issues/622) |
 | M1-206 | Tooling&#58; verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, … | done | none | implementer | [#662](https://github.com/bondo/tally/issues/662) |
 | M1-216 | The Update screen opens Tally on Google Play (market&#58;// link, https Play URL as fallback), not Git… | done | M1-27 | implementer |  |
-| M1-227 | Tooling&#58; agent_metrics.py &#96;unrowed&#96; lists idle sessions with no cost row, and the session-swee… | blocked | M1-224 | implementer |  |
+| M1-227 | Tooling&#58; agent_metrics.py &#96;unrowed&#96; lists idle sessions with no cost row, and the session-swee… | ready | M1-224 | implementer |  |
 | M1-207 | Process&#58; the orchestrator sweeps sessions through a cheap subagent; routine worker results send n… | done | none | implementer |  |
 | M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
 | M1-217 | Tooling&#58; drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.p… | done | M1-217.1 | implementer |  |
@@ -402,24 +402,19 @@ flowchart LR
     n1["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n2["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n4["M1-224 Tooling: agent_metrics.py pacing follo… (ready)"]:::ready
-    n5["M1-225 Tooling: owner usage readings as rows… (blocked)"]:::blocked
-    n6["M1-226 Tooling: one cost ledger that is never … (blocked)"]:::blocked
-    n7["M1-227 Tooling: agent_metrics.py #96;unrowed#96; l… (blocked)"]:::blocked
-    n8["M2-67 Trace 2: trace tags in test files, the … (in progress)"]:::ext
-    n9["M2-68 Trace 3: trace tags on the existing tes… (blocked)"]:::ext
-    n10["M2-69 Trace 4: trace tags on the existing tes… (blocked)"]:::ext
+    n4["M1-225 Tooling: owner usage readings as rows… (ready)"]:::ready
+    n5["M1-226 Tooling: one cost ledger that is never … (ready)"]:::ready
+    n6["M1-227 Tooling: agent_metrics.py #96;unrowed#96; l… (ready)"]:::ready
+    n7["M2-67 Trace 2: trace tags in test files, the … (in progress)"]:::ext
+    n8["M2-68 Trace 3: trace tags on the existing tes… (blocked)"]:::ext
+    n9["M2-69 Trace 4: trace tags on the existing tes… (blocked)"]:::ext
+    n7 --> n0
     n8 --> n0
     n9 --> n0
-    n10 --> n0
     n0 --> n1
     n4 --> n1
     n5 --> n1
     n6 --> n1
-    n7 --> n1
-    n4 --> n5
-    n4 --> n6
-    n4 --> n7
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1024,7 +1019,4 @@ flowchart LR
 - **owner to-do** [#812](https://github.com/bondo/tally/issues/812): &#91;owner&#93; MO-O17&#58; API keys step 1, record both keys' settings, 30-day traffic and which key the Au…
 - **PR to merge** [#805](https://github.com/bondo/tally/issues/805): M2-19.1&#58; Data&#58; items 1, the edit&#58; a Save as an update() of the changed fields and the flip as a c…
 - **task** M1-48: waits on M2-67, M2-68, M2-69
-- **task** M1-FU: waits on M1-48, M1-224, M1-225 +2
-- **task** M1-225: waits on M1-224
-- **task** M1-226: waits on M1-224
-- **task** M1-227: waits on M1-224
+- **task** M1-FU: waits on M1-48, M1-225, M1-226 +1
