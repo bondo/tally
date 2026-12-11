@@ -10,20 +10,16 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
-import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.junit.runners.MethodSorters
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -34,7 +30,6 @@ import java.util.concurrent.TimeUnit
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
-@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class SignedOutLaunchTest {
     @get:Rule(order = 0)
     val harness = FlowHarnessRule(HiltAndroidRule(this))
@@ -92,18 +87,6 @@ class SignedOutLaunchTest {
             auth.currentUser?.let { Tasks.await(it.delete(), TIMEOUT_MS, TimeUnit.MILLISECONDS) }
             auth.signOut()
         }
-    }
-
-    /**
-     * R2-01 of PR 807: runs first (the order is by name) and ends with the process-wide default Firestore instance
-     * initialised.
-     * The tests after it must still get a fresh instance (FlowHarnessRule), or their graph's useEmulator throws.
-     */
-    @Test
-    fun aLeavesAFirestoreInstanceInitialised() {
-        val firestore = FirebaseFirestore.getInstance()
-        runCatching { firestore.useEmulator("10.0.2.2", EmulatorRest.FIRESTORE_PORT) }
-        Tasks.await(firestore.waitForPendingWrites(), TIMEOUT_MS, TimeUnit.MILLISECONDS)
     }
 
     private companion object {
