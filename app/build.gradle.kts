@@ -560,3 +560,15 @@ kover {
         }
     }
 }
+
+// TEMPORARY (M2-50.3 diagnosis, reverted in the next commit): print :app's instrumented test results when the task fails, since the
+// ui job's fallback prints only core/data's XML (M2-53).
+val androidTestResultsDir = layout.buildDirectory.dir("outputs/androidTest-results")
+val printAndroidTestResults by tasks.registering {
+    doLast {
+        androidTestResultsDir.get().asFile.walkTopDown().filter { it.extension == "xml" }.forEach {
+            println("=== ${it.name}\n${it.readText().take(40_000)}")
+        }
+    }
+}
+tasks.matching { it.name == "connectedDebugAndroidTest" }.configureEach { finalizedBy(printAndroidTestResults) }
