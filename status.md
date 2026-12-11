@@ -459,7 +459,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-15.1 | Rules&#58; the invite create requires the household's invite-cap update (getAfter, countedInvite == the… | done | M2-15 | implementer |  |
 | M2-15.2 | App&#58; the invite limit message (both window shapes denied, 20 in a live window) | done | M2-15 | implementer |  |
 | M2-16 | Rules and data&#58; the household soft delete also nulls createdBy (M2.md L7, Q1 A) | done | M2-O1, M2-03 | implementer |  |
-| M2-17 | Rules fuzzing&#58; extend the M1-06 reference model and fuzzer to lists and items | ready | M2-11, M2-12, M2-14 | implementer |  |
+| M2-17 | Rules fuzzing&#58; extend the M1-06 reference model and fuzzer to lists and items | in progress | M2-11, M2-12, M2-14 | implementer | [#811](https://github.com/bondo/tally/issues/811) |
 | M2-18 | Data&#58; lists 1, the Lists contract, the overview merge, unsent changes and FakeLists (part 1 of 2;… | done | M2-04, M2-08 | implementer |  |
 | M2-18.1 | Data&#58; lists 1, Firestore create, rename, the overview listeners, unsent changes wiring and the r… | done | M2-18 | implementer |  |
 | M2-19 | Data&#58; items 1, the open list's listeners and the counted add (part 1 of M2-19) | done | M2-18.1, M2-06, M2-10 | implementer |  |
@@ -548,7 +548,7 @@ flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
     n2["M2-13 Rules: anonymise former members (M… (blocked)"]:::blocked
-    n3["M2-17 Rules fuzzing: extend the M1-06 refere… (ready)"]:::ready
+    n3["M2-17 Rules fuzzing: extend the M1-06 refere… (in progress)"]:::progress
     n4["M2-19.1 Data: items 1, the edit: a Save as an … (in progress)"]:::progress
     n5["M2-20 Data: items 2, counted tick and delete… (blocked)"]:::blocked
     n6["M2-21 Data: share, stop sharing and the resu… (blocked)"]:::blocked
@@ -1020,7 +1020,6 @@ flowchart LR
 - **owner to-do** [#689](https://github.com/bondo/tally/issues/689): &#91;owner&#93; MO-O3&#58; Check once in the real project what the email and password emulator tests reco…
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
-- **owner to-do** [#744](https://github.com/bondo/tally/issues/744): &#91;owner&#93; M2-49&#58; check TOTP enrollment on the real project (mfa.state) (was M1-23)
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
 - **PR to merge** [#805](https://github.com/bondo/tally/issues/805): M2-19.1&#58; Data&#58; items 1, the edit&#58; a Save as an update() of the changed fields and the flip as a c…
 - **task** M1-48: waits on M2-67, M2-68, M2-69
