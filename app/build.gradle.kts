@@ -560,14 +560,3 @@ kover {
         }
     }
 }
-
-// THROWAWAY (R1-04)
-val androidTestResultsDir = layout.buildDirectory.dir("outputs/androidTest-results")
-val printAndroidTestResults by tasks.registering {
-    doLast {
-        androidTestResultsDir.get().asFile.walkTopDown().filter { it.extension == "xml" }.forEach {
-            println("=== ${it.name}\n${it.readText().take(40_000)}")
-        }
-    }
-}
-tasks.matching { it.name == "connectedDebugAndroidTest" }.configureEach { finalizedBy(printAndroidTestResults) }
