@@ -406,7 +406,7 @@ flowchart LR
     n5["M1-225 Tooling: owner usage readings as rows… (blocked)"]:::blocked
     n6["M1-226 Tooling: one cost ledger that is never … (blocked)"]:::blocked
     n7["M1-227 Tooling: agent_metrics.py #96;unrowed#96; l… (blocked)"]:::blocked
-    n8["M2-67 Trace 2: trace tags in test files, the … (ready)"]:::ext
+    n8["M2-67 Trace 2: trace tags in test files, the … (in progress)"]:::ext
     n9["M2-68 Trace 3: trace tags on the existing tes… (blocked)"]:::ext
     n10["M2-69 Trace 4: trace tags on the existing tes… (blocked)"]:::ext
     n8 --> n0
@@ -518,7 +518,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-47 | Optional&#58; SplashScreen over the Loading state, with a ceiling (#713 fix 3) | blocked | M2-44, M2-O3, M2-46 | implementer |  |
 | M2-48 | Optional&#58; create the account view models only on the Account screen, and apply the stored crash-r… | blocked | M2-44, M2-O3 | implementer |  |
 | M2-66 | Trace 1&#58; acceptance-line ids in the stories file and the trace check's id rules, run by verify.sh a… | done | none | implementer |  |
-| M2-67 | Trace 2&#58; trace tags in test files, the untraced-line check for closed milestones and --milestone,… | ready | M2-66 | implementer |  |
+| M2-67 | Trace 2&#58; trace tags in test files, the untraced-line check for closed milestones and --milestone,… | in progress | M2-66 | implementer | [#813](https://github.com/bondo/tally/issues/813) |
 | M2-68 | Trace 3&#58; trace tags on the existing tests of START-01 and the AUTH stories (M1 lines) | blocked | M2-67 | implementer |  |
 | M2-69 | Trace 4&#58; trace tags on the existing tests of HH, LANG and SYNC-03 (M1 lines) and of the M2 rows … | blocked | M2-67 | implementer |  |
 | M2-70 | risk_class on task rows&#58; A, B or C, validated by scripts/tasks.py | ready | none | implementer |  |
@@ -590,7 +590,7 @@ flowchart LR
     n42["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
     n43["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
     n44["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
-    n45["M2-67 Trace 2: trace tags in test files, the … (ready)"]:::ready
+    n45["M2-67 Trace 2: trace tags in test files, the … (in progress)"]:::progress
     n46["M2-68 Trace 3: trace tags on the existing tes… (blocked)"]:::blocked
     n47["M2-69 Trace 4: trace tags on the existing tes… (blocked)"]:::blocked
     n48["M2-70 risk_class on task rows: A, B or C, va… (ready)"]:::ready
