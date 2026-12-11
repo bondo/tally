@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.YearsError
 import kotlinx.coroutines.flow.Flow
@@ -10,6 +11,35 @@ data class ItemFields(
     val releaseYear: Int? = null,
     val reReleaseYear: Int? = null,
 )
+
+/** A field a Save writes with an uncounted `update()`; a changed have is the counted flip instead (M2.md L2). */
+enum class ItemField { Name, ReleaseYear, ReReleaseYear }
+
+/**
+ * One Save of the edit sheet (wireframe 08, PLAN 3.1 Items): [changed], the fields the uncounted `update()` writes, and
+ * [flip], a changed have as M2-06's counted batch of its own, so a denied flip never takes the edit with it.
+ */
+data class ItemSavePlan(
+    val changed: Set<ItemField>,
+    val flip: ItemChange.SetHave?,
+) {
+    companion object {
+        /** [fields] and [have] saved over [opened], the item as the sheet opened it: exactly what differs from it. */
+        fun of(
+            opened: ListItem,
+            fields: ItemFields,
+            have: Boolean,
+        ): ItemSavePlan {
+            val changed =
+                setOfNotNull(
+                    ItemField.Name.takeIf { ListValidation.normalizedItemName(fields.name) != opened.name },
+                    ItemField.ReleaseYear.takeIf { fields.releaseYear != opened.releaseYear },
+                    ItemField.ReReleaseYear.takeIf { fields.reReleaseYear != opened.reReleaseYear },
+                )
+            return ItemSavePlan(changed, ItemChange.SetHave(opened.id, have).takeIf { have != opened.have })
+        }
+    }
+}
 
 /** The open list (M2-19): the list doc and its items, from one listener each. */
 sealed interface OpenList {
@@ -49,8 +79,30 @@ sealed interface ItemAdd {
     data object Failed : ItemAdd
 }
 
+sealed interface ItemSave {
+    data object Saved : ItemSave
+
+    data class InvalidName(
+        val error: NameError,
+    ) : ItemSave
+
+    /** A year out of range (OQ-6), or any year on a plain list (OQ-19). */
+    data class InvalidYears(
+        val error: YearsError,
+    ) : ItemSave
+
+    /** The phone's copy of the list does not hold the item: "this item was removed" (PLAN 3.2). */
+    data object Removed : ItemSave
+
+    /**
+     * Nobody is signed in, the list is not in the phone's copy (not open, gone or being deleted), or the instance a
+     * sign-out terminated.
+     */
+    data object Failed : ItemSave
+}
+
 /**
- * The items of one list (M2-19; M2-19.1 adds the edit, M2-20 tick, delete and Undo). Throws nothing but
+ * The items of one list (M2-19; M2-19.1 the edit, M2-20 tick, delete and Undo). Throws nothing but
  * `CancellationException`.
  */
 interface Items {
@@ -62,4 +114,17 @@ interface Items {
         listId: String,
         fields: ItemFields,
     ): ItemAdd
+
+    /**
+     * Saves [fields] and [have] as [ItemSavePlan.of] splits them from [opened], the item as the edit sheet opened it
+     * (M2-19.1): only what the user changed is written, so a field another phone changed meanwhile is kept (PLAN 3.2,
+     * last write wins per field). Checked as [add] checks, then queued at once, also offline; [ItemSave.Removed] when
+     * the phone's copy no longer holds the item. A queued edit the server denies is M2-20's (PLAN 3.2).
+     */
+    suspend fun save(
+        listId: String,
+        opened: ListItem,
+        fields: ItemFields,
+        have: Boolean,
+    ): ItemSave
 }
