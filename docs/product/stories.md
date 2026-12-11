@@ -85,7 +85,7 @@ once.
 **AUTH-04 Delete my account.** As a user, I want to delete my account and my data, so that nothing of mine is kept
 (required by Google Play, PLAN section 3.1).
 * Given I ask to delete my account, when I confirm, then every list I created (private and shared) with its items and my
-  account are deleted, and I see the sign-in screen (OQ-5); members lose the shared lists I created. <!-- ac: AUTH-04.1 M2 -->
+  account are deleted, and I see the sign-in screen (OQ-5); members lose the shared lists I created. <!-- ac: AUTH-04.1 M1 -->
 * Given I am the household owner and other members remain, when I ask to delete my account, then the app first guides me
   to transfer ownership (HH-06) and deletes nothing until that is done (wireframe 38: "Transfer ownership first",
   with "OK" and "Go to household"). <!-- ac: AUTH-04.2 M1 -->
@@ -227,10 +227,10 @@ lists.
 * Given I am a member, when I open the household screen, then I see each member's display name and who is the household owner, and never an email address (AUTH-12). <!-- ac: HH-04.1 M1 -->
 
 **HH-05 Leave a household.** As a member who is not the household owner, I want to leave, so that I stop sharing.
-* Given I confirm leaving, then I no longer see lists other members shared, and my open invites are deleted. <!-- ac: HH-05.1 M2 -->
+* Given I confirm leaving, then I no longer see lists other members shared, and my open invites are deleted. <!-- ac: HH-05.1 M1 -->
 * Given I confirm leaving, then every list I created goes with me: it stays mine and is private to me, and the other
   members lose the lists I had shared (OQ-5). The confirmation says so and offers "Cancel" and "Leave" (wireframe 34).
-  (Household deletion works differently: HH-06.) <!-- ac: HH-05.2 M2 -->
+  (Household deletion works differently: HH-06.) <!-- ac: HH-05.2 M1 -->
 * Given I added items to lists other members created, then those items stay in those lists, shown as added by a former
   member (OQ-18). <!-- ac: HH-05.3 M2 -->
 
@@ -238,7 +238,7 @@ lists.
 ownership or delete the household, so that the household stays under control.
 * Given I remove a member, then they lose access to the lists others shared, their open invites stop working, and the
   lists they created go with them as in HH-05, so the other members lose the lists they had shared (OQ-5); items they
-  added to other members' lists stay, as in HH-05 (OQ-18). <!-- ac: HH-06.1 M2 -->
+  added to other members' lists stay, as in HH-05 (OQ-18). <!-- ac: HH-06.1 M1 -->
 * Given I choose "Remove from household" for a member, then I am asked to confirm, and the confirmation says that
   the lists they created go with them (wireframe 35). <!-- ac: HH-06.2 M1 -->
 * Given I transfer ownership to another member, then I am asked to confirm (wireframe 36), and then that member is the
@@ -251,7 +251,7 @@ ownership or delete the household, so that the household stays under control.
   with all its items, and every private list stays as it was: nothing is lost (OQ-17). <!-- ac: HH-06.6 M2 -->
 * Given a list I created went back to private because the household was deleted, when I next open the app, then I see
   a dialog I must acknowledge saying that the household was deleted and my shared lists are private again; I can share them again once I am in a
-  household (VIS-02). The owner who deleted the household sees no such dialog (owner decision, #15 comment 7021901747). <!-- ac: HH-06.7 M2 -->
+  household (VIS-02). The owner who deleted the household sees no such dialog (owner decision, #15 comment 7021901747). <!-- ac: HH-06.7 M1 -->
 * Given the household owner removed me, when I next open the app, then I see a dialog I must acknowledge: "You were
   removed from the household" / "Du er fjernet fra husstanden", saying that the lists I created will stay with me and
   stay private, and that I will no longer see lists others shared (wireframe 40, M1-21). <!-- ac: HH-06.8 M1 -->
