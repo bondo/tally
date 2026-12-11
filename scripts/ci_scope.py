@@ -34,8 +34,13 @@ SELFTESTS = (
 )
 # Anything that can change what the gate self-tests inspect or how the build is configured.
 RUN_SUFFIXES = (".gradle.kts", ".gradle", ".properties")
-RUN_PREFIXES = ("gradle/", "config/", "buildSrc/", "build-logic/", ".github/", "app/src/benchmark/")  # M2-42: the benchmark APK's checks
+RUN_PREFIXES = (
+    "gradle/", "config/", "buildSrc/", "build-logic/", ".github/",
+    "app/src/benchmark/",  # M2-42: the benchmark APK's checks
+    "app/src/debug/res/",  # M2-50.2: the debug app's network security config (its Kotlin is no gate input)
+)
 RUN_FILES = {
+    "app/src/debug/AndroidManifest.xml",  # M2-50.2: names that network security config
     "gradlew",
     "gradlew.bat",
     "scripts/test_warnings_gate.py",
