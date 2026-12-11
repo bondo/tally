@@ -36,7 +36,8 @@ class Classify(unittest.TestCase):
     def test_prose_and_tooling_paths_skip(self):
         for p in ("docs/PLAN.md", "handoff/x.md", "agents/prompts/reviewer.md", "firebase/test/rules.test.ts", "firebase/firestore.rules",
                   "scripts/tasks.py", ".githooks/pre-push", ".claude/settings.json", "CLAUDE.md", "README.md", "app/src/main/kotlin/A.kt",
-                  "core/domain/src/test/kotlin/B.kt", "app/src/main/res/values-da/strings.xml"):
+                  "core/domain/src/test/kotlin/B.kt", "app/src/main/res/values-da/strings.xml",
+                  "app/src/debug/kotlin/dk/bjarkebjarke/tally/A.kt"):  # debug code is not a gate input; its manifest and res/ are (M2-50.2)
             self.assertEqual(ci_scope.gradle_selftests([p]), "skip", p)
 
     def test_every_gradle_input_runs(self):
@@ -44,7 +45,8 @@ class Classify(unittest.TestCase):
                   "gradle/verification-metadata.xml", "gradle/wrapper/gradle-wrapper.properties", "gradle.properties", "gradlew",
                   "config/licensee/fixture/build.gradle.kts", "config/detekt/detekt.yml", "buildSrc/src/main/kotlin/x.kt",
                   "scripts/test_warnings_gate.py", "scripts/test_jdk_release_gate.py", "scripts/ci_scope.py", ".github/workflows/ci.yml",
-                  "app/src/main/build.gradle.kts", "app/src/benchmark/AndroidManifest.xml", "firebase/firebase.json"):  # M2-42 reads both
+                  "app/src/main/build.gradle.kts", "app/src/benchmark/AndroidManifest.xml", "firebase/firebase.json",  # M2-42 reads both
+                  "app/src/debug/AndroidManifest.xml", "app/src/debug/res/xml/debug_network_security_config.xml"):  # M2-50.2 reads both
             self.assertEqual(ci_scope.gradle_selftests([p]), "run", p)
 
     def test_unknown_paths_run(self):

@@ -1,0 +1,279 @@
+package dk.bjarkebjarke.tally.data.list
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.MetadataChanges
+import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
+import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.domain.YearsError
+import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.OpenList
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit.MILLISECONDS
+
+/**
+ * M2-19 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreItems]' open list and
+ * counted add (PLAN 3.1 Items), access lost and unsent changes (M2.md L19), with the users of [HouseholdsEmulatorTest].
+ */
+@RunWith(AndroidJUnit4::class)
+class ItemsEmulatorTest {
+    private val on = HouseholdsEmulatorTest()
+    private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
+    private val items by lazy { FirestoreItems(on.session, on.auth) { YEAR } }
+
+    @Before
+    fun setUp() = on.setUp()
+
+    @After
+    fun tearDown() = on.tearDown()
+
+    /** [block] with [listId] open, as the screen holds it, [shown] what it shows; [offline]: the create is queued. */
+    private fun withOpen(
+        kind: ListKind = ListKind.COLLECTION,
+        offline: Boolean = false,
+        block: suspend CoroutineScope.(listId: String, shown: MutableStateFlow<OpenList>) -> Unit,
+    ) = on.emulatorTest {
+        on.signIn("Ann")
+        if (offline) {
+            on.session
+                .firestore()
+                .disableNetwork()
+                .await()
+        }
+        val listId = (lists.create(kind, "Films") as ListCreation.Created).id
+        if (!offline) synced()
+        val shown = MutableStateFlow<OpenList>(OpenList.Loading)
+        val collector = launch { items.open(listId).collect { shown.value = it } }
+        try {
+            block(listId, shown)
+        } finally {
+            collector.cancel()
+        }
+    }
+
+    private suspend fun MutableStateFlow<OpenList>.until(test: (OpenList) -> Boolean) =
+        withTimeout(WAIT_MS) { first(test) }
+
+    private suspend fun synced() =
+        on.session
+            .firestore()
+            .waitForPendingWrites()
+            .await()
+
+    @Test
+    fun anAddIsACountedCreateWithItsYearsAndTheOpenListShowsIt() =
+        withOpen { listId, shown ->
+            val ann = checkNotNull(on.auth.currentUser).uid
+            val id = (items.add(listId, ItemFields(" Dune ", releaseYear = 1984)) as ItemAdd.Added).id
+            shown.until { (it as? OpenList.Open)?.items?.any { item -> item.id == id } == true }
+            synced()
+            val item = on.read("lists/$listId/items/$id")
+            assertEquals(
+                listOf("Dune", false, 1984L, ann, ann, false),
+                listOf("name", "have", "releaseYear", "createdBy", "updatedBy").map { item[it] } +
+                    item.contains("reReleaseYear"),
+            )
+            val list = on.read("lists/$listId")
+            assertEquals(listOf(1L, 0L, id), listOf(list["itemCount"], list["haveCount"], list["countedItem"]))
+        }
+
+    /** Seeds what another flow writes (M2-21's delete flag, 2,000 adds) with the rules off. */
+    private suspend fun seed(
+        listId: String,
+        field: String,
+        value: Any,
+    ) {
+        FirebaseEmulator.loadAllowAllRules()
+        try {
+            on.session
+                .firestore()
+                .document("lists/$listId")
+                .update(field, value)
+                .await()
+        } finally {
+            FirebaseEmulator.restoreProjectRules()
+        }
+    }
+
+    @Test
+    fun anInvalidAddOneToAFullListOrOneToAListNotInTheCopyWritesNothing() =
+        withOpen(ListKind.PLAIN) { listId, shown ->
+            shown.until { it is OpenList.Open }
+            assertEquals(ItemAdd.InvalidName(NameError.Empty), items.add(listId, ItemFields(" ")))
+            assertEquals(
+                ItemAdd.InvalidYears(YearsError.NotOnPlainList),
+                items.add(listId, ItemFields("Milk", releaseYear = 2000)),
+            )
+            assertEquals(ItemAdd.Failed, items.add("noSuchList0000000000", ItemFields("Milk")))
+            assertEquals(ItemAdd.InvalidName(NameError.Empty), items.add("noSuchList0000000000", ItemFields(" ")))
+            synced()
+            assertEquals(0L, on.read("lists/$listId")["itemCount"])
+            seed(listId, "itemCount", 2000) // the counts the 2,000th counted add leaves (M2.md L8)
+            shown.until { (it as? OpenList.Open)?.list?.itemCount == 2000 }
+            assertEquals(ItemAdd.ListFull, items.add(listId, ItemFields("Milk")))
+        }
+
+    @Test
+    fun aListBeingDeletedIsAccessLostForGoodAndAnAddToItFails() =
+        withOpen { listId, shown ->
+            val states = async { items.open(listId).toList() }
+            shown.until { it is OpenList.Open }
+            seed(listId, "deleting", true)
+            shown.until { it == OpenList.AccessLost }
+            assertEquals(ItemAdd.Failed, items.add(listId, ItemFields("Milk")))
+            seed(listId, "deleting", false) // no Open follows: the flow ended at access lost
+            assertEquals(OpenList.AccessLost, withTimeout(WAIT_MS) { states.await() }.last())
+        }
+
+    @Test
+    fun aListWithItemsNotYetInTheCopyIsLoadingNotEmpty() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            val listId = (lists.create(ListKind.PLAIN, "Home") as ListCreation.Created).id
+            items.add(listId, ItemFields("Milk"))
+            synced()
+            on.signIn("Ann") // a new instance with an empty copy
+            withTimeout(WAIT_MS) { lists.overview().first { it.isNotEmpty() } } // copies the list doc, not its items
+            on.session
+                .firestore()
+                .disableNetwork()
+                .await()
+            assertEquals(OpenList.Loading, withTimeout(WAIT_MS) { items.open(listId).first() })
+        }
+
+    @Test
+    fun aListCreatedOfflineStaysOpenWithItsItemWhenTheConnectionReturns() =
+        withOpen(offline = true) { listId, shown ->
+            shown.until { it is OpenList.Open }
+            val id = (items.add(listId, ItemFields("Milk")) as ItemAdd.Added).id
+            val db = on.session.firestore()
+            db.enableNetwork() // the listens reach the server before the create
+            Tasks.await(db.waitForPendingWrites()) // the collector waits on this thread till the create is acknowledged
+            val bread = (items.add(listId, ItemFields("Bread")) as ItemAdd.Added).id // only a live listener shows it
+            shown.until { it == OpenList.AccessLost || (it as? OpenList.Open)?.items?.size == 2 }
+            assertEquals(setOf(id, bread), (shown.value as? OpenList.Open)?.items?.map { it.id }?.toSet())
+        }
+
+    @Test
+    fun aListWhoseItemsListenIsDeniedBeforeItsCreateLandsStaysOpen() =
+        withOpen(offline = true) { listId, shown ->
+            shown.until { it is OpenList.Open } // the list listener saw the create unsent
+            FirebaseEmulator.loadItemsUnreadableRules() // the items listen is denied, the list listen is not (S3-01)
+            // Probes on the same queries, called on the main thread after the open list's listeners: the collector
+            // waits on this thread till the items listen is denied and the list's server snapshot has nothing unsent.
+            val (synced, denied) = CountDownLatch(1) to CountDownLatch(1)
+            val db = on.session.firestore()
+            val probes =
+                listOf(
+                    db.document("lists/$listId").addSnapshotListener(MetadataChanges.INCLUDE) { snap, _ ->
+                        if (snap?.metadata?.hasPendingWrites() == false) synced.countDown()
+                    },
+                    db.collection("lists/$listId/items").addSnapshotListener { _, e -> e?.let { denied.countDown() } },
+                )
+            db.enableNetwork()
+            assertTrue(synced.await(WAIT_MS, MILLISECONDS) && denied.await(WAIT_MS, MILLISECONDS))
+            probes.forEach(ListenerRegistration::remove)
+            FirebaseEmulator.restoreProjectRules()
+            val bread = (items.add(listId, ItemFields("Bread")) as ItemAdd.Added).id // only a live listener shows it
+            shown.until { it == OpenList.AccessLost || (it as? OpenList.Open)?.items?.size == 1 }
+            assertEquals(listOf(bread), (shown.value as? OpenList.Open)?.items?.map { it.id })
+        }
+
+    @Test
+    fun aDenialAfterAnAddOnTheOpenListIsAccessLostAfterOneRetry() =
+        withOpen { listId, shown ->
+            shown.until { it is OpenList.Open }
+            FirebaseEmulator.loadItemsUnreadableRules() // the add's commit has the server check the items listen again
+            items.add(listId, ItemFields("Milk")) // unsent in this registration, so the retry flag is set
+            shown.until { it == OpenList.AccessLost } // one retry, then final; without the reset it never ends
+        }
+
+    @Test
+    fun aSlowScreenStillGetsTheLatestItemsAfterManyChanges() =
+        withOpen(offline = true) { listId, shown ->
+            val slow = MutableStateFlow<OpenList>(OpenList.Loading)
+            val added = CompletableDeferred<Unit>() // the slow screen takes nothing till every snapshot is delivered
+            val collector = launch { items.open(listId).onEach { added.await() }.collect { slow.value = it } }
+            try {
+                repeat(MANY) { items.add(listId, ItemFields("Item $it")) }
+                shown.until { (it as? OpenList.Open)?.items?.size == MANY }
+                delay(POLL_MS) // the slow screen's listeners are called after the screen's
+                added.complete(Unit)
+                slow.until { (it as? OpenList.Open)?.items?.size == MANY }
+            } finally {
+                collector.cancel()
+            }
+        }
+
+    @Test
+    fun onTheInstanceASignOutTerminatedAnAddFailsAndTheOpenListIsAccessLostWithoutThrowing() =
+        withOpen { listId, shown ->
+            shown.until { it is OpenList.Open }
+            on.session
+                .firestore()
+                .terminate()
+                .await()
+            assertEquals(ItemAdd.Failed, items.add(listId, ItemFields("Milk")))
+            assertEquals(OpenList.AccessLost, withTimeout(WAIT_MS) { items.open(listId).first() })
+        }
+
+    @Test
+    fun aListThatIsNotReadableOrDoesNotExistIsAccessLost() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            val annsList = (lists.create(ListKind.PLAIN, "Ann's") as ListCreation.Created).id
+            synced()
+            on.signIn("Bob")
+            for (id in listOf(annsList, "noSuchList0000000000")) {
+                val read = withTimeout(WAIT_MS) { items.open(id).first { it != OpenList.Loading } }
+                assertEquals(OpenList.AccessLost, read)
+            }
+        }
+
+    @Test
+    fun anAddOfflineShowsAtOnceIsAnUnsentChangeWhileTheListIsOpenAndIsSentOnReconnect() =
+        withOpen { listId, shown ->
+            shown.until { it is OpenList.Open }
+            synced() // the list's create is sent: only the add below is unsent
+            withTimeout(WAIT_MS) { while (on.session.unsentChangesSeen()) delay(POLL_MS) }
+            val db = on.session.firestore()
+            db.disableNetwork().await()
+            val id = (items.add(listId, ItemFields("Offline")) as ItemAdd.Added).id
+            shown.until { (it as? OpenList.Open)?.items?.any { item -> item.id == id } == true }
+            assertTrue(on.session.unsentChangesSeen())
+            db.enableNetwork().await()
+            synced()
+            withTimeout(WAIT_MS) { while (on.session.unsentChangesSeen()) delay(POLL_MS) }
+            assertEquals("Offline", on.read("lists/$listId/items/$id")["name"])
+        }
+
+    private companion object {
+        const val YEAR = 2026
+        const val WAIT_MS = 10_000L
+        const val POLL_MS = 50L
+        const val MANY = 70 // more snapshots than a callbackFlow's buffer of 64
+    }
+}

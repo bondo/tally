@@ -2938,7 +2938,7 @@ notes = "M2.md L4, area:security-rules. Allow: setting deleting: true (only it a
 id = "M2-12"
 title = "Rules: Undo create with the original adder, and the own-uid anonymise"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-10"]
@@ -3036,13 +3036,23 @@ notes = "FirestoreLists (create with auto-id and counts 0, rename with update() 
 
 [[task]]
 id = "M2-19"
-title = "Data: items 1, the open list's listener, add and edit"
+title = "Data: items 1, the open list's listeners and the counted add (part 1 of M2-19)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-18.1", "M2-06", "M2-10"]
+notes = "Split before review (section 7.1, 775 counted lines): this PR holds the Items contract, FirestoreItems.open (the list doc and items listeners, access lost, hasPendingWrites), the counted add (the cap of L8) and ItemsEmulatorTest; the Save and the offline edit racing a delete are M2-19.1. Original notes: area:sync-merge. One listener per open list (list doc and items), detached on close; add (counted create through M2-06's batch) and edit with update() of the changed fields only, never set(merge); a Save that changes a name or year and have sends the edit as its own update and the flip as M2-06's counted batch (PLAN 3.1 Items); an edit of a deleted item fails with 'item removed' (PLAN 3.2); a list that is gone or no longer readable reports access lost; hasPendingWrites as in M2-18.1. Emulator tests including an offline edit racing a delete"
+
+[[task]]
+id = "M2-19.1"
+title = "Data: items 1, the edit: a Save as an update() of the changed fields and the flip as a counted batch (part 2 of M2-19)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-18.1", "M2-06", "M2-10"]
-notes = "area:sync-merge. One listener per open list (list doc and items), detached on close; add (counted create through M2-06's batch) and edit with update() of the changed fields only, never set(merge); a Save that changes a name or year and have sends the edit as its own update and the flip as M2-06's counted batch (PLAN 3.1 Items); an edit of a deleted item fails with 'item removed' (PLAN 3.2); a list that is gone or no longer readable reports access lost; hasPendingWrites as in M2-18.1. Emulator tests including an offline edit racing a delete"
+depends_on = ["M2-19"]
+notes = "area:sync-merge. Items.save: update() of the changed name and years only (a cleared year is FieldValue.delete()), never set(merge); a changed have as M2-06's counted batch of its own through FirestoreItems.commit (PLAN 3.1 Items); an edit of an item not in the copy answers removed; a queued edit the server denies is left to M2-20, which builds the read-back and messages of every denied write ('item removed', PLAN 3.2). FakeItems in :core:testing (memory-backed open, add and save, as FakeLists; M2.md section 1). A pure save plan in core/domain with property tests (exactly the differing fields; the flip only when have changes). Emulator tests: the split save (list updatedAt unchanged by an edit; a rename with a tick both land), an offline edit racing another phone's counted delete (the item does not come back). A first version of all of it is in M2-19's PR commits 70563dc and ddb6785 (PR #781, git fetch origin pull/781/head)"
 
 [[task]]
 id = "M2-20"
@@ -3051,7 +3061,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-19", "M2-12"]
+depends_on = ["M2-19", "M2-19.1", "M2-12"]
 notes = "area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write is classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache), keeping its later changes of each item (classify takes the last) for Superseded (this client changed the item again since: neither resent nor shown; a create only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, M2-20 plans all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included; Stale is planned again and resent; Rejected is resent once, an Undo with createdBy null, then dropped); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). M2-20 owns the handling after a denial (resends, replays, the per-item record, messages) and settles it with emulator tests. Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
 
 [[task]]
@@ -3221,7 +3231,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-31"]
+depends_on = ["M2-31", "M2-19.1"]
 notes = "Sheets per list type; name and year errors (the largest year a format argument, #198 item 4); either year alone; re-release before release allowed; input stays open after add; the quiet 'Already in this list' hint (OQ-11); 'This list is full' at 2,000 items (L8); clearing a year removes it. Compose tests per criterion, goldens"
 
 [[task]]
@@ -3278,7 +3288,7 @@ notes = "Split from M2-50 for size (PR 782 was 551 counted lines). Owner decisio
 id = "M2-50.2"
 title = "Flow tests 1a: cleartext to 10.0.2.2 for the debug app, the build guard's exception and the release checks"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -3751,7 +3761,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
 notes = "Opus worker (docs/reviews/README.md 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace.py check --milestone M2, the coverage donuts); story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
@@ -4859,7 +4869,8 @@ notes = "Owner decision 7412178313 item 1 on #545: no separate merge agent sessi
 id = "M1-O24"
 title = "Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as required)"
 milestone = "M1"
-status = "todo"
+status = "done"
+issue = 800
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-213.5"]
@@ -4920,7 +4931,8 @@ notes = "Owner-reported bug #726: after an invite was accepted the household scr
 id = "M1-O25"
 title = "Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as required)"
 milestone = "M1"
-status = "todo"
+status = "done"
+issue = 801
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-213.6"]
