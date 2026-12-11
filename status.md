@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 267/272 (98%) | 5 |
+| M1 | Accounts and households | 268/272 (98%) | 4 |
 | M2 | Inventory lists | 39/101 (38%) | 62 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 267/272 done (98%), 5 open.
+**Progress:** 268/272 done (98%), 4 open.
 
 ### Tasks
 
@@ -369,7 +369,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-184 | Tooling&#58; parallel PRs stop conflicting on docs/tasks.toml and picking the same id (per-digit slot… | done | none | implementer |  |
 | M1-194 | Task schema&#58; a &#96;parked&#96; status (deferred, not ready) in docs/tasks.toml; M1-138 moves to it | done | none | implementer |  |
 | M1-214 | Issue 724&#58; the household shows 'no longer available' right after the user's own create | done | none | implementer |  |
-| M1-225 | Tooling&#58; owner usage readings as rows, and an agent_metrics.py &#96;calibrate&#96; command that fits B… | ready | M1-224 | implementer |  |
+| M1-225 | Tooling&#58; owner usage readings as rows, and an agent_metrics.py &#96;calibrate&#96; command that fits B… | done | M1-224 | implementer |  |
 | M1-215 | Household screen&#58; Open invites follow joins (#726) | done | none | implementer |  |
 | M1-O25 | Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as … | done | M1-213.6 | owner |  |
 | M1-205 | Tooling&#58; guards.sh does not read a formatter's rewrap of a check setting as removed | done | none | implementer | [#661](https://github.com/bondo/tally/issues/661) |
@@ -402,13 +402,11 @@ flowchart LR
     n1["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n2["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n4["M1-225 Tooling: owner usage readings as rows… (ready)"]:::ready
-    n5["M2-68 Trace 3: trace tags on the existing tes… (in progress)"]:::ext
-    n6["M2-69 Trace 4: trace tags on the existing tes… (in progress)"]:::ext
+    n4["M2-68 Trace 3: trace tags on the existing tes… (in progress)"]:::ext
+    n5["M2-69 Trace 4: trace tags on the existing tes… (in progress)"]:::ext
+    n4 --> n0
     n5 --> n0
-    n6 --> n0
     n0 --> n1
-    n4 --> n1
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -991,4 +989,4 @@ flowchart LR
 - **PR to merge** [#818](https://github.com/bondo/tally/issues/818): M2-69&#58; trace tags on HH, LANG, SYNC-03 and done M2-row tests
 - **PR to merge** [#819](https://github.com/bondo/tally/issues/819): M2-68&#58; trace tags on the existing tests of START-01 and AUTH (M1 lines)
 - **task** M1-48: waits on M2-68, M2-69
-- **task** M1-FU: waits on M1-48, M1-225
+- **task** M1-FU: waits on M1-48
