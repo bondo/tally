@@ -436,7 +436,7 @@ class LeanTest(unittest.TestCase):
         summary = state_body.summary(STATE)
         self.assertIn("M1-O5 #291: approve the privacy text; then unblock testers", summary)
         self.assertIn("**Scheduled tasks:** 1, next 2026-11-23T06:55Z", summary)
-        self.assertIn("**Standing owner decisions:** 1 (comment ids in the block)", summary)
+        self.assertIn("**In-flight owner decisions:** 1 (comment ids in the block; the standing rules are docs/DECISIONS.md)", summary)
 
     def test_a_body_with_a_live_load_stays_well_under_the_limit(self):
         data = lean_state()

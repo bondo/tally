@@ -1,0 +1,238 @@
+# Test strategy
+
+Owner decision 7576740539 (on #733): a test strategy based on ISTQB (CTFL v4.0) and TMap, planned now. This file is the
+strategy: what is tested at which level, by which technique, how hard, and when a milestone is done. The rules it builds on
+stay where they are: `CLAUDE.md` (test-first, negative cases, no skips), `REVIEW.md` (the checklist), `docs/PLAN.md` sections
+4 and 5 (floors and CI gates), `docs/reviews/README.md` (R7, R8, R10). Not adopted: formal IEEE 829 / ISO 29119-3 plan
+documents, TMap's full phase model, separate test-management tooling. The rows that build it are M2-66 to M2-80 (section 9).
+
+## 1. Test levels (ISTQB) and where they run
+
+| Level | What it tests here | Where the tests live | `scripts/verify.sh` step | `.github/workflows/ci.yml` job |
+|---|---|---|---|---|
+| Component | Pure Kotlin domain (Kotest, property tests), view models and screens with fakes (Robolectric), screenshot goldens, the scripts and hooks | `core/*/src/test`, `app/src/test`, `scripts/test_*.py`, `scripts/hooks` | `unit-tests`, `coverage`, `mutation`, `screenshots`, `hook-tests`, the `*-tests` steps | `unit`, `pit`, `screenshots`, `tasks`, `guards`, `selftests` |
+| Component integration | Firestore rules against the emulator (allow/deny matrix, fuzzer, mutants); repositories against the Auth and Firestore emulators | `firebase/test`; `core/data/src/androidTest` | `firebase-rules` (rules); none for the emulator androidTests (`build` only assembles them) | `firebase`, `firebase-tooling`; `ui` |
+| System | The installed app with its real graph on an Android emulator against the emulator suite; the R8 release APK launched | `app/src/androidTest` (flow tests M2-50 to M2-52, M2-36); the `release-smoke` job (M2-54) | none (CI only) | `ui`, `release-smoke` |
+| System integration | The real Firebase project and Play: rules deploy and read-back, the internal-track upload | `scripts/rules_readback.py`, `scripts/play_upload.py` (their tests are component level) | the checker steps only | `.github/workflows/rules-deploy.yml`, `.github/workflows/play-internal.yml` |
+| Acceptance | The stories' Given/When/Then lines (ATDD), on top of the levels above; the owner's device notes and charters | traced from any level (section 5); R10 issue | `trace` (M2-66) | `tasks` (M2-66) |
+
+`verify.sh` does not run the emulator androidTests; the `ui` job is their only runner, so a PR that adds one reads its result there.
+
+## 2. Test types by quality characteristic (ISO/IEC 25010:2023)
+
+| Characteristic | Tested by | Level |
+|---|---|---|
+| Functional suitability | acceptance-line tests (section 5); domain property tests (PLAN 4); rules allow/deny | all |
+| Performance efficiency | startup measurement (M2-41 to M2-44, M2.md section 6); Firestore reads per action against the free tier (read counter, R8 item 5); Macrobenchmark (M6) | system |
+| Compatibility | `minSdk`/`targetSdk` and the Java API level check (`checkJavaApiLevel`); Firebase SDK on the emulator suite | component, system |
+| Interaction capability (usability, accessibility) | ATF checks in the `ui` job; goldens light/dark × en/da and Danish 200 %; `HardcodedText`, `MissingTranslation`, plurals per locale; rubric (R9, R12, R10) | component, system, acceptance |
+| Reliability | offline and sync: the multi-replica simulation (M2-06), counted writes and races on the emulator (M2-20), the two-client test (M2-36), denied-write handling; resumable deletes | component, integration, system |
+| Security | rules allow/deny matrix (REVIEW item 13), the rules fuzzer and mutants (M1-06, M2-17), `email_verified` on every rule, gitleaks, zizmor, CodeQL | integration |
+| Maintainability | detekt, spotless, Android Lint, Kover floors, PIT floor, ruff, mypy | static, component |
+| Flexibility (installability, adaptability) | the release APK installs and starts (M2-54); `LocaleConfig`; screen sizes in charters | system, acceptance |
+| Safety | not applicable: the app controls nothing physical | |
+
+## 3. Risk classes (TMap product risk analysis)
+
+Every implementer row gets a product risk class from impact × likelihood. The planner sets it on the row (`risk_class`,
+M2-70; until then in the notes as "risk class A"), the reviewer checks it (REVIEW item, M2-72).
+
+| Impact \ Likelihood | Low | Medium | High |
+|---|---|---|---|
+| **High**: user data lost, corrupted or shown to someone else; a security or privacy hole; a user locked out; a release that does not install or start; cost past the free tier | B | A | A |
+| **Medium**: wrong behaviour on a main path that a user notices | C | B | B |
+| **Low**: wording, looks, a tooling convenience | C | C | C |
+
+Likelihood is the chance of a defect in the change, not of the situation that triggers it. It is **high** for concurrency,
+offline and merge, Firestore rules, auth state, a new library or platform API, or code with no tests yet; **medium** for new
+screen or view-model logic and changes to a shared module; **low** for text, config, docs and changes inside one tested pure function.
+
+**Folded in, unchanged:** the protected areas `security-rules`, `sync-merge` and `release` are always class A. Class A is
+exactly `risk = "high"` (PLAN 9.1), so effort, reviewers and approvals stay as they are: a max-effort first reviewer for
+security-rules and sync-merge, a second reviewer in the three protected areas, R7, and the same people approve the same PRs.
+
+| Class | Required levels (measured, section 8; see below) | Techniques (section 4) | Also required (reviewed) | Reviewers |
+|---|---|---|---|---|
+| A | app code: component **and** integration; rules only: integration; tooling only: component | equivalence partitions and boundary values on every input; decision table or elementary comparison for every rule and permission (an allow and a deny per changed rule); state transitions for every lifecycle; property tests or the fuzzer for invariants; PIT on domain code | a system-level step on the flow tests' harness when the row changes a flow of `docs/product/flow.md` | as today for `risk:high` (above) |
+| B | at least one level | partitions and boundary values; state transitions for screen states | integration when the row changes `core/data` or `firebase/`; goldens and screen tests for UI | R1 (Opus) as today |
+| C | any level | partitions | | R1 as today; small fix-only rechecks per REVIEW Loop and cap 6 |
+
+A docs-only row, marked `(docs)` at the end of its title as M2-03 and M2-37 are, needs no test in any class and is counted apart.
+A row's kind comes from where its tagged tests live: any under `core/` or `app/` makes it an app-code row; only `firebase/test`
+a rules row (rules have no component level); only `scripts/` a tooling row, whose integration is its CI job on the PR and on
+`main`, which the reviewer checks (a deploy or upload job cannot run on a PR). A row counts as covered through any tag that
+names its task id, with or without acceptance lines (section 5).
+
+## 4. Test design techniques and when each applies
+
+| Technique (source) | Applies when | Example here |
+|---|---|---|
+| Equivalence partitioning (CTFL 4.2.1) | any input or state with groups that behave the same | name valid / blank / too long (M2-04, L1) |
+| Boundary value analysis, 2-value; 3-value for class A (CTFL 4.2.2) | any ordered input or limit | name 80/81 code points, years 1900 and current+50, item 2,000/2,001 (L8) |
+| Decision table testing (CTFL 4.2.3; TMap DTT) | rules and permissions with several conditions | the rules allow/deny matrix (`firebase/test`, D-2.6) |
+| Elementary comparison test (TMap ECT, modified condition/decision) | a Firestore rule with combined conditions, class A | beside the allow case, one deny case per condition of the changed rule in which only that condition fails; the mutant check (`firebase/test/mutants.test.ts`) guards the deny suite itself |
+| State transition testing (CTFL 4.2.4) | lifecycles: auth states, membership, two-phase list delete, denied-write classes, sync states | L4 delete phases (M2-11, M2-21); `DeniedWrite` classes (M2-06) |
+| Process cycle test (TMap PCT), test depth level 1; level 2 for class A flows | a user flow across screens in `docs/product/flow.md` | the flow tests M2-50 to M2-52 |
+| Data cycle test (TMap, CRUD) | an entity that is created, read, updated and deleted by different actors | lists and items across creator and member (M2-18 to M2-21) |
+| Data combination test, pairwise (TMap DCoT) | locale × theme × font scale × offline on a screen | the golden set: the 2×2 of en/da × light/dark at 100 % online, Danish light 200 %, plus English dark 200 % (offline on screens with an offline state) and Danish light 100 % offline there (M2-75) |
+| Property-based testing | domain invariants over many inputs | PLAN 4 invariants; the sync simulation (M2-06) |
+| Mutation testing | checking that domain tests assert | PIT on `core/domain` |
+| Checklist-based testing (CTFL 4.4.3) | every review | `REVIEW.md` |
+| Error guessing (CTFL 4.4.1) | a bug fix: the failing test first | `escaped` issues (R8 item 3) |
+| Exploratory testing with charters (CTFL 4.4.2) | what CI cannot reach: real devices, real mail, Google sign-in, touch, felt speed | section 7 |
+
+## 5. Traceability: acceptance line to test
+
+* Each Given/When/Then line of `docs/product/stories.md` sections 1 to 7 gets an id and its milestone in an HTML comment at
+  its end, for example `<!-- ac: LIST-02.3 M2 -->` (M2-66). Ids follow the line order once, are then fixed, and a removed id
+  is never reused. A story split across milestones (HH-05, HH-06, AUTH-04) gives each line the milestone that builds it; a line that two milestones build takes the earlier one.
+* A test names what it covers in a comment on the test or its class: `trace: M2-30.1 LIST-02.1 LIST-02.3` (task id first,
+  then line ids; `//` in Kotlin and TypeScript, `#` in Python). A row whose tests assert no acceptance line (tooling, the
+  compat suite) tags its task id alone: `trace: M2-78`. The level comes from the file's directory (section 1).
+* `trace_check.py check` (M2-66, M2-67; in `verify.sh` and the `tasks` job) fails on a line without an id, a duplicate or
+  malformed id, a tag naming an unknown line or task, and, for a closed milestone (every row finished) or with
+  `--milestone Mx`, on an acceptance line no test names. `trace_check.py report` prints traced, charter-only and untraced lines
+  per milestone and the levels per story.
+* A line that no automated test can reach (a real mail arriving, a real Google account) is covered by an owner charter
+  that names it (section 7) and counts as charter-only, shown apart from traced on the status page.
+
+## 6. Milestone exit criteria and the test completion report
+
+From M1 on (M1-48, M2-39), the R8 worker checks these and puts the report in its milestone comment (`docs/reviews/README.md` 3.2).
+
+| # | Exit criterion | Measured by |
+|---|---|---|
+| E1 | 100 % of the milestone's acceptance lines traced to an automated test, or to a charter run recorded on the R10 issue | `trace_check.py check --milestone Mx` exits 0 |
+| E2 | 100 % of the milestone's done class A and class B rows covered at their required levels (section 3); rows done before M2-71 have no class and are counted apart | the risk-class donut (M2-73, M2-74) |
+| E3 | every story of the milestone with a flow in `docs/product/flow.md` has a line traced from a system-level test or a charter run; the PLAN 7 done-when test passes | the system-level donut; the `ui` job |
+| E4 | all 15 required checks green on `main` at the milestone's last merge; Kover 95 % line / 90 % branch on `core/domain` and 80 % overall; PIT at or above its floor; no drop against the previous milestone | CI; R8 item 2 |
+| E5 | no open blocker or major issue targeting the milestone; every `escaped` issue has a test that fails without its fix | issues; R8 item 3 |
+| E6 | from M2 (M1 had no R10): the owner ran the charters picked for the milestone and filed their notes | the R10 issue |
+| E7 | from M2: Firestore reads per action within the PLAN 3.3 budget | R8 item 5 |
+
+A criterion not met is a finding. Trace gaps (E1) and coverage gaps (E2) become test-only rows **in the same milestone**,
+so its burn-down row, and with it the milestone, waits for them; other findings follow R8's usual target. The report, at most
+20 lines, in the R8 comment:
+
+```text
+Test completion report, Mx (docs/TESTING.md section 6)
+Exit criteria: E1 pass (n/n lines, k charter-only) | E2 ... | E7 ...
+Levels: component n test files, integration n, system n; system-level stories n/n
+Risk coverage: A n/n, B n/n, C n/n at required level (unclassified done rows: n)
+Defects: found in review n (blocker/major/minor), escaped n (by level that should have caught them)
+Deviations from docs/TESTING.md and why
+Residual risks (what is still untested, by class)
+Recommendation: close | close after rows Mx-.. | not ready
+```
+
+## 7. Exploratory charters for the owner
+
+Format: *explore* a target *with* resources *to discover* information. 30 to 60 minutes each, on a real phone, notes on the
+milestone's R10 issue (M2-O2 for M1 and M2), findings as `feedback` issues as today. No new owner task: the owner picks the
+charters for each R10 run, at most three; a charter that names acceptance lines counts for E1 and E3 once run. The Lines
+column holds line ids (`trace_check.py` reads it) and only lines no automated test can reach: a real mail, a real Google
+account, the share sheet, felt scrolling. A line a test traces counts as traced; a charter with no such line (C5, C8) has an empty cell.
+
+| # | Explore | With | To discover | Lines |
+|---|---|---|---|---|
+| C1 | sign-up and verification | a new email address, a real inbox, Danish and English | mail delivery, link handling across mail apps, wording | AUTH-05.3, AUTH-06.2, AUTH-06.3, AUTH-08.2, AUTH-08.3 |
+| C2 | Google sign-in and the other-method collision | a real Google account and a password account on the same address | the AUTH-10 message and the way back | AUTH-01.3, AUTH-10.3 |
+| C3 | invite and join | two phones, the real share sheet, a messaging app | link handling, the join screen, what each phone shows | HH-02.1, HH-03.1 |
+| C4 | a shared list in a shop | two phones, airplane mode on and off while both edit | lost or doubled changes, the offline banner, catch-up time | SYNC-01.3 |
+| C5 | interruption | killing the app during a list delete, a join and an account deletion | resume after restart, nothing half done | |
+| C6 | Danish at 200 % with TalkBack, dark theme | system font size, TalkBack | cut-off text, reading order, missing labels | LANG-01.2, LANG-02.1 |
+| C7 | a 300-item collection list | a list filled from a file, a mid-range phone | scrolling, check speed, progress, sorting | ITEM-05.4 |
+| C8 | leaving, removal and ownership handover | three accounts in one household | which lists go and stay, what each member sees | |
+
+## 8. Coverage on the status page
+
+`scripts/status_page.py` gets a "Test coverage" section with donut graphs, computed from repository data only (M2-73, M2-74):
+**(a)** per milestone, acceptance lines traced / charter-only / untraced; **(b)** per risk class, done rows covered at their
+required levels / not; **(c)** system level: the story areas (START, AUTH, HH, LIST, ITEM, VIS, SYNC, LANG) with and without
+a system-level test, and the stories traced at system level / only at lower levels / untraced. Static SVG next to
+`status.svg`, light and dark, with the same numbers as a table for screen readers.
+
+## 9. Rollout
+
+| Row | What | Env | Class |
+|---|---|---|---|
+| M2-66 | Trace 1: acceptance-line ids in `docs/product/stories.md`, `trace_check.py` id checks, `verify.sh` and `tasks` job | tooling | B |
+| M2-67 | Trace 2: test tags, the untraced-line check, `report` | normal | B |
+| M2-68 | Trace 3: tags on the existing START and AUTH tests | normal | C |
+| M2-69 | Trace 4: tags on the existing HH, LANG and SYNC-03 tests and the M2 tests so far | normal | C |
+| M2-70 | `risk_class` on task rows, validated by `scripts/tasks.py` | normal | B |
+| M2-71 | Risk classes on every open implementer row; required from then on | normal | B |
+| M2-72 | `REVIEW.md` item, `CLAUDE.md` and the role prompts | tooling, approver | C |
+| M2-73 | Coverage model: the donut numbers from repository data | normal | B |
+| M2-74 | Donut graphs on the status page | normal | C |
+| M2-75 | Pairwise golden set | normal | C |
+| M2-76 | Compat 1: the app's Firestore write shapes as a checked-in fixture (section 10) | normal | A |
+| M2-77 | Compat 2: every supported fixture against the current rules; the supported floor | normal | A |
+| M2-78 | Compat 3: the rules deploy refuses while the live `minVersionCode` is below the floor | tooling, owner merge | A |
+| M2-79 | Queued offline writes rejected after a rules change: emulator test and the message | normal | A |
+| M2-80 | Read-only lists with a newer `schemaVersion` (owner decision 7578582042) | normal | A |
+
+Until a row lands, what it automates is done by hand: planners write "risk class A/B/C" in the notes now, and the R8
+worker counts what the scripts do not yet count. M1-48 waits for M2-66 to M2-69, so M1 closes with the line-level trace.
+
+## 10. Client/server version drift (owner decision 7577984652)
+
+Installed apps lag behind the rules: a rules deploy reaches every install at once, an app update does not. What guards it
+today: the `minVersionCode` update gate (START-01, M1-27; it fails open when nothing was ever read), tolerant field-by-field
+reads, strict rules (unknown fields denied), and rules landing before the app writes that need them (M2.md section 1).
+`schemaVersion` is written on lists and read by nothing yet. Reading older documents is #772's M2-60 and M2-61; this
+section is the write side.
+
+**Rollout recipe** (runbook R7 of `docs/milestones/M1.md` points here):
+
+* **Additive** (a new optional field or collection, a wider allow): the rules PR merges and its deploy is approved first,
+  then the app PR that writes the new shape. The rules accept the old and the new shape, so every supported fixture still passes.
+* **Remove, rename or tighten** (expand, then contract): (1) rules accept the old and the new shape; (2) the app writes only
+  the new shape and ships; (3) the owner raises `minVersionCode` in the console to that build's version code, and a PR raises
+  the supported floor to the same shape set in the same rollout; (4) wait at least 7 days, and until the owner knows of no
+  tester below the floor; (5) the PR that tightens the rules drops the old shape. Its deploy refuses while the live
+  `minVersionCode` is below the floor (M2-78). An install that never read the gate can still send the old shape; that write
+  is denied and handled as a rejected queued write (M2-79).
+* A rules change that fails a supported fixture fails CI unless the same PR raises the floor (M2-77). Raising the floor is a
+  breaking change, so it follows steps 3 to 5.
+
+**Backward-compatibility tests:** the write shapes of each shipped shape set (`compat-1` is main's shapes when M2-76 merges)
+are checked-in fixtures. Every fixture at or above the floor runs against the current rules as the right actor (allow) and
+as the wrong actor (deny). The app's current writes must equal the newest fixture, so a shape change without a new fixture fails (M2-76).
+
+**`schemaVersion` policy: read-only** (owner decision 7578582042, from the options in PR #776). An app that meets a list
+whose `schemaVersion` is newer than it knows opens it read-only, with "Update the app to edit this list" and a Play link,
+and writes nothing in the newer shape; the data layer refuses such a write too. A breaking schema change also raises
+`minVersionCode` (the recipe above). M2-80 builds it.
+
+## 11. Planner decisions (cheap to reverse; the plan reviewer checks each)
+
+* **T1 Line ids in `docs/product/stories.md` as HTML comments**, with the milestone. Weighed: ids by position (they shift when
+  a line is added), a separate mapping file (it drifts from the text).
+* **T2 Trace tags are comments**, task id first, level from the directory. Weighed: JUnit, Kotest and Jest tags or annotations
+  (three languages plus Python, and a shared test dependency for an annotation).
+* **T3 Where the check fails:** always on malformed or unknown ids; on untraced lines only for a closed milestone or with
+  `--milestone`, since most M2 lines are not built yet. A closed milestone cannot lose a trace; R8 makes gaps rows of the
+  same milestone (section 6), so nothing closes with a gap. Weighed: failing every PR on its stories (no row-to-line map).
+* **T4 M1-48 waits for M2-66 to M2-69** (about four PRs). Weighed: a hand trace at story level, which the back-fill redoes.
+* **T5 `risk_class` only on implementer rows, class A exactly `risk = "high"`**, so reviewers and approvals do not change.
+  Weighed: separate impact and likelihood fields (more to keep right, no reader needs them).
+* **T6 Measured levels are coarse** (A: component and integration for app code, integration for rules, component for tooling;
+  B and C: any level); the rest of section 3 is reviewed. Task-only tags let a row with no acceptance line count (R1-04).
+* **T7 Donuts in their own SVG next to `status.svg`**, published as `status.md` is, so `.github/workflows/status.yml` keeps
+  its steps (M2-74 is a normal-env row). Weighed: inside `status.svg` (it crowds the front picture).
+* **T8 Pairwise golden set**: the five goldens per screen today plus English dark 200 %; on screens with an offline state that
+  case is offline and Danish light 100 % offline is added. Seven cases cover every pair of the four factors there, six cover
+  every pair of the three on the other screens (checked by enumerating the pairs; R1-01).
+* **T9 Charters run inside R10**, no new owner task.
+* **T10 Ids M2-66 to M2-80**, after M2-49 (TOTP move, #770) and M2-50 to M2-65 (flow tests and device coverage, #772); all rows in M2.
+* **T11 The class back-fill (M2-71) covers every open implementer row**, not only M2's, because the field becomes required.
+* **V1 The recipe lives here**, with a pointer from runbook R7 (`docs/milestones/M1.md`), so the test rules and the rollout
+  steps stay in one place.
+* **V2 Fixtures per shape set, not per version code:** a version code comes from the CI run number and is known only after
+  merge, and most merges change no write shape. The floor file records the version code that first shipped the floor's shape
+  set, which M2-78 compares with the live gate. Weighed: one fixture per release (most would be identical).
+* **V3 The 7-day wait** in step 4: the gate is read at each start, and testers are few. The owner can lengthen it per rollout.
+* **V4 A rejected queued write shows one short message**, and the app checks the gate again, so a too-old app lands on
+  "Update the app" (M2-79). Weighed: a silent drop (the user believes the change was saved). The message wording comes to
+  the owner as a new SYNC-02 line in M2-79's PR.

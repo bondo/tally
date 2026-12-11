@@ -42,119 +42,119 @@ Danish names Google as processor of email addresses and passwords (OQ-30).
 **START-01 Update gate at app start.** As the owner, I want a version that is too old to be told to update, so that
 nobody uses a version the data no longer fits (M1-27).
 * Given the app starts and its version is below the minimum in the app config document, then it shows a full-screen
-  "Update the app" / "Opdater appen" with a button to the releases page on GitHub, before sign-in, with no way past it
-  (wireframe 41).
-* Given the version equals or is above the minimum, then the app starts as before (AUTH-02).
-* Given I am offline and a minimum was read before, then the app uses that last value.
+  "Update the app" / "Opdater appen" with a button that opens Tally on Google Play (market:// link, the https Play page as fallback), before sign-in, with no way past it
+  (wireframe 41). <!-- ac: START-01.1 M1 -->
+* Given the version equals or is above the minimum, then the app starts as before (AUTH-02). <!-- ac: START-01.2 M1 -->
+* Given I am offline and a minimum was read before, then the app uses that last value. <!-- ac: START-01.3 M1 -->
 * Given the minimum cannot be read (offline with no cached value), then the app starts normally: the gate never blocks
-  a first offline start.
+  a first offline start. <!-- ac: START-01.4 M1 -->
 
 **AUTH-01 Sign in.** As a new user, I want to sign in with my Google account, or with an email and password if I
 prefer, so that my lists follow me to a new phone.
 *v1 note (OQ-23 amended 2026-11-23, #15 comment 7110878938; reversed by owner decision 7272832415 item 3 on #431): Google sign-in is on in v1 (M1-154), so the sign-in screen shows the Google button and the Google hint below, and the Google bullets apply. The switch stays a build-time parameter in :app (M1-86, M1-139): `-Ptally.googleSignIn=false` turns it off, and then the screen shows only email and password and the Google button and the Google hint are hidden.*
-* Given the app is opened for the first time, when it starts, then it shows the sign-in screen and nothing else.
+* Given the app is opened for the first time, when it starts, then it shows the sign-in screen and nothing else. <!-- ac: AUTH-01.1 M1 -->
 * Given the sign-in screen, then "Continue with Google" ("Fortsæt med Google") is the first and main button and "Use email and password" is
-  the second (OQ-23).
+  the second (OQ-23). <!-- ac: AUTH-01.2 M1 -->
 * Given the sign-in screen, when I pick a Google account in the system account picker, then I am signed in and see my
-  lists (LIST-01).
+  lists (LIST-01). <!-- ac: AUTH-01.3 M1 -->
 * Given I tap "Use email and password", then I can sign in (AUTH-07), create an account (AUTH-05) or reset my password
-  (AUTH-08).
+  (AUTH-08). <!-- ac: AUTH-01.4 M1 -->
 * Given I sign in with Google for the first time (no account yet), then I am asked for my name, filled in from my
-  Google account, before I see my lists (AUTH-12).
-* Given the account picker is open, when I cancel it, then I stay on the sign-in screen and no error is shown.
-* Given there is no network, when I try to sign in, then I see a message that the first sign-in needs a connection.
+  Google account, before I see my lists (AUTH-12). <!-- ac: AUTH-01.5 M1 -->
+* Given the account picker is open, when I cancel it, then I stay on the sign-in screen and no error is shown. <!-- ac: AUTH-01.6 M1 -->
+* Given there is no network, when I try to sign in, then I see a message that the first sign-in needs a connection. <!-- ac: AUTH-01.7 M1 -->
 
 **AUTH-02 Stay signed in.** As a user, I want to stay signed in when I close the app, so that I can open a list at
 once.
-* Given I am signed in, when I restart the app (also with no network), then I see my lists without signing in again.
+* Given I am signed in, when I restart the app (also with no network), then I see my lists without signing in again. <!-- ac: AUTH-02.1 M1 -->
 
 **AUTH-03 Sign out.** As a user, I want to sign out, so that someone else can use this phone without seeing my lists.
 * Given I am signed in and the wait for my pending changes finishes (online, everything sent), when I sign out, then I
-  see the sign-in screen with no question asked.
+  see the sign-in screen with no question asked. <!-- ac: AUTH-03.1 M1 -->
 * Given the wait for my pending changes does not finish (the app is offline, or it times out), when I choose "Sign
   out", then I am always asked to confirm that changes not yet sent will be lost; "Cancel" keeps me signed in and "Sign
-  out anyway" signs me out (M1-14).
+  out anyway" signs me out (M1-14). <!-- ac: AUTH-03.2 M1 -->
 * Given that confirmation and an unsent change is known, then it says "Some changes have not been sent yet. If you sign
-  out now, they will be lost." / "Nogle ændringer er ikke sendt endnu. Hvis du logger ud nu, går de tabt." (wireframe 39).
+  out now, they will be lost." / "Nogle ændringer er ikke sendt endnu. Hvis du logger ud nu, går de tabt." (wireframe 39). <!-- ac: AUTH-03.3 M1 -->
 * Given that confirmation and no unsent change is known (a write can wait with no screen listening), then it says
   "Changes you made may not have been sent yet. If you sign out now, they may be lost." / "Ændringer, du har lavet, er
-  måske ikke sendt endnu. Hvis du logger ud nu, kan de gå tabt." (wireframe 45).
+  måske ikke sendt endnu. Hvis du logger ud nu, kan de gå tabt." (wireframe 45). <!-- ac: AUTH-03.4 M1 -->
 * Given I signed out, when another person signs in on the same phone, then none of my private lists or the lists
-  shared with me are shown to them, online or offline (the local copy is removed at sign-out, OQ-13).
+  shared with me are shown to them, online or offline (the local copy is removed at sign-out, OQ-13). <!-- ac: AUTH-03.5 M1 -->
 
 **AUTH-04 Delete my account.** As a user, I want to delete my account and my data, so that nothing of mine is kept
 (required by Google Play, PLAN section 3.1).
 * Given I ask to delete my account, when I confirm, then every list I created (private and shared) with its items and my
-  account are deleted, and I see the sign-in screen (OQ-5); members lose the shared lists I created.
+  account are deleted, and I see the sign-in screen (OQ-5); members lose the shared lists I created. <!-- ac: AUTH-04.1 M1 -->
 * Given I am the household owner and other members remain, when I ask to delete my account, then the app first guides me
   to transfer ownership (HH-06) and deletes nothing until that is done (wireframe 38: "Transfer ownership first",
-  with "OK" and "Go to household").
+  with "OK" and "Go to household"). <!-- ac: AUTH-04.2 M1 -->
 * Given I am the last member, when I delete my account, then the household is deleted too (my lists are deleted with
-  my account, so nothing returns to anyone, OQ-17).
+  my account, so nothing returns to anyone, OQ-17). <!-- ac: AUTH-04.3 M1 -->
 * Given the server demands a recent sign-in, when I confirm, then the app asks me to sign in again with the method I
-  used (Google, or my password plus a code if two-step verification is on, AUTH-09) and then continues.
+  used (Google, or my password plus a code if two-step verification is on, AUTH-09) and then continues. <!-- ac: AUTH-04.4 M1 -->
 * Items I added to lists other people created stay in those lists; items others added to my shared lists go with those lists; my name on remaining items is removed (OQ-18).
 
 **AUTH-05 Create an account with email and password.** As a new user without (or not wanting to use) a Google account,
 I want to create an account with my email and a password, so that I can use Tally too.
 * Given the create-account screen, then it asks for "Your name", my email and a password, and a note says that the
-  household sees the name and never the email (AUTH-12).
-* Given I leave "Your name" empty or only spaces, when I confirm, then nothing is created and the field shows an error.
+  household sees the name and never the email (AUTH-12). <!-- ac: AUTH-05.1 M1 -->
+* Given I leave "Your name" empty or only spaces, when I confirm, then nothing is created and the field shows an error. <!-- ac: AUTH-05.2 M1 -->
 * Given I enter a name, a valid email that has no account and a password of at least 12 characters, when I confirm, then the
-  account is created, a verification email is sent, and I see the "check your email" screen (AUTH-06).
+  account is created, a verification email is sent, and I see the "check your email" screen (AUTH-06). <!-- ac: AUTH-05.3 M1 -->
 * Given a password shorter than 12 characters, when I confirm, then nothing is created and the field shows an error;
-  there are no other password rules (no required digits, symbols or capitals, OQ-26).
-* Given the email is not a valid address, when I confirm, then nothing is created and the field shows an error.
+  there are no other password rules (no required digits, symbols or capitals, OQ-26). <!-- ac: AUTH-05.4 M1 -->
+* Given the email is not a valid address, when I confirm, then nothing is created and the field shows an error. <!-- ac: AUTH-05.5 M1 -->
 * Given the email already has an account (either method), when I confirm, then no second account is created, no email
-  is sent, and I see the same "check your email" screen as for a new account (AUTH-10).
-* Given there is no network, when I confirm, then I see a message that this needs a connection.
+  is sent, and I see the same "check your email" screen as for a new account (AUTH-10). <!-- ac: AUTH-05.6 M1 -->
+* Given there is no network, when I confirm, then I see a message that this needs a connection. <!-- ac: AUTH-05.7 M1 -->
 
 **AUTH-06 Verify my email.** As a user who created a password account, I want to confirm my email, so that only the
 owner of the address can use the account.
 * Given I created an account (AUTH-05), then I see a screen saying a link was sent to my email, with the line "If you
   already have an account with this email, no new email is sent: sign in the way you created it", and the buttons
   "Continue", "Send again" and "Sign out" (wireframe 27). The line is shown to everyone, whether or not the email
-  already has an account (AUTH-10).
-* Given I opened the link in the email, when I tap "Continue", then I see my lists (or the join screen, HH-03).
+  already has an account (AUTH-10). <!-- ac: AUTH-06.1 M1 -->
+* Given I opened the link in the email, when I tap "Continue", then I see my lists (or the join screen, HH-03). <!-- ac: AUTH-06.2 M1 -->
 * Given the email and the page its link opens, then they are Firebase's defaults, with the email text in English and
-  Danish (OQ-29; the same for AUTH-08).
+  Danish (OQ-29; the same for AUTH-08). <!-- ac: AUTH-06.3 M1 -->
 * Given I have not opened the link yet, when I tap "Continue", then I see a message that the email is not verified yet
-  and stay on the screen.
-* Given I tap "Send again" many times, then I see "Try again later" instead of a new email.
+  and stay on the screen. <!-- ac: AUTH-06.4 M1 -->
+* Given I tap "Send again" many times, then I see "Try again later" instead of a new email. <!-- ac: AUTH-06.5 M1 -->
 * Given my email is not verified, when I sign in again later, then I see this screen again at every start, and the
-  server refuses to read or change any data of mine except my own account record (rules allow and deny tests).
+  server refuses to read or change any data of mine except my own account record (rules allow and deny tests). <!-- ac: AUTH-06.6 M1 -->
 
 **AUTH-07 Sign in with email and password.** As a user with a password account, I want to sign in with my email and
 password, so that I reach my lists on any phone.
 * Given the right email and password, when I confirm, then I see my lists (or the code step if AUTH-09 is on, or the
-  verify screen if AUTH-06 is not done).
+  verify screen if AUTH-06 is not done). <!-- ac: AUTH-07.1 M1 -->
 * Given a wrong email or a wrong password, when I confirm, then I see one message that does not say which one was
   wrong or whether the account exists (OQ-34(c)): "Wrong email or password. If you signed up with Google, use Continue
   with Google." / "Forkert e-mail eller adgangskode. Hvis du oprettede dig med Google, så brug Fortsæt med Google."
-  It is the same for every failed sign-in, also for an email that only has a Google account.
-* Given many failed attempts, when I try again, then I see "Too many attempts, try again later".
-* Given there is no network, when I confirm, then I see a message that the first sign-in needs a connection.
+  It is the same for every failed sign-in, also for an email that only has a Google account. <!-- ac: AUTH-07.2 M1 -->
+* Given many failed attempts, when I try again, then I see "Too many attempts, try again later". <!-- ac: AUTH-07.3 M1 -->
+* Given there is no network, when I confirm, then I see a message that the first sign-in needs a connection. <!-- ac: AUTH-07.4 M1 -->
 
 **AUTH-08 Reset my password.** As a user who forgot my password, I want a reset email, so that I can get back in.
 * Given I enter an email and confirm, then I always see "If an account exists for this email, we sent an email with a
-  link", whether or not an account exists.
+  link", whether or not an account exists. <!-- ac: AUTH-08.1 M1 -->
 * Given I open the link and set a new password of at least 12 characters (OQ-26), then I can sign in with it and the
-  old password no longer works.
-* Given the link is expired or already used, when I open it, then I see a message saying so and can ask again.
-* Given two-step verification is on (AUTH-09), then after a reset I still need a code to sign in.
+  old password no longer works. <!-- ac: AUTH-08.2 M1 -->
+* Given the link is expired or already used, when I open it, then I see a message saying so and can ask again. <!-- ac: AUTH-08.3 M1 -->
+* Given two-step verification is on (AUTH-09), then after a reset I still need a code to sign in. <!-- ac: AUTH-08.4 M1 -->
 
 **AUTH-09 Two-step verification (optional).** Depends on the owner's check that the Identity Platform upgrade needs no
 billing (OQ-25 verification). As a password user, I want to add a code from an authenticator app, so that a stolen
 password alone is not enough.
 * Given I start turning it on, then a warning first says that if I lose the authenticator app I may lose access to
-  my account; it does not mention an administrator. There are no backup codes in v1 (OQ-28).
+  my account; it does not mention an administrator. There are no backup codes in v1 (OQ-28). <!-- ac: AUTH-09.1 M2 -->
 * Given a verified password account, when I turn on two-step verification in Account, then (after a recent sign-in) I
-  see a QR code and a key for an authenticator app, and it is on only after I enter a correct code.
+  see a QR code and a key for an authenticator app, and it is on only after I enter a correct code. <!-- ac: AUTH-09.2 M2 -->
 * Given it is on, when I sign in with my password (AUTH-07) or sign in again (AUTH-04), then I must also enter a
-  6-digit code; a wrong code shows an error, many wrong codes show "try again later".
-* Given it is on, when I turn it off (after a recent sign-in with a code), then sign-in needs only my password again.
-* Given a Google account, then this is not offered (OQ-24: optional, for password accounts).
-* Given I lost the authenticator app, then the second step can only be removed by hand in the Firebase console (OQ-28).
+  6-digit code; a wrong code shows an error, many wrong codes show "try again later". <!-- ac: AUTH-09.3 M2 -->
+* Given it is on, when I turn it off (after a recent sign-in with a code), then sign-in needs only my password again. <!-- ac: AUTH-09.4 M2 -->
+* Given a Google account, then this is not offered (OQ-24: optional, for password accounts). <!-- ac: AUTH-09.5 M2 -->
+* Given I lost the authenticator app, then the second step can only be removed by hand in the Firebase console (OQ-28). <!-- ac: AUTH-09.6 M2 -->
 
 **AUTH-10 Same email, another method.** As a user who signed up one way, I want a clear way back when I use the other
 way, so that I never get two accounts or lose my lists.
@@ -166,231 +166,231 @@ way, so that I never get two accounts or lose my lists.
 * Given one email with an account (either method) and one without, when I create a password account with each, then
   both end on the same "check your email" screen (AUTH-05, AUTH-06) with the same text and buttons, and tapping
   "Continue" (link not opened: "not verified yet") or "Send again" shows the same messages for both; only the email
-  without an account gets an account and an email.
+  without an account gets an account and an email. <!-- ac: AUTH-10.1 M1 -->
 * Given I sign in with a password (AUTH-07) or ask for a reset (AUTH-08) for an email, then the messages are the same
-  whether or not an account exists and whichever method it uses (what a Google-only email gets: OQ-34(b)).
+  whether or not an account exists and whichever method it uses (what a Google-only email gets: OQ-34(b)). <!-- ac: AUTH-10.2 M1 -->
 * Given I sign in with Google and the email already has a password account, then Firebase trusts Google only for
   `@gmail.com` addresses (M1.md, docs-check note 3). For another address the sign-in fails and the sign-in screen shows
   "This email already has an account. Sign in with your email and password." / "Der findes allerede en konto med
   denne e-mail. Log ind med din e-mail og adgangskode." (wireframe 44). What Firebase does for a Gmail address is
-  checked in M1 (OQ-34(a)). In every case no lists are lost and no second account is created.
+  checked in M1 (OQ-34(a)). In every case no lists are lost and no second account is created. <!-- ac: AUTH-10.3 M1 -->
 * Given I signed in the way I created the account, then I see my lists as before; adding a second method or changing
-  the email comes after v1 (OQ-31).
+  the email comes after v1 (OQ-31). <!-- ac: AUTH-10.4 M1 -->
 
 **AUTH-11 Change my password.** As a password user, I want to change my password, so that I can replace a weak or
 leaked one (OQ-31).
 * Given a password account, when I choose "Change password" in Account, then I first sign in again (with a code if
-  AUTH-09 is on), then enter a new password of at least 12 characters (OQ-26); after that the old one no longer works.
-* Given there is no network, then I see "This needs a connection".
+  AUTH-09 is on), then enter a new password of at least 12 characters (OQ-26); after that the old one no longer works. <!-- ac: AUTH-11.1 M1 -->
+* Given there is no network, then I see "This needs a connection". <!-- ac: AUTH-11.2 M1 -->
 
 **AUTH-12 My name.** As a user, I want the household to see my name and not my email, so that I stay private
 (owner decision on #191, 2026-11-19).
-* Given I create a password account, then "Your name" is required (AUTH-05).
+* Given I create a password account, then "Your name" is required (AUTH-05). <!-- ac: AUTH-12.1 M1 -->
 * Given I sign in with Google for the first time, then I am asked for my name, filled in from my Google account, and I
-  must confirm a non-empty name before I see my lists (wireframe 42); an empty name shows the error "Enter your name".
+  must confirm a non-empty name before I see my lists (wireframe 42); an empty name shows the error "Enter your name". <!-- ac: AUTH-12.2 M1 -->
 * Given I am signed in with no name saved, when the app starts, then it shows the name step (wireframe 42) before my
-  lists; it has no back arrow, and the system Back button leaves the app and saves nothing.
+  lists; it has no back arrow, and the system Back button leaves the app and saves nothing. <!-- ac: AUTH-12.3 M1 -->
 * Given I am signed in, when I choose "Your name" in Account, then I can change it (wireframe 43); the household sees
-  the new name. This needs a connection (SYNC-03).
+  the new name. This needs a connection (SYNC-03). <!-- ac: AUTH-12.4 M1 -->
 * Given I am in a household, then members see my name and never my email (HH-04); the app never falls back to the
-  email.
+  email. <!-- ac: AUTH-12.5 M1 -->
 
 ## 2. Household
 
 **HH-01 Create a household.** As a user, I want to create a household with a name, so that I can share lists with the
 people I live with.
 * Given I am not in a household, when I enter a name and confirm, then the household exists and I am its household
-  owner and only member.
-* Given the name is empty or only spaces, when I confirm, then nothing is created and the name field shows an error.
-* Given I am already in a household, then creating another one is not offered (one household per user, PLAN section 3).
+  owner and only member. <!-- ac: HH-01.1 M1 -->
+* Given the name is empty or only spaces, when I confirm, then nothing is created and the name field shows an error. <!-- ac: HH-01.2 M1 -->
+* Given I am already in a household, then creating another one is not offered (one household per user, PLAN section 3). <!-- ac: HH-01.3 M1 -->
 * A household is not needed to make lists; I need one only to share a list (OQ-1). The app never creates one for me
   (OQ-20).
 
 **HH-02 Invite someone.** As a household member, I want to send an invite link, so that a person can join my household.
-* Given I am a member, when I tap "Invite", then the app makes a single-use link and opens the Android share sheet.
-* Given an invite link, then it stops working after 7 days, after one use, or when it is revoked (PLAN section 3.1).
-* Given I created an invite (or I am the household owner), when I revoke it, then the link no longer works.
+* Given I am a member, when I tap "Invite", then the app makes a single-use link and opens the Android share sheet. <!-- ac: HH-02.1 M1 -->
+* Given an invite link, then it stops working after 7 days, after one use, or when it is revoked (PLAN section 3.1). <!-- ac: HH-02.2 M1 -->
+* Given I created an invite (or I am the household owner), when I revoke it, then the link no longer works. <!-- ac: HH-02.3 M1 -->
 
 **HH-03 Join a household.** As an invited person, I want to open the link and join, so that I see the household's shared
 lists.
 * Given the app is not installed, when I open the link, then a web page tells me to install Tally and then tap the
-  link again (OQ-21).
+  link again (OQ-21). <!-- ac: HH-03.1 M1 -->
 * Given I open a valid link and I am not signed in, when the app opens, then I sign in first (AUTH-01), or create an
-  account and verify my email (AUTH-05, AUTH-06), and then see the join screen.
-* Given my email is not verified, then the server refuses to read the invite (rules allow and deny tests).
-* Given the join screen shows the household's name, when I confirm, then I am a member and see its shared lists.
-* Given the link is expired, used or revoked, when I open it, then I see a message saying so and join nothing.
-* Given I am already in another household, when I open a link, then the app tells me to leave that household first.
-* Given there is no network, when I confirm, then I see a message that joining needs a connection.
+  account and verify my email (AUTH-05, AUTH-06), and then see the join screen. <!-- ac: HH-03.2 M1 -->
+* Given my email is not verified, then the server refuses to read the invite (rules allow and deny tests). <!-- ac: HH-03.3 M1 -->
+* Given the join screen shows the household's name, when I confirm, then I am a member and see its shared lists. <!-- ac: HH-03.4 M1 -->
+* Given the link is expired, used or revoked, when I open it, then I see a message saying so and join nothing. <!-- ac: HH-03.5 M1 -->
+* Given I am already in another household, when I open a link, then the app tells me to leave that household first. <!-- ac: HH-03.6 M1 -->
+* Given there is no network, when I confirm, then I see a message that joining needs a connection. <!-- ac: HH-03.7 M1 -->
 
 **HH-04 See who is in my household.** As a member, I want to see the members, so that I know who can see my shared lists.
-* Given I am a member, when I open the household screen, then I see each member's display name and who is the household owner, and never an email address (AUTH-12).
+* Given I am a member, when I open the household screen, then I see each member's display name and who is the household owner, and never an email address (AUTH-12). <!-- ac: HH-04.1 M1 -->
 
 **HH-05 Leave a household.** As a member who is not the household owner, I want to leave, so that I stop sharing.
-* Given I confirm leaving, then I no longer see lists other members shared, and my open invites are deleted.
+* Given I confirm leaving, then I no longer see lists other members shared, and my open invites are deleted. <!-- ac: HH-05.1 M1 -->
 * Given I confirm leaving, then every list I created goes with me: it stays mine and is private to me, and the other
   members lose the lists I had shared (OQ-5). The confirmation says so and offers "Cancel" and "Leave" (wireframe 34).
-  (Household deletion works differently: HH-06.)
+  (Household deletion works differently: HH-06.) <!-- ac: HH-05.2 M1 -->
 * Given I added items to lists other members created, then those items stay in those lists, shown as added by a former
-  member (OQ-18).
+  member (OQ-18). <!-- ac: HH-05.3 M2 -->
 
 **HH-06 Manage the household (household owner).** As the household owner, I want to remove a member, hand over
 ownership or delete the household, so that the household stays under control.
 * Given I remove a member, then they lose access to the lists others shared, their open invites stop working, and the
   lists they created go with them as in HH-05, so the other members lose the lists they had shared (OQ-5); items they
-  added to other members' lists stay, as in HH-05 (OQ-18).
+  added to other members' lists stay, as in HH-05 (OQ-18). <!-- ac: HH-06.1 M1 -->
 * Given I choose "Remove from household" for a member, then I am asked to confirm, and the confirmation says that
-  the lists they created go with them (wireframe 35).
+  the lists they created go with them (wireframe 35). <!-- ac: HH-06.2 M1 -->
 * Given I transfer ownership to another member, then I am asked to confirm (wireframe 36), and then that member is the
-  household owner and I am a plain member.
+  household owner and I am a plain member. <!-- ac: HH-06.3 M1 -->
 * Given I choose to delete the household, then I am asked to confirm, and the confirmation says that shared lists go
-  back to their creators and that the household cannot be restored (wireframe 37).
+  back to their creators and that the household cannot be restored (wireframe 37). <!-- ac: HH-06.4 M1 -->
 * Given I confirm, then no one is a member any more and the household cannot be restored (PLAN section 3.1, soft delete
-  then cleanup).
+  then cleanup). <!-- ac: HH-06.5 M1 -->
 * Given the household is deleted, then every list that was shared with it goes back to being private to its creator,
-  with all its items, and every private list stays as it was: nothing is lost (OQ-17).
+  with all its items, and every private list stays as it was: nothing is lost (OQ-17). <!-- ac: HH-06.6 M2 -->
 * Given a list I created went back to private because the household was deleted, when I next open the app, then I see
   a dialog I must acknowledge saying that the household was deleted and my shared lists are private again; I can share them again once I am in a
-  household (VIS-02). The owner who deleted the household sees no such dialog (owner decision, #15 comment 7021901747).
+  household (VIS-02). The owner who deleted the household sees no such dialog (owner decision, #15 comment 7021901747). <!-- ac: HH-06.7 M1 -->
 * Given the household owner removed me, when I next open the app, then I see a dialog I must acknowledge: "You were
   removed from the household" / "Du er fjernet fra husstanden", saying that the lists I created will stay with me and
-  stay private, and that I will no longer see lists others shared (wireframe 40, M1-21).
+  stay private, and that I will no longer see lists others shared (wireframe 40, M1-21). <!-- ac: HH-06.8 M1 -->
 * Given the household is deleted, then a former member cannot read or change a list that someone else created and had
-  shared with it, and the creator still can (rules allow and deny tests).
+  shared with it, and the creator still can (rules allow and deny tests). <!-- ac: HH-06.9 M2 -->
 
 ## 3. Lists
 
 **LIST-01 See my lists.** As a user, I want one screen with all lists I can see, so that I find a list quickly.
-* Given I am signed in, when I open the app, then I see my private lists and the lists shared with my household.
+* Given I am signed in, when I open the app, then I see my private lists and the lists shared with my household. <!-- ac: LIST-01.1 M2 -->
 * Given a list in that screen, then it shows its name and whether it is private or shared; a shared list created by
-  someone else also shows the creator's display name.
-* Given I have no lists, then I see an empty state that explains lists and offers "Create list".
+  someone else also shows the creator's display name. <!-- ac: LIST-01.2 M2 -->
+* Given I have no lists, then I see an empty state that explains lists and offers "Create list". <!-- ac: LIST-01.3 M2 -->
 * Given my lists, then the most recently used is first ("used" = last opened by me, kept on the device only; lists never opened on this device follow their last change: OQ-35), and each shows its progress as
-  small text under its name, for example "12 of 30" (OQ-8, OQ-9). There is no search in v1.
+  small text under its name, for example "12 of 30" (OQ-8, OQ-9). There is no search in v1. <!-- ac: LIST-01.4 M2 -->
 
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.
 * Given I enter a name and confirm, then the list exists, is **private** (Q3), is a plain list unless I chose
-  "Collection", and opens empty.
-* Given I created a list, then its type cannot be changed afterwards (OQ-32).
-* Given the name is empty or only spaces, when I confirm, then no list is created and the field shows an error.
-* Given a name with spaces at the start or end, when I confirm, then they are removed.
+  "Collection", and opens empty. <!-- ac: LIST-02.1 M2 -->
+* Given I created a list, then its type cannot be changed afterwards (OQ-32). <!-- ac: LIST-02.2 M2 -->
+* Given the name is empty or only spaces, when I confirm, then no list is created and the field shows an error. <!-- ac: LIST-02.3 M2 -->
+* Given a name with spaces at the start or end, when I confirm, then they are removed. <!-- ac: LIST-02.4 M2 -->
 
 **LIST-03 Rename a list.** As a user who can see a list, I want to rename it, so that the name stays right.
 * Given I created the list, or it is shared with me (OQ-2, OQ-3), when I change the name and confirm, then the new name
-  is shown everywhere, also to members if the list is shared.
-* Given the new name is empty, when I confirm, then the old name is kept and the field shows an error.
+  is shown everywhere, also to members if the list is shared. <!-- ac: LIST-03.1 M2 -->
+* Given the new name is empty, when I confirm, then the old name is kept and the field shows an error. <!-- ac: LIST-03.2 M2 -->
 
 **LIST-04 Delete a list.** As a user who can see a list, I want to delete it when it is no longer needed, so that my
 lists stay tidy.
 * Given I created the list or it is shared with me (OQ-2, OQ-3), when I delete it, then I am first asked to confirm, with
   the list's name and its number of items (OQ-10); when I confirm, the list and all its items are gone, also for
-  members if it was shared.
-* Given I cancel, then nothing changes.
+  members if it was shared. <!-- ac: LIST-04.1 M2 -->
+* Given I cancel, then nothing changes. <!-- ac: LIST-04.2 M2 -->
 
 ## 4. Items
 
 **ITEM-01 Add an item.** As a user, I want to add an item with a name (and its years in a collection list), so that
 my list holds what I collect.
 * Given an open list I can see (mine, or shared with me: OQ-3), when I enter a name and confirm, then the item is in
-  the list and not checked.
-* Given a plain list, then the input asks only for a name; there are no year fields.
-* Given a collection list, then the release year and the re-release year are optional (OQ-6), with the rules below.
-* Given the name is empty, when I confirm, then no item is added.
+  the list and not checked. <!-- ac: ITEM-01.1 M2 -->
+* Given a plain list, then the input asks only for a name; there are no year fields. <!-- ac: ITEM-01.2 M2 -->
+* Given a collection list, then the release year and the re-release year are optional (OQ-6), with the rules below. <!-- ac: ITEM-01.3 M2 -->
+* Given the name is empty, when I confirm, then no item is added. <!-- ac: ITEM-01.4 M2 -->
 * Given a release year or a re-release year, then it is a whole number from 1900 to the current year plus 50; any other
-  value is refused with an error (OQ-6).
-* Given only a re-release year, or only a release year, when I confirm, then the item is saved with just that year.
+  value is refused with an error (OQ-6). <!-- ac: ITEM-01.5 M2 -->
+* Given only a re-release year, or only a release year, when I confirm, then the item is saved with just that year. <!-- ac: ITEM-01.6 M2 -->
 * Given a re-release year earlier than the release year, when I confirm, then the item is saved: the two years have no
-  rule between them, each only has to be in the valid range (OQ-19).
-* Given I add several items in a row, then the input stays open for the next item.
-* Given an item with that name is already in the list, when I add another with the same name, then it is saved; a quiet hint ("Already in this list") shows while typing (OQ-11).
+  rule between them, each only has to be in the valid range (OQ-19). <!-- ac: ITEM-01.7 M2 -->
+* Given I add several items in a row, then the input stays open for the next item. <!-- ac: ITEM-01.8 M2 -->
+* Given an item with that name is already in the list, when I add another with the same name, then it is saved; a quiet hint ("Already in this list") shows while typing (OQ-11). <!-- ac: ITEM-01.9 M2 -->
 
 **ITEM-02 Edit an item.** As a user, I want to fix an item's name (or years), so that a typo doesn't stay.
 * Given an item, when I change its name, or in a collection list its release year or re-release year (same rules as
-  ITEM-01), and confirm, then the change is saved and shown (also to members).
-* Given I clear the name, when I confirm, then the old name is kept and an error is shown.
-* Given an item in a collection list, when I clear a year and confirm, then the item has no such year.
+  ITEM-01), and confirm, then the change is saved and shown (also to members). <!-- ac: ITEM-02.1 M2 -->
+* Given I clear the name, when I confirm, then the old name is kept and an error is shown. <!-- ac: ITEM-02.2 M2 -->
+* Given an item in a collection list, when I clear a year and confirm, then the item has no such year. <!-- ac: ITEM-02.3 M2 -->
 
 **ITEM-03 Remove an item.** As a user, I want to remove an item, so that the list only holds what I want.
 * Given an item, when I remove it, then it is gone at once with no confirmation, and "Undo" shows in a snackbar that stays until I act, dismiss it or leave the list
-  (OQ-10, OQ-39); when I tap "Undo", the item is back as it was.
+  (OQ-10, OQ-39); when I tap "Undo", the item is back as it was. <!-- ac: ITEM-03.1 M2 -->
 
 **ITEM-04 Check off what I have.** As a collector, I want to tick "I have it" on an item, so that I can see what I own
 and what I still miss.
-* Given an unchecked item, when I tap its checkbox, then it is checked; tapping again unchecks it.
-* Given I check an item, when I reopen the app (also offline), then it is still checked.
-* Given an item is checked, then it stays in its place in the order.
-* Given any list, then the checkbox is called "I have it" (Danish "Jeg har den") in v1 (OQ-7).
+* Given an unchecked item, when I tap its checkbox, then it is checked; tapping again unchecks it. <!-- ac: ITEM-04.1 M2 -->
+* Given I check an item, when I reopen the app (also offline), then it is still checked. <!-- ac: ITEM-04.2 M2 -->
+* Given an item is checked, then it stays in its place in the order. <!-- ac: ITEM-04.3 M2 -->
+* Given any list, then the checkbox is called "I have it" (Danish "Jeg har den") in v1 (OQ-7). <!-- ac: ITEM-04.4 M2 -->
 
 **ITEM-05 See what a list contains.** As a user, I want to see every item of a list with its check state (and years),
 so that I know at a glance what I have.
 * Given an open plain list, then each item shows its name and whether it is checked, sorted by name, ignoring case,
   with æ, ø and å after z, in that order (OQ-33). Items whose names are equal under this rule keep the order they
-  were added in, oldest first.
+  were added in, oldest first. <!-- ac: ITEM-05.1 M2 -->
 * Given an open collection list, then each item also shows its release year and re-release year (each only if set),
   sorted by release year, oldest year first, with items without a release year last (OQ-33); items with the same
   release year (or both without one) are sorted by name with the same rule as plain lists, and then oldest added
-  first. The re-release year does not change the order.
-* Given an open list, then its progress shows at the top, for example "12 of 30" (OQ-9).
+  first. The re-release year does not change the order. <!-- ac: ITEM-05.2 M2 -->
+* Given an open list, then its progress shows at the top, for example "12 of 30" (OQ-9). <!-- ac: ITEM-05.3 M2 -->
 * Given a list with 30 or more items, then all can be reached by scrolling, and no name or year is cut off at the
-  default font size in English or Danish.
-* Given an empty list, then I see an empty state that offers "Add item".
-* Given I turn on "Show only missing", then only unchecked items are shown (OQ-8). No search or manual order in v1.
+  default font size in English or Danish. <!-- ac: ITEM-05.4 M2 -->
+* Given an empty list, then I see an empty state that offers "Add item". <!-- ac: ITEM-05.5 M2 -->
+* Given I turn on "Show only missing", then only unchecked items are shown (OQ-8). No search or manual order in v1. <!-- ac: ITEM-05.6 M2 -->
 
 ## 5. Private and shared lists
 
 **VIS-01 Private by default.** As a user, I want new lists to be private, so that I decide what others see (Q3).
-* Given I create a list, then only I can see it, even when I am in a household; I need no household to create it (OQ-1).
+* Given I create a list, then only I can see it, even when I am in a household; I need no household to create it (OQ-1). <!-- ac: VIS-01.1 M2 -->
 * Given a private list of any other user (in my household or not), then I cannot see it in the app, and the server
-  refuses to read or change it (to be covered by rules allow and deny tests, PLAN section 3.1).
-* Given a list shared with a household I am not in, then I cannot see it, and the server refuses to read or change it.
+  refuses to read or change it (to be covered by rules allow and deny tests, PLAN section 3.1). <!-- ac: VIS-01.2 M2 -->
+* Given a list shared with a household I am not in, then I cannot see it, and the server refuses to read or change it. <!-- ac: VIS-01.3 M2 -->
 
 **VIS-02 Share a list with my household.** As a list creator, I want to share one list with my household, so that we can
 use it together (for example a shopping list).
 * Given I created a private list and I am in a household, when I choose "Share with household" and confirm, then every current
-  member sees the list in LIST-01.
-* Given a list is shared, when a new member joins, then they see it too (OQ-16).
+  member sees the list in LIST-01. <!-- ac: VIS-02.1 M2 -->
+* Given a list is shared, when a new member joins, then they see it too (OQ-16). <!-- ac: VIS-02.2 M2 -->
 * Given I am not in a household, then "Share with household" is disabled, with a message that I need a household to
-  share (OQ-20); a household step that leads there comes after v1.
+  share (OQ-20); a household step that leads there comes after v1. <!-- ac: VIS-02.3 M2 -->
 * Sharing is per list: sharing one list never shares another.
 
 **VIS-03 Use a shared list.** As a household member, I want to open a list someone shared, so that I see what it
 contains and help keep it up to date.
-* Given a shared list, when I open it, then I see all its items, years and check states, and who created the list.
+* Given a shared list, when I open it, then I see all its items, years and check states, and who created the list. <!-- ac: VIS-03.1 M2 -->
 * Given a list is shared with me, then I can do everything its creator can: add, edit, check and remove items, rename
-  the list and delete it (OQ-3); the only exception is stopping the share (VIS-04).
-* Given a member changes the list, then I see the change (SYNC-02).
+  the list and delete it (OQ-3); the only exception is stopping the share (VIS-04). <!-- ac: VIS-03.2 M2 -->
+* Given a member changes the list, then I see the change (SYNC-02). <!-- ac: VIS-03.3 M2 -->
 
 **VIS-04 Stop sharing.** As a list creator, I want to make a shared list private again, so that I can undo a share.
 * Given I created a shared list, when I stop sharing and confirm, then it is private to me again with all its items,
-  and the other members no longer see it (OQ-2, OQ-4).
+  and the other members no longer see it (OQ-2, OQ-4). <!-- ac: VIS-04.1 M2 -->
 * Given a list someone else created is shared with me, then "Stop sharing" is not offered to me, and the server refuses
-  the change (to be covered by rules allow and deny tests).
+  the change (to be covered by rules allow and deny tests). <!-- ac: VIS-04.2 M2 -->
 * Given a list someone else created is shared with me, when I rename it or change its items, then I cannot change who
-  created it or which household it is shared with, and the server refuses such a change (rules allow and deny tests).
+  created it or which household it is shared with, and the server refuses such a change (rules allow and deny tests). <!-- ac: VIS-04.3 M2 -->
 
 ## 6. Offline and sync
 
 **SYNC-01 Use lists offline.** As a user, I want my lists to work without network (in a shop or a basement), so that a
 bad connection never stops me.
-* Given I opened my lists before, when there is no network, then I can open them and see their last known items.
-* Given there is no network, when I create a list, add, edit, remove or check items, then the change shows at once.
+* Given I opened my lists before, when there is no network, then I can open them and see their last known items. <!-- ac: SYNC-01.1 M2 -->
+* Given there is no network, when I create a list, add, edit, remove or check items, then the change shows at once. <!-- ac: SYNC-01.2 M2 -->
 * Given I made changes offline, when the network returns, then the changes are saved and other members get them, with
-  nothing for me to do.
-* Given there is no network, then a small banner says "Offline: changes are sent when you are online again" (OQ-14).
+  nothing for me to do. <!-- ac: SYNC-01.3 M2 -->
+* Given there is no network, then a small banner says "Offline: changes are sent when you are online again" (OQ-14). <!-- ac: SYNC-01.4 M2 -->
 
 **SYNC-02 See changes from others.** As a member of a shared list, I want changes from others to appear by themselves,
 so that we never work on an old copy.
 * Given two members have the same shared list open online, when one checks an item, then the other sees it checked
-  without refreshing (PLAN section 7, M2 done-when); time limit for the test: set in M2 planning.
+  without refreshing (PLAN section 7, M2 done-when); time limit for the test: set in M2 planning. <!-- ac: SYNC-02.1 M2 -->
 * Given two people change the same field of the same item at about the same time, then the last write wins (PLAN
-  section 1, Sync); changes to different fields are both kept (PLAN section 3.2).
+  section 1, Sync); changes to different fields are both kept (PLAN section 3.2). <!-- ac: SYNC-02.2 M2 -->
 * Given I edited an item offline and another member deleted it meanwhile, when the network returns, then the item stays
-  deleted and I see a short message that it was removed (PLAN section 3.2).
+  deleted and I see a short message that it was removed (PLAN section 3.2). <!-- ac: SYNC-02.3 M2 -->
 * Given a list I have open is deleted, stops being shared, or leaves the household with its creator (HH-05, HH-06),
-  then I leave it and see a short message.
+  then I leave it and see a short message. <!-- ac: SYNC-02.4 M2 -->
 * Given I edited a list offline and lost access to it meanwhile (the cases above, or I was removed), when the network
-  returns, then my unsent edits to that list are dropped and I see the same short message.
+  returns, then my unsent edits to that list are dropped and I see the same short message. <!-- ac: SYNC-02.5 M2 -->
 
 **SYNC-03 Actions that need the network.** As a user, I want a clear message when something needs a connection, so that
 I don't wait for nothing.
@@ -398,21 +398,21 @@ I don't wait for nothing.
   password, open an invite link, join, create, leave or manage a household, create an invite, share a list or stop
   sharing it, delete my account, or turn two-step verification on or off, then I see "This needs a connection" and
   nothing half-done is left behind (OQ-22). Deleting the account and turning two-step verification on or off need a
-  recent sign-in with the server (AUTH-04, AUTH-09), so they cannot wait offline.
+  recent sign-in with the server (AUTH-04, AUTH-09), so they cannot wait offline. <!-- ac: SYNC-03.1 M1 -->
 
 ## 7. Language
 
 **LANG-01 English or Danish.** As a user, I want the app in my language, so that it is easy to use.
 * Given my phone is set to Danish, then every screen, message and plural is in Danish; for any other language it is in
-  English.
-* Given Danish text is longer, then no screen cuts it off.
-* Given list and item names, then they are shown as typed and never translated.
+  English. <!-- ac: LANG-01.1 M1 -->
+* Given Danish text is longer, then no screen cuts it off. <!-- ac: LANG-01.2 M1 -->
+* Given list and item names, then they are shown as typed and never translated. <!-- ac: LANG-01.3 M2 -->
 
 **LANG-02 Switch language.** As a user, I want to pick English or Danish for this app only, so that it does not have to
 follow my phone.
 * Given I pick the other language in Android's per-app language setting (no switch inside the app in v1, OQ-12), when I
   return to the app, then every screen uses it without a reinstall and my lists
-  are unchanged.
+  are unchanged. <!-- ac: LANG-02.1 M1 -->
 
 ## 8. Not in v1
 

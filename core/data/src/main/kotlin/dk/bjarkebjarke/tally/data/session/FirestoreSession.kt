@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.session
 
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.tasks.await
@@ -24,8 +25,11 @@ import kotlinx.coroutines.withContext
 class FirestoreSession(
     private val newInstance: () -> FirebaseFirestore,
 ) : LocalUserData {
-    /** The app's holder (M1-88): the default Firebase app's Firestore. */
-    constructor() : this({ FirebaseFirestore.getInstance() })
+    /** The app's holder (M1-88): the default Firebase app's Firestore, each instance on [emulator] if any (M2-42). */
+    constructor(emulator: FirestoreEmulator? = null) : this(
+        emulator?.let { e -> PointEachNew({ FirebaseFirestore.getInstance() }) { it.useEmulator(e.host, e.port) } }
+            ?: { FirebaseFirestore.getInstance() },
+    )
 
     private val lock = Any()
     private var current: FirebaseFirestore? = null
@@ -55,8 +59,10 @@ class FirestoreSession(
         }
     }
 
-    /** No listener reports unsent writes before M2 (lists and items), so the question uses wireframe 45's text. */
-    override fun unsentChangesSeen(): Boolean = false
+    /** What the list and item listeners saw (M2.md L19): each reports its snapshot's `hasPendingWrites` here. */
+    internal val unsent = UnsentChanges()
+
+    override fun unsentChangesSeen(): Boolean = unsent.seen
 
     /**
      * Once started it finishes, also for a cancelled caller, so it never leaves a terminated instance over files it has
@@ -66,6 +72,7 @@ class FirestoreSession(
         val instance = firestore()
         return try {
             withContext(NonCancellable) {
+                unsent.clear()
                 instance.terminate().await()
                 instance.clearPersistence().await()
             }

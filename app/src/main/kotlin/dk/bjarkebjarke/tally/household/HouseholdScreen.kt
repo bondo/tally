@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.household
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -56,6 +58,7 @@ import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import java.util.Date
 
 const val CREATE_HOUSEHOLD_BUTTON_TAG = "create_household_button"
 const val INVITE_BUTTON_TAG = "invite_button"
@@ -122,7 +125,7 @@ fun HouseholdScreen(
 
                 else -> {
                     Members(state, actions)
-                    state.message?.let { Message(it) }
+                    state.message?.let { Message(it, state.inviteLimitResetsAt) }
                     state.confirm?.let {
                         ConfirmDialog(
                             it,
@@ -181,7 +184,7 @@ private fun CreateForm(
             Modifier.fillMaxWidth().testTag(CREATE_HOUSEHOLD_BUTTON_TAG),
             enabled = !state.busy,
         ) { Text(stringResource(R.string.household_create)) }
-        state.message?.let { Message(it) }
+        state.message?.let { Message(it, state.inviteLimitResetsAt) }
         HorizontalDivider(Modifier.padding(vertical = Spacing.s))
         Text(
             stringResource(R.string.household_join_title),
@@ -350,9 +353,19 @@ private fun Invites(
 }
 
 @Composable
-private fun Message(message: HouseholdMessage) {
+private fun Message(
+    message: HouseholdMessage,
+    limitResetsAt: Long?,
+) {
+    val text =
+        if (message == HouseholdMessage.InviteLimitReached && limitResetsAt != null) {
+            val time = DateFormat.getTimeFormat(LocalContext.current).format(Date(limitResetsAt))
+            stringResource(R.string.household_invite_limit, time)
+        } else {
+            stringResource(message.text())
+        }
     Text(
-        stringResource(message.text()),
+        text,
         Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodySmall,
@@ -366,6 +379,7 @@ private fun HouseholdMessage.text(): Int =
         HouseholdMessage.CreateFailed -> R.string.household_create_failed
         HouseholdMessage.AlreadyInHousehold -> R.string.household_already
         HouseholdMessage.InviteFailed -> R.string.household_invite_failed
+        HouseholdMessage.InviteLimitReached -> R.string.household_invite_limit_unknown
         HouseholdMessage.RevokeFailed -> R.string.household_revoke_failed
         HouseholdMessage.TransferFirst -> R.string.household_transfer_first
         HouseholdMessage.ManageFailed -> R.string.household_manage_failed

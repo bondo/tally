@@ -15,6 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 /** M1-27 (START-01, wireframe 41): the full-screen "Update the app", in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
@@ -52,7 +53,7 @@ class UpdateScreenTest {
             .onNodeWithText(
                 "This version of Tally is too old to work. Get the new version, then open it.",
             ).assertExists()
-        compose.onNodeWithText("Opens the releases page on GitHub.").assertExists()
+        compose.onNodeWithText("Opens Tally on Google Play.").assertExists()
         compose.onNodeWithText("Get the update").assertHasClickAction()
     }
 
@@ -65,18 +66,46 @@ class UpdateScreenTest {
             .onNodeWithText(
                 "Denne version af Tally er for gammel til at virke. Hent den nye version, og åbn den.",
             ).assertExists()
-        compose.onNodeWithText("Åbner siden med udgivelser på GitHub.").assertExists()
+        compose.onNodeWithText("Åbner Tally på Google Play.").assertExists()
         compose.onNodeWithText("Hent opdateringen").assertHasClickAction()
     }
 
+    /** M1-216: the button opens Tally on Google Play through the market link. */
     @Test
     @Config(qualifiers = "en")
-    fun theButtonOpensTheReleasesPage() {
+    fun theButtonOpensTheMarketLink() {
         show()
         opened shouldBe emptyList()
         compose.onNodeWithText("Get the update").performClick()
-        opened shouldBe listOf(RELEASES_URL)
-        RELEASES_URL shouldBe "https://github.com/bondo/tally/releases"
+        opened shouldBe listOf(MARKET_URL)
+        MARKET_URL shouldBe "market://details?id=dk.bjarkebjarke.tally"
+    }
+
+    /** M1-216: when no app handles the market link the handler throws, and the https Play URL is tried next. */
+    @Test
+    @Config(qualifiers = "en")
+    fun theHttpsPlayUrlIsTheFallbackWhenNoStoreHandlesTheMarketLink() {
+        val tried = mutableListOf<String>()
+        uriHandler =
+            object : UriHandler {
+                override fun openUri(uri: String) {
+                    tried += uri
+                    require(!uri.startsWith("market:")) { "No activity found" }
+                    opened += uri
+                }
+            }
+        show()
+        compose.onNodeWithText("Get the update").performClick()
+        tried shouldBe listOf(MARKET_URL, PLAY_URL)
+        opened shouldBe listOf(PLAY_URL)
+        PLAY_URL shouldBe "https://play.google.com/store/apps/details?id=dk.bjarkebjarke.tally"
+    }
+
+    /** M1-216: GitHub Releases is gone from the screen (the APK drop). */
+    @Test
+    fun noGithubLinkIsLeftInTheScreen() {
+        File("src/main/kotlin/dk/bjarkebjarke/tally/update/UpdateScreen.kt").readText().contains("github.com") shouldBe
+            false
     }
 
     /** R1-03: with no browser the handler throws IllegalArgumentException; the screen stays up instead of crashing. */

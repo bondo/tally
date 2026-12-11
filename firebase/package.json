@@ -6,7 +6,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint --max-warnings 0 .",
     "format:check": "prettier --check .",
-    "test": "firebase emulators:exec --only firestore --project demo-tally \"jest --runInBand\""
+    "test": "firebase emulators:exec --only firestore --project demo-tally \"jest --maxWorkers=3\""
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

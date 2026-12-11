@@ -14,7 +14,7 @@
     <string name="gate_update_title">Update the app</string>
     <string name="gate_update_body">This version of Tally is too old to work. Get the new version, then open it.</string>
     <string name="gate_update_button">Get the update</string>
-    <string name="gate_update_note">Opens the releases page on GitHub.</string>
+    <string name="gate_update_note">Opens Tally on Google Play.</string>
     <string name="gate_name_title">What should we call you?</string>
     <string name="gate_name_body_google">We filled this in from your Google account. Your household sees this name, never your email.</string>
     <string name="gate_name_continue">Continue</string>
@@ -137,6 +137,8 @@
     <string name="household_create_failed">The household could not be created. Try again.</string>
     <string name="household_already">You are already in a household</string>
     <string name="household_invite_failed">The invite could not be made. Try again.</string>
+    <string name="household_invite_limit">The invite limit for this household is reached. You can invite again at %1$s.</string>
+    <string name="household_invite_limit_unknown">The invite limit for this household is reached. Try again later.</string>
     <string name="household_revoke_failed">The invite could not be revoked. Try again.</string>
     <plurals name="household_member_count">
         <item quantity="one">%d member</item>
@@ -188,4 +190,22 @@
     <string name="join_failed">Could not join. Try again.</string>
     <string name="join_read_failed">The invite could not be read</string>
     <string name="join_close">Close</string>
+    <string name="lists_create">Create list</string>
+    <string name="lists_progress">%1$d of %2$d</string>
+    <string name="lists_no_items">No items yet</string>
+    <string name="lists_private">Private</string>
+    <string name="lists_shared">Shared</string>
+    <string name="lists_shared_by">Shared by %1$s</string>
+    <string name="new_list_title">New list</string>
+    <string name="new_list_name">List name</string>
+    <string name="new_list_name_empty">Enter a name</string>
+    <string name="new_list_name_long">Use at most 80 characters</string>
+    <string name="new_list_type">List type</string>
+    <string name="new_list_plain">Plain list</string>
+    <string name="new_list_plain_note">Items with a name, sorted by name</string>
+    <string name="new_list_collection">Collection</string>
+    <string name="new_list_collection_note">Items with release and re-release year, sorted by year</string>
+    <string name="new_list_type_fixed">The type cannot be changed later.</string>
+    <string name="new_list_cancel">Cancel</string>
+    <string name="new_list_create">Create</string>
 </resources>

@@ -23,13 +23,24 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # The slow self-tests, about 20 cold Gradle builds each; the licensee gate's are excluded from detekt by gradle-exclude.
-SELFTESTS = ("scripts/test_warnings_gate.py", "scripts/test_jdk_release_gate.py", "scripts/test_java_api_level_gate.py",
-             "scripts/test_google_services_release_gate.py", "scripts/test_test_settings_gate.py", "scripts/test_spotless_gate.py",
-             "scripts/test_release_build_gate.py")
+SELFTESTS = (
+    "scripts/test_warnings_gate.py",
+    "scripts/test_jdk_release_gate.py",
+    "scripts/test_java_api_level_gate.py",
+    "scripts/test_google_services_release_gate.py",
+    "scripts/test_test_settings_gate.py",
+    "scripts/test_spotless_gate.py",
+    "scripts/test_release_build_gate.py",
+)
 # Anything that can change what the gate self-tests inspect or how the build is configured.
 RUN_SUFFIXES = (".gradle.kts", ".gradle", ".properties")
-RUN_PREFIXES = ("gradle/", "config/", "buildSrc/", "build-logic/", ".github/")
+RUN_PREFIXES = (
+    "gradle/", "config/", "buildSrc/", "build-logic/", ".github/",
+    "app/src/benchmark/",  # M2-42: the benchmark APK's checks
+    "app/src/debug/res/",  # M2-50.2: the debug app's network security config (its Kotlin is no gate input)
+)
 RUN_FILES = {
+    "app/src/debug/AndroidManifest.xml",  # M2-50.2: names that network security config
     "gradlew",
     "gradlew.bat",
     "scripts/test_warnings_gate.py",
@@ -41,6 +52,7 @@ RUN_FILES = {
     "scripts/test_release_build_gate.py",
     "scripts/check_java_api_level.py",
     "scripts/ci_scope.py",
+    "firebase/firebase.json",  # M2-42: the benchmark build's emulator ports
 }
 # Locations that cannot (docs, tooling, firebase) or only via sources the gates never read (module `src` trees).
 SKIP_PREFIXES = ("docs/", "handoff/", "agents/", "firebase/", "scripts/", ".githooks/", ".claude/", "metrics/", "design/")
@@ -118,8 +130,10 @@ def local_paths():
         base = git_lines(top, "merge-base", "refs/remotes/origin/main", "HEAD")[0]
         if not history_complete(top, base):
             return None
-        return (git_lines(top, "diff", "-z", "--name-only", "--no-renames", base)  # the merge base against the working tree
-                + git_lines(top, "ls-files", "-z", "--others", "--exclude-standard"))
+        return (
+            git_lines(top, "diff", "-z", "--name-only", "--no-renames", base)  # the merge base against the working tree
+            + git_lines(top, "ls-files", "-z", "--others", "--exclude-standard")
+        )
     except (OSError, IndexError, ValueError, subprocess.CalledProcessError):  # ValueError: a path that is not UTF-8
         return None
 
@@ -132,10 +146,44 @@ def local_scope():
 # M1-173 (owner decision 7337055374 on #490): verify.sh's three slowest steps, in the order it runs them, skip when the change since the
 # merge base reads none of their inputs. A path is either a known location or it makes every step run (fail closed, as for the gates).
 SLOW_STEPS = ("hook-tests", "prompt-rules-tests", "firebase-rules")
-KNOWN_PREFIXES = ("docs/", "handoff/", "agents/", "firebase/", "scripts/", ".githooks/", ".claude/", ".github/", "metrics/", "design/", "site/",
-                  "app/", "core/", "gradle/", "config/", "build-logic/", "buildSrc/")
-KNOWN_FILES = {"README.md", "CLAUDE.md", "REVIEW.md", ".gitignore", ".gitattributes", ".gitmodules", ".editorconfig", "build.gradle.kts",
-               "settings.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat", "flake.nix", "flake.lock", "shell.nix", "mypy.ini", "ruff.toml"}
+KNOWN_PREFIXES = (
+    "docs/",
+    "handoff/",
+    "agents/",
+    "firebase/",
+    "scripts/",
+    ".githooks/",
+    ".claude/",
+    ".github/",
+    "metrics/",
+    "design/",
+    "site/",
+    "app/",
+    "core/",
+    "gradle/",
+    "config/",
+    "build-logic/",
+    "buildSrc/",
+)
+KNOWN_FILES = {
+    "README.md",
+    "CLAUDE.md",
+    "REVIEW.md",
+    ".gitignore",
+    ".gitattributes",
+    ".gitmodules",
+    ".editorconfig",
+    "build.gradle.kts",
+    "settings.gradle.kts",
+    "gradle.properties",
+    "gradlew",
+    "gradlew.bat",
+    "flake.nix",
+    "flake.lock",
+    "shell.nix",
+    "mypy.ini",
+    "ruff.toml",
+}
 # firebase-rules (`cd firebase && npm test`): the emulator, jest, the rules and the tests in firebase/, plus docs/PLAN.md, which
 # firebase/test/harness.ts reads for the data model (R1-01). SlowSteps.test_firebase_reads_only_files_that_run_its_step scans every firebase/
 # source for literal path reads and for any `..` segment it cannot resolve, and fails on a file read here that is not in this list;
@@ -151,9 +199,21 @@ HOOK_SCOPE_FILES = {"scripts/hooks/prepush_scope.py", "scripts/ci_scope.py", "sc
 # fails when test_prompt_rules.py or prompt_rules.py name a repo file that is missing here.
 PROMPT_RULES_PREFIXES = ("agents/", "docs/reviews/", "scripts/")
 PROMPT_RULES_FILES = {
-    "CLAUDE.md", "REVIEW.md", "README.md", "handoff/TEMPLATE.md", "config/licensee/google-sdk-terms.txt", "docs/BRANCH-PROTECTION.md",
-    "docs/COLLABORATING.md", "docs/FOLLOW-UPS.md", "docs/ORCHESTRATION.md", "docs/PLAN.md", "docs/orchestrator-state.md", "docs/tasks.toml",
-    "docs/milestones/M1.md", "docs/product/naming.md", "docs/agent-tuning.md",
+    "CLAUDE.md",
+    "REVIEW.md",
+    "README.md",
+    "handoff/TEMPLATE.md",
+    "config/licensee/google-sdk-terms.txt",
+    "docs/BRANCH-PROTECTION.md",
+    "docs/COLLABORATING.md",
+    "docs/FOLLOW-UPS.md",
+    "docs/ORCHESTRATION.md",
+    "docs/PLAN.md",
+    "docs/orchestrator-state.md",
+    "docs/tasks.toml",
+    "docs/milestones/M1.md",
+    "docs/product/naming.md",
+    "docs/agent-tuning.md",
 }
 
 

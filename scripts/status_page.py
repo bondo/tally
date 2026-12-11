@@ -20,10 +20,32 @@ MAX_GRAPH_TITLE = 40
 WWW = re.compile(r"(?i)\b(www)\.")  # "www.host" autolinks without a scheme
 REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 WORDS = {"done": "done", "dropped": "dropped", "ready": "ready", "review": "in progress", "blocked": "blocked", "owner": "owner to-do", "parked": "parked"}
-CELL_ESCAPES = {"&": "&amp;", "<": "&lt;", ">": "&gt;", "|": "&#124;", "`": "&#96;", "[": "&#91;", "]": "&#93;", "\\": "&#92;",
-                ":": "&#58;", "@": "&#64;"}  # no "scheme:" or "user@host" for GFM to autolink
-LABEL_ESCAPES = {'"': "#quot;", "<": "#lt;", ">": "#gt;", "`": "#96;", "[": "#91;", "]": "#93;", "|": "#124;", "\\": "#92;",
-                 "&": "#38;", "#": "#35;", ";": "#59;", "%": "#37;"}
+CELL_ESCAPES = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "|": "&#124;",
+    "`": "&#96;",
+    "[": "&#91;",
+    "]": "&#93;",
+    "\\": "&#92;",
+    ":": "&#58;",
+    "@": "&#64;",
+}  # no "scheme:" or "user@host" for GFM to autolink
+LABEL_ESCAPES = {
+    '"': "#quot;",
+    "<": "#lt;",
+    ">": "#gt;",
+    "`": "#96;",
+    "[": "#91;",
+    "]": "#93;",
+    "|": "#124;",
+    "\\": "#92;",
+    "&": "#38;",
+    "#": "#35;",
+    ";": "#59;",
+    "%": "#37;",
+}
 CLASS_DEFS = (
     "classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328",
     "classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328",
@@ -58,7 +80,7 @@ def _ref(number, repo):
 
 
 def _deps(t):
-    deps = [("all of " + d[len(status_visual.tasks.MILESTONE_DEP):]) if d.startswith(status_visual.tasks.MILESTONE_DEP) else d for d in t["deps"]]
+    deps = [("all of " + d[len(status_visual.tasks.MILESTONE_DEP) :]) if d.startswith(status_visual.tasks.MILESTONE_DEP) else d for d in t["deps"]]
     return cell(", ".join(deps), MAX_DEPS_CELL) if deps else "none"
 
 
@@ -73,8 +95,10 @@ def _task_table(m, repo):
     out = ["| Task | Title | Status | Depends on | Who | PR |", "|---|---|---|---|---|---|"]
     for t in m["tasks"]:
         number = t["pr"] or t["toml_pr"]
-        out.append(f"| {cell(t['id'], 16)} | {cell(t['title'])} | {_status(t, repo)} | {_deps(t)} | {cell(t['assignee'], 16)} | "
-                   f"{_ref(number, repo) if number else ''} |")
+        out.append(
+            f"| {cell(t['id'], 16)} | {cell(t['title'])} | {_status(t, repo)} | {_deps(t)} | {cell(t['assignee'], 16)} | "
+            f"{_ref(number, repo) if number else ''} |"
+        )
     return out
 
 
@@ -98,7 +122,7 @@ def _graph(m, by_id, home):
     for t in open_tasks:
         for u in t["unmet"]:
             if u["milestone"]:
-                src = node(u["ref"], "all of " + mermaid_label(u["ref"][len(status_visual.tasks.MILESTONE_DEP):]), "ext")
+                src = node(u["ref"], "all of " + mermaid_label(u["ref"][len(status_visual.tasks.MILESTONE_DEP) :]), "ext")
             else:
                 src = task_node(by_id[u["ref"]], None if home[u["ref"]] == m["id"] else "ext")  # other milestones: dashed grey, status word kept
             edge = f"    {src} --> {nodes[t['id']]}"
@@ -112,12 +136,19 @@ def render_page(model, repo=None):
         raise PageError("repo must look like OWNER/NAME")
     by_id = {t["id"]: t for m in model["milestones"] for t in m["tasks"]}
     home = {t["id"]: m["id"] for m in model["milestones"] for t in m["tasks"]}
-    out = ["# Tally status detail", "",
-           "Milestones, their tasks, what each open task waits on, and every blocker, generated from `docs/tasks.toml` and the open "
-           "PRs and issues. The picture on the front page (`status.svg`) shows the same state. Status words: **done**, **ready** (all "
-           "dependencies met), **in progress** (an open PR names the task), **blocked** (unmet dependencies or a `blocked` label), "
-           "**owner to-do** (needs the owner), **parked** (deferred by an owner decision, not ready).", "", "## Overview", "",
-           "| Milestone | Name | Done | Open |", "|---|---|---|---|"]
+    out = [
+        "# Tally status detail",
+        "",
+        "Milestones, their tasks, what each open task waits on, and every blocker, generated from `docs/tasks.toml` and the open "
+        "PRs and issues. The picture on the front page (`status.svg`) shows the same state. Status words: **done**, **ready** (all "
+        "dependencies met), **in progress** (an open PR names the task), **blocked** (unmet dependencies or a `blocked` label), "
+        "**owner to-do** (needs the owner), **parked** (deferred by an owner decision, not ready).",
+        "",
+        "## Overview",
+        "",
+        "| Milestone | Name | Done | Open |",
+        "|---|---|---|---|",
+    ]
     for m in model["milestones"]:
         progress = "not planned yet" if m["planned"] else f"{m['done']}/{m['total']} ({m['pct']}%)"
         out.append(f"| {cell(m['id'], 16)} | {cell(m['title'], 60)} | {progress} | {m['total'] - m['done']} |")
@@ -132,8 +163,13 @@ def render_page(model, repo=None):
         if all(t["state"] in status_visual.FINISHED for t in m["tasks"]):
             out.append("Nothing open.")
         else:
-            out += ["An arrow points from what a task waits on to the task. Dashed grey boxes are outside this milestone.", "",
-                    "```mermaid", *_graph(m, by_id, home), "```"]
+            out += [
+                "An arrow points from what a task waits on to the task. Dashed grey boxes are outside this milestone.",
+                "",
+                "```mermaid",
+                *_graph(m, by_id, home),
+                "```",
+            ]
     out += ["", "## Blockers", ""]
     if not model["all_blockers"]:
         out.append("No blockers.")

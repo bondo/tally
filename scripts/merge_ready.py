@@ -17,6 +17,9 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
   * every check the base ruleset requires has a latest run with conclusion `success` (none configured, missing or pending: refused);
   * no closing keyword (close/fix/resolve and their -s/-d forms) sits directly before an issue number or URL in the title, body or commits;
   * the base is `main` and the API's file and commit lists are complete (it caps them at 3000 and 250);
+  * main has not changed, since the merge base of the PR head and main (at or before what its CI saw), any file the PR also changes (a rename's old name and a
+    delete count, on either side): "Require branches to be up to date" stays off (DECISIONS MG4), so this is what catches a main that moved under
+    a green PR (#742 deleted a script that #735 then used; M1-220). The fix is to merge main into the PR and let CI run; see race_problems;
   * every changed file (a rename's old name too) is inside the kind's allowed paths (general: only the allowlist, see owner_only; owner-batch: any).
     For dependabot, a workflow may only
     re-pin the same actions (nothing added or removed) and gradle-wrapper.properties only a services.gradle.org version;
@@ -59,8 +62,8 @@ GH_STATUS_RE = re.compile(r"\(HTTP (\d{3})\)|^gh: HTTP (\d{3})$", re.M)
 # The state issue that holds owner decisions and batch approvals, and the one before it (None until the first rotation). At a rotation (milestone end,
 # about 250 comments or a 15 KB body, at a handover boundary) the successor opens the new issue and a PR moves this pointer: STATE_ISSUE = the new one,
 # PREVIOUS_STATE_ISSUE = the old one. This file is owner-only, so that PR is an owner merge; until it lands, approvals on the new issue refuse.
-STATE_ISSUE = 733
-PREVIOUS_STATE_ISSUE = 720
+STATE_ISSUE = 808
+PREVIOUS_STATE_ISSUE = 778
 WAIT_SECONDS, WAIT_POLL = 900, 30  # --wait: how long to wait for required checks, and the poll interval
 MERGE_TREE_TIMEOUT = 120  # seconds for one git fetch or merge-tree
 
@@ -401,6 +404,44 @@ def res_xml_problems(api, repo, sha, files):
     return problems
 
 
+RACE_LISTED = 20  # file names in a refusal; the count is always given
+COMPARE_FILES_CAP = 300  # the compare API lists at most this many files, on its first page only (R1-01): a list of this length may be cut off
+
+
+def race_problems(api, repo, base, head, files):
+    """Reasons main changed, since the merge base of <head> and <base> (at or before what the PR's CI saw), a file the PR also changes (M1-220).
+
+    Up to date is off for good (MG4), so a green PR can be merged although main moved under it: #742 deleted scripts/check_debug_apk.py after #735's
+    CI had run, and #735 then merged with a test that calls it. The merge base is at or before what CI saw (CI runs on the merge with main's tip at run
+    time, the merge base moves only when main is merged into the PR), so the check may ask for a merge of main that CI did not need; it never asks less.
+    Two compare calls: the merge base of the head and main, then the files main changed since it (a rename lists both names, a delete its path). The
+    PR's own names (a rename's old name too) are intersected with them. An empty intersection merges as before; one is refused with the files named.
+    The compare API puts `files` on the first page of its answer only (later pages hold commits) and lists at most 300 files: the answer is read
+    unpaged, and a list of 300 or more refuses, as it may be cut off (R1-01, R1-02). Any unreadable answer refuses (fail closed). The window
+    between this check and the merge call remains: a push to main in between is not seen."""
+    names = lambda entries: {name for f in entries for name in (f["filename"], f.get("previous_filename")) if name}  # noqa: E731  # justified: two-use local helper
+    mine = names(files)
+    base_sha = ((api.get(f"repos/{repo}/compare/{base}...{head}") or {}).get("merge_base_commit") or {}).get("sha")
+    if not isinstance(base_sha, str) or not SHA_RE.fullmatch(base_sha):
+        return [f"the merge base of the PR head and {base} cannot be read from the compare API, so main's changes since it cannot be checked"]
+    since = (api.get(f"repos/{repo}/compare/{base_sha}...{base}") or {}).get("files")
+    try:
+        if not isinstance(since, list):
+            raise TypeError("no list")
+        theirs = names(since)
+    except (KeyError, TypeError, AttributeError):
+        return [f"the file list of {base} since the merge base {base_sha[:7]} cannot be read from the compare API, so main's changes cannot be checked"]
+    if len(since) >= COMPARE_FILES_CAP:
+        return [f"{base} changed {len(since)} files or more since the merge base {base_sha[:7]}, and the API lists at most {COMPARE_FILES_CAP} files: "
+                f"cannot check them all (merge {base} into the PR and let CI run)"]
+    shared = sorted(mine & theirs)
+    if not shared:
+        return []
+    shown = ", ".join(shared[:RACE_LISTED]) + (f", and {len(shared) - RACE_LISTED} more" if len(shared) > RACE_LISTED else "")
+    return [f"{base} changed since this PR's base {base_sha[:7]} {len(shared)} file{'s' if len(shared) != 1 else ''} this PR also changes: {shown}; "
+            f"merge {base} into the PR and let CI run"]
+
+
 def check_problems(api, repo, base, sha):
     """Required checks (from the base branch ruleset) that lack a latest successful run on <sha>."""
     required = sorted(
@@ -655,6 +696,8 @@ def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None):
         problems += res_xml_problems(api, repo, sha, files)
     if kind == "owner-batch" and pr["head"]["sha"] == sha:  # a moved head is already refused above
         problems += batch_problems(api, repo, n, sha, pr["base"]["ref"], commits, approval, merge_tree or GitMergeTree(n))
+    if pr["head"]["sha"] == sha and pr["base"]["ref"] == BASE:  # a moved head or another base is refused above, with nothing to compare
+        problems += race_problems(api, repo, BASE, sha, files)
     problems += check_problems(api, repo, pr["base"]["ref"], sha)
     return pr, problems
 

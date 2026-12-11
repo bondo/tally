@@ -239,8 +239,9 @@ def _parse_block(kind, lines, start, name, errors):
     return rows, i
 
 
-def build(texts, names=None):
-    """Parse comment bodies. Returns (sorted rows as dicts keyed by COLUMNS, error strings)."""
+def build(texts, names=None, only=None):
+    """Parse comment bodies. Returns (sorted rows as dicts keyed by COLUMNS, error strings). only: a tuple of kinds whose rows
+    are kept and duplicate-checked (blocks of other kinds are still parsed for errors but their rows are dropped)."""
     names = names or [f"input{n + 1}" for n in range(len(texts))]
     errors, out = [], []
     sessions, rounds, reviews, bugs = {}, {}, {}, {}
@@ -259,6 +260,8 @@ def build(texts, names=None):
                 continue
             rows, i = _parse_block(kind, lines, i + 1, name, errors)
             for lineno, row in rows:
+                if only is not None and kind not in only:
+                    continue
                 if kind == "session" and row["session_id"]:
                     prev = sessions.setdefault(row["session_id"], f"{name}:{lineno}")
                     if prev != f"{name}:{lineno}":
@@ -302,7 +305,12 @@ def render(rows):
 DEFAULT_WORKER_RATE = "4"  # r, dollars per worker-hour, when none is given (owner decision 7246353514)
 
 
-PACING_HELP = """Recompute the daily pacing cap (ORCHESTRATION section 1.1 and 7.7.5; owner decisions 7140524328 and 7159312200).
+PACING_HELP = """Recompute the daily pacing cap (ORCHESTRATION section 1.1 and 7.7.5; owner decisions 7140524328 and 7159312200;
+docs/DECISIONS.md PC1: 7541568913 item 1 and 7541376561, 100 % of the weekly budget at the next reset, the cap rounded up).
+
+With no file it reads the state-issue chain itself (gh api): from --state-issue (default the pointer of ORCHESTRATION 3.4) back
+through each body's 'replaces #N' line until an issue whose comments are all older than min(week start, now - 24 h); an
+unreadable issue or a dangling or looping chain is an error naming the issue. A session_id twice with the same cost counts once.
 
 Reads saved `gh api` JSON of state-issue comments (several files: the current and the previous state issue; a
 `--paginate --slurp` list of pages is fine) and sums cost_usd of the metrics:session rows in comments created from the
@@ -315,11 +323,11 @@ sessions; role "orchestrator" against every other role) gives O when --orchestra
 --orchestrator-rate (a lump of live cost has no role, so it cannot be part of the derived O).
 The 24 h window is its own: rows posted in the last 24 h count in O and the burn even when they precede the week start.
 Comments with no metrics block are ignored; a malformed block, a row with no
-usable cost_usd or a session_id seen twice is an error (exit 1, nothing printed), never a silent zero.
+usable cost_usd or a session_id seen twice with different costs is an error (exit 1, nothing printed), never a silent zero.
 
-  S = spent so far (comments + --live-usd); B = the calibrated weekly budget; t = 1.00 within 24 h of the reset, else 0.90; R = t*B - S;
+  S = spent so far (comments + --live-usd); B = the calibrated weekly budget; the target is 100 % of B at the next reset, so R = B - S;
   H = hours to the reset; O = orchestrator $/h and r = worker $/worker-hour (last 24 h; given by you, else O is derived and r is $4);
-  cap = floor((R/H - O) / r), clamped 1..10 while S is below 90 % of B, else 0..10.
+  cap = ceil(((B - S) / H - O) / r), clamped 1..10 while S is below 90 % of B, else 0..10.
 
 Nothing is read from the network: B, the reset time, "now", O and r are arguments (times: ISO 8601 with a zone, or epoch seconds)."""
 
@@ -402,6 +410,51 @@ def _load_live(path):
     return live
 
 
+REPLACES = re.compile(r"\breplaces[ \t]+#(\d+)", re.IGNORECASE)
+
+
+def fetch_issue(number):
+    """(body, comments) of one GitHub issue through gh api, or raises ValueError. The one place that reads the network."""
+    import subprocess
+    repo = "{owner}/{repo}"
+    try:
+        body = subprocess.run(["gh", "api", f"repos/{repo}/issues/{number}", "--jq", ".body"], capture_output=True, text=True,
+                              check=True, timeout=120).stdout
+        pages = subprocess.run(["gh", "api", "--paginate", "--slurp", f"repos/{repo}/issues/{number}/comments?per_page=100"],
+                               capture_output=True, text=True, check=True, timeout=300).stdout
+        return body, [c for page in json.loads(pages) for c in (page if isinstance(page, list) else [page])]
+    except (OSError, subprocess.SubprocessError, ValueError) as e:
+        raise ValueError(f"#{number}: cannot read the state issue ({str(e)[:100]})") from None
+
+
+def chain_sources(newest, cutoff):
+    """[(name, comments)] for the newest state issue and each 'replaces #N' predecessor until an issue whose comments are all
+    older than cutoff; (sources, error strings)."""
+    sources, seen, number = [], [], newest
+    while True:
+        if number in seen:
+            return [], [f"state issue chain loop: #{number} is reached again after {' -> '.join(f'#{n}' for n in seen)}"]
+        seen.append(number)
+        try:
+            body, comments = fetch_issue(number)
+        except ValueError as e:
+            return [], [str(e) if f"#{number}" in str(e) else f"#{number}: {e}"]
+        sources.append((f"#{number}", comments))
+        stamps = []
+        for c in comments:
+            try:
+                stamps.append(_instant(str(c.get("created_at", "")).replace("Z", "+00:00"), "created_at"))
+            except ValueError:
+                stamps = [cutoff]  # an unusable stamp is reported by the row check; keep walking
+                break
+        if stamps and all(t < cutoff for t in stamps):
+            return sources, []
+        found = REPLACES.search(body or "")
+        if not found:
+            return sources, []  # the first state issue names no predecessor
+        number = int(found.group(1))
+
+
 def _fixed(x, places):
     """x (a Fraction) with the given decimals, rounded half away from zero."""
     scaled = math.floor(abs(x) * 10 ** places + Fraction(1, 2))
@@ -417,9 +470,10 @@ def _usd(x, places, group=False):
     return f"{'-' if x < 0 and _fixed(x, places).startswith('-') else ''}${text}"
 
 
-def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=Fraction(0), live_sessions=()):
+def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=Fraction(0), live_sessions=(), chain=()):
     """(exact figures as a dict, error strings) for the daily pacing rule. orch_rate None: O is the last 24 h of
-    orchestrator cost (posted rows and live sessions) per hour. Live sessions that already have a posted row count once."""
+    orchestrator cost (posted rows and live sessions) per hour. Live sessions that already have a posted row count once.
+    chain: extra (name, comments) sources, the state-issue chain. A session_id twice with the same cost counts once."""
     week_start = resets_at - datetime.timedelta(days=7)
     day_start = now - datetime.timedelta(hours=24)
     delta = resets_at - now
@@ -431,12 +485,14 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
     hours = seconds / 3600
     errors, posted, counted, seen = [], Fraction(0), 0, {}
     day = {"orchestrator": Fraction(0), "worker": Fraction(0)}
+    sources = []
     for path in paths:
         try:
-            comments = _load_comments(path)
+            sources.append((path, _load_comments(path)))
         except ValueError as e:
             errors.append(str(e))
-            continue
+    sources += list(chain)
+    for path, comments in sources:
         for c in comments:
             body = c.get("body") or ""
             if not any(MARKER.match(line) for line in body.splitlines()):
@@ -447,22 +503,27 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
             except ValueError as e:
                 errors.append(f"{name}: comment has no usable created_at ({e})")
                 continue
-            rows, row_errors = build([body], [name])
+            rows, row_errors = build([body], [name], only=("session",))
             errors += row_errors
             for row in rows:
                 if row["row_type"] != "session":
                     continue
                 if not row["cost_usd"]:
                     errors.append(f"{name}: session {row['session_id'] or '?'} has no cost_usd (never estimated, never zero)")
+                elif row["session_id"] in seen and seen[row["session_id"]][1] == row["cost_usd"]:
+                    first = seen[row["session_id"]]  # an identical row posted twice counts once, at its earliest posting
+                    first[2] = min(first[2], created)
                 elif row["session_id"] in seen:
-                    errors.append(f"{name}: duplicate session_id {row['session_id']!r} (first in {seen[row['session_id']]})")
+                    errors.append(f"{name}: duplicate session_id {row['session_id']!r} with a different cost "
+                                  f"(first in {seen[row['session_id']][0]})")
                 else:
-                    seen[row["session_id"]] = name
-                    if week_start <= created <= now:
-                        posted += Fraction(row["cost_usd"])
-                        counted += 1
-                    if day_start < created <= now:  # its own window: the first day after a reset still holds last week's rows
-                        day["orchestrator" if row["role"] == "orchestrator" else "worker"] += Fraction(row["cost_usd"])
+                    seen[row["session_id"]] = [name, row["cost_usd"], created, row["role"]]
+    for _, cost, created, role in seen.values():
+        if week_start <= created <= now:
+            posted += Fraction(cost)
+            counted += 1
+        if day_start < created <= now:  # its own window: the first day after a reset still holds last week's rows
+            day["orchestrator" if role == "orchestrator" else "worker"] += Fraction(cost)
     if errors:
         return None, errors
     live_lump, live_count = live, 0
@@ -472,14 +533,13 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
             live_count += 1
             day["orchestrator" if role == "orchestrator" else "worker"] += cost
     spent = posted + live
-    target = Fraction(100, 100) if hours <= 24 else Fraction(90, 100)
-    remaining = target * budget - spent
+    remaining = budget - spent
     per_hour = remaining / hours
     orch = day["orchestrator"] / 24 if orch_rate is None else orch_rate
-    raw = math.floor((per_hour - orch) / worker_rate)
+    raw = math.ceil((per_hour - orch) / worker_rate)
     floor = 1 if spent * 10 < budget * 9 else 0
     return {"week_start": week_start, "now": now, "resets_at": resets_at, "hours": hours, "counted": counted, "posted": posted,
-            "live": live, "live_lump": live_lump, "live_count": live_count, "spent": spent, "budget": budget, "target": target, "remaining": remaining,
+            "live": live, "live_lump": live_lump, "live_count": live_count, "spent": spent, "budget": budget, "remaining": remaining,
             "per_hour": per_hour, "orch": orch, "orch_given": orch_rate is not None, "worker_rate": worker_rate,
             "orch_24h": day["orchestrator"], "worker_24h": day["worker"], "raw": raw, "floor": floor,
             "cap": max(floor, min(10, raw))}, []
@@ -490,7 +550,7 @@ def _figures(v):
     return [("week_start", _stamp(v["week_start"])), ("now", _stamp(v["now"])), ("resets_at", _stamp(v["resets_at"])),
             ("hours_to_reset", _money(v["hours"])), ("sessions_counted", str(v["counted"])), ("live_usd", _money(v["live"])),
             ("spent_usd", _money(v["spent"])), ("weekly_pct", str(math.floor(v["spent"] * 100 / v["budget"]))),
-            ("target_pct", str(int(v["target"] * 100))), ("orchestrator_24h_usd", _money(v["orch_24h"])),
+            ("orchestrator_24h_usd", _money(v["orch_24h"])),
             ("worker_24h_usd", _money(v["worker_24h"])), ("orchestrator_rate_usd", _money(v["orch"])),
             ("worker_rate_usd", _money(v["worker_rate"])), ("remaining_usd", _money(v["remaining"])),
             ("budget_per_hour_usd", _money(v["per_hour"])), ("cap_unclamped", str(v["raw"])), ("cap", str(v["cap"]))]
@@ -512,7 +572,6 @@ def pacing_line(v, worker_arg, worker_given):
     else:
         o_text = f"O \u2248 {_usd(v['orch'], 2)}/h (orchestrator {_usd(v['orch_24h'], 2)} over the last 24 h)"
     live_words = "live sessions" if v["live_lump"] and not l_n else f"{l_n} live session{'' if l_n == 1 else 's'}"
-    t = _fixed(v["target"], 2)
     result = f"{v['raw']} \u2192 "
     if v["cap"] == v["raw"]:
         result += f"cap **{v['cap']}**"
@@ -520,21 +579,33 @@ def pacing_line(v, worker_arg, worker_given):
         why = "the maximum" if v["cap"] == 10 else "weekly below 90 %" if v["floor"] else "weekly at or above 90 %"
         result += f"clamped to **{v['cap']}** ({why})"
     total = (v["orch_24h"] + v["worker_24h"]) / 24
-    return (f"pacing {stamp(v['now'])}: resetsAt {stamp(v['resets_at'])}; t = {t} "
-            f"({'within 24 h of the reset' if v['hours'] <= 24 else 'more than 24 h left'}), H = {_fixed(v['hours'], 1)} h. "
+    return (f"pacing {stamp(v['now'])}: resetsAt {stamp(v['resets_at'])}; H = {_fixed(v['hours'], 1)} h. "
             f"S \u2248 {_usd(v['spent'], 0, True)} ({s_n} metrics:session row{'' if s_n == 1 else 's'} posted since "
             f"{stamp(v['week_start'])} = {_usd(v['posted'], 2, True)}, plus {live_words} \u2248 "
-            f"{_usd(v['live'], 2)}). B = {_usd(v['budget'], 0, True)}. R = {t}\u00b7B \u2212 S \u2248 {_usd(v['remaining'], 0, True)}, "
+            f"{_usd(v['live'], 2)}). B = {_usd(v['budget'], 0, True)}. R = B \u2212 S \u2248 {_usd(v['remaining'], 0, True)}, "
             f"R/H \u2248 {_usd(v['per_hour'], 1)}/h; {o_text}; r = {rate} ({'given' if worker_given else 'default'}) "
-            f"\u2192 formula cap = floor(({_fixed(v['per_hour'], 2)} \u2212 {_fixed(v['orch'], 2)}) / {worker_arg}) = {result}. "
+            f"\u2192 formula cap = ceil(({_fixed(v['per_hour'], 2)} \u2212 {_fixed(v['orch'], 2)}) / {worker_arg}) = {result}. "
             f"Burn over the last 24 h \u2248 {_usd(total, 0)}/h (orchestrators {_usd(v['orch_24h'] / 24, 1)}/h, "
             f"workers {_usd(v['worker_24h'] / 24, 1)}/h{'; the live lump is not in it' if v['live_lump'] else ''}).\n")
+
+
+POINTER_FILE = Path(__file__).parent / "merge_ready.py"
+
+
+def _pointer_issue():
+    """STATE_ISSUE of the pointer file (ORCHESTRATION 3.4), read as text; a ValueError when it is not there."""
+    found = re.search(r"^STATE_ISSUE\s*=\s*(\d+)", POINTER_FILE.read_text(encoding="utf-8"), re.M)
+    if not found:
+        raise ValueError("STATE_ISSUE not found in the pointer file; pass --state-issue")
+    return int(found.group(1))
 
 
 def pacing_main(argv):
     ap = argparse.ArgumentParser(prog="agent_metrics.py pacing", description=PACING_HELP,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("comments", nargs="+", metavar="COMMENTS_JSON", help="saved gh api comment lists")
+    ap.add_argument("comments", nargs="*", metavar="COMMENTS_JSON",
+                    help="saved gh api comment lists; none: read the state-issue chain with gh api")
+    ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: STATE_ISSUE of merge_ready.py)")
     ap.add_argument("--resets-at", required=True, help="the weekly resetsAt (epoch seconds or ISO 8601 with a zone)")
     ap.add_argument("--now", required=True, help="the current time (epoch seconds or ISO 8601 with a zone)")
     ap.add_argument("--budget", required=True, help="B, the calibrated weekly budget in dollars")
@@ -552,10 +623,17 @@ def pacing_main(argv):
     try:
         orch = None if args.orchestrator_rate is None else _fraction(args.orchestrator_rate, "--orchestrator-rate", positive=False)
         live_sessions = _load_live(args.live_json) if args.live_json else []
+        resets, now = _instant(args.resets_at, "--resets-at"), _instant(args.now, "--now")
+        chain = []
+        if not args.comments:
+            chain, chain_errors = chain_sources(_pointer_issue() if args.state_issue is None else args.state_issue,
+                                                min(resets - datetime.timedelta(days=7), now - datetime.timedelta(hours=24)))
+            if chain_errors:
+                print("\n".join(chain_errors), file=sys.stderr)
+                return 1
         v, errors = pacing_compute(
-            args.comments, _instant(args.resets_at, "--resets-at"), _instant(args.now, "--now"),
-            _fraction(args.budget, "--budget"), orch, _fraction(worker_arg, "--worker-rate"),
-            _fraction(args.live_usd, "--live-usd", positive=False), live_sessions)
+            args.comments, resets, now, _fraction(args.budget, "--budget"), orch, _fraction(worker_arg, "--worker-rate"),
+            _fraction(args.live_usd, "--live-usd", positive=False), live_sessions, chain)
     except ValueError as e:
         v, errors = None, [str(e)]
     if errors:

@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CI = ".github/workflows/ci.yml"
 VERIFY = "scripts/verify.sh"
 FIREBASE = "firebase/firebase.json"
-HELPER = "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/FirebaseEmulator.kt"
+HELPER = "core/testing-android/src/main/kotlin/dk/bjarkebjarke/tally/testing/android/EmulatorRest.kt"
 SMOKE = "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/EmulatorSmokeTest.kt"
 BUILD = "core/data/build.gradle.kts"
 PLUGIN = "build-logic/src/main/kotlin/Conventions.kt"
@@ -61,15 +61,15 @@ class Wiring(unittest.TestCase):
 
     def test_the_auth_port_must_match_the_one_the_tests_use(self):
         got = self.mutated(FIREBASE, '"port": 9099', '"port": 9199')
-        self.assertEqual(got, ["firebase.json emulators.auth port 9199 differs from AUTH_PORT 9099 in FirebaseEmulator.kt"])
+        self.assertEqual(got, ["firebase.json emulators.auth port 9199 differs from AUTH_PORT 9099 in EmulatorRest.kt"])
 
     def test_the_firestore_port_must_match_the_one_the_tests_use(self):
         got = self.mutated(HELPER, "FIRESTORE_PORT = 8080", "FIRESTORE_PORT = 8081")
-        self.assertEqual(got, ["firebase.json emulators.firestore port 8080 differs from FIRESTORE_PORT 8081 in FirebaseEmulator.kt"])
+        self.assertEqual(got, ["firebase.json emulators.firestore port 8080 differs from FIRESTORE_PORT 8081 in EmulatorRest.kt"])
 
     def test_the_project_must_be_demo_tally(self):
         got = self.mutated(HELPER, 'PROJECT_ID = "demo-tally"', 'PROJECT_ID = "other-project"')
-        self.assertEqual(got, ["FirebaseEmulator.kt PROJECT_ID must be demo-tally (a demo- project never reaches the real Firebase)"])
+        self.assertEqual(got, ["EmulatorRest.kt PROJECT_ID must be demo-tally (a demo- project never reaches the real Firebase)"])
 
     def test_the_ui_job_is_exactly_the_pinned_one(self):
         # Fail closed (R1-01, R2-01, R2-02, R3-01): the parsed job must equal EXPECTED_UI, so no deny list can be bypassed.

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.household.InviteResult
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
@@ -55,7 +56,7 @@ class HouseholdRouteTest {
 
     private fun show() =
         compose.setContent {
-            model = HouseholdViewModel(membership, households, details, FakeConnectivity())
+            model = HouseholdViewModel(membership, households, details, FakeConnectivity(), JoinProgress())
             TallyTheme(false) { HouseholdRoute(model, onBack = { back++ }) }
         }
 
@@ -87,7 +88,7 @@ class HouseholdRouteTest {
     @Test
     fun inviteMakesACodeAndOpensTheChooserWithTheLinkOnce() {
         inHousehold()
-        households.inviteResult = "c9"
+        households.inviteResult = InviteResult.Created("c9")
         compose.onNodeWithTag(INVITE_BUTTON_TAG).performScrollTo().performClick()
         households.invitesMade shouldBe listOf("h1")
         compose.waitForIdle()
@@ -105,7 +106,7 @@ class HouseholdRouteTest {
     @Test
     fun aFailedInviteOpensNoChooser() {
         inHousehold()
-        households.inviteResult = null
+        households.inviteResult = InviteResult.Failed
         compose.onNodeWithTag(INVITE_BUTTON_TAG).performScrollTo().performClick()
         households.invitesMade shouldBe listOf("h1")
         compose.waitForIdle()

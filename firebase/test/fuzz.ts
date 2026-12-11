@@ -110,6 +110,47 @@ const LIST_READS: m.Request[] = [
     ).map((where) => ({ op: "list" as const, path: "lists", where })),
 ];
 
+// Items (M2-09), in the list world: one in each list, L2 a collection, each list naming it as its
+// last counted item (M2-10); the item reads get each list's or query its items.
+const item = (lid: string, iid = "i1"): string => `${list(lid)}/items/${iid}`;
+const STORED_ITEM: m.Doc = {
+    ...{ name: "Milk", have: false, createdBy: ALICE, createdAt: m.T0 },
+    ...{ updatedAt: m.T0, updatedBy: ALICE },
+};
+const ITEMED = {
+    ...LISTED,
+    ...Object.fromEntries(
+        [L1, L2, L3].map((lid) => {
+            const kind = lid === L2 ? "COLLECTION" : "PLAIN";
+            return [list(lid), { ...LISTED[list(lid)], kind, countedItem: "i1" }];
+        }),
+    ),
+    ...Object.fromEntries([L1, L2, L3].map((lid) => [item(lid), STORED_ITEM])),
+};
+const ITEM_READS: m.Request[] = [L1, L2, L3].flatMap((lid) => [
+    { op: "get" as const, path: item(lid) },
+    { op: "list" as const, path: `${list(lid)}/items` },
+]);
+const MAX_YEAR = new Date().getUTCFullYear() + 50;
+// The callers of an item write by n % 4: carol, a member, in bob's shared L2 (the base case);
+// alice, removed from H1, there (1); alice in her private L1 (2); dan in L3, under his tombstone (3).
+const [WRITERS, WRITTEN] = [
+    [CAROL, ALICE, ALICE, DAN],
+    [L2, L2, L1, L3],
+];
+const writer = (n: number): [string, string] => [WRITERS[n % 4] ?? CAROL, WRITTEN[n % 4] ?? L2];
+// The list update of a counted item write (M2-10, L2): the counts after it (the stored list's are 2
+// and 1), the item named.
+const count = (iid: string, itemCount: number, haveCount: number): m.Doc => ({
+    ...{ itemCount, haveCount, countedItem: iid, updatedAt: m.NOW },
+});
+// The item world with `lid` deleting (M2-11, L4), and the flag that sets it.
+const flagged = (lid: string): Record<string, m.Doc> => ({
+    ...ITEMED,
+    [list(lid)]: { ...ITEMED[list(lid)], deleting: true },
+});
+const FLAG: m.Doc = { deleting: true, updatedAt: m.NOW };
+
 // The n-th variant of a document: users doc holding null or an id, member doc of either role,
 // household live or a tombstone of any owner.
 function variant(path: string, n: number): m.Doc {
@@ -370,9 +411,11 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
     // bob's stop-share of L2 (8) and of L3 (9), carol's (10), alice's share of L1 with H1, which she
     // was removed from (11), bob's of L3 from H2 to his H1 (12), his stop-share of L2 plus a rename
     // (13); L1 as carol's, her share with H1 (14), as dan's, his share with his tombstone H2 (15);
-    // carol's share of alice's private L1 with her H1 (16).
+    // carol's share of alice's private L1 with her H1 (16); M2-14, the owner's unshare: of L1 as
+    // alice's (removed) shared with H1, by bob (17), by carol, a plain member (20); of L1 as carol's,
+    // a member, by bob (18); of L1 as alice's shared with H2, by dan under his tombstone (19).
     "list: rename": (n) => {
-        const v = n % 17;
+        const v = n % 21;
         const name = [undefined, undefined, EIGHTY, EIGHTY_ONE][v] ?? "Groceries";
         const rename: m.Doc = v === 4 ? { name } : { name, updatedAt: m.NOW };
         const share = (sharedWith: string | null): m.Doc => ({ sharedWith, updatedAt: m.NOW });
@@ -389,10 +432,115 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             [CAROL, L1, share(H1)],
             [DAN, L1, share(H2)],
             [CAROL, L1, share(H1)],
+            [BOB, L1, share(null)],
+            [BOB, L1, share(null)],
+            [DAN, L1, share(null)],
+            [CAROL, L1, share(null)],
         ];
         const [uid, lid, data] = cases[v - 5] ?? [v === 1 ? BOB : ALICE, L1, rename];
-        const own = v === 14 || v === 15 ? { [list(L1)]: { ...STORED_LIST, createdBy: uid } } : {};
+        const creator = [ALICE, CAROL, ALICE, ALICE][v - 17];
+        const sharedWith = v === 19 ? H2 : H1;
+        const mine = v === 14 || v === 15 ? { ...STORED_LIST, createdBy: uid } : undefined;
+        const theirs =
+            creator === undefined ? mine : { ...STORED_LIST, createdBy: creator, sharedWith };
+        const own = theirs === undefined ? {} : { [list(L1)]: theirs };
         return draft(uid, { ...LISTED, ...own }, up(list(lid), data));
+    },
+    // M2-09: each user (n % 4) gets an item of a list or queries its items ((n >> 2) % 6).
+    "item: read": (n) => ({
+        ...draft(UIDS[n % 4] ?? ALICE, ITEMED),
+        read: ITEM_READS[(n >> 2) % ITEM_READS.length],
+    }),
+    // M2-09, M2-10, Create item, counted: by writer(n); by (n >> 2) % 11: the app's item (0); both
+    // years (1); a year of 1899 (2) or after the request's year + 50 (3); a name of 201 code points
+    // (4); a createdAt before the request (5) or after it (6); the 2,000th item (7), the 2,001st (8);
+    // without the list's count (9); a second item, i3, with the one count (10). The tweaks change
+    // the other fields.
+    "item: create": (n) => {
+        const [uid, lid] = writer(n);
+        const v = (n >> 2) % 11;
+        const changed = Array.of<m.Doc>(
+            {},
+            { releaseYear: 1900, reReleaseYear: MAX_YEAR },
+            { releaseYear: 1899 },
+            { reReleaseYear: MAX_YEAR + 1 },
+            { name: "a".repeat(201) },
+            { createdAt: m.T0 },
+            { createdAt: LATE },
+        )[v];
+        const doc: m.Doc = { ...STORED_ITEM, name: "Bread", createdBy: uid, createdAt: m.NOW };
+        const data: m.Doc = { ...doc, updatedAt: m.NOW, updatedBy: uid, ...changed };
+        const items = [1999, 2000][v - 7] ?? 2;
+        const world = { ...ITEMED, [list(lid)]: { ...ITEMED[list(lid)], itemCount: items } };
+        const counted = v === 9 ? [] : [up(list(lid), count("i2", items + 1, 1))];
+        const second = v === 10 ? [set(item(lid, "i3"), data)] : [];
+        return draft(uid, world, set(item(lid, "i2"), data), ...counted, ...second);
+    },
+    // M2-09, M2-10, Update item: by writer(n); by (n >> 2) % 11: a counted tick (0); a rename (1);
+    // a year set (2), of 1899 (3); createdBy (4) or createdAt (5) changed; a counted tick with a
+    // rename (6); a second counted tick, of an item stored as had (7, #207); a tick without the
+    // list's count (8); a rename with a create's count (9) or a delete's (10) naming the item.
+    "item: update": (n) => {
+        const [uid, lid] = writer(n);
+        const v = (n >> 2) % 11;
+        const changed = Array.of<m.Doc>(
+            { have: true },
+            { name: "Oat milk" },
+            { releaseYear: 1999 },
+            { releaseYear: 1899 },
+            { createdBy: BOB },
+            { createdAt: m.NOW },
+            { have: true, name: "Oat milk" },
+            { have: true },
+            { have: true },
+            { name: "Oat milk" },
+            { name: "Oat milk" },
+        )[v];
+        const data: m.Doc = { updatedAt: m.NOW, updatedBy: uid, ...changed };
+        const had = v === 7 ? { [item(lid)]: { ...STORED_ITEM, have: true } } : {};
+        const tick = "have" in data && v !== 8 ? count("i1", 2, 2) : null;
+        const counts = [count("i1", 3, 1), count("i1", 1, 1)][v - 9] ?? tick;
+        const counted = counts ? [up(list(lid), counts)] : [];
+        return draft(uid, { ...ITEMED, ...had }, up(item(lid), data), ...counted);
+    },
+    // M2-09, M2-10, Delete item, counted: by writer(n); by (n >> 2) % 3, the app's delete (0), a
+    // delete's count alone, naming a missing item (1, R3-01), or a count of no change naming the
+    // stored item, in a list that names another (2, R4-01).
+    "item: delete": (n) => {
+        const [uid, lid] = writer(n);
+        const v = (n >> 2) % 3;
+        const deleted = v === 0 ? [del(item(lid))] : [];
+        const other = v === 2 ? { [list(lid)]: { ...ITEMED[list(lid)], countedItem: "i9" } } : {};
+        const counted = [count("i1", 1, 1), count("i9", 1, 1), count("i1", 2, 1)][v];
+        return draft(uid, { ...ITEMED, ...other }, ...deleted, up(list(lid), counted ?? {}));
+    },
+    // M2-11, the flag (Update list shape 4): by writer(n); by (n >> 2) % 5: the flag (0); deleting
+    // false (1); the flag with a rename (2) or without updatedAt (3); a counted tick on a list
+    // already flagged (4).
+    "list: flag": (n) => {
+        const [uid, lid] = writer(n);
+        const v = (n >> 2) % 5;
+        const tick = up(item(lid), { have: true, updatedAt: m.NOW, updatedBy: uid });
+        if (v === 4) return draft(uid, flagged(lid), tick, up(list(lid), count("i1", 2, 2)));
+        const data = [{ ...FLAG, deleting: false }, { ...FLAG, name: "Gone" }, { deleting: true }];
+        return draft(uid, ITEMED, up(list(lid), data[v - 1] ?? FLAG));
+    },
+    // M2-11, Delete list, items: by writer(n), in the list deleting; by (n >> 2) % 6: the list (0);
+    // a page of its items without a count, i1 and the missing i9 (1); the list not deleting (2); the
+    // items and the list in one batch (3); an item rename (4) or a counted delete (5).
+    "list: delete": (n) => {
+        const [uid, lid] = writer(n);
+        const v = (n >> 2) % 6;
+        const page = [del(item(lid)), del(item(lid, "i9"))];
+        const writes = [
+            [del(list(lid))],
+            page,
+            [del(list(lid))],
+            [del(item(lid)), del(list(lid))],
+            [up(item(lid), { name: "Oat milk", updatedAt: m.NOW, updatedBy: uid })],
+            [del(item(lid)), up(list(lid), count("i1", 1, 1))],
+        ][v];
+        return draft(uid, v === 2 ? ITEMED : flagged(lid), ...(writes ?? []));
     },
 };
 export const EXTENSIONS = Object.keys(TEMPLATES).filter((t) => t.startsWith("M1-"));
@@ -421,6 +569,9 @@ const STORED: Record<string, m.Value[]> = {
     inviteWindow: [m.T0, OPENED],
     invitesInWindow: [1, 19, 20],
     countedInvite: [HASH, HASH.toLowerCase()],
+    kind: ["PLAIN", "COLLECTION"],
+    have: [true, false],
+    deleting: [true, false],
 };
 // An `extra` key: one of PLAN section 3 for the collection that the write lacks (P4), or unknown.
 const KEYS: Record<string, string[]> = {
@@ -429,6 +580,7 @@ const KEYS: Record<string, string[]> = {
     members: [...Object.keys(MEMBER), "viaInvite"],
     invites: Object.keys(ASKED),
     lists: [...m.LIST_KEYS, "countedItem", "deleting", "updatedBy"],
+    items: [...m.ITEM_KEYS, ...m.YEARS],
 };
 
 const KINDS = "value value value field field field rename rename clone clone drop extra op id omit";
@@ -501,20 +653,38 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 // Row templates; Create household (most conditions: P1, P3, P4) is drawn 3x as often, read 2x.
 // Former extension points (the tombstone's soft delete, the join, M1-11's leave, remove member
 // and markers) share the ninth weight, so the other templates' draws stay as #372 measured them;
-// M2-07's list templates and M2-15's invite cap are rows of their own (fuzz.test.ts: the reach).
+// M2-07's and M2-15's templates are rows of their own (fuzz.test.ts: the reach). M2-09's item
+// templates take one case in 8 by a value drawn last, so every other case is drawn as before them;
+// M2-11's list delete templates take two of the other values, one case in 16.
+const ITEMS = [
+    "list: flag",
+    "list: delete",
+    "item: read",
+    "item: create",
+    "item: update",
+    "item: delete",
+];
 const FORMER = ["tombstone", "join", "leave", "remove member", "markers"];
-const ROWS = Object.keys(TEMPLATES).filter((t) => !EXTENSIONS.includes(t) && !FORMER.includes(t));
+const ROWS = Object.keys(TEMPLATES).filter(
+    (t) => !EXTENSIONS.includes(t) && !FORMER.includes(t) && !ITEMS.includes(t),
+);
 const DRAWN = [...ROWS, "create household", "create household", "read"];
-export const cases = fc.record({
-    template: fc.oneof(
-        { weight: 8, arbitrary: fc.constantFrom(...DRAWN) },
-        { weight: 1, arbitrary: fc.constantFrom(...EXTENSIONS, ...FORMER) },
-    ),
-    n: fc.nat(),
-    tweaks: fc.oneof({ weight: 2, arbitrary: fc.tuple(tweak) }, fc.array(tweak, { maxLength: 3 })),
-    // The background: documents of the planned paths, each a variant; the template's replace it.
-    background: fc.array(fc.tuple(fc.constantFrom(...DOCS), fc.nat()), { maxLength: 12 }),
-});
+export const cases = fc
+    .record({
+        template: fc.oneof(
+            { weight: 8, arbitrary: fc.constantFrom(...DRAWN) },
+            { weight: 1, arbitrary: fc.constantFrom(...EXTENSIONS, ...FORMER) },
+        ),
+        n: fc.nat(),
+        tweaks: fc.oneof(
+            { weight: 2, arbitrary: fc.tuple(tweak) },
+            fc.array(tweak, { maxLength: 3 }),
+        ),
+        // The background: documents of the planned paths, each a variant; the template's replace it.
+        background: fc.array(fc.tuple(fc.constantFrom(...DOCS), fc.nat()), { maxLength: 12 }),
+        item: fc.noBias(fc.nat(31)),
+    })
+    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 26] ?? c.template }));
 export type Case = typeof cases extends fc.Arbitrary<infer T> ? T : never;
 const base = (template: string): Case => ({ template, n: 0, tweaks: [], background: [] });
 export const BASES = Object.keys(TEMPLATES).map(base);

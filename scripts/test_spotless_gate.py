@@ -16,6 +16,10 @@ from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# M1-213.1 (check-speed item 1): one warm daemon for every build of this test; a cold --no-daemon build is 11 to 22 s, a warm one 1.4 s.
+# --daemon wins over CI's GRADLE_OPTS=-Dorg.gradle.daemon=false and the daemon stops itself a minute after the last build, as in
+# scripts/test_release_build_gate.py; scripts/test_ci_scope.py WarmDaemonWiring holds every gate script to this definition.
+DAEMON = ("--daemon", "-Dorg.gradle.daemon.idletimeout=60000")
 BAD_KOTLIN = "package probe\nfun  spotlessProbe( ) {  }\n"
 BAD_SCRIPT = "val  spotlessProbe =  1\n"
 CHECKED = {
@@ -56,7 +60,7 @@ def probes(files: dict[str, str]) -> Iterator[None]:
 
 def spotless_check() -> tuple[int, str]:
     # --continue: the Kotlin and the Gradle-script checks both report, whichever fails first.
-    cmd = [str(ROOT / "gradlew"), "-q", "--console=plain", "--no-daemon", "--continue", "spotlessCheck"]
+    cmd = [str(ROOT / "gradlew"), "-q", "--console=plain", *DAEMON, "--continue", "spotlessCheck"]
     for attempt in range(5):
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
         out = r.stdout + r.stderr

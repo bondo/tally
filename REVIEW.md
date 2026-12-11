@@ -43,6 +43,7 @@ author and reviewer. Source of the process: `docs/PLAN.md` section 6.
 14. **Dispatchers (`:core:data` and `:app` PRs)**: until detekt 2.0 is stable and gives the Android modules type resolution (#218, tracked on M6),
     check by hand that dispatchers are injected and no `Dispatchers.IO`, `Dispatchers.Default` or `Dispatchers.Main` is hard-coded in a class
     (`docs/ANDROID-BEST-PRACTICES.md` §5); a hard-coded dispatcher is a `minor` finding. When detekt 2.0 is on, this line is removed.
+15. **Performance (owner decision 7517126875, `docs/DECISIONS.md` MT1)**: a change made for performance, or one that visibly changes it, states its metric and carries before and after figures from the same setup, or says why none could be taken; a missing statement or figure is a `minor` finding.
 
 ## Severity
 | Severity | Meaning | Author must |

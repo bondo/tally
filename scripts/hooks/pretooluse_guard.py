@@ -23,6 +23,8 @@ import hashlib
 import json
 import os
 import fnmatch
+import glob
+import itertools
 import re
 import shlex
 import stat
@@ -74,7 +76,7 @@ WRAPPER_PREFIX = re.compile(r"(^|/)(" + "|".join(map(re.escape, PINNED_WRAPPERS)
 # in place of a standard library module or repo_slug.py (merge_ready.py puts scripts/ first on sys.path; see merge_ready_shadow). A legitimate edit
 # of either file updates its pin in the same reviewed tooling PR (test_guard_merge_ready.py fails until it does). Owner decision 7412178313 item 1
 # on #545: the orchestrator runs the call itself, so the checkout must also be a clean one of origin/main (merge_ready_checkout_problem).
-MERGE_READY_SHA256 = "740b608955b6b9d32ac4416cb9a44de7516f624487bf63af353e395708b739fa"
+MERGE_READY_SHA256 = "fbb5ed39480404cc1b7ff33bf1c3409e700b05d62c6df3ea375c2e3e2e00d01e"
 REPO_SLUG_SHA256 = "65666ea6c13c20c0f2530c60357913e0cd2c4a71e877d0b9890566774d3f9ead"
 MERGE_READY_PINS = {"merge_ready.py": MERGE_READY_SHA256, "repo_slug.py": REPO_SLUG_SHA256}
 MERGE_KINDS = ("working-draft-docs", "tasks-sync", "dependabot", "general")  # merge_ready.KINDS without owner-batch, which takes --approval
@@ -125,7 +127,21 @@ WRAPPERS = {
     "chrt": (set(), 1),
     "taskset": ({"-c", "--cpu-list"}, 1),  # the mask is a positional unless -c/--cpu-list is used
     "caffeinate": ({"-t", "-w"}, 0),
+    # #283: runners that exec a program (-c/--command strings are read by command_strings)
+    "su": ({"-g", "-G", "-s", "-w", "-c", "--group", "--supp-group", "--shell", "--whitelist-environment", "--command", "--session-command"}, 0),
+    "runuser": ({"-u", "-g", "-G", "-s", "-w", "-c", "--user", "--group", "--supp-group", "--shell", "--whitelist-environment", "--command",
+                 "--session-command"}, 0),
+    "chroot": ({"--userspec", "--groups"}, 1),
+    "setpriv": ({"--reuid", "--regid", "--groups", "--ruid", "--euid", "--rgid", "--egid", "--inh-caps", "--bounding-set", "--ambient-caps",
+                 "--securebits", "--pdeathsig", "--selinux-label", "--apparmor-profile", "--landlock-access", "--landlock-rule", "--ptracer"}, 0),
+    "nsenter": ({"-t", "-S", "-G", "--target", "--setuid", "--setgid"}, 0),
+    "unshare": ({"-S", "-G", "-R", "-w", "--setuid", "--setgid", "--root", "--wd", "--propagation", "--setgroups", "--map-user", "--map-group",
+                 "--map-users", "--map-groups", "--monotonic", "--boottime"}, 0),
 }
+# short options of a wrapper whose value is optional and attached (nsenter -m/tmp/t): the rest of the cluster is the value, the next word is the program
+OPT_ARG = {"nsenter": "muinpCTUrw", "unshare": "muinpUCT"}
+# runners that take a command string the shell runs (flock -c, su -c, runuser -c)
+COMMAND_STRING = {"flock", "su", "runuser"}
 MAIN_OPTS = {  # R5-03: main's option tables where this PR changed them; the floor pass parses wrapper options as main did
     "sudo": {"-u", "-g", "-h", "-p", "-C", "-U", "-r", "-t", "-D", "-R", "--user", "--group", "--host"},
     "ionice": {"-c", "-n", "-p", "-t"},
@@ -208,23 +224,95 @@ def _suffix_kind(path):
     return None
 
 
+TILDE_DIR = re.compile(r"~([+-]?)(\d*)(?=/|$)")  # ~+ and ~0 are $PWD, ~- and ~N are other directories of the stack (#284)
+
+
+GLOBSTAR = {"on": False}  # set by shopt -s globstar; without it ** is * (R2-02)
+
+
+def glob_hits(path, cwd):
+    """#284: the files that bash makes of a word with an unquoted * ? [ after the guard has read the line (no match: the word itself, judged as it is)."""
+    if not re.search(r"[*?\[]", path) or "$" in path or "`" in path:
+        return []
+    if "[:" in path or sum(bool(re.search(r"[*?\[]", seg)) for seg in path.split("/")) > 3:  # POSIX classes differ; a deep walk could outlast the hook
+        deny("a glob with a [:class:] or more than three wildcard path parts cannot be checked; write the path out")
+    if GLOBSTAR["on"] and path.count("**") > 1:  # a second ** adds no match and makes the walk cubic
+        deny("a glob with more than one ** cannot be checked; write the path out")
+    path = path.replace("[^", "[!")  # bash reads [^x] as [!x]
+    try:
+        if GLOBSTAR["on"] and "**" in path.split("/"):  # after shopt -s globstar ** may match no directory, so it is read recursively
+            hits = globstar_hits(path, cwd)
+        else:
+            hits = list(itertools.islice(glob.iglob(path, root_dir=cwd), BRACE_LIMIT + 1))
+    except (OSError, ValueError):
+        return []
+    if len(hits) > BRACE_LIMIT:
+        deny("a glob that matches thousands of files cannot be checked; narrow it")
+    return sorted(hits)
+
+
+GLOB_WALK = 20000  # R3-01: directory entries a ** walk may visit; the walk is bounded by its work, not by its matches
+
+
+def segments_match(pats, comps):
+    """R3-01: bash's match of path parts: ** is any run of parts that are not hidden, any other part is one fnmatch part (a leading . only by a .)."""
+    if not pats:
+        return not comps
+    if pats[0] == "**":
+        return any(segments_match(pats[1:], comps[j:]) for j in range(len(comps) + 1) if not any(c.startswith(".") for c in comps[:j]))
+    return (bool(comps) and (not comps[0].startswith(".") or pats[0].startswith(".")) and fnmatch.fnmatchcase(comps[0], pats[0])
+            and segments_match(pats[1:], comps[1:]))
+
+
+def globstar_hits(path, cwd):
+    """R3-01: the files ** names under globstar. Like bash it does not descend into a symlinked directory (Python's recursive glob does, and two
+    self-links branch without end) nor into a hidden one unless a dot part before the last names it (**/.claude/x; ** and * never do); more
+    than GLOB_WALK entries is denied."""
+    pats = [p for p in path.split("/") if p]
+    k = next(i for i, p in enumerate(pats) if re.search(r"[*?\[]", p))
+    lead = ("/" if path.startswith("/") else "") + "/".join(pats[:k])
+    base, rest, hits, seen = os.path.join(cwd, lead) if lead else cwd, pats[k:], [], 0
+    for top, dirs, files in os.walk(base):  # followlinks is False
+        rel = os.path.relpath(top, base)
+        comps = [] if rel == "." else rel.split(os.sep)
+        seen += len(dirs) + len(files)
+        if seen > GLOB_WALK:
+            deny("a ** glob over that many files cannot be checked; narrow it")
+        hits += [os.path.join(lead, *comps, e) for e in dirs + files if segments_match(rest, [*comps, e])]
+        dirs[:] = [e for e in dirs if not e.startswith(".") or any(p.startswith(".") and fnmatch.fnmatchcase(e, p) for p in rest[:-1])]  # R4-01
+    return hits
+
+
 def protection(path, cwd):
     """'always' (git internals), 'process' (process files) or None."""
     if not path:
         return None
+    globbed = getattr(path, "glob", False)
     if WRAPPER_WORD.search(path) or REPO_SLUG_SHADOW.search(path):
         return "process"
     proj = os.environ.get("CLAUDE_PROJECT_DIR")
     if proj:
         path = path.replace("${CLAUDE_PROJECT_DIR}", proj).replace("$CLAUDE_PROJECT_DIR", proj)
     path = path.replace("${PWD}", cwd).replace("$PWD", cwd)
+    if (m := TILDE_DIR.match(path)) and m.end() > 1:  # expanduser does not know ~+ and ~-; any other directory is unknown, so it reads as an expansion
+        path = (cwd if m.group(1) != "-" and int(m.group(2) or 0) == 0 else "$OLDPWD") + path[m.end():]
     if path.startswith("~"):
         path = os.path.expanduser(path)
+    if globbed:
+        kinds = {protection(hit, cwd) for hit in glob_hits(path, cwd)}
+        if kinds - {None}:
+            return "always" if "always" in kinds else "process"
     if "$" in path or "`" in path:  # unknown expansion: judge by the tail of the path, conservatively
         bare = path  # R1-04: an unset variable is empty; R2-05: innermost first
         while (nb := re.sub(r"\$\{[^{}]*\}|\$\([^()]*\)|`[^`]*`", "", bare)) != bare:
             bare = nb
         bare = re.sub(r"\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?$!-]", "", bare)  # R3-05: special parameters are empty in the Bash tool's shell
+        # R1-04, R2-04 of #767: ${x}C*.md, ~-/C*.md, $(pwd)/C*.md ($D/* alone stays allowed)
+        if globbed and re.search(r"[*?\[]", bare) and bare.lstrip("/") != "*":
+            bases = [cwd] if not bare.startswith("/") else [cwd, *project_roots(cwd)]
+            kinds = {protection(os.path.join(b, h), cwd) for b in bases for h in glob_hits(bare.lstrip("/"), b)}
+            if kinds - {None}:
+                return "always" if "always" in kinds else "process"
         loose = re.sub(r"\$\{[^}]*\}|\$\([^)]*\)", "", bare)  # R4-07: ${x#{} and $(: '(') hold a { or (, so the loop above leaves them
         kinds = {_suffix_kind(path), _suffix_kind(bare), _suffix_kind(loose), _suffix_kind(re.split(r"[)}'\"\\`]", path)[-1]),
                  "process" if re.search(r"\$[({]", bare) else None}  # an expansion the guard cannot strip may split any protected name
@@ -263,6 +351,8 @@ class Cmd:
         self.group = None  # "open"/"close" marker for ( ) groups: a subshell's cd must not leak
         self.piped = None  # the command whose output feeds this one through a pipe
         self.gettext = False  # a word starts with $"...", which bash translates when it parses the line
+        self.maybe = False  # #282: may not run, or runs in a subshell (after && || or &, in a pipeline): its assignments do not hold
+        self.scoped = False  # #282: maybe, or inside an if, loop, case or { } body (set by check_command_string)
         self.prog_first = False  # the first word is a program, never an assignment (find -exec, a command name from a variable)
 
     def empty(self):
@@ -399,6 +489,7 @@ class Word(str):
     glob = False  # the word has an unquoted { } * ? [ ~ @ + ! that the shell expands after the guard has read it
     asg = None  # the text up to its first = is unquoted, so bash takes the word as an assignment (None: not from lex)
     ud = False  # the word has an unquoted $, so bash splits what it expands to on blanks
+    us = True  # #282: the word has an unquoted $, $( or backtick (default: assume so); a value with one may split into flags
     qd: frozenset[int] = frozenset()  # offsets of the $ that sit in quoted or escaped text
 
 
@@ -407,6 +498,7 @@ def lex(src, floor=False):
     cmds, cur = [], Cmd()
     word, in_word, quoted, pending, ug = [], False, False, None, False
     qs, ud = None, False  # where the first quoted character sits in the word; an unquoted $ was seen
+    uq = False  # an unquoted $, $( or backtick was seen
     qd: set[int] = set()  # offsets of the $ in quoted text
     heredocs = []
     i, n = 0, len(src)
@@ -435,13 +527,13 @@ def lex(src, floor=False):
             qs = sum(map(len, word))
 
     def flush():
-        nonlocal word, in_word, quoted, pending, ug, qs, ud
+        nonlocal word, in_word, quoted, pending, ug, qs, ud, uq
         if not in_word:
             return
-        text, q, g, u, qset = "".join(word), quoted, ug, ud, frozenset(qd)
+        text, q, g, u, qset, uqv = "".join(word), quoted, ug, ud, frozenset(qd), uq
         qd.clear()
         asg = "=" in text and (qs is None or text.index("=") < qs)
-        word, in_word, quoted, ug, qs, ud = [], False, False, False, None, False
+        word, in_word, quoted, ug, qs, ud, uq = [], False, False, False, None, False, False
         if pending:
             kind, pending = pending, None
             if kind == "write":
@@ -454,6 +546,7 @@ def lex(src, floor=False):
             return
         cur.words.append(Word(text))
         cur.words[-1].glob, cur.words[-1].asg, cur.words[-1].ud, cur.words[-1].qd = g, asg, u, qset
+        cur.words[-1].us = uqv
 
     while i < n:
         c = src[i]
@@ -521,13 +614,13 @@ def lex(src, floor=False):
             j = find_close(src, i + 2)
             cur.subs.append(src[i + 2:j])
             word.append(src[i:j + 1])
-            in_word = True
+            in_word = uq = True
             i = j + 1
         elif c == "`":
             j = find_backtick(src, i + 1)
             cur.subs.append(src[i + 1:j])
             word.append(src[i:j + 1])
-            in_word = True
+            in_word = uq = True
             i = j + 1
         elif src.startswith("${", i):
             j = src.find("}", i)
@@ -535,14 +628,16 @@ def lex(src, floor=False):
                 raise ValueError("unterminated ${")
             word.append(src[i:j + 1])
             cur.subs.extend(extract_subs(src[i:j + 1]))
-            in_word = ud = True
+            in_word = ud = uq = True
             i = j + 1
         elif c in " \t\r":
             flush()
             i += 1
         elif c == "\n":
             flush()
+            carry = cur.empty() and cur.maybe  # `a &&<newline>b`: b still may not run
             end_cmd()
+            cur.maybe = carry
             i += 1
             for delim, literal, strip, owner in heredocs:
                 lines = []
@@ -566,6 +661,10 @@ def lex(src, floor=False):
             ended = cur if not cur.empty() else None
             end_cmd()
             is_pipe = c == "|" and not src.startswith("||", i)
+            dbl = c in "&|" and src.startswith(c * 2, i)
+            if ended is not None and c in "&|" and not dbl:  # the left side of | and the command before & run in a subshell
+                ended.maybe = True
+            cur.maybe = dbl  # the right side of && and || may not run; set below for a pipe
             if c in "()":
                 marker = Cmd()
                 marker.group = "open" if c == "(" else "close"
@@ -573,6 +672,8 @@ def lex(src, floor=False):
             i += 1
             while i < n and src[i] in ";&|":
                 i += 1
+            if is_pipe:
+                cur.maybe = True
             if is_pipe and ended is not None:
                 cur.piped = ended
         elif c in "<>&":
@@ -604,6 +705,7 @@ def lex(src, floor=False):
             in_word = True
             ug = ug or c in "{}*?[~@+!"
             ud = ud or c == "$"
+            uq = uq or c in "$`"
             i += 1
     flush()
     end_cmd()
@@ -666,6 +768,59 @@ def push_positionals(args):
     return out
 
 
+# #282: git subcommand -> (short options that take a value, long options that take one, long options with an optional =value)
+GIT_VALUE_OPTS = {
+    "push": ("o", ("--push-option", "--repo", "--receive-pack", "--exec"), ("--force-with-lease", "--recurse-submodules", "--signed")),
+    "commit": ("mFcCt", ("--message", "--file", "--author", "--date", "--reuse-message", "--reedit-message", "--fixup", "--squash", "--template",
+                         "--trailer", "--cleanup", "--pathspec-from-file"), ("--untracked-files", "--gpg-sign")),
+    "merge": ("mFsX", ("--message", "--file", "--strategy", "--strategy-option", "--into-name"), ("--gpg-sign",)),
+    "am": ("p", ("--directory", "--exclude", "--include", "--whitespace", "--patch-format", "--resolvemsg", "--empty"), ("--gpg-sign",)),
+    "cherry-pick": ("m", ("--mainline", "--strategy", "--strategy-option"), ("--gpg-sign",)),
+    "rebase": ("sX", ("--strategy", "--strategy-option", "--onto", "--whitespace"), ("--gpg-sign", "--rebase-merges")),
+}
+
+
+def unexpanded_word(sub, args):
+    """#282: the first word of args that holds a $ or backtick the guard could not expand, unless it is the value of an option that takes one (-m
+    "$MSG", --message=$M, -am "$M") or follows -- (then it is a path, never an option). Such a word may be a flag for bash."""
+    short, long_, optional = GIT_VALUE_OPTS[sub]
+    takes_next = False
+    for a in args:
+        if a == "--":
+            return None
+        if takes_next:
+            takes_next = False
+            if getattr(a, "us", True) and re.search(r"[$`]", a):  # an unquoted value splits into words, and one may be a flag
+                return a
+            continue
+        dollar = re.search(r"[$`]", a)
+        quoted_value = not getattr(a, "us", True)
+        if not a.startswith("-") or a == "-":
+            if dollar and a not in BRANCH_SUBS:
+                return a
+        elif a.startswith("--"):
+            key, eq, _ = a.partition("=")
+            ok = long_value_option(key, set(long_) | (set(optional) if eq else set()))
+            if dollar and not (eq and a.index("=") < dollar.start() and ok and quoted_value):
+                return a
+            takes_next = not dollar and not eq and long_value_option(key, set(long_))
+        else:
+            at = next((k for k, ch in enumerate(a) if k and ch in short), None)
+            if dollar and (at is None or dollar.start() < at or not quoted_value):
+                return a
+            takes_next = at is not None and at == len(a) - 1
+    return None
+
+
+def git_globbed(args, gcwd):
+    """R2-06, R3-03: git gets the files an unquoted glob matches, so the checks read those (*force is --force, wor* is work:main); no match: the word."""
+    out = []
+    for a in args:
+        hits = glob_hits(a, gcwd) if getattr(a, "glob", False) and re.search(r"[*?\[]", a) else []
+        out += [Word(h) for h in hits] or [a]
+    return out
+
+
 def norm_ref(ref):
     return re.sub(r"^(refs/)?(heads/)?", "", ref)
 
@@ -707,9 +862,17 @@ def check_git(words, state, assigns_dirty=False):
     sub, args = words[i], words[i + 1:]
     if "$" in sub or "`" in sub:
         deny("the git subcommand is built from a variable or substitution; write it out")
+    if any(getattr(w, "glob", False) and re.search(r"[*?\[]", w) for w in words[1:i + 1]):  # R4-03: git pu* is git push with a file named push
+        deny("a glob in git's options or subcommand can expand into another word (a file named push or core.hooksPath=x); write it out")
+    if any(a.startswith("-") and getattr(a, "glob", False) and re.search(r"[*?\[]", a) for a in args):  # R1-06: -* may be --force when a file is named so
+        deny(f"git {sub} has an option with an unquoted glob (*, ?, [), which can expand into a flag; write the option out")
+    args = git_globbed(args, gcwd)
     flags, pos = split_args(args)
     raw, flags = flags, [re.split(r"[$`]", f, maxsplit=1)[0] for f in flags]  # R1-03: --force$Q is --force followed by whatever $Q holds; R2-01: only to deny
     cur = branch(gcwd)
+    if sub in GIT_VALUE_OPTS and not state.get("floor") and (bad := unexpanded_word(sub, args)):
+        deny(f"git {sub} {bad}: a variable or substitution the guard cannot expand may be a flag; write it out (the value of an option such as "
+             "-m may hold one)")
     if state.get("xargs") and sub in SENSITIVE_SUBS:
         deny(f"git {sub} gets its arguments from xargs, which cannot be checked; write the arguments out")
     if sub not in GIT_COMMON:
@@ -808,8 +971,9 @@ def check_git(words, state, assigns_dirty=False):
     if sub in ("checkout", "restore", "rm", "mv", "switch", "clean"):
         for a in args:
             if not a.startswith("-"):
-                guard_path(a if os.path.isabs(a) else os.path.join(os.path.relpath(gcwd, cwd) if gcwd != cwd else ".", a), cwd,
-                           f"git {sub} would overwrite")
+                target = Word(a if os.path.isabs(a) else os.path.join(os.path.relpath(gcwd, cwd) if gcwd != cwd else ".", a))
+                target.glob = getattr(a, "glob", False)
+                guard_path(target, cwd, f"git {sub} would overwrite")
 
 
 # ---------------------------------------------------------------- command checks
@@ -845,6 +1009,65 @@ def watch_exec(opts):
     return False
 
 
+def command_strings(args):
+    """#283: the values of -c, --command and --session-command (also abbreviated, in a cluster such as -lc, or attached) among args; every word is
+    scanned, because su and flock take them after the user or the file."""
+    out = []
+    for k, a in enumerate(args):
+        nxt = args[k + 1] if k + 1 < len(args) else None
+        if opt(a, "--command", 3) or opt(a, "--session-command", 4):
+            out.append(a.split("=", 1)[1] if "=" in a else nxt)
+        elif a.startswith("-") and not a.startswith("--") and "c" in a[1:]:
+            rest = a[a.index("c", 1) + 1:]
+            out.append(rest or nxt)
+    return [c for c in out if c is not None]
+
+
+def shell_values(args):
+    """#283: the values of -s and --shell among args (su and runuser run that program with the arguments after the user)."""
+    out = []
+    for k, a in enumerate(args):
+        nxt = args[k + 1] if k + 1 < len(args) else ""
+        if opt(a, "--shell", 4):
+            out.append(a.split("=", 1)[1] if "=" in a else nxt)
+        elif a.startswith("-") and not a.startswith("--"):
+            for idx, ch in enumerate(a[1:], 2):  # a cluster such as -ls X: the first letter that takes a value ends it (R1-02)
+                if ch == "s":
+                    out.append(a[idx:] or nxt)
+                if ch in "sgGwc":
+                    break
+    return out
+
+
+GLOB_OPTS = {"extglob", "nocaseglob", "dotglob"}  # shopt options that change what a pattern expands to in ways the guard does not model
+GLOB_VARS = {"GLOBIGNORE", "BASHOPTS", "SHELLOPTS"}  # variables that do the same (BASHOPTS and SHELLOPTS set shopt and set -o options)
+
+
+def shell_string(args):
+    """R3-02: the command string of sh -c: the first word after the options (bash -c -O globstar 'cmd' runs cmd), or None without -c. Reads -O as
+    shopt -s: extglob, nocaseglob, dotglob and a name built by an expansion or glob are denied, and globstar is set; a startup file is denied."""
+    k, has_c = 0, False
+    while k < len(args) and args[k][:1] in ("-", "+") and args[k] not in ("-", "--", "+"):
+        a = args[k]
+        if a in ("--rcfile", "--init-file"):
+            deny("bash --rcfile and --init-file run a file the guard cannot read; write the commands out")
+        if a.startswith("--"):
+            k += 1
+            continue
+        has_c = has_c or (a[0] == "-" and "c" in a[1:])
+        values = [ch for ch in a[1:] if ch in "oO"]  # each o or O in a cluster takes the next word
+        for j, ch in enumerate(values, 1):
+            val = args[k + j] if k + j < len(args) else ""
+            if ch == "O" and a[0] == "-" and (val in GLOB_OPTS or re.search(r"[$`*?\[]", val)):
+                deny("bash -O extglob, nocaseglob and dotglob change how patterns expand in ways the guard cannot see (nor can it read an option "
+                     "name built from an expansion)")
+            if ch == "O" and a[0] == "-" and val == "globstar":
+                GLOBSTAR["on"] = True
+        k += 1 + len(values)
+    k += k < len(args) and args[k] in ("-", "--", "+")  # R4-02: bash and dash end the options at each of them
+    return args[k] if has_c and k < len(args) else None
+
+
 def unwrap(words, mode="shell"):
     """Strip env assignments, reserved words and wrapper commands.
     Returns (assignments, rest, nested command strings, wrapper names)."""
@@ -875,6 +1098,10 @@ def unwrap(words, mode="shell"):
             mode = mode if mode == "floor" else "shell" if base == "time" else "env" if base in ("env", "sudo", "doas") else "prog"
             i += 1
             first_opt = i
+            if base in COMMAND_STRING:
+                nested += command_strings(words[i:])
+            if base in ("su", "runuser") and any(os.path.basename(v) not in SHELLS for v in shell_values(words[i:])):
+                deny("su -s and runuser -s run that program with the words after the user; use a shell or write the command out")
             while mode == "floor" and i < len(words) and words[i].startswith("-") and words[i] != "--":  # R5-03: main's option loop
                 o = words[i]
                 i += 1
@@ -896,6 +1123,8 @@ def unwrap(words, mode="shell"):
                         split = base == "env" and "--split-string".startswith(key)
                 else:
                     for k, ch in enumerate(o[1:], 2):  # a cluster such as -vu FOO: the first letter that takes a value ends it
+                        if ch in OPT_ARG.get(base, ""):
+                            break  # -m/tmp/t: the rest of the cluster is the optional value
                         if "-" + ch in opts:
                             val = o[k:] if o[k:] else words[i] if i < len(words) else None
                             i += 0 if o[k:] or val is None else 1
@@ -944,6 +1173,8 @@ def check_linter(prog, args):
 
 def check_assign(a):
     name, plus, val = ASSIGN_PARTS.match(a).groups()
+    if name in GLOB_VARS:
+        deny(f"{name} changes how patterns expand in ways the guard cannot see")
     if name in CONFIG_FILE_VARS:
         deny(f"{name} swaps git's config file, which can disable the hooks or hide aliases")
     if name.startswith("GIT_CONFIG") and plus:  # R4-06: bash joins X=a X+=b, and += may append to a value the guard cannot see
@@ -1000,6 +1231,7 @@ def expand(w, state):
             w = w.replace(q, branch(state["cwd"]) or q)
     out = Word(re.sub(r"\$\{(\w+)\}|\$(\w+)", rep, w))
     out.glob = getattr(w, "glob", False)
+    out.us = getattr(w, "us", True)
     return out
 
 
@@ -1034,7 +1266,72 @@ def check_command_string(command, state, depth=0):
             if not floor and s.startswith("(") and re.search(r"\bIFS\b", s):  # $((IFS=1)) assigns in this shell (R4-14)
                 state["ifs_unknown"] = state["ifs_taint"] = True
             check_command_string(s, child(state), depth + 1)
+        if not floor:
+            if LOOPS & set(lead_words(cmd)):  # R1-02, R1-04 of #768: the body runs again, so what it assigns may hold before any command of it
+                for name in loop_names(cmds, k):
+                    forget(name, state)
+            update_scope(cmd, state, k > 0 and cmds[k - 1].group == "open" or cmd.piped is not None)
+            for name in re.findall(r"\$\{([A-Za-z_]\w*)(?:\[[^]]*\])?:?=", " ".join([*cmd.words, *cmd.writes, *cmd.heredocs])):  # ${F:=x} assigns F (R1-04)
+                forget(name, state)
+            if "}" in state["scope"]:  # R1-03 of #768: a function body runs again at each call, so what it assigns is never known after it
+                state["volatile"] = state.get("volatile", frozenset()) | assigned_names(cmd)
         check_simple(cmd, state, depth)
+
+
+SCOPE = {"if": "fi", "while": "done", "until": "done", "for": "done", "select": "done", "case": "esac", "{": "}"}  # opener -> its closer
+LOOPS = {"while", "until", "for", "select"}
+
+
+def lead_words(cmd):
+    """The leading reserved words of cmd (with time -p, and a function's name)."""
+    k = 0
+    while k < len(cmd.words) and (cmd.words[k] in RESERVED or cmd.words[k] in ("time", "-p")):
+        k += 2 if cmd.words[k] == "function" else 1
+    return cmd.words[:k]
+
+
+def assigned_names(cmd):
+    """R1-02, R1-03 of #768: every name cmd may assign, generously: NAME=, NAME+=, NAME[, -vNAME and every word that could be a name (read F,
+    for F in, export F); forgetting a name too many only makes the guard stricter."""
+    names = set()
+    for w in cmd.words:
+        if m := re.match(r"(?:-v)?([A-Za-z_]\w*)(?:\+?=|\[|$)", w):
+            names.add(m.group(1))
+        if m := re.fullmatch(r"[A-Za-z_]\w*=([A-Za-z_]\w*)", w):  # R2-02 of #768: R=F may be a nameref, which assigns F
+            names.add(m.group(1))
+    return frozenset(names)
+
+
+def loop_names(cmds, k):
+    """R1-02 of #768: the names that the loop opened by cmds[k] may assign, up to its done (the condition and the loop variable included)."""
+    names, depth = set(), 0
+    for c in cmds[k:]:
+        names |= assigned_names(c)
+        for w in lead_words(c):
+            depth += w in LOOPS
+            depth -= w == "done"
+        if depth <= 0:
+            break
+    return names
+
+
+def forget(name, state):
+    state["vars"].pop(name, None)
+    if name == "IFS":
+        state["ifs_unknown"] = state["ifs_taint"] = True
+
+
+def update_scope(cmd, state, pattern=False):
+    """#282: count the if, loop, case and { } bodies that the leading reserved words of cmd open and close; an assignment inside one may not run.
+    pattern: cmd follows a ( or a |, where an esac is a case pattern, not the closer (R1-01 of #768)."""
+    stack = state.get("scope", ())
+    for k, w in enumerate(lead_words(cmd)):
+        if w in SCOPE:
+            stack += (SCOPE[w],)
+        elif stack and w == stack[-1] and not (k == 0 and pattern and w == "esac"):  # only the innermost body's own closer ends it (fi, done)
+            stack = stack[:-1]
+    state["scope"] = stack
+    cmd.scoped = cmd.maybe or bool(stack) or "coproc" in lead_words(cmd)  # coproc runs its command asynchronously, in a subshell (R1-05)
 
 
 def stdin_texts(cmd):
@@ -1326,9 +1623,13 @@ def sets_ifs(cmd, prog, args):
     return "default" if prog == "unset" and all(a == "-v" or not a.startswith("-") for a in args) else "unknown"
 
 
-def record_var(a, state):
-    """Remember the value of NAME=v, NAME+=v (also by export and declare, R3-09) and the IFS it may set."""
+def record_var(a, state, scoped=False):
+    """Remember the value of NAME=v, NAME+=v (also by export and declare, R3-09) and the IFS it may set. scoped (#282): the assignment may not
+    run or runs in a subshell, so the variable is unknown from here on (and so is IFS)."""
     name, plus, val = ASSIGN_PARTS.match(a).groups()
+    if (scoped or name in state.get("volatile", ()) or state.get("untracked")) and not state.get("floor"):  # R1-03, R1-05 of #768
+        forget(name, state)
+        return
     if not state.get("floor"):  # main tracked no IFS
         track_ifs(a, state)
     if plus:  # NAME+=v appends to a value we know (R1-03: also text that still holds an expansion); an unknown one is forgotten
@@ -1347,13 +1648,102 @@ def record_var(a, state):
         state["vars"][name] = val
 
 
+BRACE_LIMIT = 5000
+BRACE_CHARS = 2_000_000  # R2-01: the work, not only the words: each expansion step scans and copies its string
+BRACE_SEQ = re.compile(r"(-?\d+)\.\.(-?\d+)(?:\.\.(-?\d+))?|([A-Za-z])\.\.([A-Za-z])(?:\.\.(-?\d+))?")
+
+
+def brace_sequence(body):
+    """The items of {x..y[..incr]} (numbers, also zero padded, or letters), or None when body is no sequence."""
+    m = BRACE_SEQ.fullmatch(body)
+    if not m:
+        return None
+    if m.group(1) is not None:
+        a, b, step = m.group(1), m.group(2), int(m.group(3) or 1) or 1
+        width = max(len(a), len(b)) if re.match(r"-?0\d", a) or re.match(r"-?0\d", b) else 0
+        lo, hi = int(a), int(b)
+        if abs(hi - lo) // abs(step) >= BRACE_LIMIT:
+            raise ValueError("brace sequence too large")
+        nums = range(lo, hi + 1, abs(step)) if lo <= hi else range(lo, hi - 1, -abs(step))
+        return [str(n).zfill(width) for n in nums]
+    lo, hi, step = ord(m.group(4)), ord(m.group(5)), abs(int(m.group(6) or 1)) or 1
+    return [chr(c) for c in (range(lo, hi + 1, step) if lo <= hi else range(lo, hi - 1, -step))]
+
+
+def brace_pairs(s):
+    """R1-01: one pass over s: {index of an opening brace: (index of its closing brace, the commas at its own depth)}; ${...} is skipped and an
+    unmatched { has no entry."""
+    stack, pairs, i = [], {}, 0
+    while i < len(s):
+        if s.startswith("${", i):
+            i = s.find("}", i) + 1 or len(s)
+            continue
+        if s[i] == "{":
+            stack.append((i, []))
+        elif s[i] == "}" and stack:
+            start, commas = stack.pop()
+            pairs[start] = (i, commas)
+        elif s[i] == "," and stack:
+            stack[-1][1].append(i)
+        i += 1
+    return pairs
+
+
+def brace_expand(s, left=None):
+    """#284: bash's brace expansion of s ({a,b}, {x..y}, nested and in sequence; ${...} and a body with no comma or sequence stay literal). Raises
+    ValueError when it makes more than BRACE_LIMIT words (counted while it expands, so a huge product stops early)."""
+    left = [BRACE_LIMIT, BRACE_CHARS] if left is None else left
+    left[1] -= len(s)
+    if left[1] < 0:
+        raise ValueError("brace expansion too much work")
+    pairs = brace_pairs(s)
+    for i in sorted(pairs):
+        close, commas = pairs[i]
+        if not commas and close - i > 64:  # a sequence such as {1..5000} is short; do not slice a long body that cannot be one
+            continue
+        cuts = [i] + commas + [close]
+        items = [s[a + 1:b] for a, b in zip(cuts, cuts[1:], strict=False)] if commas else brace_sequence(s[i + 1:close])
+        if items is not None:
+            return [r for it in items for r in brace_expand(s[:i] + it + s[close + 1:], left)]
+    left[0] -= 1
+    if left[0] < 0:
+        raise ValueError("brace expansion too large")
+    return [s]
+
+
+def brace_words(words):
+    """#284: cmd.words after brace expansion, which bash does before every other expansion (an empty result is dropped; the assignments in front of
+    the command name are not expanded)."""
+    out, lead = [], True
+    for w in words:
+        lead = lead and is_assign(w, "shell")
+        if lead or not getattr(w, "glob", False) or "{" not in w:
+            out.append(w)
+            continue
+        try:
+            parts = brace_expand(str(w))
+        except ValueError:
+            deny("a brace expansion that large cannot be checked; write the words out")
+        for p in parts:
+            if p or len(parts) == 1:
+                nw = Word(p)
+                nw.glob, nw.asg, nw.ud, nw.us = w.glob, getattr(w, "asg", None), w.ud, getattr(w, "us", True)
+                out.append(nw)
+    return out
+
+
 def check_simple(cmd, state, depth):
     if depth > 8:
         deny("command nesting is too deep to check")
+    cmd.words = brace_words(cmd.words)
     if cmd.gettext:  # R5-01: bash looks $"..." up in a message catalog when it parses the line, so its value cannot be known here
         deny('a $"..." word is translated by bash when it parses the line, so the guard cannot read it; write "..." without the $')
     for t in cmd.writes:
-        guard_target(expand(t, state), state, "redirect to")
+        tw = Word(t)
+        tw.glob = True
+        for w in brace_words([tw]) if "{" in t else [tw]:  # R1-07: > {,CLAUDE.md} and > CLAUDE.m? write the process file
+            w.glob = bool(re.search(r"[*?\[]", w))
+            guard_target(expand(w, state), state, "redirect to")
     floor = state.get("floor")  # the floor pass judges the line with main's semantics, and check_bash denies if either pass does
     assigns, words, nested, wrappers = unwrap(cmd.words, "floor" if floor else "prog" if cmd.prog_first else "shell")
     for a in assigns:
@@ -1373,8 +1763,10 @@ def check_simple(cmd, state, depth):
         for a in assigns:  # a plain assignment statement: remember literal values (R2-09: env and sudo set nothing in this shell)
             if wrappers - {"time"} and not floor:  # main recorded these too
                 continue
-            record_var(a, state)
+            record_var(a, state, cmd.scoped)
         return
+    if any(cmd.words[k] in ("for", "select") and cmd.words[k + 1] in GLOB_VARS for k in range(len(cmd.words) - 1)):
+        deny("GLOBIGNORE, BASHOPTS and SHELLOPTS change how patterns expand in ways the guard cannot see")
     how = None if floor else sets_ifs(cmd, os.path.basename(words[0]), words[1:])
     if how == "default":
         state["ifs"], state["ifs_unknown"] = None, bool(state.get("ifs_taint"))
@@ -1388,6 +1780,7 @@ def check_simple(cmd, state, depth):
             fs = expand_fields(w, state) if getattr(w, "ud", False) else [expand(w, state)]
             for f in fs:
                 f.glob = f.glob or getattr(w, "glob", False)
+                f.us = getattr(w, "us", True)
             rest += fs
         first = expand_fields(words[0], state) if getattr(words[0], "ud", False) else [expand(words[0], state)]
     if first != [words[0]]:  # R1-08, R2-08: X="git push"; $X --force origin work, also as "$X"; only an unquoted $X splits
@@ -1404,8 +1797,12 @@ def check_simple(cmd, state, depth):
         return
     if prog in LINTER_FLAGS:
         check_linter(prog, args)
-    if prog == "shopt" and "extglob" in args:
-        deny("shopt extglob makes patterns such as @(...) expand into flags the guard cannot see")
+    if prog == "shopt" and "globstar" in args:
+        GLOBSTAR["on"] = True
+    expands = any(re.search(r"[$`]", a) or (getattr(a, "glob", False) and re.search(r"[*?\[]", a)) for a in args)  # shopt dotglo? names dotglob
+    if prog == "shopt" and ({"extglob", "nocaseglob", "dotglob"} & set(args) or expands):
+        deny("shopt extglob, nocaseglob and dotglob change how patterns expand in ways the guard cannot see (nor can it read a shopt word built "
+             "from an expansion)")
     if prog in ("cd", "pushd"):
         tgt = [a for a in args if not a.startswith("-")]
         t = tgt[-1] if tgt else "~"
@@ -1428,7 +1825,7 @@ def check_simple(cmd, state, depth):
             if ASSIGN.match(a):
                 check_assign(a)
                 if not floor:  # R4-09: main kept the old value, because the statement may not run in this shell
-                    record_var(a, state)
+                    record_var(a, state, cmd.scoped)
     if prog in ("export", "declare", "typeset", "readonly", "local", "read", "mapfile", "readarray", "printf"):  # R2-13: set without NAME=v
         pairs = zip(args, args[1:] + [""], strict=True)
         names = args if prog != "printf" else [a[2:] if len(a) > 2 else b for a, b in pairs if a.startswith("-v")]
@@ -1436,26 +1833,37 @@ def check_simple(cmd, state, depth):
             if any(not a.startswith("-") and ("=" not in a or re.search(r"[$`]", a.split("=", 1)[1])) for a in args):
                 deny("a nameref without a literal target cannot be followed; write declare -n NAME=TARGET")
             names += [a.split("=", 1)[1] for a in args if "=" in a and not a.startswith("-")]
-        if any(GIT_CONFIG_NAME.match(a) for a in names):
-            deny("a GIT_CONFIG_* variable set this way (read, printf -v, export without a value) cannot be checked; assign it with NAME=value")
+            if not state.get("floor"):  # R1-05 of #768: R=v assigns the target out of sight, so neither name is known from here on
+                pairs = {n for a in args if "=" in a and not a.startswith("-") for n in a.split("=", 1)}
+                state["volatile"] = state.get("volatile", frozenset()) | pairs
+                for n in pairs:
+                    forget(n, state)
+        if any(GIT_CONFIG_NAME.match(a) or a in GLOB_VARS for a in names):
+            deny("a GIT_CONFIG_* variable, GLOBIGNORE, BASHOPTS or SHELLOPTS set this way (read, printf -v, export without a value) cannot be checked; "
+                 "assign it with NAME=value")
     if prog in ("export", "declare", "typeset", "readonly", "local"):
         return
     texts = stdin_texts(cmd)
     if prog in SHELLS:
         ran_c = False
-        for k, a in enumerate(args):
-            if a.startswith("-") and not a.startswith("--") and "c" in a[1:] and k + 1 < len(args):
-                # a new shell starts with the default IFS
-                check_command_string(args[k + 1], child(state, ifs=None, ifs_unknown=bool(state.get("ifs_taint"))), depth + 1)
-                ran_c = True
-                break
+        if (string := shell_string(args)) is not None:  # a new shell starts with the default IFS
+            check_command_string(string, child(state, ifs=None, ifs_unknown=bool(state.get("ifs_taint"))), depth + 1)
+            ran_c = True
         for body in (cmd.heredocs if ran_c else texts):
             check_command_string(body, child(state), depth + 1)
         return
-    if prog == "eval":
-        check_command_string(" ".join(args), child(state), depth + 1)
+    if prog == "eval":  # R2-01 of #768: eval runs in this shell, so what it assigns, traps and namerefs holds after it (the floor kept main's child)
+        scope = state.get("scope", ())  # R3-01 of #768: bash parses eval's string on its own, so a closer in it ends no outer body
+        check_command_string(" ".join(args), child(state) if floor else state, depth + 1)
+        state["scope"] = scope
         return
     if prog == "trap":  # the first non-option argument is a command string the shell runs later (R5-01)
+        if not floor and any(a.upper() in ("DEBUG", "RETURN", "ERR") for a in args):  # R1-05 of #768: it may run before any later command
+            state["untracked"] = True
+            for name in list(state["vars"]):
+                forget(name, state)
+            if any("IFS" in a for a in args):
+                state["ifs_unknown"] = state["ifs_taint"] = True
         for body in [a for a in args if not a.startswith("-")][:1]:
             check_command_string(body, child(state), depth + 1)
         return

@@ -42,14 +42,14 @@ class DeleteHouseholdEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val (toBob, toCat) = List(2) { checkNotNull(households.createInvite(home)) }
+            val (toBob, toCat) = List(2) { checkNotNull(households.inviteCode(home)) }
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
-            checkNotNull(households.createInvite(home)) // a member's invite goes too
+            checkNotNull(households.inviteCode(home)) // a member's invite goes too
             val cat = signIn("Cat")
             assertEquals(Membership.Member(home), households.join(toCat))
             signIn("Ann")
-            repeat(INVITE_PAGE) { checkNotNull(households.createInvite(home)) } // 11 in all, more than one page
+            repeat(INVITE_PAGE) { checkNotNull(households.inviteCode(home)) } // 11 in all, more than one page
             removeMember(home, cat) // a marker a crash left
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
 
@@ -80,13 +80,13 @@ class DeleteHouseholdEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val (toBob, toCat) = List(2) { checkNotNull(households.createInvite(home)) }
+            val (toBob, toCat) = List(2) { checkNotNull(households.inviteCode(home)) }
             signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
             val cat = signIn("Cat")
             assertEquals(Membership.Member(home), households.join(toCat))
             signIn("Ann")
-            checkNotNull(households.createInvite(home))
+            checkNotNull(households.inviteCode(home))
             removeMember(home, cat)
             softDelete(home) // the process ends right after the soft delete
             assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Tombstone(ann)), start.read(ann))
@@ -109,10 +109,10 @@ class DeleteHouseholdEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
-            val kept = checkNotNull(households.createInvite(home))
+            val kept = checkNotNull(households.inviteCode(home))
             assertEquals(Deletion.NotOwner, households.deleteHousehold(home)) // a plain member
             assertFalse(start.cleanUpDeleted(bob, home)) // nor may they clean up
             signIn("Dan")
@@ -145,7 +145,7 @@ class DeleteHouseholdEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
             signIn("Ann")

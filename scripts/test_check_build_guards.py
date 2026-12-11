@@ -698,10 +698,98 @@ class Manifest(unittest.TestCase):
         }
         self.assertEqual(cbg.manifest_problems(tree(files)), [])
 
+    EMULATOR_DOMAIN = '<domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">10.0.2.2</domain></domain-config>'
+
+    def emulator_set_problems(self, body, name):
+        files = {
+            "app/src/main/AndroidManifest.xml": manifest('android:allowBackup="false"'),
+            name: f"<network-security-config>{body}</network-security-config>",
+        }
+        return cbg.manifest_problems(tree(files))
+
+    def benchmark_problems(self, body, name="app/src/benchmark/res/xml/benchmark_network_security_config.xml"):
+        return self.emulator_set_problems(body, name)
+
+    def debug_problems(self, body, name="app/src/debug/res/xml/debug_network_security_config.xml"):
+        return self.emulator_set_problems(body, name)
+
+    # The two never-shipped source sets of :app that may reach the Firebase emulator suite (M2-42 benchmark, M2-50.2 debug).
+    EMULATOR_SETS = ("benchmark", "debug")
+
+    def test_the_emulator_source_sets_may_allow_cleartext_to_the_emulator_host_only(self):
+        """M2-42: the benchmark APK talks plain HTTP to the Firebase emulator suite on the host, 10.0.2.2 from an Android emulator.
+        M2-50.2: so does the debug APK, whose process (not the test APK's) the flow tests drive. Only :app's src/benchmark and
+        src/debug may allow that, and only as top-level domain-configs that name 10.0.2.2 alone, without subdomains."""
+        for ok in (
+            self.EMULATOR_DOMAIN,
+            '<domain-config cleartextTrafficPermitted="true"><domain> 10.0.2.2 </domain></domain-config>',
+            '<base-config cleartextTrafficPermitted="false"/>' + self.EMULATOR_DOMAIN,
+        ):
+            for src in self.EMULATOR_SETS:
+                with self.subTest(ok=ok, src=src):
+                    self.assertEqual(self.emulator_set_problems(ok, f"app/src/{src}/res/xml/nsc.xml"), [])
+
+    def test_the_emulator_source_sets_allow_no_other_cleartext(self):
+        for bad in (
+            '<base-config cleartextTrafficPermitted="true"/>',
+            '<domain-config cleartextTrafficPermitted="true"><domain>example.com</domain></domain-config>',
+            '<domain-config cleartextTrafficPermitted="true"><domain>10.0.2.2</domain><domain>example.com</domain></domain-config>',
+            '<domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="true">10.0.2.2</domain></domain-config>',
+            '<domain-config cleartextTrafficPermitted="true"></domain-config>',
+            '<domain-config cleartextTrafficPermitted="TRUE"><domain>10.0.2.2</domain></domain-config>',
+            '<domain-config cleartextTrafficPermitted="@bool/x"><domain>10.0.2.2</domain></domain-config>',
+            # a nested domain-config inherits cleartextTrafficPermitted from the one around it
+            '<domain-config cleartextTrafficPermitted="true"><domain>10.0.2.2</domain><domain-config><domain>a.com</domain></domain-config>'
+            "</domain-config>",
+            '<domain-config><domain>a.com</domain><domain-config cleartextTrafficPermitted="true"><domain>10.0.2.2</domain></domain-config>'
+            "</domain-config>",
+        ):
+            for src in self.EMULATOR_SETS:
+                with self.subTest(bad=bad, src=src):
+                    found = self.emulator_set_problems(bad, f"app/src/{src}/res/xml/nsc.xml")
+                    self.assertEqual(len(found), 1, found)
+                    self.assertIn("cleartextTrafficPermitted", found[0])
+
+    def test_only_the_apps_emulator_source_sets_may_allow_the_emulator_host(self):
+        """R1-01 of PR 772: the same file in src/main or src/release, a variant or flavor set (`debugX`, `benchmarkRelease`), another
+        module's src/debug and a test source set each fail."""
+        for name in (
+            "app/src/main/res/xml/nsc.xml",
+            "app/src/release/res/xml/nsc.xml",
+            "app/src/benchmarkRelease/res/xml/nsc.xml",
+            "app/src/debugRelease/res/xml/nsc.xml",
+            "app/src/releaseDebug/res/xml/nsc.xml",
+            "app/src/test/res/xml/nsc.xml",
+            "app/src/staging/res/xml/nsc.xml",
+            "core/data/src/benchmark/res/xml/nsc.xml",
+            "core/data/src/debug/res/xml/nsc.xml",
+            "feature/auth/src/debug/res/xml/nsc.xml",
+            "app/src/debug/other/res/xml/nsc.xml",
+            "app/debug/res/xml/nsc.xml",
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(len(self.emulator_set_problems(self.EMULATOR_DOMAIN, name)), 1)
+
+    def test_a_debug_network_security_config_in_any_xml_resource_folder_is_judged_the_same(self):
+        self.assertEqual(self.debug_problems(self.EMULATOR_DOMAIN, "app/src/debug/res/xml-v24/x.xml"), [])
+        self.assertEqual(len(self.debug_problems('<base-config cleartextTrafficPermitted="true"/>', "app/src/debug/res/xml-v24/x.xml")), 1)
+
+    def test_a_debug_manifest_may_not_turn_cleartext_on_itself(self):
+        """The exception is for the network security config alone: the manifest attribute allows every host."""
+        files = {
+            "app/src/main/AndroidManifest.xml": manifest('android:allowBackup="false"'),
+            "app/src/debug/AndroidManifest.xml": manifest('android:usesCleartextTraffic="true"'),
+            "app/src/debug/res/xml/debug_network_security_config.xml": f"<network-security-config>{self.EMULATOR_DOMAIN}</network-security-config>",
+        }
+        found = cbg.manifest_problems(tree(files))
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("usesCleartextTraffic", found[0])
+
     def test_every_other_source_set_stays_checked_for_cleartext(self):
         nsc = '<network-security-config><base-config cleartextTrafficPermitted="true"/></network-security-config>'
         bad = 'android:allowBackup="false" android:usesCleartextTraffic="true"'
-        for src in ("debug", "release", "main", "test", "androidTestFixtures", "androidTestDebug", "foo/androidTest", "androidTest2"):
+        srcs = ("debug", "release", "main", "test", "benchmark", "androidTestFixtures", "androidTestDebug", "foo/androidTest", "androidTest2")
+        for src in srcs:
             with self.subTest(src=src):
                 base = {"app/src/main/AndroidManifest.xml": manifest('android:allowBackup="false"')}
                 in_manifest = dict(base, **{f"app/src/{src}/AndroidManifest.xml": manifest(bad)})
@@ -1241,9 +1329,9 @@ class Conventions(unittest.TestCase):
     def test_no_settings_file_skips_the_module_part(self):
         self.assertEqual(cbg.convention_problems(tree({"app/build.gradle.kts": "android { compileSdk = 37 }\n"})), [])
 
-    def test_the_real_repository_has_four_modules_on_convention_plugins(self):
+    def test_the_real_repository_has_five_modules_on_convention_plugins(self):
         self.assertEqual(cbg.convention_problems(ROOT), [])
-        self.assertEqual(len(cbg.module_paths(ROOT)), 4)
+        self.assertEqual(len(cbg.module_paths(ROOT)), 5)
 
     def test_the_real_module_build_files_read_the_root_through_isolated_projects(self):
         # M1-84: not vacuous: the module build files and the licensee policy do read root files, through isolated.rootProject.

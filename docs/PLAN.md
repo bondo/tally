@@ -365,9 +365,24 @@ Rules of thumb:
   `itemCount <= 2000` (section 3.1, Items; M2-10) and the add-item UI says the list is full.
 * Estimate (redone for C4): 10 users, each opening a 300-item list 10 times a day, more than 30 minutes
   apart, is about 30k item reads, plus about 10 reads per overview open (two queries and rules reads)
-  at 10 overview opens per user a day, 1k reads: about 31k reads a day, under the 50k limit but not with a large margin. The data-layer PR for M2 must
-  include a read-cost estimate per screen, with re-reads and rules reads, and an emulator test that counts
-  reads where the emulator can.
+  at 10 overview opens per user a day, 1k reads: about 31k reads a day, under the 50k limit but not with a large margin.
+* **Per-screen estimate (M2-18, M2 plan L20; `ReadEstimate` in `core/domain`, tested).** Billed: each document a query or
+  listener returns, plus each rules `get()`/`exists()` (per query, also a denied one). A query that returns nothing is still billed one read. A re-read is a screen opened more than
+  30 minutes after its listener was detached: it costs the full amount again; within 30 minutes only changed documents.
+
+  | Screen | Reads per open (or re-read after 30 min) |
+  |---|---|
+  | Overview | own list docs + (in a household: shared list docs + 2 rules reads, the member doc and the household doc; the `createdBy` query has no rules read) |
+  | Open list, own | 1 list doc + n items + 1 rules read (the list doc, for the items query) |
+  | Open list, shared | 1 + n + 1 + 2 (the household's two) |
+  | Export (M2-28) | the open-list cost of every visible list, once, from the server |
+  | Rename, create | writes, not reads; the overview listener returns the one changed doc |
+
+  Example: 3 own lists and 2 shared: an overview open is 3 + 2 + 2 = 7; a 300-item own list is 302 per open, so the day above
+  (10 users, 10 list opens, 10 overview opens) is 10 × (10 × 302 + 10 × 3) = 30,500 reads. An emulator test
+  (`ListsEmulatorTest`) counts the documents the overview queries return; the
+  emulator does not report rules reads, so those stay the estimate's assumption (re-check against the console's usage once
+  on the real project).
 * GitHub Actions: the repo is public, so minutes are unlimited.
 * No backups on Spark (scheduled backups and point-in-time recovery need Blaze[^backup]), and any member can
   delete a shared list. OQ-38 (decided 2026-11-18): no Blaze; M2 builds an in-app export to a JSON or CSV file through the
@@ -468,7 +483,7 @@ inputs are bounded by validation (`nights <= 365`, `travellers <= 50`, `amount`,
 **Search, sort and filter**: pure functions over item lists (text match on name, notes
 and barcode, using the same normalization; tag filter; sort by name, created or updated).
 
-Testing:
+Testing (strategy: levels, risk classes, techniques and exit criteria in `docs/TESTING.md`, owner decision 7576740539):
 * Kotest + JUnit5.
 * **Property-based tests** with Unicode-aware generators (not just ASCII). Invariants:
   * quantities don't depend on template order or grouping: combining in any
@@ -480,7 +495,9 @@ Testing:
   implementation.
 * **Mutation testing** (PIT) on `core/domain`, so tests without real assertions
   can't satisfy the coverage gate. The mutation score floor starts at 80% (owner, #254, #15 comment 7057951193;
-  raised once measured, and the guard forbids lowering it).
+  raised once measured, and the guard forbids lowering it). PIT stays at 1.22.1, the last version with its own incremental history
+  (M1-213.4, owner decision 7541314352 on #733): a pull request run reuses the results of main's latest history while the module's
+  test classes are unchanged, and a main run (and any run without a usable history) runs every mutant.
 * Kover floors: **95% line and 90% branch on core/domain**, 80% overall across
   `domain`, `data` and `app` (generated and Compose preview code excluded).
 
@@ -523,10 +540,12 @@ enforce the rules rather than goodwill.
    * `selftests`: the Gradle gate self-tests (`scripts/ci_scope.py selftests`: warnings-as-errors, JDK release and the other
      gates' fixture builds), only when the PR can affect them, always on `main`; its own job since M1-198, so `static` keeps its
      30 minutes for the Gradle checks
-   * `unit`: JVM tests + Kover verify + PIT on `core/domain`
-   * `firebase`: Firebase emulator (project `demo-tally`, **no secrets needed**)
-     → `tsc --noEmit` (strict), ESLint `strictTypeChecked` and Prettier over the TypeScript rules tests, then
-     Jest rules tests
+   * `unit`: JVM tests + Kover verify (PIT is left out of it with `-x :core:domain:pitest`)
+   * `pit`: PIT mutation testing on `core/domain` (threshold 80), its own job since M1-213.5 so it runs beside `unit`; a pull request reuses
+     main's history of unchanged classes and tests (M1-213.4)
+   * `firebase`: Firebase emulator (project `demo-tally`, **no secrets needed**) → the Jest rules tests
+   * `firebase-tooling`: runs beside `firebase` (M1-213.6): `tsc --noEmit` (strict), ESLint `strictTypeChecked` and Prettier over the
+     TypeScript rules tests, their tooling tests, and the Nix dev shell check (`scripts/check_nix_shell.py --live`, M1-96)
    * `ui`: Compose UI tests and the Kotlin data-layer integration tests (`connectedDebugAndroidTest` of `:app` and
      `:core:data` inside `firebase emulators:exec --only auth,firestore`; M1-02, #254) on an API 34 emulator against the Firebase emulator,
      with accessibility checks turned on (`enableAccessibilityChecks`: touch target
@@ -565,9 +584,9 @@ enforce the rules rather than goodwill.
    reference images. CODEOWNERS marks these files and requests the owner's review; it is
    not an enforced approval (see item 6). Labels that agents could set themselves are not
    trusted on their own; the review is the reviewer rounds and the merge under the owner's authorization.
-6. **Branch protection** on `main`: PR required, all 13 checks green (`wrapper`, `static`, `selftests`, `unit`, `firebase`, `ui`,
-   `screenshots`, `release-smoke`, `guards`, `secrets`, `tasks`, `python-lint`, `workflow-lint`; source: GitHub Actions),
-   **squash merge only**, no force-push, no deletion, branch up to date. **0 required
+6. **Branch protection** on `main`: PR required, all 15 checks green (`wrapper`, `static`, `selftests`, `unit`, `pit`, `firebase`, `ui`,
+   `screenshots`, `release-smoke`, `guards`, `secrets`, `tasks`, `python-lint`, `workflow-lint`, `firebase-tooling`; source: GitHub Actions),
+   **squash merge only**, no force-push, no deletion, no up-to-date requirement. **0 required
    approvals and Code Owners review off**: agents act as the owner's GitHub identity and
    GitHub does not let an author approve their own PR, so a required approval could never
    be met; the review is the reviewer rounds and the merge under the owner's authorization. **Empty bypass list**: a standing owner bypass
@@ -606,8 +625,8 @@ enforce the rules rather than goodwill.
 |---|---|---|
 | M0 | **Foundation**: agent setup (section 9: role prompts, `.claude/` settings, status line, handoff template, metrics script) + Gradle multi-module skeleton, version catalog, spotless/detekt/lint/Kover, `verify.sh`, hooks, CI workflows, Firebase emulator config + an empty rules test, REVIEW.md, CLAUDE.md, PR template, branch-protection guide | All CI jobs run green on a hello-world app plus a trivial test, and a test that's deliberately broken makes CI fail |
 | M0.5 | **Product design** (no code): user stories with acceptance criteria (`docs/product/stories.md`), app-flow diagram (`docs/product/flow.md`, Mermaid), screen wireframes and design tokens (colors, type, spacing, dark mode) published as an artifact for review | You approve stories, flow and design (owner-only sign-off; the collaborator comments and reviews, `docs/COLLABORATING.md`). Each later milestone's acceptance tests are traced to story IDs |
-| M1 | Accounts + households: Google and email + password sign-in (verification, reset, change password, optional TOTP), the non-Gmail collision message, create household, single-use invite link, join, leave, remove member, transfer ownership, delete account; rules requiring a verified email (`email_verified`, also to read an invite) + allow and deny tests; `LocaleConfig`; Crashlytics opt-in; App Check (monitoring); privacy text draft (OQ-30). The rules and sign-in PRs are `risk:high` (`area:security-rules` for rules). The list parts of leaving, removal, household deletion and account deletion wait for M2. Plan: the M1 milestone doc (task M1-01) | Two verified emulator users (one Google, one password) join one household; an unverified user and an outsider are denied (rules allow and deny tests) |
-| M2 | Lists and items (v1): lists without a household, private by default, plain and collection types (`kind`), items with "I have it" and years, sorting per type, "show only missing", progress, "most recently used" kept on the device (OQ-35), duplicate-name hint (OQ-11), Undo snackbar (OQ-39), share and stop sharing, the creator and household-member access rules, real-time sync, offline banner, export of every list I can see to JSON or CSV (OQ-38), en/da; plus the list parts of HH-05, HH-06 and AUTH-04 (unsharing on leave, the `removed` marker unsharing, the creators' self-heal after deletion, anonymising the user's items on other people's lists and deleting the deleted account's lists, OQ-18) with their rules tests. The list rules, sharing and sync PRs are `risk:high` with `area:security-rules` or `area:sync-merge` | A UI test shows an edit on client A appearing on client B through the emulator; rules tests deny reading another user's private list and allow and deny each list part of HH-05, HH-06 and AUTH-04 |
+| M1 | Accounts + households: Google and email + password sign-in (verification, reset, change password), the non-Gmail collision message, create household, single-use invite link, join, leave, remove member, transfer ownership, delete account; rules requiring a verified email (`email_verified`, also to read an invite) + allow and deny tests; `LocaleConfig`; Crashlytics opt-in; App Check (monitoring); privacy text draft (OQ-30). The rules and sign-in PRs are `risk:high` (`area:security-rules` for rules). The list parts of leaving, removal, household deletion and account deletion wait for M2. Plan: the M1 milestone doc (task M1-01) | Two verified emulator users (one Google, one password) join one household; an unverified user and an outsider are denied (rules allow and deny tests) |
+| M2 | Lists and items (v1), plus optional TOTP two-step verification (AUTH-09, task M2-49, moved from M1 by owner decision 7575777540): lists without a household, private by default, plain and collection types (`kind`), items with "I have it" and years, sorting per type, "show only missing", progress, "most recently used" kept on the device (OQ-35), duplicate-name hint (OQ-11), Undo snackbar (OQ-39), share and stop sharing, the creator and household-member access rules, real-time sync, offline banner, export of every list I can see to JSON or CSV (OQ-38), en/da; plus the list parts of HH-05, HH-06 and AUTH-04 (unsharing on leave, the `removed` marker unsharing, the creators' self-heal after deletion, anonymising the user's items on other people's lists and deleting the deleted account's lists, OQ-18) with their rules tests. The list rules, sharing and sync PRs are `risk:high` with `area:security-rules` or `area:sync-merge` | A UI test shows an edit on client A appearing on client B through the emulator; rules tests deny reading another user's private list and allow and deny each list part of HH-05, HH-06 and AUTH-04 |
 | M3 | *After v1 (OQ-36, OQ-15, decided).* Packing domain: scaling, per-person templates and merging in `core/domain`, with property tests and PIT | Coverage and mutation floors met, and all invariants are property-tested |
 | M4 | *After v1 (OQ-36, OQ-15, decided).* Packing UI + trips | End-to-end UI test from templates to a trip with the expected amounts |
 | M5 | *After v1 (OQ-36, OQ-15, decided).* Barcode: CameraX + ML Kit scanning, UPCitemdb lookup | Scanner logic tested with an injected fake decoder, and lookup failure falls back to manual entry |

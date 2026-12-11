@@ -14,6 +14,10 @@ import time
 import unittest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+# M1-213.1 (check-speed item 1): one warm daemon for every build of this test; a cold --no-daemon build is 11 to 22 s, a warm one 1.4 s.
+# --daemon wins over CI's GRADLE_OPTS=-Dorg.gradle.daemon=false and the daemon stops itself a minute after the last build, as in
+# scripts/test_release_build_gate.py; scripts/test_ci_scope.py WarmDaemonWiring holds every gate script to this definition.
+DAEMON = ("--daemon", "-Dorg.gradle.daemon.idletimeout=60000")
 GATE_MESSAGE = "JVM modules must compile against the JDK 17 API"
 KOTLIN_TASK = ":core:domain:compileKotlin"
 JAVA_TASK = ":core:domain:compileJava"
@@ -57,7 +61,7 @@ settingsEvaluated { s ->
 
 
 def gradle(*args, init=None, project=":core:domain", settings=None):
-    cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", "--no-daemon", *args]
+    cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", *DAEMON, *args]
     tmp = None
     if init is not None or settings is not None:
         with tempfile.NamedTemporaryFile("w", suffix=".init.gradle", delete=False) as tmp:

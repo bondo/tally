@@ -6,13 +6,20 @@ PIT on a module's classes and test runtime classpath, fails the build below the 
 Each fixture is a throwaway module :fakes in a temp directory, added to this build only (settings init script), as in test_jdk_release_gate.py.
 """
 
+import base64
 import os
+import re
+import shutil
 import subprocess
 import tempfile
 import time
 import unittest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+# M1-213.1 (check-speed item 1): one warm daemon for every build of this test; a cold --no-daemon build is 11 to 22 s, a warm one 1.4 s.
+# --daemon wins over CI's GRADLE_OPTS=-Dorg.gradle.daemon=false and the daemon stops itself a minute after the last build, as in
+# scripts/test_release_build_gate.py; scripts/test_ci_scope.py WarmDaemonWiring holds every gate script to this definition.
+DAEMON = ("--daemon", "-Dorg.gradle.daemon.idletimeout=60000")
 SETTINGS_INIT = """
 settingsEvaluated { s ->
     if (s.rootDir.canonicalPath == new File('%s').canonicalPath) {
@@ -38,6 +45,13 @@ pitest {
     mutationThreshold.set(%d)
     outputFormats.set(listOf("XML", "HTML"))
     timestampedReports.set(false)
+}
+"""
+# Only the history tests add this: it prints the verdict of the plugin's own check on each file of shapes/ (R1-03).
+SHAPES_TASK = """
+tasks.register("historyShapes") {
+    val shapes = layout.projectDirectory.dir("shapes").asFile
+    doLast { shapes.listFiles()!!.forEach { println("SHAPE " + it.nameWithoutExtension + "=" + looksLikePitHistory(it)) } }
 }
 """
 MAIN = """package fixture
@@ -88,12 +102,58 @@ class FixtureTest {
 }
 """
 
+# Kotest runs a test body as a suspend lambda, which compiles to a class of its own: weakening a body leaves FixtureTest.class as it was
+# (R1-01 of PR 735). The same checks as STRONG_TEST and WEAK_TEST, only inside such lambdas.
+LAMBDA_TEST = """package fixture
 
-def gradle(*args, init=None):
-    cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", "--no-daemon", *(["-I", init] if init else []), *args]
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.startCoroutine
+
+class FixtureTest {
+    private fun same(x: Int): Int = if (x > 0) x else x
+
+    private fun runBody(body: suspend () -> Unit) {
+        val done = ArrayList<Result<Unit>>()
+        body.startCoroutine(Continuation(EmptyCoroutineContext) { done.add(it) })
+        done.single().getOrThrow()
+    }
+
+    @Test
+    fun adult() {
+        runBody {
+%s
+        }
+    }
+
+    @Test
+    fun twiceDoubles() {
+        runBody {
+%s
+        }
+    }
+}
+"""
+LAMBDA_STRONG = LAMBDA_TEST % (
+    "            assertEquals(3, same(3))\n            assertTrue(isAdult(18))\n            assertFalse(isAdult(17))\n"
+    "            assertTrue(isAdult(40))\n            assertFalse(isAdult(0))",
+    "            assertEquals(6, twice(3))\n            assertEquals(-4, twice(-2))",
+)
+LAMBDA_WEAK = LAMBDA_TEST % (
+    "            same(3)\n            isAdult(18)\n            isAdult(17)\n            isAdult(40)\n            isAdult(0)",
+    "            twice(3)\n            twice(-2)",
+)
+
+
+def gradle(*args, init=None, env=None, quiet=True):
+    cmd = [os.path.join(ROOT, "gradlew"), *(["-q"] if quiet else []), "--console=plain", *DAEMON, *(["-I", init] if init else []), *args]
     # Retry only Maven/Gradle 429 (rate limit) so a throttled download is not read as a test failure.
     for attempt in range(5):
-        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, env=env)
         out = r.stdout + r.stderr
         if "429" in out and "Too Many Requests" in out and attempt < 4:
             time.sleep(10 * (attempt + 1))
@@ -156,6 +216,121 @@ class PitTaskTest(unittest.TestCase):
         failing = STRONG_TEST.replace("assertEquals(6, twice(3))", "assertEquals(7, twice(3))")
         rc, out, _, _ = self.run_fixture(failing, 0)
         self.assertNotEqual(rc, 0, out)
+
+
+HISTORY = os.path.join("build", "pit-history", "history.bin")
+REDUCED = re.compile(r"Incremental analysis reduced number of mutations by (\d+)")
+
+
+def ci_env(event):
+    """The process environment of a CI run of the given GitHub event (None: a local run, no GITHUB_EVENT_NAME at all)."""
+    env = {k: v for k, v in os.environ.items() if k != "GITHUB_EVENT_NAME"}
+    if event:
+        env["GITHUB_EVENT_NAME"] = event
+    return env
+
+
+class Fixture:
+    """One throwaway :fakes module that several PIT runs share, so a later run can find the history an earlier one wrote."""
+
+    def __init__(self, test_source):
+        self.dir = tempfile.mkdtemp()
+        self.write_tests(test_source)
+        write(os.path.join(self.dir, "build.gradle.kts"), BUILD % 80 + SHAPES_TASK)
+        write(os.path.join(self.dir, "src", "main", "kotlin", "fixture", "Main.kt"), MAIN)
+        with tempfile.NamedTemporaryFile("w", suffix=".init.gradle", delete=False) as init:
+            init.write(SETTINGS_INIT % (ROOT, self.dir))
+        self.init = init.name
+
+    def write_tests(self, test_source):
+        write(os.path.join(self.dir, "src", "test", "kotlin", "fixture", "FixtureTest.kt"), test_source)
+
+    def history(self):
+        return os.path.join(self.dir, HISTORY)
+
+    def trust(self):
+        return os.path.join(self.dir, "build", "pit-history", "history.tests.sha256")
+
+    def run(self, event):
+        # Not quiet: PIT's own log line says how many mutations the history removed. --rerun: Gradle would skip an unchanged task.
+        rc, out = gradle(":fakes:pitest", "--rerun", init=self.init, env=ci_env(event), quiet=False)
+        reduced = sum(int(n) for n in REDUCED.findall(out))
+        return rc, out, reduced
+
+    def close(self):
+        os.unlink(self.init)
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+
+class PitHistoryTest(unittest.TestCase):
+    """M1-213.4 (check-speed item 4): a pull request reuses the mutation results of its unchanged classes and tests from the history
+    that main saved; main always runs every mutant. The history is PIT's own (pitest 1.22.1 is the last version that has one)."""
+
+    def test_history_is_reused_by_pull_requests_only_and_only_while_the_tests_are_unchanged(self):
+        f = Fixture(LAMBDA_STRONG)
+        self.addCleanup(f.close)
+        rc, out, reduced = f.run("pull_request")  # no history yet: a full run that writes it
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(reduced, 0, out)
+        self.assertTrue(os.path.isfile(f.history()), "the first run wrote no history file")
+        rc, out, reduced = f.run("pull_request")
+        self.assertEqual(rc, 0, out)
+        self.assertGreater(reduced, 0, "the second run did not reuse the first run's results:\n" + out)
+        # R1-02: the history above is valid and reusable (it was just reused), so a run on main or a local run that read it would reduce.
+        for event in ("push", None):
+            rc, out, reduced = f.run(event)
+            self.assertEqual(rc, 0, out)
+            self.assertEqual(reduced, 0, f"event {event}: a run on main or local reused results of the history:\n" + out)
+            self.assertTrue(os.path.isfile(f.history()), f"event {event}: the run wrote no history file")
+        self.history_shapes(f)
+        # R2-01: a damaged history falls back to a full run (PIT 1.22.1 itself crashes on it). The last runs passed, so the trust file
+        # matches the tests and only the shape check can stop the damaged file: without it PIT would read it and fail.
+        self.assertTrue(os.path.isfile(f.trust()), "a passing run left no trust file")
+        with open(f.history(), "wb") as h:
+            h.write(b"not a PIT history file")
+        rc, out, reduced = f.run("pull_request")
+        self.assertEqual(rc, 0, "a corrupt history file must fall back to a full run:\n" + out)
+        self.assertEqual(reduced, 0, out)
+        # R1-01: weaken a test body inside its suspend lambda; the test class itself is unchanged, the threshold must still fail.
+        f.write_tests(LAMBDA_WEAK)
+        rc, out, reduced = f.run("pull_request")
+        self.assertNotEqual(rc, 0, "weaker tests passed on a pull request run with history:\n" + out)
+        self.assertIn("threshold", out.lower())
+        self.assertEqual(reduced, 0, "results were reused although the test classes changed:\n" + out)
+        self.assertFalse(os.path.isfile(f.trust()), "a failed run left the history trusted")
+
+    def history_shapes(self, f):
+        """R1-03: which files the plugin passes to PIT as history. PIT 1.22.1 crashes on the ones that are refused here."""
+        with open(f.history(), encoding="utf-8") as h:
+            lines = h.read().splitlines()
+        count = int(lines[0])
+        classes, results = lines[1 : 1 + count], lines[1 + count :]
+        self.assertGreaterEqual(count, 2)
+        self.assertGreater(len(results), 0)
+        join = lambda *parts: "\n".join(parts) + "\n"  # noqa: E731  # justified: a one-line helper for the table below
+        no_magic = base64.b64encode(b"hello world").decode()
+        shapes = {
+            "ok-whole": (True, join(*lines)),
+            "ok-no-results": (True, join(str(count), *classes)),
+            "ok-no-classes-listed": (True, join("0", *results)),
+            "empty": (False, ""),
+            "text": (False, join("not a PIT history file")),
+            "negative-count": (False, join("-1", *classes, *results)),
+            "count-above-the-lines": (False, join(str(count + len(results) + 1), *classes, *results)),
+            "cut-in-the-classes": (False, join(str(count), classes[0])),
+            "count-above-the-classes": (False, join(str(count + 1), *classes, *results)),
+            "count-below-the-classes": (False, join(str(count - 1), *classes, *results)),
+            "not-base64": (False, join(*lines, "!!! not base64")),
+            "no-serialization-magic": (False, join(*lines, no_magic)),
+            "blank-line": (False, join(*lines[:2], "", *lines[2:])),
+        }
+        for name, (_ok, text) in shapes.items():
+            write(os.path.join(f.dir, "shapes", name + ".bin"), text)
+        rc, out = gradle(":fakes:historyShapes", init=f.init, env=ci_env(None))
+        self.assertEqual(rc, 0, out)
+        got = dict(re.findall(r"^SHAPE (\S+)=(true|false)$", out, re.M))
+        for name, (ok, _text) in shapes.items():
+            self.assertEqual(got.get(name), "true" if ok else "false", f"{name}: the plugin's verdict on this history file\n" + out)
 
 
 class DomainWiring(unittest.TestCase):

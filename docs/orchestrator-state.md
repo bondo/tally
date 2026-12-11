@@ -6,7 +6,7 @@ Copy everything below the line into the state issue body (label `orchestrator-st
 1. **Prose**: the two sentences below and, when needed, short free text for the owner. Nothing in it is read by a script.
 2. **Generated summary**, between the two `state:summary` markers. Never edit it by hand: edit the block and run
    `scripts/state_body.py render body.md > new.md`. It is lean on purpose (M1-120): counts for the sessions, one row only for a session
-   that is not `running`, one line per branch (no holder), counts for the scheduled tasks and the standing decisions. The block has every row.
+   that is not `running`, one line per branch (no holder), counts for the scheduled tasks and the in-flight decisions. The block has every row.
 3. **One fenced `json` block**, the state itself (schema 1, checked by `scripts/state_body.py validate`). Every top-level field is mandatory.
    In a row, the fields that carry the meaning are mandatory too (session: `id`, `role`, `spawned`, `expects`, `checked`, `status`; branch:
    `name`, `disposition`); the others may be left out when empty (see the field notes). Unknown, missing or wrongly typed fields fail the check. `tasks.py --state` reads the claimed
@@ -47,7 +47,7 @@ Field notes (the schema in `scripts/state_body.py` wins):
 * `owner_queue[].kind` is `todo`, `question` or `approval`; `then` is the orchestrator's follow-up action.
 * `follow_ups` is the count line of `tasks.py followups`; `open` is the sum of the four severities.
 * `next` has 1 to 3 concrete actions a cold successor can take. Re-schedule the 45-minute check-in on every wake (§1.1).
-* `decisions` lists the standing owner decisions (comment id and a few words); a new issue after a rotation carries them over once.
+* `decisions` lists only the one-off owner decisions still in flight (comment id and a few words); the standing rules are in `docs/DECISIONS.md`. A new issue after a rotation carries over only the in-flight ones.
 
 ---
 

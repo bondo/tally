@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.join
 
 import dk.bjarkebjarke.tally.domain.household.InviteLink
+import dk.bjarkebjarke.tally.household.JoinProgress
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
@@ -20,7 +21,7 @@ private const val CODE = "Kq3ZtW9xLm2RbV7nPc4D_Zx8Qw1Er5Ty3Ui7Op9As2D"
 @OptIn(ExperimentalCoroutinesApi::class)
 class JoinCloseTest {
     private val households = FakeHouseholds(FakeCurrentMembership())
-    private val viewModel = { JoinViewModel(FakeCurrentMembership(), households, FakeConnectivity()) }
+    private val viewModel = { JoinViewModel(FakeCurrentMembership(), households, FakeConnectivity(), JoinProgress()) }
     private val pending = PendingInvite()
 
     @Before

@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
@@ -21,6 +22,8 @@ import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
 import dk.bjarkebjarke.tally.domain.session.SignOut
+import dk.bjarkebjarke.tally.testing.android.AuthEmulator
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -71,10 +74,10 @@ class DeleteAccountEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
-            val bobsInvite = checkNotNull(households.createInvite(home))
+            val bobsInvite = checkNotNull(households.inviteCode(home))
             val dan = signIn("Dan") // no household
             val eve = signIn("Eve")
             val eves = member(households.create("Eves")) // the last member of it
@@ -106,14 +109,14 @@ class DeleteAccountEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
             signIn("Ann")
 
             assertEquals(DeleteAccountRun(DeleteAccountResult.TransferFirst, false, false), deleteAccount("Ann"))
 
-            assertTrue(FirebaseEmulator.accountExists(ann))
+            assertTrue(AuthEmulator.accountExists(ann))
             assertEquals(ann, auth.currentUser?.uid)
             assertEquals(home, read("users/$ann")["householdId"])
             assertEquals(mapOf(ann to listOf("owner", "Ann"), bob to listOf("member", "Bob")), members(home))
@@ -163,7 +166,7 @@ class DeleteAccountEmulatorTest {
             )
 
             assertEquals(ann, auth.currentUser?.uid)
-            assertTrue(FirebaseEmulator.accountExists(ann))
+            assertTrue(AuthEmulator.accountExists(ann))
             assertEquals(home, read("users/$ann")["householdId"])
             assertTrue(read("households/$home/members/$ann").exists())
         }
@@ -173,7 +176,7 @@ class DeleteAccountEmulatorTest {
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
-            val code = checkNotNull(households.createInvite(home))
+            val code = checkNotNull(households.inviteCode(home))
             assertEquals(false, deletion.hasOtherMembers(ann, home))
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(code))
@@ -253,7 +256,7 @@ class DeleteAccountEmulatorTest {
         paths: List<String> = emptyList(),
     ) {
         assertNull(auth.currentUser)
-        assertFalse(uid, FirebaseEmulator.accountExists(uid))
+        assertFalse(uid, AuthEmulator.accountExists(uid))
         withoutRules {
             for (path in listOf("users/$uid") + paths) assertFalse(path, read(path).exists())
         }

@@ -74,8 +74,10 @@ CHECKOUT = f"uses: actions/checkout@{SHA} # v4.3.1\n        with:\n          per
 
 
 def workflow(step=CHECKOUT, run="echo ok"):
-    return (f"name: t\non: push\npermissions: {{}}\njobs:\n  j:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n"
-            f"    steps:\n      - {step}\n      - run: {run}\n")
+    return (
+        f"name: t\non: push\npermissions: {{}}\njobs:\n  j:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n"
+        f"    steps:\n      - {step}\n      - run: {run}\n"
+    )
 
 
 def lint(args, files):
@@ -102,8 +104,15 @@ class Helpers(unittest.TestCase):
     def test_pin_check_flags_unpinned_and_uncommented(self):
         self.assertEqual(pin_problems(f"      - uses: actions/checkout@{SHA} # v4.3.1\n"), [])
         self.assertEqual(pin_problems("      - uses: ./local-action\n"), [])
-        for bad in ("actions/checkout@v4", "actions/checkout@main", f"actions/checkout@{SHA[:39]}", f"actions/checkout@{SHA.upper()}",
-                    f"actions/checkout@{SHA}", f"actions/checkout@{SHA} # latest", f"actions/checkout@{SHA} #"):
+        for bad in (
+            "actions/checkout@v4",
+            "actions/checkout@main",
+            f"actions/checkout@{SHA[:39]}",
+            f"actions/checkout@{SHA.upper()}",
+            f"actions/checkout@{SHA}",
+            f"actions/checkout@{SHA} # latest",
+            f"actions/checkout@{SHA} #",
+        ):
             with self.subTest(bad):
                 self.assertNotEqual(pin_problems(f"      - uses: {bad}\n"), [])
 
@@ -153,7 +162,7 @@ class Behaviour(unittest.TestCase):
         self.assertIn("SC2046", out)
 
     def test_shell_info_level_finding_does_not_fail_at_warning_severity(self):
-        code, out = lint_sh('#!/usr/bin/env bash\nx=1\necho $x\n')
+        code, out = lint_sh("#!/usr/bin/env bash\nx=1\necho $x\n")
         self.assertEqual(code, 0, out)
 
     def test_clean_shell_passes(self):
@@ -197,8 +206,15 @@ class Wiring(unittest.TestCase):
                 self.assertEqual(checkout_problems(text), [])
 
     def test_nothing_weakens_the_check(self):
-        for cfg in (".github/zizmor.yml", ".github/zizmor.yaml", "zizmor.yml", "zizmor.yaml", ".github/actionlint.yaml",
-                    ".github/actionlint.yml", ".shellcheckrc"):
+        for cfg in (
+            ".github/zizmor.yml",
+            ".github/zizmor.yaml",
+            "zizmor.yml",
+            "zizmor.yaml",
+            ".github/actionlint.yaml",
+            ".github/actionlint.yml",
+            ".shellcheckrc",
+        ):
             self.assertFalse(os.path.exists(os.path.join(ROOT, cfg)), f"{cfg} could lower the policy")
         for path in glob.glob(os.path.join(ROOT, ".github", "workflows", "*.yml")):
             self.assertNotRegex(read(".github", "workflows", os.path.basename(path)), r"zizmor:\s*ignore|shellcheck\s+disable", path)

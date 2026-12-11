@@ -10,12 +10,16 @@ import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
 import dk.bjarkebjarke.tally.domain.household.Membership
+import dk.bjarkebjarke.tally.household.JoinProgress
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /** What the join screen shows (HH-03). */
@@ -57,6 +61,7 @@ class JoinViewModel
         private val me: CurrentMembership,
         private val households: Households,
         private val connectivity: Connectivity,
+        private val progress: JoinProgress,
     ) : ViewModel() {
         private val state = MutableStateFlow<JoinUiState>(JoinUiState.Loading)
         val uiState: StateFlow<JoinUiState> = state.asStateFlow()
@@ -123,8 +128,18 @@ class JoinViewModel
             job?.cancel()
             job =
                 viewModelScope.launch {
+                    progress.started()
+                    val result =
+                        try {
+                            // Closing the screen must not end the wait: the commit goes on, and the household listens
+                            // may only start again once it has landed (#732).
+                            withContext(NonCancellable) { connectivity.whenOnline { households.join(code) } }
+                        } finally {
+                            progress.done() // the commit is done, or the join gave up
+                        }
+                    ensureActive() // a closed or newer screen does not show this answer
                     state.value =
-                        when (val result = connectivity.whenOnline { households.join(code) }) {
+                        when (result) {
                             ConnectionResult.NeedsConnection -> current.copy(message = JoinMessage.NeedsConnection)
                             is ConnectionResult.Done -> joined(result.value, current)
                         }

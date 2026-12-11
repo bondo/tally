@@ -95,6 +95,23 @@ class InvitesTest :
             Invites.opensWindow(0L, 24 * HOUR_MS) shouldBe true
         }
 
+        test("the limit is reached only with the cap in a live window, and it resets when that window ends") {
+            checkAll(
+                Arb.long(0L..4_102_444_800_000L),
+                Arb.long(0L..2 * 24 * HOUR_MS),
+                Arb.long(0L..40L),
+            ) { start, elapsed, n ->
+                val reached = n >= Invites.CAP && elapsed < Invites.WINDOW_MS
+                Invites.limitResetsAt(n, start, start + elapsed) shouldBe
+                    (if (reached) start + Invites.WINDOW_MS else null)
+            }
+            Invites.limitResetsAt(null, 0L, 1L) shouldBe null
+            Invites.limitResetsAt(20L, null, 1L) shouldBe null
+            Invites.limitResetsAt(19L, 0L, 1L) shouldBe null
+            Invites.limitResetsAt(20L, 0L, 24 * HOUR_MS - 1) shouldBe 24 * HOUR_MS
+            Invites.limitResetsAt(20L, 0L, 24 * HOUR_MS) shouldBe null
+        }
+
         test("an invite expires 7 days minus a 1-hour margin after it is made") {
             Invites.LIFETIME_MS shouldBe 7 * 24 * HOUR_MS - HOUR_MS
             checkAll(Arb.long(0L..4_102_444_800_000L)) { now ->

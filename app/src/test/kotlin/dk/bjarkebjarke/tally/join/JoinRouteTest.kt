@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.household.JoinProgress
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
@@ -34,7 +35,14 @@ class JoinRouteTest {
     val compose = createComposeRule()
 
     private val households = FakeHouseholds(FakeCurrentMembership())
-    private val viewModel by lazy { JoinViewModel(FakeCurrentMembership(), households, FakeConnectivity()) }
+    private val viewModel by lazy {
+        JoinViewModel(
+            FakeCurrentMembership(),
+            households,
+            FakeConnectivity(),
+            JoinProgress(),
+        )
+    }
     private var code by mutableStateOf(CODE)
     private var tag by mutableStateOf("join")
     private var closed = 0

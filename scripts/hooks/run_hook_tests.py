@@ -46,14 +46,16 @@ WEIGHTS = {
 }
 
 
-def partition(files: Iterable[str], n: int) -> list[list[str]]:
-    """Spreads file names over at most n shards, heaviest first onto the lightest shard. Every file lands in exactly one shard."""
+def partition(files: Iterable[str], n: int, weights: dict[str, int] | None = None) -> list[list[str]]:
+    """Spreads names over at most n shards, heaviest first onto the lightest shard. Every name lands in exactly one shard.
+    `weights` defaults to WEIGHTS (scripts/shard_tests.py passes the weights of its test ids)."""
+    w = WEIGHTS if weights is None else weights
     shards: list[list[str]] = [[] for _ in range(max(1, n))]
     loads = [0] * len(shards)
-    for f in sorted(files, key=lambda f: (-WEIGHTS.get(f, 1), f)):
+    for f in sorted(files, key=lambda f: (-w.get(f, 1), f)):
         i = loads.index(min(loads))
         shards[i].append(f)
-        loads[i] += WEIGHTS.get(f, 1)
+        loads[i] += w.get(f, 1)
     return [sorted(s) for s in shards if s]
 
 
@@ -69,9 +71,11 @@ def stale_weights(start: str) -> list[str]:
     return sorted(set(WEIGHTS) - set(units(start)))
 
 
-def count_problem(start: str, total: int) -> str | None:
-    """None when the shards ran exactly as many tests as serial discovery collects, else a message (R1-01: nothing dropped)."""
-    expected = unittest.TestLoader().discover(start).countTestCases()
+def count_problem(start: str, total: int, expected: int | None = None) -> str | None:
+    """None when the shards ran exactly as many tests as serial discovery collects (or as `expected`, when the caller already
+    collected them), else a message (R1-01: nothing dropped)."""
+    if expected is None:
+        expected = unittest.TestLoader().discover(start).countTestCases()
     if total == expected:
         return None
     return f"the shards ran {total} test(s) but serial discovery collects {expected} test(s)"
@@ -133,6 +137,20 @@ def main(argv: list[str]) -> int:
             os.chdir(os.path.dirname(cwd))
 
 
+def result_problems(result: unittest.TestResult) -> list[str]:
+    """What makes a finished run fail although no test failed: no tests, a skip, an expected failure, an unexpected success."""
+    problems: list[str] = []
+    if result.testsRun == 0:
+        problems.append("no tests were found")
+    if result.skipped:
+        problems.append(f"{len(result.skipped)} skipped test(s): " + ", ".join(f"{t.id()} ({why})" for t, why in result.skipped))
+    if result.expectedFailures:
+        problems.append(f"{len(result.expectedFailures)} expected failure(s): " + ", ".join(t.id() for t, _ in result.expectedFailures))
+    if result.unexpectedSuccesses:
+        problems.append(f"{len(result.unexpectedSuccesses)} unexpected success(es): " + ", ".join(t.id() for t in result.unexpectedSuccesses))
+    return problems
+
+
 def run(args: argparse.Namespace, start: str) -> int:
     if args.jobs > 1 and args.only is None:
         return run_parallel(start, args.jobs)
@@ -143,15 +161,7 @@ def run(args: argparse.Namespace, start: str) -> int:
         sys.path.insert(0, start)  # a module is loaded by name, so its directory must be importable (discover adds it itself)
         suite = unittest.TestSuite(load_unit(loader, start, n) for n in args.only.split(","))
     result = unittest.TextTestRunner(stream=sys.stdout, verbosity=1).run(suite)
-    problems: list[str] = []
-    if result.testsRun == 0:
-        problems.append("no tests were found")
-    if result.skipped:
-        problems.append(f"{len(result.skipped)} skipped test(s): " + ", ".join(f"{t.id()} ({why})" for t, why in result.skipped))
-    if result.expectedFailures:
-        problems.append(f"{len(result.expectedFailures)} expected failure(s): " + ", ".join(t.id() for t, _ in result.expectedFailures))
-    if result.unexpectedSuccesses:
-        problems.append(f"{len(result.unexpectedSuccesses)} unexpected success(es): " + ", ".join(t.id() for t in result.unexpectedSuccesses))
+    problems = result_problems(result)
     for p in problems:
         print(f"hook tests: {p}", file=sys.stderr)
     return 0 if result.wasSuccessful() and not problems else 1

@@ -38,7 +38,7 @@ plugins {
 // and detekt (verify.sh and CI) runs it for every module by task path. check_build_guards.py keeps this list equal to
 // the modules in settings.gradle.kts. Part B3: checkJavaApiLevel too, in each JVM library module. Run: ./gradlew
 // checkWarningsAsErrors checkJdkRelease checkJavaApiLevel (every module that has them).
-val tallyModules = listOf(":app", ":core:data", ":core:domain", ":core:testing")
+val tallyModules = listOf(":app", ":core:data", ":core:domain", ":core:testing", ":core:testing-android")
 tasks.named("detekt") { dependsOn(tallyModules.map { "$it:tallyChecks" }) }
 
 // M1-98: file trees, not "**/..." strings. For such a string Spotless excludes the root's and every subproject's build
@@ -394,7 +394,10 @@ val testLicenseeGate =
                         wrapper.path,
                         "-q",
                         "--console=plain",
-                        "--no-daemon",
+                        // M1-213.1: nested builds share one warm daemon (a cold one is 11 to 22 s, a warm one 1.4 s); --daemon wins
+                        // over CI's -Dorg.gradle.daemon=false, and the daemon stops itself a minute after the last case.
+                        "--daemon",
+                        "-Dorg.gradle.daemon.idletimeout=60000",
                         "-p",
                         fixture.path,
                         "-Dlicensee.version=${licensee.ifEmpty { pluginVersion }}",
@@ -530,5 +533,6 @@ tasks.named("detekt") {
     dependsOn(testLicenseeGate, testDetektRules, ":app:licensee", ":core:data:licensee", ":core:domain:licensee")
 }
 
-// M1-05: CI's unit job calls koverVerify, so PIT on core/domain rides along without a separate workflow step.
+// M1-05: koverVerify runs PIT on core/domain, so a plain `./gradlew koverVerify` is the whole gate. M1-213.5: CI's unit job leaves it out with
+// `-x :core:domain:pitest` and the pit job runs it, so the two run side by side.
 tasks.named("koverVerify") { dependsOn(":core:domain:pitest") }

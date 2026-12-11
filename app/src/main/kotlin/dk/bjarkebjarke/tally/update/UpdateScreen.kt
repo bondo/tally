@@ -34,12 +34,13 @@ import dk.bjarkebjarke.tally.TallyTheme
 /** The mark above the title (wireframe 41), for tests. */
 const val UPDATE_MARK_TAG = "update_mark"
 
-/** Where new versions are published: GitHub APKs cannot be force-updated (PLAN 3). */
-const val RELEASES_URL = "https://github.com/bondo/tally/releases"
+/** Tally on Google Play: the store app link, and the web page when no store app handles it (M1-216). */
+const val MARKET_URL = "market://details?id=dk.bjarkebjarke.tally"
+const val PLAY_URL = "https://play.google.com/store/apps/details?id=dk.bjarkebjarke.tally"
 
 /**
  * START-01, wireframe 41: the full-screen "Update the app" shown before sign-in when this version is below the minimum.
- * No back and no skip: it is the only step on the stack, and its only action opens the releases page.
+ * No back and no skip: it is the only step on the stack, and its only action opens Tally on Google Play.
  */
 @Composable
 fun UpdateScreen(modifier: Modifier = Modifier) {
@@ -62,7 +63,7 @@ fun UpdateScreen(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
-        Button({ openReleases(uriHandler) }, Modifier.fillMaxWidth().padding(top = Spacing.s)) {
+        Button({ openPlayListing(uriHandler) }, Modifier.fillMaxWidth().padding(top = Spacing.s)) {
             Text(stringResource(R.string.gate_update_button))
         }
         Text(
@@ -74,12 +75,19 @@ fun UpdateScreen(modifier: Modifier = Modifier) {
     }
 }
 
-/** No browser (or a restricted profile) makes the handler throw; this screen has no other action, so it stays up. */
-private fun openReleases(uriHandler: UriHandler) {
+/**
+ * Opens the store app on Tally's listing; with no store app the handler throws, so the https Play page is tried next.
+ * If nothing can open either link the screen stays as it is: it has no other action.
+ */
+private fun openPlayListing(uriHandler: UriHandler) {
     try {
-        uriHandler.openUri(RELEASES_URL)
+        uriHandler.openUri(MARKET_URL)
     } catch (_: IllegalArgumentException) {
-        // Nothing can open the link: the screen stays as it is.
+        try {
+            uriHandler.openUri(PLAY_URL)
+        } catch (_: IllegalArgumentException) {
+            // Nothing can open the link: the screen stays as it is.
+        }
     }
 }
 
