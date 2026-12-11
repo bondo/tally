@@ -144,6 +144,12 @@ const writer = (n: number): [string, string] => [WRITERS[n % 4] ?? CAROL, WRITTE
 const count = (iid: string, itemCount: number, haveCount: number): m.Doc => ({
     ...{ itemCount, haveCount, countedItem: iid, updatedAt: m.NOW },
 });
+// The item world with `lid` deleting (M2-11, L4), and the flag that sets it.
+const flagged = (lid: string): Record<string, m.Doc> => ({
+    ...ITEMED,
+    [list(lid)]: { ...ITEMED[list(lid)], deleting: true },
+});
+const FLAG: m.Doc = { deleting: true, updatedAt: m.NOW };
 
 // The n-th variant of a document: users doc holding null or an id, member doc of either role,
 // household live or a tombstone of any owner.
@@ -497,6 +503,34 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const counted = [count("i1", 1, 1), count("i9", 1, 1), count("i1", 2, 1)][v];
         return draft(uid, { ...ITEMED, ...other }, ...deleted, up(list(lid), counted ?? {}));
     },
+    // M2-11, the flag (Update list shape 4): by writer(n); by (n >> 2) % 5: the flag (0); deleting
+    // false (1); the flag with a rename (2) or without updatedAt (3); a counted tick on a list
+    // already flagged (4).
+    "list: flag": (n) => {
+        const [uid, lid] = writer(n);
+        const v = (n >> 2) % 5;
+        const tick = up(item(lid), { have: true, updatedAt: m.NOW, updatedBy: uid });
+        if (v === 4) return draft(uid, flagged(lid), tick, up(list(lid), count("i1", 2, 2)));
+        const data = [{ ...FLAG, deleting: false }, { ...FLAG, name: "Gone" }, { deleting: true }];
+        return draft(uid, ITEMED, up(list(lid), data[v - 1] ?? FLAG));
+    },
+    // M2-11, Delete list, items: by writer(n), in the list deleting; by (n >> 2) % 6: the list (0);
+    // a page of its items without a count, i1 and the missing i9 (1); the list not deleting (2); the
+    // items and the list in one batch (3); an item rename (4) or a counted delete (5).
+    "list: delete": (n) => {
+        const [uid, lid] = writer(n);
+        const v = (n >> 2) % 6;
+        const page = [del(item(lid)), del(item(lid, "i9"))];
+        const writes = [
+            [del(list(lid))],
+            page,
+            [del(list(lid))],
+            [del(item(lid)), del(list(lid))],
+            [up(item(lid), { name: "Oat milk", updatedAt: m.NOW, updatedBy: uid })],
+            [del(item(lid)), up(list(lid), count("i1", 1, 1))],
+        ][v];
+        return draft(uid, v === 2 ? ITEMED : flagged(lid), ...(writes ?? []));
+    },
 };
 export const EXTENSIONS = Object.keys(TEMPLATES).filter((t) => t.startsWith("M1-"));
 
@@ -526,6 +560,7 @@ const STORED: Record<string, m.Value[]> = {
     countedInvite: [HASH, HASH.toLowerCase()],
     kind: ["PLAIN", "COLLECTION"],
     have: [true, false],
+    deleting: [true, false],
 };
 // An `extra` key: one of PLAN section 3 for the collection that the write lacks (P4), or unknown.
 const KEYS: Record<string, string[]> = {
@@ -608,8 +643,16 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 // Former extension points (the tombstone's soft delete, the join, M1-11's leave, remove member
 // and markers) share the ninth weight, so the other templates' draws stay as #372 measured them;
 // M2-07's and M2-15's templates are rows of their own (fuzz.test.ts: the reach). M2-09's item
-// templates take one case in 8 by a value drawn last, so every other case is drawn as before them.
-const ITEMS = ["item: read", "item: create", "item: update", "item: delete"];
+// templates take one case in 8 by a value drawn last, so every other case is drawn as before them;
+// M2-11's list delete templates take two of the other values, one case in 16.
+const ITEMS = [
+    "list: flag",
+    "list: delete",
+    "item: read",
+    "item: create",
+    "item: update",
+    "item: delete",
+];
 const FORMER = ["tombstone", "join", "leave", "remove member", "markers"];
 const ROWS = Object.keys(TEMPLATES).filter(
     (t) => !EXTENSIONS.includes(t) && !FORMER.includes(t) && !ITEMS.includes(t),
@@ -630,7 +673,7 @@ export const cases = fc
         background: fc.array(fc.tuple(fc.constantFrom(...DOCS), fc.nat()), { maxLength: 12 }),
         item: fc.noBias(fc.nat(31)),
     })
-    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 28] ?? c.template }));
+    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 26] ?? c.template }));
 export type Case = typeof cases extends fc.Arbitrary<infer T> ? T : never;
 const base = (template: string): Case => ({ template, n: 0, tweaks: [], background: [] });
 export const BASES = Object.keys(TEMPLATES).map(base);
