@@ -129,18 +129,20 @@ Recommendation: close | close after rows Mx-.. | not ready
 
 Format: *explore* a target *with* resources *to discover* information. 30 to 60 minutes each, on a real phone, notes on the
 milestone's R10 issue (M2-O2 for M1 and M2), findings as `feedback` issues as today. No new owner task: the owner picks the
-charters for each R10 run, at most three; a charter that names acceptance lines counts for E1 and E3 once run.
+charters for each R10 run, at most three; a charter that names acceptance lines counts for E1 and E3 once run. The Lines
+column holds line ids (`trace_check.py` reads it) and only lines no automated test can reach: a real mail, a real Google
+account, the share sheet, felt scrolling. A line a test traces counts as traced; a charter with no such line (C5, C8) has an empty cell.
 
 | # | Explore | With | To discover | Lines |
 |---|---|---|---|---|
-| C1 | sign-up and verification | a new email address, a real inbox, Danish and English | mail delivery, link handling across mail apps, wording | AUTH-05, AUTH-06, AUTH-08 |
-| C2 | Google sign-in and the other-method collision | a real Google account and a password account on the same address | the AUTH-10 message and the way back | AUTH-01, AUTH-10 |
-| C3 | invite and join | two phones, the real share sheet, a messaging app | link handling, the join screen, what each phone shows | HH-02, HH-03, HH-04 |
-| C4 | a shared list in a shop | two phones, airplane mode on and off while both edit | lost or doubled changes, the offline banner, catch-up time | SYNC-01, SYNC-02, ITEM-04 |
-| C5 | interruption | killing the app during a list delete, a join and an account deletion | resume after restart, nothing half done | LIST-04, HH-03, AUTH-04 |
-| C6 | Danish at 200 % with TalkBack, dark theme | system font size, TalkBack | cut-off text, reading order, missing labels | LANG-01, LANG-02 |
-| C7 | a 300-item collection list | a list filled from a file, a mid-range phone | scrolling, check speed, progress, sorting | ITEM-05, LIST-01 |
-| C8 | leaving, removal and ownership handover | three accounts in one household | which lists go and stay, what each member sees | HH-05, HH-06 |
+| C1 | sign-up and verification | a new email address, a real inbox, Danish and English | mail delivery, link handling across mail apps, wording | AUTH-05.3, AUTH-06.2, AUTH-06.3, AUTH-08.2, AUTH-08.3 |
+| C2 | Google sign-in and the other-method collision | a real Google account and a password account on the same address | the AUTH-10 message and the way back | AUTH-01.3, AUTH-10.3 |
+| C3 | invite and join | two phones, the real share sheet, a messaging app | link handling, the join screen, what each phone shows | HH-02.1, HH-03.1 |
+| C4 | a shared list in a shop | two phones, airplane mode on and off while both edit | lost or doubled changes, the offline banner, catch-up time | SYNC-01.3 |
+| C5 | interruption | killing the app during a list delete, a join and an account deletion | resume after restart, nothing half done | |
+| C6 | Danish at 200 % with TalkBack, dark theme | system font size, TalkBack | cut-off text, reading order, missing labels | LANG-01.2, LANG-02.1 |
+| C7 | a 300-item collection list | a list filled from a file, a mid-range phone | scrolling, check speed, progress, sorting | ITEM-05.4 |
+| C8 | leaving, removal and ownership handover | three accounts in one household | which lists go and stay, what each member sees | |
 
 ## 8. Coverage on the status page
 
