@@ -150,7 +150,7 @@ object UndoAdder {
         createdBy: String?,
         caller: String,
         list: TallyList,
-    ): String? = createdBy.takeIf { caller.isNotEmpty() && list.id.isNotEmpty() } // stub till the next commit
+    ): String? = createdBy?.takeIf { it == caller || it == list.createdBy || list.sharedWith != null }
 }
 
 /**
