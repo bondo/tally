@@ -66,6 +66,51 @@ test.each<[number, "allowed" | "denied"]>([
     expect(m.decide(world, caller, request)).toBe(want);
 });
 
+// M2-12's Undo and anonymise (M2-17), each variant pinned for carol in L2 (alice's in Undo 6)
+// (n = 4 * variant) and each caller of writer(n) on the base case: alice removed from H1 (1), alice
+// in her own L1 (2), dan under his tombstone (3).
+test.each<[string, number, "allowed" | "denied"]>([
+    ...[0, 1, 2, 5, 6].map((v): [string, number, "allowed"] => ["item: undo", 4 * v, "allowed"]),
+    ...[3, 4].map((v): [string, number, "denied"] => ["item: undo", 4 * v, "denied"]),
+    ...[0, 1, 2, 7].map((v): [string, number, "allowed"] => ["item: anonymise", 4 * v, "allowed"]),
+    ...[3, 4, 5, 6, 8, 9].map((v): [string, number, "denied"] => [
+        "item: anonymise",
+        4 * v,
+        "denied",
+    ]),
+    ...["item: undo", "item: anonymise"].flatMap((t): [string, number, "allowed" | "denied"][] => [
+        [t, 1, "denied"],
+        [t, 2, "allowed"],
+        [t, 3, "denied"],
+    ]),
+])("the model on %s %i", (template, n, want) => {
+    const { world, caller, request } = build({ template, n, tweaks: [], background: [] });
+    expect(m.decide(world, caller, request)).toBe(want);
+});
+
+// R1-01: an Undo variant whose adder only addedBy's creator operand admits: the list's creator,
+// not the caller, with no member doc in its sharedWith household; the model allows it.
+test("the Undo template restores a list's creator who is no member, and the model allows it", () => {
+    const only = [0, 1, 2, 3, 4, 5, 6, 7]
+        .map((v) => 4 * v)
+        .filter((n) => {
+            const { world, caller, request } = build({
+                template: "item: undo",
+                n,
+                tweaks: [],
+                background: [],
+            });
+            const [create, count] = request.op === "commit" ? request.writes : [];
+            const stored = world.get(count?.path ?? "");
+            const by = create?.data.createdBy;
+            const hid = stored?.sharedWith;
+            const member = typeof hid === "string" && world.has(m.member(hid, String(by)));
+            const creator = by === stored?.createdBy && by !== caller.uid && !member;
+            return creator && m.decide(world, caller, request) === "allowed";
+        });
+    expect(only).not.toEqual([]);
+});
+
 test("the emulator and the model agree on every case", async () => {
     const { FUZZ_SEED: seed, FUZZ_PATH: path, FUZZ_RUNS: runs } = process.env;
     const examples = BASES.map((c): [Case] => [c]);
