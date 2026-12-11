@@ -13,6 +13,7 @@ import * as h from "./harness";
 // updatedBy to null, nothing else and updatedAt unchanged, by anyone who may update the item; never
 // while the list is deleting. Each test seeds its world with rules off; every allow test goes
 // through h.verifiedOnly.
+// trace: M2-12 ITEM-03.1
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 let env: RulesTestEnvironment;

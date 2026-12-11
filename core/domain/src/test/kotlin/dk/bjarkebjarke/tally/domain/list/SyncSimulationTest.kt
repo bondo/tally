@@ -25,6 +25,8 @@ import io.kotest.property.checkAll
 import kotlin.random.Random
 
 // L8's cap, written out here and not taken from CountedWrites, so the server model is an oracle for it.
+// trace: M2-06 SYNC-02.2
+
 private const val CAP = 2000
 private const val HOT_ITEMS = 6
 private val HOT = (0 until HOT_ITEMS).map { "s$it" }.toSet()

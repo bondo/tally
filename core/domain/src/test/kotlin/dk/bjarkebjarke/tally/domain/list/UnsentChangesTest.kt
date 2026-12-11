@@ -9,6 +9,8 @@ import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.pair
 import io.kotest.property.checkAll
 
+// trace: M2-18.1
+
 /** M2.md L19: a listener's latest `hasPendingWrites` picks wireframe 39 for the sign-out question. */
 class UnsentChangesTest :
     FunSpec({
