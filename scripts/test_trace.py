@@ -57,14 +57,19 @@ def bad(replace_from, replace_to):
 
 
 class CheckTest(unittest.TestCase):
+    def fixture(self, *a):
+        f = Fixture(*a)
+        self.addCleanup(f.tmp.cleanup)
+        return f
+
     def test_good_file_passes(self):
-        f = Fixture(GOOD)
+        f = self.fixture(GOOD)
         self.assertEqual(f.errors(), [])
         r = f.run()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def one_error(self, stories, line, reason, tasks=TASKS):
-        f = Fixture(stories, tasks)
+        f = self.fixture(stories, tasks)
         errs = f.errors()
         self.assertEqual(len(errs), 1, errs)
         self.assertTrue(errs[0].startswith(f"docs/product/stories.md:{line}: "), errs[0])
@@ -83,40 +88,41 @@ class CheckTest(unittest.TestCase):
         self.one_error(bad("LIST-02.2 M2", "LIST-02.1 M2"), 8, "duplicate")
 
     def test_id_under_wrong_story(self):
-        self.one_error(bad("LIST-03.1 M1", "LIST-02.3 M1"), 13, "story LIST-03")
+        self.one_error(bad("LIST-03.1 M1", "LIST-02.3 M1"), 12, "story LIST-03")
 
     def test_malformed_id(self):
-        self.one_error(bad("LIST-03.1 M1", "list-03.1 M1"), 13, "malformed")
+        self.one_error(bad("LIST-03.1 M1", "list-03.1 M1"), 12, "malformed")
 
     def test_number_zero(self):
-        self.one_error(bad("LIST-03.1 M1", "LIST-03.0 M1"), 13, "malformed")
+        self.one_error(bad("LIST-03.1 M1", "LIST-03.0 M1"), 12, "malformed")
 
     def test_leading_zero_number(self):
-        self.one_error(bad("LIST-03.1 M1", "LIST-03.01 M1"), 13, "malformed")
+        self.one_error(bad("LIST-03.1 M1", "LIST-03.01 M1"), 12, "malformed")
 
     def test_unknown_milestone(self):
-        self.one_error(bad("LIST-03.1 M1", "LIST-03.1 M9"), 13, "milestone M9")
+        self.one_error(bad("LIST-03.1 M1", "LIST-03.1 M9"), 12, "milestone M9")
 
     def test_comment_on_non_acceptance_line(self):
         self.one_error(bad("not an acceptance line.", "not an acceptance line. <!-- ac: LIST-02.3 M2 -->"), 9, "not an acceptance line")
 
     def test_comment_on_first_line_of_multiline_bullet(self):
         stories = bad("* Given an empty name, when I confirm,\n", "* Given an empty name, when I confirm, <!-- ac: LIST-02.8 M2 -->\n")
-        f = Fixture(stories)
+        f = self.fixture(stories)
         errs = f.errors()
         self.assertTrue(any(e.startswith("docs/product/stories.md:7: ") and "not the last line" in e for e in errs), errs)
         self.assertEqual(f.run().returncode, 1)
 
     def test_gaps_are_allowed(self):
-        f = Fixture(bad("LIST-02.2 M2", "LIST-02.7 M2"))
+        f = self.fixture(bad("LIST-02.2 M2", "LIST-02.7 M2"))
         self.assertEqual(f.errors(), [])
 
     def test_section_8_needs_no_comment(self):
-        f = Fixture(GOOD)
+        f = self.fixture(GOOD)
         self.assertEqual(f.errors(), [])
 
     def test_missing_stories_file(self):
         tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
         (Path(tmp.name) / "docs").mkdir()
         (Path(tmp.name) / "docs" / "tasks.toml").write_text(TASKS)
         errs = trace.check(Path(tmp.name))
