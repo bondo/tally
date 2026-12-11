@@ -1,8 +1,11 @@
 package dk.bjarkebjarke.tally
 
 import android.content.Context
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.Tasks
@@ -36,6 +39,10 @@ class SignedOutLaunchTest {
 
     lateinit var endpoints: Set<@JvmSuppressWildcards FirebaseEndpoints>
 
+    /** P15: ATF checks (touch target size, contrast, labels) run before every action of every test in this class. */
+    @Before
+    fun enableChecks() = compose.enableAccessibilityChecks()
+
     @Before
     fun inject() =
         EntryPointAccessors
@@ -56,6 +63,8 @@ class SignedOutLaunchTest {
                 .isNotEmpty()
         }
         compose.onNodeWithText(context.getString(R.string.app_tag)).assertExists()
+        // Assertions run no accessibility check; only actions do, so run them on the whole screen.
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
     }
 
     /**
