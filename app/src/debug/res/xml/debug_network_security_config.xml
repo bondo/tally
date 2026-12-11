@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M2-50.2: the debug app's process (a flow test drives it, M2-50.3) talks plain HTTP to the Firebase Auth emulator on the host, 10.0.2.2
+     from an Android emulator, and to no other host; the platform default (no cleartext) holds everywhere else. The test APK's own
+     config does not apply to the app process. scripts/check_build_guards.py accepts this shape in src/debug and src/benchmark only. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>
