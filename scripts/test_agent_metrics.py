@@ -1899,5 +1899,153 @@ class LedgerDocsTests(unittest.TestCase):
         self.assertIn("does not shorten the walk", s6)
 
 
+def reply(sid, status="IDLE", role="implementer", cost="1.25", **extra):
+    """A get_session reply as the tools return it: under "ccr", the role as a tag, the cost under external_metadata.usage."""
+    body = {"id": sid, "session_status": f"SESSION_STATUS_{status}", "tags": ["tally:M1", f"role:{role}"] if role else ["tally:M1"],
+            "external_metadata": {"usage": {"cost_usd": cost}} if cost is not None else {}, **extra}
+    return {"ccr": body, "lineage": {"depth": 1, "limit": 8}}
+
+
+class UnrowedTests(unittest.TestCase):
+    """`agent_metrics.py unrowed REPLY_JSON...`: idle or completed sessions with no metrics:session row (M1-227)."""
+
+    NOW = "2026-12-01T00:00:00Z"
+
+    def run_unrowed(self, replies, ledger=(), comments=None, chain=None, extra=()):
+        """(exit code, stdout, stderr). replies: JSON values, one file each; ledger: metrics block texts; comments: saved gh
+        api comment lists (one file each, no state-issue chain); chain: {issue number: (body, comments)} for the chain walk."""
+        def fetch(n):
+            if n not in chain:
+                raise ValueError(f"cannot read #{n}")
+            return chain[n]
+        with tempfile.TemporaryDirectory() as d:
+            argv = ["unrowed", "--now", self.NOW, *extra]
+            for n, value in enumerate(replies):
+                path = Path(d, f"r{n}.json")
+                path.write_text(value if isinstance(value, str) else json.dumps(value), encoding="utf-8")
+                argv.append(str(path))
+            for n, text in enumerate(ledger or ("",)):
+                Path(d, f"l{n}.txt").write_text(text, encoding="utf-8")
+                argv += ["--ledger", str(Path(d, f"l{n}.txt"))]
+            for n, one in enumerate(comments or ()):
+                Path(d, f"c{n}.json").write_text(json.dumps(one), encoding="utf-8")
+                argv += ["--comments", str(Path(d, f"c{n}.json"))]
+            if comments is None:
+                argv += ["--state-issue", "30"]
+            out, err = io.StringIO(), io.StringIO()
+            with mock.patch.object(am, "fetch_issue", fetch if chain is not None else None), \
+                    redirect_stdout(out), redirect_stderr(err):
+                code = am.main(argv)
+            return code, out.getvalue(), err.getvalue().replace(d, "DIR")
+
+    def ledger(self, *ids):
+        return block("session", SESSION_HDR, *[sess(i, "1.00") for i in ids])
+
+    def test_a_completed_session_with_no_row_is_listed_with_its_role_and_cost(self):
+        code, out, err = self.run_unrowed([reply("session_a", "COMPLETED", "reviewer", "2.50")], comments=[[]])
+        self.assertEqual((code, out, err), (0, "session_a | reviewer | 2.50\n", ""))
+
+    def test_an_idle_session_with_no_row_is_listed(self):
+        self.assertEqual(self.run_unrowed([reply("session_a", "IDLE")], comments=[[]])[:2], (0, "session_a | implementer | 1.25\n"))
+
+    def test_the_cost_is_printed_as_reported(self):
+        for raw, shown in (('"3.50"', "3.50"), ("3.50", "3.50"), ("3", "3"), ("0.10", "0.10"), ("0", "0"), ("12.3456", "12.3456")):
+            with self.subTest(cost=raw):
+                text = json.dumps(reply("session_a", cost="__COST__")).replace('"__COST__"', raw)
+                self.assertEqual(self.run_unrowed([text], comments=[[]])[1], f"session_a | implementer | {shown}\n")
+
+    def test_a_session_with_a_row_in_the_ledger_is_not_listed(self):
+        self.assertEqual(self.run_unrowed([reply("session_a", "COMPLETED")], ledger=[self.ledger("session_a")], comments=[[]])[:2],
+                         (0, ""))
+
+    def test_a_session_with_a_row_in_a_state_issue_comment_is_not_listed(self):
+        saved = [metrics_comment(1, "2026-11-30T10:00:00Z", sess("session_a", "1.00"))]
+        self.assertEqual(self.run_unrowed([reply("session_a", "COMPLETED")], comments=[saved])[:2], (0, ""))
+
+    def test_a_session_with_a_row_in_the_chain_is_not_listed_and_the_others_are(self):
+        chain = {30: ("State issue.\nThis issue replaces #20.\n", [metrics_comment(1, "2026-11-30T10:00:00Z", sess("session_a", "1"))]),
+                 20: ("State issue.\n", [metrics_comment(2, "2026-11-29T10:00:00Z", sess("session_b", "1"))])}
+        code, out, err = self.run_unrowed([reply("session_a"), reply("session_b"), reply("session_c", cost="9.00")], chain=chain,
+                                          extra=["--since", "2026-11-01T00:00:00Z"])
+        self.assertEqual((code, out), (0, "session_c | implementer | 9.00\n"), err)
+
+    def test_a_running_session_is_not_listed_even_with_no_row(self):
+        self.assertEqual(self.run_unrowed([reply("session_a", "RUNNING", cost="4.00")], comments=[[]])[:2], (0, ""))
+
+    def test_a_session_whose_cost_is_missing_is_listed_with_a_question_mark(self):
+        code, out, _ = self.run_unrowed([reply("session_a", "IDLE", cost=None)], comments=[[]])
+        self.assertEqual((code, out), (0, "session_a | implementer | ?\n"))
+
+    def test_a_session_with_no_role_tag_is_listed_with_a_question_mark(self):
+        self.assertEqual(self.run_unrowed([reply("session_a", role=None)], comments=[[]])[1], "session_a | ? | 1.25\n")
+
+    def test_several_sessions_print_one_line_each_in_the_given_order_skipping_rowed_and_running_ones(self):
+        replies = [reply("session_c", "COMPLETED"), reply("session_b", "RUNNING"), reply("session_a", "IDLE", "orchestrator", "7.00"),
+                   reply("session_d", "IDLE")]
+        code, out, _ = self.run_unrowed(replies, ledger=[self.ledger("session_d")], comments=[[]])
+        self.assertEqual((code, out), (0, "session_c | implementer | 1.25\nsession_a | orchestrator | 7.00\n"))
+
+    def test_a_bare_reply_without_the_ccr_wrapper_and_a_list_of_replies_both_work(self):
+        bare = reply("session_a")["ccr"]
+        self.assertEqual(self.run_unrowed([bare], comments=[[]])[1], "session_a | implementer | 1.25\n")
+        self.assertEqual(self.run_unrowed([[reply("session_a"), reply("session_b")]], comments=[[]])[1],
+                         "session_a | implementer | 1.25\nsession_b | implementer | 1.25\n")
+
+    def test_an_empty_list_prints_nothing_and_succeeds_without_reading_any_rows(self):
+        with mock.patch.object(am, "fetch_issue", side_effect=AssertionError("must not read the chain")):
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = am.main(["unrowed", "--now", self.NOW])
+        self.assertEqual((code, out.getvalue(), err.getvalue()), (0, "", ""))
+        self.assertEqual(self.run_unrowed([[]], comments=[[]])[:2], (0, ""))
+
+    def test_malformed_json_fails_naming_the_file_and_the_line(self):
+        code, out, err = self.run_unrowed(['{"ccr": {"id": "session_a",\n"session_status": }}'], comments=[[]])
+        self.assertEqual((code, out), (1, ""))
+        self.assertRegex(err, r"^DIR/r0\.json: not JSON \(.*line 2")
+
+    def test_input_that_is_not_a_reply_fails_naming_the_file(self):
+        for text, why in (('"text"', "expected a get_session reply"), ('{"ccr": {}}', "has no session id"),
+                          (json.dumps(reply("a", status="IDLE") | {"ccr": {"id": "s", "tags": []}}), "has no session_status")):
+            with self.subTest(text=text):
+                code, out, err = self.run_unrowed([text], comments=[[]])
+                self.assertEqual((code, out), (1, ""))
+                self.assertIn("DIR/r0.json", err)
+                self.assertIn(why, err)
+
+    def test_an_unreadable_cost_or_an_unknown_status_fails_and_prints_nothing(self):
+        for value, why in ((reply("s", cost="-1"), "cost_usd"), (reply("s", cost=True), "cost_usd"), (reply("s", cost="abc"), "cost_usd"),
+                           (reply("s", status="SOMETHING"), "session_status")):
+            with self.subTest(why=why, value=value["ccr"]["external_metadata"]):
+                code, out, err = self.run_unrowed([reply("session_ok"), value], comments=[[]])
+                self.assertEqual((code, out), (1, ""))
+                self.assertIn(why, err)
+
+    def test_a_malformed_ledger_row_or_unreadable_file_fails(self):
+        code, out, err = self.run_unrowed([reply("session_a")], ledger=["# metrics:session\nnot,a,header\n1,2,3\n"], comments=[[]])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("l0.txt", err)
+        code, out, err = self.run_unrowed([reply("session_a")], comments=[[]], extra=["--comments", "/nonexistent/missing.json"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("missing.json", err)
+
+    def test_an_unreadable_state_issue_fails_naming_the_issue(self):
+        code, out, err = self.run_unrowed([reply("session_a")], chain={}, extra=["--since", "2026-11-01T00:00:00Z"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("#30", err)
+
+    def test_a_row_without_a_cost_still_counts_as_a_row(self):
+        row = sess("session_a", "1.00").replace(",1.00,", ",,")
+        saved = [metrics_comment(1, "2026-11-30T10:00:00Z", row)]
+        self.assertEqual(self.run_unrowed([reply("session_a")], comments=[saved])[:2], (0, ""))
+
+    def test_help_names_the_inputs(self):
+        out = io.StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit):
+            am.main(["unrowed", "--help"])
+        for word in ("REPLY_JSON", "idle or completed", "running", "cost_usd", "?"):
+            self.assertIn(word, out.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

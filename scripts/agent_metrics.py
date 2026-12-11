@@ -26,6 +26,7 @@ Usage: python3 -I scripts/agent_metrics.py [--check] [-o docs/agent-metrics.csv]
        python3 -I scripts/agent_metrics.py pacing --help   (the daily pacing cap from saved state-issue comments)
        python3 -I scripts/agent_metrics.py session-row --help   (a saved get_session reply -> the metrics:session row)
        python3 -I scripts/agent_metrics.py ledger-add --help   (saved comments -> the append-only cost ledger, M1-226)
+       python3 -I scripts/agent_metrics.py unrowed --help   (idle or completed sessions with no metrics:session row)
 """
 
 import argparse
@@ -982,6 +983,131 @@ def session_row_main(argv):
     return 0
 
 
+UNROWED_HELP = """List the idle or completed sessions that have no metrics:session row (a session archived or forgotten without its row).
+
+REPLY_JSON is a saved get_session reply (an object, bare or under "ccr", or a JSON list of them); list_sessions rows hold no cost
+and the sweep's lines hold no completed sessions, so neither is an input. Per reply it reads the id (id), the status
+(session_status, without the SESSION_STATUS_ prefix), the role (the `role:` tag, `?` if none) and external_metadata.usage.cost_usd
+(`?` if the usage field is missing; running sessions report it too, so it is no sign of an idle session). A running session is never
+listed. An idle or completed (also archived or failed) session whose id is in no row is printed as `id | role | cost_usd`, one line
+each, in the order given, the cost as reported; no line when every session has its row, and no row is read when there is no reply.
+
+Rows are read as `pacing` reads them: the ledger files (--ledger, default docs/metrics/*.txt) and either the saved gh api comment
+lists of --comments or, with none, the state-issue chain (from --state-issue, default the pointer of ORCHESTRATION 3.4, back
+through each 'replaces #N' line until an issue whose comments are all older than --since, default 7 days before --now, which
+defaults to the current time). A row with no cost_usd still counts as the session's row. Malformed JSON, an input that is no reply,
+an unknown status, a cost that is not a non-negative number or an unreadable row source is an error naming the file (exit 1, nothing
+printed)."""
+UNROWED_ACTIVE = {"RUNNING"}  # not listed: its row comes when it is idle
+UNROWED_LISTED = {"IDLE", "COMPLETED", "ARCHIVED", "FAILED"}
+ROLE_TAG = re.compile(r"^role:(.+)$")
+
+
+def _load_replies(path):
+    """[(id, status, role, cost text)] of one saved get_session reply file (an object or a list of them), or raises ValueError."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"), parse_float=Decimal)
+    except OSError as e:
+        raise ValueError(f"{path}: cannot read ({e.strerror})") from None
+    except ValueError as e:
+        raise ValueError(f"{path}: not JSON ({e})") from None
+    found = []
+    for n, item in enumerate(data if isinstance(data, list) else [data], 1):
+        where = f"{path}: item {n}" if isinstance(data, list) else path
+        body = item.get("ccr") if isinstance(item, dict) and isinstance(item.get("ccr"), dict) else item
+        if not isinstance(body, dict):
+            raise ValueError(f"{where}: expected a get_session reply (a JSON object)")
+        sid = body.get("id")
+        if not isinstance(sid, str) or not sid:
+            raise ValueError(f"{where}: the reply has no session id (id)")
+        status = body.get("session_status")
+        if not isinstance(status, str) or not status:
+            raise ValueError(f"{where}: session {sid} has no session_status")
+        status = status.removeprefix("SESSION_STATUS_")
+        if status not in UNROWED_ACTIVE | UNROWED_LISTED:
+            raise ValueError(f"{where}: session {sid} has an unknown session_status {body['session_status']!r}")
+        tags = body.get("tags") if isinstance(body.get("tags"), list) else []
+        roles = [m.group(1) for t in tags if isinstance(t, str) and (m := ROLE_TAG.match(t))]
+        em = body.get("external_metadata")
+        usage = em.get("usage") if isinstance(em, dict) else None
+        cost = usage.get("cost_usd") if isinstance(usage, dict) else None
+        if cost is None:
+            cost_text = "?"
+        else:
+            if isinstance(cost, str) and MONEY.match(cost):
+                cost = Decimal(cost)
+            if isinstance(cost, bool) or not isinstance(cost, Decimal | int) or cost < 0:
+                raise ValueError(f"{where}: session {sid} has usage.cost_usd {cost!r}, not a non-negative number")
+            cost_text = str(cost) if isinstance(cost, int) else format(cost, "f")
+        found.append((sid, status, roles[0] if roles else "?", cost_text))
+    return found
+
+
+def unrowed_main(argv):
+    ap = argparse.ArgumentParser(prog="agent_metrics.py unrowed", description=UNROWED_HELP,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("replies", nargs="*", metavar="REPLY_JSON", help="saved get_session replies")
+    ap.add_argument("--ledger", action="append", metavar="FILE", help="a metrics file (repeatable; default docs/metrics/*.txt)")
+    ap.add_argument("--comments", action="append", metavar="COMMENTS_JSON",
+                    help="a saved gh api comment list (repeatable); none: read the state-issue chain with gh api")
+    ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: STATE_ISSUE of merge_ready.py)")
+    ap.add_argument("--now", help="the current time, for --since (epoch seconds or ISO 8601 with a zone; default: the clock)")
+    ap.add_argument("--since", help="the chain stops at the first issue whose comments are all older (default: 7 days before --now)")
+    args = ap.parse_args(argv)
+    errors, sessions = [], []
+    for path in args.replies:
+        try:
+            sessions += _load_replies(path)
+        except ValueError as e:
+            errors.append(str(e))
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+    wanted = [s for s in sessions if s[1] not in UNROWED_ACTIVE]
+    if not wanted:
+        return 0
+    texts, names = [], []
+    for path in args.ledger or sorted(str(p) for p in (ROOT / "docs/metrics").glob("*.txt")):
+        try:
+            texts.append(Path(path).read_text(encoding="utf-8"))
+            names.append(path)
+        except OSError as e:
+            errors.append(f"{path}: cannot read ({e.strerror})")
+    sources = []
+    try:
+        if args.comments is not None:
+            for path in args.comments:
+                try:
+                    sources.append((path, _load_comments(path)))
+                except ValueError as e:
+                    errors.append(str(e))
+        else:
+            now = _instant(args.now, "--now") if args.now else datetime.datetime.now(datetime.UTC)
+            since = _instant(args.since, "--since") if args.since else now - datetime.timedelta(days=7)
+            chain, chain_errors = chain_sources(_pointer_issue() if args.state_issue is None else args.state_issue, since)
+            sources, errors = chain, errors + chain_errors
+    except ValueError as e:
+        errors.append(str(e))
+    for name, comments in sources:
+        for c in comments:
+            body = c.get("body") or ""
+            if any(MARKER.match(line) for line in body.splitlines()):
+                texts.append(body)
+                names.append(f"{name}#{c.get('id', '?')}")
+    have = set()
+    for text, name in zip(texts, names, strict=True):
+        rows, row_errors = build([text], [name], only=("session",))
+        errors += row_errors
+        have.update(r["session_id"] for r in rows if r["row_type"] == "session")
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+    for sid, _, role, cost in wanted:
+        if sid not in have:
+            print(f"{sid} | {role} | {cost}")
+    return 0
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["pacing"]:
@@ -990,6 +1116,8 @@ def main(argv=None):
         return session_row_main(argv[1:])
     if argv[:1] == ["ledger-add"]:
         return ledger_add_main(argv[1:])
+    if argv[:1] == ["unrowed"]:
+        return unrowed_main(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("inputs", nargs="*", help="saved comment files (default docs/metrics/*.txt)")
     ap.add_argument("-o", "--output", default=str(ROOT / "docs/agent-metrics.csv"))
