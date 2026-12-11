@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 265/272 (97%) | 7 |
-| M2 | Inventory lists | 35/100 (35%) | 65 |
+| M2 | Inventory lists | 36/101 (35%) | 65 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -427,7 +427,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 35/100 done (35%), 65 open.
+**Progress:** 36/101 done (35%), 65 open.
 
 ### Tasks
 
@@ -458,8 +458,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-18 | Data&#58; lists 1, the Lists contract, the overview merge, unsent changes and FakeLists (part 1 of 2;… | done | M2-04, M2-08 | implementer |  |
 | M2-18.1 | Data&#58; lists 1, Firestore create, rename, the overview listeners, unsent changes wiring and the r… | done | M2-18 | implementer |  |
 | M2-19 | Data&#58; items 1, the open list's listeners and the counted add (part 1 of M2-19) | done | M2-18.1, M2-06, M2-10 | implementer |  |
-| M2-19.1 | Data&#58; items 1, the edit&#58; a Save as an update() of the changed fields and the flip as a counted bat… | in progress | M2-19 | implementer | [#805](https://github.com/bondo/tally/issues/805) |
-| M2-20 | Data&#58; items 2, counted tick and delete, Undo, and the concurrency emulator tests (#207) | blocked | M2-19, M2-19.1, M2-12 | implementer |  |
+| M2-19.1 | Data&#58; items 1, the edit&#58; a Save as an update() of the changed fields and the flip as a counted bat… | done | M2-19 | implementer |  |
+| M2-19.1.1 | Data&#58; items 1, FakeItems in &#58;core&#58;testing with the Items contract tests (part 3 of M2-19) | ready | M2-19.1 | implementer |  |
+| M2-20 | Data&#58; items 2, counted tick and delete, Undo, and the concurrency emulator tests (#207) | ready | M2-19, M2-19.1, M2-12 | implementer |  |
 | M2-21 | Data&#58; share, stop sharing and the resumable two-phase list delete | blocked | M2-20, M2-11 | implementer |  |
 | M2-22 | Data&#58; list parts of Leave and the self-heal (unshare own lists before the batch or the clear) | blocked | M2-21, M2-14 | implementer |  |
 | M2-23 | Data&#58; list part of Remove member, at removal and at the owner's start (#574) | blocked | M2-22, M2-44 | implementer |  |
@@ -475,8 +476,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-30.4 | Create list entry on the Lists screen&#58; open the dialog, open the new list's route, dialog goldens … | done | M2-29, M2-30.1 | implementer |  |
 | M2-30.2 | Rename list from the open list's menu (LIST-03; wireframes 04 (name only), 10) | blocked | M2-31, M2-30.1 | implementer |  |
 | M2-30.3 | Delete list (LIST-04; wireframe 11; confirm with name and item count as &lt;plurals&gt;, #198 item… | blocked | M2-30.2, M2-21 | implementer |  |
-| M2-31 | Open list&#58; sorted items, progress, show only missing, I have it (ITEM-04, ITEM-05; wireframe… | blocked | M2-29, M2-20 | implementer |  |
-| M2-32 | Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23) | blocked | M2-31, M2-19.1 | implementer |  |
+| M2-31 | Open list&#58; sorted items, progress, show only missing, I have it (ITEM-04, ITEM-05; wireframe… | blocked | M2-29, M2-20, M2-19.1.1 | implementer |  |
+| M2-32 | Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23) | blocked | M2-31, M2-19.1, M2-19.1.1 | implementer |  |
 | M2-33 | Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09) | blocked | M2-32 | implementer |  |
 | M2-34 | Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) | blocked | M2-30.2 | implementer |  |
 | M2-35 | Offline banner (SYNC-01, OQ-14; wireframe 06) | blocked | M2-31 | implementer |  |
@@ -529,8 +530,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | blocked | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | ready | M1-32, M1-O3 | implementer |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
-| M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-20, M2-21, M2-22, M2-23, M2-24, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
-| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-20, M2-21, M2-22, M2-23, M2-24, M2-40, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80, M2-49, M2-38, M2-39, M2-81, M2-82 | implementer |  |
+| M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-21, M2-22, M2-23, M2-24, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-21, M2-22, M2-23, M2-24, M2-40, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80, M2-49, M2-38, M2-39, M2-81, M2-82 | implementer |  |
 | M2-81 | Rules tests&#58; the beforeAll initializeTestEnvironment of a suite times out at Jest's 5,000 ms hoo… | ready | none | implementer |  |
 | M2-82 | Tooling&#58; scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and … | ready | none | implementer |  |
 
@@ -544,8 +545,8 @@ flowchart LR
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
     n2["M2-13 Rules: anonymise former members (M… (blocked)"]:::blocked
     n3["M2-17 Rules fuzzing: extend the M1-06 refere… (in progress)"]:::progress
-    n4["M2-19.1 Data: items 1, the edit: a Save as an … (in progress)"]:::progress
-    n5["M2-20 Data: items 2, counted tick and delete… (blocked)"]:::blocked
+    n4["M2-19.1.1 Data: items 1, FakeItems in :core:tes… (ready)"]:::ready
+    n5["M2-20 Data: items 2, counted tick and delete… (ready)"]:::ready
     n6["M2-21 Data: share, stop sharing and the resu… (blocked)"]:::blocked
     n7["M2-22 Data: list parts of Leave and the self-… (blocked)"]:::blocked
     n8["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
@@ -615,7 +616,6 @@ flowchart LR
     n12 --> n0
     n40 --> n1
     n3 --> n2
-    n4 --> n5
     n5 --> n6
     n6 --> n7
     n7 --> n8
@@ -628,6 +628,7 @@ flowchart LR
     n13 --> n14
     n6 --> n14
     n5 --> n15
+    n4 --> n15
     n15 --> n16
     n4 --> n16
     n16 --> n17
@@ -1017,6 +1018,6 @@ flowchart LR
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
 - **owner to-do** [#812](https://github.com/bondo/tally/issues/812): &#91;owner&#93; MO-O17&#58; API keys step 1, record both keys' settings, 30-day traffic and which key the Au…
-- **PR to merge** [#805](https://github.com/bondo/tally/issues/805): M2-19.1&#58; Data&#58; items 1, the edit&#58; a Save as an update() of the changed fields and the flip as a c…
+- **PR to merge** [#814](https://github.com/bondo/tally/issues/814): Tasks&#58; MO-O17 done, MO-O19 dropped, MO-O18 note (owner decision 7626559196)
 - **task** M1-48: waits on M2-67, M2-68, M2-69
 - **task** M1-FU: waits on M1-48, M1-225, M1-226 +1
