@@ -1897,6 +1897,15 @@ class LedgerDocsTests(unittest.TestCase):
         self.assertNotIn("Source of truth: the state-issue log comments", s6)
         self.assertNotIn("only has to cover the days since", s6)  # pacing still walks the chain to the window start (R1-01)
         self.assertIn("does not shorten the walk", s6)
+        # R4-01: the decision says only "one cost ledger that is never rotated"; pacing still walks rotated issues
+        self.assertNotIn("no reader has to walk rotated state issues", s6)
+        self.assertNotIn("not the state issues", s6)
+        # R4-02: no cadence or pre-rotation duty without an owner decision
+        self.assertNotIn("at least once a week", s6)
+        self.assertNotIn("before a state issue is rotated", s6)
+        # R4-03: the ledger holds what ledger-add brought in, not every row ever posted
+        self.assertNotIn("holds every `metrics:session` row", s6)
+        self.assertIn("brought in by `ledger-add`", s6)
 
 
 def reply(sid, status="IDLE", role="implementer", cost="1.25", **extra):
