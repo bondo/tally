@@ -18,7 +18,8 @@ Review rows reuse the disputed, deferred and cost_usd columns that round and ses
 one column per name), so filter by row_type before summing or averaging them.
 
 Usage rows (M1-225): an owner reading of the weekly usage. One `usage` row is read_at (a UTC stamp), percent (a whole number
-from 1 to 100), spent_usd (S when it was read, a plain decimal) and resets_at (the window's resetsAt; read_at lies in the 7 days before it). `calibrate` fits B from them.
+from 1 to 100), spent_usd (S when it was read, a plain decimal) and resets_at (the window's resetsAt;
+read_at lies in the 7 days before it). `calibrate` fits B from them.
 
 Escaped defects (Agent Usage Redesign): a bug found after merge gets the line `Caused by: #N` (N = the PR that caused
 it) in its issue and one `escaped` row (date, bug, caused_by, area). No per-PR labels. `--caused-by FILE` reads the line.
