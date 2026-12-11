@@ -85,13 +85,13 @@ names its task id, with or without acceptance lines (section 5).
 
 * Each Given/When/Then line of `docs/product/stories.md` sections 1 to 7 gets an id and its milestone in an HTML comment at
   its end, for example `<!-- ac: LIST-02.3 M2 -->` (M2-66). Ids follow the line order once, are then fixed, and a removed id
-  is never reused. A story split across milestones (HH-05, HH-06, AUTH-04) gives each line the milestone that builds it.
+  is never reused. A story split across milestones (HH-05, HH-06, AUTH-04) gives each line the milestone that builds it; a line that two milestones build takes the earlier one.
 * A test names what it covers in a comment on the test or its class: `trace: M2-30.1 LIST-02.1 LIST-02.3` (task id first,
   then line ids; `//` in Kotlin and TypeScript, `#` in Python). A row whose tests assert no acceptance line (tooling, the
   compat suite) tags its task id alone: `trace: M2-78`. The level comes from the file's directory (section 1).
-* `trace.py check` (M2-66, M2-67; in `verify.sh` and the `tasks` job) fails on a line without an id, a duplicate or
+* `trace_check.py check` (M2-66, M2-67; in `verify.sh` and the `tasks` job) fails on a line without an id, a duplicate or
   malformed id, a tag naming an unknown line or task, and, for a closed milestone (every row finished) or with
-  `--milestone Mx`, on an acceptance line no test names. `trace.py report` prints traced, charter-only and untraced lines
+  `--milestone Mx`, on an acceptance line no test names. `trace_check.py report` prints traced, charter-only and untraced lines
   per milestone and the levels per story.
 * A line that no automated test can reach (a real mail arriving, a real Google account) is covered by an owner charter
   that names it (section 7) and counts as charter-only, shown apart from traced on the status page.
@@ -102,7 +102,7 @@ From M1 on (M1-48, M2-39), the R8 worker checks these and puts the report in its
 
 | # | Exit criterion | Measured by |
 |---|---|---|
-| E1 | 100 % of the milestone's acceptance lines traced to an automated test, or to a charter run recorded on the R10 issue | `trace.py check --milestone Mx` exits 0 |
+| E1 | 100 % of the milestone's acceptance lines traced to an automated test, or to a charter run recorded on the R10 issue | `trace_check.py check --milestone Mx` exits 0 |
 | E2 | 100 % of the milestone's done class A and class B rows covered at their required levels (section 3); rows done before M2-71 have no class and are counted apart | the risk-class donut (M2-73, M2-74) |
 | E3 | every story of the milestone with a flow in `docs/product/flow.md` has a line traced from a system-level test or a charter run; the PLAN 7 done-when test passes | the system-level donut; the `ui` job |
 | E4 | all 15 required checks green on `main` at the milestone's last merge; Kover 95 % line / 90 % branch on `core/domain` and 80 % overall; PIT at or above its floor; no drop against the previous milestone | CI; R8 item 2 |
@@ -154,7 +154,7 @@ a system-level test, and the stories traced at system level / only at lower leve
 
 | Row | What | Env | Class |
 |---|---|---|---|
-| M2-66 | Trace 1: acceptance-line ids in `docs/product/stories.md`, `trace.py` id checks, `verify.sh` and `tasks` job | tooling | B |
+| M2-66 | Trace 1: acceptance-line ids in `docs/product/stories.md`, `trace_check.py` id checks, `verify.sh` and `tasks` job | tooling | B |
 | M2-67 | Trace 2: test tags, the untraced-line check, `report` | normal | B |
 | M2-68 | Trace 3: tags on the existing START and AUTH tests | normal | C |
 | M2-69 | Trace 4: tags on the existing HH, LANG and SYNC-03 tests and the M2 tests so far | normal | C |
