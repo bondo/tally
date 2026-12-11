@@ -1589,5 +1589,288 @@ class HandoverMetricsFixRound1Tests(unittest.TestCase):
         self.assertNotIn("the point itself unchanged", self.doc("agents/prompts/orchestrator-card.md"))
 
 
+USAGE_HDR = "read_at,percent,spent_usd,resets_at"
+WINDOW = "2026-12-14T08:00:00Z"  # the resetsAt the usage tests calibrate
+
+
+def usage_row(read_at="2026-12-10T09:00:00Z", percent="40", spent="1160.00", resets=WINDOW):
+    return f"{read_at},{percent},{spent},{resets}"
+
+
+def usage_comment(cid, created_at, *rows):
+    return comment(cid, created_at, "Owner reading.\n\n" + block("usage", USAGE_HDR, *rows))
+
+
+class UsageRowTests(unittest.TestCase):
+    """The `usage` row type (M1-225): an owner reading of weekly usage, with S at that time and the window's resetsAt."""
+
+    def errors(self, *rows):
+        return run(block("usage", USAGE_HDR, *rows))
+
+    def assertRejected(self, row, needle):
+        rows, errors = self.errors(row)
+        self.assertEqual(rows, [], errors)
+        self.assertTrue(any(needle in e for e in errors), f"{needle!r} not in {errors}")
+        self.assertTrue(all(e.startswith("input1:3:") for e in errors), errors)
+
+    def test_valid_row_and_the_csv_columns(self):
+        rows, errors = self.errors(usage_row())
+        self.assertEqual(errors, [])
+        self.assertEqual((rows[0]["row_type"], rows[0]["read_at"], rows[0]["percent"], rows[0]["spent_usd"], rows[0]["resets_at"]),
+                         ("usage", "2026-12-10T09:00:00Z", "40", "1160.00", WINDOW))
+        out = list(csv.DictReader(io.StringIO(am.render(rows))))
+        self.assertEqual(out[0]["percent"], "40")
+
+    def test_percent_is_a_whole_number_from_1_to_100(self):
+        for good in ("1", "40", "100"):
+            self.assertEqual(self.errors(usage_row(percent=good))[1], [], good)
+        for bad in ("101", "150", "0", "41.5", "40%", "-1", "", "abc", "040"):
+            self.assertRejected(usage_row(percent=bad), "percent")
+
+    def test_every_figure_is_required(self):
+        self.assertRejected(usage_row(spent=""), "spent_usd is required")
+        self.assertRejected(usage_row(read_at=""), "read_at is required")
+        self.assertRejected(usage_row(resets=""), "resets_at is required")
+
+    def test_spent_is_a_plain_decimal(self):
+        for bad in ("~1160", "$1160", "-5", "1e3", "1,160"):
+            _, errors = self.errors(usage_row(spent=f'"{bad}"'))
+            self.assertTrue(any("spent_usd" in e for e in errors), (bad, errors))
+
+    def test_times_are_utc_stamps(self):
+        for bad in ("2026-12-10", "2026-12-10T09:00:00", "2026-12-10T09:00:00+02:00", "2026-13-10T09:00:00Z", "yesterday"):
+            self.assertRejected(usage_row(read_at=bad), "read_at")
+            self.assertRejected(usage_row(resets=bad), "resets_at")
+
+    def test_one_read_at_twice_is_a_duplicate(self):
+        _, errors = self.errors(usage_row(), usage_row(percent="41"))
+        self.assertTrue(any("duplicate usage reading" in e for e in errors), errors)
+
+    def test_sorted_after_the_other_types(self):
+        rows, errors = run(block("usage", USAGE_HDR, usage_row()), block("session", SESSION_HDR, S1))
+        self.assertEqual(errors, [])
+        self.assertEqual([r["row_type"] for r in rows], ["session", "usage"])
+
+    def test_pacing_reads_a_comment_with_a_usage_block_and_counts_nothing_from_it(self):
+        body = block("session", SESSION_HDR, sess("a", "10.00")) + "\n" + block("usage", USAGE_HDR, usage_row())
+        code, f, err = PacingTests().run_pacing([comment(1, "2026-11-30T10:00:00Z", body)])
+        self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "10.00", "1"), err)
+
+    def test_pacing_still_rejects_a_malformed_usage_block(self):
+        code, f, err = PacingTests().run_pacing([usage_comment(1, "2026-11-30T10:00:00Z", usage_row(percent="101"))])
+        self.assertEqual((code, f), (1, {}))
+        self.assertIn("percent", err)
+
+
+class ReadingCommandTests(unittest.TestCase):
+    """`agent_metrics.py reading`: prints the metrics:usage row the orchestrator posts (M1-225)."""
+
+    def reading(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = am.main(["reading", *args])
+        return code, out.getvalue(), err.getvalue()
+
+    ARGS = ("--percent", "40", "--spent", "1160.00", "--resets-at", WINDOW, "--now", "2026-12-10T09:00:00Z")
+
+    def test_prints_the_block_and_it_reads_back(self):
+        code, out, err = self.reading(*self.ARGS)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out, f"# metrics:usage\n{USAGE_HDR}\n{usage_row()}\n")
+        rows, errors = run(out)
+        self.assertEqual((len(rows), errors), (1, []))
+
+    def test_epoch_seconds_and_zones_are_written_as_utc_stamps(self):
+        code, out, _ = self.reading("--percent", "40", "--spent", "1160", "--resets-at", "1797235200",
+                                    "--now", "2026-12-10T11:00:00+02:00")
+        self.assertEqual(code, 0)
+        self.assertIn("2026-12-10T09:00:00Z,40,1160,2026-12-14T08:00:00Z", out)
+
+    def test_a_bad_figure_prints_nothing_and_exits_1(self):
+        for flag, bad in (("--percent", "101"), ("--percent", "41.5"), ("--percent", "0"), ("--percent", "x"),
+                          ("--spent", "~1160"), ("--spent", "-3"), ("--resets-at", "tomorrow"), ("--now", "2026-12-10T09:00:00")):
+            args = list(self.ARGS)
+            args[args.index(flag) + 1] = bad
+            code, out, err = self.reading(*args)
+            self.assertEqual((code, out), (1, ""), (flag, bad))
+            self.assertTrue(err, (flag, bad))
+            self.assertNotIn("Traceback", err)
+
+    def test_every_option_is_required(self):
+        for flag in ("--percent", "--spent", "--resets-at", "--now"):
+            args = list(self.ARGS)
+            i = args.index(flag)
+            del args[i:i + 2]
+            with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+                am.main(["reading", *args])
+
+
+class CalibrateTests(unittest.TestCase):
+    """`agent_metrics.py calibrate`: fits B from the owner readings of one window and flags a gap of 15 points or more (M1-225, PC2)."""
+
+    def calibrate(self, *comment_lists, budget="1600", resets=WINDOW, extra=()):
+        with tempfile.TemporaryDirectory() as d:
+            paths = []
+            for n, comments in enumerate(comment_lists):
+                path = Path(d, f"c{n}.json")
+                path.write_text(json.dumps(comments), encoding="utf-8")
+                paths.append(str(path))
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = am.main(["calibrate", "--resets-at", resets, "--budget", budget, *extra, *paths])
+        return code, out.getvalue(), err.getvalue()
+
+    def one(self, *rows, budget="1600", **kw):
+        code, out, err = self.calibrate([usage_comment(1, "2026-12-10T10:00:00Z", *rows)], budget=budget, **kw)
+        head = dict(line.split(": ", 1) for line in out.splitlines() if ": " in line)
+        lines = [line for line in out.splitlines() if line.startswith("2026-")]
+        return code, head, lines, err
+
+    def test_the_29_point_case_against_1600_is_flagged_and_b_is_not_changed(self):
+        # 40 % read while S was $1,104: S/B is 69 % at $1,600, a 29-point gap; the fit is 1104 x 100 / 40 = $2,760
+        code, head, lines, err = self.one(usage_row(percent="40", spent="1104.00"))
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual((head["budget_usd"], head["fitted_budget_usd"], head["readings"]), ("1600", "2760", "1"))
+        self.assertEqual(len(lines), 1)
+        self.assertIn("gap_points=29.0", lines[0])
+        self.assertIn("fitted_usd=2760", lines[0])
+        self.assertTrue(lines[0].endswith(" FLAG"), lines[0])
+
+    def test_the_given_budget_is_used_for_the_gap_not_the_fitted_one(self):
+        _, _, lines, _ = self.one(usage_row(percent="40", spent="1104.00"), budget="2760")
+        self.assertIn("gap_points=0.0", lines[0])
+        self.assertNotIn("FLAG", lines[0])
+
+    def test_a_gap_of_14_is_not_flagged_and_15_is(self):
+        for spent, gap, flagged in (("1280", "14.0", False), ("1300", "15.0", True), ("720", "14.0", False), ("700", "15.0", True)):
+            _, _, lines, _ = self.one(usage_row(percent="50", spent=spent), budget="2000")
+            self.assertIn(f"gap_points={gap}", lines[0], spent)
+            self.assertEqual(lines[0].endswith(" FLAG"), flagged, (spent, lines[0]))
+
+    def test_a_gap_a_hair_under_15_is_not_flagged(self):
+        _, _, lines, _ = self.one(usage_row(percent="50", spent="1299"), budget="2000")  # S/B = 64.95 %
+        self.assertIn("gap_points=14.9", lines[0])
+        self.assertNotIn("FLAG", lines[0])
+
+    def test_a_reading_that_agrees_is_not_flagged(self):
+        _, head, lines, _ = self.one(usage_row(percent="40", spent="1160"), budget="2900")
+        self.assertEqual(head["fitted_budget_usd"], "2900")
+        self.assertIn("gap_points=0.0", lines[0])
+        self.assertNotIn("FLAG", lines[0])
+
+    def test_the_fit_is_the_median_and_an_even_count_takes_the_mean_of_the_middle_two(self):
+        rows = [usage_row("2026-12-10T09:00:00Z", "40", "1100"), usage_row("2026-12-10T10:00:00Z", "50", "1450")]  # 2750 and 2900
+        _, head, lines, _ = self.one(*rows)
+        self.assertEqual((head["readings"], head["fitted_budget_usd"], len(lines)), ("2", "2825", 2))
+
+    def test_the_median_of_an_odd_count_is_the_middle_reading_not_the_mean(self):
+        rows = [usage_row("2026-12-10T09:00:00Z", "40", "1100"), usage_row("2026-12-10T10:00:00Z", "50", "1450"),
+                usage_row("2026-12-10T11:00:00Z", "10", "10000")]  # 2750, 2900, 100000
+        self.assertEqual(self.one(*rows)[1]["fitted_budget_usd"], "2900")
+
+    def test_the_fit_rounds_half_up_to_whole_dollars_in_integer_arithmetic(self):
+        self.assertEqual(self.one(usage_row(percent="3", spent="87.01"))[1]["fitted_budget_usd"], "2900")  # 2900.33
+        self.assertEqual(self.one(usage_row(percent="8", spent="1.00"))[1]["fitted_budget_usd"], "13")  # 12.5
+
+    def test_a_reading_from_another_window_is_ignored(self):
+        rows = [usage_row("2026-12-10T09:00:00Z", "40", "1160"),
+                usage_row("2026-12-03T09:00:00Z", "10", "1000", resets="2026-12-07T08:00:00Z")]
+        _, head, lines, _ = self.one(*rows)
+        self.assertEqual((head["readings"], head["fitted_budget_usd"], len(lines)), ("1", "2900", 1))
+
+    def test_readings_only_from_another_window_say_so(self):
+        code, out, err = self.calibrate([usage_comment(1, "2026-12-03T10:00:00Z", usage_row(resets="2026-12-07T08:00:00Z"))])
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("no usage readings", out)
+        self.assertIn(WINDOW, out)
+        self.assertNotIn("fitted_budget_usd", out)
+
+    def test_zero_readings_is_a_message_not_a_division_by_zero(self):
+        for lists in ([], [[]], [[comment(1, "2026-12-10T10:00:00Z", "no blocks here")]]):
+            code, out, err = self.calibrate(*lists)
+            self.assertEqual((code, err), (0, ""), lists)
+            self.assertIn("no usage readings", out)
+            self.assertNotIn("Traceback", out + err)
+
+    def test_a_missing_s_is_an_error_and_nothing_is_fitted(self):
+        code, out, err = self.calibrate([usage_comment(1, "2026-12-10T10:00:00Z", usage_row(spent=""), usage_row("2026-12-10T11:00:00Z"))])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("spent_usd is required", err)
+
+    def test_a_percent_over_100_or_not_whole_is_an_error(self):
+        for bad in ("101", "41.5", "0"):
+            code, out, err = self.calibrate([usage_comment(1, "2026-12-10T10:00:00Z", usage_row(percent=bad))])
+            self.assertEqual((code, out), (1, ""), bad)
+            self.assertIn("percent", err)
+
+    def test_an_identical_reading_posted_twice_counts_once(self):
+        a = usage_comment(1, "2026-12-10T10:00:00Z", usage_row())
+        b = usage_comment(2, "2026-12-10T10:05:00Z", usage_row())
+        code, out, err = self.calibrate([a], [b])
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("readings: 1", out)
+
+    def test_one_instant_read_twice_with_different_figures_is_an_error(self):
+        a = usage_comment(1, "2026-12-10T10:00:00Z", usage_row())
+        b = usage_comment(2, "2026-12-10T10:05:00Z", usage_row(percent="41"))
+        code, out, err = self.calibrate([a], [b])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("2026-12-10T09:00:00Z", err)
+
+    def test_readings_are_listed_oldest_first(self):
+        rows = [usage_row("2026-12-10T11:00:00Z", "40", "1160"), usage_row("2026-12-09T11:00:00Z", "30", "870")]
+        _, _, lines, _ = self.one(*rows)
+        self.assertEqual([line.split()[0] for line in lines], ["2026-12-09T11:00:00Z", "2026-12-10T11:00:00Z"])
+
+    def test_the_budget_must_be_a_positive_whole_number_of_dollars(self):
+        for bad in ("0", "1600.5", "-5", "abc", "1,600", ""):
+            code, out, err = self.calibrate([], budget=bad)
+            self.assertEqual((code, out), (1, ""), bad)
+            self.assertIn("--budget", err)
+
+    def test_a_bad_resets_at_is_an_error(self):
+        code, out, err = self.calibrate([], resets="soon")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("--resets-at", err)
+
+    def test_it_follows_the_state_issue_chain_and_stops_at_the_window_start(self):
+        issues = {
+            30: ("This issue replaces #20.", [usage_comment(1, "2026-12-10T10:00:00Z", usage_row("2026-12-10T09:00:00Z", "40", "1160"))]),
+            20: ("This issue replaces #10.", [usage_comment(2, "2026-12-08T10:00:00Z", usage_row("2026-12-08T09:00:00Z", "20", "580"))]),
+            10: ("The first.", [comment(3, "2026-12-01T10:00:00Z", "old")]),  # all older than the window start: its predecessor is not read
+        }
+        asked = []
+
+        def fetch(n):
+            asked.append(n)
+            return issues[n]
+        out = io.StringIO()
+        with mock.patch.object(am, "fetch_issue", fetch), redirect_stdout(out):
+            code = am.main(["calibrate", "--state-issue", "30", "--resets-at", WINDOW, "--budget", "1600"])
+        self.assertEqual((code, asked), (0, [30, 20, 10]))
+        self.assertIn("readings: 2", out.getvalue())
+
+    def test_an_unreadable_issue_is_an_error_naming_it(self):
+        def fetch(n):
+            raise ValueError(f"#{n}: cannot read the state issue")
+        err = io.StringIO()
+        with mock.patch.object(am, "fetch_issue", fetch), redirect_stderr(err), redirect_stdout(io.StringIO()):
+            code = am.main(["calibrate", "--state-issue", "30", "--resets-at", WINDOW, "--budget", "1600"])
+        self.assertEqual(code, 1)
+        self.assertIn("#30", err.getvalue())
+
+    def test_saved_file_mode_never_fetches(self):
+        with mock.patch.object(am, "fetch_issue", side_effect=AssertionError("network")):
+            code, _, err = self.calibrate([usage_comment(1, "2026-12-10T10:00:00Z", usage_row())])
+        self.assertEqual((code, err), (0, ""))
+
+    def test_help_says_b_changes_only_by_a_decisions_pr(self):
+        out = io.StringIO()
+        with self.assertRaises(SystemExit), redirect_stdout(out):
+            am.main(["calibrate", "--help"])
+        self.assertIn("decisions PR", out.getvalue())
+        self.assertIn("PC2", out.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
