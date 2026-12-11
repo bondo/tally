@@ -56,6 +56,7 @@ object EmulatorRest {
             JSONObject().put("files", JSONArray().put(JSONObject().put("name", RULES_FILE).put("content", rules))),
         ),
         "Loading rules",
+        Caller("Firestore"),
     )
 
     /**
@@ -90,7 +91,7 @@ object EmulatorRest {
         url: URL,
         body: JSONObject?,
         what: String,
-        caller: Caller = Caller("Auth"),
+        caller: Caller,
     ): String {
         val connection = url.openConnection() as HttpURLConnection
         try {
