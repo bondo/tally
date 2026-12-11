@@ -490,7 +490,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-50 | Flow tests 1&#58; &#58;core&#58;testing-android, the Firebase emulator REST helpers shared by both androidTes… | done | none | implementer |  |
 | M2-50.4 | Flow tests 1e&#58; an admin seeding write in &#58;core&#58;testing-android, a Firestore document written p… | done | M2-50 | implementer |  |
 | M2-50.2 | Flow tests 1a&#58; cleartext to 10.0.2.2 for the debug app, the build guard's exception and the releas… | done | none | implementer |  |
-| M2-50.3 | Flow tests 1c&#58; the Hilt androidTest harness that runs the real app against the emulator suite, an… | ready | M2-50, M2-50.2 | implementer |  |
+| M2-50.3 | Flow tests 1c&#58; the Hilt androidTest harness that runs the real app against the emulator suite, an… | in progress | M2-50, M2-50.2 | implementer | [#807](https://github.com/bondo/tally/issues/807) |
 | M2-50.1 | Flow tests 1d&#58; sign-up smoke through the real UI against the Auth emulator | blocked | M2-50.3 | implementer |  |
 | M2-51 | Flow tests 2&#58; end-to-end journey, two users through the real UI&#58; sign-up and verification, name,… | blocked | M2-50.3, M2-50.1 | implementer |  |
 | M2-52 | Flow tests 3&#58; the journey goes on&#58; a shared and a private list, an item, the second user sees the… | blocked | M2-51, M2-30.1, M2-32, M2-34 | implementer |  |
@@ -566,7 +566,7 @@ flowchart LR
     n17["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
     n18["M2-34 Share and stop sharing (VIS-02, VIS-04#59;… (blocked)"]:::blocked
     n19["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (blocked)"]:::blocked
-    n20["M2-50.3 Flow tests 1c: the Hilt androidTest ha… (ready)"]:::ready
+    n20["M2-50.3 Flow tests 1c: the Hilt androidTest ha… (in progress)"]:::progress
     n21["M2-50.1 Flow tests 1d: sign-up smoke through … (blocked)"]:::blocked
     n22["M2-51 Flow tests 2: end-to-end journey, two… (blocked)"]:::blocked
     n23["M2-52 Flow tests 3: the journey goes on: a s… (blocked)"]:::blocked
