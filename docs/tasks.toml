@@ -2559,7 +2559,7 @@ status = "todo"
 assignee = "process"
 risk = "normal"
 depends_on = ["M1-02", "M1-03", "M1-04", "M1-05", "M1-06", "M1-07", "M1-08", "M1-09", "M1-10", "M1-11", "M1-12", "M1-13", "M1-14", "M1-15", "M1-16", "M1-17", "M1-18", "M1-19", "M1-20", "M1-21", "M1-22", "M1-24", "M1-25", "M1-122", "M1-123", "M1-125", "M1-26", "M1-27", "M1-28", "M1-29", "M1-30", "M1-60", "M1-62", "M1-31", "M1-32", "M1-33", "M1-35", "M1-36", "M1-37", "M1-38", "M1-39", "M1-40", "M1-41", "M1-42", "M1-43", "M1-44", "M1-45", "M1-46", "M1-47", "M1-49", "M1-50", "M1-51", "M1-52", "M1-53", "M1-54", "M1-68", "M1-69", "M1-82", "M2-66", "M2-67", "M2-68", "M2-69"]
-notes = "Opus worker (docs/reviews/README.md section 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace.py check --milestone M1; E2 and E6 do not apply to M1: no row had a class and M1 had no R10; owner decision 7576740539, T4); trace gaps become test-only M1 rows; story-to-test trace incl. START-01 and AUTH-12, escaped issues; findings target M2. Add M1-34 here and to M1-FU when PR #249 merges"
+notes = "Opus worker (docs/reviews/README.md section 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace_check.py check --milestone M1; E2 and E6 do not apply to M1: no row had a class and M1 had no R10; owner decision 7576740539, T4); trace gaps become test-only M1 rows; story-to-test trace incl. START-01 and AUTH-12, escaped issues; findings target M2. Add M1-34 here and to M1-FU when PR #249 merges"
 
 [[task]]
 id = "M1-34"
@@ -2958,7 +2958,7 @@ notes = "Only under Q1 A (else dropped). area:security-rules. Anyone who may upd
 id = "M2-14"
 title = "Rules: list parts of HH-05, HH-06 and AUTH-04 (owner's unshare in Remove, each batch order)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-08", "M2-11"]
@@ -3048,11 +3048,21 @@ notes = "Split before review (section 7.1, 775 counted lines): this PR holds the
 id = "M2-19.1"
 title = "Data: items 1, the edit: a Save as an update() of the changed fields and the flip as a counted batch (part 2 of M2-19)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-19"]
-notes = "area:sync-merge. Items.save: update() of the changed name and years only (a cleared year is FieldValue.delete()), never set(merge); a changed have as M2-06's counted batch of its own through FirestoreItems.commit (PLAN 3.1 Items); an edit of an item not in the copy answers removed; a queued edit the server denies is left to M2-20, which builds the read-back and messages of every denied write ('item removed', PLAN 3.2). FakeItems in :core:testing (memory-backed open, add and save, as FakeLists; M2.md section 1). A pure save plan in core/domain with property tests (exactly the differing fields; the flip only when have changes). Emulator tests: the split save (list updatedAt unchanged by an edit; a rename with a tick both land), an offline edit racing another phone's counted delete (the item does not come back). A first version of all of it is in M2-19's PR commits 70563dc and ddb6785 (PR #781, git fetch origin pull/781/head)"
+notes = "Split before review (section 7.1, 536 counted lines): this PR holds the save plan, Items.save (from the item as the edit sheet opened it), FirestoreItems.save and the emulator tests; FakeItems is M2-19.1.1. Original notes: area:sync-merge. Items.save: update() of the changed name and years only (a cleared year is FieldValue.delete()), never set(merge); a changed have as M2-06's counted batch of its own through FirestoreItems.commit (PLAN 3.1 Items); an edit of an item not in the copy answers removed; a queued edit the server denies is left to M2-20, which builds the read-back and messages of every denied write ('item removed', PLAN 3.2). FakeItems in :core:testing (memory-backed open, add and save, as FakeLists; M2.md section 1). A pure save plan in core/domain with property tests (exactly the differing fields; the flip only when have changes). Emulator tests: the split save (list updatedAt unchanged by an edit; a rename with a tick both land), an offline edit racing another phone's counted delete (the item does not come back). A first version of all of it is in M2-19's PR commits 70563dc and ddb6785 (PR #781, git fetch origin pull/781/head)"
+
+[[task]]
+id = "M2-19.1.1"
+title = "Data: items 1, FakeItems in :core:testing with the Items contract tests (part 3 of M2-19)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-19.1"]
+notes = "Split from M2-19.1 before review (section 7.1). FakeItems in :core:testing: memory-backed open, add and save (and any later Items call already on main), as FakeLists (M2.md section 1); the save plans with ItemSavePlan.of from the opened item, applies only the changed fields and the flip unless the copy holds it, and moves haveCount. Contract tests in core/domain (ItemsTest, as ListsTest): the add, the split save, a field another phone changed while the sheet was open is kept, a save that changes nothing writes nothing, the refusal order (name, list, years, item), access lost ending the open list, the full list. A first version of both files is in M2-19.1's PR at commit 916d457 (PR #805, git fetch origin pull/805/head)"
 
 [[task]]
 id = "M2-20"
@@ -3221,7 +3231,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-29", "M2-20"]
+depends_on = ["M2-29", "M2-20", "M2-19.1.1"]
 notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.4 (dialog M2-30.1) opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
 
 [[task]]
@@ -3231,8 +3241,8 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-31", "M2-19.1"]
-notes = "Sheets per list type; name and year errors (the largest year a format argument, #198 item 4); either year alone; re-release before release allowed; input stays open after add; the quiet 'Already in this list' hint (OQ-11); 'This list is full' at 2,000 items (L8); clearing a year removes it. Compose tests per criterion, goldens"
+depends_on = ["M2-31", "M2-19.1", "M2-19.1.1"]
+notes = "The edit sheet keeps the ListItem it opened with and passes it to Items.save, never the open list's item at Save time (M2-19.1). Sheets per list type; name and year errors (the largest year a format argument, #198 item 4); either year alone; re-release before release allowed; input stays open after add; the quiet 'Already in this list' hint (OQ-11); 'This list is full' at 2,000 items (L8); clearing a year removes it. Compose tests per criterion, goldens"
 
 [[task]]
 id = "M2-33"
@@ -3588,21 +3598,21 @@ notes = "#713 fix 5, optional: M2-O3 decides whether it goes ahead (dropped othe
 id = "M2-66"
 title = "Trace 1: acceptance-line ids in the stories file and the trace check's id rules, run by verify.sh and the tasks job"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7576740539 item 2 (docs/TESTING.md section 5, T1, T3). Risk class B. Tooling env (TALLY_TASK=tooling: .github/workflows/ci.yml, the tasks job), owner merge. Every Given/When/Then line of docs/product/stories.md sections 1 to 7 (146 on 2026-12-10) ends with `<!-- ac: <STORY>.<n> <milestone> -->`: n counts the story's lines in order from 1, gaps allowed later (a removed line's number is never reused); the milestone is the one that builds the line (the Stories in Mx lines of docs/milestones/M1.md and M2.md; the list parts of HH-05, HH-06 and AUTH-04 and all of AUTH-09 are M2). Nothing else in the stories text changes (docs_check skips HTML comments). New scripts/trace.py (standard library, run with python3 -I) with `check`, a new verify.sh step `trace` (also under --fast) and its tests scripts/test_trace.py (step `trace-tests`); both are added to the ci.yml tasks job. Test first on fixture stories files, each test failing before the code: a well-formed file passes. Negative cases, each exit 1 naming file:line and the reason: an acceptance line without a comment; a duplicate id; an id whose story is not the story it sits under (LIST-02.1 under LIST-03); a malformed id or the number 0; a milestone not in docs/tasks.toml; a comment on a line that is not an acceptance line. A section 8 (Not in v1) line needs none. The real stories file passes. A CI-shape check the new steps touch (scripts/check_ci_hardening.py and the like) changes test-first in the same PR. About 380 changed lines, 146 of them the stories file"
+notes = "Owner decision 7576740539 item 2 (docs/TESTING.md section 5, T1, T3). Risk class B. Tooling env (TALLY_TASK=tooling: .github/workflows/ci.yml, the tasks job), owner merge. Every Given/When/Then line of docs/product/stories.md sections 1 to 7 (146 on 2026-12-10) ends with `<!-- ac: <STORY>.<n> <milestone> -->`: n counts the story's lines in order from 1, gaps allowed later (a removed line's number is never reused); the milestone is the one that builds the line (the Stories in Mx lines of docs/milestones/M1.md and M2.md; a line that two milestones build takes the earlier one, so AUTH-04.1, HH-05.1, HH-05.2, HH-06.1 and HH-06.7 are M1, and all of AUTH-09 is M2). Nothing else in the stories text changes (docs_check skips HTML comments). New scripts/trace_check.py (standard library, run with python3 -I) with `check`, a new verify.sh step `trace` (also under --fast) and its tests scripts/test_trace_check.py (step `trace-tests`); both are added to the ci.yml tasks job. Test first on fixture stories files, each test failing before the code: a well-formed file passes. Negative cases, each exit 1 naming file:line and the reason: an acceptance line without a comment; a duplicate id; an id whose story is not the story it sits under (LIST-02.1 under LIST-03); a malformed id or the number 0; a milestone not in docs/tasks.toml; a comment on a line that is not an acceptance line. A section 8 (Not in v1) line needs none. The real stories file passes. A CI-shape check the new steps touch (scripts/check_ci_hardening.py and the like) changes test-first in the same PR. About 380 changed lines, 146 of them the stories file"
 
 [[task]]
 id = "M2-67"
-title = "Trace 2: trace tags in test files, the untraced-line check for closed milestones and --milestone, and trace.py report"
+title = "Trace 2: trace tags in test files, the untraced-line check for closed milestones and --milestone, and trace_check.py report"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-66"]
-notes = "Owner decision 7576740539 item 2 (docs/TESTING.md sections 1 and 5, T2, T3). Risk class B. Normal env (scripts/trace.py and its tests only; the verify.sh step and the tasks job step exist from M2-66). A tag is a comment line `trace: <task id> <line id> ...` (`//` in .kt and .ts, `#` in .py) in a test tree of TESTING.md section 1; the level comes from the directory: core/*/src/test, app/src/test, scripts/test_*.py and the scripts/hooks tests are component; firebase/test and core/data/src/androidTest integration; app/src/androidTest system. A line is traced when a tag names it, charter-only when only a TESTING.md section 7 row names it (this row turns that table's Lines column into line ids, keeping only lines no automated test can reach), untraced otherwise. `check` also fails on: a tag naming an unknown line id or a task id that is not in docs/tasks.toml; a malformed tag (task id not first, a lowercase id, a line id without its story); a tag with a task id and no line id is valid (rows whose tests assert no acceptance line, TESTING.md section 5, R1-04); a tag in a file outside the test trees; and an untraced line of a closed milestone (every row of it finished in tasks.py's sense) or of `--milestone Mx`, listing every such id. `report` prints per milestone the traced, charter-only and untraced counts and the untraced ids, and per story the levels that trace it; `report --json` is what M2-73 reads. Test first on fixture trees, each failing before the code: a tag in each language is found at the right level; a task-only tag `trace: M2-78` is accepted and counts for that row only; negative cases, each exit 1: unknown line id, unknown task id, malformed tag, tag in a main source file; a closed-milestone fixture with one untraced line exits 1 naming it, the same fixture with one row still todo exits 0, and `--milestone` on it exits 1; a line named only by a charter is charter-only, not traced. On the real repository `check` passes (M1 stays open while M1-48 waits for M2-68 and M2-69). About 350 changed lines"
+notes = "Owner decision 7576740539 item 2 (docs/TESTING.md sections 1 and 5, T2, T3). Risk class B. Normal env (scripts/trace_check.py and its tests only; the verify.sh step and the tasks job step exist from M2-66). A tag is a comment line `trace: <task id> <line id> ...` (`//` in .kt and .ts, `#` in .py) in a test tree of TESTING.md section 1; the level comes from the directory: core/*/src/test, app/src/test, scripts/test_*.py and the scripts/hooks tests are component; firebase/test and core/data/src/androidTest integration; app/src/androidTest system. A line is traced when a tag names it, charter-only when only a TESTING.md section 7 row names it (this row turns that table's Lines column into line ids, keeping only lines no automated test can reach), untraced otherwise. `check` also fails on: a tag naming an unknown line id or a task id that is not in docs/tasks.toml; a malformed tag (task id not first, a lowercase id, a line id without its story); a tag with a task id and no line id is valid (rows whose tests assert no acceptance line, TESTING.md section 5, R1-04); a tag in a file outside the test trees; and an untraced line of a closed milestone (every row of it finished in tasks.py's sense) or of `--milestone Mx`, listing every such id. `report` prints per milestone the traced, charter-only and untraced counts and the untraced ids, and per story the levels that trace it; `report --json` is what M2-73 reads. Test first on fixture trees, each failing before the code: a tag in each language is found at the right level; a task-only tag `trace: M2-78` is accepted and counts for that row only; negative cases, each exit 1: unknown line id, unknown task id, malformed tag, tag in a main source file; a closed-milestone fixture with one untraced line exits 1 naming it, the same fixture with one row still todo exits 0, and `--milestone` on it exits 1; a line named only by a charter is charter-only, not traced. On the real repository `check` passes (M1 stays open while M1-48 waits for M2-68 and M2-69). About 350 changed lines"
 
 [[task]]
 id = "M2-68"
@@ -3612,7 +3622,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-67"]
-notes = "Owner decision 7576740539 item 2 (docs/TESTING.md section 5). Risk class C. Normal env. Test-only: comment lines on existing tests, no test logic changes. For every M1 line of START-01 and AUTH-01 to AUTH-12 (AUTH-09 is M2), find the tests that assert it (most KDocs already name the task and story, as SignInFlowTest's M1-134 (AUTH-01, AUTH-07)) and add a `trace:` tag with the id of the task that wrote the test. A tag goes only on a test that would fail if the line were not met (REVIEW item 3), never on one that only renders the screen. Done when `trace.py report` shows each of these lines traced, or the PR body names it as a gap with the reason (no test asserts it). Gaps are not fixed here: M1-48 makes them test-only M1 rows (TESTING.md section 6). `trace.py check` passes; the PR body has `trace.py check --milestone M1`'s output for these stories. The reviewer samples at least 10 tags and confirms each test asserts its line; a wrong tag is a minor finding. About 200 changed lines"
+notes = "Owner decision 7576740539 item 2 (docs/TESTING.md section 5). Risk class C. Normal env. Test-only: comment lines on existing tests, no test logic changes. For every M1 line of START-01 and AUTH-01 to AUTH-12 (AUTH-09 is M2), find the tests that assert it (most KDocs already name the task and story, as SignInFlowTest's M1-134 (AUTH-01, AUTH-07)) and add a `trace:` tag with the id of the task that wrote the test. A tag goes only on a test that would fail if the line were not met (REVIEW item 3), never on one that only renders the screen. Done when `trace_check.py report` shows each of these lines traced, or the PR body names it as a gap with the reason (no test asserts it). Gaps are not fixed here: M1-48 makes them test-only M1 rows (TESTING.md section 6). `trace_check.py check` passes; the PR body has `trace_check.py check --milestone M1`'s output for these stories. The reviewer samples at least 10 tags and confirms each test asserts its line; a wrong tag is a minor finding. About 200 changed lines"
 
 [[task]]
 id = "M2-69"
@@ -3622,7 +3632,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-67"]
-notes = "Owner decision 7576740539 item 2 (docs/TESTING.md section 5). Risk class C. Normal env. As M2-68, for the M1 lines of HH-01 to HH-06, LANG-01, LANG-02 and SYNC-03, and for every M2 line that a test of an M2 row done when this row starts already asserts (for example ListsViewModelTest's M2-29 LIST-01, and the rules tests in firebase/test for M2-07 to M2-10). Runs beside M2-68. M2 lines with no test yet are not gaps here: their rows are still open. M1 gaps are listed in the PR body for M1-48. `trace.py check` passes; the reviewer samples at least 10 tags. About 250 changed lines"
+notes = "Owner decision 7576740539 item 2 (docs/TESTING.md section 5). Risk class C. Normal env. As M2-68, for the M1 lines of HH-01 to HH-06, LANG-01, LANG-02 and SYNC-03, and for every M2 line that a test of an M2 row done when this row starts already asserts (for example ListsViewModelTest's M2-29 LIST-01, and the rules tests in firebase/test for M2-07 to M2-10). Runs beside M2-68. M2 lines with no test yet are not gaps here: their rows are still open. M1 gaps are listed in the PR body for M1-48. `trace_check.py check` passes; the reviewer samples at least 10 tags. About 250 changed lines"
 
 [[task]]
 id = "M2-70"
@@ -3662,7 +3672,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-67", "M2-70"]
-notes = "Owner decision 7576740539 item 4 (docs/TESTING.md sections 3, 6 and 8, T6). Risk class B. Normal env. New scripts/coverage_model.py (standard library, python3 -I, no network): a pure function of the repository tree, reading trace.py's lines and tags (M2-67), docs/tasks.toml through tasks.py (risk_class, status, assignee) and docs/product/flow.md section 9 (stories with a flow), returning a dict (`--json` prints it) with: (a) per milestone with acceptance lines: traced, charter-only and untraced counts; (b) per class, done implementer rows covered at the required level (any tag naming the row's task id counts, with or without line ids; the row's kind comes from where its tagged tests live, TESTING.md section 3: class A app-code rows (a tag under core/ or app/) need component and integration, class A rules rows (tags only in firebase/test) integration, class A tooling rows (tags only under scripts/) component; B and C any level), not covered, and two groups shown apart and never in a slice: done rows without a class, and docs-only rows (title ending in `(docs)`, TESTING.md section 3) with no tag; (c) per story area (START, AUTH, HH, LIST, ITEM, VIS, SYNC, LANG): covered at system level or not, and per story: traced at system level, traced only below it, untraced. Test first on fixture trees with known counts, one per slice, each failing before the code. Negative and edge cases: a class A app-code row with only component tests is not covered, with component and integration it is; a class A rules row with integration tags only is covered; a class A tooling row with component tags only is covered; a row covered through task-only tags counts like one with line ids; a class B row with no tag is not covered; a class A `(docs)` row with no tag is docs-only, the same row with a component tag only is not covered; a tag outside the test trees counts nothing; an empty milestone or class gives zeros, not a division error; the output is the same for the same tree (sorted). About 350 changed lines"
+notes = "Owner decision 7576740539 item 4 (docs/TESTING.md sections 3, 6 and 8, T6). Risk class B. Normal env. New scripts/coverage_model.py (standard library, python3 -I, no network): a pure function of the repository tree, reading trace_check.py's lines and tags (M2-67), docs/tasks.toml through tasks.py (risk_class, status, assignee) and docs/product/flow.md section 9 (stories with a flow), returning a dict (`--json` prints it) with: (a) per milestone with acceptance lines: traced, charter-only and untraced counts; (b) per class, done implementer rows covered at the required level (any tag naming the row's task id counts, with or without line ids; the row's kind comes from where its tagged tests live, TESTING.md section 3: class A app-code rows (a tag under core/ or app/) need component and integration, class A rules rows (tags only in firebase/test) integration, class A tooling rows (tags only under scripts/) component; B and C any level), not covered, and two groups shown apart and never in a slice: done rows without a class, and docs-only rows (title ending in `(docs)`, TESTING.md section 3) with no tag; (c) per story area (START, AUTH, HH, LIST, ITEM, VIS, SYNC, LANG): covered at system level or not, and per story: traced at system level, traced only below it, untraced. Test first on fixture trees with known counts, one per slice, each failing before the code. Negative and edge cases: a class A app-code row with only component tests is not covered, with component and integration it is; a class A rules row with integration tags only is covered; a class A tooling row with component tags only is covered; a row covered through task-only tags counts like one with line ids; a class B row with no tag is not covered; a class A `(docs)` row with no tag is docs-only, the same row with a component tag only is not covered; a tag outside the test trees counts nothing; an empty milestone or class gives zeros, not a division error; the output is the same for the same tree (sorted). About 350 changed lines"
 
 [[task]]
 id = "M2-74"
@@ -3761,8 +3771,8 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
-notes = "Opus worker (docs/reviews/README.md 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace.py check --milestone M2, the coverage donuts); story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
+notes = "Opus worker (docs/reviews/README.md 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace_check.py check --milestone M2, the coverage donuts); story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
 id = "M2-FU"
@@ -4573,11 +4583,11 @@ notes = "From R1-02 of PR 693. MO-04 adds section 10 marked as a draft (`[To app
 id = "MO-O17"
 title = "API keys, step 1: record both Firebase keys' settings and 30-day traffic per API, and which key the Auth email links carry"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-O11"]
-notes = "docs/milestones/M1.md R8 (owner request of 2026-12-08). The baseline for every later key step and its rollback; changes nothing. Google Cloud console, project tally-c1a15: (1) APIs and Services, Credentials, API keys: for 'Android key (auto created by Firebase)' and 'Browser key (auto created by Firebase)' open each key and screenshot its Application restrictions and the full list of 25 APIs under API restrictions (the rollback copy). (2) APIs and Services, Enabled APIs and services, range 30 days: for each API with traffic open it, Metrics, filter Credentials to each key, and note requests and 4xx per API and key (if the page offers no Credentials filter, note what it offers). (3) Firebase console, Project settings, General: note the last 4 characters of the Web API key. (4) On the Play internal build: request a password reset and sign up a fresh email; in each email link note the last 4 characters of the apiKey parameter and which key they match (Credentials, Show key). Post the table (key, API, requests, 4xx), the screenshots and the link answer on this to-do's issue, with key values reduced to their last 4 characters (public values, but short is enough). Decides MO-O19 (it is skipped if the links carry the Android key) and MO-O20"
+notes = "docs/milestones/M1.md R8 (owner request of 2026-12-08). The baseline for every later key step and its rollback; changes nothing. Google Cloud console, project tally-c1a15: (1) APIs and Services, Credentials, API keys: for 'Android key (auto created by Firebase)' and 'Browser key (auto created by Firebase)' open each key and screenshot its Application restrictions and the full list of 25 APIs under API restrictions (the rollback copy). (2) APIs and Services, Enabled APIs and services, range 30 days: for each API with traffic open it, Metrics, filter Credentials to each key, and note requests and 4xx per API and key (if the page offers no Credentials filter, note what it offers). (3) Firebase console, Project settings, General: note the last 4 characters of the Web API key. (4) On the Play internal build: request a password reset and sign up a fresh email; in each email link note the last 4 characters of the apiKey parameter and which key they match (Credentials, Show key). Post the table (key, API, requests, 4xx), the screenshots and the link answer on this to-do's issue, with key values reduced to their last 4 characters (public values, but short is enough). Decides MO-O19 (it is skipped if the links carry the Android key) and MO-O20. Done by owner decision 7626559196 with the readout on #812 (7626511500); the per-key split and the email-link check were dropped"
 
 [[task]]
 id = "MO-O18"
@@ -4587,17 +4597,17 @@ status = "todo"
 assignee = "owner"
 risk = "high"
 depends_on = ["MO-O17"]
-notes = "docs/milestones/M1.md R8. Risk high: a wrong cut refuses sign-in or Firestore for every install; rollback restores MO-O17's list. Keep identitytoolkit, securetoken, firestore, datastore, firebaseappcheck, firebaseinstallations and firebasetelemetry (Firebase's per-product table for Auth, Firestore, App Check and Crashlytics) and firebase and logging (the table's all-products rows), plus every other API that MO-O17 saw with traffic from this key, whether the table explains it or not (note each on the issue); such an API goes only in a later step of its own, once shown unneeded, with the same check. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Android key (auto created by Firebase)', API restrictions: Restrict key, untick the rest, Save. Wait 10 minutes, then run the R8 check (a) to (f) on the Play internal build and post the result next to MO-O17's baseline; a failed check is rolled back the same day. Independent of MO-O8; done before App Check enforcement (M6)"
+notes = "docs/milestones/M1.md R8. Risk high: a wrong cut refuses sign-in or Firestore for every install; rollback restores MO-O17's list. Keep identitytoolkit, securetoken, firestore, datastore, firebaseappcheck, firebaseinstallations and firebasetelemetry (Firebase's per-product table for Auth, Firestore, App Check and Crashlytics) and firebase and logging (the table's all-products rows), plus every other API that MO-O17 saw with traffic from this key, whether the table explains it or not (note each on the issue); such an API goes only in a later step of its own, once shown unneeded, with the same check. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Android key (auto created by Firebase)', API restrictions: Restrict key, untick the rest, Save. Wait 10 minutes, then run the R8 check (a) to (f) on the Play internal build and post the result next to MO-O17's baseline; a failed check is rolled back the same day. Independent of MO-O8; done before App Check enforcement (M6). Owner decision 7626559196 item 2: keep Firebase's per-product list plus every API with traffic in the combined 30-day view on #812 (a superset, so nothing in use is cut)"
 
 [[task]]
 id = "MO-O19"
 title = "API keys, step 3: restrict the Android key to dk.bjarkebjarke.tally and the three Play signing SHA-1s (checked on the Play build)"
 milestone = "MO"
-status = "todo"
+status = "dropped"
 assignee = "owner"
 risk = "high"
 depends_on = ["MO-O18", "M1-217"]
-notes = "docs/milestones/M1.md R8. Skipped if MO-O17 found the Android key in the Auth email links (the browser action page sends no Android headers, so every verification and reset link would fail): then this row's status becomes dropped with that reason in its notes, through a status-sync PR (an issue closed as not planned does not finish an owner task), which frees MO-07. Waits for the CI debug APK drop (owner decision 7522837739 item 2): the test key D7:6D:7F:... is not listed, so the main-push debug APK would be refused. The drop is M1-217 (in depends_on), so the first step here is a check: the latest push to main has no tally-debug-<sha> artifact (Actions, the ci run of that push); if it has one, stop. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Android key (auto created by Firebase)', Application restrictions: Android apps; Add an item three times, each with package name dk.bjarkebjarke.tally and one SHA-1: 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7 (deployment certificate, signs installs today), DB:42:6C:11:42:71:36:14:2C:BE:8F:EB:5F:10:D6:10:05:30:16:B3 and 04:29:8E:64:70:DD:99:1A:A5:22:9A:CE:D3:58:31:1A:4A:33:3E:F9 (hybrid certificates Play may switch to; #695 comment 7520780779); Save. Wait 10 minutes, then run the R8 check (a) to (f) on the Play internal build installed from Play (a sideloaded or local build is refused by design) and post the result; a failed check is rolled back the same day. When Play rotates or adds a signing certificate, its SHA-1 is added here first. Done before App Check enforcement (M6)"
+notes = "docs/milestones/M1.md R8. Skipped if MO-O17 found the Android key in the Auth email links (the browser action page sends no Android headers, so every verification and reset link would fail): then this row's status becomes dropped with that reason in its notes, through a status-sync PR (an issue closed as not planned does not finish an owner task), which frees MO-07. Waits for the CI debug APK drop (owner decision 7522837739 item 2): the test key D7:6D:7F:... is not listed, so the main-push debug APK would be refused. The drop is M1-217 (in depends_on), so the first step here is a check: the latest push to main has no tally-debug-<sha> artifact (Actions, the ci run of that push); if it has one, stop. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Android key (auto created by Firebase)', Application restrictions: Android apps; Add an item three times, each with package name dk.bjarkebjarke.tally and one SHA-1: 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7 (deployment certificate, signs installs today), DB:42:6C:11:42:71:36:14:2C:BE:8F:EB:5F:10:D6:10:05:30:16:B3 and 04:29:8E:64:70:DD:99:1A:A5:22:9A:CE:D3:58:31:1A:4A:33:3E:F9 (hybrid certificates Play may switch to; #695 comment 7520780779); Save. Wait 10 minutes, then run the R8 check (a) to (f) on the Play internal build installed from Play (a sideloaded or local build is refused by design) and post the result; a failed check is rolled back the same day. When Play rotates or adds a signing certificate, its SHA-1 is added here first. Done before App Check enforcement (M6). Dropped by owner decision 7626559196 item 3: with no step 4 check the Auth email links are assumed to carry the Android key, and the browser action page sends no Android headers; the Android key stays unrestricted by application, API-limited by MO-O18"
 
 [[task]]
 id = "MO-O20"
@@ -4719,7 +4729,27 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7566120962 items 1-3 on #733. Decisions-only: PC2 now fixes B at $1,600 per week (readings no longer recalibrate it; a reading only flags a mismatch of 15 points or more to the owner, item 2), PC1 says the fixed budget. No ORCHESTRATION.md line said readings recalibrate B. Docs only."
 
+[[task]]
+id = "M2-81"
+title = "Rules tests: the beforeAll initializeTestEnvironment of a suite times out at Jest's 5,000 ms hook default under load (flake)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "Found in M2-14 (#794). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Every rules suite in firebase/test calls initializeTestEnvironment in beforeAll with Jest's default 5,000 ms timeout (jest.config.cjs sets none). In two scripts/verify.sh runs on #794 a suite failed whole with 'Exceeded timeout of 5000 ms for a hook' at that call (spike, invites and items in one run; unshare in another), while the fuzz-mutant suites ran beside it under --maxWorkers=3; no test body ran. Jest's default sequencer runs a suite whose last run failed first, beside the two longest fuzz-mutant suites, which load a new rule set for every mutant on a cold emulator, so locally one failure repeats run after run (twice on #794 until its perf-cache entry in Jest's cacheDirectory was deleted; CI starts without one). Fix so a slow emulator start cannot fail a suite: a longer timeout for the setup hook of every suite (jest.config.cjs or each beforeAll), never shorter, with no fuzz case or RUNS lowered. Test first, failing before the change: a check that every test file's beforeAll that calls initializeTestEnvironment gets the longer timeout, with negative cases (a file without it). Changes the rules tests, so label area:security-rules (docs/PLAN.md 9.1). About 50 changed lines"
+
 # slot 2
+[[task]]
+id = "M2-82"
+title = "Tooling: scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and get_session replies; the sweep subagent only makes the calls and runs it"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7614004730 item 2 on #778 (standing rule MS3: a script over an agent when a script does the job more reliably). scripts/session_sweep.py is a formatter with two subcommands. `session_sweep.py ids PAGE_JSON...` reads the saved list_sessions pages (all pages of the after_id walk) and prints the ids to fetch: rows tagged `tally:*` or `listicles:*` whose bucket is not completed (the all-live sweep filter, so the subagent never decides which ids to fetch). `session_sweep.py lines REPLY_JSON...` reads the saved get_session replies and prints the Mode: sweep lines of agents/prompts/session-sweep.md (`id | role | status | bucket | context % | cost_usd | last action | needs_action`, sorted by bucket, then the count line), with the rules of that mode (context % from used_tokens / max_tokens as a whole percent in whole-number arithmetic, `?` where a field is missing, disconnected and fallback marks, last action at most 15 words on one line without pipe). The MCP session tools (list_sessions, get_session, archive_session) cannot be called from a script, so the calls stay with a cheap subagent; the sweep prompt then has the subagent only make the calls (list_sessions pages, then get_session on the ids `ids` printed), save the replies and run the two commands, and print their output. Everything after the calls is the script, as agent_metrics.py session-row already is for archive mode. Test-first (commit the failing tests first, wired into scripts/verify.sh and CI like the other script tests): a golden test of a saved reply set against the exact expected lines; negative cases: a reply with no usage field (`?`), used_tokens 0, a missing role tag, a session with a pipe or newline in its last action, in `ids` a completed session and an untagged or foreign-tagged session are dropped, and `lines` for given ids keeps a completed session (the all-live filter belongs to `ids` only), an empty list (only the count line), malformed JSON (a message naming the file, exit 1), and a property test that the output is one line per kept session. Files: scripts/session_sweep.py, scripts/test_session_sweep_script.py (name distinct from the existing prompt test), scripts/test_session_sweep.py (test_r1_03 pins the sentence 'call `get_session` on each kept session and build the line from that reply', which the rewrite changes), scripts/verify.sh, .github/workflows/ci.yml (CI names each test script in its own step), agents/prompts/session-sweep.md (the Mode: sweep text). Environment: TALLY_TASK=tooling, because agents/ and .github/ are process-file paths (the script and its tests alone are not); process-file edit, so the approver merges. Archive mode is unchanged. About 300 changed lines"
+
 [[task]]
 id = "M1-192"
 title = "Tooling: context_guard re-arms its reminders after a compaction, and the 1M hard stage fires before autocompaction"
@@ -4866,6 +4896,16 @@ pr = 586
 notes = "Owner decision 7412178313 item 1 on #545: no separate merge agent session. M1-193 states that the merge agent is the orchestrator and that the session rules are not used, but keeps their text to stay within its size: ORCHESTRATION 1.1 (send it to the merge agent, the one standing exception), 2.1 (role:merge-agent tag), 3.1 (merge-agent row), 5.4, 7.5 (the 7085221356 paragraph, Merge agent lifetime), 7.8 and 8.6, orchestrator.md (the spawn and rotation sentences, the archive sweep), agents/roles.yaml merge-agent, docs/PLAN.md, and their scripts/prompt_rules.py pins and tests (orch-merge-agent, the 7153510972 item 5 rows, the 7085221356 tests). Reword them for the orchestrator, move the pins to stale lists. Tooling env, process files"
 # slot 4
 [[task]]
+id = "M1-224"
+title = "Tooling: agent_metrics.py pacing follows the state-issue chain over the 7-day window and accepts identical duplicate session rows"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7610874705 item 3 (a) on #778 (the 02:14Z pacing run read 3 of 9 state issues: S $939 against $2,542 over 770 rows). `agent_metrics.py pacing` reads every state issue in the window itself: from the newest state issue it follows the 'replaces #N' line of each body back until an issue's rows are all older than min(resetsAt - 7 days, now - 24 h) (O and the 24 h burn count rows from before the week start, so the run right after a reset still needs the previous day's issue), and reads the comments of each (gh api, behind one small function the tests replace with saved JSON; the saved-file arguments stay). A session_id that appears twice with identical cost counts once; the same id with different costs still fails, naming both comments. Also, as the owner asked (relayed by orchestrator #129): the whole daily pacing computation is this one command, which prints the cap with S, B, R, H, O and r (the --line text) and holds no judgement, so the orchestrator or a cheap subagent only runs it and records the line. Test-first (commit the failing tests first, wired into scripts/verify.sh as test_agent_metrics.py already is): a three-issue chain with rows on each (S sums all, none counted twice); a chain stopping at the first issue older than the window; a run within 24 h after a reset still derives O from orchestrator rows on an issue older than week_start; an identical duplicate counts once; a duplicate with a different cost fails; a missing 'replaces' target, a chain loop and an unreadable issue fail with a message naming the issue; unchanged results for the saved-file mode. Files: scripts/agent_metrics.py, scripts/test_agent_metrics.py, the pacing text in docs/ORCHESTRATION.md only if it names a 'newest 3' limit (a grep found none). Environment: normal; scripts/agent_metrics.py and its tests are not process files. About 300 changed lines"
+
+[[task]]
 id = "M1-O24"
 title = "Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as required)"
 milestone = "M1"
@@ -4917,6 +4957,16 @@ depends_on = []
 notes = "Issue #724. After a create, the user doc shows the new householdId at once (local write) and the household listener starts; the server can refuse that listen (PERMISSION_DENIED) before the create batch has committed, and a listener ends on its first error, so FirestoreHouseholdDetails emits Gone and the screen stays on it until a restart. While the user's own create is open, HouseholdViewModel drops a refused household (Gone) or members (null) result and a failed invites read, and starts the three listens again when households.create returns, after the commit (no timer). A refusal at any other time is Gone at once. No rules change. Join has the same race: M1-218."
 
 # slot 5
+[[task]]
+id = "M1-225"
+title = "Tooling: owner usage readings as rows, and an agent_metrics.py `calibrate` command that fits B and flags a gap of 15 points or more"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-224"]
+notes = "Owner decision 7610874705 item 3 (b) on #778 (every owner reading of this week implied B of about $2,900 within 3 %; B stayed at $1,600 because nobody fitted it). A new `usage` row type (date-time, reading in whole percent, S at that time, the window's resetsAt) in the ledger format of scripts/agent_metrics.py, appended by the same script (`agent_metrics.py reading --percent N ...` prints the row; the orchestrator posts it) and read by `pacing`. `agent_metrics.py calibrate --budget B` over the rows of the window prints the fitted B (whole dollars, integer arithmetic: S x 100 / percent, the median of the readings) beside the given current B and, per reading, the gap in points between the reading and S/B with B the given budget (PC2), not the fitted one; it prints FLAG when a gap is 15 points or more and never changes B itself (PC2: the orchestrator tells the owner, B changes only by a decisions PR). No judgement in the script. Depends on M1-224 (same file, and it reads the chain). Test-first with negative cases: a percent over 100 or not a whole number, a missing S, a reading from another window ignored, a gap of exactly 14 and 15 points, a fitted B that differs from the given B so that the gap is flagged (the 29-point case of 7610644050 against $1,600), zero readings (a message, not a division by zero), the median of an even number of readings. Files: scripts/agent_metrics.py, scripts/test_agent_metrics.py. Environment: normal. About 250 changed lines"
+
 [[task]]
 id = "M1-215"
 title = "Household screen: Open invites follow joins (#726)"
@@ -4982,6 +5032,16 @@ notes = "Owner decisions 7377322851, 7377376183 and 7378458193 item 2 on #520 (a
 
 # slot 6
 [[task]]
+id = "M1-226"
+title = "Tooling: one cost ledger that is never rotated (session rows leave the state issues)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-224"]
+notes = "Owner decision 7610874705 item 3 (c) on #778 (rows live in comments of rotated state issues, so any window reader must walk the chain). One cost ledger file (docs/ledger/cost-ledger.txt, in the same row format, outside docs/metrics/*.txt so the agent-metrics.csv generator and its --check do not read it) that the session-row command appends to and nothing rotates; appends reach main through a periodic docs-only ledger PR (the output of `ledger-add` committed by an implementer), because the orchestrator's container does not push to main; `pacing` reads it first and the state-issue chain of M1-224 only for rows not yet in it. A script command `agent_metrics.py ledger-add` appends rows from a saved comment list, skipping an identical row already there (same rule as M1-224) and failing on the same session_id with a different cost. Test-first with negative cases: a row appended twice is stored once; a differing cost fails and leaves the file untouched; a malformed row fails with its line number; the file is never rewritten, only appended to (tested by comparing the old bytes as a prefix); docs/agent-metrics.csv and its --check are unchanged by a ledger with rows in it. The same PR changes docs/ORCHESTRATION.md section 6.1 so that the session rows' home is the ledger instead of the state issues (docs/ORCHESTRATION.md is not a process file). Files: scripts/agent_metrics.py, scripts/test_agent_metrics.py, docs/ledger/, docs/ORCHESTRATION.md. Environment: normal. About 300 changed lines"
+
+[[task]]
 id = "MO-O16"
 title = "Read why Google sign-in stops on the Play build: logcat status and the installed APK's signing certificates (for MO-05)"
 milestone = "MO"
@@ -5035,6 +5095,16 @@ depends_on = ["M1-27"]
 notes = "Owner decision 7522837739 on #663 item 1 (START-01, wireframe 41; follows the GitHub APK drop, 7459587617). Normal env, size S. app/src/main/kotlin/dk/bjarkebjarke/tally/update/UpdateScreen.kt: replace RELEASES_URL by an intent to market://details?id=dk.bjarkebjarke.tally, and https://play.google.com/store/apps/details?id=dk.bjarkebjarke.tally when no app handles the market link. The gate_update_note string changes in values/ and values-da/. No in-app update API. Test-first: a test that the link is the market one, that the https URL is the fallback when no store handles it, and that no github.com URL is left in the screen; the existing screen test and its golden follow the note change."
 
 # slot 7
+[[task]]
+id = "M1-227"
+title = "Tooling: agent_metrics.py `unrowed` lists idle sessions with no cost row, and the session-sweep.md cost_usd sentence (line 15) is corrected (running sessions do report cost)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-224"]
+notes = "Owner decision 7610874705 item 3 (d) on #778. `agent_metrics.py unrowed REPLY_JSON...` takes saved get_session replies (they carry status, role and external_metadata.usage.cost_usd; list_sessions rows and the sweep's non-completed lines hold no cost or no completed sessions, so neither is an input) and the metrics rows (ledger and chain as M1-224 reads them) and prints every idle or completed session that has no session row, one line each with its id, role and cost_usd as reported; running sessions are not listed. agents/prompts/session-sweep.md line 15 (the cost_usd sentence 'it is read only once a session is idle'; the owner's 'line 14' is off by one) is wrong: running sessions do report it, so the sentence is corrected (the `?` stays for a session whose usage field is missing). Test-first with negative cases: a session with a row is not listed; a running session is not listed; a completed session with no row is listed with its cost; a session whose cost_usd is missing is listed with `?`; an empty list prints nothing and succeeds; malformed input fails naming the line; prompt_rules.py or the session-sweep test still pass after the line change (add a pin test for the corrected sentence first). Files: scripts/agent_metrics.py, scripts/test_agent_metrics.py, agents/prompts/session-sweep.md, its test (test_session_sweep.py). Environment: TALLY_TASK=tooling, because agents/ is a process-file path (the script and its tests alone are not). About 200 changed lines"
+
 [[task]]
 id = "M1-207"
 title = "Process: the orchestrator sweeps sessions through a cheap subagent; routine worker results send no message"

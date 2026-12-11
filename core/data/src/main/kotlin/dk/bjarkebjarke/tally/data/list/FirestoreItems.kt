@@ -18,7 +18,10 @@ import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemBatch
 import dk.bjarkebjarke.tally.domain.list.ItemChange
+import dk.bjarkebjarke.tally.domain.list.ItemField
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemSave
+import dk.bjarkebjarke.tally.domain.list.ItemSavePlan
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -41,7 +44,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [Items] over Firestore (M2-19, PLAN 3.1 Items, 3.2). An open list is two snapshot listeners, the list doc and its
  * items, removed when the collector stops; each reports its `hasPendingWrites` to the session as the overview's do
  * (M2.md L19), under a name of its own per list. Writes are queued and not awaited, as in [FirestoreLists]: an add is
- * M2-06's counted batch, which the open list's copy of the list doc plans (its `itemCount` for the cap of L8).
+ * M2-06's counted batch, which the open list's copy of the list doc plans (its `itemCount` for the cap of L8); a Save
+ * is M2-19.1's split of [ItemSavePlan] on the open list's copy of the item.
  */
 class FirestoreItems(
     private val session: FirestoreSession,
@@ -161,9 +165,55 @@ class FirestoreItems(
         }
     }
 
+    override suspend fun save(
+        listId: String,
+        opened: ListItem,
+        fields: ItemFields,
+        have: Boolean,
+    ): ItemSave {
+        val uid = auth.currentUser?.uid
+        val list = uid?.let { cachedList(listId) }
+        val name = ListValidation.itemName(fields.name)
+        val years = list?.let { ListValidation.years(it.kind, fields.releaseYear, fields.reReleaseYear, currentYear()) }
+        val ok = name == null && years == null && list != null
+        val item = if (ok) cached { items(listId).document(opened.id.ifBlank { UNKNOWN }) }?.let(::item) else null
+        return when {
+            name != null -> ItemSave.InvalidName(name)
+            uid == null || list == null -> ItemSave.Failed
+            years != null -> ItemSave.InvalidYears(years)
+            item == null -> ItemSave.Removed
+            else -> send(listId, ItemSavePlan.of(opened, fields, have), item, fields, uid)
+        }
+    }
+
+    /**
+     * [plan]'s edit as an `update()` of the changed fields only, never `set(merge)`, so an edit of an item deleted
+     * meanwhile fails instead of bringing it back (PLAN 3.2); then its flip as M2-06's counted batch of its own,
+     * counted on the have of [item], the phone's copy, and not sent when the copy holds it already (PLAN 3.1 Items).
+     * Both queued, not awaited.
+     */
+    private fun send(
+        listId: String,
+        plan: ItemSavePlan,
+        item: ListItem,
+        fields: ItemFields,
+        uid: String,
+    ): ItemSave =
+        try {
+            // nothing in here suspends, so the IllegalStateException is never a CancellationException
+            val ref = items(listId).document(item.id)
+            if (plan.changed.isNotEmpty()) ref.update(plan.changed.associate { value(it, fields) } + stamp(uid))
+            plan.flip?.let { flip ->
+                CountedWrites.batch(flip, item.have)?.let { commit(listId, it, ref, mapOf(HAVE to flip.have), uid) }
+            }
+            ItemSave.Saved
+        } catch (expected: IllegalStateException) {
+            ItemSave.Failed // the instance a sign-out terminated
+        }
+
     /**
      * The item write of [batch] on [ref] with [fields], stamped by [uid], and, when it counts something, the list's
-     * counter update (M2.md L2). M2-19.1 and M2-20 send their flips through it too.
+     * counter update (M2.md L2). A Save's flip goes through it, and M2-20's writes will.
      */
     private fun commit(
         listId: String,
@@ -172,7 +222,7 @@ class FirestoreItems(
         fields: Map<String, Any>,
         uid: String,
     ) {
-        val stamped = fields + mapOf(UPDATED_AT to NOW, "updatedBy" to uid)
+        val stamped = fields + stamp(uid)
         val write = session.firestore().batch()
         if (batch.write == ItemWrite.Create) write.set(ref, stamped) else write.update(ref, stamped)
         batch.countedItem?.let { counted ->
@@ -191,14 +241,7 @@ class FirestoreItems(
 
     /** The open list in the phone's copy, which its listener keeps; null when it is not there or being deleted. */
     private suspend fun cachedList(listId: String): TallyList? =
-        cached(list(listId))?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
-
-    private suspend fun cached(ref: DocumentReference): DocumentSnapshot? =
-        try {
-            started { ref.get(Source.CACHE) }.await().takeIf { it.exists() }
-        } catch (expected: FirebaseFirestoreException) {
-            null // not in the copy, or the instance was terminated
-        }
+        cached { list(listId) }?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
 
     private companion object {
         val INCLUDE = MetadataChanges.INCLUDE
@@ -214,6 +257,26 @@ private const val CREATED_BY = "createdBy"
 private const val CREATED_AT = "createdAt"
 private const val UPDATED_AT = "updatedAt"
 private val NOW: FieldValue = FieldValue.serverTimestamp()
+
+private suspend fun cached(ref: () -> DocumentReference): DocumentSnapshot? =
+    try {
+        started { ref().get(Source.CACHE) }.await().takeIf { it.exists() }
+    } catch (expected: FirebaseFirestoreException) {
+        null // not in the copy, or the instance was terminated
+    }
+
+private fun stamp(uid: String) = mapOf(UPDATED_AT to NOW, "updatedBy" to uid)
+
+/** A changed field's new value; a cleared year is removed. */
+private fun value(
+    field: ItemField,
+    fields: ItemFields,
+): Pair<String, Any> =
+    when (field) {
+        ItemField.Name -> NAME to ListValidation.normalizedItemName(fields.name)
+        ItemField.ReleaseYear -> RELEASE to (fields.releaseYear ?: FieldValue.delete())
+        ItemField.ReReleaseYear -> RE_RELEASE to (fields.reReleaseYear ?: FieldValue.delete())
+    }
 
 private fun item(doc: DocumentSnapshot): ListItem? =
     doc.getString(NAME)?.let { name ->

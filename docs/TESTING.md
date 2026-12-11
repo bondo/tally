@@ -85,13 +85,13 @@ names its task id, with or without acceptance lines (section 5).
 
 * Each Given/When/Then line of `docs/product/stories.md` sections 1 to 7 gets an id and its milestone in an HTML comment at
   its end, for example `<!-- ac: LIST-02.3 M2 -->` (M2-66). Ids follow the line order once, are then fixed, and a removed id
-  is never reused. A story split across milestones (HH-05, HH-06, AUTH-04) gives each line the milestone that builds it.
+  is never reused. A story split across milestones (HH-05, HH-06, AUTH-04) gives each line the milestone that builds it; a line that two milestones build takes the earlier one.
 * A test names what it covers in a comment on the test or its class: `trace: M2-30.1 LIST-02.1 LIST-02.3` (task id first,
   then line ids; `//` in Kotlin and TypeScript, `#` in Python). A row whose tests assert no acceptance line (tooling, the
   compat suite) tags its task id alone: `trace: M2-78`. The level comes from the file's directory (section 1).
-* `trace.py check` (M2-66, M2-67; in `verify.sh` and the `tasks` job) fails on a line without an id, a duplicate or
+* `trace_check.py check` (M2-66, M2-67; in `verify.sh` and the `tasks` job) fails on a line without an id, a duplicate or
   malformed id, a tag naming an unknown line or task, and, for a closed milestone (every row finished) or with
-  `--milestone Mx`, on an acceptance line no test names. `trace.py report` prints traced, charter-only and untraced lines
+  `--milestone Mx`, on an acceptance line no test names. `trace_check.py report` prints traced, charter-only and untraced lines
   per milestone and the levels per story.
 * A line that no automated test can reach (a real mail arriving, a real Google account) is covered by an owner charter
   that names it (section 7) and counts as charter-only, shown apart from traced on the status page.
@@ -102,7 +102,7 @@ From M1 on (M1-48, M2-39), the R8 worker checks these and puts the report in its
 
 | # | Exit criterion | Measured by |
 |---|---|---|
-| E1 | 100 % of the milestone's acceptance lines traced to an automated test, or to a charter run recorded on the R10 issue | `trace.py check --milestone Mx` exits 0 |
+| E1 | 100 % of the milestone's acceptance lines traced to an automated test, or to a charter run recorded on the R10 issue | `trace_check.py check --milestone Mx` exits 0 |
 | E2 | 100 % of the milestone's done class A and class B rows covered at their required levels (section 3); rows done before M2-71 have no class and are counted apart | the risk-class donut (M2-73, M2-74) |
 | E3 | every story of the milestone with a flow in `docs/product/flow.md` has a line traced from a system-level test or a charter run; the PLAN 7 done-when test passes | the system-level donut; the `ui` job |
 | E4 | all 15 required checks green on `main` at the milestone's last merge; Kover 95 % line / 90 % branch on `core/domain` and 80 % overall; PIT at or above its floor; no drop against the previous milestone | CI; R8 item 2 |
@@ -129,18 +129,20 @@ Recommendation: close | close after rows Mx-.. | not ready
 
 Format: *explore* a target *with* resources *to discover* information. 30 to 60 minutes each, on a real phone, notes on the
 milestone's R10 issue (M2-O2 for M1 and M2), findings as `feedback` issues as today. No new owner task: the owner picks the
-charters for each R10 run, at most three; a charter that names acceptance lines counts for E1 and E3 once run.
+charters for each R10 run, at most three; a charter that names acceptance lines counts for E1 and E3 once run. The Lines
+column holds line ids (`trace_check.py` reads it) and only lines no automated test can reach: a real mail, a real Google
+account, the share sheet, felt scrolling. A line a test traces counts as traced; a charter with no such line (C5, C8) has an empty cell.
 
 | # | Explore | With | To discover | Lines |
 |---|---|---|---|---|
-| C1 | sign-up and verification | a new email address, a real inbox, Danish and English | mail delivery, link handling across mail apps, wording | AUTH-05, AUTH-06, AUTH-08 |
-| C2 | Google sign-in and the other-method collision | a real Google account and a password account on the same address | the AUTH-10 message and the way back | AUTH-01, AUTH-10 |
-| C3 | invite and join | two phones, the real share sheet, a messaging app | link handling, the join screen, what each phone shows | HH-02, HH-03, HH-04 |
-| C4 | a shared list in a shop | two phones, airplane mode on and off while both edit | lost or doubled changes, the offline banner, catch-up time | SYNC-01, SYNC-02, ITEM-04 |
-| C5 | interruption | killing the app during a list delete, a join and an account deletion | resume after restart, nothing half done | LIST-04, HH-03, AUTH-04 |
-| C6 | Danish at 200 % with TalkBack, dark theme | system font size, TalkBack | cut-off text, reading order, missing labels | LANG-01, LANG-02 |
-| C7 | a 300-item collection list | a list filled from a file, a mid-range phone | scrolling, check speed, progress, sorting | ITEM-05, LIST-01 |
-| C8 | leaving, removal and ownership handover | three accounts in one household | which lists go and stay, what each member sees | HH-05, HH-06 |
+| C1 | sign-up and verification | a new email address, a real inbox, Danish and English | mail delivery, link handling across mail apps, wording | AUTH-05.3, AUTH-06.2, AUTH-06.3, AUTH-08.2, AUTH-08.3 |
+| C2 | Google sign-in and the other-method collision | a real Google account and a password account on the same address | the AUTH-10 message and the way back | AUTH-01.3, AUTH-10.3 |
+| C3 | invite and join | two phones, the real share sheet, a messaging app | link handling, the join screen, what each phone shows | HH-02.1, HH-03.1 |
+| C4 | a shared list in a shop | two phones, airplane mode on and off while both edit | lost or doubled changes, the offline banner, catch-up time | SYNC-01.3 |
+| C5 | interruption | killing the app during a list delete, a join and an account deletion | resume after restart, nothing half done | |
+| C6 | Danish at 200 % with TalkBack, dark theme | system font size, TalkBack | cut-off text, reading order, missing labels | LANG-01.2, LANG-02.1 |
+| C7 | a 300-item collection list | a list filled from a file, a mid-range phone | scrolling, check speed, progress, sorting | ITEM-05.4 |
+| C8 | leaving, removal and ownership handover | three accounts in one household | which lists go and stay, what each member sees | |
 
 ## 8. Coverage on the status page
 
@@ -154,7 +156,7 @@ a system-level test, and the stories traced at system level / only at lower leve
 
 | Row | What | Env | Class |
 |---|---|---|---|
-| M2-66 | Trace 1: acceptance-line ids in `docs/product/stories.md`, `trace.py` id checks, `verify.sh` and `tasks` job | tooling | B |
+| M2-66 | Trace 1: acceptance-line ids in `docs/product/stories.md`, `trace_check.py` id checks, `verify.sh` and `tasks` job | tooling | B |
 | M2-67 | Trace 2: test tags, the untraced-line check, `report` | normal | B |
 | M2-68 | Trace 3: tags on the existing START and AUTH tests | normal | C |
 | M2-69 | Trace 4: tags on the existing HH, LANG and SYNC-03 tests and the M2 tests so far | normal | C |
