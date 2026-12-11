@@ -103,6 +103,8 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   (7288334953 item 4, 7369209055.)
 * **MS2 This list.** The state body's `decisions` block keeps only one-off decisions still in flight, a one-off never
   enters this file, and a standing rule enters it only through a decisions-only PR. (7541568913 item 6.)
+* **MS3 Scripts over agents.** Always prefer a script over an agent when a script can do the same job more reliably;
+  an agent keeps only the calls a script cannot make. (owner decision 7614004730 item 1 on #778.)
 
 ## Already in the docs
 
