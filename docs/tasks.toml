@@ -3068,11 +3068,31 @@ notes = "Split from M2-19.1 before review (section 7.1). FakeItems in :core:test
 id = "M2-20"
 title = "Data: items 2, counted tick and delete, Undo, and the concurrency emulator tests (#207)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-19", "M2-19.1", "M2-12"]
-notes = "area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write is classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache), keeping its later changes of each item (classify takes the last) for Superseded (this client changed the item again since: neither resent nor shown; a create only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, M2-20 plans all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included; Stale is planned again and resent; Rejected is resent once, an Undo with createdBy null, then dropped); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). M2-20 owns the handling after a denial (resends, replays, the per-item record, messages) and settles it with emulator tests. Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
+notes = "Split before review (section 7.1, 628 counted lines): this PR holds Items.setHave, delete and undo as M2-06's counted batches planned on the phone's copy, UndoAdder (M2.md L5) with property tests, and the one-phone emulator tests with recounts; the two-phone races are M2-20.1 and the handling after a denial is M2-20.2. Original notes: area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write is classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache), keeping its later changes of each item (classify takes the last) for Superseded (this client changed the item again since: neither resent nor shown; a create only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, M2-20 plans all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included; Stale is planned again and resent; Rejected is resent once, an Undo with createdBy null, then dropped); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). M2-20 owns the handling after a denial (resends, replays, the per-item record, messages) and settles it with emulator tests. Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
+
+[[task]]
+id = "M2-20.1"
+title = "Data: items 2, two phones racing counted writes offline, each followed by a recount (part 2 of M2-20, #207)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20"]
+notes = "Split from M2-20 before review (section 7.1). area:sync-merge. Emulator tests in :core:data with two clients, the second a FirebaseApp of its own (its own Auth, copy and write queue; FirebaseEmulator.secondApp) signed in as another member of the list's household, with disableNetwork/enableNetwork: both tick one item offline, an untick racing a tick, concurrent deletes, an Undo after another phone's delete (the item comes back with its adder), the 2,001st item (1,999 seeded, both phones add one offline, one is denied, then the add answers ListFull); after each, itemCount and haveCount equal a recount (count() aggregates on the server). A first version of both files is in M2-20's PR commits c8f0891 and 84e7065. About 300 changed lines"
+
+[[task]]
+id = "M2-20.2"
+title = "Data: items 2, the handling after a denied item write: the server read-back, resends, replays and messages (part 3 of M2-20)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20"]
+notes = "Split from M2-20 before review (section 7.1). area:sync-merge. A denied counted write (M2-20's tick, delete and Undo, M2-19's add, M2-19.1's flip) and a denied edit are classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache; for example a transaction's read), keeping this client's later changes of each item (classify takes the last) for Superseded (this client changed the item again since: neither resent nor shown; a create only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, plan all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included); Stale is planned again and resent; Rejected is resent once, an Undo with createdBy null, then dropped (M2-20 sends a member's adder on a shared list, which the rules deny for a former member); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). Messages for M2-33 (item removed, list full, access lost) as events of the Items repository; benign shows nothing. Emulator tests per DeniedWrite kind, the Rejected Undo of a former member's item on a shared list, and the replay of later ticks and edits once the item exists again"
 
 [[task]]
 id = "M2-21"
@@ -3251,7 +3271,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-32"]
+depends_on = ["M2-32", "M2-20.2"]
 notes = "Remove from the edit sheet, gone at once; the Undo snackbar stays until acted on, dismissed or the list is left (OQ-39); Undo restores the item as it was. SYNC-02: 'this item was removed' after a denied edit; a list deleted, unshared or no longer readable leaves the list with a short message; a benign counted denial shows nothing. Compose tests"
 
 [[task]]
@@ -3731,7 +3751,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-20", "M2-33"]
+depends_on = ["M2-20.2", "M2-33"]
 notes = "Owner decision 7577984652 item 4 (docs/TESTING.md section 10, V4). Risk class A, area sync-merge (first reviewer at max effort, second reviewer). Normal env. An emulator androidTest in :core:data: client A, offline, queues an item rename and an item create on a shared list; the test loads a stricter ruleset into the Firestore emulator that denies that rename shape (the emulator's rules endpoint), then A reconnects. Asserts: M2-06's DeniedWrite classifies both as rejected (not benign, stale or item removed), each is resent once and then dropped, A's cache then equals the server, and A's repository emits one rejected-change event. The test restores the real rules in a finally block (the suite is shared, F4). Negative cases: a queued write the stricter rules still allow goes through; a write denied because the list was deleted meanwhile gives SYNC-02's removed message, not this event. App: on that event the open screen shows one short message (en and da, a plural when several changes were dropped) and the update gate reads config/app again, so an app below the live minVersionCode lands on Update the app; Robolectric tests with fakes for both, and goldens of the message light/dark, en/da. The wording goes into docs/product/stories.md as a new SYNC-02 line marked for the owner in the PR body. About 400 changed lines"
 
 [[task]]
@@ -3771,7 +3791,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-20.1", "M2-20.2", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
 notes = "Opus worker (docs/reviews/README.md 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace_check.py check --milestone M2, the coverage donuts); story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
