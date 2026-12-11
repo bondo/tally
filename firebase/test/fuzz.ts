@@ -411,9 +411,11 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
     // bob's stop-share of L2 (8) and of L3 (9), carol's (10), alice's share of L1 with H1, which she
     // was removed from (11), bob's of L3 from H2 to his H1 (12), his stop-share of L2 plus a rename
     // (13); L1 as carol's, her share with H1 (14), as dan's, his share with his tombstone H2 (15);
-    // carol's share of alice's private L1 with her H1 (16).
+    // carol's share of alice's private L1 with her H1 (16); M2-14, the owner's unshare: of L1 as
+    // alice's (removed) shared with H1, by bob (17), by carol, a plain member (20); of L1 as carol's,
+    // a member, by bob (18); of L1 as alice's shared with H2, by dan under his tombstone (19).
     "list: rename": (n) => {
-        const v = n % 17;
+        const v = n % 21;
         const name = [undefined, undefined, EIGHTY, EIGHTY_ONE][v] ?? "Groceries";
         const rename: m.Doc = v === 4 ? { name } : { name, updatedAt: m.NOW };
         const share = (sharedWith: string | null): m.Doc => ({ sharedWith, updatedAt: m.NOW });
@@ -430,9 +432,18 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             [CAROL, L1, share(H1)],
             [DAN, L1, share(H2)],
             [CAROL, L1, share(H1)],
+            [BOB, L1, share(null)],
+            [BOB, L1, share(null)],
+            [DAN, L1, share(null)],
+            [CAROL, L1, share(null)],
         ];
         const [uid, lid, data] = cases[v - 5] ?? [v === 1 ? BOB : ALICE, L1, rename];
-        const own = v === 14 || v === 15 ? { [list(L1)]: { ...STORED_LIST, createdBy: uid } } : {};
+        const creator = [ALICE, CAROL, ALICE, ALICE][v - 17];
+        const sharedWith = v === 19 ? H2 : H1;
+        const mine = v === 14 || v === 15 ? { ...STORED_LIST, createdBy: uid } : undefined;
+        const theirs =
+            creator === undefined ? mine : { ...STORED_LIST, createdBy: creator, sharedWith };
+        const own = theirs === undefined ? {} : { [list(L1)]: theirs };
         return draft(uid, { ...LISTED, ...own }, up(list(lid), data));
     },
     // M2-09: each user (n % 4) gets an item of a list or queries its items ((n >> 2) % 6).

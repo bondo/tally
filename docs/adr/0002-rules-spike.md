@@ -53,6 +53,7 @@ spare (the join's member create: 7 of 10).
 | P6 delete and users-doc clear (M1-95); display name (M1-10, M1-39) | 2; 1 | yes |
 | Leave (M1-11, M1-31) | member delete 1, users-doc clear 1, each own invite 1, each + margin 1 = 4 + 2k | k ≤ 8 |
 | Remove member (M1-11, M1-31) | member delete 3, marker 3, each invite 1, each + margin 1 = 8 + 2k | k ≤ 6 |
+| A page of the owner's unshare in Remove member (M2-14) | each: the household 1 (`O(uid)`, LIVE), the creator's member doc after the batch 1 = 2 (the creator's path before it fails with no call); 6 a page = 12 without the cache, 18 with the margin of 1 a write | yes |
 | A page of deletes: the invites Leave or Remove leaves out, the tombstone cleanup (M1-95, M1-31) | each 1 + margin 1 | 10 a page |
 | Expired-invite cleanup (M1-18) | each delete 1 (creator's or owner's path: a plain member lists only their own, #280) + margin 1 | 10 a page |
 

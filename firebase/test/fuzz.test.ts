@@ -49,6 +49,23 @@ test("in a sample of the cases every row allows and denies", () => {
     expect(want.filter((w) => !met.has(w))).toEqual(["config/app get false"]);
 });
 
+// M2-14, the owner's unshare (fuzz.ts "list: rename" 17 to 20), pinned, since the random cases
+// draw each variant rarely: allowed of a removed member's list by the live household's owner only.
+test.each<[number, "allowed" | "denied"]>([
+    [17, "allowed"],
+    [18, "denied"],
+    [19, "denied"],
+    [20, "denied"],
+])("the model on the owner's unshare, list: rename %i", (n, want) => {
+    const { world, caller, request } = build({
+        template: "list: rename",
+        n,
+        tweaks: [],
+        background: [],
+    });
+    expect(m.decide(world, caller, request)).toBe(want);
+});
+
 test("the emulator and the model agree on every case", async () => {
     const { FUZZ_SEED: seed, FUZZ_PATH: path, FUZZ_RUNS: runs } = process.env;
     const examples = BASES.map((c): [Case] => [c]);
