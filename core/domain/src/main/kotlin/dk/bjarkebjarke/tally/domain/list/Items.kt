@@ -101,6 +101,58 @@ sealed interface ItemSave {
     data object Failed : ItemSave
 }
 
+/** A tick or untick (ITEM-04), queued at once as a counted batch, also offline (M2-20). */
+enum class ItemTick {
+    /** Queued, or nothing to send: the phone's copy holds that have already. */
+    Queued,
+
+    /** The phone's copy of the list does not hold the item: "this item was removed" (PLAN 3.2). */
+    Removed,
+
+    /** Nobody is signed in, the list is not in the phone's copy, or the instance a sign-out terminated. */
+    Failed,
+}
+
+/** A delete (ITEM-03), queued at once as a counted batch, also offline (M2-20). */
+sealed interface ItemDelete {
+    /** The [item] as the phone's copy held it when deleted: what an [Items.undo] restores. */
+    data class Deleted(
+        val item: ListItem,
+    ) : ItemDelete
+
+    /** The phone's copy of the list does not hold the item (deleted meanwhile, also by another phone). */
+    data object Removed : ItemDelete
+
+    /** Nobody is signed in, the list is not in the phone's copy, or the instance a sign-out terminated. */
+    data object Failed : ItemDelete
+}
+
+/** The Undo of a delete (ITEM-03, PLAN 3.2), queued at once as a counted create, also offline (M2-20). */
+enum class ItemUndo {
+    /** Queued, or nothing to send: the phone's copy holds the item again (another phone's Undo, or a second tap). */
+    Queued,
+
+    /** The list holds [CountedWrites.MAX_ITEMS] items (M2.md L8). */
+    ListFull,
+
+    /** Nobody is signed in, the list is not in the phone's copy, or the instance a sign-out terminated. */
+    Failed,
+}
+
+/** The adder an Undo writes (M2.md L5, PLAN 3.2, owner decision 7000527780). */
+object UndoAdder {
+    /**
+     * [createdBy], the deleted item's adder, where the item create rule can take it from [caller] on [list], the
+     * phone's copy: the caller, the list's creator, or anyone on a shared list (the rules check that they are a member
+     * of its household); null otherwise, so an Undo never brings back the uid of someone who left.
+     */
+    fun of(
+        createdBy: String?,
+        caller: String,
+        list: TallyList,
+    ): String? = createdBy.takeIf { caller.isNotEmpty() && list.id.isNotEmpty() } // stub till the next commit
+}
+
 /**
  * The items of one list (M2-19; M2-19.1 the edit, M2-20 tick, delete and Undo). Throws nothing but
  * `CancellationException`.
@@ -127,4 +179,29 @@ interface Items {
         fields: ItemFields,
         have: Boolean,
     ): ItemSave
+
+    /**
+     * Sets the have of [itemId] (ITEM-04) as M2-06's counted batch, planned on the phone's copy of the item: nothing is
+     * sent when the copy holds [have] already (the rules would deny a batch that counts nothing).
+     */
+    suspend fun setHave(
+        listId: String,
+        itemId: String,
+        have: Boolean,
+    ): ItemTick
+
+    /** Deletes [itemId] (ITEM-03) as M2-06's counted batch, planned on the phone's copy of the item. */
+    suspend fun delete(
+        listId: String,
+        itemId: String,
+    ): ItemDelete
+
+    /**
+     * Creates [deleted] again under its id with its fields, have and `createdAt` (OQ-37), and the adder of [UndoAdder],
+     * as M2-06's counted create (PLAN 3.2); nothing is sent when the phone's copy holds the item again.
+     */
+    suspend fun undo(
+        listId: String,
+        deleted: ListItem,
+    ): ItemUndo
 }
