@@ -4,18 +4,22 @@ Input: text files holding state-issue comment bodies, saved as they were posted.
 numbers from get_session (external_metadata.usage etc.) into the CSV blocks; this script never calls a
 network or reads transcripts. A block starts with a marker line, then a header line, then one CSV row per line:
 
-    # metrics:session | metrics:round | metrics:incident | metrics:review | metrics:escaped
+    # metrics:session | metrics:round | metrics:incident | metrics:review | metrics:escaped | metrics:usage
     <header>
     <row>...
 
 A block ends at a blank line, a code fence or another marker line; prose around blocks is ignored. Rows are
 single-line CSV (quote fields containing commas). Empty fields mean "unknown"; numbers are never estimated.
-Output: one CSV, first column row_type (session, round, incident, review, escaped), other columns empty where they do
+Output: one CSV, first column row_type (session, round, incident, review, escaped, usage), other columns empty where they do
 not apply, rows sorted deterministically. Input is validated; every problem is reported as `file:line: message`,
 exit 1, and nothing is written.
 
 Review rows reuse the disputed, deferred and cost_usd columns that round and session rows also have (the output has
 one column per name), so filter by row_type before summing or averaging them.
+
+Usage rows (M1-225): an owner reading of the weekly usage. One `usage` row is read_at (a UTC stamp), percent (a whole number
+from 1 to 100), spent_usd (S when it was read, a plain decimal) and resets_at (the window's resetsAt;
+read_at lies in the 7 days before it). `calibrate` fits B from them.
 
 Escaped defects (Agent Usage Redesign): a bug found after merge gets the line `Caused by: #N` (N = the PR that caused
 it) in its issue and one `escaped` row (date, bug, caused_by, area). No per-PR labels. `--caused-by FILE` reads the line.
@@ -25,6 +29,8 @@ Usage: python3 -I scripts/agent_metrics.py [--check] [-o docs/agent-metrics.csv]
   input defaults to docs/metrics/*.txt. --check exits 1 when the output file differs from what the inputs give.
        python3 -I scripts/agent_metrics.py pacing --help   (the daily pacing cap from saved state-issue comments)
        python3 -I scripts/agent_metrics.py session-row --help   (a saved get_session reply -> the metrics:session row)
+       python3 -I scripts/agent_metrics.py reading --help   (an owner usage reading -> the metrics:usage row)
+       python3 -I scripts/agent_metrics.py calibrate --help   (fit B from the readings of a window; flags a gap of 15 points or more)
        python3 -I scripts/agent_metrics.py ledger-add --help   (saved comments -> the append-only cost ledger, M1-226)
        python3 -I scripts/agent_metrics.py unrowed --help   (idle or completed sessions with no metrics:session row)
 """
@@ -66,6 +72,8 @@ INCIDENT_REQ = ["date", "batch", "session_id", "kind", "impact", "recovery", "pr
 REVIEW_REQ = ["date", "review_id", "run_ref", "findings", "acted_on", "ignored", "disputed", "deferred",
               "cost_usd", "window_end"]
 ESCAPED_REQ = ["date", "bug", "caused_by", "area"]
+USAGE_REQ = ["read_at", "percent", "spent_usd", "resets_at"]
+STAMP = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
 ESCAPED_AREAS = ("security-rules", "sync-merge", "release", "risk-high", "process", "general")
 CAUSED_BY = re.compile(r"^Caused by: #([1-9][0-9]*)$")
 REVIEW_COUNTS = ["findings", "acted_on", "ignored", "disputed", "deferred"]
@@ -75,12 +83,13 @@ SCHEMA = {
     "incident": (INCIDENT_REQ, []),
     "review": (REVIEW_REQ, []),
     "escaped": (ESCAPED_REQ, []),
+    "usage": (USAGE_REQ, []),
 }
 RENAME = {"incident": {"kind": "incident_kind"}}  # `kind` would clash with the marker word in the output
 INT_FIELDS = {"pr", "round", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens",
               "handoffs", "verify_fails_before_push", "ci_red_runs", "post_cap_commits", "owner_interventions",
               "blocker", "major", "minor", "nit", "disputed", "withdrawn", "deferred", "findings", "acted_on",
-              "ignored", "bug", "caused_by", "checkin_turns"}
+              "ignored", "bug", "caused_by", "checkin_turns", "percent"}
 
 COLUMNS = (["row_type", "date", "batch", "pr", "tasks", "role", "session_id", "model", "effort", "env", "result",
             "cost_usd", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "handoffs",
@@ -88,8 +97,9 @@ COLUMNS = (["row_type", "date", "batch", "pr", "tasks", "role", "session_id", "m
             "context_pct_first_checkin", "context_pct_handover", "checkin_turns", "round", "reviewer_session",
             "base_sha", "head_sha", "blocker", "major", "minor", "nit", "disputed",
             "withdrawn", "deferred", "verdict", "incident_kind", "impact", "recovery", "prevention",
-            "review_id", "run_ref", "findings", "acted_on", "ignored", "window_end", "bug", "caused_by", "area"])
-TYPE_ORDER = {"session": 0, "round": 1, "incident": 2, "review": 3, "escaped": 4}
+            "review_id", "run_ref", "findings", "acted_on", "ignored", "window_end", "bug", "caused_by", "area",
+            "read_at", "percent", "spent_usd", "resets_at"])
+TYPE_ORDER = {"session": 0, "round": 1, "incident": 2, "review": 3, "escaped": 4, "usage": 5}
 
 
 def _parse_date(value):
@@ -139,6 +149,31 @@ def _check_escaped(row):
     return problems
 
 
+def _check_usage(row):
+    problems = []
+    for field in USAGE_REQ:
+        if not row.get(field):
+            problems.append(f"{field} is required for a usage row")
+    percent = row.get("percent", "")
+    if INT.match(percent) and not 1 <= int(percent) <= 100:
+        problems.append(f"percent {percent} is not from 1 to 100 (a reading of 0 fits nothing)")
+    moments = {}
+    for field in ("read_at", "resets_at"):
+        value = row.get(field, "")
+        if value:
+            try:
+                moments[field] = STAMP.match(value) and datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+            except ValueError:
+                moments[field] = None
+            if not moments[field]:
+                problems.append(f"{field} {value!r} is not a UTC time like 2026-12-14T08:00:00Z")
+    read, resets = moments.get("read_at"), moments.get("resets_at")
+    if read and resets and not resets - datetime.timedelta(days=7) <= read < resets:
+        problems.append(f"read_at {row['read_at']} is outside the window of resets_at {row['resets_at']} "
+                        "(from resets_at minus 7 days up to resets_at)")
+    return problems
+
+
 def caused_by(body):
     """N from the one `Caused by: #N` line of an issue body (outside code fences), or None (none, malformed or two different)."""
     found, fenced = set(), False
@@ -165,7 +200,7 @@ def _check_values(kind, row):
         if value != value.strip():
             problems.append(f"{field} has leading or trailing whitespace")
             continue
-        if field not in INT_FIELDS and field != "cost_usd" and value and value[0] in "=+-@":
+        if field not in INT_FIELDS and field not in ("cost_usd", "spent_usd") and value and value[0] in "=+-@":
             problems.append(f"{field} starts with {value[0]!r} (spreadsheet formula risk)")
         if field in INT_FIELDS and value and not INT.match(value):
             problems.append(f"{field} {value!r} is not a whole number")
@@ -173,9 +208,10 @@ def _check_values(kind, row):
         value = row.get(field, "")
         if value and not PERCENT.match(value):
             problems.append(f"{field} {value!r} is not a percentage from 0 to 100 with one decimal at most (no %, ~ or sign)")
-    cost = row.get("cost_usd", "")
-    if cost and not MONEY.match(cost):
-        problems.append(f"cost_usd {cost!r} is not a plain decimal number (no ~, $, sign or exponent)")
+    for field in ("cost_usd", "spent_usd"):
+        value = row.get(field, "")
+        if value and not MONEY.match(value):
+            problems.append(f"{field} {value!r} is not a plain decimal number (no ~, $, sign or exponent)")
     if kind == "round":
         for field in ("pr", "round"):
             if not row.get(field):
@@ -184,6 +220,8 @@ def _check_values(kind, row):
         problems += _check_review(row)
     if kind == "escaped":
         problems += _check_escaped(row)
+    if kind == "usage":
+        problems += _check_usage(row)
     return problems
 
 
@@ -246,7 +284,7 @@ def build(texts, names=None, only=None):
     are kept and duplicate-checked (blocks of other kinds are still parsed for errors but their rows are dropped)."""
     names = names or [f"input{n + 1}" for n in range(len(texts))]
     errors, out = [], []
-    sessions, rounds, reviews, bugs = {}, {}, {}, {}
+    sessions, rounds, reviews, bugs, readings = {}, {}, {}, {}, {}
     for text, name in zip(texts, names, strict=True):
         lines = text.splitlines()
         i = 0
@@ -288,6 +326,11 @@ def build(texts, names=None, only=None):
                     prev = bugs.setdefault(row["bug"], f"{name}:{lineno}")
                     if prev != f"{name}:{lineno}":
                         errors.append(f"{name}:{lineno}: duplicate escaped bug {row['bug']} (first at {prev})")
+                        continue
+                if kind == "usage":
+                    prev = readings.setdefault(row["read_at"], f"{name}:{lineno}")
+                    if prev != f"{name}:{lineno}":
+                        errors.append(f"{name}:{lineno}: duplicate usage reading at {row['read_at']} (first at {prev})")
                         continue
                 renamed = {RENAME.get(kind, {}).get(k, k): v for k, v in row.items()}
                 out.append({**{c: "" for c in COLUMNS}, "row_type": kind, **renamed})
@@ -983,6 +1026,132 @@ def session_row_main(argv):
     return 0
 
 
+READING_HELP = """Print the metrics:usage row (M1-225) for one owner reading of the weekly usage, for the orchestrator to post in the state issue.
+
+  --percent N      the owner's reading, a whole number from 1 to 100
+  --spent S        S when it was read: spent_usd of `agent_metrics.py pacing` at that time
+  --resets-at T    the window's resetsAt (epoch seconds or ISO 8601 with a zone)
+  --now T          when the reading was taken (the same forms)
+
+The row is checked by the parser that reads it back, then printed; on any error nothing is printed (exit 1). Nothing is estimated."""
+
+CALIBRATE_HELP = """Fit the weekly budget B from the owner's usage readings of one window and flag a reading that disagrees with S/B
+(docs/DECISIONS.md PC2; owner decision 7610874705 item 3 on #778).
+
+Reads the `usage` rows (M1-225, `agent_metrics.py reading`) of the window that resets at --resets-at, from saved `gh api` comment
+lists or, with none, from the state-issue chain like `pacing`. A reading from another window (another resets_at) is ignored; one
+instant posted twice with the same figures counts once, with different figures it is an error.
+
+  fitted B   = the median of S x 100 / percent over the readings, in whole dollars (exact fractions, rounded half up once; the mean
+               of the two middle readings when the count is even)
+  per reading: S/B in percent with B the given --budget (not the fitted one) and the gap in points between the reading and S/B;
+               FLAG when the gap is 15 points or more (never rounded up to reach it)
+
+Zero readings print a message, not a figure. The script never changes B: when it prints FLAG the orchestrator tells the owner, and B
+changes only by a decisions PR (PC2). No judgement is made here."""
+GAP_FLAG = 15  # points
+
+
+def reading_main(argv):
+    ap = argparse.ArgumentParser(prog="agent_metrics.py reading", description=READING_HELP,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--percent", required=True)
+    ap.add_argument("--spent", required=True)
+    ap.add_argument("--resets-at", required=True)
+    ap.add_argument("--now", required=True)
+    args = ap.parse_args(argv)
+    try:
+        read_at, resets = _stamp(_instant(args.now, "--now")), _stamp(_instant(args.resets_at, "--resets-at"))
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 1
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(USAGE_REQ)
+    writer.writerow([read_at, args.percent, args.spent, resets])
+    text = "# metrics:usage\n" + buf.getvalue()
+    _, problems = build([text], ["row"])
+    if problems:
+        print("\n".join(re.sub(r"^row:\d+: ", "", p) for p in problems), file=sys.stderr)
+        return 1
+    print(text, end="")
+    return 0
+
+
+def _truncated(x):
+    """x (a Fraction, not negative) with one decimal, cut off, never rounded up: a shown 15.0 is always 15 or more."""
+    tenths = math.floor(x * 10)
+    return f"{tenths // 10}.{tenths % 10}"
+
+
+def calibrate_readings(sources, resets):
+    """(the window's readings as (read_at, percent, S as a Fraction) oldest first, error strings) from (name, comments) sources."""
+    errors, seen = [], {}
+    for path, comments in sources:
+        for c in comments:
+            body = c.get("body") or ""
+            if not any(MARKER.match(line) for line in body.splitlines()):
+                continue
+            name = f"{path}#{c.get('id', '?')}"
+            rows, row_errors = build([body], [name], only=("usage",))
+            errors += row_errors
+            for row in rows:
+                if _instant(row["resets_at"], "resets_at") != resets:
+                    continue
+                figures = (int(row["percent"]), Fraction(row["spent_usd"]))
+                first = seen.setdefault(row["read_at"], (name, figures))
+                if first[1] != figures:
+                    errors.append(f"{name}: usage reading at {row['read_at']} with different figures (first in {first[0]})")
+    return ([] if errors else [(at, *figures) for at, (_, figures) in sorted(seen.items())]), errors
+
+
+def calibrate_report(readings, budget, resets):
+    """The text of the calibrate report for the window's readings and the given budget (a whole number of dollars)."""
+    if not readings:
+        return f"no usage readings for the window resetting at {_stamp(resets)}: nothing to fit\n"
+    fits = sorted(Fraction(spent * 100, percent) for _, percent, spent in readings)
+    middle = len(fits) // 2
+    median = fits[middle] if len(fits) % 2 else (fits[middle - 1] + fits[middle]) / 2
+    lines = [f"resets_at: {_stamp(resets)}", f"budget_usd: {budget}", f"readings: {len(readings)}",
+             f"fitted_budget_usd: {math.floor(median + Fraction(1, 2))}"]
+    for read_at, percent, spent in readings:
+        share = spent * 100 / budget
+        gap = abs(percent - share)
+        lines.append(f"{read_at} percent={percent} spent_usd={_money(spent)} spent_pct={_truncated(share)} "
+                     f"fitted_usd={math.floor(Fraction(spent * 100, percent) + Fraction(1, 2))} gap_points={_truncated(gap)}"
+                     + (" FLAG" if gap >= GAP_FLAG else ""))
+    return "\n".join(lines) + "\n"
+
+
+def calibrate_main(argv):
+    ap = argparse.ArgumentParser(prog="agent_metrics.py calibrate", description=CALIBRATE_HELP,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("comments", nargs="*", metavar="COMMENTS_JSON",
+                    help="saved gh api comment lists; none: read the state-issue chain with gh api")
+    ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: STATE_ISSUE of merge_ready.py)")
+    ap.add_argument("--resets-at", required=True, help="the resetsAt of the window to calibrate (epoch seconds or ISO 8601 with a zone)")
+    ap.add_argument("--budget", required=True, help="the current B in whole dollars (docs/DECISIONS.md PC2), used for every gap")
+    args = ap.parse_args(argv)
+    try:
+        if not INT.match(args.budget) or int(args.budget) < 1:
+            raise ValueError(f"--budget {args.budget!r} is not a positive whole number of dollars")
+        resets = _instant(args.resets_at, "--resets-at")
+        sources = [(path, _load_comments(path)) for path in args.comments]
+        if not args.comments:
+            sources, chain_errors = chain_sources(_pointer_issue() if args.state_issue is None else args.state_issue,
+                                                  resets - datetime.timedelta(days=7))
+            if chain_errors:
+                raise ValueError("\n".join(chain_errors))
+        readings, errors = calibrate_readings(sources, resets)
+        if errors:
+            raise ValueError("\n".join(errors))
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 1
+    print(calibrate_report(readings, int(args.budget), resets), end="")
+    return 0
+
+
 UNROWED_HELP = """List the idle or completed sessions that have no metrics:session row (a session archived or forgotten without its row).
 
 REPLY_JSON is a saved get_session reply (an object, bare or under "ccr", or a JSON list of them); list_sessions rows hold no cost
@@ -1114,6 +1283,10 @@ def main(argv=None):
         return pacing_main(argv[1:])
     if argv[:1] == ["session-row"]:
         return session_row_main(argv[1:])
+    if argv[:1] == ["reading"]:
+        return reading_main(argv[1:])
+    if argv[:1] == ["calibrate"]:
+        return calibrate_main(argv[1:])
     if argv[:1] == ["ledger-add"]:
         return ledger_add_main(argv[1:])
     if argv[:1] == ["unrowed"]:
