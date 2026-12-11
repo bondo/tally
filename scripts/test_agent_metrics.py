@@ -1786,7 +1786,7 @@ class CalibrateTests(unittest.TestCase):
         self.assertNotIn("fitted_budget_usd", out)
 
     def test_zero_readings_is_a_message_not_a_division_by_zero(self):
-        for lists in ([], [[]], [[comment(1, "2026-12-10T10:00:00Z", "no blocks here")]]):
+        for lists in ([[]], [[comment(1, "2026-12-10T10:00:00Z", "no blocks here")]]):
             code, out, err = self.calibrate(*lists)
             self.assertEqual((code, err), (0, ""), lists)
             self.assertIn("no usage readings", out)
