@@ -524,6 +524,7 @@ dependencies {
     androidTestImplementation(libs.hilt.android.testing)
     kspAndroidTest(libs.hilt.compiler)
     androidTestImplementation(libs.firebase.auth)
+    androidTestImplementation(libs.firebase.firestore)
     androidTestImplementation(project(":core:testing-android"))
 }
 
