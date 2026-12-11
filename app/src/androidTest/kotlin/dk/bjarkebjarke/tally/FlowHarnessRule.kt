@@ -2,6 +2,8 @@ package dk.bjarkebjarke.tally
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.firestore.FirebaseFirestore
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -14,6 +16,7 @@ import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
+import java.util.concurrent.TimeUnit
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -33,8 +36,9 @@ interface AppSetUpEntryPoint {
  * application's
  * own start-up work ([AppSetUp]: App Check, the emulator endpoints, crash reports) on it, as TallyApplication.onCreate
  * runs it.
- * Carried over between tests in the process: Auth's emulator setting, the App Check factory and Firestore's instance
- * registry. Everything of a test's graph ends with it, its application scope (the sign-out watchers) included.
+ * Carried over between tests in the process: Auth's emulator setting, the App Check factory. Firestore's
+ * default instance is terminated before each test. Everything of a test's graph ends with it, its application
+ * scope (the sign-out watchers) included.
  */
 class FlowHarnessRule(
     private val hilt: HiltAndroidRule,
@@ -63,6 +67,13 @@ class FlowHarnessRule(
                                     started = true
                                 }
                             }
+                            // R2-01 of PR 807: a graph points the instance it gets, which fails on one an earlier
+                            // test left initialised. Terminating it drops it from the registry (a new getInstance()).
+                            Tasks.await(
+                                FirebaseFirestore.getInstance().terminate(),
+                                TERMINATE_SECONDS,
+                                TimeUnit.SECONDS,
+                            )
                             try {
                                 inner.evaluate()
                             } finally {
@@ -76,5 +87,6 @@ class FlowHarnessRule(
 
     private companion object {
         var started = false
+        const val TERMINATE_SECONDS = 10L
     }
 }
