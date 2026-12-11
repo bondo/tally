@@ -222,7 +222,8 @@ class TagTest(unittest.TestCase):
         self.assertEqual(f.errors(), [])
 
     def test_skipped_directories_are_not_scanned(self):
-        f = self.fixture({"firebase/node_modules/x/test/a.ts": tag("M9-99 NOPE-01.1"), "app/build/a.kt": tag("M9-99")})
+        f = self.fixture({"firebase/node_modules/x/test/a.ts": tag("M9-99 NOPE-01.1"), "app/build/a.kt": tag("M9-99"),
+                          ".claude/worktrees/w/scripts/test_x.py": tag("M2-30", "#")})
         self.assertEqual(f.errors(), [])
 
     def bad(self, text, reason, rel=KT, marker="//", line=1):
@@ -274,10 +275,17 @@ class UntracedTest(unittest.TestCase):
         self.assertEqual(f.errors(), [])
         self.assertEqual(f.run().returncode, 0)
 
-    def test_parked_or_todo_row_keeps_the_milestone_open(self):
-        for status in ("parked", "todo"):
-            f = self.fixture(rows(("M1-01", "M1", "done"), ("M1-O1", "M1", status)))
-            self.assertEqual(f.errors(), [], status)
+    def test_a_todo_row_keeps_the_milestone_open(self):
+        self.assertEqual(self.fixture(rows(("M1-01", "M1", "done"), ("M1-O1", "M1", "todo"))).errors(), [])
+
+    def test_a_parked_row_is_deferred_out_of_the_milestone_as_in_tasks_py(self):
+        f = self.fixture(rows(("M1-01", "M1", "done"), ("M1-02", "M1", "parked")))
+        self.assertEqual(len(f.errors()), 1)
+        self.assertIn("LIST-03.1", f.errors()[0])
+        self.assertEqual(f.run().returncode, 1)
+
+    def test_a_milestone_of_parked_rows_only_stays_open(self):
+        self.assertEqual(self.fixture(rows(("M1-01", "M1", "parked"))).errors(), [])
 
     def test_milestone_option_checks_an_open_milestone(self):
         f = self.fixture(self.OPEN)
