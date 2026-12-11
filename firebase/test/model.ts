@@ -437,7 +437,8 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
     // Lists (M2-07, M2-08): the creator gets them and queries them on createdBy == uid, a member of
     // the live sharedWith household on sharedWith == hid; the creator creates them (createsList).
     // Update list: the rename (shape 1), name (L1) and updatedAt, by the creator or such a member;
-    // sharedWith and updatedAt (shape 2), by the creator, null to her live household or to null.
+    // sharedWith and updatedAt (shape 2), by the creator, null to her live household or to null;
+    // or to null by the owner of the live household, the creator no member of it (M2-14).
     // The counter write (shape 3, M2-10): the counts, countedItem and updatedAt, by the people of
     // shape 1, counting its item's change (countsChange), never while the list is deleting. The flag
     // (shape 4, M2-11): deleting set true and updatedAt, by the people of shape 1. Delete list
@@ -452,7 +453,17 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             const rename = only(x.old, x.doc, ["name", "updatedAt"]) && validName(x.doc.name, 80);
             const to = x.doc.sharedWith;
             const share = to === null || (x.old?.sharedWith === null && shares(x, to));
-            const shape2 = only(x.old, x.doc, ["sharedWith", "updatedAt"]) && own && share;
+            // M2-14, the owner's unshare in Remove member: to null, by the owner of the live
+            // sharedWith household, the creator without a member doc there after the request.
+            const [from, creator] = [x.old?.sharedWith, x.old?.createdBy];
+            const removed =
+                typeof from === "string" &&
+                typeof creator === "string" &&
+                owns(x, from) &&
+                !isMember(x.after, from, creator);
+            const shape2 =
+                only(x.old, x.doc, ["sharedWith", "updatedAt"]) &&
+                ((own && share) || (to === null && removed));
             const counter = ["itemCount", "haveCount", "countedItem", "updatedAt"];
             const shape3 =
                 only(x.old, x.doc, counter) &&
