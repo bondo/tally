@@ -203,6 +203,15 @@ class ItemsEmulatorTest {
         }
 
     @Test
+    fun aDenialAfterAnAddOnTheOpenListIsAccessLostAfterOneRetry() =
+        withOpen { listId, shown ->
+            shown.until { it is OpenList.Open }
+            FirebaseEmulator.loadItemsUnreadableRules() // the add's commit has the server check the items listen again
+            items.add(listId, ItemFields("Milk")) // unsent in this registration, so the retry flag is set
+            shown.until { it == OpenList.AccessLost } // one retry, then final; without the reset it never ends
+        }
+
+    @Test
     fun aSlowScreenStillGetsTheLatestItemsAfterManyChanges() =
         withOpen(offline = true) { listId, shown ->
             val slow = MutableStateFlow<OpenList>(OpenList.Loading)
