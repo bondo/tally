@@ -1293,9 +1293,9 @@ class Conventions(unittest.TestCase):
     def test_no_settings_file_skips_the_module_part(self):
         self.assertEqual(cbg.convention_problems(tree({"app/build.gradle.kts": "android { compileSdk = 37 }\n"})), [])
 
-    def test_the_real_repository_has_four_modules_on_convention_plugins(self):
+    def test_the_real_repository_has_five_modules_on_convention_plugins(self):
         self.assertEqual(cbg.convention_problems(ROOT), [])
-        self.assertEqual(len(cbg.module_paths(ROOT)), 4)
+        self.assertEqual(len(cbg.module_paths(ROOT)), 5)
 
     def test_the_real_module_build_files_read_the_root_through_isolated_projects(self):
         # M1-84: not vacuous: the module build files and the licensee policy do read root files, through isolated.rootProject.

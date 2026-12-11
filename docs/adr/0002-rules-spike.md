@@ -45,6 +45,10 @@ spare (the join's member create: 7 of 10).
 | A member's get and rename of a shared list; the creator's share (M2-08) | membership 1, household 1 (LIVE) = 2 | yes |
 | An item get, query, or update that leaves `have` as it is (M2-09) | the list 1; a member's + membership 1, household 1 (LIVE) = 3 | yes |
 | A counted item create, flip of `have` or delete (M2-10) | the item write: the list before and after the batch 2, a member's + membership 1, household 1 = 4; the list's counter write: a member's membership 1, household 1, the counted item before and after the batch 2 = 4; = 8 | yes |
+| Undo create (M2-12) | the item write: a counted create's 4, and `M(createdBy)` 1 when `createdBy` is neither the caller, `null` nor the list's creator = 5; the list's counter write 4; = 9 | yes |
+| The deleting flag and the list delete (M2-11) | the creator 0, a member's membership 1, household 1 = 2 | yes |
+| A page of item deletes while the list is deleting (M2-11) | each: the list 1 (the list after the batch is read only inside the counted operand, never as an argument, which (e) shows is charged unused), a member's + membership 1, household 1 = 3; 5 a page = 15 without the cache, 20 with the margin of 1 a write | yes |
+| A page of own-uid anonymise updates (M2-12) | each: the list 1, a member's + membership 1, household 1 = 3; 5 a page = 15 without the cache, 20 with the margin of 1 a write | yes |
 | Delete an invite (M1-12) | creator's, owner's or tombstone cleanup's 1, a member's expired cleanup 2, the joiner's 3 | yes |
 | P6 delete and users-doc clear (M1-95); display name (M1-10, M1-39) | 2; 1 | yes |
 | Leave (M1-11, M1-31) | member delete 1, users-doc clear 1, each own invite 1, each + margin 1 = 4 + 2k | k ≤ 8 |

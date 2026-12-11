@@ -6,6 +6,7 @@ import com.google.android.gms.tasks.Tasks
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -27,7 +28,7 @@ class EmulatorSmokeTest {
 
     @Before
     fun setUp() {
-        FirebaseEmulator.requireRunning()
+        EmulatorRest.requireRunning()
         app = FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext)
     }
 
@@ -72,7 +73,7 @@ class EmulatorSmokeTest {
         // A port nothing listens on: the negative case of requireRunning(), which every test above starts with.
         val error =
             assertThrows(AssertionError::class.java) {
-                FirebaseEmulator.requireReachable(FirebaseEmulator.HOST, UNUSED_PORT, "Auth")
+                EmulatorRest.requireReachable(FirebaseEmulator.HOST, UNUSED_PORT, "Auth")
             }
 
         assertEquals(true, error.message?.contains("Auth emulator is not reachable"))
