@@ -18,7 +18,7 @@ Review rows reuse the disputed, deferred and cost_usd columns that round and ses
 one column per name), so filter by row_type before summing or averaging them.
 
 Usage rows (M1-225): an owner reading of the weekly usage. One `usage` row is read_at (a UTC stamp), percent (a whole number
-from 1 to 100), spent_usd (S when it was read, a plain decimal) and resets_at (the window's resetsAt). `calibrate` fits B from them.
+from 1 to 100), spent_usd (S when it was read, a plain decimal) and resets_at (the window's resetsAt; read_at lies in the 7 days before it). `calibrate` fits B from them.
 
 Escaped defects (Agent Usage Redesign): a bug found after merge gets the line `Caused by: #N` (N = the PR that caused
 it) in its issue and one `escaped` row (date, bug, caused_by, area). No per-PR labels. `--caused-by FILE` reads the line.
@@ -154,15 +154,20 @@ def _check_usage(row):
     percent = row.get("percent", "")
     if INT.match(percent) and not 1 <= int(percent) <= 100:
         problems.append(f"percent {percent} is not from 1 to 100 (a reading of 0 fits nothing)")
+    moments = {}
     for field in ("read_at", "resets_at"):
         value = row.get(field, "")
         if value:
             try:
-                valid = STAMP.match(value) and datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+                moments[field] = STAMP.match(value) and datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
             except ValueError:
-                valid = False
-            if not valid:
+                moments[field] = None
+            if not moments[field]:
                 problems.append(f"{field} {value!r} is not a UTC time like 2026-12-14T08:00:00Z")
+    read, resets = moments.get("read_at"), moments.get("resets_at")
+    if read and resets and not resets - datetime.timedelta(days=7) <= read < resets:
+        problems.append(f"read_at {row['read_at']} is outside the window of resets_at {row['resets_at']} "
+                        "(from resets_at minus 7 days up to resets_at)")
     return problems
 
 

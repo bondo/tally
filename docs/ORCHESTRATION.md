@@ -589,7 +589,7 @@ and session rows also have: filter by `row_type` before summing or averaging the
 ### 6.3b Usage row (one per owner reading of the weekly usage)
 
 `# metrics:usage` block, columns `read_at,percent,spent_usd,resets_at` (M1-225; owner decision 7610874705 item 3 on #778): the owner's
-reading in whole percent (1 to 100), S at `read_at` (`spent_usd` of `agent_metrics.py pacing`) and the window's `resetsAt`. Print the row with
+reading in whole percent (1 to 100; `read_at` must lie in the window, from `resets_at` minus 7 days up to `resets_at`), S at `read_at` (`spent_usd` of `agent_metrics.py pacing`) and the window's `resetsAt`. Print the row with
 `python3 -I scripts/agent_metrics.py reading --percent N --spent S --resets-at T --now T` and post it in the state issue like any metrics block;
 `pacing` reads such a block without counting it. `python3 -I scripts/agent_metrics.py calibrate --budget B --resets-at T` (state-issue chain, or
 saved comment files) prints the B the window's readings fit (the median of S x 100 / percent, whole dollars) and, per reading, the gap in points to

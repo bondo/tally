@@ -1795,7 +1795,7 @@ class CalibrateTests(unittest.TestCase):
         self.assertEqual((head["readings"], head["fitted_budget_usd"], len(lines)), ("1", "2900", 1))
 
     def test_readings_only_from_another_window_say_so(self):
-        code, out, err = self.calibrate([usage_comment(1, "2026-12-03T10:00:00Z", usage_row(resets="2026-12-07T08:00:00Z"))])
+        code, out, err = self.calibrate([usage_comment(1, "2026-12-03T10:00:00Z", usage_row("2026-12-03T09:00:00Z", resets="2026-12-07T08:00:00Z"))])
         self.assertEqual((code, err), (0, ""))
         self.assertIn("no usage readings", out)
         self.assertIn(WINDOW, out)
