@@ -25,11 +25,6 @@ import java.util.concurrent.TimeUnit
 @InstallIn(SingletonComponent::class)
 object EmulatorSuiteTestModule {
     @Provides
-    @IntoSet
-    fun authEmulator(): FirebaseEndpoints =
-        FirebaseEndpoints { app -> FirebaseAuth.getInstance(app).useEmulator(HOST, EmulatorRest.AUTH_PORT) }
-
-    @Provides
     fun firestoreEmulator(): FirestoreEmulator = FirestoreEmulator(HOST, EmulatorRest.FIRESTORE_PORT)
 
     private const val HOST = "10.0.2.2"
