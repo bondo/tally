@@ -49,22 +49,25 @@ test("the model keeps the counts equal to a recount on every run", async () => {
     );
 });
 
-// Not vacuous: in a sample of the runs each step kind is allowed and denied, and each counted one
-// denied for bob, the list's creator, whom only a stale view (#207) gets denied.
-test("in a sample of the runs every step kind is allowed and denied, a stale one for bob", async () => {
+// Not vacuous: in a sample of the runs each step kind is allowed and denied. Bob created the list,
+// so his counted steps are denied only from a stale view (#207, the item or list changed since the
+// view): each is denied so, and none from a current one.
+test("in a sample of the runs every step kind is allowed and denied, bob's only when stale", async () => {
     const met = new Set<string>();
     for (const steps of fc.sample(runs, { seed: 1, numRuns: 300 })) {
-        await play(steps, (now, caller, b, op) => {
+        await play(steps, (now, caller, b, op, stale) => {
             const got = m.decide(now, caller, b.request);
             met.add(`${op} ${got}`);
-            met.add(`${op} ${caller.uid} ${got}`);
+            met.add(`${op} ${caller.uid} ${got}${stale ? " stale" : ""}`);
             return Promise.resolve(got);
         });
     }
     const ops = ["add", "tick", "delete", "undo", "edit", "anonymise", "share"];
-    const stale = ["add", "tick", "delete", "undo"].map((op) => `${op} bob denied`);
+    const counted = ["add", "tick", "delete", "undo"];
+    const stale = counted.map((op) => `${op} bob denied stale`);
     const want = [...ops.flatMap((op) => [`${op} allowed`, `${op} denied`]), ...stale];
     expect(want.filter((w) => !met.has(w))).toEqual([]);
+    expect(counted.map((op) => `${op} bob denied`).filter((w) => met.has(w))).toEqual([]);
 });
 
 test("the emulator and the model agree on every batch, and the counts equal a recount", async () => {

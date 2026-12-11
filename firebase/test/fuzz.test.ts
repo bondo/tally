@@ -88,6 +88,29 @@ test.each<[string, number, "allowed" | "denied"]>([
     expect(m.decide(world, caller, request)).toBe(want);
 });
 
+// R1-01: an Undo variant whose adder only addedBy's creator operand admits: the list's creator,
+// not the caller, with no member doc in its sharedWith household; the model allows it.
+test("the Undo template restores a list's creator who is no member, and the model allows it", () => {
+    const only = [0, 1, 2, 3, 4, 5, 6, 7]
+        .map((v) => 4 * v)
+        .filter((n) => {
+            const { world, caller, request } = build({
+                template: "item: undo",
+                n,
+                tweaks: [],
+                background: [],
+            });
+            const [create, count] = request.op === "commit" ? request.writes : [];
+            const stored = world.get(count?.path ?? "");
+            const by = create?.data.createdBy;
+            const hid = stored?.sharedWith;
+            const member = typeof hid === "string" && world.has(m.member(hid, String(by)));
+            const creator = by === stored?.createdBy && by !== caller.uid && !member;
+            return creator && m.decide(world, caller, request) === "allowed";
+        });
+    expect(only).not.toEqual([]);
+});
+
 test("the emulator and the model agree on every case", async () => {
     const { FUZZ_SEED: seed, FUZZ_PATH: path, FUZZ_RUNS: runs } = process.env;
     const examples = BASES.map((c): [Case] => [c]);
