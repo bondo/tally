@@ -1762,6 +1762,27 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(am.LEDGER_FILE, ROOT / "docs/ledger/cost-ledger.txt")
         self.assertNotIn(am.LEDGER_FILE, (ROOT / "docs/metrics").glob("*.txt"))
 
+    def test_a_block_of_another_kind_in_a_group_fails_ledger_add_and_pacing(self):
+        round_block = block("round", ROUND_HDR, R1)
+        self.ledger.write_text(am.LEDGER_PREAMBLE + "# ledger-group: created_at=2026-12-01T10:00:00Z\n" + round_block,
+                               encoding="utf-8")
+        before = self.ledger.read_bytes()
+        code, _, err = self.add([metrics_comment(8, "2026-12-03T10:00:00Z", sess("b", "2.00"))])
+        self.assertEqual(code, 1)
+        self.assertRegex(err, r"cost-ledger\.txt:8: only metrics:session blocks belong")
+        self.assertEqual(self.ledger.read_bytes(), before)
+        _, errors = am.ledger_sources(self.ledger)
+        self.assertEqual(len(errors), 1)
+        self.assertIn(":8: only metrics:session blocks belong", errors[0])
+
+    def test_an_impossible_calendar_time_in_a_group_line_fails_and_leaves_the_file_untouched(self):
+        self.ledger.write_text(am.LEDGER_PREAMBLE + "# ledger-group: created_at=2026-02-31T00:00:00Z\n", encoding="utf-8")
+        before = self.ledger.read_bytes()
+        code, _, err = self.add([metrics_comment(8, "2026-12-03T10:00:00Z", sess("b", "2.00"))])
+        self.assertEqual(code, 1)
+        self.assertRegex(err, r"cost-ledger\.txt:7: ledger group has no valid created_at")
+        self.assertEqual(self.ledger.read_bytes(), before)
+
     def test_the_committed_ledger_is_valid(self):
         text = am.LEDGER_FILE.read_text(encoding="utf-8")
         groups, errors = am.parse_ledger(text, "ledger")
@@ -1874,6 +1895,8 @@ class LedgerDocsTests(unittest.TestCase):
         self.assertIn("ledger-add", s6)
         self.assertIn("never rotated", s6)
         self.assertNotIn("Source of truth: the state-issue log comments", s6)
+        self.assertNotIn("only has to cover the days since", s6)  # pacing still walks the chain to the window start (R1-01)
+        self.assertIn("does not shorten the walk", s6)
 
 
 if __name__ == "__main__":
