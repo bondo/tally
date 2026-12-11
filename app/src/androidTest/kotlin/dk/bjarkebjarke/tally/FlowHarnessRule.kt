@@ -69,6 +69,11 @@ class FlowHarnessRule(
                             }
                             // R2-01 of PR 807: a graph points the instance it gets, which fails on one an earlier
                             // test left initialised. Terminating it drops it from the registry (a new getInstance()).
+                            Tasks.await(
+                                FirebaseFirestore.getInstance().terminate(),
+                                TERMINATE_SECONDS,
+                                TimeUnit.SECONDS,
+                            )
                             try {
                                 inner.evaluate()
                             } finally {
