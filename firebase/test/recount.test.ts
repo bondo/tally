@@ -1,0 +1,86 @@
+import fc from "fast-check";
+import { MUTANTS, TIMEOUT } from "./fuzz-mutants";
+import * as h from "./harness";
+import * as m from "./model";
+import { drift, type Judge, LIST, play, recount, RECOUNT_RUNS, runs, START } from "./recount";
+
+// M2-17 (#207, PLAN 3.1 Items): runs of the app's item batches on one shared list, each from a
+// phone's view a few steps behind (recount.ts). The model and the rules agree on every batch, and
+// after each run the counts equal a recount. Replay a failure with RECOUNT_SEED and RECOUNT_PATH.
+jest.setTimeout(TIMEOUT);
+
+const LISTED: m.Doc = { ...(START.get(LIST) ?? {}), itemCount: 2, haveCount: 1 };
+const items = (...have: boolean[]): m.Doc[] => have.map((x) => ({ name: "Milk", have: x }));
+
+test("a list whose counts equal a recount has no drift", () => {
+    expect(drift(LISTED, items(true, false))).toBeNull();
+    expect(drift(START.get(LIST), [])).toBeNull();
+});
+
+test.each<[string, m.Doc, m.Doc[]]>([
+    ["an item more", LISTED, items(true, false, false)],
+    ["an item fewer", LISTED, items(true)],
+    ["a tick more", LISTED, items(true, true)],
+    ["a tick fewer", LISTED, items(false, false)],
+    ["a count not a number", { ...LISTED, haveCount: m.NOW }, items(true, false)],
+])("a list with %s than its counts drifts", (_what, list, stored) => {
+    expect(drift(list, stored)).toMatch(/itemCount|haveCount/);
+});
+
+test("no list drifts as a missing list", () => {
+    expect(drift(undefined, [])).toMatch(/no list/);
+});
+
+// The model alone, many runs: what it allows keeps the counts equal to a recount.
+test("the model keeps the counts equal to a recount on every run", async () => {
+    const decide: Judge = (now, caller, b) => Promise.resolve(m.decide(now, caller, b.request));
+    await fc.assert(
+        fc.asyncProperty(runs, async (steps) => {
+            const world = await play(steps, decide);
+            const stored = [...world].filter(([p]) => p.startsWith(`${LIST}/items/`));
+            expect(
+                drift(
+                    world.get(LIST),
+                    stored.map(([, d]) => d),
+                ),
+            ).toBeNull();
+        }),
+        { seed: 1, numRuns: 2000 },
+    );
+});
+
+// Not vacuous: in a sample of the runs each step kind is allowed and denied.
+test("in a sample of the runs every step kind is allowed and denied", async () => {
+    const met = new Set<string>();
+    for (const steps of fc.sample(runs, { seed: 1, numRuns: 300 })) {
+        await play(steps, (now, caller, b, op) => {
+            const got = m.decide(now, caller, b.request);
+            met.add(`${op} ${got}`);
+            return Promise.resolve(got);
+        });
+    }
+    const ops = ["add", "tick", "delete", "undo", "edit", "anonymise", "share"];
+    const want = ops.flatMap((op) => [`${op} allowed`, `${op} denied`]);
+    expect(want.filter((w) => !met.has(w))).toEqual([]);
+});
+
+test("the emulator and the model agree on every batch, and the counts equal a recount", async () => {
+    const { RECOUNT_SEED: seed, RECOUNT_PATH: path } = process.env;
+    const replay = seed ? { seed: Number(seed), path } : {};
+    await recount(h.RULES, { numRuns: RECOUNT_RUNS, ...replay });
+});
+
+// The negative case: rules that let a stale phone's batch count again drift from a recount, which
+// the run finds with the model's check off (with it on, the model's denial is found first).
+test.each(
+    MUTANTS.filter(([what]) =>
+        [
+            "Counter write: a second tick counts again (#207)",
+            "Counter write: a create's count of a stored item",
+        ].includes(what),
+    ),
+)("the recount finds the mutant: %s", async (_what, from, to) => {
+    expect(h.RULES.split(from)).toHaveLength(2);
+    const run = recount(h.RULES.replace(from, to), { seed: 1, numRuns: RECOUNT_RUNS }, false);
+    await expect(run).rejects.toThrow("the counts differ from a recount");
+});

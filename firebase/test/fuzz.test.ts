@@ -66,6 +66,24 @@ test.each<[number, "allowed" | "denied"]>([
     expect(m.decide(world, caller, request)).toBe(want);
 });
 
+// M2-12's Undo and anonymise (fuzz.ts, M2-17), each variant pinned for carol in bob's shared L2
+// (n = 4 * variant) and each caller of writer(n) on the base case: alice removed from H1 (1), alice
+// in her own L1 (2), dan under his tombstone (3).
+test.each<[string, number, "allowed" | "denied"]>([
+    ...[0, 1, 2, 5].map((v): [string, number, "allowed"] => ["item: undo", 4 * v, "allowed"]),
+    ...[3, 4].map((v): [string, number, "denied"] => ["item: undo", 4 * v, "denied"]),
+    ...[0, 1, 2, 7].map((v): [string, number, "allowed"] => ["item: anonymise", 4 * v, "allowed"]),
+    ...[3, 4, 5, 6, 8].map((v): [string, number, "denied"] => ["item: anonymise", 4 * v, "denied"]),
+    ...["item: undo", "item: anonymise"].flatMap((t): [string, number, "allowed" | "denied"][] => [
+        [t, 1, "denied"],
+        [t, 2, "allowed"],
+        [t, 3, "denied"],
+    ]),
+])("the model on %s %i", (template, n, want) => {
+    const { world, caller, request } = build({ template, n, tweaks: [], background: [] });
+    expect(m.decide(world, caller, request)).toBe(want);
+});
+
 test("the emulator and the model agree on every case", async () => {
     const { FUZZ_SEED: seed, FUZZ_PATH: path, FUZZ_RUNS: runs } = process.env;
     const examples = BASES.map((c): [Case] => [c]);

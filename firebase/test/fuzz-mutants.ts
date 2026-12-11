@@ -289,6 +289,36 @@ export const MUTANTS: [string, string, string][] = [
         "resource.data.have == true ? -1 : 0))\n        && followsList(list);",
         "resource.data.have == true ? -1 : 0));",
     ],
+    [
+        "Undo create: a former member's or a stranger's uid (L5)",
+        "\n          && exists(memberDoc(list.sharedWith, uid))",
+        "",
+    ],
+    [
+        "Anonymise: another user's uid nulled (AUTH-04)",
+        "(before == request.auth.uid && after == null)",
+        "(after == null)",
+    ],
+    [
+        "Anonymise: the own uid set to another (AUTH-04)",
+        "(before == request.auth.uid && after == null)",
+        "(before == request.auth.uid)",
+    ],
+    [
+        "Anonymise: have changed too, uncounted (L2, L6)",
+        "changed.hasOnly(['createdBy', 'updatedBy'])",
+        "changed.hasOnly(['createdBy', 'updatedBy', 'have'])",
+    ],
+    [
+        "Anonymise: while the list is deleting (L4)",
+        "after.updatedBy) && !deleting(list)",
+        "after.updatedBy)",
+    ],
+    [
+        "Anonymise: by anyone",
+        "after.updatedBy) && !deleting(list) && followsList(list);",
+        "after.updatedBy) && !deleting(list);",
+    ],
 ];
 
 export type Mutant = (typeof MUTANTS)[number];
