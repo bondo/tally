@@ -214,8 +214,11 @@ class BenchmarkBuildType(unittest.TestCase):
         for variant in outputs:
             self.assertTrue((ROOT / f"app/build/outputs/mapping/{variant}/mapping.txt").stat().st_size > 0, f"R8 did not run on {variant}")
         # M2-50.3: the flow tests' harness (androidTest: runner, test application, emulator module) and Hilt's test library never ship.
-        for harness in (b"HiltTestRunner", b"TallyTestApplication", b"EmulatorSuiteTestModule", b"dagger/hilt/android/testing"):
-            self.assertNotIn(harness, dex(apk["release"]))
+        # R8 renames what it keeps, so the dex proves nothing: its mapping lists the original name of every class it kept (R1-01).
+        mapping = (ROOT / "app/build/outputs/mapping/release/mapping.txt").read_text()
+        for harness in ("HiltTestRunner", "TallyTestApplication", "EmulatorSuiteTestModule", "NoNetworkAppCheckModule"):
+            self.assertNotIn(f"dk.bjarkebjarke.tally.{harness}", mapping)
+        self.assertNotIn("dagger.hilt.android.testing.", mapping)
         for benchmark_only in (EMULATOR_HOST, b"benchmark-placeholder"):  # the emulator suite and the no-network App Check token
             self.assertIn(benchmark_only, dex(apk["benchmark"]))
             self.assertNotIn(benchmark_only, dex(apk["release"]))
@@ -226,6 +229,8 @@ class BenchmarkBuildType(unittest.TestCase):
         self.assertIn("ImmutableSet.<FirebaseEndpoints>of(EmulatorSuiteModule_AuthEmulatorFactory.authEmulator())", graph["benchmark"])
         self.assertIn("firestoreSession(Optional.empty())", graph["release"])
         self.assertNotIn("EmulatorSuiteModule", graph["release"])
+        for harness in ("EmulatorSuiteTestModule", "NoNetworkAppCheckModule", "ListTestModule"):
+            self.assertNotIn(harness, graph["release"])
 
         benchmark = merged_manifest("benchmark")
         self.assertEqual([p.get(ANDROID_NS + "shell") for p in benchmark.iter("profileable")], ["true"])

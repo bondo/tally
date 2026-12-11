@@ -11,14 +11,7 @@ import javax.inject.Inject
 
 /** M1-30: the root of the Hilt graph (checklist section 1: dependency injection with Hilt). */
 @HiltAndroidApp
-class TallyApplication : TallyApplicationBase()
-
-/**
- * M2-50.3: everything the application does at start, open so the flow tests' @CustomTestApplication (androidTest) runs
- * the
- * same App Check, endpoint and crash-report set-up as shipped.
- */
-open class TallyApplicationBase : Application() {
+class TallyApplication : Application() {
     @Inject
     lateinit var appCheckFactory: AppCheckProviderFactory
 

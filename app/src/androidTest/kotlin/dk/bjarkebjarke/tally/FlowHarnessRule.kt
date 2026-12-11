@@ -8,6 +8,8 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.account.PreferencesCrashReports
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
 import org.junit.runner.Description
@@ -21,6 +23,9 @@ interface AppSetUpEntryPoint {
     fun crashReports(): PreferencesCrashReports
 
     fun firebaseEndpoints(): Set<@JvmSuppressWildcards FirebaseEndpoints>
+
+    @ApplicationScope
+    fun applicationScope(): CoroutineScope
 }
 
 /**
@@ -28,7 +33,8 @@ interface AppSetUpEntryPoint {
  * application's
  * own start-up work ([AppSetUp]: App Check, the emulator endpoints, crash reports) on it, as TallyApplication.onCreate
  * runs it.
- * Auth takes its emulator once per process; later tests find it set.
+ * Carried over between tests in the process: Auth's emulator setting, the App Check factory and Firestore's instance
+ * registry. Everything of a test's graph ends with it, its application scope (the sign-out watchers) included.
  */
 class FlowHarnessRule(
     private val hilt: HiltAndroidRule,
@@ -57,7 +63,12 @@ class FlowHarnessRule(
                                     started = true
                                 }
                             }
-                            inner.evaluate()
+                            try {
+                                inner.evaluate()
+                            } finally {
+                                // The graph's watchers (SignedOutCleanup) end with their test.
+                                graph.applicationScope().cancel()
+                            }
                         }
                     }
                 },
