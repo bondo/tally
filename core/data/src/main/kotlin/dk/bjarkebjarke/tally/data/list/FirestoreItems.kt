@@ -93,6 +93,7 @@ class FirestoreItems(
         register: (EventListener<S>) -> ListenerRegistration,
     ): Flow<S> =
         callbackFlow {
+            pending.set(false)
             val listener =
                 EventListener<S> { snap, error ->
                     if (error != null) {
