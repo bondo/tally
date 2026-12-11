@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 264/268 (98%) | 4 |
+| M1 | Accounts and households | 264/272 (97%) | 8 |
 | M2 | Inventory lists | 34/99 (34%) | 65 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 264/268 done (98%), 4 open.
+**Progress:** 264/272 done (97%), 8 open.
 
 ### Tasks
 
@@ -294,7 +294,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-79 | State issue part C&#58; ORCHESTRATION.md 2, 3, 4.3, 5 and orchestrator-state.md for the JSON block, r… | done | M1-77, M1-78, M1-80 | process | [#365](https://github.com/bondo/tally/issues/365) |
 | M1-222 | Guard burn-down&#58; runners of a command string or program, brace/glob/tilde expansion (#283, #284) | done | none | implementer |  |
 | M1-223 | Guard burn-down&#58; unevaluated expansions and stale values (#282) | done | none | implementer |  |
-| M1-FU | Follow-up burn-down for M1 | blocked | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-95, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-82, M1-13, M1-14, M1-67, M1-66, M1-88, M1-89, M1-89.1, M1-15, M1-121, M1-16, M1-99, M1-131, M1-134, M1-139, M1-140, M1-141, M1-135, M1-142, M1-136, M1-143, M1-17, M1-24, M1-18, M1-100, M1-101, M1-132, M1-164, M1-150, M1-151, M1-152, M1-165, M1-166, M1-167, M1-168, M1-153, M1-154, M1-156, M1-169, M1-157, M1-158, M1-159, M1-160, M1-176, M1-161, M1-179, M1-180, M1-162, M1-163, M1-102, M1-186, M1-187, M1-31, M1-31.1, M1-31.2, M1-31.3, M1-31.3.1, M1-31.4, M1-31.5, M1-31.5.1, M1-19, M1-19.1, M1-19.2, M1-19.3, M1-19.4, M1-170, M1-171, M1-172, M1-173, M1-175, M1-20, M1-20.1, M1-20.2, M1-20.3, M1-20.4, M1-21, M1-21.1, M1-21.2, M1-21.3, M1-22, M1-22.1, M1-22.2, M1-22.4, M1-22.5, M1-22.3, M1-32, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.5.1, M1-32.6, M1-32.6.2, M1-32.6.1, M1-32.7, M1-32.8, M1-32.8.1, M1-23, M1-25, M1-26, M1-27, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-36, M1-37, M1-38, M1-39, M1-39.1, M1-39.2, M1-39.3, M1-39.4, M1-195, M1-40, M1-41, M1-41.1, M1-42, M1-43, M1-44, M1-73, M1-74, M1-45, M1-46, M1-68, M1-84, M1-69, M1-47, M1-48, M1-34, M1-77, M1-80, M1-78, M1-79, M1-222, M1-223, M1-129, M1-130, M1-85, M1-86, M1-87, M1-90, M1-91, M1-92, M1-97, M1-120, M1-126, M1-93, M1-94, M1-98, M1-124, M1-96, M1-122, M1-123, M1-125, M1-127, M1-133, M1-138, M1-137, M1-174, M1-178, M1-177, M1-181, M1-183, M1-182, M1-190, M1-200, M1-210, M1-220, M1-191, M1-201, M1-211, M1-221, M1-192, M1-202, M1-212, M1-213, M1-213.1, M1-213.2, M1-213.3, M1-213.4, M1-213.5, M1-213.6, M1-203, M1-193, M1-193.1, M1-204, M1-1… | implementer |  |
+| M1-FU | Follow-up burn-down for M1 | blocked | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-95, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-82, M1-13, M1-14, M1-67, M1-66, M1-88, M1-89, M1-89.1, M1-15, M1-121, M1-16, M1-99, M1-131, M1-134, M1-139, M1-140, M1-141, M1-135, M1-142, M1-136, M1-143, M1-17, M1-24, M1-18, M1-100, M1-101, M1-132, M1-164, M1-150, M1-151, M1-152, M1-165, M1-166, M1-167, M1-168, M1-153, M1-154, M1-156, M1-169, M1-157, M1-158, M1-159, M1-160, M1-176, M1-161, M1-179, M1-180, M1-162, M1-163, M1-102, M1-186, M1-187, M1-31, M1-31.1, M1-31.2, M1-31.3, M1-31.3.1, M1-31.4, M1-31.5, M1-31.5.1, M1-19, M1-19.1, M1-19.2, M1-19.3, M1-19.4, M1-170, M1-171, M1-172, M1-173, M1-175, M1-20, M1-20.1, M1-20.2, M1-20.3, M1-20.4, M1-21, M1-21.1, M1-21.2, M1-21.3, M1-22, M1-22.1, M1-22.2, M1-22.4, M1-22.5, M1-22.3, M1-32, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.5.1, M1-32.6, M1-32.6.2, M1-32.6.1, M1-32.7, M1-32.8, M1-32.8.1, M1-23, M1-25, M1-26, M1-27, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-36, M1-37, M1-38, M1-39, M1-39.1, M1-39.2, M1-39.3, M1-39.4, M1-195, M1-40, M1-41, M1-41.1, M1-42, M1-43, M1-44, M1-73, M1-74, M1-45, M1-46, M1-68, M1-84, M1-69, M1-47, M1-48, M1-34, M1-77, M1-80, M1-78, M1-79, M1-222, M1-223, M1-129, M1-130, M1-85, M1-86, M1-87, M1-90, M1-91, M1-92, M1-97, M1-120, M1-126, M1-93, M1-94, M1-98, M1-124, M1-96, M1-122, M1-123, M1-125, M1-127, M1-133, M1-138, M1-137, M1-174, M1-178, M1-177, M1-181, M1-183, M1-182, M1-190, M1-200, M1-210, M1-220, M1-191, M1-201, M1-211, M1-221, M1-192, M1-202, M1-212, M1-213, M1-213.1, M1-213.2, M1-213.3, M1-213.4, M1-213.5, M1-213.6, M1-203, M1-193, M1-193.1, M1-224, M1-2… | implementer |  |
 | M1-O1 | Create the Firebase project (Spark), Firestore in eur3, email sign-in, google-services.json secret | done | all of M0, M0.5-O2, M1-29, M1-O10 | owner |  |
 | M1-O2 | Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in) | dropped | M1-O1, M1-O16 | owner |  |
 | M1-O3 | Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and enable TOTP via R… | done | M1-O1 | owner |  |
@@ -363,18 +363,22 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O23 | TalkBack on a device&#58; what is heard after Change password ends in a field error (M1-22.5) | parked | M1-22.3, M1-22.5, M1-153 | owner |  |
 | M1-193 | Process&#58; the orchestrator merges with merge_ready.py itself and approves low-risk owner-only P… | done | none | implementer | [#579](https://github.com/bondo/tally/issues/579) |
 | M1-193.1 | Process&#58; remove the retired merge agent session's text and pins (rotation, row, tag, 7085221356 … | done | M1-193 | implementer | [#586](https://github.com/bondo/tally/issues/586) |
+| M1-224 | Tooling&#58; agent_metrics.py pacing follows the state-issue chain over the 7-day window and accept… | ready | none | implementer |  |
 | M1-O24 | Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as requir… | done | M1-213.5 | owner |  |
 | M1-204 | Cost rules (owner decision 7457791636)&#58; fewer orchestrator wakes, Sonnet-first implementers, S… | done | none | implementer |  |
 | M1-184 | Tooling&#58; parallel PRs stop conflicting on docs/tasks.toml and picking the same id (per-digit slot… | done | none | implementer |  |
 | M1-194 | Task schema&#58; a &#96;parked&#96; status (deferred, not ready) in docs/tasks.toml; M1-138 moves to it | done | none | implementer |  |
 | M1-214 | Issue 724&#58; the household shows 'no longer available' right after the user's own create | done | none | implementer |  |
+| M1-225 | Tooling&#58; owner usage readings as rows, and an agent_metrics.py &#96;calibrate&#96; command that fits B… | blocked | M1-224 | implementer |  |
 | M1-215 | Household screen&#58; Open invites follow joins (#726) | done | none | implementer |  |
 | M1-O25 | Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as … | done | M1-213.6 | owner |  |
 | M1-205 | Tooling&#58; guards.sh does not read a formatter's rewrap of a check setting as removed | done | none | implementer | [#661](https://github.com/bondo/tally/issues/661) |
 | M1-185 | Process&#58; the orchestrator posts the owner's batch approvals given in its session, accepted by the … | done | none | implementer | [#531](https://github.com/bondo/tally/issues/531) |
+| M1-226 | Tooling&#58; one cost ledger that is never rotated (session rows leave the state issues) | blocked | M1-224 | implementer |  |
 | M1-196 | Process&#58; the orchestrator may prune superseded decisions from the state block; rotation stays for… | done | none | implementer | [#622](https://github.com/bondo/tally/issues/622) |
 | M1-206 | Tooling&#58; verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, … | done | none | implementer | [#662](https://github.com/bondo/tally/issues/662) |
 | M1-216 | The Update screen opens Tally on Google Play (market&#58;// link, https Play URL as fallback), not Git… | done | M1-27 | implementer |  |
+| M1-227 | Tooling&#58; agent_metrics.py &#96;unrowed&#96; lists idle sessions with no cost row, and the session-swee… | blocked | M1-224 | implementer |  |
 | M1-207 | Process&#58; the orchestrator sweeps sessions through a cheap subagent; routine worker results send n… | done | none | implementer |  |
 | M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
 | M1-217 | Tooling&#58; drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.p… | done | M1-217.1 | implementer |  |
@@ -398,15 +402,26 @@ flowchart LR
     n1["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n2["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n4["M2-66 Trace 1: acceptance-line ids in the sto… (in progress)"]:::ext
-    n5["M2-67 Trace 2: trace tags in test files, the … (blocked)"]:::ext
-    n6["M2-68 Trace 3: trace tags on the existing tes… (blocked)"]:::ext
-    n7["M2-69 Trace 4: trace tags on the existing tes… (blocked)"]:::ext
-    n4 --> n0
-    n5 --> n0
-    n6 --> n0
-    n7 --> n0
+    n4["M1-224 Tooling: agent_metrics.py pacing follo… (ready)"]:::ready
+    n5["M1-225 Tooling: owner usage readings as rows… (blocked)"]:::blocked
+    n6["M1-226 Tooling: one cost ledger that is never … (blocked)"]:::blocked
+    n7["M1-227 Tooling: agent_metrics.py #96;unrowed#96; l… (blocked)"]:::blocked
+    n8["M2-66 Trace 1: acceptance-line ids in the sto… (in progress)"]:::ext
+    n9["M2-67 Trace 2: trace tags in test files, the … (blocked)"]:::ext
+    n10["M2-68 Trace 3: trace tags on the existing tes… (blocked)"]:::ext
+    n11["M2-69 Trace 4: trace tags on the existing tes… (blocked)"]:::ext
+    n8 --> n0
+    n9 --> n0
+    n10 --> n0
+    n11 --> n0
     n0 --> n1
+    n4 --> n1
+    n5 --> n1
+    n6 --> n1
+    n7 --> n1
+    n4 --> n5
+    n4 --> n6
+    n4 --> n7
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1012,4 +1027,7 @@ flowchart LR
 - **owner to-do** [#744](https://github.com/bondo/tally/issues/744): &#91;owner&#93; M2-49&#58; check TOTP enrollment on the real project (mfa.state) (was M1-23)
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
 - **task** M1-48: waits on M2-66, M2-67, M2-68 +1
-- **task** M1-FU: waits on M1-48
+- **task** M1-FU: waits on M1-48, M1-224, M1-225 +2
+- **task** M1-225: waits on M1-224
+- **task** M1-226: waits on M1-224
+- **task** M1-227: waits on M1-224
