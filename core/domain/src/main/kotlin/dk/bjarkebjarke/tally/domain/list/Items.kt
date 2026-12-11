@@ -144,7 +144,8 @@ object UndoAdder {
     /**
      * [createdBy], the deleted item's adder, where the item create rule can take it from [caller] on [list], the
      * phone's copy: the caller, the list's creator, or anyone on a shared list (the rules check that they are a member
-     * of its household); null otherwise, so an Undo never brings back the uid of someone who left.
+     * of its household); null otherwise. On a shared list the uid of someone who left the household is sent too: the
+     * rules deny it, and M2-20.2 resends that Undo with null (DeniedWrite.Rejected).
      */
     fun of(
         createdBy: String?,

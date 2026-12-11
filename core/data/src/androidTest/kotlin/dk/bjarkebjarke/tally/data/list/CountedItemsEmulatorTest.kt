@@ -94,6 +94,7 @@ class CountedItemsEmulatorTest {
     @Test
     fun aTickAnUntickADeleteAndAnUndoAreCountedAndTheUndoRestoresTheItemAsItWas() =
         shared { listId, shown ->
+            shown.until { true } // the sign-in emptied the copy: an add plans on the open list's copy of the list
             val id = (items.add(listId, ItemFields("Dune", 1984)) as ItemAdd.Added).id
             shown.until { it.items.size == 1 }
             assertEquals(ItemTick.Queued, items.setHave(listId, id, true))
@@ -125,7 +126,7 @@ class CountedItemsEmulatorTest {
         }
 
     @Test
-    fun anUndoRestoresAMembersAdderAndAFormerMembersItemOnAListThatIsPrivateAgainComesBackWithNone() =
+    fun anUndoRestoresAMembersAdderOnASharedListAndNoneForAnotherAdderOnAPrivateList() =
         shared { listId, shown ->
             val at = JSONObject().put("timestampValue", "2026-01-01T00:00:00Z")
             val fields = arrayOf("name" to str("Dune"), "have" to JSONObject().put("booleanValue", false))
