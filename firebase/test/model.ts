@@ -508,8 +508,9 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
     "config/app": { get: () => true },
 };
 
-// The world after the writes of a request, in order (no request writes one document twice).
-function apply(world: World, writes: Write[]): World {
+// The world after the writes of a request, in order (no request writes one document twice); the
+// recount runs (recount.ts) step their world with it.
+export function apply(world: World, writes: Write[]): World {
     const after = new Map(world);
     for (const w of writes) {
         const old = after.get(w.path);

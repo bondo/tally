@@ -12,7 +12,7 @@ Return ONE line per session, nothing else before or after except the count line,
 
 - `id`: the full session id. `role`: the `role:` tag (`?` if none). `status`: `session_status` without the `SESSION_STATUS_` prefix, lower case. `bucket`: `status_bucket` without the `SESSION_STATUS_BUCKET_` prefix, lower case.
 - `context %`: `context_usage.used_tokens / max_tokens` rounded to a whole percent (`?` when `used_tokens` is 0 or missing).
-- `cost_usd`: `external_metadata.usage.cost_usd`, copied (`?` if absent: it is read only once a session is idle).
+- `cost_usd`: `external_metadata.usage.cost_usd`, copied (`?` if the usage field is missing).
 - `last action`: `post_turn_summary.recent_action` (else `task_summary`) in at most 15 words, one line, no newline or pipe; `needs_action`: `post_turn_summary.needs_action` or `none`.
 - Add `disconnected` to the last action when `connection_status` is `disconnected`, and `fallback` only when the model family of `last_served_model` differs from `configured_model`: an alias such as `opus`, `sonnet` or `haiku` that is served by its own family is no fallback, and an exact configured id that differs is.
 Last line: `N sessions, M working, K blocked or failed` (bucket counts). Sort by bucket: failed, blocked, working, review_ready, completed.
