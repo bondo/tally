@@ -1716,7 +1716,7 @@ class CalibrateTests(unittest.TestCase):
                 path.write_text(json.dumps(comments), encoding="utf-8")
                 paths.append(str(path))
             out, err = io.StringIO(), io.StringIO()
-            with redirect_stdout(out), redirect_stderr(err):
+            with mock.patch.object(am, "fetch_issue", side_effect=AssertionError("network")), redirect_stdout(out), redirect_stderr(err):
                 code = am.main(["calibrate", "--resets-at", resets, "--budget", budget, *extra, *paths])
         return code, out.getvalue(), err.getvalue()
 
