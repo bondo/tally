@@ -82,7 +82,7 @@ class FirestoreLists(
                         trySend(emptyList())
                     } else {
                         session.unsent.report(key, snap.metadata.hasPendingWrites())
-                        trySend(snap.documents.mapNotNull(::toList))
+                        trySend(snap.documents.mapNotNull(ListDocs::toList))
                     }
                 }
             awaitClose {
@@ -150,32 +150,6 @@ class FirestoreLists(
             false // not in the copy, or the instance was terminated
         }
 
-    private fun toList(doc: DocumentSnapshot): TallyList? {
-        val kind = doc.getString("kind")?.let { runCatching { ListKind.valueOf(it) }.getOrNull() }
-        val name = doc.getString("name")
-        return if (kind == null || name == null) {
-            null
-        } else {
-            TallyList(
-                id = doc.id,
-                kind = kind,
-                name = name,
-                createdBy = doc.getString(CREATED_BY),
-                sharedWith = doc.getString(SHARED_WITH),
-                createdAt = instant(doc, "createdAt"),
-                updatedAt = instant(doc, UPDATED_AT),
-                itemCount = doc.getLong("itemCount")?.toInt() ?: 0,
-                haveCount = doc.getLong("haveCount")?.toInt() ?: 0,
-                deleting = doc.getBoolean("deleting") ?: false,
-            )
-        }
-    }
-
-    private fun instant(
-        doc: DocumentSnapshot,
-        field: String,
-    ): Instant = (doc.getTimestamp(field, ESTIMATE) ?: Timestamp.now()).toDate().toInstant()
-
     private companion object {
         const val LISTS = "lists"
         const val CREATED_BY = "createdBy"
@@ -186,4 +160,33 @@ class FirestoreLists(
         const val OWN = "overview.own"
         const val SHARED = "overview.shared"
     }
+}
+
+/** A list doc as the overview and the open list read it (M2-18, M2-19). */
+internal object ListDocs {
+    fun toList(doc: DocumentSnapshot): TallyList? {
+        val kind = doc.getString("kind")?.let { runCatching { ListKind.valueOf(it) }.getOrNull() }
+        val name = doc.getString("name")
+        return if (kind == null || name == null) {
+            null
+        } else {
+            TallyList(
+                id = doc.id,
+                kind = kind,
+                name = name,
+                createdBy = doc.getString("createdBy"),
+                sharedWith = doc.getString("sharedWith"),
+                createdAt = instant(doc, "createdAt"),
+                updatedAt = instant(doc, "updatedAt"),
+                itemCount = doc.getLong("itemCount")?.toInt() ?: 0,
+                haveCount = doc.getLong("haveCount")?.toInt() ?: 0,
+                deleting = doc.getBoolean("deleting") ?: false,
+            )
+        }
+    }
+
+    fun instant(
+        doc: DocumentSnapshot,
+        field: String,
+    ): Instant = (doc.getTimestamp(field, ESTIMATE) ?: Timestamp.now()).toDate().toInstant()
 }

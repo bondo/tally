@@ -235,7 +235,24 @@ class BenchmarkBuildType(unittest.TestCase):
         for attribute in ("networkSecurityConfig", "usesCleartextTraffic", "debuggable"):
             self.assertIsNone(release.get(ANDROID_NS + attribute), attribute)
         with zipfile.ZipFile(apk["release"]) as z:
-            self.assertEqual([n for n in z.namelist() if "benchmark_network_security_config" in n], [])
+            for config in ("benchmark_network_security_config", "debug_network_security_config"):
+                self.assertEqual([n for n in z.namelist() if config in n], [], config)
+
+    def test_the_debug_app_reaches_the_emulator_host_by_its_network_security_config_and_release_does_not(self):
+        """M2-50.2 (owner decision 7576210653 item 1, F2): the app process of a flow test uses the app APK's network security config,
+        not the test APK's, and the Auth emulator speaks plain HTTP. Debug names it in the manifest, with no blanket cleartext flag;
+        the file allows 10.0.2.2 alone; release's merged manifest has no config and no cleartext allowance, whatever debug adds."""
+        rc, out = gradle(":app:processDebugManifest", ":app:processReleaseManifest", STAND_IN_FLAG)
+        self.assertEqual(rc, 0, out)
+        debug, release = merged_manifest("debug"), merged_manifest("release")
+        self.assertEqual(debug.get(ANDROID_NS + "networkSecurityConfig"), "@xml/debug_network_security_config")
+        self.assertIsNone(debug.get(ANDROID_NS + "usesCleartextTraffic"))
+        for attribute in ("networkSecurityConfig", "usesCleartextTraffic"):
+            self.assertIsNone(release.get(ANDROID_NS + attribute), attribute)
+        config = ET.parse(ROOT / "app/src/debug/res/xml/debug_network_security_config.xml").getroot()
+        self.assertEqual([c.tag for c in config], ["domain-config"])
+        self.assertEqual(config.find("domain-config").get("cleartextTrafficPermitted"), "true")
+        self.assertEqual([(d.text.strip(), d.get("includeSubdomains")) for d in config.iter("domain")], [("10.0.2.2", "false")])
 
 
 if __name__ == "__main__":
