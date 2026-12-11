@@ -64,7 +64,7 @@ def check(root: Path) -> list[str]:
         if has and not acceptance:
             errors.append(f"{STORIES}:{n}: acceptance id on a line that is not an acceptance line")
             continue
-        if not acceptance:
+        if first is None or not acceptance:
             continue
         if last_of[first] != i:
             if has:
