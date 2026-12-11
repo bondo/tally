@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
@@ -11,9 +12,12 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.YearsError
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -25,18 +29,23 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit.MILLISECONDS
 
 /**
- * M2-19 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreItems]' open list and
- * counted add (PLAN 3.1 Items), access lost and unsent changes (M2.md L19), with the users of [HouseholdsEmulatorTest].
+ * M2-19 and M2-19.1 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreItems]'
+ * open list, counted add and split save (PLAN 3.1 Items), an offline edit racing another phone's delete (PLAN 3.2),
+ * access lost and unsent changes (M2.md L19), with the users of [HouseholdsEmulatorTest].
  */
 @RunWith(AndroidJUnit4::class)
 class ItemsEmulatorTest {
@@ -129,6 +138,12 @@ class ItemsEmulatorTest {
             )
             assertEquals(ItemAdd.Failed, items.add("noSuchList0000000000", ItemFields("Milk")))
             assertEquals(ItemAdd.InvalidName(NameError.Empty), items.add("noSuchList0000000000", ItemFields(" ")))
+            assertEquals(ItemSave.InvalidName(NameError.Empty), items.save(listId, PHANTOM, ItemFields(" "), true))
+            assertEquals(
+                ItemSave.InvalidYears(YearsError.NotOnPlainList),
+                items.save(listId, PHANTOM, ItemFields("M", 2000), true),
+            )
+            assertEquals(ItemSave.Failed, items.save("noSuchList0000000000", PHANTOM, ItemFields("Milk"), true))
             synced()
             assertEquals(0L, on.read("lists/$listId")["itemCount"])
             seed(listId, "itemCount", 2000) // the counts the 2,000th counted add leaves (M2.md L8)
@@ -144,6 +159,7 @@ class ItemsEmulatorTest {
             seed(listId, "deleting", true)
             shown.until { it == OpenList.AccessLost }
             assertEquals(ItemAdd.Failed, items.add(listId, ItemFields("Milk")))
+            assertEquals(ItemSave.Failed, items.save(listId, PHANTOM, ItemFields("Milk"), true))
             seed(listId, "deleting", false) // no Open follows: the flow ended at access lost
             assertEquals(OpenList.AccessLost, withTimeout(WAIT_MS) { states.await() }.last())
         }
@@ -237,6 +253,7 @@ class ItemsEmulatorTest {
                 .terminate()
                 .await()
             assertEquals(ItemAdd.Failed, items.add(listId, ItemFields("Milk")))
+            assertEquals(ItemSave.Failed, items.save(listId, PHANTOM, ItemFields("Milk"), true))
             assertEquals(OpenList.AccessLost, withTimeout(WAIT_MS) { items.open(listId).first() })
         }
 
@@ -270,8 +287,100 @@ class ItemsEmulatorTest {
             assertEquals("Offline", on.read("lists/$listId/items/$id")["name"])
         }
 
+    /** The one item of the open list, once [shown] holds it. */
+    private suspend fun MutableStateFlow<OpenList>.item() =
+        (
+            until {
+                (it as? OpenList.Open)?.items?.size == 1
+            } as OpenList.Open
+        ).items.single()
+
+    @Test
+    fun aSaveUpdatesOnlyTheChangedFieldsAndSendsTheFlipAsACountedBatchOfItsOwn() =
+        withOpen { listId, shown ->
+            val id = (items.add(listId, ItemFields("Dune", 1984)) as ItemAdd.Added).id
+            val opened = shown.item()
+            synced()
+            val listUpdated = on.read("lists/$listId").getTimestamp("updatedAt")
+            assertEquals(
+                ItemSave.Saved,
+                items.save(listId, opened, ItemFields("Dune Part One", reReleaseYear = 2021), false),
+            )
+            synced()
+            // The cleared year is removed; a name or year edit does not write the list (M2.md L2).
+            val edited = on.read("lists/$listId/items/$id")
+            assertEquals(
+                listOf("Dune Part One", false, 2021L, false),
+                listOf(edited["name"], edited["have"], edited["reReleaseYear"], edited.contains("releaseYear")),
+            )
+            assertEquals(listUpdated, on.read("lists/$listId").getTimestamp("updatedAt"))
+            // A rename and a tick in one Save: the rules deny a flip with a name change, so both landing shows the
+            // split into an uncounted edit and a counted flip.
+            val renamed = shown.until { (it as? OpenList.Open)?.items?.single()?.name == "Dune Part One" }
+            val fields = ItemFields("Dune", reReleaseYear = 2021)
+            assertEquals(ItemSave.Saved, items.save(listId, (renamed as OpenList.Open).items.single(), fields, true))
+            // A sheet opened before both Saves changes only the re-release year: the tick and the name stay.
+            assertEquals(ItemSave.Saved, items.save(listId, opened, ItemFields("Dune", 1984, 2001), false))
+            synced()
+            val item = on.read("lists/$listId/items/$id")
+            assertEquals(listOf("Dune", true, 2001L), listOf(item["name"], item["have"], item["reReleaseYear"]))
+            val list = on.read("lists/$listId")
+            assertEquals(listOf(1L, 1L, id), listOf(list["itemCount"], list["haveCount"], list["countedItem"]))
+            // The same stale sheet ticked offline: the copy holds the tick already, so no counted batch is queued.
+            val db = on.session.firestore()
+            db.disableNetwork().await()
+            assertEquals(ItemSave.Saved, items.save(listId, opened, ItemFields("Dune", 1984, 2001), true))
+            assertEquals(1L, db.document("lists/$listId").get(Source.CACHE).await()["haveCount"])
+            db.enableNetwork().await()
+            synced()
+            // A Save that changes nothing writes nothing: no update() of the stamps alone.
+            val saved = on.read("lists/$listId/items/$id").getTimestamp("updatedAt")
+            val current = shown.item()
+            val same = ItemFields(current.name, current.releaseYear, current.reReleaseYear)
+            assertEquals(ItemSave.Saved, items.save(listId, current, same, current.have))
+            synced()
+            assertEquals(saved, on.read("lists/$listId/items/$id").getTimestamp("updatedAt"))
+            val counted = on.read("lists/$listId")
+            assertEquals(listOf(1L, 1L), listOf(counted["itemCount"], counted["haveCount"]))
+            assertEquals(ItemSave.Removed, items.save(listId, opened.copy(id = "noSuchItem0000000000"), fields, false))
+        }
+
+    @Test
+    fun anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack() =
+        withOpen { listId, shown ->
+            val id = (items.add(listId, ItemFields("Dune")) as ItemAdd.Added).id
+            val opened = shown.item()
+            synced()
+            val db = on.session.firestore()
+            db.disableNetwork().await()
+            assertEquals(ItemSave.Saved, items.save(listId, opened, ItemFields("Dune Part One", 1984), true))
+            // Another phone's counted delete (M2.md L2), sent while this one is offline.
+            val minusOne =
+                JSONObject().put("fieldPath", "itemCount").put("increment", JSONObject().put("integerValue", "-1"))
+            val count = JSONObject().put("document", EmulatorRest.document("lists/$listId"))
+            EmulatorRest.commitAsAdmin(
+                JSONObject().put("delete", EmulatorRest.document("lists/$listId/items/$id")),
+                JSONObject().put("transform", count.put("fieldTransforms", JSONArray().put(minusOne))),
+            )
+            // With the rules off, only update()'s precondition fails the edit and the flip's batch on the missing
+            // item: a set(merge) would create it again.
+            FirebaseEmulator.loadAllowAllRules()
+            try {
+                db.enableNetwork().await()
+                synced()
+            } finally {
+                FirebaseEmulator.restoreProjectRules()
+            }
+            shown.until { (it as? OpenList.Open)?.items?.isEmpty() == true }
+            assertFalse(on.read("lists/$listId/items/$id").exists())
+            val list = on.read("lists/$listId")
+            assertEquals(listOf(0L, 0L), listOf(list["itemCount"], list["haveCount"]))
+            assertEquals(ItemSave.Removed, items.save(listId, opened, ItemFields("Dune again"), false))
+        }
+
     private companion object {
         const val YEAR = 2026
+        val PHANTOM = ListItem("noSuchItem0000000000", "X", false, null, null, null, Instant.EPOCH, Instant.EPOCH, null)
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
         const val MANY = 70 // more snapshots than a callbackFlow's buffer of 64

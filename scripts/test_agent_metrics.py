@@ -715,9 +715,9 @@ class PacingTests(unittest.TestCase):
                 self.assertEqual((code, f), (1, {}))
                 self.assertIn("cost_usd", err)
 
-    def test_the_same_session_id_twice_is_an_error_even_across_files(self):
+    def test_the_same_session_id_twice_with_different_costs_is_an_error_even_across_files(self):
         one = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "10.00"))]
-        two = [metrics_comment(2, "2026-11-30T10:00:00Z", sess("s1", "10.00"))]
+        two = [metrics_comment(2, "2026-11-30T10:00:00Z", sess("s1", "11.00"))]
         code, f, err = self.run_pacing(one, two)
         self.assertEqual((code, f), (1, {}))
         self.assertIn("duplicate session_id 's1'", err)
@@ -824,6 +824,174 @@ class PacingTests(unittest.TestCase):
                 self.assertEqual(int(f["cap"]), expected, (budget, orch, worker, hours, spent, f))
                 caps.append(int(f["cap"]))
             self.assertEqual(caps, sorted(caps, reverse=True))
+
+
+class PacingChainTests(unittest.TestCase):
+    """`agent_metrics.py pacing` with no saved files: it follows the 'replaces #N' chain of state issues itself (M1-224)."""
+
+    RESETS = "2026-12-05T00:00:00Z"  # week starts 2026-11-28T00:00:00Z
+    NOW = "2026-12-01T00:00:00Z"
+
+    def issue(self, replaces, *comments):
+        body = "State issue.\n" + (f"This issue replaces #{replaces}.\n" if replaces else "")
+        return {"body": body, "comments": list(comments)}
+
+    def run_chain(self, issues, now=None, newest=30, extra=()):
+        def fetch(n):
+            if n not in issues:
+                raise ValueError(f"cannot read #{n}")
+            return issues[n]["body"], issues[n]["comments"]
+        argv = ["pacing", "--state-issue", str(newest), "--resets-at", self.RESETS, "--now", now or self.NOW, "--budget", "1910",
+                "--orchestrator-rate", "4", "--worker-rate", "2", *extra]
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(am, "fetch_issue", fetch), redirect_stdout(out), redirect_stderr(err):
+            code = am.main(argv)
+        figures = dict(line.split(": ", 1) for line in out.getvalue().splitlines() if ": " in line)
+        return code, figures, err.getvalue()
+
+    def three(self):
+        return {
+            30: self.issue(20, metrics_comment(1, "2026-11-30T10:00:00Z", sess("a", "10.00"))),
+            20: self.issue(10, metrics_comment(2, "2026-11-29T10:00:00Z", sess("b", "20.00"))),
+            10: self.issue(None, metrics_comment(3, "2026-11-28T10:00:00Z", sess("c", "30.00"))),
+        }
+
+    def test_a_three_issue_chain_sums_every_issue_once(self):
+        code, f, _ = self.run_chain(self.three())
+        self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "60.00", "3"))
+
+    def test_the_chain_stops_at_the_first_issue_older_than_the_window(self):
+        issues = self.three()
+        issues[20] = self.issue(10, metrics_comment(2, "2026-11-20T10:00:00Z", sess("b", "20.00")))
+        del issues[10]  # reading #10 would fail: the chain must not ask for it
+        code, f, err = self.run_chain(issues)
+        self.assertEqual((code, f["spent_usd"]), (0, "10.00"), err)
+
+    def test_right_after_a_reset_the_day_before_still_reads_the_older_issue_for_o(self):
+        issues = {
+            30: self.issue(20, metrics_comment(1, "2026-12-05T01:00:00Z", sess("a", "1.00", role="orchestrator"))),
+            20: self.issue(None, metrics_comment(2, "2026-12-04T20:00:00Z", sess("b", "48.00", role="orchestrator"))),
+        }
+        code, f, err = self.run_chain(issues, now="2026-12-05T02:00:00Z", extra=["--resets-at", "2026-12-12T00:00:00Z"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual((f["orchestrator_24h_usd"], f["spent_usd"]), ("49.00", "1.00"))
+
+    def test_an_identical_duplicate_counts_once(self):
+        issues = self.three()
+        issues[20] = self.issue(10, metrics_comment(2, "2026-11-29T10:00:00Z", sess("a", "10.00")))
+        code, f, err = self.run_chain(issues)
+        self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "40.00", "2"), err)
+
+    def test_a_duplicate_with_a_different_cost_fails_naming_both_comments(self):
+        issues = self.three()
+        issues[20] = self.issue(10, metrics_comment(2, "2026-11-29T10:00:00Z", sess("a", "11.00")))
+        code, f, err = self.run_chain(issues)
+        self.assertEqual((code, f), (1, {}))
+        self.assertIn("duplicate session_id 'a'", err)
+        self.assertIn("#1", err)
+        self.assertIn("#2", err)
+
+    def test_a_replaces_target_that_does_not_exist_fails_naming_it(self):
+        issues = self.three()
+        issues[20] = self.issue(99, metrics_comment(2, "2026-11-29T10:00:00Z", sess("b", "20.00")))
+        code, f, err = self.run_chain(issues)
+        self.assertEqual((code, f), (1, {}))
+        self.assertIn("#99", err)
+
+    def test_the_first_issue_without_a_replaces_line_ends_the_chain(self):
+        code, f, err = self.run_chain({30: self.issue(None, metrics_comment(1, "2026-11-30T10:00:00Z", sess("a", "10.00")))})
+        self.assertEqual((code, f["spent_usd"]), (0, "10.00"), err)
+
+    def test_a_chain_loop_fails_naming_the_issue(self):
+        issues = self.three()
+        issues[10] = self.issue(30, metrics_comment(3, "2026-11-28T10:00:00Z", sess("c", "30.00")))
+        code, f, err = self.run_chain(issues)
+        self.assertEqual((code, f), (1, {}))
+        self.assertIn("loop", err)
+        self.assertIn("#30", err)
+
+    def test_an_unreadable_issue_fails_naming_the_issue(self):
+        issues = self.three()
+        del issues[10]
+        code, f, err = self.run_chain(issues)
+        self.assertEqual((code, f), (1, {}))
+        self.assertIn("#10", err)
+
+    def test_an_issue_with_no_comments_yet_does_not_end_the_chain(self):
+        issues = {30: self.issue(20), 20: self.issue(None, metrics_comment(2, "2026-11-29T10:00:00Z", sess("b", "20.00")))}
+        code, f, err = self.run_chain(issues)
+        self.assertEqual((code, f["spent_usd"]), (0, "20.00"), err)
+
+    def test_saved_file_mode_is_unchanged_and_never_fetches(self):
+        with mock.patch.object(am, "fetch_issue", side_effect=AssertionError("network")), tempfile.TemporaryDirectory() as d:
+            path = Path(d, "c.json")
+            path.write_text(json.dumps([metrics_comment(1, "2026-11-30T10:00:00Z", sess("a", "10.00"))]), encoding="utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = am.main(["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
+                                "--orchestrator-rate", "4", "--worker-rate", "2", str(path)])
+        self.assertEqual(code, 0)
+        self.assertIn("spent_usd: 10.00", out.getvalue())
+
+
+    def test_two_round_rows_for_one_round_from_two_reviewers_do_not_break_the_run(self):
+        both = block("round", ROUND_HDR, R1, R1.replace("session_r", "session_r2"))
+        issues = self.three()
+        issues[20] = self.issue(10, comment(2, "2026-11-29T10:00:00Z", block("session", SESSION_HDR, sess("b", "20.00")) + both))
+        code, f, err = self.run_chain(issues)
+        self.assertEqual((code, f["spent_usd"]), (0, "60.00"), err)
+
+    def test_a_malformed_round_row_still_fails(self):
+        bad = block("round", ROUND_HDR, "2026-11-12,M0.5-13,sixty,1,session_r,abc1234,def5678,0,1,2,3,0,0,0,changes_requested")
+        issues = self.three()
+        issues[20] = self.issue(10, comment(2, "2026-11-29T10:00:00Z", block("session", SESSION_HDR, sess("b", "20.00")) + bad))
+        code, f, _ = self.run_chain(issues)
+        self.assertEqual((code, f), (1, {}))
+
+    def test_an_identical_duplicate_counts_in_the_window_of_its_earliest_posting_in_either_order(self):
+        old = [metrics_comment(1, "2026-11-27T10:00:00Z", sess("a", "100.00"))]  # before the week start
+        new = [metrics_comment(2, "2026-11-30T10:00:00Z", sess("a", "100.00"))]
+        pacing = PacingTests()
+        for lists in ((old, new), (new, old)):
+            code, f, err = pacing.run_pacing(*lists)
+            self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "0.00", "0"), err)
+
+    def test_without_state_issue_the_chain_starts_at_the_pointer_of_the_pointer_file(self):
+        asked = []
+
+        def fetch(n):
+            asked.append(n)
+            return "", []
+        with tempfile.TemporaryDirectory() as d:
+            pointer = Path(d, "merge_ready.py")
+            pointer.write_text("STATE_ISSUE = 778\nPREVIOUS_STATE_ISSUE = 733\n", encoding="utf-8")
+            with mock.patch.object(am, "fetch_issue", fetch), mock.patch.object(am, "POINTER_FILE", pointer), \
+                    redirect_stdout(io.StringIO()):
+                code = am.main(["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
+                                "--orchestrator-rate", "4", "--worker-rate", "2"])
+        self.assertEqual((code, asked), (0, [778]))
+
+    def test_a_missing_pointer_is_an_error_naming_the_option(self):
+        with tempfile.TemporaryDirectory() as d:
+            pointer = Path(d, "merge_ready.py")
+            pointer.write_text("no pointer here\n", encoding="utf-8")
+            err = io.StringIO()
+            with mock.patch.object(am, "POINTER_FILE", pointer), redirect_stderr(err):
+                code = am.main(["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
+                                "--orchestrator-rate", "4", "--worker-rate", "2"])
+        self.assertEqual(code, 1)
+        self.assertIn("--state-issue", err.getvalue())
+
+    def test_state_issue_zero_is_not_the_pointer(self):
+        asked = []
+
+        def fetch(n):
+            asked.append(n)
+            raise ValueError(f"#{n}: cannot read")
+        with mock.patch.object(am, "fetch_issue", fetch), redirect_stderr(io.StringIO()):
+            code = am.main(["pacing", "--state-issue", "0", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
+                            "--orchestrator-rate", "4", "--worker-rate", "2"])
+        self.assertEqual((code, asked), (1, [0]))
 
 
 class PacingLineTests(unittest.TestCase):
