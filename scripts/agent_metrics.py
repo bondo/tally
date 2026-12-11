@@ -25,6 +25,7 @@ Usage: python3 -I scripts/agent_metrics.py [--check] [-o docs/agent-metrics.csv]
   input defaults to docs/metrics/*.txt. --check exits 1 when the output file differs from what the inputs give.
        python3 -I scripts/agent_metrics.py pacing --help   (the daily pacing cap from saved state-issue comments)
        python3 -I scripts/agent_metrics.py session-row --help   (a saved get_session reply -> the metrics:session row)
+       python3 -I scripts/agent_metrics.py ledger-add --help   (saved comments -> the append-only cost ledger, M1-226)
        python3 -I scripts/agent_metrics.py unrowed --help   (idle or completed sessions with no metrics:session row)
 """
 
@@ -312,6 +313,8 @@ docs/DECISIONS.md PC1: 7541568913 item 1 and 7541376561, 100 % of the weekly bud
 With no file it reads the state-issue chain itself (gh api): from --state-issue (default the pointer of ORCHESTRATION 3.4) back
 through each body's 'replaces #N' line until an issue whose comments are all older than min(week start, now - 24 h); an
 unreadable issue or a dangling or looping chain is an error naming the issue. A session_id twice with the same cost counts once.
+The cost ledger (docs/ledger/cost-ledger.txt, `ledger-add`) is read first, so the chain only matters for rows not yet in it; in
+that mode (no saved file) it is always read, with saved files only when --ledger FILE is given. A missing or invalid ledger is an error.
 
 Reads saved `gh api` JSON of state-issue comments (several files: the current and the previous state issue; a
 `--paginate --slurp` list of pages is fine) and sums cost_usd of the metrics:session rows in comments created from the
@@ -471,10 +474,11 @@ def _usd(x, places, group=False):
     return f"{'-' if x < 0 and _fixed(x, places).startswith('-') else ''}${text}"
 
 
-def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=Fraction(0), live_sessions=(), chain=()):
+def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=Fraction(0), live_sessions=(), chain=(), ledger=()):
     """(exact figures as a dict, error strings) for the daily pacing rule. orch_rate None: O is the last 24 h of
     orchestrator cost (posted rows and live sessions) per hour. Live sessions that already have a posted row count once.
-    chain: extra (name, comments) sources, the state-issue chain. A session_id twice with the same cost counts once."""
+    chain: extra (name, comments) sources, the state-issue chain. ledger: the cost ledger's (name, comments) sources, read before
+    the chain. A session_id twice with the same cost counts once."""
     week_start = resets_at - datetime.timedelta(days=7)
     day_start = now - datetime.timedelta(hours=24)
     delta = resets_at - now
@@ -486,7 +490,7 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
     hours = seconds / 3600
     errors, posted, counted, seen = [], Fraction(0), 0, {}
     day = {"orchestrator": Fraction(0), "worker": Fraction(0)}
-    sources = []
+    sources = list(ledger)
     for path in paths:
         try:
             sources.append((path, _load_comments(path)))
@@ -590,6 +594,149 @@ def pacing_line(v, worker_arg, worker_given):
             f"workers {_usd(v['worker_24h'] / 24, 1)}/h{'; the live lump is not in it' if v['live_lump'] else ''}).\n")
 
 
+LEDGER_FILE = ROOT / "docs/ledger/cost-ledger.txt"  # outside docs/metrics/*.txt: the CSV generator never reads it
+LEDGER_PREAMBLE = """Cost ledger (ORCHESTRATION section 6.1, M1-226): every metrics:session row, once, never rotated.
+Append only, through `python3 -I scripts/agent_metrics.py ledger-add COMMENTS_JSON...`; do not edit it by hand.
+Each group below is the session rows of one state-issue comment: its group line carries the time the comment was created,
+which `pacing` counts the rows at. A row already here (same session_id and cost) is skipped; the same session_id with
+another cost is an error. docs/agent-metrics.csv is not built from this file.
+
+"""
+GROUP = re.compile(r"^#[ \t]*ledger-group:(.*)$")
+GROUP_FIELDS = re.compile(r"^[ \t]+created_at=([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z)(?:[ \t]+comment=([A-Za-z0-9_.-]+))?[ \t]*$")
+
+
+def parse_ledger(text, name):
+    """([(first line, created_at text, group body padded with blank lines so row line numbers are the file's)], error strings)
+    for the text of a cost ledger: prose, then groups, each a `# ledger-group: created_at=... comment=ID` line and one
+    or more `# metrics:session` blocks. A metrics block outside a group, a block of another kind or a group line without
+    a valid time is an error naming the line."""
+    groups, errors, current = [], [], None
+    for number, line in enumerate(text.splitlines(), 1):
+        if (m := GROUP.match(line)):
+            fields = GROUP_FIELDS.match(m.group(1))
+            stamp = fields.group(1) if fields else None
+            try:
+                _instant(stamp.replace("Z", "+00:00"), "created_at") if stamp else None  # a date such as 2026-02-31 is not one
+            except ValueError:
+                stamp = None
+            if stamp is None:
+                errors.append(f"{name}:{number}: ledger group has no valid created_at (`# ledger-group: created_at=YYYY-MM-DDTHH:MM:SSZ`)")
+            current = [number, stamp, []] if stamp else None
+            if current:
+                groups.append(current)
+        elif (m := MARKER.match(line)):
+            if current is None:
+                errors.append(f"{name}:{number}: metrics:{m.group(1)} block outside a ledger group")
+            elif m.group(1) != "session":
+                errors.append(f"{name}:{number}: only metrics:session blocks belong in the cost ledger")
+        if current is not None:
+            current[2].append((number, line))
+    return [(first, stamp, "\n" * (first - 1) + "".join(f"{line}\n" for _, line in lines)) for first, stamp, lines in groups], errors
+
+
+def ledger_sources(path):
+    """([(name, comments)] to read before the state-issue chain, error strings) for a cost ledger file."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as e:
+        return [], [f"{path}: cannot read the cost ledger ({e.strerror})"]
+    groups, errors = parse_ledger(text, str(path))
+    comments = [{"id": f"group@{first}", "created_at": stamp, "body": body} for first, stamp, body in groups]
+    return ([(str(path), comments)] if not errors else []), errors
+
+
+LEDGER_ADD_HELP = """Append the metrics:session rows of saved state-issue comments to the cost ledger (M1-226).
+
+COMMENTS_JSON are saved `gh api` comment lists (as for `pacing`; a `--paginate --slurp` list of pages is fine). Each comment
+with a metrics:session block adds one group to the end of the ledger (default docs/ledger/cost-ledger.txt) with the comment's
+created_at, the rows in the full 6.1 column order. The ledger is only ever appended to, never rewritten or rotated; commit the
+result in a docs-only ledger PR. A session_id already in the ledger with the same cost_usd is skipped (an identical row counts
+once, as for `pacing`); the same session_id with another cost, a malformed row (reported as file#comment:line), a row with no
+cost_usd, a comment with no usable created_at, an invalid ledger or a missing ledger file is an error: exit 1 and nothing is written."""
+
+
+def _csv_text(columns, rows):
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(columns)
+    writer.writerows([[row[c] for c in columns] for row in rows])
+    return buf.getvalue()
+
+
+def ledger_add_main(argv):
+    ap = argparse.ArgumentParser(prog="agent_metrics.py ledger-add", description=LEDGER_ADD_HELP,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("comments", nargs="+", metavar="COMMENTS_JSON", help="saved gh api comment lists")
+    ap.add_argument("--ledger", metavar="FILE", default=str(LEDGER_FILE), help="the ledger to append to (default docs/ledger/cost-ledger.txt)")
+    args = ap.parse_args(argv)
+    try:
+        old = Path(args.ledger).read_bytes()
+        text = old.decode("utf-8")
+    except OSError as e:
+        print(f"{args.ledger}: cannot read the cost ledger ({e.strerror}); it is never created here", file=sys.stderr)
+        return 1
+    except UnicodeDecodeError:
+        print(f"{args.ledger}: not UTF-8 text", file=sys.stderr)
+        return 1
+    _, errors = parse_ledger(text, args.ledger)
+    held, build_errors = build([text], [args.ledger], only=("session",))
+    errors += build_errors
+    known = {r["session_id"]: (r["cost_usd"], args.ledger) for r in held}
+    errors += [f"{args.ledger}: session {r['session_id']!r} has no cost_usd" for r in held if not r["cost_usd"]]
+    found = []
+    for path in args.comments:
+        try:
+            found += [(path, c) for c in _load_comments(path)]
+        except ValueError as e:
+            errors.append(str(e))
+
+    def posted(item):
+        try:
+            return (_instant(str(item[1].get("created_at", "")).replace("Z", "+00:00"), "created_at"), str(item[1].get("id", "")))
+        except ValueError:
+            return (datetime.datetime.min.replace(tzinfo=datetime.UTC), str(item[1].get("id", "")))
+    out, added, skipped = [], 0, 0
+    for path, c in sorted(found, key=posted):
+        body = c.get("body") or ""
+        if not any((m := MARKER.match(line)) and m.group(1) == "session" for line in body.splitlines()):
+            continue
+        name = f"{path}#{c.get('id', '?')}"
+        try:
+            created = _instant(str(c.get("created_at", "")).replace("Z", "+00:00"), "created_at")
+        except ValueError as e:
+            errors.append(f"{name}: comment has no usable created_at ({e})")
+            continue
+        rows, row_errors = build([body], [name], only=("session",))
+        errors += row_errors
+        new = []
+        for row in rows:
+            sid, cost = row["session_id"], row["cost_usd"]
+            if not sid or not cost:
+                errors.append(f"{name}: session {sid or '?'} has no {'session_id' if not sid else 'cost_usd'} "
+                              f"(never estimated, never zero)")
+            elif sid in known and known[sid][0] == cost:
+                skipped += 1
+            elif sid in known:
+                errors.append(f"{name}: duplicate session_id {sid!r} with a different cost {cost} (first in {known[sid][1]}: {known[sid][0]})")
+            else:
+                known[sid] = (cost, name)
+                new.append(row)
+        if new:
+            cid = re.sub(r"[^A-Za-z0-9_.-]", "", str(c.get("id", "")))
+            out.append(f"# ledger-group: created_at={_stamp(created)}" + (f" comment={cid}" if cid else "") + "\n"
+                       "# metrics:session\n" + _csv_text(SESSION_ROW_COLUMNS, new) + "\n")
+            added += len(new)
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+    if out:
+        with open(args.ledger, "ab") as f:  # append only: the old bytes stay as they are
+            f.write(("" if not old or old.endswith(b"\n") else "\n").encode() + "".join(out).encode("utf-8"))
+    print(f"ledger-add: {added} added, {skipped} already in the ledger ({args.ledger})")
+    return 0
+
+
 POINTER_FILE = Path(__file__).parent / "merge_ready.py"
 
 
@@ -607,6 +754,7 @@ def pacing_main(argv):
     ap.add_argument("comments", nargs="*", metavar="COMMENTS_JSON",
                     help="saved gh api comment lists; none: read the state-issue chain with gh api")
     ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: STATE_ISSUE of merge_ready.py)")
+    ap.add_argument("--ledger", metavar="FILE", help="the cost ledger to read first (default with no saved files: docs/ledger/cost-ledger.txt)")
     ap.add_argument("--resets-at", required=True, help="the weekly resetsAt (epoch seconds or ISO 8601 with a zone)")
     ap.add_argument("--now", required=True, help="the current time (epoch seconds or ISO 8601 with a zone)")
     ap.add_argument("--budget", required=True, help="B, the calibrated weekly budget in dollars")
@@ -625,6 +773,12 @@ def pacing_main(argv):
         orch = None if args.orchestrator_rate is None else _fraction(args.orchestrator_rate, "--orchestrator-rate", positive=False)
         live_sessions = _load_live(args.live_json) if args.live_json else []
         resets, now = _instant(args.resets_at, "--resets-at"), _instant(args.now, "--now")
+        ledger, ledger_errors = [], []
+        if args.ledger or not args.comments:
+            ledger, ledger_errors = ledger_sources(Path(args.ledger) if args.ledger else LEDGER_FILE)
+        if ledger_errors:
+            print("\n".join(ledger_errors), file=sys.stderr)
+            return 1
         chain = []
         if not args.comments:
             chain, chain_errors = chain_sources(_pointer_issue() if args.state_issue is None else args.state_issue,
@@ -634,7 +788,7 @@ def pacing_main(argv):
                 return 1
         v, errors = pacing_compute(
             args.comments, resets, now, _fraction(args.budget, "--budget"), orch, _fraction(worker_arg, "--worker-rate"),
-            _fraction(args.live_usd, "--live-usd", positive=False), live_sessions, chain)
+            _fraction(args.live_usd, "--live-usd", positive=False), live_sessions, chain, ledger)
     except ValueError as e:
         v, errors = None, [str(e)]
     if errors:
@@ -960,6 +1114,8 @@ def main(argv=None):
         return pacing_main(argv[1:])
     if argv[:1] == ["session-row"]:
         return session_row_main(argv[1:])
+    if argv[:1] == ["ledger-add"]:
+        return ledger_add_main(argv[1:])
     if argv[:1] == ["unrowed"]:
         return unrowed_main(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
