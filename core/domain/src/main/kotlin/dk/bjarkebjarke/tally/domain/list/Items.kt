@@ -94,7 +94,10 @@ sealed interface ItemSave {
     /** The phone's copy of the list does not hold the item: "this item was removed" (PLAN 3.2). */
     data object Removed : ItemSave
 
-    /** Nobody is signed in, or the list is not in the phone's copy (not open, gone or being deleted). */
+    /**
+     * Nobody is signed in, the list is not in the phone's copy (not open, gone or being deleted), or the instance a
+     * sign-out terminated.
+     */
     data object Failed : ItemSave
 }
 
@@ -113,12 +116,14 @@ interface Items {
     ): ItemAdd
 
     /**
-     * Saves [fields] and [have] over the item in the phone's copy as [ItemSavePlan.of] splits them (M2-19.1): checked
-     * as [add] checks, then queued at once, also offline. A queued edit the server denies is M2-20's (PLAN 3.2).
+     * Saves [fields] and [have] as [ItemSavePlan.of] splits them from [opened], the item as the edit sheet opened it
+     * (M2-19.1): only what the user changed is written, so a field another phone changed meanwhile is kept (PLAN 3.2,
+     * last write wins per field). Checked as [add] checks, then queued at once, also offline; [ItemSave.Removed] when
+     * the phone's copy no longer holds the item. A queued edit the server denies is M2-20's (PLAN 3.2).
      */
     suspend fun save(
         listId: String,
-        itemId: String,
+        opened: ListItem,
         fields: ItemFields,
         have: Boolean,
     ): ItemSave

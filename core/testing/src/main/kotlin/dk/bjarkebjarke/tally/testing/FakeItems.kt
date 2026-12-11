@@ -79,14 +79,14 @@ class FakeItems(
 
     override suspend fun save(
         listId: String,
-        itemId: String,
+        opened: ListItem,
         fields: ItemFields,
         have: Boolean,
     ): ItemSave {
         val open = visible(listId)
         val name = ListValidation.itemName(fields.name)
         val years = years(open, fields)
-        val item = open?.items?.firstOrNull { it.id == itemId }
+        val item = open?.items?.firstOrNull { it.id == opened.id }
         return when {
             name != null -> ItemSave.InvalidName(name)
             open == null -> ItemSave.Failed

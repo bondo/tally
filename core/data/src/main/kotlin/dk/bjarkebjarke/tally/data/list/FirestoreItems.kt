@@ -150,7 +150,7 @@ class FirestoreItems(
 
     override suspend fun save(
         listId: String,
-        itemId: String,
+        opened: ListItem,
         fields: ItemFields,
         have: Boolean,
     ): ItemSave {
@@ -159,7 +159,7 @@ class FirestoreItems(
         val name = ListValidation.itemName(fields.name)
         val years = list?.let { ListValidation.years(it.kind, fields.releaseYear, fields.reReleaseYear, currentYear()) }
         val ok = name == null && years == null && list != null
-        val item = if (ok) cached { items(listId).document(itemId.ifBlank { UNKNOWN }) }?.let(::item) else null
+        val item = if (ok) cached { items(listId).document(opened.id.ifBlank { UNKNOWN }) }?.let(::item) else null
         return when {
             name != null -> ItemSave.InvalidName(name)
             uid == null || list == null -> ItemSave.Failed
