@@ -3048,11 +3048,21 @@ notes = "Split before review (section 7.1, 775 counted lines): this PR holds the
 id = "M2-19.1"
 title = "Data: items 1, the edit: a Save as an update() of the changed fields and the flip as a counted batch (part 2 of M2-19)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-19"]
-notes = "area:sync-merge. Items.save: update() of the changed name and years only (a cleared year is FieldValue.delete()), never set(merge); a changed have as M2-06's counted batch of its own through FirestoreItems.commit (PLAN 3.1 Items); an edit of an item not in the copy answers removed; a queued edit the server denies is left to M2-20, which builds the read-back and messages of every denied write ('item removed', PLAN 3.2). FakeItems in :core:testing (memory-backed open, add and save, as FakeLists; M2.md section 1). A pure save plan in core/domain with property tests (exactly the differing fields; the flip only when have changes). Emulator tests: the split save (list updatedAt unchanged by an edit; a rename with a tick both land), an offline edit racing another phone's counted delete (the item does not come back). A first version of all of it is in M2-19's PR commits 70563dc and ddb6785 (PR #781, git fetch origin pull/781/head)"
+notes = "Split before review (section 7.1, 536 counted lines): this PR holds the save plan, Items.save (from the item as the edit sheet opened it), FirestoreItems.save and the emulator tests; FakeItems is M2-19.1.1. Original notes: area:sync-merge. Items.save: update() of the changed name and years only (a cleared year is FieldValue.delete()), never set(merge); a changed have as M2-06's counted batch of its own through FirestoreItems.commit (PLAN 3.1 Items); an edit of an item not in the copy answers removed; a queued edit the server denies is left to M2-20, which builds the read-back and messages of every denied write ('item removed', PLAN 3.2). FakeItems in :core:testing (memory-backed open, add and save, as FakeLists; M2.md section 1). A pure save plan in core/domain with property tests (exactly the differing fields; the flip only when have changes). Emulator tests: the split save (list updatedAt unchanged by an edit; a rename with a tick both land), an offline edit racing another phone's counted delete (the item does not come back). A first version of all of it is in M2-19's PR commits 70563dc and ddb6785 (PR #781, git fetch origin pull/781/head)"
+
+[[task]]
+id = "M2-19.1.1"
+title = "Data: items 1, FakeItems in :core:testing with the Items contract tests (part 3 of M2-19)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-19.1"]
+notes = "Split from M2-19.1 before review (section 7.1). FakeItems in :core:testing: memory-backed open, add and save (and any later Items call already on main), as FakeLists (M2.md section 1); the save plans with ItemSavePlan.of from the opened item, applies only the changed fields and the flip unless the copy holds it, and moves haveCount. Contract tests in core/domain (ItemsTest, as ListsTest): the add, the split save, a field another phone changed while the sheet was open is kept, a save that changes nothing writes nothing, the refusal order (name, list, years, item), access lost ending the open list, the full list. A first version of both files is in M2-19.1's PR at commit 916d457 (PR #805, git fetch origin pull/805/head)"
 
 [[task]]
 id = "M2-20"
@@ -3221,7 +3231,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-29", "M2-20"]
+depends_on = ["M2-29", "M2-20", "M2-19.1.1"]
 notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.4 (dialog M2-30.1) opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
 
 [[task]]
@@ -3231,8 +3241,8 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-31", "M2-19.1"]
-notes = "Sheets per list type; name and year errors (the largest year a format argument, #198 item 4); either year alone; re-release before release allowed; input stays open after add; the quiet 'Already in this list' hint (OQ-11); 'This list is full' at 2,000 items (L8); clearing a year removes it. Compose tests per criterion, goldens"
+depends_on = ["M2-31", "M2-19.1", "M2-19.1.1"]
+notes = "The edit sheet keeps the ListItem it opened with and passes it to Items.save, never the open list's item at Save time (M2-19.1). Sheets per list type; name and year errors (the largest year a format argument, #198 item 4); either year alone; re-release before release allowed; input stays open after add; the quiet 'Already in this list' hint (OQ-11); 'This list is full' at 2,000 items (L8); clearing a year removes it. Compose tests per criterion, goldens"
 
 [[task]]
 id = "M2-33"
@@ -3598,7 +3608,7 @@ notes = "Owner decision 7576740539 item 2 (docs/TESTING.md section 5, T1, T3). R
 id = "M2-67"
 title = "Trace 2: trace tags in test files, the untraced-line check for closed milestones and --milestone, and trace_check.py report"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-66"]
@@ -3761,7 +3771,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
 notes = "Opus worker (docs/reviews/README.md 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace_check.py check --milestone M2, the coverage donuts); story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
@@ -4573,11 +4583,11 @@ notes = "From R1-02 of PR 693. MO-04 adds section 10 marked as a draft (`[To app
 id = "MO-O17"
 title = "API keys, step 1: record both Firebase keys' settings and 30-day traffic per API, and which key the Auth email links carry"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-O11"]
-notes = "docs/milestones/M1.md R8 (owner request of 2026-12-08). The baseline for every later key step and its rollback; changes nothing. Google Cloud console, project tally-c1a15: (1) APIs and Services, Credentials, API keys: for 'Android key (auto created by Firebase)' and 'Browser key (auto created by Firebase)' open each key and screenshot its Application restrictions and the full list of 25 APIs under API restrictions (the rollback copy). (2) APIs and Services, Enabled APIs and services, range 30 days: for each API with traffic open it, Metrics, filter Credentials to each key, and note requests and 4xx per API and key (if the page offers no Credentials filter, note what it offers). (3) Firebase console, Project settings, General: note the last 4 characters of the Web API key. (4) On the Play internal build: request a password reset and sign up a fresh email; in each email link note the last 4 characters of the apiKey parameter and which key they match (Credentials, Show key). Post the table (key, API, requests, 4xx), the screenshots and the link answer on this to-do's issue, with key values reduced to their last 4 characters (public values, but short is enough). Decides MO-O19 (it is skipped if the links carry the Android key) and MO-O20"
+notes = "docs/milestones/M1.md R8 (owner request of 2026-12-08). The baseline for every later key step and its rollback; changes nothing. Google Cloud console, project tally-c1a15: (1) APIs and Services, Credentials, API keys: for 'Android key (auto created by Firebase)' and 'Browser key (auto created by Firebase)' open each key and screenshot its Application restrictions and the full list of 25 APIs under API restrictions (the rollback copy). (2) APIs and Services, Enabled APIs and services, range 30 days: for each API with traffic open it, Metrics, filter Credentials to each key, and note requests and 4xx per API and key (if the page offers no Credentials filter, note what it offers). (3) Firebase console, Project settings, General: note the last 4 characters of the Web API key. (4) On the Play internal build: request a password reset and sign up a fresh email; in each email link note the last 4 characters of the apiKey parameter and which key they match (Credentials, Show key). Post the table (key, API, requests, 4xx), the screenshots and the link answer on this to-do's issue, with key values reduced to their last 4 characters (public values, but short is enough). Decides MO-O19 (it is skipped if the links carry the Android key) and MO-O20. Done by owner decision 7626559196 with the readout on #812 (7626511500); the per-key split and the email-link check were dropped"
 
 [[task]]
 id = "MO-O18"
@@ -4587,17 +4597,17 @@ status = "todo"
 assignee = "owner"
 risk = "high"
 depends_on = ["MO-O17"]
-notes = "docs/milestones/M1.md R8. Risk high: a wrong cut refuses sign-in or Firestore for every install; rollback restores MO-O17's list. Keep identitytoolkit, securetoken, firestore, datastore, firebaseappcheck, firebaseinstallations and firebasetelemetry (Firebase's per-product table for Auth, Firestore, App Check and Crashlytics) and firebase and logging (the table's all-products rows), plus every other API that MO-O17 saw with traffic from this key, whether the table explains it or not (note each on the issue); such an API goes only in a later step of its own, once shown unneeded, with the same check. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Android key (auto created by Firebase)', API restrictions: Restrict key, untick the rest, Save. Wait 10 minutes, then run the R8 check (a) to (f) on the Play internal build and post the result next to MO-O17's baseline; a failed check is rolled back the same day. Independent of MO-O8; done before App Check enforcement (M6)"
+notes = "docs/milestones/M1.md R8. Risk high: a wrong cut refuses sign-in or Firestore for every install; rollback restores MO-O17's list. Keep identitytoolkit, securetoken, firestore, datastore, firebaseappcheck, firebaseinstallations and firebasetelemetry (Firebase's per-product table for Auth, Firestore, App Check and Crashlytics) and firebase and logging (the table's all-products rows), plus every other API that MO-O17 saw with traffic from this key, whether the table explains it or not (note each on the issue); such an API goes only in a later step of its own, once shown unneeded, with the same check. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Android key (auto created by Firebase)', API restrictions: Restrict key, untick the rest, Save. Wait 10 minutes, then run the R8 check (a) to (f) on the Play internal build and post the result next to MO-O17's baseline; a failed check is rolled back the same day. Independent of MO-O8; done before App Check enforcement (M6). Owner decision 7626559196 item 2: keep Firebase's per-product list plus every API with traffic in the combined 30-day view on #812 (a superset, so nothing in use is cut)"
 
 [[task]]
 id = "MO-O19"
 title = "API keys, step 3: restrict the Android key to dk.bjarkebjarke.tally and the three Play signing SHA-1s (checked on the Play build)"
 milestone = "MO"
-status = "todo"
+status = "dropped"
 assignee = "owner"
 risk = "high"
 depends_on = ["MO-O18", "M1-217"]
-notes = "docs/milestones/M1.md R8. Skipped if MO-O17 found the Android key in the Auth email links (the browser action page sends no Android headers, so every verification and reset link would fail): then this row's status becomes dropped with that reason in its notes, through a status-sync PR (an issue closed as not planned does not finish an owner task), which frees MO-07. Waits for the CI debug APK drop (owner decision 7522837739 item 2): the test key D7:6D:7F:... is not listed, so the main-push debug APK would be refused. The drop is M1-217 (in depends_on), so the first step here is a check: the latest push to main has no tally-debug-<sha> artifact (Actions, the ci run of that push); if it has one, stop. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Android key (auto created by Firebase)', Application restrictions: Android apps; Add an item three times, each with package name dk.bjarkebjarke.tally and one SHA-1: 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7 (deployment certificate, signs installs today), DB:42:6C:11:42:71:36:14:2C:BE:8F:EB:5F:10:D6:10:05:30:16:B3 and 04:29:8E:64:70:DD:99:1A:A5:22:9A:CE:D3:58:31:1A:4A:33:3E:F9 (hybrid certificates Play may switch to; #695 comment 7520780779); Save. Wait 10 minutes, then run the R8 check (a) to (f) on the Play internal build installed from Play (a sideloaded or local build is refused by design) and post the result; a failed check is rolled back the same day. When Play rotates or adds a signing certificate, its SHA-1 is added here first. Done before App Check enforcement (M6)"
+notes = "docs/milestones/M1.md R8. Skipped if MO-O17 found the Android key in the Auth email links (the browser action page sends no Android headers, so every verification and reset link would fail): then this row's status becomes dropped with that reason in its notes, through a status-sync PR (an issue closed as not planned does not finish an owner task), which frees MO-07. Waits for the CI debug APK drop (owner decision 7522837739 item 2): the test key D7:6D:7F:... is not listed, so the main-push debug APK would be refused. The drop is M1-217 (in depends_on), so the first step here is a check: the latest push to main has no tally-debug-<sha> artifact (Actions, the ci run of that push); if it has one, stop. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Android key (auto created by Firebase)', Application restrictions: Android apps; Add an item three times, each with package name dk.bjarkebjarke.tally and one SHA-1: 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7 (deployment certificate, signs installs today), DB:42:6C:11:42:71:36:14:2C:BE:8F:EB:5F:10:D6:10:05:30:16:B3 and 04:29:8E:64:70:DD:99:1A:A5:22:9A:CE:D3:58:31:1A:4A:33:3E:F9 (hybrid certificates Play may switch to; #695 comment 7520780779); Save. Wait 10 minutes, then run the R8 check (a) to (f) on the Play internal build installed from Play (a sideloaded or local build is refused by design) and post the result; a failed check is rolled back the same day. When Play rotates or adds a signing certificate, its SHA-1 is added here first. Done before App Check enforcement (M6). Dropped by owner decision 7626559196 item 3: with no step 4 check the Auth email links are assumed to carry the Android key, and the browser action page sends no Android headers; the Android key stays unrestricted by application, API-limited by MO-O18"
 
 [[task]]
 id = "MO-O20"
