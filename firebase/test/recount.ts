@@ -49,12 +49,15 @@ export type Batch = { request: m.Request & { op: "commit" }; counts: Counts | un
 const had = (d: m.Doc | undefined): number => (d?.have === true ? 1 : 0);
 const inc = (n: number): unknown => firebase.firestore.FieldValue.increment(n);
 
-// The app's batch for `s` as the phone's view (`seen`, the first of `views`, then the ones before
-// it) has the item and the list, its counts resolved against the list now (what the increments
-// do): add an item the phone does not see (createdAt a stored time, as OQ-37 allows, so that the
-// model's world, which stores every request time as T0, holds the emulator's createdAt); tick or untick, delete and edit one it sees; Undo, the
-// item restored as the phone last saw it; the first four counted; null the caller's own uids on an
-// item it sees (AUTH-04); share or stop sharing the list. Nothing to do: undefined.
+// The app's batch for step `s`, built from the phone's view (`views[0]`, then the views before
+// it), its counts resolved against the list now (what the increments do). Per op:
+// - add: an item the phone does not see; createdAt a stored time, as OQ-37 allows, so the model's
+//   world (every request time stored as T0) holds the emulator's createdAt; counted.
+// - tick (or untick) and delete: an item the phone sees; counted.
+// - undo: the item restored as the phone last saw it; counted.
+// - edit: a rename of an item it sees; anonymise: the caller's own uids on it nulled (AUTH-04).
+// - share: the list shared or no longer shared.
+// Nothing to do: undefined.
 function batch(views: m.World[], now: m.World, s: Step): Batch | undefined {
     const path = `${LIST}/items/${s.iid}`;
     const [seen, kept] = [views[0]?.get(path), views.find((w) => w.has(path))?.get(path)];

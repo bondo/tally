@@ -34,8 +34,8 @@ export const TIMEOUT = Math.max(300_000, 50 * (Number(process.env.FUZZ_RUNS) || 
 // cases (the counter write while deleting: 127, 249, 1760); the counted delete's, moved into the
 // deleting path, 1204, 2824, 1345. M2-17's Undo and anonymise templates (two more of those values):
 // without them seed 1 found one of their six mutants in 9000 cases; with them, each on seed 1
-// within 5226 (a former member's or stranger's adder 4810, another's uid nulled 5226, the rest
-// within 2190).
+// within 4810 (a former member's or stranger's adder 4810, another's uid nulled 3023, the rest
+// within 2432).
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [

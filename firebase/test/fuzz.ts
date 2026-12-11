@@ -527,12 +527,12 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         return draft(uid, { ...ITEMED, ...dans }, set(item(lid, "i2"), data), counted);
     },
     // M2-12, the own-uid anonymise (L6, AUTH-04): by writer(n), of i1 its caller added and changed
-    // last; by (n >> 2) % 9: both nulled (0), createdBy (1) or updatedBy (2) alone; an item bob
+    // last; by (n >> 2) % 10: both nulled (0), createdBy (1) or updatedBy (2) alone; an item bob
     // added (3); updatedAt (4) or have (5) changed too; null set back to the caller's uid (6);
-    // nothing left to null (7); the list deleting (8).
+    // nothing left to null (7); the list deleting (8); the caller's uid set to bob's (9).
     "item: anonymise": (n) => {
         const [uid, lid] = writer(n);
-        const v = (n >> 2) % 9;
+        const v = (n >> 2) % 10;
         const kept: m.Doc = v === 7 ? { createdBy: null, updatedBy: null } : {};
         const stored: m.Doc = {
             ...STORED_ITEM,
@@ -547,6 +547,9 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             { createdBy: null, updatedBy: null, updatedAt: m.NOW },
             { createdBy: null, updatedBy: null, have: true },
             { createdBy: uid },
+            { createdBy: null, updatedBy: null },
+            { createdBy: null, updatedBy: null },
+            { createdBy: BOB },
         )[v] ?? { createdBy: null, updatedBy: null };
         const world = v === 8 ? flagged(lid) : ITEMED;
         return draft(uid, { ...world, [item(lid)]: stored }, up(item(lid), changed));

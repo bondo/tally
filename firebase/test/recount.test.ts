@@ -49,18 +49,21 @@ test("the model keeps the counts equal to a recount on every run", async () => {
     );
 });
 
-// Not vacuous: in a sample of the runs each step kind is allowed and denied.
-test("in a sample of the runs every step kind is allowed and denied", async () => {
+// Not vacuous: in a sample of the runs each step kind is allowed and denied, and each counted one
+// denied for bob, the list's creator, whom only a stale view (#207) gets denied.
+test("in a sample of the runs every step kind is allowed and denied, a stale one for bob", async () => {
     const met = new Set<string>();
     for (const steps of fc.sample(runs, { seed: 1, numRuns: 300 })) {
         await play(steps, (now, caller, b, op) => {
             const got = m.decide(now, caller, b.request);
             met.add(`${op} ${got}`);
+            met.add(`${op} ${caller.uid} ${got}`);
             return Promise.resolve(got);
         });
     }
     const ops = ["add", "tick", "delete", "undo", "edit", "anonymise", "share"];
-    const want = ops.flatMap((op) => [`${op} allowed`, `${op} denied`]);
+    const stale = ["add", "tick", "delete", "undo"].map((op) => `${op} bob denied`);
+    const want = [...ops.flatMap((op) => [`${op} allowed`, `${op} denied`]), ...stale];
     expect(want.filter((w) => !met.has(w))).toEqual([]);
 });
 
@@ -70,17 +73,23 @@ test("the emulator and the model agree on every batch, and the counts equal a re
     await recount(h.RULES, { numRuns: RECOUNT_RUNS, ...replay });
 });
 
-// The negative case: rules that let a stale phone's batch count again drift from a recount, which
-// the run finds with the model's check off (with it on, the model's denial is found first).
-test.each(
-    MUTANTS.filter(([what]) =>
-        [
-            "Counter write: a second tick counts again (#207)",
-            "Counter write: a create's count of a stored item",
-        ].includes(what),
-    ),
-)("the recount finds the mutant: %s", async (_what, from, to) => {
+// The negative cases, on rules that let a stale phone's batch count again: with the model's check
+// on, the run finds the model's denial; with it off, the counts drift from a recount.
+const STALE = MUTANTS.filter(([what]) =>
+    [
+        "Counter write: a second tick counts again (#207)",
+        "Counter write: a create's count of a stored item",
+    ].includes(what),
+);
+test.each(STALE)("the recount finds the mutant: %s", async (_what, from, to) => {
+    expect(STALE).toHaveLength(2);
     expect(h.RULES.split(from)).toHaveLength(2);
-    const run = recount(h.RULES.replace(from, to), { seed: 1, numRuns: RECOUNT_RUNS }, false);
-    await expect(run).rejects.toThrow("the counts differ from a recount");
+    const params = { seed: 1, numRuns: RECOUNT_RUNS, endOnFailure: true };
+    const mutant = h.RULES.replace(from, to);
+    await expect(recount(mutant, params)).rejects.toThrow(
+        "the emulator says allowed, the model denied",
+    );
+    await expect(recount(mutant, params, false)).rejects.toThrow(
+        "the counts differ from a recount",
+    );
 });
