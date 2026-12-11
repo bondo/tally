@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 262/268 (97%) | 6 |
-| M2 | Inventory lists | 28/96 (29%) | 68 |
+| M2 | Inventory lists | 29/97 (29%) | 68 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -421,7 +421,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 28/96 done (29%), 68 open.
+**Progress:** 29/97 done (29%), 68 open.
 
 ### Tasks
 
@@ -473,24 +473,25 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-33 | Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09) | blocked | M2-32 | implementer |  |
 | M2-34 | Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) | blocked | M2-30.2 | implementer |  |
 | M2-35 | Offline banner (SYNC-01, OQ-14; wireframe 06) | blocked | M2-31 | implementer |  |
-| M2-50 | Flow tests 1&#58; &#58;core&#58;testing-android, the Firebase emulator REST helpers shared by both androidTes… | in progress | none | implementer | [#782](https://github.com/bondo/tally/issues/782) |
-| M2-50.2 | Flow tests 1a&#58; cleartext to 10.0.2.2 for the debug app, the build guard's exception and the releas… | ready | none | implementer |  |
+| M2-50 | Flow tests 1&#58; &#58;core&#58;testing-android, the Firebase emulator REST helpers shared by both androidTes… | done | none | implementer |  |
+| M2-50.4 | Flow tests 1e&#58; an admin seeding write in &#58;core&#58;testing-android, a Firestore document written p… | ready | M2-50 | implementer |  |
+| M2-50.2 | Flow tests 1a&#58; cleartext to 10.0.2.2 for the debug app, the build guard's exception and the releas… | in progress | none | implementer | [#793](https://github.com/bondo/tally/issues/793) |
 | M2-50.3 | Flow tests 1c&#58; the Hilt androidTest harness that runs the real app against the emulator suite, an… | blocked | M2-50, M2-50.2 | implementer |  |
 | M2-50.1 | Flow tests 1d&#58; sign-up smoke through the real UI against the Auth emulator | blocked | M2-50.3 | implementer |  |
 | M2-51 | Flow tests 2&#58; end-to-end journey, two users through the real UI&#58; sign-up and verification, name,… | blocked | M2-50.3, M2-50.1 | implementer |  |
 | M2-52 | Flow tests 3&#58; the journey goes on&#58; a shared and a private list, an item, the second user sees the… | blocked | M2-51, M2-30.1, M2-32, M2-34 | implementer |  |
 | M2-53 | Tooling&#58; the ui job prints the &#58;app androidTest result XML on failure, as it does for &#58;core&#58;data | ready | none | implementer |  |
 | M2-54 | Tooling&#58; release smoke installs and launches the R8-minified release APK on the emulator and rea… | ready | none | implementer |  |
-| M2-55 | Device coverage 1&#58; account and start screens on the emulator (reset password, change password, e… | blocked | M2-51 | implementer |  |
+| M2-55 | Device coverage 1&#58; account and start screens on the emulator (reset password, change password, e… | blocked | M2-51, M2-50.4 | implementer |  |
 | M2-56 | Device coverage 2&#58; household management on the emulator (remove member and its notice, leave,… | blocked | M2-51 | implementer |  |
 | M2-57 | Device coverage 3&#58; list screens beyond the journey on the emulator (rename, delete, remove with… | blocked | M2-52, M2-30.3, M2-33, M2-35 | implementer |  |
 | M2-58 | Device coverage 4&#58; export lists to JSON and CSV on the emulator | blocked | M2-52, M2-28 | implementer |  |
 | M2-59 | Device coverage 5&#58; a JVM check that every screen of the app is opened by at least one emulator te… | blocked | M2-36, M2-51, M2-52, M2-55, M2-56, M2-57, M2-58, M2-64, M2-65 | implementer |  |
 | M2-60 | Old data 1&#58; older Firestore document shapes are read by today's app and accept today's first writ… | ready | none | implementer |  |
 | M2-61 | Old data 2&#58; install over the previous version on the emulator&#58; the signed-in user stays signed in … | blocked | M2-44 | implementer |  |
-| M2-62 | 2,000 items 1&#58; a list at the item cap opens, scrolls to its last item and stays correct on the e… | blocked | M2-50.3, M2-20, M2-32 | implementer |  |
+| M2-62 | 2,000 items 1&#58; a list at the item cap opens, scrolls to its last item and stays correct on the e… | blocked | M2-50.3, M2-50.4, M2-20, M2-32 | implementer |  |
 | M2-63 | 2,000 items 2&#58; frame-time budget for scrolling the 2,000-item list, measured on the runner em… | blocked | M2-44, M2-31 | implementer |  |
-| M2-64 | Process death and rotation 1&#58; a device test module that kills the app's process for real; sign-up … | blocked | M2-50, M2-50.2 | implementer |  |
+| M2-64 | Process death and rotation 1&#58; a device test module that kills the app's process for real; sign-up … | blocked | M2-50, M2-50.4, M2-50.2 | implementer |  |
 | M2-65 | Process death and rotation 2&#58; create list and the item edit sheet survive rotation and process dea… | blocked | M2-64, M2-30.1, M2-32 | implementer |  |
 | M2-36 | Done-when&#58; two-client sync UI test (SYNC-02) | blocked | M2-31, M2-50.3 | implementer |  |
 | M2-37 | Privacy text en/da and the stories wording after the M2 decisions (docs) | blocked | M2-O1, M2-24, M2-25, M2-26, M2-28 | implementer |  |
@@ -521,8 +522,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | blocked | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | ready | M1-32, M1-O3 | implementer |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
-| M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
-| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-40, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-50, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80, M2-49, M2-38, M2-39 | implementer |  |
+| M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-20, M2-21, M2-22, M2-23, M2-24, M2-40, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80, M2-49, M2-38, M2-39 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -552,8 +553,8 @@ flowchart LR
     n19["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
     n20["M2-34 Share and stop sharing (VIS-02, VIS-04#59;… (blocked)"]:::blocked
     n21["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (blocked)"]:::blocked
-    n22["M2-50 Flow tests 1: :core:testing-android, t… (in progress)"]:::progress
-    n23["M2-50.2 Flow tests 1a: cleartext to 10.0.2.2 f… (ready)"]:::ready
+    n22["M2-50.4 Flow tests 1e: an admin seeding writ… (ready)"]:::ready
+    n23["M2-50.2 Flow tests 1a: cleartext to 10.0.2.2 f… (in progress)"]:::progress
     n24["M2-50.3 Flow tests 1c: the Hilt androidTest ha… (blocked)"]:::blocked
     n25["M2-50.1 Flow tests 1d: sign-up smoke through … (blocked)"]:::blocked
     n26["M2-51 Flow tests 2: end-to-end journey, two… (blocked)"]:::blocked
@@ -633,7 +634,6 @@ flowchart LR
     n18 --> n19
     n15 --> n20
     n17 --> n21
-    n22 --> n24
     n23 --> n24
     n24 --> n25
     n24 --> n26
@@ -642,6 +642,7 @@ flowchart LR
     n18 --> n27
     n20 --> n27
     n26 --> n30
+    n22 --> n30
     n26 --> n31
     n27 --> n32
     n16 --> n32
@@ -660,6 +661,7 @@ flowchart LR
     n40 --> n34
     n44 --> n36
     n24 --> n37
+    n22 --> n37
     n7 --> n37
     n18 --> n37
     n44 --> n38
@@ -745,10 +747,10 @@ flowchart LR
     n47 --> n66
     n48 --> n66
     n64 --> n66
-    n22 --> n66
     n25 --> n66
     n23 --> n66
     n24 --> n66
+    n22 --> n66
     n26 --> n66
     n27 --> n66
     n28 --> n66
@@ -1030,5 +1032,6 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
+- **PR to merge** [#781](https://github.com/bondo/tally/issues/781): M2-19&#58; Data&#58; items 1, the open list's listeners and the counted add
 - **task** M1-48: waits on M2-66, M2-67, M2-68 +1
 - **task** M1-FU: waits on M1-48
