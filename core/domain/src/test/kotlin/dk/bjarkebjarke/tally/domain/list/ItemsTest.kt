@@ -127,14 +127,24 @@ class ItemsTest :
             runTest {
                 val items = FakeItems("me")
                 items.seed(list(itemCount = 1), listOf(item()))
-                val before = items.opened().list
                 items.save("l1", item(), ItemFields("Alien", 1979), true) shouldBe ItemSave.Saved
                 val ticked = items.opened()
                 ticked.items.single().have shouldBe true
                 ticked.list.haveCount shouldBe 1
                 items.save("l1", item(have = true), ItemFields("Alien", 1979), false) shouldBe ItemSave.Saved
                 items.opened().list.haveCount shouldBe 0
-                (before.itemCount) shouldBe items.opened().list.itemCount
+            }
+        }
+
+        test("a save without a flip changes the item only and leaves the list alone") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1), listOf(item()))
+                val before = items.opened().list
+                items.save("l1", item(), ItemFields("Aliens", 1986), false) shouldBe ItemSave.Saved
+                val after = items.opened()
+                after.items.single().name shouldBe "Aliens"
+                after.list shouldBe before
             }
         }
 
@@ -191,10 +201,10 @@ class ItemsTest :
                 val plain = item(releaseYear = null)
                 items.save("nope", plain, ItemFields(" "), false) shouldBe ItemSave.InvalidName(NameError.Empty)
                 items.save("nope", plain, ItemFields("A"), false) shouldBe ItemSave.Failed
-                items.save("l1", plain, ItemFields("A", 1979), false) shouldBe
+                val gone = item(id = "gone", releaseYear = null)
+                items.save("l1", gone, ItemFields("A", 1979), false) shouldBe
                     ItemSave.InvalidYears(YearsError.NotOnPlainList)
-                items.save("l1", item(id = "gone", releaseYear = null), ItemFields("A"), false) shouldBe
-                    ItemSave.Removed
+                items.save("l1", gone, ItemFields("A"), false) shouldBe ItemSave.Removed
                 items.opened() shouldBe before
             }
         }
@@ -203,11 +213,9 @@ class ItemsTest :
             runTest {
                 val items = FakeItems("me")
                 items.seed(list(itemCount = 1), listOf(item()))
-                val seen = mutableListOf<OpenList>()
-                val flow = items.open("l1")
-                seen += flow.first()
+                items.opened().items shouldBe listOf(item())
                 items.seed(list(itemCount = 1, deleting = true), listOf(item()))
-                flow.toList().last() shouldBe OpenList.AccessLost
+                items.open("l1").toList() shouldBe listOf(OpenList.AccessLost)
                 items.save("l1", item(), ItemFields("B", 1979), false) shouldBe ItemSave.Failed
                 items.add("l1", ItemFields("B")) shouldBe ItemAdd.Failed
             }
