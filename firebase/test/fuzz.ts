@@ -514,6 +514,50 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const counted = [count("i1", 1, 1), count("i9", 1, 1), count("i1", 2, 1)][v];
         return draft(uid, { ...ITEMED, ...other }, ...deleted, up(list(lid), counted ?? {}));
     },
+    // M2-12, Undo create (L5): the counted create of i2 again, its createdAt stored, by writer(n);
+    // its adder by (n >> 2) % 7: null (0); bob, L2's creator and a member of H1 too (1); dan, a
+    // member of H1 here (2); alice, removed from H1 (3); dan, no member (4); the caller (5); alice
+    // as the list's creator, removed from H1 before she unshared it, so only the creator operand of
+    // addedBy admits her (6, R1-01).
+    "item: undo": (n) => {
+        const [uid, lid] = writer(n);
+        const v = (n >> 2) % 7;
+        const by = [null, BOB, DAN, ALICE, DAN, uid, ALICE][v] ?? null;
+        const dans = v === 2 ? { [m.member(H1, DAN)]: MEMBER } : {};
+        const hers = v === 6 ? { [list(lid)]: { ...ITEMED[list(lid)], createdBy: ALICE } } : {};
+        const data: m.Doc = { ...STORED_ITEM, createdBy: by, updatedAt: m.NOW, updatedBy: uid };
+        const counted = up(list(lid), count("i2", 3, 1));
+        const world = { ...ITEMED, ...dans, ...hers };
+        return draft(uid, world, set(item(lid, "i2"), data), counted);
+    },
+    // M2-12, the own-uid anonymise (L6, AUTH-04): by writer(n), of i1 its caller added and changed
+    // last; by (n >> 2) % 10: both nulled (0), createdBy (1) or updatedBy (2) alone; an item bob
+    // added (3); updatedAt (4) or have (5) changed too; null set back to the caller's uid (6);
+    // nothing left to null (7); the list deleting (8); the caller's uid set to bob's (9).
+    "item: anonymise": (n) => {
+        const [uid, lid] = writer(n);
+        const v = (n >> 2) % 10;
+        const kept: m.Doc = v === 7 ? { createdBy: null, updatedBy: null } : {};
+        const stored: m.Doc = {
+            ...STORED_ITEM,
+            ...{ createdBy: [3, 6].includes(v) ? (v === 3 ? BOB : null) : uid, updatedBy: uid },
+            ...kept,
+        };
+        const changed = Array.of<m.Doc>(
+            { createdBy: null, updatedBy: null },
+            { createdBy: null },
+            { updatedBy: null },
+            { createdBy: null, updatedBy: null },
+            { createdBy: null, updatedBy: null, updatedAt: m.NOW },
+            { createdBy: null, updatedBy: null, have: true },
+            { createdBy: uid },
+            { createdBy: null, updatedBy: null },
+            { createdBy: null, updatedBy: null },
+            { createdBy: BOB },
+        )[v] ?? { createdBy: null, updatedBy: null };
+        const world = v === 8 ? flagged(lid) : ITEMED;
+        return draft(uid, { ...world, [item(lid)]: stored }, up(item(lid), changed));
+    },
     // M2-11, the flag (Update list shape 4): by writer(n); by (n >> 2) % 5: the flag (0); deleting
     // false (1); the flag with a rename (2) or without updatedAt (3); a counted tick on a list
     // already flagged (4).
@@ -655,8 +699,11 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 // and markers) share the ninth weight, so the other templates' draws stay as #372 measured them;
 // M2-07's and M2-15's templates are rows of their own (fuzz.test.ts: the reach). M2-09's item
 // templates take one case in 8 by a value drawn last, so every other case is drawn as before them;
-// M2-11's list delete templates take two of the other values, one case in 16.
+// M2-11's list delete templates take two of the other values, one case in 16; M2-17's Undo and
+// anonymise two more.
 const ITEMS = [
+    "item: undo",
+    "item: anonymise",
     "list: flag",
     "list: delete",
     "item: read",
@@ -684,7 +731,7 @@ export const cases = fc
         background: fc.array(fc.tuple(fc.constantFrom(...DOCS), fc.nat()), { maxLength: 12 }),
         item: fc.noBias(fc.nat(31)),
     })
-    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 26] ?? c.template }));
+    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 24] ?? c.template }));
 export type Case = typeof cases extends fc.Arbitrary<infer T> ? T : never;
 const base = (template: string): Case => ({ template, n: 0, tweaks: [], background: [] });
 export const BASES = Object.keys(TEMPLATES).map(base);
@@ -704,7 +751,7 @@ export function build(c: Case): { world: m.World; caller: m.Caller; request: m.R
 }
 
 // The SDK form of a document: the request time as a FieldValue.
-function sdk(d: m.Doc): Record<string, unknown> {
+export function sdk(d: m.Doc): Record<string, unknown> {
     const now = firebase.firestore.FieldValue.serverTimestamp();
     return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v === m.NOW ? now : v]));
 }
