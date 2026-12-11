@@ -700,25 +700,36 @@ class Manifest(unittest.TestCase):
 
     EMULATOR_DOMAIN = '<domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">10.0.2.2</domain></domain-config>'
 
-    def benchmark_problems(self, body, name="app/src/benchmark/res/xml/benchmark_network_security_config.xml"):
+    def emulator_set_problems(self, body, name):
         files = {
             "app/src/main/AndroidManifest.xml": manifest('android:allowBackup="false"'),
             name: f"<network-security-config>{body}</network-security-config>",
         }
         return cbg.manifest_problems(tree(files))
 
-    def test_the_benchmark_build_may_allow_cleartext_to_the_emulator_host_only(self):
-        """M2-42: the benchmark APK talks plain HTTP to the Firebase emulator suite on the host, 10.0.2.2 from an Android emulator. Only
-        :app's src/benchmark may allow that, and only as top-level domain-configs that name 10.0.2.2 alone, without subdomains."""
+    def benchmark_problems(self, body, name="app/src/benchmark/res/xml/benchmark_network_security_config.xml"):
+        return self.emulator_set_problems(body, name)
+
+    def debug_problems(self, body, name="app/src/debug/res/xml/debug_network_security_config.xml"):
+        return self.emulator_set_problems(body, name)
+
+    # The two never-shipped source sets of :app that may reach the Firebase emulator suite (M2-42 benchmark, M2-50.2 debug).
+    EMULATOR_SETS = ("benchmark", "debug")
+
+    def test_the_emulator_source_sets_may_allow_cleartext_to_the_emulator_host_only(self):
+        """M2-42: the benchmark APK talks plain HTTP to the Firebase emulator suite on the host, 10.0.2.2 from an Android emulator.
+        M2-50.2: so does the debug APK, whose process (not the test APK's) the flow tests drive. Only :app's src/benchmark and
+        src/debug may allow that, and only as top-level domain-configs that name 10.0.2.2 alone, without subdomains."""
         for ok in (
             self.EMULATOR_DOMAIN,
             '<domain-config cleartextTrafficPermitted="true"><domain> 10.0.2.2 </domain></domain-config>',
             '<base-config cleartextTrafficPermitted="false"/>' + self.EMULATOR_DOMAIN,
         ):
-            with self.subTest(ok=ok):
-                self.assertEqual(self.benchmark_problems(ok), [])
+            for src in self.EMULATOR_SETS:
+                with self.subTest(ok=ok, src=src):
+                    self.assertEqual(self.emulator_set_problems(ok, f"app/src/{src}/res/xml/nsc.xml"), [])
 
-    def test_the_benchmark_build_allows_no_other_cleartext(self):
+    def test_the_emulator_source_sets_allow_no_other_cleartext(self):
         for bad in (
             '<base-config cleartextTrafficPermitted="true"/>',
             '<domain-config cleartextTrafficPermitted="true"><domain>example.com</domain></domain-config>',
@@ -733,21 +744,46 @@ class Manifest(unittest.TestCase):
             '<domain-config><domain>a.com</domain><domain-config cleartextTrafficPermitted="true"><domain>10.0.2.2</domain></domain-config>'
             "</domain-config>",
         ):
-            with self.subTest(bad=bad):
-                found = self.benchmark_problems(bad)
-                self.assertEqual(len(found), 1, found)
-                self.assertIn("cleartextTrafficPermitted", found[0])
+            for src in self.EMULATOR_SETS:
+                with self.subTest(bad=bad, src=src):
+                    found = self.emulator_set_problems(bad, f"app/src/{src}/res/xml/nsc.xml")
+                    self.assertEqual(len(found), 1, found)
+                    self.assertIn("cleartextTrafficPermitted", found[0])
 
-    def test_only_the_apps_benchmark_source_set_may_allow_the_emulator_host(self):
+    def test_only_the_apps_emulator_source_sets_may_allow_the_emulator_host(self):
+        """R1-01 of PR 772: the same file in src/main or src/release, a variant or flavor set (`debugX`, `benchmarkRelease`), another
+        module's src/debug and a test source set each fail."""
         for name in (
             "app/src/main/res/xml/nsc.xml",
             "app/src/release/res/xml/nsc.xml",
-            "app/src/debug/res/xml/nsc.xml",
             "app/src/benchmarkRelease/res/xml/nsc.xml",
+            "app/src/debugRelease/res/xml/nsc.xml",
+            "app/src/releaseDebug/res/xml/nsc.xml",
+            "app/src/test/res/xml/nsc.xml",
+            "app/src/staging/res/xml/nsc.xml",
             "core/data/src/benchmark/res/xml/nsc.xml",
+            "core/data/src/debug/res/xml/nsc.xml",
+            "feature/auth/src/debug/res/xml/nsc.xml",
+            "app/src/debug/other/res/xml/nsc.xml",
+            "app/debug/res/xml/nsc.xml",
         ):
             with self.subTest(name=name):
-                self.assertEqual(len(self.benchmark_problems(self.EMULATOR_DOMAIN, name=name)), 1)
+                self.assertEqual(len(self.emulator_set_problems(self.EMULATOR_DOMAIN, name)), 1)
+
+    def test_a_debug_network_security_config_in_any_xml_resource_folder_is_judged_the_same(self):
+        self.assertEqual(self.debug_problems(self.EMULATOR_DOMAIN, "app/src/debug/res/xml-v24/x.xml"), [])
+        self.assertEqual(len(self.debug_problems('<base-config cleartextTrafficPermitted="true"/>', "app/src/debug/res/xml-v24/x.xml")), 1)
+
+    def test_a_debug_manifest_may_not_turn_cleartext_on_itself(self):
+        """The exception is for the network security config alone: the manifest attribute allows every host."""
+        files = {
+            "app/src/main/AndroidManifest.xml": manifest('android:allowBackup="false"'),
+            "app/src/debug/AndroidManifest.xml": manifest('android:usesCleartextTraffic="true"'),
+            "app/src/debug/res/xml/debug_network_security_config.xml": f"<network-security-config>{self.EMULATOR_DOMAIN}</network-security-config>",
+        }
+        found = cbg.manifest_problems(tree(files))
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("usesCleartextTraffic", found[0])
 
     def test_every_other_source_set_stays_checked_for_cleartext(self):
         nsc = '<network-security-config><base-config cleartextTrafficPermitted="true"/></network-security-config>'
