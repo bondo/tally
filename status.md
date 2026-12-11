@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 262/268 (97%) | 6 |
+| M1 | Accounts and households | 264/268 (98%) | 4 |
 | M2 | Inventory lists | 31/98 (31%) | 67 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 262/268 done (97%), 6 open.
+**Progress:** 264/268 done (98%), 4 open.
 
 ### Tasks
 
@@ -363,13 +363,13 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O23 | TalkBack on a device&#58; what is heard after Change password ends in a field error (M1-22.5) | parked | M1-22.3, M1-22.5, M1-153 | owner |  |
 | M1-193 | Process&#58; the orchestrator merges with merge_ready.py itself and approves low-risk owner-only P… | done | none | implementer | [#579](https://github.com/bondo/tally/issues/579) |
 | M1-193.1 | Process&#58; remove the retired merge agent session's text and pins (rotation, row, tag, 7085221356 … | done | M1-193 | implementer | [#586](https://github.com/bondo/tally/issues/586) |
-| M1-O24 | Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as requir… | owner to-do | M1-213.5 | owner |  |
+| M1-O24 | Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as requir… | done | M1-213.5 | owner |  |
 | M1-204 | Cost rules (owner decision 7457791636)&#58; fewer orchestrator wakes, Sonnet-first implementers, S… | done | none | implementer |  |
 | M1-184 | Tooling&#58; parallel PRs stop conflicting on docs/tasks.toml and picking the same id (per-digit slot… | done | none | implementer |  |
 | M1-194 | Task schema&#58; a &#96;parked&#96; status (deferred, not ready) in docs/tasks.toml; M1-138 moves to it | done | none | implementer |  |
 | M1-214 | Issue 724&#58; the household shows 'no longer available' right after the user's own create | done | none | implementer |  |
 | M1-215 | Household screen&#58; Open invites follow joins (#726) | done | none | implementer |  |
-| M1-O25 | Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as … | owner to-do | M1-213.6 | owner |  |
+| M1-O25 | Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as … | done | M1-213.6 | owner |  |
 | M1-205 | Tooling&#58; guards.sh does not read a formatter's rewrap of a check setting as removed | done | none | implementer | [#661](https://github.com/bondo/tally/issues/661) |
 | M1-185 | Process&#58; the orchestrator posts the owner's batch approvals given in its session, accepted by the … | done | none | implementer | [#531](https://github.com/bondo/tally/issues/531) |
 | M1-196 | Process&#58; the orchestrator may prune superseded decisions from the state block; rotation stays for… | done | none | implementer | [#622](https://github.com/bondo/tally/issues/622) |
@@ -398,16 +398,14 @@ flowchart LR
     n1["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n2["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n4["M1-O24 Add the new PIT job to the main rules… (owner to-do)"]:::owner
-    n5["M1-O25 Add the new Nix check job to the main… (owner to-do)"]:::owner
-    n6["M2-66 Trace 1: acceptance-line ids in the sto… (in progress)"]:::ext
-    n7["M2-67 Trace 2: trace tags in test files, the … (blocked)"]:::ext
-    n8["M2-68 Trace 3: trace tags on the existing tes… (blocked)"]:::ext
-    n9["M2-69 Trace 4: trace tags on the existing tes… (blocked)"]:::ext
+    n4["M2-66 Trace 1: acceptance-line ids in the sto… (in progress)"]:::ext
+    n5["M2-67 Trace 2: trace tags in test files, the … (blocked)"]:::ext
+    n6["M2-68 Trace 3: trace tags on the existing tes… (blocked)"]:::ext
+    n7["M2-69 Trace 4: trace tags on the existing tes… (blocked)"]:::ext
+    n4 --> n0
+    n5 --> n0
     n6 --> n0
     n7 --> n0
-    n8 --> n0
-    n9 --> n0
     n0 --> n1
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
@@ -1025,8 +1023,6 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
-- **owner to-do** [#800](https://github.com/bondo/tally/issues/800): &#91;owner&#93; M1-O24&#58; add the &#96;pit&#96; job to the main ruleset's required checks
-- **owner to-do** [#801](https://github.com/bondo/tally/issues/801): &#91;owner&#93; M1-O25&#58; add the &#96;firebase-tooling&#96; job to the main ruleset's required checks
 - **PR to merge** [#795](https://github.com/bondo/tally/issues/795): Decisions&#58; PC2 budget B = $2,900 and S from every state issue (7610874705)
 - **task** M1-48: waits on M2-66, M2-67, M2-68 +1
 - **task** M1-FU: waits on M1-48

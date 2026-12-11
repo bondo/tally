@@ -1,8 +1,8 @@
 {
-  "blockers": 10,
+  "blockers": 8,
   "current_milestone": "M1",
   "followups": 83,
-  "generated_at": "2026-12-11T08:03:40Z",
+  "generated_at": "2026-12-11T08:06:12Z",
   "milestones": [
     {
       "done": 28,
@@ -17,7 +17,7 @@
       "total": 35
     },
     {
-      "done": 262,
+      "done": 264,
       "id": "M1",
       "title": "Accounts and households",
       "total": 268
