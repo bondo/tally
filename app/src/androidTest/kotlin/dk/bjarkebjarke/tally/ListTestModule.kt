@@ -1,0 +1,43 @@
+package dk.bjarkebjarke.tally
+
+import android.content.Context
+import androidx.datastore.preferences.preferencesDataStoreFile
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import dagger.hilt.testing.TestInstallIn
+import dk.bjarkebjarke.tally.data.list.FirestoreLists
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
+import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
+import dk.bjarkebjarke.tally.list.ListModule
+import dk.bjarkebjarke.tally.list.lastOpenedDataStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import java.util.UUID
+import javax.inject.Singleton
+
+/**
+ * M2-50.3: every test makes its own Hilt graph in the one process, and two DataStores on one file fail, so the graph
+ * of a test keeps the last-opened times in a file of its own. Everything else is ListModule's.
+ */
+@Module
+@TestInstallIn(components = [SingletonComponent::class], replaces = [ListModule::class])
+object ListTestModule {
+    @Provides
+    fun lists(session: FirestoreSession): Lists = FirestoreLists(session)
+
+    @Provides
+    @Singleton
+    fun lastOpenedStore(
+        @ApplicationContext context: Context,
+        dispatchers: AppDispatchers,
+    ): LastOpenedStore =
+        DataStoreLastOpenedStore(
+            lastOpenedDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
+                context.preferencesDataStoreFile("last_opened-${UUID.randomUUID()}")
+            },
+        )
+}
