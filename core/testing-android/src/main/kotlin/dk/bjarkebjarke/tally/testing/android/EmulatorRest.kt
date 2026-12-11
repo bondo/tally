@@ -55,6 +55,12 @@ object EmulatorRest {
             "Loading rules",
         )
 
+    fun seedDocument(
+        path: String,
+        fields: Map<String, String>,
+        port: Int = FIRESTORE_PORT,
+    ): Unit = error("M2-50.4: not written yet: $path $fields $port")
+
     /** Answers the response body. */
     internal fun send(
         method: String,
