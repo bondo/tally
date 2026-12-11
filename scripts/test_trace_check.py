@@ -93,6 +93,15 @@ class CheckTest(unittest.TestCase):
     def test_malformed_id(self):
         self.one_error(bad("LIST-03.1 M1", "list-03.1 M1"), 12, "malformed")
 
+    def test_two_ids_on_one_line(self):
+        self.one_error(bad("LIST-02.1 M2 -->", "LIST-02.1 M2 --> <!-- ac: LIST-03.1 M2 -->"), 6, "more than one acceptance id")
+
+    def test_id_without_milestone(self):
+        self.one_error(bad("LIST-03.1 M1", "LIST-03.1"), 12, "malformed acceptance id")
+
+    def test_id_not_at_the_end_of_the_line(self):
+        self.one_error(bad("then a list exists. <!-- ac: LIST-02.1 M2 -->", "<!-- ac: LIST-02.1 M2 --> then a list exists."), 6, "not at the end of the line")
+
     def test_number_zero(self):
         self.one_error(bad("LIST-03.1 M1", "LIST-03.0 M1"), 12, "malformed")
 
