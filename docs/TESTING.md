@@ -85,7 +85,7 @@ names its task id, with or without acceptance lines (section 5).
 
 * Each Given/When/Then line of `docs/product/stories.md` sections 1 to 7 gets an id and its milestone in an HTML comment at
   its end, for example `<!-- ac: LIST-02.3 M2 -->` (M2-66). Ids follow the line order once, are then fixed, and a removed id
-  is never reused. A story split across milestones (HH-05, HH-06, AUTH-04) gives each line the milestone that builds it.
+  is never reused. A story split across milestones (HH-05, HH-06, AUTH-04) gives each line the milestone that builds it; a line that two milestones build takes the earlier one.
 * A test names what it covers in a comment on the test or its class: `trace: M2-30.1 LIST-02.1 LIST-02.3` (task id first,
   then line ids; `//` in Kotlin and TypeScript, `#` in Python). A row whose tests assert no acceptance line (tooling, the
   compat suite) tags its task id alone: `trace: M2-78`. The level comes from the file's directory (section 1).

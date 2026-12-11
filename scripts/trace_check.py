@@ -16,6 +16,7 @@ from pathlib import Path
 STORIES = "docs/product/stories.md"
 TASKS = "docs/tasks.toml"
 COMMENT = re.compile(r"<!--\s*ac:(.*?)-->")
+AT_END = re.compile(r"<!--\s*ac:[^>]*-->\s*$")
 ANY_COMMENT = re.compile(r"<!--\s*ac:")
 ID = re.compile(r"^([A-Z]+-\d{2})\.([1-9]\d*)$")
 STORY = re.compile(r"^\*\*([A-Z]+-\d{2})[ .]")
@@ -76,6 +77,9 @@ def check(root: Path) -> list[str]:
             continue
         if len(found) > 1 or len(ANY_COMMENT.findall(line)) > 1:
             errors.append(f"{STORIES}:{n}: more than one acceptance id on the line")
+            continue
+        if not AT_END.search(line):
+            errors.append(f"{STORIES}:{n}: acceptance id is not at the end of the line")
             continue
         parts = found[0].split()
         if len(parts) != 2:
