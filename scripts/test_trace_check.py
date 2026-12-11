@@ -160,7 +160,7 @@ def rows(*specs):
     return out
 
 
-ROWS = rows(("M1-01", "M1", "done"), ("M2-30", "M2", "todo"), ("M2-78", "M2", "todo"))
+ROWS = rows(("M1-01", "M1", "done"), ("M1-02", "M1", "todo"), ("M2-30", "M2", "todo"), ("M2-78", "M2", "todo"))
 KT = "core/domain/src/test/kotlin/FooTest.kt"
 ANDROID = "app/src/androidTest/kotlin/A.kt"
 
