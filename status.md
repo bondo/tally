@@ -1019,5 +1019,6 @@ flowchart LR
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#744](https://github.com/bondo/tally/issues/744): &#91;owner&#93; M2-49&#58; check TOTP enrollment on the real project (mfa.state) (was M1-23)
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
+- **PR to merge** [#794](https://github.com/bondo/tally/issues/794): M2-14&#58; Rules&#58; the owner's unshare in Remove member, and each list batch order (HH-05, HH-06, A…
 - **task** M1-48: waits on M2-66, M2-67, M2-68 +1
 - **task** M1-FU: waits on M1-48
