@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 264/268 (98%) | 4 |
-| M2 | Inventory lists | 32/98 (32%) | 66 |
+| M2 | Inventory lists | 33/98 (33%) | 65 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -419,7 +419,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 32/98 done (32%), 66 open.
+**Progress:** 33/98 done (33%), 65 open.
 
 ### Tasks
 
@@ -450,7 +450,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-18 | Data&#58; lists 1, the Lists contract, the overview merge, unsent changes and FakeLists (part 1 of 2;… | done | M2-04, M2-08 | implementer |  |
 | M2-18.1 | Data&#58; lists 1, Firestore create, rename, the overview listeners, unsent changes wiring and the r… | done | M2-18 | implementer |  |
 | M2-19 | Data&#58; items 1, the open list's listeners and the counted add (part 1 of M2-19) | done | M2-18.1, M2-06, M2-10 | implementer |  |
-| M2-19.1 | Data&#58; items 1, the edit&#58; a Save as an update() of the changed fields and the flip as a counted bat… | ready | M2-19 | implementer |  |
+| M2-19.1 | Data&#58; items 1, the edit&#58; a Save as an update() of the changed fields and the flip as a counted bat… | in progress | M2-19 | implementer | [#805](https://github.com/bondo/tally/issues/805) |
 | M2-20 | Data&#58; items 2, counted tick and delete, Undo, and the concurrency emulator tests (#207) | blocked | M2-19, M2-19.1, M2-12 | implementer |  |
 | M2-21 | Data&#58; share, stop sharing and the resumable two-phase list delete | blocked | M2-20, M2-11 | implementer |  |
 | M2-22 | Data&#58; list parts of Leave and the self-heal (unshare own lists before the batch or the clear) | blocked | M2-21, M2-14 | implementer |  |
@@ -473,7 +473,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-34 | Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) | blocked | M2-30.2 | implementer |  |
 | M2-35 | Offline banner (SYNC-01, OQ-14; wireframe 06) | blocked | M2-31 | implementer |  |
 | M2-50 | Flow tests 1&#58; &#58;core&#58;testing-android, the Firebase emulator REST helpers shared by both androidTes… | done | none | implementer |  |
-| M2-50.4 | Flow tests 1e&#58; an admin seeding write in &#58;core&#58;testing-android, a Firestore document written p… | in progress | M2-50 | implementer | [#797](https://github.com/bondo/tally/issues/797) |
+| M2-50.4 | Flow tests 1e&#58; an admin seeding write in &#58;core&#58;testing-android, a Firestore document written p… | done | M2-50 | implementer |  |
 | M2-50.2 | Flow tests 1a&#58; cleartext to 10.0.2.2 for the debug app, the build guard's exception and the releas… | done | none | implementer |  |
 | M2-50.3 | Flow tests 1c&#58; the Hilt androidTest harness that runs the real app against the emulator suite, an… | ready | M2-50, M2-50.2 | implementer |  |
 | M2-50.1 | Flow tests 1d&#58; sign-up smoke through the real UI against the Auth emulator | blocked | M2-50.3 | implementer |  |
@@ -490,7 +490,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-61 | Old data 2&#58; install over the previous version on the emulator&#58; the signed-in user stays signed in … | blocked | M2-44 | implementer |  |
 | M2-62 | 2,000 items 1&#58; a list at the item cap opens, scrolls to its last item and stays correct on the e… | blocked | M2-50.3, M2-50.4, M2-20, M2-32 | implementer |  |
 | M2-63 | 2,000 items 2&#58; frame-time budget for scrolling the 2,000-item list, measured on the runner em… | blocked | M2-44, M2-31 | implementer |  |
-| M2-64 | Process death and rotation 1&#58; a device test module that kills the app's process for real; sign-up … | blocked | M2-50, M2-50.4, M2-50.2 | implementer |  |
+| M2-64 | Process death and rotation 1&#58; a device test module that kills the app's process for real; sign-up … | ready | M2-50, M2-50.4, M2-50.2 | implementer |  |
 | M2-65 | Process death and rotation 2&#58; create list and the item edit sheet survive rotation and process dea… | blocked | M2-64, M2-30.1, M2-32 | implementer |  |
 | M2-36 | Done-when&#58; two-client sync UI test (SYNC-02) | blocked | M2-31, M2-50.3 | implementer |  |
 | M2-37 | Privacy text en/da and the stories wording after the M2 decisions (docs) | blocked | M2-O1, M2-24, M2-25, M2-26, M2-28 | implementer |  |
@@ -535,7 +535,7 @@ flowchart LR
     n2["M2-13 Rules: anonymise former members (M… (blocked)"]:::blocked
     n3["M2-14 Rules: list parts of HH-05, HH-06 and A… (in progress)"]:::progress
     n4["M2-17 Rules fuzzing: extend the M1-06 refere… (blocked)"]:::blocked
-    n5["M2-19.1 Data: items 1, the edit: a Save as an … (ready)"]:::ready
+    n5["M2-19.1 Data: items 1, the edit: a Save as an … (in progress)"]:::progress
     n6["M2-20 Data: items 2, counted tick and delete… (blocked)"]:::blocked
     n7["M2-21 Data: share, stop sharing and the resu… (blocked)"]:::blocked
     n8["M2-22 Data: list parts of Leave and the self-… (blocked)"]:::blocked
@@ -551,51 +551,50 @@ flowchart LR
     n18["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
     n19["M2-34 Share and stop sharing (VIS-02, VIS-04#59;… (blocked)"]:::blocked
     n20["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (blocked)"]:::blocked
-    n21["M2-50.4 Flow tests 1e: an admin seeding writ… (in progress)"]:::progress
-    n22["M2-50.3 Flow tests 1c: the Hilt androidTest ha… (ready)"]:::ready
-    n23["M2-50.1 Flow tests 1d: sign-up smoke through … (blocked)"]:::blocked
-    n24["M2-51 Flow tests 2: end-to-end journey, two… (blocked)"]:::blocked
-    n25["M2-52 Flow tests 3: the journey goes on: a s… (blocked)"]:::blocked
-    n26["M2-53 Tooling: the ui job prints the :app and… (ready)"]:::ready
-    n27["M2-54 Tooling: release smoke installs and la… (ready)"]:::ready
-    n28["M2-55 Device coverage 1: account and start sc… (blocked)"]:::blocked
-    n29["M2-56 Device coverage 2: household manageme… (blocked)"]:::blocked
-    n30["M2-57 Device coverage 3: list screens beyond … (blocked)"]:::blocked
-    n31["M2-58 Device coverage 4: export lists to JSON… (blocked)"]:::blocked
-    n32["M2-59 Device coverage 5: a JVM check that ev… (blocked)"]:::blocked
-    n33["M2-60 Old data 1: older Firestore document s… (ready)"]:::ready
-    n34["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
-    n35["M2-62 2,000 items 1: a list at the item cap… (blocked)"]:::blocked
-    n36["M2-63 2,000 items 2: frame-time budget for… (blocked)"]:::blocked
-    n37["M2-64 Process death and rotation 1: a device … (blocked)"]:::blocked
-    n38["M2-65 Process death and rotation 2: create li… (blocked)"]:::blocked
-    n39["M2-36 Done-when: two-client sync UI test (S… (blocked)"]:::blocked
-    n40["M2-37 Privacy text en/da and the stories wor… (blocked)"]:::blocked
-    n41["M2-43.1 Startup measurement 3c: scripts/start… (ready)"]:::ready
-    n42["M2-44 Startup measurement 4: CI workflow … (blocked)"]:::blocked
-    n43["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
-    n44["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
-    n45["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
-    n46["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
-    n47["M2-66 Trace 1: acceptance-line ids in the sto… (in progress)"]:::progress
-    n48["M2-67 Trace 2: trace tags in test files, the … (blocked)"]:::blocked
-    n49["M2-68 Trace 3: trace tags on the existing tes… (blocked)"]:::blocked
-    n50["M2-69 Trace 4: trace tags on the existing tes… (blocked)"]:::blocked
-    n51["M2-70 risk_class on task rows: A, B or C, va… (ready)"]:::ready
-    n52["M2-71 Risk classes on every open implemente… (blocked)"]:::blocked
-    n53["M2-72 Process: REVIEW.md test-strategy ite… (blocked)"]:::blocked
-    n54["M2-73 Coverage model: story, risk-class and … (blocked)"]:::blocked
-    n55["M2-74 Status page: donut graphs of story, ris… (blocked)"]:::blocked
-    n56["M2-75 Pairwise golden set: English dark at 2… (blocked)"]:::blocked
-    n57["M2-76 Compat 1: the app's Firestore write s… (blocked)"]:::blocked
-    n58["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
-    n59["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
-    n60["M2-79 Queued offline writes rejected after a… (blocked)"]:::blocked
-    n61["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
-    n62["M2-49 Optional TOTP two-step verification (A… (ready)"]:::ready
-    n63["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n64["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n65["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n21["M2-50.3 Flow tests 1c: the Hilt androidTest ha… (ready)"]:::ready
+    n22["M2-50.1 Flow tests 1d: sign-up smoke through … (blocked)"]:::blocked
+    n23["M2-51 Flow tests 2: end-to-end journey, two… (blocked)"]:::blocked
+    n24["M2-52 Flow tests 3: the journey goes on: a s… (blocked)"]:::blocked
+    n25["M2-53 Tooling: the ui job prints the :app and… (ready)"]:::ready
+    n26["M2-54 Tooling: release smoke installs and la… (ready)"]:::ready
+    n27["M2-55 Device coverage 1: account and start sc… (blocked)"]:::blocked
+    n28["M2-56 Device coverage 2: household manageme… (blocked)"]:::blocked
+    n29["M2-57 Device coverage 3: list screens beyond … (blocked)"]:::blocked
+    n30["M2-58 Device coverage 4: export lists to JSON… (blocked)"]:::blocked
+    n31["M2-59 Device coverage 5: a JVM check that ev… (blocked)"]:::blocked
+    n32["M2-60 Old data 1: older Firestore document s… (ready)"]:::ready
+    n33["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
+    n34["M2-62 2,000 items 1: a list at the item cap… (blocked)"]:::blocked
+    n35["M2-63 2,000 items 2: frame-time budget for… (blocked)"]:::blocked
+    n36["M2-64 Process death and rotation 1: a device … (ready)"]:::ready
+    n37["M2-65 Process death and rotation 2: create li… (blocked)"]:::blocked
+    n38["M2-36 Done-when: two-client sync UI test (S… (blocked)"]:::blocked
+    n39["M2-37 Privacy text en/da and the stories wor… (blocked)"]:::blocked
+    n40["M2-43.1 Startup measurement 3c: scripts/start… (ready)"]:::ready
+    n41["M2-44 Startup measurement 4: CI workflow … (blocked)"]:::blocked
+    n42["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
+    n43["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
+    n44["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
+    n45["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
+    n46["M2-66 Trace 1: acceptance-line ids in the sto… (in progress)"]:::progress
+    n47["M2-67 Trace 2: trace tags in test files, the … (blocked)"]:::blocked
+    n48["M2-68 Trace 3: trace tags on the existing tes… (blocked)"]:::blocked
+    n49["M2-69 Trace 4: trace tags on the existing tes… (blocked)"]:::blocked
+    n50["M2-70 risk_class on task rows: A, B or C, va… (ready)"]:::ready
+    n51["M2-71 Risk classes on every open implemente… (blocked)"]:::blocked
+    n52["M2-72 Process: REVIEW.md test-strategy ite… (blocked)"]:::blocked
+    n53["M2-73 Coverage model: story, risk-class and … (blocked)"]:::blocked
+    n54["M2-74 Status page: donut graphs of story, ris… (blocked)"]:::blocked
+    n55["M2-75 Pairwise golden set: English dark at 2… (blocked)"]:::blocked
+    n56["M2-76 Compat 1: the app's Firestore write s… (blocked)"]:::blocked
+    n57["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
+    n58["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
+    n59["M2-79 Queued offline writes rejected after a… (blocked)"]:::blocked
+    n60["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
+    n61["M2-49 Optional TOTP two-step verification (A… (ready)"]:::ready
+    n62["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n63["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n64["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n14 --> n0
     n15 --> n0
     n16 --> n0
@@ -604,7 +603,7 @@ flowchart LR
     n19 --> n0
     n20 --> n0
     n13 --> n0
-    n42 --> n1
+    n41 --> n1
     n4 --> n2
     n3 --> n4
     n5 --> n6
@@ -612,7 +611,7 @@ flowchart LR
     n7 --> n8
     n3 --> n8
     n8 --> n9
-    n42 --> n9
+    n41 --> n9
     n11 --> n10
     n8 --> n10
     n7 --> n11
@@ -626,78 +625,95 @@ flowchart LR
     n17 --> n18
     n14 --> n19
     n16 --> n20
+    n21 --> n22
+    n21 --> n23
     n22 --> n23
-    n22 --> n24
     n23 --> n24
-    n24 --> n25
-    n17 --> n25
-    n19 --> n25
-    n24 --> n28
-    n21 --> n28
+    n17 --> n24
+    n19 --> n24
+    n23 --> n27
+    n23 --> n28
     n24 --> n29
-    n25 --> n30
-    n15 --> n30
-    n18 --> n30
-    n20 --> n30
-    n25 --> n31
-    n13 --> n31
-    n39 --> n32
-    n24 --> n32
-    n25 --> n32
-    n28 --> n32
-    n29 --> n32
-    n30 --> n32
-    n31 --> n32
-    n37 --> n32
-    n38 --> n32
-    n42 --> n34
-    n22 --> n35
-    n21 --> n35
-    n6 --> n35
-    n17 --> n35
-    n42 --> n36
-    n16 --> n36
-    n21 --> n37
-    n37 --> n38
-    n17 --> n38
-    n16 --> n39
-    n22 --> n39
-    n10 --> n40
-    n12 --> n40
-    n13 --> n40
+    n15 --> n29
+    n18 --> n29
+    n20 --> n29
+    n24 --> n30
+    n13 --> n30
+    n38 --> n31
+    n23 --> n31
+    n24 --> n31
+    n27 --> n31
+    n28 --> n31
+    n29 --> n31
+    n30 --> n31
+    n36 --> n31
+    n37 --> n31
+    n41 --> n33
+    n21 --> n34
+    n6 --> n34
+    n17 --> n34
+    n41 --> n35
+    n16 --> n35
+    n36 --> n37
+    n17 --> n37
+    n16 --> n38
+    n21 --> n38
+    n10 --> n39
+    n12 --> n39
+    n13 --> n39
+    n40 --> n41
     n41 --> n42
-    n42 --> n43
+    n1 --> n42
+    n41 --> n43
     n1 --> n43
-    n42 --> n44
+    n42 --> n43
+    n9 --> n43
+    n41 --> n44
     n1 --> n44
     n43 --> n44
-    n9 --> n44
-    n42 --> n45
+    n41 --> n45
     n1 --> n45
-    n44 --> n45
-    n42 --> n46
-    n1 --> n46
+    n46 --> n47
     n47 --> n48
-    n48 --> n49
-    n48 --> n50
-    n51 --> n52
+    n47 --> n49
+    n50 --> n51
+    n46 --> n52
+    n50 --> n52
     n47 --> n53
-    n51 --> n53
-    n48 --> n54
-    n51 --> n54
-    n54 --> n55
-    n20 --> n56
-    n6 --> n57
+    n50 --> n53
+    n53 --> n54
+    n20 --> n55
+    n6 --> n56
+    n56 --> n57
     n57 --> n58
-    n58 --> n59
-    n6 --> n60
+    n6 --> n59
+    n18 --> n59
+    n14 --> n60
+    n15 --> n60
+    n16 --> n60
+    n17 --> n60
     n18 --> n60
-    n14 --> n61
-    n15 --> n61
-    n16 --> n61
-    n17 --> n61
-    n18 --> n61
-    n19 --> n61
+    n19 --> n60
+    n14 --> n62
+    n15 --> n62
+    n16 --> n62
+    n17 --> n62
+    n18 --> n62
+    n19 --> n62
+    n20 --> n62
+    n13 --> n62
+    n61 --> n62
+    n2 --> n63
+    n3 --> n63
+    n4 --> n63
+    n5 --> n63
+    n6 --> n63
+    n7 --> n63
+    n8 --> n63
+    n9 --> n63
+    n10 --> n63
+    n12 --> n63
+    n13 --> n63
     n14 --> n63
     n15 --> n63
     n16 --> n63
@@ -705,8 +721,49 @@ flowchart LR
     n18 --> n63
     n19 --> n63
     n20 --> n63
-    n13 --> n63
+    n38 --> n63
+    n39 --> n63
     n62 --> n63
+    n11 --> n63
+    n40 --> n63
+    n41 --> n63
+    n42 --> n63
+    n43 --> n63
+    n44 --> n63
+    n45 --> n63
+    n61 --> n63
+    n22 --> n63
+    n21 --> n63
+    n23 --> n63
+    n24 --> n63
+    n25 --> n63
+    n26 --> n63
+    n27 --> n63
+    n28 --> n63
+    n29 --> n63
+    n30 --> n63
+    n31 --> n63
+    n32 --> n63
+    n33 --> n63
+    n34 --> n63
+    n35 --> n63
+    n36 --> n63
+    n37 --> n63
+    n46 --> n63
+    n47 --> n63
+    n48 --> n63
+    n49 --> n63
+    n50 --> n63
+    n51 --> n63
+    n52 --> n63
+    n53 --> n63
+    n54 --> n63
+    n55 --> n63
+    n56 --> n63
+    n57 --> n63
+    n58 --> n63
+    n59 --> n63
+    n60 --> n63
     n2 --> n64
     n3 --> n64
     n4 --> n64
@@ -716,6 +773,7 @@ flowchart LR
     n8 --> n64
     n9 --> n64
     n10 --> n64
+    n11 --> n64
     n12 --> n64
     n13 --> n64
     n14 --> n64
@@ -725,20 +783,9 @@ flowchart LR
     n18 --> n64
     n19 --> n64
     n20 --> n64
-    n39 --> n64
-    n40 --> n64
-    n63 --> n64
-    n11 --> n64
-    n41 --> n64
-    n42 --> n64
-    n43 --> n64
-    n44 --> n64
-    n45 --> n64
-    n46 --> n64
-    n62 --> n64
-    n23 --> n64
-    n22 --> n64
     n21 --> n64
+    n22 --> n64
+    n23 --> n64
     n24 --> n64
     n25 --> n64
     n26 --> n64
@@ -754,6 +801,14 @@ flowchart LR
     n36 --> n64
     n37 --> n64
     n38 --> n64
+    n39 --> n64
+    n40 --> n64
+    n41 --> n64
+    n42 --> n64
+    n43 --> n64
+    n44 --> n64
+    n45 --> n64
+    n46 --> n64
     n47 --> n64
     n48 --> n64
     n49 --> n64
@@ -769,69 +824,8 @@ flowchart LR
     n59 --> n64
     n60 --> n64
     n61 --> n64
-    n2 --> n65
-    n3 --> n65
-    n4 --> n65
-    n5 --> n65
-    n6 --> n65
-    n7 --> n65
-    n8 --> n65
-    n9 --> n65
-    n10 --> n65
-    n11 --> n65
-    n12 --> n65
-    n13 --> n65
-    n14 --> n65
-    n15 --> n65
-    n16 --> n65
-    n17 --> n65
-    n18 --> n65
-    n19 --> n65
-    n20 --> n65
-    n21 --> n65
-    n22 --> n65
-    n23 --> n65
-    n24 --> n65
-    n25 --> n65
-    n26 --> n65
-    n27 --> n65
-    n28 --> n65
-    n29 --> n65
-    n30 --> n65
-    n31 --> n65
-    n32 --> n65
-    n33 --> n65
-    n34 --> n65
-    n35 --> n65
-    n36 --> n65
-    n37 --> n65
-    n38 --> n65
-    n39 --> n65
-    n40 --> n65
-    n41 --> n65
-    n42 --> n65
-    n43 --> n65
-    n44 --> n65
-    n45 --> n65
-    n46 --> n65
-    n47 --> n65
-    n48 --> n65
-    n49 --> n65
-    n50 --> n65
-    n51 --> n65
-    n52 --> n65
-    n53 --> n65
-    n54 --> n65
-    n55 --> n65
-    n56 --> n65
-    n57 --> n65
-    n58 --> n65
-    n59 --> n65
-    n60 --> n65
-    n61 --> n65
-    n62 --> n65
-    n63 --> n65
-    n64 --> n65
+    n62 --> n64
+    n63 --> n64
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
