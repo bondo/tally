@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 266/272 (97%) | 6 |
+| M1 | Accounts and households | 267/272 (98%) | 5 |
 | M2 | Inventory lists | 39/101 (38%) | 62 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 266/272 done (97%), 6 open.
+**Progress:** 267/272 done (98%), 5 open.
 
 ### Tasks
 
@@ -374,7 +374,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O25 | Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as … | done | M1-213.6 | owner |  |
 | M1-205 | Tooling&#58; guards.sh does not read a formatter's rewrap of a check setting as removed | done | none | implementer | [#661](https://github.com/bondo/tally/issues/661) |
 | M1-185 | Process&#58; the orchestrator posts the owner's batch approvals given in its session, accepted by the … | done | none | implementer | [#531](https://github.com/bondo/tally/issues/531) |
-| M1-226 | Tooling&#58; one cost ledger that is never rotated (session rows leave the state issues) | ready | M1-224 | implementer |  |
+| M1-226 | Tooling&#58; one cost ledger that is never rotated (session rows leave the state issues) | done | M1-224 | implementer |  |
 | M1-196 | Process&#58; the orchestrator may prune superseded decisions from the state block; rotation stays for… | done | none | implementer | [#622](https://github.com/bondo/tally/issues/622) |
 | M1-206 | Tooling&#58; verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, … | done | none | implementer | [#662](https://github.com/bondo/tally/issues/662) |
 | M1-216 | The Update screen opens Tally on Google Play (market&#58;// link, https Play URL as fallback), not Git… | done | M1-27 | implementer |  |
@@ -403,14 +403,12 @@ flowchart LR
     n2["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n4["M1-225 Tooling: owner usage readings as rows… (ready)"]:::ready
-    n5["M1-226 Tooling: one cost ledger that is never … (ready)"]:::ready
-    n6["M2-68 Trace 3: trace tags on the existing tes… (in progress)"]:::ext
-    n7["M2-69 Trace 4: trace tags on the existing tes… (in progress)"]:::ext
+    n5["M2-68 Trace 3: trace tags on the existing tes… (in progress)"]:::ext
+    n6["M2-69 Trace 4: trace tags on the existing tes… (in progress)"]:::ext
+    n5 --> n0
     n6 --> n0
-    n7 --> n0
     n0 --> n1
     n4 --> n1
-    n5 --> n1
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -990,6 +988,7 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
-- **PR to merge** [#815](https://github.com/bondo/tally/issues/815): Tooling&#58; one cost ledger that is never rotated (M1-226)
+- **PR to merge** [#818](https://github.com/bondo/tally/issues/818): M2-69&#58; trace tags on HH, LANG, SYNC-03 and done M2-row tests
+- **PR to merge** [#819](https://github.com/bondo/tally/issues/819): M2-68&#58; trace tags on the existing tests of START-01 and AUTH (M1 lines)
 - **task** M1-48: waits on M2-68, M2-69
-- **task** M1-FU: waits on M1-48, M1-225, M1-226
+- **task** M1-FU: waits on M1-48, M1-225
