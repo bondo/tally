@@ -51,56 +51,30 @@ class FakeItems(
     ): ItemAdd {
         val open = visible(listId)
         val name = ListValidation.itemName(fields.name)
-        val years =
-            open?.list?.let {
-                ListValidation.years(
-                    it.kind,
-                    fields.releaseYear,
-                    fields.reReleaseYear,
-                    currentYear,
-                )
-            }
+        val years = years(open, fields)
         return when {
-            name != null -> {
-                ItemAdd.InvalidName(name)
-            }
-
-            open == null -> {
-                ItemAdd.Failed
-            }
-
-            years != null -> {
-                ItemAdd.InvalidYears(years)
-            }
-
-            CountedWrites.isFull(open.list.itemCount) -> {
-                ItemAdd.ListFull
-            }
-
-            else -> {
-                val now = next()
-                val normalized = ListValidation.normalizedItemName(fields.name)
-                val item =
-                    ListItem(
-                        "item$tick",
-                        normalized,
-                        false,
-                        fields.releaseYear,
-                        fields.reReleaseYear,
-                        uid,
-                        now,
-                        now,
-                        uid,
-                    )
-                write(
-                    OpenList.Open(
-                        open.list.copy(itemCount = open.list.itemCount + 1, updatedAt = now),
-                        open.items + item,
-                    ),
-                )
-                ItemAdd.Added(item.id)
-            }
+            name != null -> ItemAdd.InvalidName(name)
+            open == null -> ItemAdd.Failed
+            years != null -> ItemAdd.InvalidYears(years)
+            CountedWrites.isFull(open.list.itemCount) -> ItemAdd.ListFull
+            else -> ItemAdd.Added(added(open, fields))
         }
+    }
+
+    private fun years(
+        open: OpenList.Open?,
+        fields: ItemFields,
+    ) = open?.let { ListValidation.years(it.list.kind, fields.releaseYear, fields.reReleaseYear, currentYear) }
+
+    private fun added(
+        open: OpenList.Open,
+        fields: ItemFields,
+    ): String {
+        val now = next()
+        val name = ListValidation.normalizedItemName(fields.name)
+        val item = ListItem("item$tick", name, false, fields.releaseYear, fields.reReleaseYear, uid, now, now, uid)
+        write(OpenList.Open(open.list.copy(itemCount = open.list.itemCount + 1, updatedAt = now), open.items + item))
+        return item.id
     }
 
     override suspend fun save(
@@ -111,15 +85,7 @@ class FakeItems(
     ): ItemSave {
         val open = visible(listId)
         val name = ListValidation.itemName(fields.name)
-        val years =
-            open?.list?.let {
-                ListValidation.years(
-                    it.kind,
-                    fields.releaseYear,
-                    fields.reReleaseYear,
-                    currentYear,
-                )
-            }
+        val years = years(open, fields)
         val item = open?.items?.firstOrNull { it.id == itemId }
         return when {
             name != null -> ItemSave.InvalidName(name)
@@ -130,7 +96,7 @@ class FakeItems(
         }
     }
 
-    /** The plan of [ItemSavePlan.of] applied: the edit to the item, the flip to it and the list's `haveCount`. */
+    /** [ItemSavePlan.of] applied: the edit to the item, the flip to it and to the list's `haveCount`. */
     private fun saved(
         open: OpenList.Open,
         item: ListItem,
@@ -140,22 +106,11 @@ class FakeItems(
         val plan = ItemSavePlan.of(item, fields, have)
         if (plan.changed.isEmpty() && plan.flip == null) return
         val now = next()
-        val edited =
-            item.copy(
-                name = ListValidation.normalizedItemName(fields.name),
-                have = have,
-                releaseYear = fields.releaseYear,
-                reReleaseYear = fields.reReleaseYear,
-                updatedAt = now,
-                updatedBy = uid,
-            )
-        val list =
-            plan.flip?.let {
-                open.list.copy(
-                    haveCount = open.list.haveCount + if (it.have) 1 else -1,
-                    updatedAt = now,
-                )
-            }
-        write(OpenList.Open(list ?: open.list, open.items.map { if (it.id == item.id) edited else it }))
+        val name = ListValidation.normalizedItemName(fields.name)
+        val years = fields.releaseYear to fields.reReleaseYear
+        val edited = ListItem(item.id, name, have, years.first, years.second, item.createdBy, item.createdAt, now, uid)
+        val counted = plan.flip?.let { open.list.haveCount + if (it.have) 1 else -1 }
+        val list = counted?.let { open.list.copy(haveCount = it, updatedAt = now) } ?: open.list
+        write(OpenList.Open(list, open.items.map { if (it.id == item.id) edited else it }))
     }
 }

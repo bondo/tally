@@ -161,30 +161,11 @@ class FirestoreItems(
         val ok = name == null && years == null && list != null
         val item = if (ok) cached { items(listId).document(itemId.ifBlank { UNKNOWN }) }?.let(::item) else null
         return when {
-            name != null -> {
-                ItemSave.InvalidName(name)
-            }
-
-            uid == null || list == null -> {
-                ItemSave.Failed
-            }
-
-            years != null -> {
-                ItemSave.InvalidYears(years)
-            }
-
-            item == null -> {
-                ItemSave.Removed
-            }
-
-            else -> {
-                try {
-                    send(listId, ItemSavePlan.of(item, fields, have), item, fields, uid)
-                    ItemSave.Saved
-                } catch (expected: IllegalStateException) {
-                    ItemSave.Failed // the instance a sign-out terminated; nothing in send() suspends
-                }
-            }
+            name != null -> ItemSave.InvalidName(name)
+            uid == null || list == null -> ItemSave.Failed
+            years != null -> ItemSave.InvalidYears(years)
+            item == null -> ItemSave.Removed
+            else -> send(listId, ItemSavePlan.of(item, fields, have), item, fields, uid)
         }
     }
 
@@ -199,12 +180,17 @@ class FirestoreItems(
         item: ListItem,
         fields: ItemFields,
         uid: String,
-    ) {
-        val ref = items(listId).document(item.id)
-        if (plan.changed.isNotEmpty()) ref.update(plan.changed.associate { value(it, fields) } + stamp(uid))
-        val flip = plan.flip ?: return
-        CountedWrites.batch(flip, item.have)?.let { commit(listId, it, ref, mapOf(HAVE to flip.have), uid) }
-    }
+    ): ItemSave =
+        try {
+            // nothing in here suspends, so the IllegalStateException is never a CancellationException
+            val ref = items(listId).document(item.id)
+            if (plan.changed.isNotEmpty()) ref.update(plan.changed.associate { value(it, fields) } + stamp(uid))
+            val flip = plan.flip?.let { CountedWrites.batch(it, item.have) }
+            flip?.let { commit(listId, it, ref, mapOf(HAVE to !item.have), uid) }
+            ItemSave.Saved
+        } catch (expected: IllegalStateException) {
+            ItemSave.Failed // the instance a sign-out terminated
+        }
 
     /**
      * The item write of [batch] on [ref] with [fields], stamped by [uid], and, when it counts something, the list's
