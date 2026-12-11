@@ -4709,6 +4709,16 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7566120962 items 1-3 on #733. Decisions-only: PC2 now fixes B at $1,600 per week (readings no longer recalibrate it; a reading only flags a mismatch of 15 points or more to the owner, item 2), PC1 says the fixed budget. No ORCHESTRATION.md line said readings recalibrate B. Docs only."
 
+[[task]]
+id = "M2-81"
+title = "Rules tests: the beforeAll initializeTestEnvironment of a suite times out at Jest's 5,000 ms hook default under load (flake)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Found in M2-14 (#794). Every rules suite in firebase/test calls initializeTestEnvironment in beforeAll with Jest's default 5,000 ms timeout (jest.config.cjs sets none). In two scripts/verify.sh runs on #794 a suite failed whole with 'Exceeded timeout of 5000 ms for a hook' at that call (spike, invites and items in one run; unshare in another), while the fuzz-mutant suites ran beside it under --maxWorkers=3; no test body ran. Jest's default sequencer runs a suite whose last run failed first, beside the two longest fuzz-mutant suites, which load a new rule set for every mutant on a cold emulator, so locally one failure repeats run after run (twice on #794 until its perf-cache entry in Jest's cacheDirectory was deleted; CI starts without one). Fix so a slow emulator start cannot fail a suite: a longer timeout for the setup hook of every suite (jest.config.cjs or each beforeAll), never shorter, with no fuzz case or RUNS lowered. Test first, failing before the change: a check that every test file's beforeAll that calls initializeTestEnvironment gets the longer timeout, with negative cases (a file without it). Changes the rules tests, so label area:security-rules (docs/PLAN.md 9.1). About 50 changed lines"
+
 # slot 2
 [[task]]
 id = "M1-192"
