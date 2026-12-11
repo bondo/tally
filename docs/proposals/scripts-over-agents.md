@@ -31,12 +31,13 @@ pacing chain, `calibrate`, the single ledger, `unrowed`; 7610874705 item 3, bran
 | 4 | `approve_facts.py` (approver items 1, 3, 5, 6, 7 + record line) | ~$0.50 per approval | record naming the wrong session (7607438463) | ~300 | approver.md: yes |
 | 5 | `accident_check.py` (c): allow update-branch heads | a false accident hit per golden PR | #777 false positive (7611032308) | ~60 | no |
 | 6 | `tasks.py followups` total check + `drift` in `orch_wake.py` | right state counts | 83 vs 81 (#527, #529 have no severity) | ~60 | no |
-| 7 | `lock_check` in `orch_wake.py` | one hand rule per wake | – | ~150 | no |
-| 8 | `handover_check.py` (§5.2 step 2, §5.1 step 4 skeleton) | ~15 calls per handover | – | ~300 | no |
-| 9 | `pr_size.py` + foreign-commit check in `pre-push` | split before R1; one check per push | #782 refused for size | ~200 | `.githooks/`: yes |
-| 10 | `spawn_msg.py oneoff` / `design` + `--profile` | hand-filled spawns, environment pick | – | ~200 | no |
-| 11 | `usage_gate.py` (§7.7.1 decision table) | rule errors in the pause path | – | ~150 | no |
-| 12 | `agent_metrics.py digest` and `ledger` (R3, review ledger) | the weekly digest by hand | – | ~200 | no |
+| 7 | `orch_wake.py` owner-task issue check (§4.5) | owner to-dos filed on time | M1-O24/O25 had no issue (#800, #801 late); #744 label and title | ~120 | no |
+| 8 | `lock_check` in `orch_wake.py` | one hand rule per wake | – | ~150 | no |
+| 9 | `handover_check.py` (§5.2 step 2, §5.1 step 4 skeleton) | ~15 calls per handover | – | ~300 | no |
+| 10 | `pr_size.py` + foreign-commit check in `pre-push` | split before R1; one check per push | #782 refused for size | ~200 | `.githooks/`: yes |
+| 11 | `spawn_msg.py oneoff` / `design` + `--profile` | hand-filled spawns, environment pick | – | ~200 | no |
+| 12 | `usage_gate.py` (§7.7.1 decision table) | rule errors in the pause path | – | ~150 | no |
+| 13 | `agent_metrics.py digest` and `ledger` (R3, review ledger) | the weekly digest by hand | – | ~200 | no |
 
 The prompt drift section at the end lists places where a prompt still has an agent do by hand what a script already does.
 
@@ -113,7 +114,7 @@ The record line is typed by hand (`approver.md:14`), and so is the orchestrator'
 **Evidence.** 7607438463 voids a record that named the implementer's session id instead of the approver's. Items 1,
 5 and 6 duplicate `merge_ready.py`, which checks them again at merge.
 **Script.** `scripts/approve_facts.py --pr N --sha S [--state-issue N]`. It imports `merge_ready.py`'s checks (head,
-required checks, closing keywords) without merging. It counts lines as the CI diff guard does (item 9). It lists the
+required checks, closing keywords) without merging. It counts lines as the CI diff guard does (item 10). It lists the
 commits with their changed files, so the approver sees whether a test-only commit came first. It searches both state
 issues for `veto #N`. From the findings comments it reports, for the last round, its kind and whether it covers the
 head. For each deferred id it checks the issue, the labels and the decision-comment link. It prints a facts block with
@@ -154,7 +155,26 @@ runs `drift` (with `--followups`) on the files it already has.
 **Saved.** One `tasks.py` call per wake and the hand count. The bigger gain is that bad labels surface at once.
 **Risk.** None of note.
 
-## 7. The lock check inside `orch_wake.py`
+## 7. Owner-task issues checked at every wake
+
+**By hand now.** §4.5 (`docs/ORCHESTRATION.md:384`): every owner task that is ready gets one `[owner] <task id>:
+<imperative>` issue with label `owner-todo`, created by the orchestrator, and the number is recorded in the state body
+and later in the task's `issue` field. Nothing checks that this happened. `tasks.py drift` only compares the state of
+issues that exist (`owner_issue_state`, `scripts/tasks.py:476`).
+**Evidence** (reported by orchestrator #130, checked against GitHub). M1-O24 and M1-O25 were ready with no issue. They
+were filed late as #800 and #801 (2026-12-11T08:03Z). #744 had no `owner-todo` label and still had the old task id in
+its title after M1-23 moved to M2-49. Both have since been fixed by hand.
+**Script change.** `tasks.py drift --issues` (and so `orch_wake.py`, which already fetches the issues) reports:
+a ready owner task with no open `[owner] <id>:` issue; more than one such issue; an `[owner]` issue without
+`owner-todo`; an `[owner]` issue whose title id is no task id, or that a task's `issue` field names under another id;
+and a task `issue` field pointing at an issue whose title names another id. Each comes as a drift line, so the wake
+digest shows it.
+**Saved.** The two slips above, each found only when the owner asked. Per wake it costs nothing, because the data is
+already fetched.
+**Risk.** Older issues (#12–#14) are linked through `issue` without the title form. The check accepts either link,
+as §4.5 does.
+
+## 8. The lock check inside `orch_wake.py`
 
 **By hand now.** Card step 2 and §5.3 (`docs/ORCHESTRATION.md:470`), on every wake: read the state comments since
 your own `Updated:`. Find the lowest-id claim after the latest `handover`; an ack after the matching
@@ -169,7 +189,7 @@ stays an agent call.
 **Risk.** A wrong "lost" stops a live orchestrator. The verdict needs table tests with each row of the §5.3 table as a
 case.
 
-## 8. `handover_check.py`: incoming checks and the outgoing skeleton
+## 9. `handover_check.py`: incoming checks and the outgoing skeleton
 
 **By hand now.** §5.2 step 2 (`docs/ORCHESTRATION.md:448`): compare each branch row's SHA with `git ls-remote`, compare
 the sweep lines with the session rows, scan PRs touched since the handover for `accepted:` comments with
@@ -185,7 +205,7 @@ of the comment: merged PRs with their titles, every `decision`, `golden-update`,
 two handovers a day, about $2.40 a day. A mismatch is not missed.
 **Risk.** Low. It only reads.
 
-## 9. `pr_size.py` and the foreign-commit check before a push
+## 10. `pr_size.py` and the foreign-commit check before a push
 
 **By hand now.** Implementers plan ~400 counted lines and split above 500 before R1 (`implementer.md:22`). Approvers
 check size (item 3). The count exists only as the CI guard at 600 (`scripts/guards.sh:1509`). Before each push,
@@ -203,7 +223,7 @@ to be split anyway (the 7 reviewer rows on #778 average about $6.50).
 and a collaborator's web edit refuses.
 **Process file.** `.githooks/pre-push` and `scripts/guards.sh` are (tooling env).
 
-## 10. `spawn_msg.py` for one-off and design-reviewer spawns, and the profile line
+## 11. `spawn_msg.py` for one-off and design-reviewer spawns, and the profile line
 
 **By hand now.** Card step 10 (`orchestrator-card.md:56`) says "§8.4 to §8.6 by hand". Environment pick
 (`docs/ORCHESTRATION.md:607`), model and effort from `agents/roles.yaml` (including the `use_when` choice between
@@ -216,7 +236,7 @@ from the §8.4 and §8.5 blocks as for §8.2/§8.3. A `--profile` line gives mod
 session start.
 **Risk.** Low. The template text stays in ORCHESTRATION.md.
 
-## 11. `usage_gate.py`: the §7.7.1 decision table
+## 12. `usage_gate.py`: the §7.7.1 decision table
 
 **By hand now.** `orchestrator.md:10-21` and card step 1. From `status` × `rateLimitType` × `isUsingOverage`, and a
 missing type or a missing `rate_limit_info`, the orchestrator decides the `Usage:` text, the throttle stage, an extra
@@ -227,7 +247,7 @@ an `apply` edit for `state_body.py`.
 **Saved.** Little per wake. The gain is correctness on a path that rarely runs and has many branches.
 **Risk.** Low.
 
-## 12. `agent_metrics.py digest` and `ledger`
+## 13. `agent_metrics.py digest` and `ledger`
 
 **By hand now.** R3 weekly digest: cost per role and per PR, rounds per PR, incidents, never summing the `review`
 rows' cost, the week's cost against $3 (`orchestrator.md:83-87`; "the first two digests are written by hand"). The review
@@ -261,10 +281,11 @@ Each row is a small edit of a process file (tooling env, through the approver). 
 4. Tooling: scripts/approve_facts.py: approver items 1, 3, 5, 6 and 7 and the deferral records as PASS/FAIL facts, plus the record line with the checked session id
 5. Tooling: `accident_check.py` (c) accepts a `golden-update` note whose SHA differs from the head only by update-branch merges of main (#777)
 6. Tooling: `tasks.py followups` reports unlabelled follow-ups when the total and the severity sum differ, and `orch_wake.py` runs `drift`
-7. Tooling: `orch_wake.py --me`: lock verdict (§5.3 arbitration and presumed-dead age) and the check-in cadence
-8. Tooling: scripts/handover_check.py: incoming mismatches (§5.2 step 2) and the outgoing comment skeleton (§5.1 step 4)
-9. Tooling: scripts/pr_size.py with the guard's count, and a foreign-commit check plus size note in `pre-push`
-10. Tooling: `spawn_msg.py oneoff` and `design`, and a `--profile` line (model, effort, environment, tags)
-11. Tooling: scripts/usage_gate.py: the §7.7.1 table from a saved `rate_limit_info`
-12. Tooling: `agent_metrics.py digest` and `ledger` for R3 and the review ledger
-13. Process: point the prompts at the scripts that already do the steps (the prompt drift table)
+7. Tooling: `tasks.py drift` checks owner-task issues (one open `[owner] <id>:` issue with `owner-todo` per ready owner task, title id and `issue` field agree)
+8. Tooling: `orch_wake.py --me`: lock verdict (§5.3 arbitration and presumed-dead age) and the check-in cadence
+9. Tooling: scripts/handover_check.py: incoming mismatches (§5.2 step 2) and the outgoing comment skeleton (§5.1 step 4)
+10. Tooling: scripts/pr_size.py with the guard's count, and a foreign-commit check plus size note in `pre-push`
+11. Tooling: `spawn_msg.py oneoff` and `design`, and a `--profile` line (model, effort, environment, tags)
+12. Tooling: scripts/usage_gate.py: the §7.7.1 table from a saved `rate_limit_info`
+13. Tooling: `agent_metrics.py digest` and `ledger` for R3 and the review ledger
+14. Process: point the prompts at the scripts that already do the steps (the prompt drift table)
