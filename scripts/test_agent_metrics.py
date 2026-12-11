@@ -892,13 +892,16 @@ class PacingChainTests(unittest.TestCase):
         self.assertIn("#1", err)
         self.assertIn("#2", err)
 
-    def test_a_missing_replaces_line_fails_naming_the_issue(self):
+    def test_a_replaces_target_that_does_not_exist_fails_naming_it(self):
         issues = self.three()
-        issues[20] = self.issue(None, metrics_comment(2, "2026-11-29T10:00:00Z", sess("b", "20.00")))
+        issues[20] = self.issue(99, metrics_comment(2, "2026-11-29T10:00:00Z", sess("b", "20.00")))
         code, f, err = self.run_chain(issues)
         self.assertEqual((code, f), (1, {}))
-        self.assertIn("#20", err)
-        self.assertIn("replaces", err)
+        self.assertIn("#99", err)
+
+    def test_the_first_issue_without_a_replaces_line_ends_the_chain(self):
+        code, f, err = self.run_chain({30: self.issue(None, metrics_comment(1, "2026-11-30T10:00:00Z", sess("a", "10.00")))})
+        self.assertEqual((code, f["spent_usd"]), (0, "10.00"), err)
 
     def test_a_chain_loop_fails_naming_the_issue(self):
         issues = self.three()
@@ -921,14 +924,13 @@ class PacingChainTests(unittest.TestCase):
         self.assertEqual((code, f["spent_usd"]), (0, "20.00"), err)
 
     def test_saved_file_mode_is_unchanged_and_never_fetches(self):
-        with mock.patch.object(am, "fetch_issue", side_effect=AssertionError("network")):
-            with tempfile.TemporaryDirectory() as d:
-                path = Path(d, "c.json")
-                path.write_text(json.dumps([metrics_comment(1, "2026-11-30T10:00:00Z", sess("a", "10.00"))]), encoding="utf-8")
-                out = io.StringIO()
-                with redirect_stdout(out):
-                    code = am.main(["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
-                                    "--orchestrator-rate", "4", "--worker-rate", "2", str(path)])
+        with mock.patch.object(am, "fetch_issue", side_effect=AssertionError("network")), tempfile.TemporaryDirectory() as d:
+            path = Path(d, "c.json")
+            path.write_text(json.dumps([metrics_comment(1, "2026-11-30T10:00:00Z", sess("a", "10.00"))]), encoding="utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = am.main(["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
+                                "--orchestrator-rate", "4", "--worker-rate", "2", str(path)])
         self.assertEqual(code, 0)
         self.assertIn("spent_usd: 10.00", out.getvalue())
 
