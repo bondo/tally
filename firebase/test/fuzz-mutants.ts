@@ -32,7 +32,10 @@ export const TIMEOUT = Math.max(300_000, 50 * (Number(process.env.FUZZ_RUNS) || 
 // 333. R4-01's, a list update that counts nothing: 32, 414, 3. With M2-11's list delete templates
 // (one case in 16, by the value the item templates use), its eight on seeds 1 to 3 within 1760
 // cases (the counter write while deleting: 127, 249, 1760); the counted delete's, moved into the
-// deleting path, 1204, 2824, 1345.
+// deleting path, 1204, 2824, 1345. M2-17's Undo and anonymise templates (two more of those values):
+// without them seed 1 found one of their six mutants in 9000 cases; with them, each on seed 1
+// within 5226 (a former member's or stranger's adder 4810, another's uid nulled 5226, the rest
+// within 2190).
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [

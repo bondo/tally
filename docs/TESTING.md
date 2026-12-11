@@ -27,7 +27,7 @@ documents, TMap's full phase model, separate test-management tooling. The rows t
 | Compatibility | `minSdk`/`targetSdk` and the Java API level check (`checkJavaApiLevel`); Firebase SDK on the emulator suite | component, system |
 | Interaction capability (usability, accessibility) | ATF checks in the `ui` job; goldens light/dark × en/da and Danish 200 %; `HardcodedText`, `MissingTranslation`, plurals per locale; rubric (R9, R12, R10) | component, system, acceptance |
 | Reliability | offline and sync: the multi-replica simulation (M2-06), counted writes and races on the emulator (M2-20), the two-client test (M2-36), denied-write handling; resumable deletes | component, integration, system |
-| Security | rules allow/deny matrix (REVIEW item 13), the rules fuzzer and mutants (M1-06, M2-17), `email_verified` on every rule, gitleaks, zizmor, CodeQL | integration |
+| Security | rules allow/deny matrix (REVIEW item 13), the rules fuzzer and mutants (M1-06, M2-17), the counts equal a recount after random runs of item batches (M2-17, #207), `email_verified` on every rule, gitleaks, zizmor, CodeQL | integration |
 | Maintainability | detekt, spotless, Android Lint, Kover floors, PIT floor, ruff, mypy | static, component |
 | Flexibility (installability, adaptability) | the release APK installs and starts (M2-54); `LocaleConfig`; screen sizes in charters | system, acceptance |
 | Safety | not applicable: the app controls nothing physical | |
