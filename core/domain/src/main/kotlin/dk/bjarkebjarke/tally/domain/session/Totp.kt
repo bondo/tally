@@ -54,7 +54,7 @@ private fun encode(text: String): String =
     buildString {
         for (byte in text.encodeToByteArray()) {
             val value = byte.toInt() and 0xFF
-            if (value < NIBBLE * NIBBLE / 2 && value.toChar() in UNRESERVED) {
+            if (value.toChar() in UNRESERVED) {
                 append(value.toChar())
             } else {
                 append('%').append(HEX[value / NIBBLE]).append(HEX[value % NIBBLE])

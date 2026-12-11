@@ -3752,7 +3752,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32", "M1-O3", "M2-49.1", "M2-49.2", "M2-49.3", "M2-49.4", "M2-49.5", "M2-O4"]
-notes = "Moved from M1-23 (owner decision 7575777540 on #733), so the rest of M1 is not blocked by it. Dropped if the Identity Platform upgrade needs billing (OQ-25, M1-O3). Names the QR code library for the licence approval (#198 item 7). Split (size, about 400 counted lines or more): closes when M2-49.1 to M2-O4 are all done. Owner decision 7626168106 on #808: #744 is dropped; an enrollment refusal while mfa.state is DISABLED is handled in code with a clear error (M2-49.2), and the owner tries it on a device before release (M2-O4). Earlier work: handoff/m1-totp-23.md, branch m1/totp-23 @75ac147"
+notes = "Moved from M1-23 (owner decision 7575777540 on #733), so the rest of M1 is not blocked by it. Dropped if the Identity Platform upgrade needs billing (OQ-25, M1-O3). Names the QR code library for the licence approval (#198 item 7). Split (size, about 400 counted lines or more): closes when M2-49.1 to M2-O4 are all done. Owner decision 7626168106 on #808: #744 is dropped; an enrollment refusal while mfa.state is DISABLED is handled in code with a clear error (M2-49.2), and the owner tries it on a device before release (M2-O4). Earlier work: handoff/m1-totp-23.md at 75ac147 (deleted in #820)"
 
 [[task]]
 id = "M2-49.1"
@@ -3772,7 +3772,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-49.1"]
-notes = "Split from M2-49 (size). The TotpMultiFactor port in core/domain and its fake; the Firebase adapter over MultiFactor getSession, TotpMultiFactorGenerator generateSecret and assertionForEnrollment, enroll, unenroll; Firebase's exceptions mapped to TotpAnswer, a refused enrollment (while mfa.state is DISABLED or the provider is not enabled) as EnrollmentRefused so the screens can show a clear error (owner decision 7626168106 on #808). Emulator tests where the Auth emulator supports TOTP, otherwise the fake and the real-project check of M2-O4. About 300 counted lines"
+notes = "Split from M2-49 (size). The TotpMultiFactor port in core/domain and its fake; the Firebase adapter over MultiFactor getSession, TotpMultiFactorGenerator generateSecret and assertionForEnrollment, enroll, unenroll; Firebase's exceptions mapped to TotpAnswer, a refused enrollment (while mfa.state is DISABLED or the provider is not enabled) as EnrollmentRefused so the screens can show a clear error (owner decision 7626168106 on #808). A unit test maps a faked enrollment refusal to EnrollmentRefused (owner decision 7626168106 item 2; the Auth emulator does not exercise TOTP). About 300 counted lines"
 
 [[task]]
 id = "M2-49.3"
@@ -3812,7 +3812,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-49.5"]
-notes = "Split from M2-49 (owner decision 7626168106 on #808). On a device with the real Firebase project: enrol, sign in with a code, re-auth with a code, turn off, and see the clear error if enrollment is refused while mfa.state is DISABLED. Before release"
+notes = "Split from M2-49 (owner decision 7626168106 on #808). On a device with the real Firebase project: enrol, sign in with a code, re-auth with a code, turn off, and see the clear error if enrollment is refused while mfa.state is DISABLED. If enrollment is refused, the owner picks the project config change then; the orchestrator does not change project config (owner decision 7626168106 item 3). Before release"
 
 [[task]]
 id = "M2-38"
