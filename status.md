@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 265/272 (97%) | 7 |
+| M1 | Accounts and households | 266/272 (97%) | 6 |
 | M2 | Inventory lists | 39/101 (38%) | 62 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 265/272 done (97%), 7 open.
+**Progress:** 266/272 done (97%), 6 open.
 
 ### Tasks
 
@@ -378,7 +378,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-196 | Process&#58; the orchestrator may prune superseded decisions from the state block; rotation stays for… | done | none | implementer | [#622](https://github.com/bondo/tally/issues/622) |
 | M1-206 | Tooling&#58; verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, … | done | none | implementer | [#662](https://github.com/bondo/tally/issues/662) |
 | M1-216 | The Update screen opens Tally on Google Play (market&#58;// link, https Play URL as fallback), not Git… | done | M1-27 | implementer |  |
-| M1-227 | Tooling&#58; agent_metrics.py &#96;unrowed&#96; lists idle sessions with no cost row, and the session-swee… | ready | M1-224 | implementer |  |
+| M1-227 | Tooling&#58; agent_metrics.py &#96;unrowed&#96; lists idle sessions with no cost row, and the session-swee… | done | M1-224 | implementer |  |
 | M1-207 | Process&#58; the orchestrator sweeps sessions through a cheap subagent; routine worker results send n… | done | none | implementer |  |
 | M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
 | M1-217 | Tooling&#58; drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.p… | done | M1-217.1 | implementer |  |
@@ -404,15 +404,13 @@ flowchart LR
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n4["M1-225 Tooling: owner usage readings as rows… (ready)"]:::ready
     n5["M1-226 Tooling: one cost ledger that is never … (ready)"]:::ready
-    n6["M1-227 Tooling: agent_metrics.py #96;unrowed#96; l… (ready)"]:::ready
-    n7["M2-68 Trace 3: trace tags on the existing tes… (in progress)"]:::ext
-    n8["M2-69 Trace 4: trace tags on the existing tes… (in progress)"]:::ext
+    n6["M2-68 Trace 3: trace tags on the existing tes… (in progress)"]:::ext
+    n7["M2-69 Trace 4: trace tags on the existing tes… (in progress)"]:::ext
+    n6 --> n0
     n7 --> n0
-    n8 --> n0
     n0 --> n1
     n4 --> n1
     n5 --> n1
-    n6 --> n1
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -994,4 +992,4 @@ flowchart LR
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
 - **PR to merge** [#815](https://github.com/bondo/tally/issues/815): Tooling&#58; one cost ledger that is never rotated (M1-226)
 - **task** M1-48: waits on M2-68, M2-69
-- **task** M1-FU: waits on M1-48, M1-225, M1-226 +1
+- **task** M1-FU: waits on M1-48, M1-225, M1-226
