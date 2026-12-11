@@ -400,7 +400,7 @@ flowchart LR
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n4["M1-O24 Add the new PIT job to the main rules… (owner to-do)"]:::owner
     n5["M1-O25 Add the new Nix check job to the main… (owner to-do)"]:::owner
-    n6["M2-66 Trace 1: acceptance-line ids in the sto… (ready)"]:::ext
+    n6["M2-66 Trace 1: acceptance-line ids in the sto… (in progress)"]:::ext
     n7["M2-67 Trace 2: trace tags in test files, the … (blocked)"]:::ext
     n8["M2-68 Trace 3: trace tags on the existing tes… (blocked)"]:::ext
     n9["M2-69 Trace 4: trace tags on the existing tes… (blocked)"]:::ext
@@ -475,7 +475,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-34 | Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) | blocked | M2-30.2 | implementer |  |
 | M2-35 | Offline banner (SYNC-01, OQ-14; wireframe 06) | blocked | M2-31 | implementer |  |
 | M2-50 | Flow tests 1&#58; &#58;core&#58;testing-android, the Firebase emulator REST helpers shared by both androidTes… | done | none | implementer |  |
-| M2-50.4 | Flow tests 1e&#58; an admin seeding write in &#58;core&#58;testing-android, a Firestore document written p… | ready | M2-50 | implementer |  |
+| M2-50.4 | Flow tests 1e&#58; an admin seeding write in &#58;core&#58;testing-android, a Firestore document written p… | in progress | M2-50 | implementer | [#797](https://github.com/bondo/tally/issues/797) |
 | M2-50.2 | Flow tests 1a&#58; cleartext to 10.0.2.2 for the debug app, the build guard's exception and the releas… | in progress | none | implementer | [#793](https://github.com/bondo/tally/issues/793) |
 | M2-50.3 | Flow tests 1c&#58; the Hilt androidTest harness that runs the real app against the emulator suite, an… | blocked | M2-50, M2-50.2 | implementer |  |
 | M2-50.1 | Flow tests 1d&#58; sign-up smoke through the real UI against the Auth emulator | blocked | M2-50.3 | implementer |  |
@@ -506,7 +506,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-46 | Self-heal off the first frame&#58; pending() emits no notice first and runs its server reads in the b… | blocked | M2-44, M2-O3, M2-45, M2-23 | implementer |  |
 | M2-47 | Optional&#58; SplashScreen over the Loading state, with a ceiling (#713 fix 3) | blocked | M2-44, M2-O3, M2-46 | implementer |  |
 | M2-48 | Optional&#58; create the account view models only on the Account screen, and apply the stored crash-r… | blocked | M2-44, M2-O3 | implementer |  |
-| M2-66 | Trace 1&#58; acceptance-line ids in the stories file and the trace check's id rules, run by verify.sh a… | ready | none | implementer |  |
+| M2-66 | Trace 1&#58; acceptance-line ids in the stories file and the trace check's id rules, run by verify.sh a… | in progress | none | implementer | [#798](https://github.com/bondo/tally/issues/798) |
 | M2-67 | Trace 2&#58; trace tags in test files, the untraced-line check for closed milestones and --milestone,… | blocked | M2-66 | implementer |  |
 | M2-68 | Trace 3&#58; trace tags on the existing tests of START-01 and the AUTH stories (M1 lines) | blocked | M2-67 | implementer |  |
 | M2-69 | Trace 4&#58; trace tags on the existing tests of HH, LANG and SYNC-03 (M1 lines) and of the M2 rows … | blocked | M2-67 | implementer |  |
@@ -553,7 +553,7 @@ flowchart LR
     n18["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
     n19["M2-34 Share and stop sharing (VIS-02, VIS-04#59;… (blocked)"]:::blocked
     n20["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (blocked)"]:::blocked
-    n21["M2-50.4 Flow tests 1e: an admin seeding writ… (ready)"]:::ready
+    n21["M2-50.4 Flow tests 1e: an admin seeding writ… (in progress)"]:::progress
     n22["M2-50.2 Flow tests 1a: cleartext to 10.0.2.2 f… (in progress)"]:::progress
     n23["M2-50.3 Flow tests 1c: the Hilt androidTest ha… (blocked)"]:::blocked
     n24["M2-50.1 Flow tests 1d: sign-up smoke through … (blocked)"]:::blocked
@@ -580,7 +580,7 @@ flowchart LR
     n45["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
     n46["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
     n47["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
-    n48["M2-66 Trace 1: acceptance-line ids in the sto… (ready)"]:::ready
+    n48["M2-66 Trace 1: acceptance-line ids in the sto… (in progress)"]:::progress
     n49["M2-67 Trace 2: trace tags in test files, the … (blocked)"]:::blocked
     n50["M2-68 Trace 3: trace tags on the existing tes… (blocked)"]:::blocked
     n51["M2-69 Trace 4: trace tags on the existing tes… (blocked)"]:::blocked
@@ -1025,5 +1025,8 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
+- **owner to-do** [#800](https://github.com/bondo/tally/issues/800): &#91;owner&#93; M1-O24&#58; add the &#96;pit&#96; job to the main ruleset's required checks
+- **owner to-do** [#801](https://github.com/bondo/tally/issues/801): &#91;owner&#93; M1-O25&#58; add the &#96;firebase-tooling&#96; job to the main ruleset's required checks
+- **PR to merge** [#795](https://github.com/bondo/tally/issues/795): Decisions&#58; PC2 budget B = $2,900 and S from every state issue (7610874705)
 - **task** M1-48: waits on M2-66, M2-67, M2-68 +1
 - **task** M1-FU: waits on M1-48
