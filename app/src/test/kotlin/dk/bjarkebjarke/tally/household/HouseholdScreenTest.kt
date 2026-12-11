@@ -30,6 +30,8 @@ import java.util.Date
 
 private const val LIMIT_END = 1_800_000_000_000L
 
+// trace: M1-19.2 HH-01.2 HH-01.3 HH-02.3 HH-04.1 HH-05.2 HH-06.2 HH-06.3 HH-06.4 LANG-01.1
+
 /** M1-19.2 and M1-19.4 (HH-01, HH-02, HH-04, wireframes 14 and 15): the household screen in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
 class HouseholdScreenTest {

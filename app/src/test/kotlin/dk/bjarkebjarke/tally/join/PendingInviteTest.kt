@@ -7,6 +7,8 @@ import org.junit.Test
 private const val CODE = "Kq3ZtW9xLm2RbV7nPc4D_Zx8Qw1Er5Ty3Ui7Op9As2D"
 private const val OTHER = "Aq3ZtW9xLm2RbV7nPc4D_Zx8Qw1Er5Ty3Ui7Op9As2D"
 
+// trace: M1-20.1 HH-03.2
+
 /** M1-20.1 (HH-03): the code of an opened link waits here through sign-in, verification and the name step. */
 class PendingInviteTest {
     private val pending = PendingInvite()

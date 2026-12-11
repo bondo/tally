@@ -21,6 +21,7 @@ import * as h from "./harness";
 // owner's revoke (the cleanup allows the same delete). On the member reads and the invite list it
 // is isolated only in a world the app never makes (the last describe). Nor on the markers' get,
 // list and delete: the owner of a live household gets, lists and deletes them too (M1-11).
+// trace: M1-95 HH-06.5
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 type Request = (db: h.Db) => Promise<unknown>;

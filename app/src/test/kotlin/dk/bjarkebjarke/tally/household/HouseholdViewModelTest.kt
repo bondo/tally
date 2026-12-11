@@ -30,6 +30,8 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
+// trace: M1-19.1 HH-01.1 HH-01.2 HH-02.1 HH-02.3 HH-04.1 HH-05.1 HH-05.2 HH-06.2 SYNC-03.1
+
 /** M1-19.1 (HH-01, HH-02, HH-04): what the household screen's view model shows and does, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HouseholdViewModelTest {

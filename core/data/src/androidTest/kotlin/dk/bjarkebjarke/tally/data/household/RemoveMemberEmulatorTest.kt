@@ -20,6 +20,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
+// trace: M1-31.3 HH-06.1
+
 /**
  * M1-31.3 against the Auth and Firestore emulators (`ui` job) with the project's rules: Remove member (PLAN 3.1) over
  * [FirestoreHouseholds], and the owner's start deleting a marker a crash left (M1-31.3.1) over
