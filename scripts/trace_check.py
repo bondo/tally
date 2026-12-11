@@ -4,14 +4,11 @@ Run: python3 -I scripts/trace_check.py check [--root DIR] [--milestone Mx] | rep
 Every Given/When/Then bullet of docs/product/stories.md sections 1 to 7 ends with `<!-- ac: <STORY>.<n> <milestone> -->`: the
 story it sits under, n counting from 1 (gaps allowed, never reused), the milestone from docs/tasks.toml that builds the line.
 
-A test names what it covers in a whole-line comment, task id first: the word `trace:` and then `M2-30 LIST-02.1 LIST-02.3`
-(`//` in .kt and .ts files, `#` in .py files). A task id alone is valid (a row whose tests assert no acceptance line). Tags are
-allowed only in the test trees of TESTING.md section 1, and the level comes from the tree: component (core/*/src/test,
-app/src/test, scripts/test_*.py, the hook tests), integration (firebase/test, core/*/src/androidTest), system
-(app/src/androidTest). A line is traced when a tag names it, charter-only when only a charter of TESTING.md section 7 names it
-(its Lines column), untraced otherwise. `check` also fails on an untraced line of a closed milestone (every row done or
-dropped) or of --milestone Mx; a todo or parked row, owner rows included, keeps a milestone open. `report` prints the counts
-and levels, `report --json` the same as data.
+A test names what it covers in a whole-line comment, task id first: `trace:` and then `M2-30 LIST-02.1 LIST-02.3` (`//` in .kt
+and .ts, `#` in .py); a task id alone is valid. Tags go only in the test trees of TESTING.md section 1 (TREES: the level).
+A line is traced when a tag names it, charter-only when only a charter of TESTING.md section 7 names it (its Lines column),
+untraced otherwise. `check` also fails on an untraced line of a closed milestone (every row done or
+dropped; a todo or parked row, owner rows too, keeps it open) or of --milestone Mx. `report [--json]` prints the counts and levels.
 
 Exit 1 prints `file:line: reason` for each violation. Standard library only.
 """
@@ -167,12 +164,10 @@ def scan_tags(root: Path, task_ids: set[str], line_ids: set[str]) -> tuple[list[
             m = TAG.match(line) if "trace:" in line else None
             if not m:
                 continue
+            if m.group(1) != MARKERS[Path(rel).suffix]:
+                continue  # not a comment of that language (the compiler rejects it)
             where = f"{rel}:{n}: "
-            expected = MARKERS[Path(rel).suffix]
             level = level_of(rel)
-            if m.group(1) != expected:
-                errors.append(f"{where}comment marker `{m.group(1)}` is not the one of {Path(rel).suffix} files (`{expected}`)")
-                continue
             if level is None:
                 errors.append(f"{where}trace tag outside the test trees (docs/TESTING.md section 1)")
                 continue
@@ -190,10 +185,9 @@ def scan_tags(root: Path, task_ids: set[str], line_ids: set[str]) -> tuple[list[
                     errors.append(f"{where}malformed tag: {tokens[0]!r} is not a task id")
             named = []
             for tok in tokens[1:]:
-                if tok in task_ids:
-                    if task is not None:
-                        errors.append(f"{where}second task id {tok}: a tag has one, first")
-                elif not LINE_ID.match(tok):
+                if tok in task_ids and task is None:
+                    continue  # already reported: the task id is not first
+                if not LINE_ID.match(tok):
                     errors.append(f"{where}malformed line id {tok!r} (STORY-NN.n, upper case, with its story)")
                 elif tok not in line_ids:
                     errors.append(f"{where}unknown line id {tok} ({STORIES} has no such acceptance line)")

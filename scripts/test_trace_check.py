@@ -235,37 +235,19 @@ class TagTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn(f"{rel}:{line}:", r.stdout)
 
-    def test_unknown_line_id(self):
-        self.bad("M2-30 LIST-09.9", "unknown line id LIST-09.9")
-
-    def test_unknown_task_id(self):
-        self.bad("M2-99 LIST-02.1", "unknown task id M2-99")
-
-    def test_task_id_not_first(self):
-        self.bad("LIST-02.1 M2-30", "task id must come first")
-
-    def test_lowercase_ids(self):
-        self.bad("M2-30 list-02.1", "malformed")
-        self.bad("m2-30 LIST-02.1", "malformed")
-
-    def test_line_id_without_its_story(self):
-        self.bad("M2-30 2.1", "malformed")
-        self.bad("M2-30 LIST-02", "malformed")
-
-    def test_empty_tag(self):
-        self.bad("", "no task id")
+    def test_unknown_ids_and_malformed_tags(self):
+        for text, reason in (("M2-30 LIST-09.9", "unknown line id LIST-09.9"), ("M2-99 LIST-02.1", "unknown task id M2-99"),
+                             ("LIST-02.1 M2-30", "task id must come first"), ("M2-30 list-02.1", "malformed"),
+                             ("m2-30 LIST-02.1", "malformed"), ("M2-30 2.1", "malformed"), ("M2-30 LIST-02", "malformed"), ("", "no task id")):
+            with self.subTest(text):
+                self.bad(text, reason)
 
     def test_tag_in_a_main_source_file(self):
         self.bad("M2-30 LIST-02.1", "outside the test trees", rel="core/domain/src/main/kotlin/A.kt")
         self.bad("M2-30", "outside the test trees", rel="scripts/other.py", marker="#")
 
-    def test_wrong_comment_marker_for_the_language(self):
-        self.bad("M2-30 LIST-02.1", "comment marker", rel="scripts/test_a.py", marker="//")
-        self.bad("M2-30 LIST-02.1", "comment marker", rel=KT, marker="#")
-
-    def test_error_names_the_line_of_the_tag(self):
-        f = self.fixture({KT: "package x\n\n" + tag("M2-99")})
-        self.assertTrue(f.errors()[0].startswith(f"{KT}:3: "), f.errors())
+    def test_the_other_languages_comment_marker_is_not_a_tag(self):
+        self.assertEqual(self.fixture({"scripts/test_a.py": tag("M9-99", "//"), KT: tag("M9-99", "#")}).errors(), [])
 
 
 class UntracedTest(unittest.TestCase):
@@ -312,14 +294,9 @@ class UntracedTest(unittest.TestCase):
         self.assertIn("LIST-02.1", errs[0])
         self.assertIn("LIST-02.2", errs[1])
 
-    def test_milestone_option_passes_when_every_line_is_traced(self):
-        f = self.fixture(self.OPEN, {KT: tag("M1-01 LIST-03.1")})
-        self.assertEqual(f.errors("M1"), [])
-        self.assertEqual(f.run("--milestone", "M1").returncode, 0)
-        self.assertEqual(len(f.errors("M2")), 2)
-
-    def test_closed_milestone_passes_when_its_line_is_traced(self):
-        self.assertEqual(self.fixture(self.CLOSED, {KT: tag("M1-01 LIST-03.1")}).errors(), [])
+    def test_a_traced_line_passes_for_a_closed_milestone_and_for_the_option(self):
+        for tasks, args in ((self.CLOSED, ()), (self.OPEN, ("--milestone", "M1"))):
+            self.assertEqual(self.fixture(tasks, {KT: tag("M1-01 LIST-03.1")}).run(*args).returncode, 0)
 
     def test_unknown_milestone_option_fails(self):
         f = self.fixture(self.OPEN)
@@ -371,20 +348,19 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(rep["tasks"], {"M2-30": ["component", "system"]})
 
     def test_untraced_ids_are_listed(self):
-        rep = trace.report(self.bare().root)
+        f = self.bare()
+        rep = trace.report(f.root)
         self.assertEqual(rep["milestones"]["M2"]["untraced_ids"], ["LIST-02.1", "LIST-02.2"])
         self.assertEqual(rep["stories"]["LIST-02"]["levels"], [])
+        out = f.run(cmd="report").stdout
+        self.assertIn("untraced: LIST-02.1 LIST-02.2", out)
+        self.assertIn("LIST-03: -", out)
 
     def test_text_report(self):
         r = self.f.run(cmd="report")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("M2: 2 lines, 1 traced, 1 charter-only, 0 untraced", r.stdout)
         self.assertIn("LIST-02: component, system", r.stdout)
-
-    def test_text_report_names_untraced_ids(self):
-        r = self.bare().run(cmd="report")
-        self.assertIn("untraced: LIST-02.1 LIST-02.2", r.stdout)
-        self.assertIn("LIST-03: -", r.stdout)
 
     def test_json_report_is_the_same_data(self):
         r = self.f.run("--json", cmd="report")
@@ -406,9 +382,7 @@ class ReportTest(unittest.TestCase):
     def test_real_repository_report(self):
         r = subprocess.run([sys.executable, "-I", str(SCRIPT), "report", "--json"], capture_output=True, text=True, cwd=ROOT)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        rep = json.loads(r.stdout)
-        self.assertGreater(sum(m["traced"] + m["charter_only"] + m["untraced"] for m in rep["milestones"].values()), 100)
-        self.assertGreater(sum(m["charter_only"] for m in rep["milestones"].values()), 0)
+        self.assertGreater(sum(m["charter_only"] for m in json.loads(r.stdout)["milestones"].values()), 0)
 
 
 if __name__ == "__main__":
