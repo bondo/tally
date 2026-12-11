@@ -22,6 +22,8 @@ import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
 import dk.bjarkebjarke.tally.domain.session.SignOut
+import dk.bjarkebjarke.tally.testing.android.AuthEmulator
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -114,7 +116,7 @@ class DeleteAccountEmulatorTest {
 
             assertEquals(DeleteAccountRun(DeleteAccountResult.TransferFirst, false, false), deleteAccount("Ann"))
 
-            assertTrue(FirebaseEmulator.accountExists(ann))
+            assertTrue(AuthEmulator.accountExists(ann))
             assertEquals(ann, auth.currentUser?.uid)
             assertEquals(home, read("users/$ann")["householdId"])
             assertEquals(mapOf(ann to listOf("owner", "Ann"), bob to listOf("member", "Bob")), members(home))
@@ -164,7 +166,7 @@ class DeleteAccountEmulatorTest {
             )
 
             assertEquals(ann, auth.currentUser?.uid)
-            assertTrue(FirebaseEmulator.accountExists(ann))
+            assertTrue(AuthEmulator.accountExists(ann))
             assertEquals(home, read("users/$ann")["householdId"])
             assertTrue(read("households/$home/members/$ann").exists())
         }
@@ -254,7 +256,7 @@ class DeleteAccountEmulatorTest {
         paths: List<String> = emptyList(),
     ) {
         assertNull(auth.currentUser)
-        assertFalse(uid, FirebaseEmulator.accountExists(uid))
+        assertFalse(uid, AuthEmulator.accountExists(uid))
         withoutRules {
             for (path in listOf("users/$uid") + paths) assertFalse(path, read(path).exists())
         }

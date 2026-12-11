@@ -6,6 +6,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
@@ -31,7 +32,7 @@ class MinVersionEmulatorTest {
 
     @Before
     fun setUp() {
-        FirebaseEmulator.requireRunning()
+        EmulatorRest.requireRunning()
         app = FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext)
         FirebaseAuth.getInstance(app).signOut()
         session = FirestoreSession { FirebaseEmulator.firestore(app) }

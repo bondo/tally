@@ -13,6 +13,8 @@ import dk.bjarkebjarke.tally.domain.session.PasswordResetResult
 import dk.bjarkebjarke.tally.domain.session.PasswordSignInResult
 import dk.bjarkebjarke.tally.domain.session.SignUpResult
 import dk.bjarkebjarke.tally.domain.session.VerificationResult
+import dk.bjarkebjarke.tally.testing.android.AuthEmulator
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -43,20 +45,20 @@ class PasswordEmulatorTest {
 
     @Before
     fun setUp() {
-        FirebaseEmulator.requireRunning()
+        EmulatorRest.requireRunning()
         auth =
             FirebaseAuth.getInstance(FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext))
         auth.signOut()
         password = FirebasePasswordAuthentication(auth)
         account =
             PasswordAccount(connectivity = { true }, authentication = password, clearFirst = { true }, nowMs = { 0L })
-        FirebaseEmulator.emailPrivacy(on = true)
+        AuthEmulator.emailPrivacy(on = true)
     }
 
     @After
     fun tearDown() {
         if (::auth.isInitialized) auth.signOut()
-        FirebaseEmulator.emailPrivacy(on = false) // the emulator's default, which the other tests expect
+        AuthEmulator.emailPrivacy(on = false) // the emulator's default, which the other tests expect
     }
 
     @Test
@@ -68,7 +70,7 @@ class PasswordEmulatorTest {
 
             assertEquals(email, auth.currentUser?.email)
             assertEquals(false, emailVerifiedClaim())
-            assertEquals(1, FirebaseEmulator.oobCodes(email, VERIFY).size)
+            assertEquals(1, AuthEmulator.oobCodes(email, VERIFY).size)
         }
 
     /** R3-01, AUTH-10: the same answer as a new email, and no second account, no session and no email. */
@@ -81,19 +83,19 @@ class PasswordEmulatorTest {
             signInWithGoogle(onlyGoogle)
 
             for (email in listOf(withPassword, onlyGoogle)) {
-                val before = FirebaseEmulator.accounts(email).getJSONObject(0).getString("localId")
+                val before = AuthEmulator.accounts(email).getJSONObject(0).getString("localId")
                 auth.signOut()
 
                 assertEquals(PasswordAnswer.EmailInUse, password.createUser(email, OTHER_PASSWORD))
                 assertEquals(SignUpResult.CheckYourEmail, account.createAccount(email, OTHER_PASSWORD) {})
 
                 assertNull(auth.currentUser)
-                val accounts = FirebaseEmulator.accounts(email)
+                val accounts = AuthEmulator.accounts(email)
                 assertEquals(
                     listOf(before),
                     List(accounts.length()) { accounts.getJSONObject(it).getString("localId") },
                 )
-                assertEquals(emptyList<String>(), FirebaseEmulator.oobCodes(email, VERIFY))
+                assertEquals(emptyList<String>(), AuthEmulator.oobCodes(email, VERIFY))
             }
         }
 
@@ -107,7 +109,7 @@ class PasswordEmulatorTest {
             signInWithGoogle(onlyGoogle)
             val disabled = email("disabled")
             auth.createUserWithEmailAndPassword(disabled, PASSWORD).await()
-            FirebaseEmulator.disableUser(checkNotNull(auth.currentUser).uid)
+            AuthEmulator.disableUser(checkNotNull(auth.currentUser).uid)
             auth.signOut()
             val tries =
                 listOf(
@@ -139,7 +141,7 @@ class PasswordEmulatorTest {
     @Test
     fun withoutEnumerationProtectionTheRefusalsAndTheResetAnswerTheSame() =
         emulatorTest {
-            FirebaseEmulator.emailPrivacy(on = false)
+            AuthEmulator.emailPrivacy(on = false)
             val email = email("plain")
             auth.createUserWithEmailAndPassword(email, PASSWORD).await()
             auth.signOut()
@@ -168,9 +170,9 @@ class PasswordEmulatorTest {
                 assertEquals(PasswordResetResult.SentIfAccountExists, account.resetPassword(email))
             }
 
-            assertEquals(2, FirebaseEmulator.oobCodes(withPassword, RESET).size)
-            assertEquals(2, FirebaseEmulator.oobCodes(onlyGoogle, RESET).size) // OQ-34(b): its link is the next test
-            assertEquals(emptyList<String>(), FirebaseEmulator.oobCodes(unknown, RESET))
+            assertEquals(2, AuthEmulator.oobCodes(withPassword, RESET).size)
+            assertEquals(2, AuthEmulator.oobCodes(onlyGoogle, RESET).size) // OQ-34(b): its link is the next test
+            assertEquals(emptyList<String>(), AuthEmulator.oobCodes(unknown, RESET))
         }
 
     /**
@@ -186,7 +188,7 @@ class PasswordEmulatorTest {
             auth.signOut()
 
             assertEquals(PasswordResetResult.SentIfAccountExists, account.resetPassword(email))
-            FirebaseEmulator.resetPassword(FirebaseEmulator.oobCodes(email, RESET).single(), OTHER_PASSWORD)
+            AuthEmulator.resetPassword(AuthEmulator.oobCodes(email, RESET).single(), OTHER_PASSWORD)
 
             assertEquals(PasswordSignInResult.SignedIn, account.signIn(email, OTHER_PASSWORD))
             assertEquals(uid, auth.currentUser?.uid)
@@ -215,7 +217,7 @@ class PasswordEmulatorTest {
             )
 
             assertNull(auth.currentUser)
-            val accounts = FirebaseEmulator.accounts(email)
+            val accounts = AuthEmulator.accounts(email)
             assertEquals(1, accounts.length())
             assertEquals(uid, accounts.getJSONObject(0).getString("localId"))
             assertEquals(listOf("password"), providers(email))
@@ -236,7 +238,7 @@ class PasswordEmulatorTest {
             assertEquals(SignUpResult.CheckYourEmail, account.createAccount(email, PASSWORD) {})
 
             assertEquals(VerificationResult.NotVerifiedYet, account.checkVerified())
-            FirebaseEmulator.openVerificationLink(FirebaseEmulator.oobCodes(email, VERIFY).single())
+            AuthEmulator.openVerificationLink(AuthEmulator.oobCodes(email, VERIFY).single())
             assertEquals(false, emailVerifiedClaim()) // the link alone changes nothing on the phone
             assertNull(gate.tryReceive().getOrNull())
 
@@ -321,7 +323,7 @@ class PasswordEmulatorTest {
     }
 
     private fun providers(email: String): List<String> {
-        val infos = FirebaseEmulator.accounts(email).getJSONObject(0).getJSONArray("providerUserInfo")
+        val infos = AuthEmulator.accounts(email).getJSONObject(0).getJSONArray("providerUserInfo")
         return List(infos.length()) { infos.getJSONObject(it).getString("providerId") }
     }
 
