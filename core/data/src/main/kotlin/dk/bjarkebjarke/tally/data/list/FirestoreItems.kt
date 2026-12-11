@@ -125,7 +125,7 @@ class FirestoreItems(
         fields: ItemFields,
     ): ItemAdd {
         val uid = auth.currentUser?.uid
-        val refused = refusal(fields, uid, uid?.let { cachedList(listId) }, currentYear())
+        val refused = refusal(fields, uid, uid?.let { cachedList(listId) })
         if (refused != null || uid == null) return refused ?: ItemAdd.Failed
         val set =
             listOfNotNull(fields.releaseYear?.let { RELEASE to it }, fields.reReleaseYear?.let { RE_RELEASE to it })
@@ -148,6 +148,23 @@ class FirestoreItems(
         }
     }
 
+    /** Why [fields] cannot be added: the name first, then a list not in the copy, the years, the cap of M2.md L8. */
+    private fun refusal(
+        fields: ItemFields,
+        uid: String?,
+        list: TallyList?,
+    ): ItemAdd? {
+        val name = ListValidation.itemName(fields.name)
+        val years = list?.let { ListValidation.years(it.kind, fields.releaseYear, fields.reReleaseYear, currentYear()) }
+        return when {
+            name != null -> ItemAdd.InvalidName(name)
+            uid == null || list == null -> ItemAdd.Failed
+            years != null -> ItemAdd.InvalidYears(years)
+            CountedWrites.isFull(list.itemCount) -> ItemAdd.ListFull
+            else -> null
+        }
+    }
+
     override suspend fun save(
         listId: String,
         opened: ListItem,
@@ -165,14 +182,15 @@ class FirestoreItems(
             uid == null || list == null -> ItemSave.Failed
             years != null -> ItemSave.InvalidYears(years)
             item == null -> ItemSave.Removed
-            else -> send(listId, ItemSavePlan.of(item, fields, have), item, fields, uid)
+            else -> send(listId, ItemSavePlan.of(opened, fields, have), item, fields, uid)
         }
     }
 
     /**
      * [plan]'s edit as an `update()` of the changed fields only, never `set(merge)`, so an edit of an item deleted
-     * meanwhile fails instead of bringing it back (PLAN 3.2); then its flip as M2-06's counted batch of its own, on the
-     * have of the phone's copy (PLAN 3.1 Items). Both queued, not awaited.
+     * meanwhile fails instead of bringing it back (PLAN 3.2); then its flip as M2-06's counted batch of its own,
+     * counted on the have of [item], the phone's copy, and not sent when the copy holds it already (PLAN 3.1 Items).
+     * Both queued, not awaited.
      */
     private fun send(
         listId: String,
@@ -185,8 +203,9 @@ class FirestoreItems(
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
             val ref = items(listId).document(item.id)
             if (plan.changed.isNotEmpty()) ref.update(plan.changed.associate { value(it, fields) } + stamp(uid))
-            val flip = plan.flip?.let { CountedWrites.batch(it, item.have) }
-            flip?.let { commit(listId, it, ref, mapOf(HAVE to !item.have), uid) }
+            plan.flip?.let { flip ->
+                CountedWrites.batch(flip, item.have)?.let { commit(listId, it, ref, mapOf(HAVE to flip.have), uid) }
+            }
             ItemSave.Saved
         } catch (expected: IllegalStateException) {
             ItemSave.Failed // the instance a sign-out terminated
@@ -224,13 +243,6 @@ class FirestoreItems(
     private suspend fun cachedList(listId: String): TallyList? =
         cached { list(listId) }?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
 
-    private suspend fun cached(ref: () -> DocumentReference): DocumentSnapshot? =
-        try {
-            started { ref().get(Source.CACHE) }.await().takeIf { it.exists() }
-        } catch (expected: FirebaseFirestoreException) {
-            null // not in the copy, or the instance was terminated
-        }
-
     private companion object {
         val INCLUDE = MetadataChanges.INCLUDE
         const val UNKNOWN = "unknown"
@@ -246,23 +258,12 @@ private const val CREATED_AT = "createdAt"
 private const val UPDATED_AT = "updatedAt"
 private val NOW: FieldValue = FieldValue.serverTimestamp()
 
-/** Why [fields] cannot be added: the name first, then a list not in the copy, the years, the cap of M2.md L8. */
-private fun refusal(
-    fields: ItemFields,
-    uid: String?,
-    list: TallyList?,
-    currentYear: Int,
-): ItemAdd? {
-    val name = ListValidation.itemName(fields.name)
-    val years = list?.let { ListValidation.years(it.kind, fields.releaseYear, fields.reReleaseYear, currentYear) }
-    return when {
-        name != null -> ItemAdd.InvalidName(name)
-        uid == null || list == null -> ItemAdd.Failed
-        years != null -> ItemAdd.InvalidYears(years)
-        CountedWrites.isFull(list.itemCount) -> ItemAdd.ListFull
-        else -> null
+private suspend fun cached(ref: () -> DocumentReference): DocumentSnapshot? =
+    try {
+        started { ref().get(Source.CACHE) }.await().takeIf { it.exists() }
+    } catch (expected: FirebaseFirestoreException) {
+        null // not in the copy, or the instance was terminated
     }
-}
 
 private fun stamp(uid: String) = mapOf(UPDATED_AT to NOW, "updatedBy" to uid)
 

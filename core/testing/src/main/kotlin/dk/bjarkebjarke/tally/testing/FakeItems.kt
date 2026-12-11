@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.testing
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemField
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemSavePlan
@@ -92,24 +93,31 @@ class FakeItems(
             open == null -> ItemSave.Failed
             years != null -> ItemSave.InvalidYears(years)
             item == null -> ItemSave.Removed
-            else -> ItemSave.Saved.also { saved(open, item, fields, have) }
+            else -> ItemSave.Saved.also { saved(open, item, ItemSavePlan.of(opened, fields, have), fields) }
         }
     }
 
-    /** [ItemSavePlan.of] applied: the edit to the item, the flip to it and to the list's `haveCount`. */
+    /** [plan] applied to [item], the copy: the changed fields, and the flip unless the copy holds it already. */
     private fun saved(
         open: OpenList.Open,
         item: ListItem,
+        plan: ItemSavePlan,
         fields: ItemFields,
-        have: Boolean,
     ) {
-        val plan = ItemSavePlan.of(item, fields, have)
-        if (plan.changed.isEmpty() && plan.flip == null) return
+        val flip = plan.flip?.takeIf { it.have != item.have }
+        if (plan.changed.isEmpty() && flip == null) return
         val now = next()
-        val name = ListValidation.normalizedItemName(fields.name)
-        val years = fields.releaseYear to fields.reReleaseYear
-        val edited = ListItem(item.id, name, have, years.first, years.second, item.createdBy, item.createdAt, now, uid)
-        val counted = plan.flip?.let { open.list.haveCount + if (it.have) 1 else -1 }
+        val changed = plan.changed
+        val edited =
+            item.copy(
+                name = if (ItemField.Name in changed) ListValidation.normalizedItemName(fields.name) else item.name,
+                have = flip?.have ?: item.have,
+                releaseYear = if (ItemField.ReleaseYear in changed) fields.releaseYear else item.releaseYear,
+                reReleaseYear = if (ItemField.ReReleaseYear in changed) fields.reReleaseYear else item.reReleaseYear,
+                updatedAt = now,
+                updatedBy = uid,
+            )
+        val counted = flip?.let { open.list.haveCount + if (it.have) 1 else -1 }
         val list = counted?.let { open.list.copy(haveCount = it, updatedAt = now) } ?: open.list
         write(OpenList.Open(list, open.items.map { if (it.id == item.id) edited else it }))
     }

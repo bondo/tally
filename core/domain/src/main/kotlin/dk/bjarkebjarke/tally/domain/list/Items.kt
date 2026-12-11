@@ -24,19 +24,19 @@ data class ItemSavePlan(
     val flip: ItemChange.SetHave?,
 ) {
     companion object {
-        /** [fields] and [have] saved over [stored]: exactly the fields that differ, the name as it would be saved. */
+        /** [fields] and [have] saved over [opened], the item as the sheet opened it: exactly what differs from it. */
         fun of(
-            stored: ListItem,
+            opened: ListItem,
             fields: ItemFields,
             have: Boolean,
         ): ItemSavePlan {
             val changed =
                 setOfNotNull(
-                    ItemField.Name.takeIf { ListValidation.normalizedItemName(fields.name) != stored.name },
-                    ItemField.ReleaseYear.takeIf { fields.releaseYear != stored.releaseYear },
-                    ItemField.ReReleaseYear.takeIf { fields.reReleaseYear != stored.reReleaseYear },
+                    ItemField.Name.takeIf { ListValidation.normalizedItemName(fields.name) != opened.name },
+                    ItemField.ReleaseYear.takeIf { fields.releaseYear != opened.releaseYear },
+                    ItemField.ReReleaseYear.takeIf { fields.reReleaseYear != opened.reReleaseYear },
                 )
-            return ItemSavePlan(changed, ItemChange.SetHave(stored.id, have).takeIf { have != stored.have })
+            return ItemSavePlan(changed, ItemChange.SetHave(opened.id, have).takeIf { have != opened.have })
         }
     }
 }
