@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.YearsError
 import kotlinx.coroutines.flow.Flow
@@ -28,11 +29,15 @@ data class ItemSavePlan(
             stored: ListItem,
             fields: ItemFields,
             have: Boolean,
-        ): ItemSavePlan =
-            ItemSavePlan(
-                setOfNotNull(ItemField.Name.takeIf { fields.name != stored.name }),
-                ItemChange.SetHave(stored.id, have).takeIf { have != stored.have },
-            )
+        ): ItemSavePlan {
+            val changed =
+                setOfNotNull(
+                    ItemField.Name.takeIf { ListValidation.normalizedItemName(fields.name) != stored.name },
+                    ItemField.ReleaseYear.takeIf { fields.releaseYear != stored.releaseYear },
+                    ItemField.ReReleaseYear.takeIf { fields.reReleaseYear != stored.reReleaseYear },
+                )
+            return ItemSavePlan(changed, ItemChange.SetHave(stored.id, have).takeIf { have != stored.have })
+        }
     }
 }
 
