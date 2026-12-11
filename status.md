@@ -14,7 +14,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 15/23 (65%) | 8 |
-| MO | Owner backlog | 15/29 (51%) | 14 |
+| MO | Owner backlog | 17/29 (58%) | 12 |
 
 ## M0 Foundation and process
 
@@ -927,7 +927,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 15/29 done (51%), 14 open.
+**Progress:** 17/29 done (58%), 12 open.
 
 ### Tasks
 
@@ -952,9 +952,9 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-03 | assetlinks.json also lists the GitHub release key's SHA-256 | dropped | MO-02 | implementer |  |
 | MO-04 | Privacy text&#58; a section for users aged 13 to 17 (Play target age 13+) | done | none | implementer |  |
 | MO-04.1 | Privacy text&#58; once the owner approves section 10, remove its draft marker and set the approval d… | blocked | MO-04, MO-O15 | implementer |  |
-| MO-O17 | API keys, step 1&#58; record both Firebase keys' settings and 30-day traffic per API, and which key th… | owner to-do | MO-O11 | owner |  |
+| MO-O17 | API keys, step 1&#58; record both Firebase keys' settings and 30-day traffic per API, and which key th… | done | MO-O11 | owner |  |
 | MO-O18 | API keys, step 2&#58; trim the Android key's API restrictions to the nine APIs the app uses plus any … | owner to-do | MO-O17 | owner |  |
-| MO-O19 | API keys, step 3&#58; restrict the Android key to dk.bjarkebjarke.tally and the three Play signing SHA-… | owner to-do | MO-O18, M1-217 | owner |  |
+| MO-O19 | API keys, step 3&#58; restrict the Android key to dk.bjarkebjarke.tally and the three Play signing SHA-… | dropped | MO-O18, M1-217 | owner |  |
 | MO-O20 | API keys, step 4&#58; restrict the Browser key to the Auth action pages by HTTP referrer and to Identi… | owner to-do | MO-O17 | owner |  |
 | MO-07 | Docs&#58; record the hardened API key settings in M1.md R8 (final API lists, restrictions, skipped st… | blocked | MO-O18, MO-O19, MO-O20 | implementer |  |
 | MO-FU | Follow-up burn-down for MO | blocked | MO-01, MO-02, MO-03, MO-04, MO-04.1, MO-07, MO-05, MO-06 | implementer |  |
@@ -976,24 +976,18 @@ flowchart LR
     n4["MO-O9 Adopt Git LFS for screenshot goldens (d… (owner to-do)"]:::owner
     n5["MO-01 Privacy text: replace the MO-O5 to-con… (blocked)"]:::blocked
     n6["MO-04.1 Privacy text: once the owner approves … (blocked)"]:::blocked
-    n7["MO-O17 API keys, step 1: record both Firebase … (owner to-do)"]:::owner
-    n8["MO-O18 API keys, step 2: trim the Android key… (owner to-do)"]:::owner
-    n9["MO-O19 API keys, step 3: restrict the Android … (owner to-do)"]:::owner
-    n10["MO-O20 API keys, step 4: restrict the Browser… (owner to-do)"]:::owner
-    n11["MO-07 Docs: record the hardened API key setti… (blocked)"]:::blocked
-    n12["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
-    n13["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
+    n7["MO-O18 API keys, step 2: trim the Android key… (owner to-do)"]:::owner
+    n8["MO-O20 API keys, step 4: restrict the Browser… (owner to-do)"]:::owner
+    n9["MO-07 Docs: record the hardened API key setti… (blocked)"]:::blocked
+    n10["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
+    n11["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
     n2 --> n5
-    n13 --> n6
-    n7 --> n8
+    n11 --> n6
+    n7 --> n9
     n8 --> n9
-    n7 --> n10
-    n8 --> n11
-    n9 --> n11
-    n10 --> n11
-    n5 --> n12
-    n6 --> n12
-    n11 --> n12
+    n5 --> n10
+    n6 --> n10
+    n9 --> n10
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1009,6 +1003,5 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
-- **owner to-do** [#812](https://github.com/bondo/tally/issues/812): &#91;owner&#93; MO-O17&#58; API keys step 1, record both keys' settings, 30-day traffic and which key the Au…
 - **task** M1-48: waits on M2-68, M2-69
 - **task** M1-FU: waits on M1-48, M1-225, M1-226 +1
