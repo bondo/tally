@@ -48,7 +48,7 @@ import org.junit.runner.RunWith
 import java.security.SecureRandom
 import java.util.UUID
 
-// trace: M1-18 HH-01.1 HH-01.3 HH-02.2 HH-02.3 HH-05.1 HH-05.2 HH-06.7 HH-06.8
+// trace: M1-18 HH-01.1 HH-01.3 HH-02.2 HH-02.3 HH-05.1 HH-06.7 HH-06.8
 
 /**
  * M1-18, M1-100, M1-101, M1-187, M1-31.1 and M1-31.2 against the Auth and Firestore emulators (`ui` job) with the
