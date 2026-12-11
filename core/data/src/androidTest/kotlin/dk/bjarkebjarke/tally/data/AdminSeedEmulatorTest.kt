@@ -92,6 +92,13 @@ class AdminSeedEmulatorTest {
         assertTrue(error.message.orEmpty().contains("Firestore emulator is not reachable"))
     }
 
+    @Test
+    fun loadingRulesOnAStoppedPortFailsNamingTheFirestoreService() {
+        val error = assertThrows(AssertionError::class.java) { EmulatorRest.putRules("rules", port = UNUSED_PORT) }
+
+        assertTrue(error.message.orEmpty().contains("Firestore emulator is not reachable"))
+    }
+
     private companion object {
         const val TIMEOUT_S = 30L
         const val UNUSED_PORT = 1

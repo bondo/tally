@@ -45,16 +45,18 @@ object EmulatorRest {
     }
 
     /** Replaces the Firestore emulator's rules with [rules] (the text of a `firestore.rules` file). */
-    fun putRules(rules: String) =
-        send(
-            "PUT",
-            URL("http://$HOST:$FIRESTORE_PORT/emulator/v1/projects/$PROJECT_ID:securityRules"),
-            JSONObject().put(
-                "rules",
-                JSONObject().put("files", JSONArray().put(JSONObject().put("name", RULES_FILE).put("content", rules))),
-            ),
-            "Loading rules",
-        )
+    fun putRules(
+        rules: String,
+        port: Int = FIRESTORE_PORT,
+    ) = send(
+        "PUT",
+        URL("http://$HOST:$port/emulator/v1/projects/$PROJECT_ID:securityRules"),
+        JSONObject().put(
+            "rules",
+            JSONObject().put("files", JSONArray().put(JSONObject().put("name", RULES_FILE).put("content", rules))),
+        ),
+        "Loading rules",
+    )
 
     /**
      * Writes the document at [path] (`collection/id`) with string [fields], as an administrator: the Firestore
