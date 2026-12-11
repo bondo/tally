@@ -30,6 +30,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+// trace: M1-16 AUTH-01.2 AUTH-01.7 AUTH-10.3
+
 /** M1-16 (AUTH-01, wireframe 01): the sign-in screen in English and Danish, its two buttons and its messages. */
 @RunWith(RobolectricTestRunner::class)
 class SignInScreenTest {

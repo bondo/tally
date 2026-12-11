@@ -41,6 +41,8 @@ private const val PASSWORD = "correct horse battery"
 private val PASSWORD_ACCOUNT = AccountProfile("Sam", "sam@example.com", hasPassword = true)
 private val GOOGLE_ACCOUNT = AccountProfile("Sam", "sam@example.com", hasPassword = false)
 
+// trace: M1-32.5 AUTH-04.1 AUTH-04.2 AUTH-04.4
+
 /** The server for [ME]: what the household reads and the Firebase calls of Delete account answer. */
 private class Server :
     HouseholdStart,

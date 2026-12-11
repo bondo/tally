@@ -24,6 +24,8 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
+// trace: M1-17 AUTH-06.2 AUTH-06.4 AUTH-06.5 AUTH-10.1
+
 /** M1-17 (AUTH-06, AUTH-10, SYNC-03): what Continue, Send again and Sign out leave on the check your email screen. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VerifyEmailViewModelTest {

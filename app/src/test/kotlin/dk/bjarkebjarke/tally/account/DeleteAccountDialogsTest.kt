@@ -20,6 +20,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// trace: M1-32.6 AUTH-04.2
+
 /** M1-32.6 (AUTH-04, wireframes 19 and 38, the password prompt): the Delete account dialogs, en and da. */
 @RunWith(RobolectricTestRunner::class)
 class DeleteAccountDialogsTest {

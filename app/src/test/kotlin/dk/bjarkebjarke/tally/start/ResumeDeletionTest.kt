@@ -37,6 +37,8 @@ private const val PASSWORD = "correct horse battery"
 private val PASSWORD_ACCOUNT = AccountProfile("Sam", "sam@example.com", hasPassword = true)
 private val GOOGLE_ACCOUNT = AccountProfile("Sam", "sam@example.com", hasPassword = false)
 
+// trace: M1-32.8 AUTH-04.4
+
 /** The server for [ME]: no household unless [facts] says so; the Auth delete answers [authAnswer]. */
 private class Server :
     HouseholdStart,

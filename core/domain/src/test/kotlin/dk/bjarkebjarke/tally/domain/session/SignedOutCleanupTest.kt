@@ -24,6 +24,8 @@ private val CLEARED = listOf("clear", "cleared")
 private fun clearsFor(states: List<Boolean>): List<String> =
     states.indices.filter { !states[it] && (it == 0 || states[it - 1]) }.flatMap { CLEARED }
 
+// trace: M1-89 AUTH-03.5
+
 /** One phone: the session the test sets, the copy on the phone, and its watcher, not started yet. */
 private class WatchedPhone(
     scope: CoroutineScope,

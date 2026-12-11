@@ -24,6 +24,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// trace: M1-136 AUTH-05.1 AUTH-12.1
+
 /** M1-136 (AUTH-05, AUTH-10, OQ-26, wireframe 26): the create-account screen in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
 class CreateAccountScreenTest {
