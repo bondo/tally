@@ -66,7 +66,7 @@ test.each<[number, "allowed" | "denied"]>([
     expect(m.decide(world, caller, request)).toBe(want);
 });
 
-// M2-12's Undo and anonymise (fuzz.ts, M2-17), each variant pinned for carol in bob's shared L2
+// M2-12's Undo and anonymise (M2-17), each variant pinned for carol in L2 (alice's in Undo 6)
 // (n = 4 * variant) and each caller of writer(n) on the base case: alice removed from H1 (1), alice
 // in her own L1 (2), dan under his tombstone (3).
 test.each<[string, number, "allowed" | "denied"]>([

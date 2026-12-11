@@ -2,7 +2,17 @@ import fc from "fast-check";
 import { MUTANTS, TIMEOUT } from "./fuzz-mutants";
 import * as h from "./harness";
 import * as m from "./model";
-import { drift, type Judge, LIST, play, recount, RECOUNT_RUNS, runs, START } from "./recount";
+import {
+    drift,
+    type Judge,
+    LIST,
+    play,
+    recount,
+    RECOUNT_RUNS,
+    runs,
+    START,
+    type Step,
+} from "./recount";
 
 // M2-17 (#207, PLAN 3.1 Items): runs of the app's item batches on one shared list, each from a
 // phone's view a few steps behind (recount.ts). The model and the rules agree on every batch, and
@@ -52,6 +62,34 @@ test("the model keeps the counts equal to a recount on every run", async () => {
 // Not vacuous: in a sample of the runs each step kind is allowed and denied. Bob created the list,
 // so his counted steps are denied only from a stale view (#207, the item or list changed since the
 // view): each is denied so, and none from a current one.
+// S2-01, R1-02's run (all from current views): carol adds i1, bob deletes it and Undoes it. While
+// carol is a member of the list's household the Undo keeps her as the adder; once bob has stopped
+// sharing the list the view no longer admits her, so it writes null (PLAN 3.2, L5) and is allowed.
+test.each<[string, boolean, string | null]>([
+    ["shared, carol kept", false, "carol"],
+    ["no longer shared, carol nulled", true, null],
+])("bob's Undo of carol's item, %s", async (_what, unshare, adder) => {
+    const step = (op: Step["op"], by: string): Step => ({
+        op,
+        iid: "i1",
+        by,
+        have: false,
+        behind: 0,
+    });
+    const steps = [step("add", "carol"), ...(unshare ? [step("share", "bob")] : [])];
+    const undos: h.Outcome[] = [];
+    const world = await play(
+        [...steps, step("delete", "bob"), step("undo", "bob")],
+        (now, c, b, op) => {
+            const got = m.decide(now, c, b.request);
+            if (op === "undo") undos.push(got);
+            return Promise.resolve(got);
+        },
+    );
+    expect(undos).toEqual(["allowed"]);
+    expect(world.get(`${LIST}/items/i1`)?.createdBy).toBe(adder);
+});
+
 test("in a sample of the runs every step kind is allowed and denied, bob's only when stale", async () => {
     const met = new Set<string>();
     for (const steps of fc.sample(runs, { seed: 1, numRuns: 300 })) {
