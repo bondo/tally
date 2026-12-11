@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.testing.android
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.net.ConnectException
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -55,32 +56,57 @@ object EmulatorRest {
             "Loading rules",
         )
 
+    /**
+     * Writes the document at [path] (`collection/id`) with string [fields], as an administrator: the Firestore
+     * emulator takes the token `owner` as admin access and skips the rules. For seeding what a test starts from.
+     */
     fun seedDocument(
         path: String,
         fields: Map<String, String>,
         port: Int = FIRESTORE_PORT,
-    ): Unit = error("M2-50.4: not written yet: $path $fields $port")
+    ) {
+        val values = JSONObject()
+        fields.forEach { (name, value) -> values.put(name, JSONObject().put("stringValue", value)) }
+        send(
+            "PATCH",
+            URL("http://$HOST:$port/v1/projects/$PROJECT_ID/databases/(default)/documents/$path"),
+            JSONObject().put("fields", values),
+            "Seeding $path",
+            Caller("Firestore", ADMIN),
+        )
+    }
 
-    /** Answers the response body. */
+    /** Whom a REST call is for: the emulator [service] it names when unreachable, and its `Authorization` header. */
+    internal class Caller(
+        val service: String,
+        val authorization: String? = null,
+    )
+
+    /** Answers the response body. A refused connection fails naming [service], as [requireReachable]. */
     internal fun send(
         method: String,
         url: URL,
         body: JSONObject?,
         what: String,
-        authorization: String? = null,
+        caller: Caller = Caller("Auth"),
     ): String {
         val connection = url.openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = CONNECT_TIMEOUT_MS
             connection.requestMethod = method
             connection.setRequestProperty("Content-Type", "application/json")
-            authorization?.let { connection.setRequestProperty("Authorization", it) }
-            if (body != null) {
-                connection.doOutput = true
-                connection.outputStream.use { it.write(body.toString().toByteArray()) }
-            }
-            check(connection.responseCode == HttpURLConnection.HTTP_OK) {
-                "$what failed: HTTP ${connection.responseCode}"
+            caller.authorization?.let { connection.setRequestProperty("Authorization", it) }
+            try {
+                if (body != null) {
+                    connection.doOutput = true
+                    connection.outputStream.use { it.write(body.toString().toByteArray()) }
+                }
+                check(connection.responseCode == HttpURLConnection.HTTP_OK) {
+                    "$what failed: HTTP ${connection.responseCode}"
+                }
+            } catch (e: ConnectException) {
+                requireReachable(url.host, url.port, caller.service)
+                throw e
             }
             return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
