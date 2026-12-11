@@ -33,7 +33,8 @@ import org.junit.runner.RunWith
 import java.util.UUID
 
 // trace: M1-121 AUTH-05.3 AUTH-05.4 AUTH-05.5 AUTH-05.6 AUTH-06.2 AUTH-07.2 AUTH-08.1 AUTH-10.1 AUTH-10.2
-// trace: M1-121 AUTH-10.3 AUTH-11.1
+// trace: M1-121 AUTH-11.1
+// trace: M1-130 AUTH-10.3
 
 /**
  * M1-121: email and password (M1.md, M1-15), and M1-129 the email-verified gate, against the Auth emulator with email

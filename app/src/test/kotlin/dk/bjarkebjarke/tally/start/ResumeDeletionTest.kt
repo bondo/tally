@@ -37,8 +37,6 @@ private const val PASSWORD = "correct horse battery"
 private val PASSWORD_ACCOUNT = AccountProfile("Sam", "sam@example.com", hasPassword = true)
 private val GOOGLE_ACCOUNT = AccountProfile("Sam", "sam@example.com", hasPassword = false)
 
-// trace: M1-32.8 AUTH-04.4
-
 /** The server for [ME]: no household unless [facts] says so; the Auth delete answers [authAnswer]. */
 private class Server :
     HouseholdStart,
@@ -93,6 +91,8 @@ private class Server :
         return authAnswer
     }
 }
+
+// trace: M1-32.8 AUTH-04.4
 
 /** M1-32.8 (AUTH-04): the start finishes a deletion the marker says is unfinished, before the start gates. */
 @OptIn(ExperimentalCoroutinesApi::class)

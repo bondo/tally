@@ -41,8 +41,6 @@ private const val PASSWORD = "correct horse battery"
 private val PASSWORD_ACCOUNT = AccountProfile("Sam", "sam@example.com", hasPassword = true)
 private val GOOGLE_ACCOUNT = AccountProfile("Sam", "sam@example.com", hasPassword = false)
 
-// trace: M1-32.5 AUTH-04.1 AUTH-04.2 AUTH-04.4
-
 /** The server for [ME]: what the household reads and the Firebase calls of Delete account answer. */
 private class Server :
     HouseholdStart,
@@ -99,6 +97,8 @@ private class Server :
         return authAnswer
     }
 }
+
+// trace: M1-32.5 AUTH-04.1 AUTH-04.2 AUTH-04.4
 
 /** M1-32.5 (AUTH-04, SYNC-03): what the Delete account dialogs show and what each button runs, over fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
