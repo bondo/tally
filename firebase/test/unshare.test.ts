@@ -33,6 +33,8 @@ const c = (uid: string): Clients => {
 const [ALICE, BOB, CAROL, EVE] = [h.UID, "bob", "carol", "eve"];
 const [RITA, DAN, TOM, FRED] = ["rita", "dan", "tom", "fred"];
 const [HOME, AWAY, TOMB] = ["household00000000001", "household00000000002", "household00000000003"];
+// A live household bob owns whose id reads as a number, which no write can store (P4).
+const NUMBERED = 42;
 // Six former members of HOME, one list each: a page of the owner's unshare (L10).
 const FORMER = ["ann", "ben", "cat", "dag", "eli", "flo"];
 const T0 = new Date(0);
@@ -46,7 +48,7 @@ const household = (ownerUid: string, deleted: boolean): Fields => ({
     ...{ name: deleted ? "" : "Home", createdBy: ownerUid, createdAt: T0, ownerUid, deleted },
 });
 const membership = (role: string): Fields => ({ role, displayName: "Name", joinedAt: T0 });
-const list = (createdBy: string, sharedWith: string | null): Fields => ({
+const list = (createdBy: unknown, sharedWith: unknown): Fields => ({
     ...{ kind: "PLAIN", name: "List", createdBy, sharedWith, schemaVersion: 1 },
     ...{ createdAt: T0, updatedAt: T0, itemCount: 2, haveCount: 1 },
 });
@@ -61,6 +63,10 @@ const LISTS: Record<string, Fields> = {
     danShared: list(DAN, TOMB),
     tomShared: list(TOM, TOMB),
     fredShared: list(FRED, TOMB), // fred was removed before the soft delete, not yet unshared
+    // P4 junk no write can store, with no member doc under the id it names.
+    ritaNumbered: list(RITA, NUMBERED),
+    numberCreator: list(7, HOME),
+    nullCreator: list(null, HOME),
     ...Object.fromEntries(FORMER.map((uid) => [uid, list(uid, HOME)])),
 };
 const ITEM: Fields = {
@@ -106,7 +112,9 @@ beforeEach(async () => {
         [`households/${HOME}`]: household(BOB, false),
         [`households/${AWAY}`]: household(EVE, false),
         [`households/${TOMB}`]: household(TOM, true),
+        [`households/${String(NUMBERED)}`]: household(BOB, false),
         [member(HOME, BOB)]: membership("owner"),
+        [member(String(NUMBERED), BOB)]: membership("owner"),
         [member(HOME, ALICE)]: membership("member"),
         [member(HOME, CAROL)]: membership("member"),
         [member(AWAY, EVE)]: membership("owner"),
@@ -145,6 +153,27 @@ describe("the owner's unshare in Remove member (O(uid), !existsAfter(members/cre
         await h.verifiedOnly(c(BOB), unshare("carolShared"));
         await h.verifiedOnly(c(BOB), (db) => db.doc(marker(HOME, CAROL)).delete());
         await assertFails(read("carolShared")(c(ALICE).verified));
+    });
+
+    // !existsAfter: the unshare may go in the Remove batch itself, where exists() would deny it.
+    test("verified only: one batch, carol's member delete, her marker and her list's unshare", async () => {
+        await h.verifiedOnly(c(BOB), (db) => {
+            const batch = db.batch();
+            batch.delete(db.doc(member(HOME, CAROL)));
+            batch.set(db.doc(marker(HOME, CAROL)), { removedAt: NOW });
+            batch.update(db.doc(listDoc("carolShared")), UNSHARE);
+            return batch.commit();
+        });
+    });
+
+    // Each is denied by its own `is string` guard alone: a number or null still names a path (P4),
+    // and no member doc exists under it, so without the guard the unshare passes.
+    test.each<[string, string]>([
+        ["a sharedWith that is a number, bob's live household", "ritaNumbered"],
+        ["a createdBy that is a number", "numberCreator"],
+        ["a createdBy that is null", "nullCreator"],
+    ])("denied: the owner's unshare of a list with %s", async (_what, lid) => {
+        await assertFails(unshare(lid)(c(BOB).verified));
     });
 
     test.each<[string, string, string]>([
