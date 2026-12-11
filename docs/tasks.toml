@@ -2958,7 +2958,7 @@ notes = "Only under Q1 A (else dropped). area:security-rules. Anyone who may upd
 id = "M2-14"
 title = "Rules: list parts of HH-05, HH-06 and AUTH-04 (owner's unshare in Remove, each batch order)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-08", "M2-11"]
@@ -3288,7 +3288,7 @@ notes = "Owner decision 7576210653 item 1 (docs/milestones/M2.md section 7, F5);
 id = "M2-50.4"
 title = "Flow tests 1e: an admin seeding write in :core:testing-android, a Firestore document written past the rules"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-50"]
@@ -4729,6 +4729,16 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7566120962 items 1-3 on #733. Decisions-only: PC2 now fixes B at $1,600 per week (readings no longer recalibrate it; a reading only flags a mismatch of 15 points or more to the owner, item 2), PC1 says the fixed budget. No ORCHESTRATION.md line said readings recalibrate B. Docs only."
 
+[[task]]
+id = "M2-81"
+title = "Rules tests: the beforeAll initializeTestEnvironment of a suite times out at Jest's 5,000 ms hook default under load (flake)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "Found in M2-14 (#794). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Every rules suite in firebase/test calls initializeTestEnvironment in beforeAll with Jest's default 5,000 ms timeout (jest.config.cjs sets none). In two scripts/verify.sh runs on #794 a suite failed whole with 'Exceeded timeout of 5000 ms for a hook' at that call (spike, invites and items in one run; unshare in another), while the fuzz-mutant suites ran beside it under --maxWorkers=3; no test body ran. Jest's default sequencer runs a suite whose last run failed first, beside the two longest fuzz-mutant suites, which load a new rule set for every mutant on a cold emulator, so locally one failure repeats run after run (twice on #794 until its perf-cache entry in Jest's cacheDirectory was deleted; CI starts without one). Fix so a slow emulator start cannot fail a suite: a longer timeout for the setup hook of every suite (jest.config.cjs or each beforeAll), never shorter, with no fuzz case or RUNS lowered. Test first, failing before the change: a check that every test file's beforeAll that calls initializeTestEnvironment gets the longer timeout, with negative cases (a file without it). Changes the rules tests, so label area:security-rules (docs/PLAN.md 9.1). About 50 changed lines"
+
 # slot 2
 [[task]]
 id = "M1-192"
@@ -4876,10 +4886,21 @@ pr = 586
 notes = "Owner decision 7412178313 item 1 on #545: no separate merge agent session. M1-193 states that the merge agent is the orchestrator and that the session rules are not used, but keeps their text to stay within its size: ORCHESTRATION 1.1 (send it to the merge agent, the one standing exception), 2.1 (role:merge-agent tag), 3.1 (merge-agent row), 5.4, 7.5 (the 7085221356 paragraph, Merge agent lifetime), 7.8 and 8.6, orchestrator.md (the spawn and rotation sentences, the archive sweep), agents/roles.yaml merge-agent, docs/PLAN.md, and their scripts/prompt_rules.py pins and tests (orch-merge-agent, the 7153510972 item 5 rows, the 7085221356 tests). Reword them for the orchestrator, move the pins to stale lists. Tooling env, process files"
 # slot 4
 [[task]]
+id = "M1-224"
+title = "Tooling: agent_metrics.py pacing follows the state-issue chain over the 7-day window and accepts identical duplicate session rows"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7610874705 item 3 (a) on #778 (the 02:14Z pacing run read 3 of 9 state issues: S $939 against $2,542 over 770 rows). `agent_metrics.py pacing` reads every state issue in the window itself: from the newest state issue it follows the 'replaces #N' line of each body back until an issue's rows are all older than min(resetsAt - 7 days, now - 24 h) (O and the 24 h burn count rows from before the week start, so the run right after a reset still needs the previous day's issue), and reads the comments of each (gh api, behind one small function the tests replace with saved JSON; the saved-file arguments stay). A session_id that appears twice with identical cost counts once; the same id with different costs still fails, naming both comments. Also, as the owner asked (relayed by orchestrator #129): the whole daily pacing computation is this one command, which prints the cap with S, B, R, H, O and r (the --line text) and holds no judgement, so the orchestrator or a cheap subagent only runs it and records the line. Test-first (commit the failing tests first, wired into scripts/verify.sh as test_agent_metrics.py already is): a three-issue chain with rows on each (S sums all, none counted twice); a chain stopping at the first issue older than the window; a run within 24 h after a reset still derives O from orchestrator rows on an issue older than week_start; an identical duplicate counts once; a duplicate with a different cost fails; a missing 'replaces' target, a chain loop and an unreadable issue fail with a message naming the issue; unchanged results for the saved-file mode. Files: scripts/agent_metrics.py, scripts/test_agent_metrics.py, the pacing text in docs/ORCHESTRATION.md only if it names a 'newest 3' limit (a grep found none). Environment: normal; scripts/agent_metrics.py and its tests are not process files. About 300 changed lines"
+
+[[task]]
 id = "M1-O24"
 title = "Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as required)"
 milestone = "M1"
-status = "todo"
+status = "done"
+issue = 800
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-213.5"]
@@ -4927,6 +4948,16 @@ notes = "Issue #724. After a create, the user doc shows the new householdId at o
 
 # slot 5
 [[task]]
+id = "M1-225"
+title = "Tooling: owner usage readings as rows, and an agent_metrics.py `calibrate` command that fits B and flags a gap of 15 points or more"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-224"]
+notes = "Owner decision 7610874705 item 3 (b) on #778 (every owner reading of this week implied B of about $2,900 within 3 %; B stayed at $1,600 because nobody fitted it). A new `usage` row type (date-time, reading in whole percent, S at that time, the window's resetsAt) in the ledger format of scripts/agent_metrics.py, appended by the same script (`agent_metrics.py reading --percent N ...` prints the row; the orchestrator posts it) and read by `pacing`. `agent_metrics.py calibrate --budget B` over the rows of the window prints the fitted B (whole dollars, integer arithmetic: S x 100 / percent, the median of the readings) beside the given current B and, per reading, the gap in points between the reading and S/B with B the given budget (PC2), not the fitted one; it prints FLAG when a gap is 15 points or more and never changes B itself (PC2: the orchestrator tells the owner, B changes only by a decisions PR). No judgement in the script. Depends on M1-224 (same file, and it reads the chain). Test-first with negative cases: a percent over 100 or not a whole number, a missing S, a reading from another window ignored, a gap of exactly 14 and 15 points, a fitted B that differs from the given B so that the gap is flagged (the 29-point case of 7610644050 against $1,600), zero readings (a message, not a division by zero), the median of an even number of readings. Files: scripts/agent_metrics.py, scripts/test_agent_metrics.py. Environment: normal. About 250 changed lines"
+
+[[task]]
 id = "M1-215"
 title = "Household screen: Open invites follow joins (#726)"
 milestone = "M1"
@@ -4940,7 +4971,8 @@ notes = "Owner-reported bug #726: after an invite was accepted the household scr
 id = "M1-O25"
 title = "Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as required)"
 milestone = "M1"
-status = "todo"
+status = "done"
+issue = 801
 assignee = "owner"
 risk = "normal"
 depends_on = ["M1-213.6"]
@@ -4989,6 +5021,16 @@ pr = 531
 notes = "Owner decisions 7377322851, 7377376183 and 7378458193 item 2 on #520 (after merge agent #20 refused the relayed approval 7377323223). ORCHESTRATION 1.1, 7.5 and 8.6 (the merge agent's spawn text; there is no merge-agent prompt file), the orchestrator prompt and the card: when the owner approves merges in the orchestrator's session, the orchestrator posts the batch approval record itself with a note naming where it was given, and never without an owner approval in its session; the merge agent accepts it like the owner's own, with no event check (the owner chose Trust orchestrator over a get_event check and accepts the risk). Approver records unchanged. prompt_rules.py pins it (failing tests first); merge_ready.py unchanged, it already reads the note (test added)"
 
 # slot 6
+[[task]]
+id = "M1-226"
+title = "Tooling: one cost ledger that is never rotated (session rows leave the state issues)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-224"]
+notes = "Owner decision 7610874705 item 3 (c) on #778 (rows live in comments of rotated state issues, so any window reader must walk the chain). One cost ledger file (docs/ledger/cost-ledger.txt, in the same row format, outside docs/metrics/*.txt so the agent-metrics.csv generator and its --check do not read it) that the session-row command appends to and nothing rotates; appends reach main through a periodic docs-only ledger PR (the output of `ledger-add` committed by an implementer), because the orchestrator's container does not push to main; `pacing` reads it first and the state-issue chain of M1-224 only for rows not yet in it. A script command `agent_metrics.py ledger-add` appends rows from a saved comment list, skipping an identical row already there (same rule as M1-224) and failing on the same session_id with a different cost. Test-first with negative cases: a row appended twice is stored once; a differing cost fails and leaves the file untouched; a malformed row fails with its line number; the file is never rewritten, only appended to (tested by comparing the old bytes as a prefix); docs/agent-metrics.csv and its --check are unchanged by a ledger with rows in it. The same PR changes docs/ORCHESTRATION.md section 6.1 so that the session rows' home is the ledger instead of the state issues (docs/ORCHESTRATION.md is not a process file). Files: scripts/agent_metrics.py, scripts/test_agent_metrics.py, docs/ledger/, docs/ORCHESTRATION.md. Environment: normal. About 300 changed lines"
+
 [[task]]
 id = "MO-O16"
 title = "Read why Google sign-in stops on the Play build: logcat status and the installed APK's signing certificates (for MO-05)"
@@ -5043,6 +5085,16 @@ depends_on = ["M1-27"]
 notes = "Owner decision 7522837739 on #663 item 1 (START-01, wireframe 41; follows the GitHub APK drop, 7459587617). Normal env, size S. app/src/main/kotlin/dk/bjarkebjarke/tally/update/UpdateScreen.kt: replace RELEASES_URL by an intent to market://details?id=dk.bjarkebjarke.tally, and https://play.google.com/store/apps/details?id=dk.bjarkebjarke.tally when no app handles the market link. The gate_update_note string changes in values/ and values-da/. No in-app update API. Test-first: a test that the link is the market one, that the https URL is the fallback when no store handles it, and that no github.com URL is left in the screen; the existing screen test and its golden follow the note change."
 
 # slot 7
+[[task]]
+id = "M1-227"
+title = "Tooling: agent_metrics.py `unrowed` lists idle sessions with no cost row, and the session-sweep.md cost_usd sentence (line 15) is corrected (running sessions do report cost)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-224"]
+notes = "Owner decision 7610874705 item 3 (d) on #778. `agent_metrics.py unrowed REPLY_JSON...` takes saved get_session replies (they carry status, role and external_metadata.usage.cost_usd; list_sessions rows and the sweep's non-completed lines hold no cost or no completed sessions, so neither is an input) and the metrics rows (ledger and chain as M1-224 reads them) and prints every idle or completed session that has no session row, one line each with its id, role and cost_usd as reported; running sessions are not listed. agents/prompts/session-sweep.md line 15 (the cost_usd sentence 'it is read only once a session is idle'; the owner's 'line 14' is off by one) is wrong: running sessions do report it, so the sentence is corrected (the `?` stays for a session whose usage field is missing). Test-first with negative cases: a session with a row is not listed; a running session is not listed; a completed session with no row is listed with its cost; a session whose cost_usd is missing is listed with `?`; an empty list prints nothing and succeeds; malformed input fails naming the line; prompt_rules.py or the session-sweep test still pass after the line change (add a pin test for the corrected sentence first). Files: scripts/agent_metrics.py, scripts/test_agent_metrics.py, agents/prompts/session-sweep.md, its test (test_session_sweep.py). Environment: TALLY_TASK=tooling, because agents/ is a process-file path (the script and its tests alone are not). About 200 changed lines"
+
 [[task]]
 id = "M1-207"
 title = "Process: the orchestrator sweeps sessions through a cheap subagent; routine worker results send no message"

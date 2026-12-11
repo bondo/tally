@@ -202,7 +202,11 @@ export const MUTANTS: [string, string, string][] = [
         "(before.sharedWith == null && inLiveHousehold",
         "(inLiveHousehold",
     ],
-    ["Share: a rename too", "['sharedWith', 'updatedAt']", "['sharedWith', 'updatedAt', 'name']"],
+    [
+        "Share: a rename too",
+        "['sharedWith', 'updatedAt']) && before.createdBy",
+        "['sharedWith', 'updatedAt', 'name']) && before.createdBy",
+    ],
     ["Items: anyone's", "list.createdBy == request.auth.uid ||", "true ||"],
     [
         "Items: a year in a plain list",
