@@ -832,6 +832,15 @@ class PacingChainTests(unittest.TestCase):
     RESETS = "2026-12-05T00:00:00Z"  # week starts 2026-11-28T00:00:00Z
     NOW = "2026-12-01T00:00:00Z"
 
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        ledger = Path(tmp.name, "cost-ledger.txt")  # the repo's own ledger is not part of these tests (M1-226)
+        ledger.write_text(am.LEDGER_PREAMBLE, encoding="utf-8")
+        patcher = mock.patch.object(am, "LEDGER_FILE", ledger)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def issue(self, replaces, *comments):
         body = "State issue.\n" + (f"This issue replaces #{replaces}.\n" if replaces else "")
         return {"body": body, "comments": list(comments)}
@@ -1661,7 +1670,7 @@ class LedgerTests(unittest.TestCase):
         before = self.ledger.read_bytes()
         code, _, err = self.add([bad])
         self.assertEqual(code, 1)
-        self.assertRegex(err, r"c0\.json#9:5: row has 3 fields")  # line 5 of the comment body
+        self.assertRegex(err, r"c0\.json#9:6: row has 3 fields")  # line 6 of the comment body
         self.assertEqual(self.ledger.read_bytes(), before)
 
     def test_a_row_without_a_cost_fails_because_a_ledger_never_holds_a_guess(self):
@@ -1685,7 +1694,7 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(self.ledger.read_text(encoding="utf-8"), am.LEDGER_PREAMBLE)
 
     def test_the_file_is_only_ever_appended_to(self):
-        sizes, previous = [], self.ledger.read_bytes()
+        previous = self.ledger.read_bytes()
         for n, (cid, sid) in enumerate([(1, "a"), (2, "b"), (3, "c")]):
             self.add([metrics_comment(cid, f"2026-12-0{n + 1}T10:00:00Z", sess(sid, f"{n + 1}.00"))])
             now = self.ledger.read_bytes()
@@ -1814,12 +1823,11 @@ class LedgerPacingTests(unittest.TestCase):
         self.assertEqual((code, f), (1, {}))
         self.assertIn("duplicate session_id 'a'", err)
 
-    def test_the_ledger_alone_is_enough_when_the_chain_holds_nothing_new(self):
-        self.put(metrics_comment(1, "2026-11-30T10:00:00Z", sess("a", "10.00", role="orchestrator")))
+    def test_a_ledger_row_older_than_24_hours_is_not_in_the_burn_but_a_recent_one_is(self):
+        self.put(metrics_comment(1, "2026-11-29T10:00:00Z", sess("old", "40.00", role="orchestrator")),
+                 metrics_comment(2, "2026-11-30T20:00:00Z", sess("new", "8.00", role="orchestrator")))
         code, f, err = self.pace({30: ("State.\n", [])})
-        self.assertEqual((code, f["orchestrator_24h_usd"]), (0, "0.00"), err)  # posted more than 24 h before now
-        code, f, err = self.pace({30: ("State.\n", [])}, now="2026-12-01T00:00:00Z", extra=["--live-usd", "0"])
-        self.assertEqual(code, 0, err)
+        self.assertEqual((code, f["spent_usd"], f["orchestrator_24h_usd"]), (0, "48.00", "8.00"), err)
 
     def test_an_explicit_ledger_file_is_read_and_a_missing_one_is_an_error(self):
         self.put(metrics_comment(1, "2026-11-30T10:00:00Z", sess("a", "10.00")))
