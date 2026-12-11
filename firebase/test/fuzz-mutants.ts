@@ -34,8 +34,10 @@ export const TIMEOUT = Math.max(300_000, 50 * (Number(process.env.FUZZ_RUNS) || 
 // cases (the counter write while deleting: 127, 249, 1760); the counted delete's, moved into the
 // deleting path, 1204, 2824, 1345. M2-17's Undo and anonymise templates (two more of those values):
 // without them seed 1 found one of their six mutants in 9000 cases; with them, each on seed 1
-// within 4810 (a former member's or stranger's adder 4810, another's uid nulled 3023, the rest
-// within 2432).
+// within 3023 (a former member's or stranger's adder 2998 with R1-01's creator variant, another's
+// uid nulled 3023, the rest within 2432). R1-01: rules without addedBy's creator operand deny what
+// the model allows, which this list (rules that allow more) cannot hold; seeds 1 to 3 find that
+// disagreement in 653, 6287 and 2963 cases, none in 9000 before the creator variant.
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [

@@ -13,7 +13,7 @@ import * as m from "./model";
 const [BOB, CAROL, ALICE] = ["bob", "carol", "alice"]; // the owner, a member, a stranger
 const H1 = "Kq3ZtW9xLm2RbV7nPc4D";
 export const LIST = "lists/Pz8YwV2nQs5TxK1mRc7B";
-export const RECOUNT_RUNS = 300; // seeds 1 to 3 find the #207 mutants (recount.test.ts) within 175
+export const RECOUNT_RUNS = 300; // seeds 1 to 3 find the #207 mutants (recount.test.ts) within 275
 export const START: m.World = new Map<string, m.Doc>([
     [
         m.household(H1),
@@ -49,12 +49,22 @@ export type Batch = { request: m.Request & { op: "commit" }; counts: Counts | un
 const had = (d: m.Doc | undefined): number => (d?.have === true ? 1 : 0);
 const inc = (n: number): unknown => firebase.firestore.FieldValue.increment(n);
 
+// The adder an Undo writes: `uid` while the view admits it as addedBy does, else null.
+function adder(view: m.World, uid: m.Value | undefined, by: string): m.Value {
+    const list = view.get(LIST);
+    const hid = list?.sharedWith;
+    const member = typeof hid === "string" && view.has(m.member(hid, String(uid)));
+    return uid === by || uid === list?.createdBy || member ? (uid ?? null) : null;
+}
+
 // The app's batch for step `s`, built from the phone's view (`views[0]`, then the views before
 // it), its counts resolved against the list now (what the increments do). Per op:
 // - add: an item the phone does not see; createdAt a stored time, as OQ-37 allows, so the model's
 //   world (every request time stored as T0) holds the emulator's createdAt; counted.
 // - tick (or untick) and delete: an item the phone sees; counted.
-// - undo: the item restored as the phone last saw it; counted.
+// - undo: an item the phone saw removed, restored as it last saw it, its adder kept while the view
+//   still admits it (the caller, null, the list's creator or a member of its household) and null
+//   otherwise, as the app's Undo writes it (PLAN 3.2, L5); counted.
 // - edit: a rename of an item it sees; anonymise: the caller's own uids on it nulled (AUTH-04).
 // - share: the list shared or no longer shared.
 // Nothing to do: undefined.
@@ -92,10 +102,16 @@ function batch(views: m.World[], now: m.World, s: Step): Batch | undefined {
             { op: "delete", path, data: {} },
             { items: -1, haves: 0 - had(seen) },
         ],
-        undo: kept && [
-            { op: "set", path, data: { ...kept, ...by } },
-            { items: 1, haves: had(kept) },
-        ],
+        undo: seen
+            ? undefined
+            : kept && [
+                  {
+                      op: "set",
+                      path,
+                      data: { ...kept, createdBy: adder(view, kept.createdBy, s.by), ...by },
+                  },
+                  { items: 1, haves: had(kept) },
+              ],
         edit: seen && [{ op: "update", path, data: { name: "Oat milk", ...by } }],
         anonymise:
             seen && Object.keys(own).length > 0 ? [{ op: "update", path, data: own }] : undefined,
@@ -126,14 +142,22 @@ function batch(views: m.World[], now: m.World, s: Step): Batch | undefined {
 
 // A run: each step's batch judged against the world now (by the model, or by the emulator checked
 // against the model), the world after it the model's apply when allowed, request times stored as T0.
-export type Judge = (now: m.World, caller: m.Caller, b: Batch, op: string) => Promise<h.Outcome>;
+// `stale`: the world changed since the phone's view.
+export type Judge = (
+    now: m.World,
+    caller: m.Caller,
+    b: Batch,
+    op: string,
+    stale: boolean,
+) => Promise<h.Outcome>;
 export async function play(steps: Step[], judge: Judge): Promise<m.World> {
     const history: m.World[] = [START];
     for (const s of steps) {
         const now = history.at(-1) ?? START;
-        const b = batch(history.slice(0, Math.max(1, history.length - s.behind)).reverse(), now, s);
+        const views = history.slice(0, Math.max(1, history.length - s.behind)).reverse();
+        const b = batch(views, now, s);
         const caller: m.Caller = { uid: s.by, auth: "verified" };
-        const got = b ? await judge(now, caller, b, s.op) : "denied";
+        const got = b ? await judge(now, caller, b, s.op, views[0] !== now) : "denied";
         history.push(b && got === "allowed" ? settle(m.apply(now, b.request.writes)) : now);
     }
     return history.at(-1) ?? START;

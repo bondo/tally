@@ -515,16 +515,20 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         return draft(uid, { ...ITEMED, ...other }, ...deleted, up(list(lid), counted ?? {}));
     },
     // M2-12, Undo create (L5): the counted create of i2 again, its createdAt stored, by writer(n);
-    // its adder by (n >> 2) % 6: null (0); bob, L2's creator (1); dan, a member of H1 here (2);
-    // alice, removed from H1 (3); dan, no member (4); the caller (5).
+    // its adder by (n >> 2) % 7: null (0); bob, L2's creator and a member of H1 too (1); dan, a
+    // member of H1 here (2); alice, removed from H1 (3); dan, no member (4); the caller (5); alice
+    // as the list's creator, removed from H1 before she unshared it, so only the creator operand of
+    // addedBy admits her (6, R1-01).
     "item: undo": (n) => {
         const [uid, lid] = writer(n);
-        const v = (n >> 2) % 6;
-        const by = [null, BOB, DAN, ALICE, DAN, uid][v] ?? null;
+        const v = (n >> 2) % 7;
+        const by = [null, BOB, DAN, ALICE, DAN, uid, ALICE][v] ?? null;
         const dans = v === 2 ? { [m.member(H1, DAN)]: MEMBER } : {};
+        const hers = v === 6 ? { [list(lid)]: { ...ITEMED[list(lid)], createdBy: ALICE } } : {};
         const data: m.Doc = { ...STORED_ITEM, createdBy: by, updatedAt: m.NOW, updatedBy: uid };
         const counted = up(list(lid), count("i2", 3, 1));
-        return draft(uid, { ...ITEMED, ...dans }, set(item(lid, "i2"), data), counted);
+        const world = { ...ITEMED, ...dans, ...hers };
+        return draft(uid, world, set(item(lid, "i2"), data), counted);
     },
     // M2-12, the own-uid anonymise (L6, AUTH-04): by writer(n), of i1 its caller added and changed
     // last; by (n >> 2) % 10: both nulled (0), createdBy (1) or updatedBy (2) alone; an item bob
