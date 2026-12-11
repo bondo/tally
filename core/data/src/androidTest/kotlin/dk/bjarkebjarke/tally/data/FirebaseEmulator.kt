@@ -20,7 +20,6 @@ object FirebaseEmulator {
     private const val API_KEY = "fake-api-key"
 
     private const val APP_NAME = "emulators"
-    private const val SECOND_APP_NAME = "second"
     private const val UNREACHABLE_APP_NAME = "unreachable"
     private const val UNREACHABLE_PORT = 1
     private const val RULES_FILE = "firestore.rules"
@@ -55,31 +54,18 @@ object FirebaseEmulator {
         return app
     }
 
-    /**
-     * Another phone (M2-20): an app of its own, so its Auth, copy and write queue are its own, on both emulators.
-     * Shared and never deleted, as [app].
-     */
-    @Synchronized
-    fun secondApp(context: Context): FirebaseApp {
-        FirebaseApp.getApps(context).firstOrNull { it.name == SECOND_APP_NAME }?.let { return it }
-        val app = FirebaseApp.initializeApp(context, app(context).options, SECOND_APP_NAME)
-        FirebaseAuth.getInstance(app).useEmulator(HOST, AUTH_PORT)
-        firestore(app)
-        return app
-    }
-
-    private val configuredFirestore = mutableMapOf<String, FirebaseFirestore>()
+    private var configuredFirestore: FirebaseFirestore? = null
 
     /**
-     * [app]'s Firestore, pointed at the emulator. A sign-out terminates the instance (M1-14 step 2) and `getInstance`
+     * The app's Firestore, pointed at the emulator. A sign-out terminates the instance (M1-14 step 2) and `getInstance`
      * then makes a new one, so each new instance is pointed at the emulator here before anything uses it.
      */
     @Synchronized
     fun firestore(app: FirebaseApp): FirebaseFirestore {
         val instance = FirebaseFirestore.getInstance(app)
-        if (instance !== configuredFirestore[app.name]) {
+        if (instance !== configuredFirestore) {
             instance.useEmulator(HOST, FIRESTORE_PORT)
-            configuredFirestore[app.name] = instance
+            configuredFirestore = instance
         }
         return instance
     }

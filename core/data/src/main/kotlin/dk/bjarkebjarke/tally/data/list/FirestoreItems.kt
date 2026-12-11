@@ -229,14 +229,11 @@ class FirestoreItems(
         val listed = uid != null && session.cachedList(listId) != null
         val item = if (listed) session.cachedItem(listId, itemId) else null
         val batch = item?.let { CountedWrites.batch(ItemChange.SetHave(it.id, have), it.have) }
+        // no batch when the copy holds that have: it would count nothing
         return when {
             uid == null || !listed -> ItemTick.Failed
-
             item == null -> ItemTick.Removed
-
             batch == null -> ItemTick.Queued
-
-            // the copy holds that have: a batch would count nothing
             else -> queued(ItemTick.Queued, ItemTick.Failed) { commit(listId, batch, mapOf(HAVE to have), uid) }
         }
     }
@@ -248,19 +245,11 @@ class FirestoreItems(
         val uid = auth.currentUser?.uid
         val listed = uid != null && session.cachedList(listId) != null
         val item = if (listed) session.cachedItem(listId, itemId) else null
+        val batch = item?.let { CountedWrites.batch(ItemChange.Delete(it.id), it.have) }
         return when {
-            uid == null || !listed -> {
-                ItemDelete.Failed
-            }
-
-            item == null -> {
-                ItemDelete.Removed
-            }
-
-            else -> {
-                val batch = checkNotNull(CountedWrites.batch(ItemChange.Delete(item.id), item.have))
-                queued(ItemDelete.Deleted(item), ItemDelete.Failed) { commit(listId, batch, emptyMap(), uid) }
-            }
+            uid == null || !listed -> ItemDelete.Failed
+            item == null || batch == null -> ItemDelete.Removed
+            else -> queued(ItemDelete.Deleted(item), ItemDelete.Failed) { commit(listId, batch, emptyMap(), uid) }
         }
     }
 
@@ -270,26 +259,13 @@ class FirestoreItems(
     ): ItemUndo {
         val uid = auth.currentUser?.uid
         val list = if (uid != null && deleted.id.isNotBlank()) session.cachedList(listId) else null
-        val back = list != null && session.cachedItem(listId, deleted.id) != null
+        val back = list != null && session.cachedItem(listId, deleted.id) != null // another phone's Undo, a 2nd tap
+        val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
         return when {
-            uid == null || list == null -> {
-                ItemUndo.Failed
-            }
-
-            back -> {
-                ItemUndo.Queued
-            }
-
-            // another phone's Undo, or a second tap: a create would count nothing
-            CountedWrites.isFull(list.itemCount) -> {
-                ItemUndo.ListFull
-            }
-
-            else -> {
-                val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
-                val adder = UndoAdder.of(deleted.createdBy, uid, list)
-                queued(ItemUndo.Queued, ItemUndo.Failed) { commit(listId, batch, recreated(deleted, adder), uid) }
-            }
+            uid == null || list == null -> ItemUndo.Failed
+            back -> ItemUndo.Queued
+            CountedWrites.isFull(list.itemCount) -> ItemUndo.ListFull
+            else -> queued(ItemUndo.Queued, ItemUndo.Failed) { commit(listId, batch, undone(deleted, uid, list), uid) }
         }
     }
 
@@ -358,12 +334,13 @@ private inline fun <R> queued(
         failed
     }
 
-/** [deleted] as an Undo creates it again (PLAN 3.2): its fields, have and `createdAt` (OQ-37), added by [adder]. */
-private fun recreated(
+/** [deleted] as [uid]'s Undo creates it again on [list] (PLAN 3.2): its fields, have, createdAt (OQ-37) and adder. */
+private fun undone(
     deleted: ListItem,
-    adder: String?,
+    uid: String,
+    list: TallyList,
 ): Map<String, Any?> =
-    mapOf(NAME to deleted.name, HAVE to deleted.have, CREATED_BY to adder) +
+    mapOf(NAME to deleted.name, HAVE to deleted.have, CREATED_BY to UndoAdder.of(deleted.createdBy, uid, list)) +
         (CREATED_AT to deleted.createdAt.let { Timestamp(it.epochSecond, it.nano) }) +
         years(deleted.releaseYear, deleted.reReleaseYear)
 
