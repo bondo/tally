@@ -213,6 +213,9 @@ class BenchmarkBuildType(unittest.TestCase):
         self.assertTrue(all(apk.values()), apk)
         for variant in outputs:
             self.assertTrue((ROOT / f"app/build/outputs/mapping/{variant}/mapping.txt").stat().st_size > 0, f"R8 did not run on {variant}")
+        # M2-50.3: the flow tests' harness (androidTest: runner, test application, emulator module) and Hilt's test library never ship.
+        for harness in (b"HiltTestRunner", b"TallyTestApplication", b"EmulatorSuiteTestModule", b"dagger/hilt/android/testing"):
+            self.assertNotIn(harness, dex(apk["release"]))
         for benchmark_only in (EMULATOR_HOST, b"benchmark-placeholder"):  # the emulator suite and the no-network App Check token
             self.assertIn(benchmark_only, dex(apk["benchmark"]))
             self.assertNotIn(benchmark_only, dex(apk["release"]))

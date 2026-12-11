@@ -151,6 +151,8 @@ android {
         versionCode = appVersionCode
         // The build number rides in the name so Android's app info shows which Play build is installed ("0.0.1 (1)" locally).
         versionName = "0.0.1 ($appVersionCode)"
+        // M2-50.3: instrumented tests start the app on a Hilt test application (androidTest's HiltTestRunner).
+        testInstrumentationRunner = "dk.bjarkebjarke.tally.HiltTestRunner"
         // M1-86 (owner decision 7110878938) made the Google sign-in switch; M1-154 (7272832415 item 3) turns it on in
         // v1. -Ptally.googleSignIn=false builds with it off (to look at the screens; the off state stays tested).
         buildConfigField(
@@ -518,6 +520,11 @@ dependencies {
     androidTestImplementation(libs.compose.ui.test.junit4.accessibility)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    // M2-50.3: the flow tests' harness, Hilt's test application and the emulator REST helpers (never shipped).
+    androidTestImplementation(libs.hilt.android.testing)
+    kspAndroidTest(libs.hilt.compiler)
+    androidTestImplementation(libs.firebase.auth)
+    androidTestImplementation(project(":core:testing-android"))
 }
 
 kover {
