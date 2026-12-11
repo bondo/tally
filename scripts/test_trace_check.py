@@ -1,4 +1,4 @@
-"""Tests for scripts/trace.py check (M2-66). Run: python3 -I scripts/test_trace.py
+"""Tests for scripts/trace_check.py check (M2-66). Run: python3 -I scripts/test_trace_check.py
 
 Fixture stories files: a well-formed one passes; each rule fails with exit 1 naming file:line and the reason.
 """
@@ -10,10 +10,10 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import trace  # noqa: E402  # justified: must follow the sys.path insert above
+import trace_check as trace  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = ROOT / "scripts" / "trace.py"
+SCRIPT = ROOT / "scripts" / "trace_check.py"
 
 TASKS = 'milestones = ["M0", "M1", "M2"]\n'
 

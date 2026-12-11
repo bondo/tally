@@ -1,4 +1,4 @@
-"""Traceability of acceptance lines (docs/TESTING.md section 5, M2-66). Run: python3 -I scripts/trace.py check [--root DIR]
+"""Traceability of acceptance lines (docs/TESTING.md section 5, M2-66). Run: python3 -I scripts/trace_check.py check [--root DIR]
 
 Every Given/When/Then bullet of docs/product/stories.md sections 1 to 7 ends with `<!-- ac: <STORY>.<n> <milestone> -->`: the
 story it sits under, n counting from 1 (gaps allowed, never reused), the milestone from docs/tasks.toml that builds the line.
@@ -98,7 +98,7 @@ def check(root: Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(prog="trace.py")
+    ap = argparse.ArgumentParser(prog="trace_check.py")
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check")
     c.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
