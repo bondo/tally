@@ -260,7 +260,16 @@ function counts(x: Ctx, lid: string, iid: string, items: number, haves: number):
     const moved = (k: string, by: number): boolean => after?.[k] === num(list?.[k]) + by;
     return after?.countedItem === iid && moved("itemCount", items) && moved("haveCount", haves);
 }
-// Create item: the six keys and the optional years (P4), the caller as createdBy, createdAt at or
+// The adder of a create (M2-12, L5, PLAN 3.2 Undo): the caller, null, the list's creator, or a uid
+// with a member doc in the list's sharedWith household.
+function addedBy(x: Ctx, uid: Value | undefined, lid: string): boolean {
+    const list = x.before.get(`lists/${lid}`);
+    const hid = list?.sharedWith;
+    const member =
+        typeof uid === "string" && typeof hid === "string" && isMember(x.before, hid, uid);
+    return uid === x.uid || uid === null || uid === list?.createdBy || member;
+}
+// Create item: the six keys and the optional years (P4), an adder of addedBy, createdAt at or
 // before the request time (OQ-37); counted, to at most 2,000 items (L8).
 function createsItem(x: Ctx, d: Doc, lid: string, iid: string): boolean {
     const shape = keysAre(d, [...ITEM_KEYS, ...YEARS.filter((k) => k in d)]);
@@ -268,7 +277,21 @@ function createsItem(x: Ctx, d: Doc, lid: string, iid: string): boolean {
     const past = at === NOW || (at instanceof Date && at.getTime() <= Date.now());
     const counted = counts(x, lid, iid, 1, d.have === true ? 1 : 0);
     const cap = num(x.after.get(`lists/${lid}`)?.itemCount) <= 2000;
-    return shape && d.createdBy === x.uid && past && writesItem(x, d, lid) && counted && cap;
+    const adder = addedBy(x, d.createdBy, lid);
+    return shape && adder && past && writesItem(x, d, lid) && counted && cap;
+}
+// The own-uid anonymise (M2-12, L6, AUTH-04): only createdBy and updatedBy change, each kept or
+// the caller's own uid set to null (a missing one fails, as its read does in the rules), by
+// someone who follows the list, never while it is deleting.
+function anonymises(x: At, lid: string): boolean {
+    const nulls = (k: string): boolean =>
+        !!x.old &&
+        k in x.old &&
+        k in x.doc &&
+        (x.doc[k] === x.old[k] || (x.old[k] === x.uid && x.doc[k] === null));
+    const keys = only(x.old, x.doc, ["createdBy", "updatedBy"]);
+    const list = x.before.get(`lists/${lid}`);
+    return keys && nulls("createdBy") && nulls("updatedBy") && !deleting(list) && follows(x, lid);
 }
 // The list's counter write (M2-10, Update list shape 3): the item countedItem names changes in the
 // request, created (itemCount +1, haveCount +1 when it is had), deleted (the same down, for the
@@ -446,7 +469,8 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             (x.old?.createdBy === x.uid || shares(x, x.old?.sharedWith)),
     },
     // Items (M2-09): whoever follows the list reads them; create (createsItem); update, name, have
-    // and the years with updatedAt and updatedBy, never createdBy or createdAt. M2-10: a create, a
+    // and the years with updatedAt and updatedBy, never createdBy or createdAt but in the own-uid
+    // anonymise (M2-12, anonymises). M2-10: a create, a
     // delete (of a stored item with have) and a flip of have are counted; a flip changes nothing else.
     // M2-11: while the list is deleting, a delete is not counted, even of a missing item, also in
     // one request with the list delete.
@@ -459,7 +483,8 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             const flip = x.old?.have !== x.doc.have;
             const alone = only(x.old, x.doc, ["have", "updatedAt", "updatedBy"]);
             const counted = alone && counts(x, lid, iid, 0, x.doc.have === true ? 1 : -1);
-            return keys && writesItem(x, x.doc, lid) && (!flip || counted);
+            const edits = keys && writesItem(x, x.doc, lid) && (!flip || counted);
+            return edits || anonymises(x, lid);
         },
         delete: (x, lid, iid) => {
             const flagged = deleting(x.before.get(`lists/${lid}`));
