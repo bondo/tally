@@ -863,7 +863,6 @@ class PacingChainTests(unittest.TestCase):
     def test_the_chain_stops_at_the_first_issue_older_than_the_window(self):
         issues = self.three()
         issues[20] = self.issue(10, metrics_comment(2, "2026-11-20T10:00:00Z", sess("b", "20.00")))
-        issues[10] = {"body": "no replaces line and never read", "comments": []}
         del issues[10]  # reading #10 would fail: the chain must not ask for it
         code, f, err = self.run_chain(issues)
         self.assertEqual((code, f["spent_usd"]), (0, "10.00"), err)
@@ -933,6 +932,66 @@ class PacingChainTests(unittest.TestCase):
                                 "--orchestrator-rate", "4", "--worker-rate", "2", str(path)])
         self.assertEqual(code, 0)
         self.assertIn("spent_usd: 10.00", out.getvalue())
+
+
+    def test_two_round_rows_for_one_round_from_two_reviewers_do_not_break_the_run(self):
+        both = block("round", ROUND_HDR, R1, R1.replace("session_r", "session_r2"))
+        issues = self.three()
+        issues[20] = self.issue(10, comment(2, "2026-11-29T10:00:00Z", block("session", SESSION_HDR, sess("b", "20.00")) + both))
+        code, f, err = self.run_chain(issues)
+        self.assertEqual((code, f["spent_usd"]), (0, "60.00"), err)
+
+    def test_a_malformed_round_row_still_fails(self):
+        bad = block("round", ROUND_HDR, "2026-11-12,M0.5-13,sixty,1,session_r,abc1234,def5678,0,1,2,3,0,0,0,changes_requested")
+        issues = self.three()
+        issues[20] = self.issue(10, comment(2, "2026-11-29T10:00:00Z", block("session", SESSION_HDR, sess("b", "20.00")) + bad))
+        code, f, _ = self.run_chain(issues)
+        self.assertEqual((code, f), (1, {}))
+
+    def test_an_identical_duplicate_counts_in_the_window_of_its_earliest_posting_in_either_order(self):
+        old = [metrics_comment(1, "2026-11-27T10:00:00Z", sess("a", "100.00"))]  # before the week start
+        new = [metrics_comment(2, "2026-11-30T10:00:00Z", sess("a", "100.00"))]
+        pacing = PacingTests()
+        for lists in ((old, new), (new, old)):
+            code, f, err = pacing.run_pacing(*lists)
+            self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "0.00", "0"), err)
+
+    def test_without_state_issue_the_chain_starts_at_the_pointer_of_the_pointer_file(self):
+        asked = []
+
+        def fetch(n):
+            asked.append(n)
+            return "", []
+        with tempfile.TemporaryDirectory() as d:
+            pointer = Path(d, "merge_ready.py")
+            pointer.write_text("STATE_ISSUE = 778\nPREVIOUS_STATE_ISSUE = 733\n", encoding="utf-8")
+            with mock.patch.object(am, "fetch_issue", fetch), mock.patch.object(am, "POINTER_FILE", pointer), \
+                    redirect_stdout(io.StringIO()):
+                code = am.main(["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
+                                "--orchestrator-rate", "4", "--worker-rate", "2"])
+        self.assertEqual((code, asked), (0, [778]))
+
+    def test_a_missing_pointer_is_an_error_naming_the_option(self):
+        with tempfile.TemporaryDirectory() as d:
+            pointer = Path(d, "merge_ready.py")
+            pointer.write_text("no pointer here\n", encoding="utf-8")
+            err = io.StringIO()
+            with mock.patch.object(am, "POINTER_FILE", pointer), redirect_stderr(err):
+                code = am.main(["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
+                                "--orchestrator-rate", "4", "--worker-rate", "2"])
+        self.assertEqual(code, 1)
+        self.assertIn("--state-issue", err.getvalue())
+
+    def test_state_issue_zero_is_not_the_pointer(self):
+        asked = []
+
+        def fetch(n):
+            asked.append(n)
+            raise ValueError(f"#{n}: cannot read")
+        with mock.patch.object(am, "fetch_issue", fetch), redirect_stderr(io.StringIO()):
+            code = am.main(["pacing", "--state-issue", "0", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
+                            "--orchestrator-rate", "4", "--worker-rate", "2"])
+        self.assertEqual((code, asked), (1, [0]))
 
 
 class PacingLineTests(unittest.TestCase):
