@@ -27,6 +27,7 @@ import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.domain.household.Removal
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
@@ -70,7 +71,7 @@ class HouseholdsEmulatorTest {
 
     @Before
     fun setUp() {
-        FirebaseEmulator.requireRunning()
+        EmulatorRest.requireRunning()
         FirebaseEmulator.restoreProjectRules()
         val app = FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext)
         auth = FirebaseAuth.getInstance(app)
