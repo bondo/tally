@@ -441,7 +441,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-09 | Rules&#58; items, fields and access (lists/{lid}/items/{iid}; counters come in M2-10) | done | M2-08 | implementer |  |
 | M2-10 | Rules&#58; counted item writes and the 2,000-item cap (itemCount, haveCount, countedItem) | done | M2-09 | implementer |  |
 | M2-11 | Rules&#58; two-phase list delete (deleting flag; #208) | done | M2-10 | implementer |  |
-| M2-12 | Rules&#58; Undo create with the original adder, and the own-uid anonymise | ready | M2-10 | implementer |  |
+| M2-12 | Rules&#58; Undo create with the original adder, and the own-uid anonymise | in progress | M2-10 | implementer | [#791](https://github.com/bondo/tally/issues/791) |
 | M2-13 | Rules&#58; anonymise former members (M2.md L6, Q1 A) and its PLAN 3.1 and 3.2 rows | blocked | M2-12, M2-O1, M2-17 | implementer |  |
 | M2-14 | Rules&#58; list parts of HH-05, HH-06 and AUTH-04 (owner's unshare in Remove, each batch order) | ready | M2-08, M2-11 | implementer |  |
 | M2-15 | Rules and data&#58; invite cap of 20 per household per 24-hour window (Create invite batch) | done | M2-03 | implementer |  |
@@ -532,7 +532,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
-    n2["M2-12 Rules: Undo create with the original a… (ready)"]:::ready
+    n2["M2-12 Rules: Undo create with the original a… (in progress)"]:::progress
     n3["M2-13 Rules: anonymise former members (M… (blocked)"]:::blocked
     n4["M2-14 Rules: list parts of HH-05, HH-06 and A… (ready)"]:::ready
     n5["M2-17 Rules fuzzing: extend the M1-06 refere… (blocked)"]:::blocked
