@@ -3258,11 +3258,21 @@ notes = "From snapshot metadata (isFromCache, hasPendingWrites) and the connecti
 id = "M2-50"
 title = "Flow tests 1: :core:testing-android, the Firebase emulator REST helpers shared by both androidTest source sets"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7576210653 item 1 (docs/milestones/M2.md section 7, F5); split for size (R1-03 and R2-01 of PR 772: the harness is M2-50.3, the debug cleartext M2-50.2). Normal env (core/, settings.gradle.kts; no process file). A new Android library :core:testing-android (settings include, build file on the existing Android library convention, manifest) gets the emulator half of :core:data's androidTest FirebaseEmulator: the Auth and Firestore emulator REST calls (oobCodes, openVerificationLink, resetPassword, accounts, accountExists, disableUser, emailPrivacy, rules loading) and a new admin write past the rules for seeding (the Firestore emulator's `Authorization: Bearer owner`). The Context, FirebaseApp and Firestore half stays in :core:data; :core:testing stays a JVM module (org.json belongs in an APK only). Moved, not copied: :core:data's androidTest uses the module, and every :core:data emulator test keeps passing in the ui job. Tests first: the admin seeding write is new code, so an emulator test in :core:data shows a doc written past the rules (allowed) that the same write as a signed-in user is denied (negative), and a REST call to a stopped port fails naming the service (as requireReachable). About 300 changed lines (a move counts as a delete and an add)"
+notes = "Owner decision 7576210653 item 1 (docs/milestones/M2.md section 7, F5); split for size (R1-03 and R2-01 of PR 772: the harness is M2-50.3, the debug cleartext M2-50.2). Normal env (core/, settings.gradle.kts; no process file). A new Android library :core:testing-android (settings include, build file on the existing Android library convention, manifest) gets the emulator half of :core:data's androidTest FirebaseEmulator: the Auth and Firestore emulator REST calls (oobCodes, openVerificationLink, resetPassword, accounts, accountExists, disableUser, emailPrivacy, rules loading) (the admin seeding write is M2-50.4). The Context, FirebaseApp and Firestore half stays in :core:data; :core:testing stays a JVM module (org.json belongs in an APK only). Moved, not copied: :core:data's androidTest uses the module, and every :core:data emulator test keeps passing in the ui job. Tests first: the module is a move, so every :core:data emulator test keeps passing in the ui job. About 435 counted lines (a move counts as a delete and an add; the seeding write was split out for size, PR 782)"
+
+[[task]]
+id = "M2-50.4"
+title = "Flow tests 1e: an admin seeding write in :core:testing-android, a Firestore document written past the rules"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-50"]
+notes = "Split from M2-50 for size (PR 782 was 551 counted lines). Owner decision 7576210653 item 1 (M2.md section 7, F5). Normal env (core/testing-android, core/data androidTest). EmulatorRest.seedDocument(path, fields, port): the Firestore emulator's REST write with `Authorization: Bearer owner`, which skips the rules, for seeding what a flow test starts from; a refused connection fails naming the service (as requireReachable). Tests first: an emulator test in :core:data shows a doc written past the rules (allowed, read back under allow-all rules), and negative cases: the same write as a signed-in user is denied (PERMISSION_DENIED), and a REST call to a stopped port fails with 'Firestore emulator is not reachable'. The first commit may hold a stub that throws so the test compiles and fails for the right reason. About 120 changed lines"
 
 [[task]]
 id = "M2-50.2"
@@ -3341,7 +3351,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-51"]
+depends_on = ["M2-51", "M2-50.4"]
 notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12). Normal env. :app androidTest on M2-50.3's harness with M2-51's step helpers, ATF checks on (P15), nodes by string resources and tags. Each screen once on the device, only screens no other flow test opens (the inventory in M2.md section 7): reset password (AUTH-08: the Auth emulator's oobCodes gets a PASSWORD_RESET code for the email; negative: an unknown email shows the same neutral message and gets no code), change password (AUTH-10: sign out and in again with the new password works; negative: a wrong current password shows its field error and the old password still signs in), edit your name in Account (AUTH-12, wireframe 43: Account and the own member doc show the new name), delete account (AUTH-04, wireframe 18 dialogs: the account is gone from the Auth emulator and the app is back at sign-in; negative: Cancel keeps the account), update screen (START-01: the config doc's minVersionCode above the app's version code, written with the emulator's admin access, shows Update the app; negative: equal to it starts normally). Test-only row: a found product bug gets its failing test first, then the fix (M2.md F11). About 400 changed lines"
 
 [[task]]
@@ -3411,7 +3421,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-50.3", "M2-20", "M2-32"]
+depends_on = ["M2-50.3", "M2-50.4", "M2-20", "M2-32"]
 notes = "Owner decision 7576375018 item 3, its correctness part (M2.md section 7, F15). Normal env. :app androidTest on M2-50.3's harness: a list of 2,000 items seeded with the emulator's admin access, itemCount 2000 and haveCount equal to the seeded have items (L2), mixed names (Danish letters, case, accents, for L12) and years; its creator signs in and opens it: progress k of 2000, the first item by L12's order at the top, scrolling reaches the last item by that order, I have it on the last item makes k+1 on screen and on the list doc (a counted write at the cap, M2-20). Negative cases: Add item shows This list is full (L8) and the emulator still holds 2,000 items; no ANR or crash while scrolling (the test's own run finishes and logcat has no FATAL EXCEPTION). Not M2-20's count-equals-recount property tests or M2-10's rules cap tests. Test-only row (F11). About 250 changed lines"
 
 [[task]]
@@ -3431,8 +3441,8 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-50", "M2-50.2"]
-notes = "Owner decision 7576375018 item 4 (M2.md section 7, F13). Tooling env (TALLY_TASK=tooling: the ui job in ci.yml and check_ui_emulators.py), owner merge. An androidTest in :app runs in the app's process and cannot outlive its death, so a new com.android.test module (self-instrumenting, its own process) drives the benchmark build (M2-42: the emulator suite, R8 as shipped, test tags as resource ids) with UiAutomator; settings.gradle.kts, verify.sh's compile step and the ui job's script run it inside the same emulators:exec (EXPECTED_UI and its tests change first). The module's own process seeds through :core:testing-android (M2-50) and needs cleartext to 10.0.2.2: scripts/check_build_guards.py's exception extends to that module's network security config alone (10.0.2.2 only, as M2-50.2's for app/src/debug), test first with the same negative cases. Process death: type the state, press Home, `am kill` the package (the system's background kill), back through Recents. Create account: the email and name survive rotation (landscape and back) and process death (SavedStateHandle); negative cases: the password never survives process death (CreateAccountViewModel R1-02), and no account exists on the Auth emulator for the email until Create is tapped. Tests first. About 400 changed lines"
+depends_on = ["M2-50", "M2-50.4", "M2-50.2"]
+notes = "Owner decision 7576375018 item 4 (M2.md section 7, F13). Tooling env (TALLY_TASK=tooling: the ui job in ci.yml and check_ui_emulators.py), owner merge. An androidTest in :app runs in the app's process and cannot outlive its death, so a new com.android.test module (self-instrumenting, its own process) drives the benchmark build (M2-42: the emulator suite, R8 as shipped, test tags as resource ids) with UiAutomator; settings.gradle.kts, verify.sh's compile step and the ui job's script run it inside the same emulators:exec (EXPECTED_UI and its tests change first). The module's own process seeds through :core:testing-android (M2-50, M2-50.4) and needs cleartext to 10.0.2.2: scripts/check_build_guards.py's exception extends to that module's network security config alone (10.0.2.2 only, as M2-50.2's for app/src/debug), test first with the same negative cases. Process death: type the state, press Home, `am kill` the package (the system's background kill), back through Recents. Create account: the email and name survive rotation (landscape and back) and process death (SavedStateHandle); negative cases: the password never survives process death (CreateAccountViewModel R1-02), and no account exists on the Auth emulator for the email until Create is tapped. Tests first. About 400 changed lines"
 
 [[task]]
 id = "M2-65"
@@ -3741,7 +3751,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
 notes = "Opus worker (docs/reviews/README.md 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace.py check --milestone M2, the coverage donuts); story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
