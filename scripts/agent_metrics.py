@@ -239,8 +239,9 @@ def _parse_block(kind, lines, start, name, errors):
     return rows, i
 
 
-def build(texts, names=None):
-    """Parse comment bodies. Returns (sorted rows as dicts keyed by COLUMNS, error strings)."""
+def build(texts, names=None, only=None):
+    """Parse comment bodies. Returns (sorted rows as dicts keyed by COLUMNS, error strings). only: a tuple of kinds whose rows
+    are kept and duplicate-checked (blocks of other kinds are still parsed for errors but their rows are dropped)."""
     names = names or [f"input{n + 1}" for n in range(len(texts))]
     errors, out = [], []
     sessions, rounds, reviews, bugs = {}, {}, {}, {}
@@ -259,6 +260,8 @@ def build(texts, names=None):
                 continue
             rows, i = _parse_block(kind, lines, i + 1, name, errors)
             for lineno, row in rows:
+                if only is not None and kind not in only:
+                    continue
                 if kind == "session" and row["session_id"]:
                     prev = sessions.setdefault(row["session_id"], f"{name}:{lineno}")
                     if prev != f"{name}:{lineno}":
@@ -500,7 +503,7 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
             except ValueError as e:
                 errors.append(f"{name}: comment has no usable created_at ({e})")
                 continue
-            rows, row_errors = build([body], [name])
+            rows, row_errors = build([body], [name], only=("session",))
             errors += row_errors
             for row in rows:
                 if row["row_type"] != "session":
@@ -508,17 +511,19 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
                 if not row["cost_usd"]:
                     errors.append(f"{name}: session {row['session_id'] or '?'} has no cost_usd (never estimated, never zero)")
                 elif row["session_id"] in seen and seen[row["session_id"]][1] == row["cost_usd"]:
-                    continue  # an identical row posted twice counts once
+                    first = seen[row["session_id"]]  # an identical row posted twice counts once, at its earliest posting
+                    first[2] = min(first[2], created)
                 elif row["session_id"] in seen:
                     errors.append(f"{name}: duplicate session_id {row['session_id']!r} with a different cost "
                                   f"(first in {seen[row['session_id']][0]})")
                 else:
-                    seen[row["session_id"]] = (name, row["cost_usd"])
-                    if week_start <= created <= now:
-                        posted += Fraction(row["cost_usd"])
-                        counted += 1
-                    if day_start < created <= now:  # its own window: the first day after a reset still holds last week's rows
-                        day["orchestrator" if row["role"] == "orchestrator" else "worker"] += Fraction(row["cost_usd"])
+                    seen[row["session_id"]] = [name, row["cost_usd"], created, row["role"]]
+    for _, cost, created, role in seen.values():
+        if week_start <= created <= now:
+            posted += Fraction(cost)
+            counted += 1
+        if day_start < created <= now:  # its own window: the first day after a reset still holds last week's rows
+            day["orchestrator" if role == "orchestrator" else "worker"] += Fraction(cost)
     if errors:
         return None, errors
     live_lump, live_count = live, 0
@@ -584,9 +589,12 @@ def pacing_line(v, worker_arg, worker_given):
             f"workers {_usd(v['worker_24h'] / 24, 1)}/h{'; the live lump is not in it' if v['live_lump'] else ''}).\n")
 
 
+POINTER_FILE = Path(__file__).parent / "merge_ready.py"
+
+
 def _pointer_issue():
     """STATE_ISSUE of the pointer file (ORCHESTRATION 3.4), read as text; a ValueError when it is not there."""
-    found = re.search(r"^STATE_ISSUE\s*=\s*(\d+)", (Path(__file__).parent / "merge_ready.py").read_text(encoding="utf-8"), re.M)
+    found = re.search(r"^STATE_ISSUE\s*=\s*(\d+)", POINTER_FILE.read_text(encoding="utf-8"), re.M)
     if not found:
         raise ValueError("STATE_ISSUE not found in the pointer file; pass --state-issue")
     return int(found.group(1))
@@ -618,7 +626,7 @@ def pacing_main(argv):
         resets, now = _instant(args.resets_at, "--resets-at"), _instant(args.now, "--now")
         chain = []
         if not args.comments:
-            chain, chain_errors = chain_sources(args.state_issue or _pointer_issue(),
+            chain, chain_errors = chain_sources(_pointer_issue() if args.state_issue is None else args.state_issue,
                                                 min(resets - datetime.timedelta(days=7), now - datetime.timedelta(hours=24)))
             if chain_errors:
                 print("\n".join(chain_errors), file=sys.stderr)
