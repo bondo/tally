@@ -7,8 +7,9 @@ story it sits under, n counting from 1 (gaps allowed, never reused), the milesto
 A test names what it covers in a whole-line comment, task id first: `trace:` and then `M2-30 LIST-02.1 LIST-02.3` (`//` in .kt
 and .ts, `#` in .py); a task id alone is valid. Tags go only in the test trees of TESTING.md section 1 (TREES: the level).
 A line is traced when a tag names it, charter-only when only a charter of TESTING.md section 7 names it (its Lines column),
-untraced otherwise. `check` also fails on an untraced line of a closed milestone (every row done or
-dropped; a todo or parked row, owner rows too, keeps it open) or of --milestone Mx. `report [--json]` prints the counts and levels.
+untraced otherwise. `check` also fails on an untraced line of a closed milestone (every row done, dropped or parked, as tasks.py
+defers parked rows out of a milestone; a todo row, owner rows too, keeps it open) or of --milestone Mx. `report [--json]` prints
+the counts and levels.
 
 Exit 1 prints `file:line: reason` for each violation. Standard library only.
 """
@@ -37,7 +38,7 @@ TASK_ID = re.compile(r"^[A-Z][A-Z0-9.]*-(?:\d+|O\d+|FU)(?:\.\d+)*$")
 LINE_ID = re.compile(r"^[A-Z]+-\d{2}\.[1-9]\d*$")
 LEVELS = ("component", "integration", "system")
 MARKERS = {".kt": "//", ".ts": "//", ".py": "#"}
-SKIP_DIRS = {".git", "node_modules", "build", ".gradle", "__pycache__", ".venv", "venv", ".idea", ".mypy_cache", ".ruff_cache"}
+SKIP_DIRS = {".git", "node_modules", "build", ".gradle", "__pycache__", ".venv", "venv", ".idea", ".mypy_cache", ".ruff_cache", ".claude"}
 TREES = (  # the test trees of TESTING.md section 1: (level, path)
     ("component", re.compile(r"^core/[^/]+/src/test/|^app/src/test/|^scripts/test_[^/]*\.py$|^scripts/hooks/test_[^/]*\.py$")),
     ("integration", re.compile(r"^firebase/test/|^core/[^/]+/src/androidTest/")),
@@ -134,11 +135,12 @@ def task_rows(root: Path) -> list[tuple[str, str, str]]:
 
 
 def closed_milestones(rows: list[tuple[str, str, str]]) -> set[str]:
-    """Milestones with rows, all of them done or dropped (a todo or parked row, owner rows too, keeps one open)."""
+    """Milestones whose rows are all done, dropped or parked (tasks.py defers parked rows, owner decision 7436163716), at least
+    one not parked. A todo row, owner rows too, keeps a milestone open."""
     by: dict[str, set[str]] = {}
     for _, ms, status in rows:
         by.setdefault(ms, set()).add(status)
-    return {ms for ms, statuses in by.items() if statuses <= {"done", "dropped"}}
+    return {ms for ms, statuses in by.items() if statuses <= {"done", "dropped", "parked"} and statuses != {"parked"}}
 
 
 def level_of(rel: str) -> str | None:
