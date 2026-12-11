@@ -21,6 +21,7 @@ object EmulatorRest {
     private const val CONNECT_TIMEOUT_MS = 2_000
     internal const val ADMIN = "Bearer owner"
     private const val RULES_FILE = "firestore.rules"
+    private const val DOCUMENTS = "projects/$PROJECT_ID/databases/(default)/documents"
 
     /** Fails the test, naming the service, when nothing listens at [host]:[port]: the emulators are not running. */
     fun requireReachable(
@@ -54,6 +55,22 @@ object EmulatorRest {
             ),
             "Loading rules",
         )
+
+    /**
+     * Commits [writes] (REST `Write` objects, each naming its document by [document]) past the rules, as another
+     * phone's write while the one under test is offline: the Firestore emulator takes [ADMIN] as admin access.
+     */
+    fun commitAsAdmin(vararg writes: JSONObject) =
+        send(
+            "POST",
+            URL("http://$HOST:$FIRESTORE_PORT/v1/$DOCUMENTS:commit"),
+            JSONObject().put("writes", JSONArray(writes.toList())),
+            "Committing as an administrator",
+            ADMIN,
+        )
+
+    /** The REST name of the document at [path]. */
+    fun document(path: String) = "$DOCUMENTS/$path"
 
     /** Answers the response body. */
     internal fun send(

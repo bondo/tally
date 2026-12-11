@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemBatch
 import dk.bjarkebjarke.tally.domain.list.ItemChange
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -143,6 +144,13 @@ class FirestoreItems(
             ItemAdd.Failed // the instance a sign-out terminated
         }
     }
+
+    override suspend fun save(
+        listId: String,
+        itemId: String,
+        fields: ItemFields,
+        have: Boolean,
+    ): ItemSave = ItemSave.Failed
 
     /** Why [fields] cannot be added: the name first, then a list not in the copy, the years, the cap of M2.md L8. */
     private fun refusal(
