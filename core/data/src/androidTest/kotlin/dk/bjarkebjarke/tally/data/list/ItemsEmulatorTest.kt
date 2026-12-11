@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
@@ -325,6 +326,22 @@ class ItemsEmulatorTest {
             assertEquals(listOf("Dune", true, 2001L), listOf(item["name"], item["have"], item["reReleaseYear"]))
             val list = on.read("lists/$listId")
             assertEquals(listOf(1L, 1L, id), listOf(list["itemCount"], list["haveCount"], list["countedItem"]))
+            // The same stale sheet ticked offline: the copy holds the tick already, so no counted batch is queued.
+            val db = on.session.firestore()
+            db.disableNetwork().await()
+            assertEquals(ItemSave.Saved, items.save(listId, opened, ItemFields("Dune", 1984, 2001), true))
+            assertEquals(1L, db.document("lists/$listId").get(Source.CACHE).await()["haveCount"])
+            db.enableNetwork().await()
+            synced()
+            // A Save that changes nothing writes nothing: no update() of the stamps alone.
+            val saved = on.read("lists/$listId/items/$id").getTimestamp("updatedAt")
+            val current = shown.item()
+            val same = ItemFields(current.name, current.releaseYear, current.reReleaseYear)
+            assertEquals(ItemSave.Saved, items.save(listId, current, same, current.have))
+            synced()
+            assertEquals(saved, on.read("lists/$listId/items/$id").getTimestamp("updatedAt"))
+            val counted = on.read("lists/$listId")
+            assertEquals(listOf(1L, 1L), listOf(counted["itemCount"], counted["haveCount"]))
             assertEquals(ItemSave.Removed, items.save(listId, opened.copy(id = "noSuchItem0000000000"), fields, false))
         }
 
@@ -345,10 +362,15 @@ class ItemsEmulatorTest {
                 JSONObject().put("delete", EmulatorRest.document("lists/$listId/items/$id")),
                 JSONObject().put("transform", count.put("fieldTransforms", JSONArray().put(minusOne))),
             )
-            db.enableNetwork().await()
-            // The edit's update() fails on the missing item and the flip's batch is denied. A set(merge) would be a
-            // create, which the rules deny as well: this shows the server state, not the write's kind.
-            synced()
+            // With the rules off, only update()'s precondition fails the edit and the flip's batch on the missing
+            // item: a set(merge) would create it again.
+            FirebaseEmulator.loadAllowAllRules()
+            try {
+                db.enableNetwork().await()
+                synced()
+            } finally {
+                FirebaseEmulator.restoreProjectRules()
+            }
             shown.until { (it as? OpenList.Open)?.items?.isEmpty() == true }
             assertFalse(on.read("lists/$listId/items/$id").exists())
             val list = on.read("lists/$listId")
