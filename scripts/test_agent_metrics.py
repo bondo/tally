@@ -1642,6 +1642,14 @@ class UsageRowTests(unittest.TestCase):
             self.assertRejected(usage_row(read_at=bad), "read_at")
             self.assertRejected(usage_row(resets=bad), "resets_at")
 
+    def test_read_at_lies_in_the_week_before_resets_at(self):
+        for good in ("2026-12-07T08:00:00Z", "2026-12-10T09:00:00Z", "2026-12-14T07:59:59Z"):  # resets_at minus 7 days, up to a second before it
+            self.assertEqual(self.errors(usage_row(read_at=good))[1], [], good)
+        for bad in ("2026-12-07T07:59:59Z", "2026-11-01T09:00:00Z", WINDOW, "2026-12-15T09:00:00Z"):
+            rows, errors = self.errors(usage_row(read_at=bad))
+            self.assertEqual(rows, [], bad)
+            self.assertTrue(any(bad in e and WINDOW in e and "window" in e for e in errors), (bad, errors))
+
     def test_one_read_at_twice_is_a_duplicate(self):
         _, errors = self.errors(usage_row(), usage_row(percent="41"))
         self.assertTrue(any("duplicate usage reading" in e for e in errors), errors)
@@ -1695,6 +1703,14 @@ class ReadingCommandTests(unittest.TestCase):
             self.assertEqual((code, out), (1, ""), (flag, bad))
             self.assertTrue(err, (flag, bad))
             self.assertNotIn("Traceback", err)
+
+    def test_a_reading_outside_its_own_window_prints_nothing_and_exits_1(self):
+        for now in ("2026-12-15T09:00:00Z", WINDOW, "2026-11-01T09:00:00Z"):
+            args = list(self.ARGS)
+            args[args.index("--now") + 1] = now
+            code, out, err = self.reading(*args)
+            self.assertEqual((code, out), (1, ""), now)
+            self.assertIn("window", err)
 
     def test_every_option_is_required(self):
         for flag in ("--percent", "--spent", "--resets-at", "--now"):
@@ -1802,6 +1818,13 @@ class CalibrateTests(unittest.TestCase):
             code, out, err = self.calibrate([usage_comment(1, "2026-12-10T10:00:00Z", usage_row(percent=bad))])
             self.assertEqual((code, out), (1, ""), bad)
             self.assertIn("percent", err)
+
+    def test_a_reading_stamped_outside_its_window_is_an_error_not_part_of_the_fit(self):
+        # a stale resetsAt copied after a reset: read on 12-15, filed under the window that reset on 12-14
+        rows = [usage_row(), usage_row("2026-12-15T09:00:00Z", "4", "30"), usage_row("2026-12-15T10:00:00Z", "5", "40")]
+        code, out, err = self.calibrate([usage_comment(1, "2026-12-15T11:00:00Z", *rows)], budget="2900")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("2026-12-15T09:00:00Z", err)
 
     def test_an_identical_reading_posted_twice_counts_once(self):
         a = usage_comment(1, "2026-12-10T10:00:00Z", usage_row())
