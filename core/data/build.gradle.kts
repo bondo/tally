@@ -50,19 +50,3 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(project(":core:testing-android"))
 }
-
-// DIAGNOSIS ONLY (M2-20 S2-01, R3-01), reverted before the final push: the ui job prints only the first 7000 bytes of
-// the result XML, so this prints each failed instrumented test with its message once the connected tests have run.
-val printAndroidTestFailures =
-    tasks.register("printAndroidTestFailures") {
-        val outputs = layout.buildDirectory.dir("outputs")
-        doLast {
-            val failed = Regex("<testcase [^>]*>\\s*<failure[\\s\\S]{0,2500}")
-            outputs.get().asFile.walkTopDown().filter { it.name.endsWith(".xml") }.forEach { file ->
-                failed.findAll(file.readText()).forEach { println("M2-20 DIAGNOSIS failed: " + it.value) }
-            }
-        }
-    }
-tasks.configureEach {
-    if (name == "connectedDebugAndroidTest") finalizedBy(printAndroidTestFailures)
-}
