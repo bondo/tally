@@ -322,11 +322,13 @@ def tasks_script(dest):
 
 
 def run_tasks(dest, script, command, notes):
-    """(output, problem) for tasks.py ready or review. Its `warning:` lines (stderr, exit 0) become NOTEs."""
+    """(output, problem) for tasks.py ready, review or drift (drift reads no state body). Its `warning:` lines (stderr, exit 0) become NOTEs."""
     args = [script, "--file", Path(dest, "tasks.toml")]
     for flag, name in (("--issues", "issues.json"), ("--prs", "prs.json"), ("--followups", "followups.json")):
         args += [flag, Path(dest, name)]
-    code, out, err = run_script([*args, "--state", Path(dest, "state.md"), command])
+    if command != "drift":
+        args += ["--state", Path(dest, "state.md")]
+    code, out, err = run_script([*args, command])
     if code != 0:
         return None, f"tasks.py {command} failed: {_why(err, code)}"
     if not out.strip():
