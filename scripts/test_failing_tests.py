@@ -99,6 +99,32 @@ class AndroidTestResults(Cli):
         self.assertEqual(lines[1], "    java.lang.AssertionError: expected:<1> but was:<2>")
         self.assertEqual(lines[2], "    \tat a.b.BadTest.breaks(BadTest.kt:9)")
 
+    def agp_failure(self, trace):
+        body = "\n".join(trace).replace("<", "&lt;")
+        path = self.dir / "app/build/outputs/androidTest-results/connected/debug/TEST-Pixel-app.xml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            f'<?xml version="1.0"?><testsuites><testsuite name="s" tests="1">'
+            f'<testcase name="breaks" classname="a.b.BadTest" time="0.1"><failure>{body}</failure></testcase></testsuite></testsuites>'
+        )
+        return self.run_cli(str(self.dir / "app/build/outputs")).stdout.splitlines()
+
+    def test_the_test_source_frame_is_printed_when_assert_frames_fill_the_first_lines(self):
+        """R2-01: a bare assertFalse trace is 5 org.junit.Assert lines before the test's own frame."""
+        asserts = [f"\tat org.junit.Assert.f{i}(Assert.java:{i})" for i in range(5)]
+        lines = self.agp_failure(["java.lang.AssertionError", *asserts[:4], "\tat a.b.BadTest.breaks(BadTest.kt:9)", "\tat other.Runner.run(R.kt:1)"])
+        self.assertEqual(lines[0], "failing test: a.b.BadTest.breaks")
+        self.assertEqual(len(lines), 7)
+        self.assertEqual(lines[-1], "    \tat a.b.BadTest.breaks(BadTest.kt:9)")
+
+    def test_the_test_frame_is_not_repeated_when_it_is_already_printed(self):
+        lines = self.agp_failure(["java.lang.AssertionError", "\tat a.b.BadTest.breaks(BadTest.kt:9)", "\tat x.Y.z(Y.kt:1)"])
+        self.assertEqual(len(lines), 4)
+
+    def test_a_trace_without_a_test_frame_prints_only_the_first_lines(self):
+        lines = self.agp_failure(["java.lang.AssertionError", *[f"\tat org.junit.Assert.f{i}(Assert.java:{i})" for i in range(9)]])
+        self.assertEqual(len(lines), 6)
+
     def test_a_passing_connected_run_prints_nothing(self):
         self.xml("app/build/outputs/androidTest-results/connected/debug/TEST-Pixel-app.xml", PASS)
         self.assertEqual(self.run_cli(str(self.dir / "app/build/outputs")).stdout, "")
