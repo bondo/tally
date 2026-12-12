@@ -357,7 +357,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-192 | Tooling&#58; context_guard re-arms its reminders after a compaction, and the 1M hard stage fires be… | done | none | implementer | [#560](https://github.com/bondo/tally/issues/560) |
 | M1-202 | Fix the type-resolved detekt findings in &#58;app and &#58;core&#58;data before the detekt 2 migration (M1-20… | done | none | implementer |  |
 | M1-212 | Process&#58; implementers on UI and docs tasks run verify.sh --fast instead of the full run (owner d… | done | none | implementer |  |
-| M1-242 | Tooling&#58; the orchestrator card step 4 says the wake digest's Drift section carries drift (no hand … | ready | M1-229 | implementer |  |
+| M1-242 | Tooling&#58; the orchestrator card step 4 says the wake digest's Drift section carries drift (no hand … | in progress | M1-229 | implementer | [#847](https://github.com/bondo/tally/issues/847) |
 | M1-233 | Tooling&#58; scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records… | blocked | M1-228, M1-229, M1-230, M1-231 | implementer |  |
 | M1-213 | Analysis&#58; measure where check time goes (rules tests, prompt rule tests, hook tests, Gradle) an… | done | none | implementer |  |
 | M1-213.1 | Tooling&#58; a warm Gradle daemon in the six gate self-test scripts, test_pit_task.py and testLicens… | done | none | implementer |  |
@@ -420,7 +420,7 @@ flowchart LR
     n4["M1-231 Tooling: scripts/round_rows.py writes… (ready)"]:::ready
     n5["M1-241 Tooling: merge_ready.py: a main chang… (ready)"]:::ready
     n6["M1-232 Tooling: scripts/defer.py applies the F… (blocked)"]:::blocked
-    n7["M1-242 Tooling: the orchestrator card step 4 s… (ready)"]:::ready
+    n7["M1-242 Tooling: the orchestrator card step 4 s… (in progress)"]:::progress
     n8["M1-233 Tooling: scripts/approve_facts.py repor… (blocked)"]:::blocked
     n9["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n10["M1-234 Tooling: orch_wake.py prints one resul… (blocked)"]:::blocked
