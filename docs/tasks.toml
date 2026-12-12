@@ -3781,8 +3781,68 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M1-32", "M1-O3"]
-notes = "Moved from M1-23 (owner decision 7575777540 on #733), so the rest of M1 is not blocked by it. Dropped if the Identity Platform upgrade needs billing (OQ-25, M1-O3). Names the QR code library for the licence approval (#198 item 7). M2-49 checks whether TOTP enrollment works while mfa.state is DISABLED and, if it is refused, reports to the orchestrator, which asks the owner before any change. Earlier work: handoff/m1-totp-23.md, branch m1/totp-23 @75ac147. Waits for the owner's answer on #744 (mfa.state enrollment check); the implementer parked on branch m1/totp-23 resumes it"
+depends_on = ["M1-32", "M1-O3", "M2-49.1", "M2-49.2", "M2-49.3", "M2-49.4", "M2-49.5", "M2-O4"]
+notes = "Moved from M1-23 (owner decision 7575777540 on #733), so the rest of M1 is not blocked by it. Dropped if the Identity Platform upgrade needs billing (OQ-25, M1-O3). Names the QR code library for the licence approval (#198 item 7). Split (size, about 400 counted lines or more): closes when M2-49.1 to M2-O4 are all done. Owner decision 7626168106 on #808: #744 is dropped; an enrollment refusal while mfa.state is DISABLED is handled in code with a clear error (M2-49.2), and the owner tries it on a device before release (M2-O4). Earlier work: handoff/m1-totp-23.md at 75ac147 (deleted in #820)"
+
+[[task]]
+id = "M2-49.1"
+title = "TOTP domain model: TotpCode, TotpSecret, otpauth URI, TotpAnswer"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32"]
+notes = "Split from M2-49 (size). Pure Kotlin in core/domain, whole numbers only: TotpCode (exactly 6 ASCII digits; parse drops spaces and refuses anything else), TotpSecret (base32 key, shown in groups of 4), TotpSetup (secret, account email, issuer Tally; the otpauth://totp URI with the label and issuer percent-encoded, SHA1, 6 digits, 30 seconds), TotpAnswer (Done, WrongCode, TooManyAttempts, NoConnection, RecentLoginRequired, NotSignedIn, EnrollmentRefused, Failed). Property tests for the URI (parses back to the same parts for any email) and for the code parser. About 200 counted lines"
+
+[[task]]
+id = "M2-49.2"
+title = "TOTP Firebase adapter: enrol, finish, turn off, with the enrollment refusal as its own answer"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-49.1"]
+notes = "Split from M2-49 (size). The TotpMultiFactor port in core/domain and its fake; the Firebase adapter over MultiFactor getSession, TotpMultiFactorGenerator generateSecret and assertionForEnrollment, enroll, unenroll; Firebase's exceptions mapped to TotpAnswer, a refused enrollment (while mfa.state is DISABLED or the provider is not enabled) as EnrollmentRefused so the screens can show a clear error (owner decision 7626168106 on #808). A unit test maps a faked enrollment refusal to EnrollmentRefused (owner decision 7626168106 item 2; the Auth emulator does not exercise TOTP). About 300 counted lines"
+
+[[task]]
+id = "M2-49.3"
+title = "Second factor at sign-in and at re-auth (wireframe 31 view model)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-49.2", "M1-22.1"]
+notes = "Split from M2-49 (size). The resolver for sign-in (AUTH-07.1, AUTH-08.4) and the second factor at PasswordAuthentication.reauthenticate and the recent sign-in of M1-32 (AUTH-04.4); the view model of wireframe 31: a wrong code is a field error, too many attempts is the try-again-later message (AUTH-09.3). About 350 counted lines"
+
+[[task]]
+id = "M2-49.4"
+title = "TOTP enrol and turn-off view models (wireframes 29 and 30)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-49.2", "M2-49.3"]
+notes = "Split from M2-49 (size). View models for the warning and enrol steps (on only after a correct code, AUTH-09.1, AUTH-09.2; the warning never mentions an administrator, OQ-28), the turn-off after a recent sign-in with a code (AUTH-09.4), not offered for a Google account (AUTH-09.5), and the enrollment refusal as a clear error state. About 300 counted lines"
+
+[[task]]
+id = "M2-49.5"
+title = "TOTP screens, routes, QR code with ZXing core, strings en and da"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-49.4"]
+notes = "Split from M2-49 (size). Screens of wireframes 29, 30 and 31, their routes and the Account entry, the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml here and nowhere earlier), strings en and da, Compose tests; goldens may split off. About 450 counted lines"
+
+[[task]]
+id = "M2-O4"
+title = "Owner try-out of TOTP on a device with the real project, before release"
+milestone = "M2"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-49.5"]
+notes = "Split from M2-49 (owner decision 7626168106 on #808). On a device with the real Firebase project: enrol, sign in with a code, re-auth with a code, turn off, and see the clear error if enrollment is refused while mfa.state is DISABLED. If enrollment is refused, the owner picks the project config change then; the orchestrator does not change project config (owner decision 7626168106 item 3). Before release"
 
 [[task]]
 id = "M2-38"
