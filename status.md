@@ -998,5 +998,4 @@ flowchart LR
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
 - **PR to merge** [#822](https://github.com/bondo/tally/issues/822): M2-20&#58; the counted tick, untick and delete (part 1 of M2-20)
-- **PR to merge** [#825](https://github.com/bondo/tally/issues/825): M2-28 part 1&#58; export data read and view model (L17)
 - **task** M1-FU: waits on M1-48
