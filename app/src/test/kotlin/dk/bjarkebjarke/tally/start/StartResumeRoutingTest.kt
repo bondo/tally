@@ -43,6 +43,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
+// trace: M1-32.8 AUTH-04.2 AUTH-04.4
+
 /** M1-32.8 (AUTH-04): the start finishes an unfinished account deletion before any start gate shows. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)

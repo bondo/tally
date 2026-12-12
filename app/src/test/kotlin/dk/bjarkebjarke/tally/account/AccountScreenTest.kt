@@ -26,6 +26,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// trace: M1-25 AUTH-03.3 AUTH-03.4
+
 /** M1-25 (AUTH-03, wireframes 18, 39 and 45): the Account screen in English and Danish, its switch and its dialog. */
 @RunWith(RobolectricTestRunner::class)
 class AccountScreenTest {

@@ -16,6 +16,8 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
+// trace: M1-135 AUTH-08.1 AUTH-10.2
+
 /** M1-135 (AUTH-08, AUTH-10, SYNC-03): what "Send link" leaves on the reset screen, with a fake for each answer. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ResetPasswordViewModelTest {

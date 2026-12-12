@@ -19,6 +19,9 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
+// trace: M1-16 AUTH-01.3 AUTH-01.6 AUTH-01.7
+// trace: M1-130 AUTH-10.3
+
 /** M1-16 (AUTH-01, SYNC-03): what "Continue with Google" leaves on the sign-in screen, with fakes for every outcome. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SignInViewModelTest {

@@ -92,6 +92,8 @@ private class Server :
     }
 }
 
+// trace: M1-32.8 AUTH-04.4
+
 /** M1-32.8 (AUTH-04): the start finishes a deletion the marker says is unfinished, before the start gates. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ResumeDeletionTest {

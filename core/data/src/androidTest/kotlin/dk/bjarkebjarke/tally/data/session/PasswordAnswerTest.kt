@@ -14,6 +14,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
+// trace: M1-121 AUTH-07.3
+
 /**
  * M1-121: Firebase's exceptions as answers, with those the Auth emulator does not raise (no connection, too many
  * attempts, the project's password policy). On the phone, not the JVM: the exceptions need Android to be made.

@@ -16,6 +16,8 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
+// trace: M1-134 AUTH-07.1 AUTH-07.2 AUTH-07.3 AUTH-07.4 AUTH-10.2
+
 /** M1-134 (AUTH-07, OQ-34(c), SYNC-03): what "Sign in" leaves on the email screen, with a fake for each answer. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class EmailSignInViewModelTest {

@@ -51,6 +51,8 @@ import java.util.Collections
 import javax.inject.Inject
 import javax.inject.Provider
 
+// trace: M1-88 AUTH-01.3
+
 /**
  * M1-88: Google sign-in and sign-out are built from the graph's bindings, here fakes in place of Firebase and
  * Credential Manager (SessionModule) and of the network check, and sign-out's steps 2 to 5 run in the application

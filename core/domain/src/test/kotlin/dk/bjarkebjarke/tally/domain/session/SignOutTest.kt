@@ -22,6 +22,8 @@ import kotlinx.coroutines.test.runTest
 private const val WAIT = "awaitPendingWrites"
 private val SIGNED_OUT = listOf("clear", "cleared", "signOut", "clearCredentialState")
 
+// trace: M1-14 AUTH-03.1 AUTH-03.2 AUTH-03.3 AUTH-03.4 AUTH-03.5
+
 /** One phone with fakes; [steps] is every fake's calls, in order. */
 private class Phone(
     scope: CoroutineScope,

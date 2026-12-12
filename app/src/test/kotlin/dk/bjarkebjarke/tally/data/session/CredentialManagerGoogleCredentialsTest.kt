@@ -36,6 +36,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.util.Base64
 
+// trace: M1-66 AUTH-01.3 AUTH-01.6
+
 /**
  * M1-66: Credential Manager with the Sign in with Google button flow, against a fake Credential Manager (Google sign-in
  * is not enabled in Firebase yet, and unit tests have no network). Here in `:app`, the only module with the offline
