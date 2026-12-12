@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 268/272 (98%) | 4 |
-| M2 | Inventory lists | 44/107 (41%) | 63 |
+| M2 | Inventory lists | 45/110 (40%) | 65 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -415,7 +415,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 44/107 done (41%), 63 open.
+**Progress:** 45/110 done (40%), 65 open.
 
 ### Tasks
 
@@ -436,7 +436,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-10 | Rules&#58; counted item writes and the 2,000-item cap (itemCount, haveCount, countedItem) | done | M2-09 | implementer |  |
 | M2-11 | Rules&#58; two-phase list delete (deleting flag; #208) | done | M2-10 | implementer |  |
 | M2-12 | Rules&#58; Undo create with the original adder, and the own-uid anonymise | done | M2-10 | implementer |  |
-| M2-13 | Rules&#58; anonymise former members (M2.md L6, Q1 A) and its PLAN 3.1 and 3.2 rows | ready | M2-12, M2-O1, M2-17 | implementer |  |
+| M2-13 | Rules&#58; anonymise former members (M2.md L6, Q1 A) and its PLAN 3.1 and 3.2 rows | in progress | M2-12, M2-O1, M2-17 | implementer | [#827](https://github.com/bondo/tally/issues/827) |
 | M2-14 | Rules&#58; list parts of HH-05, HH-06 and AUTH-04 (owner's unshare in Remove, each batch order) | done | M2-08, M2-11 | implementer |  |
 | M2-15 | Rules and data&#58; invite cap of 20 per household per 24-hour window (Create invite batch) | done | M2-03 | implementer |  |
 | M2-15.1 | Rules&#58; the invite create requires the household's invite-cap update (getAfter, countedInvite == the… | done | M2-15 | implementer |  |
@@ -519,13 +519,16 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3, M2-49.1, M2-49.2, M2-49.3, M2-49.4, M2-49.5, M2-O4 | implementer |  |
 | M2-49.1 | TOTP domain model&#58; TotpCode, TotpSecret, otpauth URI, TotpAnswer | done | M1-32 | implementer |  |
 | M2-49.2 | TOTP Firebase adapter&#58; enrol, finish, turn off, with the enrollment refusal as its own answer | done | M2-49.1 | implementer |  |
-| M2-49.3 | Second factor at sign-in and at re-auth (wireframe 31 view model) | ready | M2-49.2, M1-22.1 | implementer |  |
+| M2-49.3 | Second factor at sign-in and at re-auth (wireframe 31 view model) | blocked | M2-49.2, M1-22.1, M2-49.3.1, M2-49.3.2, M2-49.3.3 | implementer |  |
+| M2-49.3.1 | Second factor domain&#58; SecondFactorRequired, SecondFactorResolver, SecondFactor.submit | done | M2-49.2 | implementer |  |
+| M2-49.3.2 | Second factor at sign-in&#58; Firebase resolver and PasswordSignInResult.SecondFactorNeeded | ready | M2-49.3.1 | implementer |  |
+| M2-49.3.3 | Second factor at re-auth and the code screen's view model (wireframe 31) | blocked | M2-49.3.2, M1-32.1 | implementer |  |
 | M2-49.4 | TOTP enrol and turn-off view models (wireframes 29 and 30) | blocked | M2-49.2, M2-49.3 | implementer |  |
 | M2-49.5 | TOTP screens, routes, QR code with ZXing core, strings en and da | blocked | M2-49.4 | implementer |  |
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-21, M2-22, M2-23, M2-24, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
-| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-21, M2-22, M2-23, M2-24, M2-40, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.4, M2-49.5, M2-38, M2-39, M2-81, M2-82 | implementer |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-21, M2-22, M2-23, M2-24, M2-40, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.4, M2-49.5, M2-38, M2-39, M2-81, M2-82 | implementer |  |
 | M2-81 | Rules tests&#58; the beforeAll initializeTestEnvironment of a suite times out at Jest's 5,000 ms hoo… | ready | none | implementer |  |
 | M2-82 | Tooling&#58; scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and … | ready | none | implementer |  |
 
@@ -537,7 +540,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
-    n2["M2-13 Rules: anonymise former members (M… (ready)"]:::ready
+    n2["M2-13 Rules: anonymise former members (M… (in progress)"]:::progress
     n3["M2-20 Data: items 2, counted tick and delete… (in progress)"]:::progress
     n4["M2-21 Data: share, stop sharing and the resu… (blocked)"]:::blocked
     n5["M2-22 Data: list parts of Leave and the self-… (blocked)"]:::blocked
@@ -589,15 +592,17 @@ flowchart LR
     n51["M2-79 Queued offline writes rejected after a… (blocked)"]:::blocked
     n52["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
     n53["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n54["M2-49.3 Second factor at sign-in and at re-auth… (ready)"]:::ready
-    n55["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
-    n56["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n57["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n58["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n59["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n60["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n61["M2-81 Rules tests: the beforeAll initializeTe… (ready)"]:::ready
-    n62["M2-82 Tooling: scripts/session_sweep.py for… (ready)"]:::ready
+    n54["M2-49.3 Second factor at sign-in and at re-auth… (blocked)"]:::blocked
+    n55["M2-49.3.2 Second factor at sign-in: Firebase reso… (ready)"]:::ready
+    n56["M2-49.3.3 Second factor at re-auth and the code s… (blocked)"]:::blocked
+    n57["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
+    n58["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
+    n59["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n60["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n61["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n62["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n63["M2-81 Rules tests: the beforeAll initializeTe… (ready)"]:::ready
+    n64["M2-82 Tooling: scripts/session_sweep.py for… (ready)"]:::ready
     n11 --> n0
     n12 --> n0
     n13 --> n0
@@ -684,83 +689,15 @@ flowchart LR
     n15 --> n52
     n16 --> n52
     n54 --> n53
-    n55 --> n53
-    n56 --> n53
     n57 --> n53
-    n54 --> n55
+    n58 --> n53
+    n59 --> n53
+    n55 --> n54
+    n56 --> n54
     n55 --> n56
-    n56 --> n57
-    n11 --> n58
-    n12 --> n58
-    n13 --> n58
-    n14 --> n58
-    n15 --> n58
-    n16 --> n58
-    n17 --> n58
-    n10 --> n58
-    n53 --> n58
-    n2 --> n59
-    n3 --> n59
-    n4 --> n59
-    n5 --> n59
-    n6 --> n59
-    n7 --> n59
-    n9 --> n59
-    n10 --> n59
-    n11 --> n59
-    n12 --> n59
-    n13 --> n59
-    n14 --> n59
-    n15 --> n59
-    n16 --> n59
-    n17 --> n59
-    n34 --> n59
-    n35 --> n59
+    n54 --> n57
+    n57 --> n58
     n58 --> n59
-    n8 --> n59
-    n36 --> n59
-    n37 --> n59
-    n38 --> n59
-    n39 --> n59
-    n40 --> n59
-    n41 --> n59
-    n53 --> n59
-    n18 --> n59
-    n19 --> n59
-    n20 --> n59
-    n21 --> n59
-    n22 --> n59
-    n23 --> n59
-    n24 --> n59
-    n25 --> n59
-    n26 --> n59
-    n27 --> n59
-    n28 --> n59
-    n29 --> n59
-    n30 --> n59
-    n31 --> n59
-    n32 --> n59
-    n33 --> n59
-    n42 --> n59
-    n43 --> n59
-    n44 --> n59
-    n45 --> n59
-    n46 --> n59
-    n47 --> n59
-    n48 --> n59
-    n49 --> n59
-    n50 --> n59
-    n51 --> n59
-    n52 --> n59
-    n2 --> n60
-    n3 --> n60
-    n4 --> n60
-    n5 --> n60
-    n6 --> n60
-    n7 --> n60
-    n8 --> n60
-    n9 --> n60
-    n10 --> n60
     n11 --> n60
     n12 --> n60
     n13 --> n60
@@ -768,49 +705,122 @@ flowchart LR
     n15 --> n60
     n16 --> n60
     n17 --> n60
-    n18 --> n60
-    n19 --> n60
-    n20 --> n60
-    n21 --> n60
-    n22 --> n60
-    n23 --> n60
-    n24 --> n60
-    n25 --> n60
-    n26 --> n60
-    n27 --> n60
-    n28 --> n60
-    n29 --> n60
-    n30 --> n60
-    n31 --> n60
-    n32 --> n60
-    n33 --> n60
-    n34 --> n60
-    n35 --> n60
-    n36 --> n60
-    n37 --> n60
-    n38 --> n60
-    n39 --> n60
-    n40 --> n60
-    n41 --> n60
-    n42 --> n60
-    n43 --> n60
-    n44 --> n60
-    n45 --> n60
-    n46 --> n60
-    n47 --> n60
-    n48 --> n60
-    n49 --> n60
-    n50 --> n60
-    n51 --> n60
-    n52 --> n60
+    n10 --> n60
     n53 --> n60
-    n54 --> n60
-    n55 --> n60
-    n56 --> n60
-    n58 --> n60
-    n59 --> n60
-    n61 --> n60
-    n62 --> n60
+    n2 --> n61
+    n3 --> n61
+    n4 --> n61
+    n5 --> n61
+    n6 --> n61
+    n7 --> n61
+    n9 --> n61
+    n10 --> n61
+    n11 --> n61
+    n12 --> n61
+    n13 --> n61
+    n14 --> n61
+    n15 --> n61
+    n16 --> n61
+    n17 --> n61
+    n34 --> n61
+    n35 --> n61
+    n60 --> n61
+    n8 --> n61
+    n36 --> n61
+    n37 --> n61
+    n38 --> n61
+    n39 --> n61
+    n40 --> n61
+    n41 --> n61
+    n53 --> n61
+    n18 --> n61
+    n19 --> n61
+    n20 --> n61
+    n21 --> n61
+    n22 --> n61
+    n23 --> n61
+    n24 --> n61
+    n25 --> n61
+    n26 --> n61
+    n27 --> n61
+    n28 --> n61
+    n29 --> n61
+    n30 --> n61
+    n31 --> n61
+    n32 --> n61
+    n33 --> n61
+    n42 --> n61
+    n43 --> n61
+    n44 --> n61
+    n45 --> n61
+    n46 --> n61
+    n47 --> n61
+    n48 --> n61
+    n49 --> n61
+    n50 --> n61
+    n51 --> n61
+    n52 --> n61
+    n2 --> n62
+    n3 --> n62
+    n4 --> n62
+    n5 --> n62
+    n6 --> n62
+    n7 --> n62
+    n8 --> n62
+    n9 --> n62
+    n10 --> n62
+    n11 --> n62
+    n12 --> n62
+    n13 --> n62
+    n14 --> n62
+    n15 --> n62
+    n16 --> n62
+    n17 --> n62
+    n18 --> n62
+    n19 --> n62
+    n20 --> n62
+    n21 --> n62
+    n22 --> n62
+    n23 --> n62
+    n24 --> n62
+    n25 --> n62
+    n26 --> n62
+    n27 --> n62
+    n28 --> n62
+    n29 --> n62
+    n30 --> n62
+    n31 --> n62
+    n32 --> n62
+    n33 --> n62
+    n34 --> n62
+    n35 --> n62
+    n36 --> n62
+    n37 --> n62
+    n38 --> n62
+    n39 --> n62
+    n40 --> n62
+    n41 --> n62
+    n42 --> n62
+    n43 --> n62
+    n44 --> n62
+    n45 --> n62
+    n46 --> n62
+    n47 --> n62
+    n48 --> n62
+    n49 --> n62
+    n50 --> n62
+    n51 --> n62
+    n52 --> n62
+    n53 --> n62
+    n54 --> n62
+    n55 --> n62
+    n56 --> n62
+    n57 --> n62
+    n58 --> n62
+    n60 --> n62
+    n61 --> n62
+    n63 --> n62
+    n64 --> n62
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
