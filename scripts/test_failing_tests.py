@@ -117,6 +117,18 @@ class AndroidTestResults(Cli):
         self.assertEqual(len(lines), 7)
         self.assertEqual(lines[-1], "    \tat a.b.BadTest.breaks(BadTest.kt:9)")
 
+    def test_a_suspend_lambda_frame_of_the_test_class_is_its_own_frame(self):
+        """R3-01: the real shape: the assertion is in a.b.BadTest$breaks$1.invokeSuspend, and a harness frame a.b.BadTest.fixture follows."""
+        asserts = [f"\tat org.junit.Assert.f{i}(Assert.java:{i})" for i in range(4)]
+        trace = ["java.lang.AssertionError", *asserts, "\tat a.b.BadTest$breaks$1.invokeSuspend(BadTest.kt:9)", "\tat kotlin.Cor.run(C.kt:1)"]
+        lines = self.agp_failure([*trace, "\tat a.b.BadTest.fixture(BadTest.kt:3)"])
+        self.assertEqual(lines[-1], "    \tat a.b.BadTest$breaks$1.invokeSuspend(BadTest.kt:9)")
+
+    def test_a_frame_of_another_class_with_the_same_prefix_is_not_the_tests_own(self):
+        asserts = [f"\tat org.junit.Assert.f{i}(Assert.java:{i})" for i in range(5)]
+        lines = self.agp_failure(["java.lang.AssertionError", *asserts, "\tat a.b.BadTestHelper.x(H.kt:1)"])
+        self.assertEqual(len(lines), 6)
+
     def test_the_test_frame_is_not_repeated_when_it_is_already_printed(self):
         lines = self.agp_failure(["java.lang.AssertionError", "\tat a.b.BadTest.breaks(BadTest.kt:9)", "\tat x.Y.z(Y.kt:1)"])
         self.assertEqual(len(lines), 4)
