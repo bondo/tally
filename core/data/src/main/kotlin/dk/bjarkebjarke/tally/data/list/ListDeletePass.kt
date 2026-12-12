@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.data.list
 
+import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.Source
@@ -65,5 +67,15 @@ internal class ListDeletePass(
         const val PAGE = 5
         const val PASSES = 3
         const val DELETING = "deleting"
+        private const val UPDATED_AT = "updatedAt"
+
+        /** Update list shape 4, queued: `deleting` and `updatedAt`; null on the instance a sign-out terminated. */
+        fun flag(document: DocumentReference): Task<*>? =
+            try {
+                // not a suspend function, so the IllegalStateException is never a CancellationException
+                document.update(mapOf(DELETING to true, UPDATED_AT to FieldValue.serverTimestamp()))
+            } catch (expected: IllegalStateException) {
+                null
+            }
     }
 }

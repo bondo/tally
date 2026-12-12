@@ -34,6 +34,19 @@ object ReadEstimate {
         shared: Boolean,
     ): Int = 1 + billed(items) + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS else 0
 
+    /** A list delete's pass (M2-21.1); not counted yet. */
+    fun deletePass(
+        items: Int,
+        shared: Boolean,
+    ): Int = items + if (shared) 1 else 0
+
+    /** The resume's two start queries (M2-21.1); not counted yet. */
+    fun finishDeletes(
+        own: Int,
+        shared: Int,
+        inHousehold: Boolean,
+    ): Int = own + shared + if (inHousehold) 1 else 0
+
     /** A query is billed at least one read, also when it returns nothing. */
     private fun billed(documents: Int): Int = maxOf(1, documents)
 

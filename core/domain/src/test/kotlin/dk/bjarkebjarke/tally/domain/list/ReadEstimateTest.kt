@@ -4,6 +4,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
+import io.kotest.property.arbitrary.boolean
 import io.kotest.property.arbitrary.int
 import io.kotest.property.checkAll
 
@@ -39,6 +40,26 @@ class ReadEstimateTest :
             val day = ReadEstimate.day(users = 10, listOpens = 10, items = 300, overviewOpens = 10, lists = 3)
             day shouldBe 10 * (10 * ReadEstimate.openList(300, false) + 10 * ReadEstimate.overviewOpen(3, 0, false))
             day shouldBeGreaterThan 30_000
+        }
+
+        test("a list delete's pass reads the items once and the items query's rules reads (R1-05 of #840)") {
+            ReadEstimate.deletePass(items = 7, shared = false) shouldBe 7 + 1
+            ReadEstimate.deletePass(items = 7, shared = true) shouldBe 7 + 1 + 2
+            ReadEstimate.deletePass(items = 0, shared = false) shouldBe 1 + 1
+        }
+
+        test("the resume's two flagged-list queries cost as the overview's, the shared one only in a household") {
+            ReadEstimate.finishDeletes(own = 0, shared = 0, inHousehold = false) shouldBe 1
+            ReadEstimate.finishDeletes(own = 0, shared = 0, inHousehold = true) shouldBe 1 + 1 + 2
+            ReadEstimate.finishDeletes(own = 2, shared = 1, inHousehold = true) shouldBe 2 + 1 + 2
+        }
+
+        test("a pass costs one read more per item past the first, and an open of the list less its list doc") {
+            checkAll(Arb.int(0..2_000), Arb.boolean()) { items, shared ->
+                ReadEstimate.deletePass(items + 1, shared) shouldBe ReadEstimate.deletePass(items, shared) +
+                    if (items == 0) 0 else 1
+                ReadEstimate.deletePass(items, shared) shouldBe ReadEstimate.openList(items, shared) - 1
+            }
         }
 
         test("the day grows with every input") {

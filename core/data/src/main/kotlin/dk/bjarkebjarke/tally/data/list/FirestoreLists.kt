@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.data.list
 
-import com.google.android.gms.tasks.Task
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
@@ -191,20 +190,13 @@ class FirestoreLists internal constructor(
 
     override suspend fun delete(listId: String): ListDeletion {
         val document = auth.currentUser?.let { visible(listId) }
-        val flag = document?.let(::flag)
+        val flag = document?.let(ListDeletePass::flag)
         if (document == null || flag == null) return ListDeletion.Failed
         afterStep(PassStep.FLAG)
         return ListDeletePass(document, afterStep).run { flag.await() }
     }
 
-    /** Update list shape 4, queued: `deleting` and `updatedAt`; null on the instance a sign-out terminated. */
-    private fun flag(document: DocumentReference): Task<*>? =
-        try {
-            // not a suspend function, so the IllegalStateException is never a CancellationException
-            document.update(mapOf(ListDeletePass.DELETING to true, UPDATED_AT to FieldValue.serverTimestamp()))
-        } catch (expected: IllegalStateException) {
-            null
-        }
+    override suspend fun finishDeletes(): Map<String, ListDeletion> = emptyMap()
 
     private fun listDoc(listId: String) = session.firestore().collection(LISTS).document(listId.ifBlank { UNKNOWN })
 

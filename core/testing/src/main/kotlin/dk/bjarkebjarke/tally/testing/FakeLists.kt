@@ -108,6 +108,8 @@ class FakeLists(
         return ListDeletion.Deleted
     }
 
+    override suspend fun finishDeletes(): Map<String, ListDeletion> = emptyMap()
+
     private companion object {
         const val OVERVIEW = "overview"
     }
