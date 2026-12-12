@@ -68,16 +68,24 @@ test.each<[number, "allowed" | "denied"]>([
 
 // M2-12's Undo and anonymise (M2-17), each variant pinned for carol in L2 (alice's in Undo 6)
 // (n = 4 * variant) and each caller of writer(n) on the base case: alice removed from H1 (1), alice
-// in her own L1 (2), dan under his tombstone (3).
+// in her own L1 (2), dan under his tombstone (3). M2-13's former members: variant 10 also by each
+// other caller (41 to 43); in alice's private L1 dan's uid is a former member's too.
 test.each<[string, number, "allowed" | "denied"]>([
     ...[0, 1, 2, 5, 6].map((v): [string, number, "allowed"] => ["item: undo", 4 * v, "allowed"]),
     ...[3, 4].map((v): [string, number, "denied"] => ["item: undo", 4 * v, "denied"]),
-    ...[0, 1, 2, 7].map((v): [string, number, "allowed"] => ["item: anonymise", 4 * v, "allowed"]),
-    ...[3, 4, 5, 6, 8, 9].map((v): [string, number, "denied"] => [
+    ...[0, 1, 2, 7, 10].map((v): [string, number, "allowed"] => [
+        "item: anonymise",
+        4 * v,
+        "allowed",
+    ]),
+    ...[3, 4, 5, 6, 8, 9, 11, 12].map((v): [string, number, "denied"] => [
         "item: anonymise",
         4 * v,
         "denied",
     ]),
+    ["item: anonymise", 41, "denied"],
+    ["item: anonymise", 42, "allowed"],
+    ["item: anonymise", 43, "denied"],
     ...["item: undo", "item: anonymise"].flatMap((t): [string, number, "allowed" | "denied"][] => [
         [t, 1, "denied"],
         [t, 2, "allowed"],

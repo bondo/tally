@@ -37,7 +37,10 @@ export const TIMEOUT = Math.max(300_000, 50 * (Number(process.env.FUZZ_RUNS) || 
 // within 3023 (a former member's or stranger's adder 2998 with R1-01's creator variant, another's
 // uid nulled 3023, the rest within 2432). R1-01: rules without addedBy's creator operand deny what
 // the model allows, which this list (rules that allow more) cannot hold; seeds 1 to 3 find that
-// disagreement in 653, 6287 and 2963 cases, none in 9000 before the creator variant.
+// disagreement in 653, 6287 and 2963 cases, none in 9000 before the creator variant. M2-13's
+// former-member variants (the anonymise's (n >> 2) % 13), seeds 1 to 3: a current member's uid
+// nulled 4675, 635, 732; the creator's 2432, 3748, 1129; a former member's uid set to another 1639,
+// 7390, 1831; M2-12's five again, each within 4965 (deleting: 2723, 4965, 2140).
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [
@@ -174,7 +177,11 @@ export const MUTANTS: [string, string, string][] = [
         "lid.matches('^[A-Za-z0-9]{20}",
         "lid.matches('^[A-Za-z0-9]{20,21}",
     ],
-    ["Create list: shared at once (L3)", "list.sharedWith == null", "true"],
+    [
+        "Create list: shared at once (L3)",
+        "request.auth.uid && list.sharedWith == null",
+        "request.auth.uid",
+    ],
     ["Create list: a count above 0 (L3)", "list.itemCount == 0", "list.itemCount >= 0"],
     ["Create list: another kind (L3)", "list.kind in ['PLAIN', 'COLLECTION']", "true"],
     ["Create list: an unknown key (P4)", "list.keys().hasOnly(keys)", "true"],
@@ -285,7 +292,7 @@ export const MUTANTS: [string, string, string][] = [
         "after.deleting == true\n            && followsList(before)",
         "after.deleting == true",
     ],
-    ["Items: written while the list is deleting (L4)", "return !deleting(list) && ", "return "],
+    ["Items: written while the list is deleting (L4)", "return !deleting(list) && (", "return ("],
     ["Counter write: while the list is deleting (L4)", " && !deleting(before)", ""],
     ["List delete: without the flag (L4)", "return deleting(resource.data) && ", "return "],
     ["List delete: by anyone (L4)", " && followsList(resource.data);", ";"],
@@ -316,13 +323,28 @@ export const MUTANTS: [string, string, string][] = [
     ],
     [
         "Anonymise: while the list is deleting (L4)",
-        "after.updatedBy) && !deleting(list)",
-        "after.updatedBy)",
+        "return !deleting(list) && nullsUid(",
+        "return nullsUid(",
     ],
     [
         "Anonymise: by anyone",
-        "after.updatedBy) && !deleting(list) && followsList(list);",
-        "after.updatedBy) && !deleting(list);",
+        "after.updatedBy, list) && followsList(list);",
+        "after.updatedBy, list);",
+    ],
+    [
+        "Anonymise: a current member's uid nulled (Q1 A)",
+        "(list.sharedWith == null || !exists(memberDoc(list.sharedWith, uid)))",
+        "true",
+    ],
+    [
+        "Anonymise: the list creator's uid nulled (Q1 A)",
+        "uid is string && uid != list.createdBy",
+        "uid is string",
+    ],
+    [
+        "Anonymise: a former member's uid set to another (Q1 A)",
+        "(after == null && formerUid(before, list))",
+        "formerUid(before, list)",
     ],
 ];
 
