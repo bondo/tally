@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2458" viewBox="0 0 880 2458" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 268/272; M2 Inventory lists 45/110; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 15/23; MO Owner backlog 17/29), 10 PRs waiting, 7 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2458" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2480" viewBox="0 0 880 2480" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 268/272; M2 Inventory lists 46/110; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 15/23; MO Owner backlog 17/29), 10 PRs waiting, 8 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2480" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-12 03:41 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-12 08:50 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 84. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -48,12 +48,12 @@
 <text x="262" y="512" class="fg">TalkBack on a device: what is heard after Change password ends in a field err…</text>
 <rect x="24" y="536" width="832" height="484" rx="6" class="card"/>
 <text x="40" y="560" class="fg h">M2 Inventory lists</text>
-<text x="840" y="560" class="fg" text-anchor="end">40%  45/110</text>
+<text x="840" y="560" class="fg" text-anchor="end">41%  46/110</text>
 <text x="40" y="578" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="590" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="590" width="261" height="8" rx="3" class="bar"/>
+<rect x="40" y="590" width="267" height="8" rx="3" class="bar"/>
 <polyline points="40,618 43,621 48,614" class="tick mk-done"/>
-<text x="60" y="622" class="ok">45 done</text>
+<text x="60" y="622" class="ok">46 done</text>
 <polygon points="39,638 44,633 49,638 44,643" class="bad mk-owner"/>
 <text x="60" y="642" class="bad">owner to-do</text>
 <text x="180" y="642" class="fg h">M2-O2</text>
@@ -65,53 +65,53 @@
 <text x="262" y="676" class="fg">Decide the #713 startup fixes from the CI before figures: gate semantics for …</text>
 <text x="262" y="690" class="muted s">waits on M2-44</text>
 <polygon points="39,710 49,710 44,701" class="info mk-progress"/>
-<text x="60" y="710" class="info">in progress #827</text>
-<text x="180" y="710" class="fg h">M2-13</text>
-<text x="262" y="710" class="fg">Rules: anonymise former members (M2.md L6, Q1 A) and its PLAN 3.1 and 3.2…</text>
-<polygon points="39,730 49,730 44,721" class="info mk-progress"/>
-<text x="60" y="730" class="info">in progress #822</text>
-<text x="180" y="730" class="fg h">M2-20</text>
-<text x="262" y="730" class="fg">Data: items 2, counted tick and delete, Undo, and the concurrency emulator te…</text>
-<rect x="40" y="742" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="750" class="warn">blocked</text>
-<text x="180" y="750" class="fg h">M2-21</text>
-<text x="262" y="750" class="fg">Data: share, stop sharing and the resumable two-phase list delete</text>
-<text x="262" y="764" class="muted s">waits on M2-20</text>
-<rect x="40" y="776" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="784" class="warn">blocked</text>
-<text x="180" y="784" class="fg h">M2-22</text>
-<text x="262" y="784" class="fg">Data: list parts of Leave and the self-heal (unshare own lists before the batc…</text>
-<text x="262" y="798" class="muted s">waits on M2-21</text>
-<rect x="40" y="810" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="818" class="warn">blocked</text>
-<text x="180" y="818" class="fg h">M2-23</text>
-<text x="262" y="818" class="fg">Data: list part of Remove member, at removal and at the owner&apos;s start (#57…</text>
-<text x="262" y="832" class="muted s">waits on M2-22, M2-44</text>
-<rect x="40" y="844" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="852" class="warn">blocked</text>
-<text x="180" y="852" class="fg h">M2-24</text>
-<text x="262" y="852" class="fg">Account deletion: the AUTH-04 list steps in DeleteAccount&apos;s order, bound in the…</text>
-<text x="262" y="866" class="muted s">waits on M2-40, M2-22</text>
-<rect x="40" y="878" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="886" class="warn">blocked</text>
-<text x="180" y="886" class="fg h">M2-40</text>
-<text x="262" y="886" class="fg">Data: the AUTH-04 list calls over Firebase with emulator tests, not yet calle…</text>
-<text x="262" y="900" class="muted s">waits on M2-21</text>
-<rect x="40" y="912" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="920" class="warn">blocked</text>
-<text x="180" y="920" class="fg h">M2-25</text>
-<text x="262" y="920" class="fg">Data: anonymise former members on an open list (M2.md L6, Q1 A)</text>
-<text x="262" y="934" class="muted s">waits on M2-13</text>
-<circle cx="44" cy="950" r="4.5" class="ok mk-ready"/>
-<text x="60" y="954" class="ok">ready</text>
-<text x="180" y="954" class="fg h">M2-28</text>
-<text x="262" y="954" class="fg">Export data and UI: Account row, JSON or CSV choice, the system file picker</text>
+<text x="60" y="710" class="info">in progress #822</text>
+<text x="180" y="710" class="fg h">M2-20</text>
+<text x="262" y="710" class="fg">Data: items 2, counted tick and delete, Undo, and the concurrency emulator te…</text>
+<rect x="40" y="722" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="730" class="warn">blocked</text>
+<text x="180" y="730" class="fg h">M2-21</text>
+<text x="262" y="730" class="fg">Data: share, stop sharing and the resumable two-phase list delete</text>
+<text x="262" y="744" class="muted s">waits on M2-20</text>
+<rect x="40" y="756" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="764" class="warn">blocked</text>
+<text x="180" y="764" class="fg h">M2-22</text>
+<text x="262" y="764" class="fg">Data: list parts of Leave and the self-heal (unshare own lists before the batc…</text>
+<text x="262" y="778" class="muted s">waits on M2-21</text>
+<rect x="40" y="790" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="798" class="warn">blocked</text>
+<text x="180" y="798" class="fg h">M2-23</text>
+<text x="262" y="798" class="fg">Data: list part of Remove member, at removal and at the owner&apos;s start (#57…</text>
+<text x="262" y="812" class="muted s">waits on M2-22, M2-44</text>
+<rect x="40" y="824" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="832" class="warn">blocked</text>
+<text x="180" y="832" class="fg h">M2-24</text>
+<text x="262" y="832" class="fg">Account deletion: the AUTH-04 list steps in DeleteAccount&apos;s order, bound in the…</text>
+<text x="262" y="846" class="muted s">waits on M2-40, M2-22</text>
+<rect x="40" y="858" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="866" class="warn">blocked</text>
+<text x="180" y="866" class="fg h">M2-40</text>
+<text x="262" y="866" class="fg">Data: the AUTH-04 list calls over Firebase with emulator tests, not yet calle…</text>
+<text x="262" y="880" class="muted s">waits on M2-21</text>
+<circle cx="44" cy="896" r="4.5" class="ok mk-ready"/>
+<text x="60" y="900" class="ok">ready</text>
+<text x="180" y="900" class="fg h">M2-25</text>
+<text x="262" y="900" class="fg">Data: anonymise former members on an open list (M2.md L6, Q1 A)</text>
+<circle cx="44" cy="916" r="4.5" class="ok mk-ready"/>
+<text x="60" y="920" class="ok">ready</text>
+<text x="180" y="920" class="fg h">M2-28</text>
+<text x="262" y="920" class="fg">Export data and UI: Account row, JSON or CSV choice, the system file picker</text>
+<rect x="40" y="932" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="940" class="warn">blocked</text>
+<text x="180" y="940" class="fg h">M2-30.2</text>
+<text x="262" y="940" class="fg">Rename list from the open list&apos;s menu (LIST-03; wireframes 04 (name only)…</text>
+<text x="262" y="954" class="muted s">waits on M2-31</text>
 <rect x="40" y="966" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="974" class="warn">blocked</text>
-<text x="180" y="974" class="fg h">M2-30.2</text>
-<text x="262" y="974" class="fg">Rename list from the open list&apos;s menu (LIST-03; wireframes 04 (name only)…</text>
-<text x="262" y="988" class="muted s">waits on M2-31</text>
-<text x="60" y="1008" class="muted">+53 more open tasks</text>
+<text x="180" y="974" class="fg h">M2-30.3</text>
+<text x="262" y="974" class="fg">Delete list (LIST-04; wireframe 11; confirm with name and item count as &lt;…</text>
+<text x="262" y="988" class="muted s">waits on M2-30.2, M2-21</text>
+<text x="60" y="1008" class="muted">+52 more open tasks</text>
 <rect x="24" y="1032" width="832" height="98" rx="6" class="card"/>
 <text x="40" y="1056" class="fg h">M3 Packing rules (domain)</text>
 <text x="840" y="1056" class="fg" text-anchor="end">100%  2/2</text>
@@ -259,7 +259,7 @@
 <text x="856" y="2210" class="bad" text-anchor="end">CI failing</text>
 <text x="24" y="2232" class="muted">+2 more</text>
 <text x="24" y="2266" class="fg h">BLOCKERS</text>
-<text x="856" y="2266" class="muted s" text-anchor="end">7 open</text>
+<text x="856" y="2266" class="muted s" text-anchor="end">8 open</text>
 <line x1="24" y1="2274" x2="856" y2="2274" class="rule"/>
 <text x="24" y="2298" class="bad">owner to-do</text>
 <text x="120" y="2298" class="fg h">#688</text>
@@ -282,9 +282,12 @@
 <text x="190" y="2386" class="fg">[owner] M1-217: delete the unused test-key secrets, OAuth…</text>
 <text x="856" y="2386" class="muted" text-anchor="end">2d</text>
 <text x="24" y="2408" class="info">PR to merge</text>
-<text x="120" y="2408" class="fg h">#827</text>
-<text x="190" y="2408" class="fg">M2-13: Rules: anonymise former members (Q1 A, L6) and …</text>
-<text x="24" y="2430" class="warn">task</text>
-<text x="120" y="2430" class="fg h">M1-FU</text>
-<text x="190" y="2430" class="fg">waits on M1-48</text>
+<text x="120" y="2408" class="fg h">#822</text>
+<text x="190" y="2408" class="fg">M2-20: the counted tick, untick and delete (part 1 of M2-…</text>
+<text x="24" y="2430" class="info">PR to merge</text>
+<text x="120" y="2430" class="fg h">#825</text>
+<text x="190" y="2430" class="fg">M2-28 part 1: export data read and view model (L17)</text>
+<text x="24" y="2452" class="warn">task</text>
+<text x="120" y="2452" class="fg h">M1-FU</text>
+<text x="190" y="2452" class="fg">waits on M1-48</text>
 </svg>
