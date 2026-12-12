@@ -30,7 +30,11 @@ def reply(sid, role="implementer", bucket="working", status="running", used=2500
         "status_bucket": B + bucket.upper(),
         "configured_model": model,
         "post_turn_summary": {"recent_action": action, **({"needs_action": needs} if needs else {})},
-        "external_metadata": {"context_usage": {"used_tokens": used, "max_tokens": maxt}, "last_served_model": served, **({"usage": {"cost_usd": cost}} if usage else {})},
+        "external_metadata": {
+            "context_usage": {"used_tokens": used, "max_tokens": maxt},
+            "last_served_model": served,
+            **({"usage": {"cost_usd": cost}} if usage else {}),
+        },
     }
     if used is None:
         del body["external_metadata"]["context_usage"]["used_tokens"]
