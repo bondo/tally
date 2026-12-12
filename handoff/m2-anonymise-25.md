@@ -14,13 +14,15 @@ the read again and retry and the open list's call (first versions in 2e17b05 and
 - Draft PR #839; full verify green; verifier self-review minors fixed in dae79ad; WORKER-RESULT posted.
 
 ## Next (in order)
-1. Review rounds and CI (the ui job runs FormerMembersEmulatorTest); delete this file in the final commit.
+1. Round 2 and CI (the ui job runs FormerMembersEmulatorTest); delete this file in the final commit.
 
 ## Decisions made
 - The caller's own uid always counts as current; no member read when every uid is the creator's or the caller's.
 
 ## Open findings
-- none yet
+- Round 1 (reviewer, second reviewer): R1-01 major, R1-02 major, R1-04 minor, R1-05 nit, S1-01 nit fixed in 1feef62;
+  R1-03 minor fixed in 7a27205 (FormerMembers.needsMembers; the data layer's skipped query itself is not observable
+  without a read counter, see M2-25.1)
 
 ## Facts that save time
 - The emulator tests run only in CI's `ui` job; locally compile them with `:core:data:compileDebugAndroidTestKotlin`.
