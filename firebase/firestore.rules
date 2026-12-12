@@ -15,6 +15,7 @@ rules_version = '2';
 // reads and writes them. M2-10: the counted item writes and the 2,000-item cap. M2-11: the
 // two-phase list delete (the deleting flag, its uncounted item deletes, the list delete). M2-12:
 // Undo create's adders and the own-uid anonymise. M2-14: the owner's unshare in Remove member.
+// M2-13: the anonymise of former members' uids (Q1 A).
 // Every later allow statement starts `if signedIn() && ...` (rules.test.ts checks it), and its
 // allow tests go through verifiedOnly (firebase/test/harness.ts), which fails unless an unverified
 // token is denied.
@@ -561,19 +562,33 @@ service cloud.firestore {
     }
 
     // Anonymise (PLAN 3.1 Items, Account deletion; M2 plan L6; AUTH-04, OQ-18): only createdBy
-    // and/or updatedBy change, each from the caller's own uid to null, so updatedAt and have stay
-    // (no counter write) and null never goes back to a uid; by the people of Update item, never
-    // while the list is deleting (its finish step removes the items instead). A write that nulls
-    // nothing left (a resumed page) changes nothing and is allowed. The former members' uids (Q1 A)
-    // come with M2-13. The list's get: one call, two more for a member.
+    // and/or updatedBy change, each to null from the caller's own uid or, under Q1 A (M2-13), a
+    // former member's (formerUid), so updatedAt and have stay (no counter write) and null never
+    // goes back to a uid; by the people of Update item, never while the list is deleting (its
+    // finish step removes the items instead). A write that nulls nothing left (a resumed page)
+    // changes nothing and is allowed. The list's get: one call, two more for a member, one more
+    // for each former member's uid on a shared list (ADR 0002 (e): pages of 3).
     function anonymises(before, after, list) {
-      return nullsOwn(before.createdBy, after.createdBy)
-        && nullsOwn(before.updatedBy, after.updatedBy) && !deleting(list) && followsList(list);
+      return nullsUid(before.createdBy, after.createdBy, list)
+        && nullsUid(before.updatedBy, after.updatedBy, list)
+        && !deleting(list) && followsList(list);
     }
 
-    // A uid kept, or the caller's own uid set to null (anonymises). Makes no call.
-    function nullsOwn(before, after) {
-      return after == before || (before == request.auth.uid && after == null);
+    // A uid kept, or set to null: the caller's own, with no call; or a former member's, one call
+    // on a shared list, made only on that path (anonymises).
+    function nullsUid(before, after, list) {
+      return after == before || (before == request.auth.uid && after == null)
+        || (after == null && formerUid(before, list));
+    }
+
+    // A former member's uid (Q1 A, M2 plan L6; M2-13): neither the list's creator nor M(uid) of
+    // its sharedWith household, so a removed member's, a leaver's, a stranger's, and any but the
+    // creator's on a private list. A member doc left under a tombstone is M(uid) until it is
+    // deleted. Not a string (null included) fails before the call; the creator and a private list
+    // make none.
+    function formerUid(uid, list) {
+      return uid is string && uid != list.createdBy
+        && (list.sharedWith == null || !exists(memberDoc(list.sharedWith, uid)));
     }
 
     // A flip's count: haveCount up 1 for a tick, down 1 for an untick, itemCount unchanged.
