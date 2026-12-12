@@ -4930,6 +4930,16 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7506807547 on #663. UI tasks (Compose screens, dialogs, strings en+da, screenshot goldens in app/) and docs tasks (docs/ and README.md only) run scripts/verify.sh --fast before a push and before ready; CI's unit job gates the unit tests. Security-rules, sync-merge and release areas, core/domain and data code, and tooling keep the full run. agents/prompts/implementer.md line 6, the impl-verify-fast-ui-docs rule in scripts/prompt_rules.py with its tests first, and one pointer in ORCHESTRATION 7.1. Trial: minutes from spawn to first push and extra CI-red fix pushes, review after about 5 such PRs. Tooling env, process files"
 
+[[task]]
+id = "M1-242"
+title = "Tooling: the orchestrator card step 4 says the wake digest's Drift section carries drift (no hand run)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-229"]
+notes = "Review R1-02 on #837 (M1-229): orch_wake.py now prints `## Drift` (tasks.py drift on the fetched files), but the orchestrator card (agents/prompts/orchestrator-card.md) step 4 still says `drift` stays as written and runs `review` and `drift` by hand. The card is a process file: only a session started with TALLY_TASK=tooling may edit it. Change that one sentence to say the wake digest's `## Drift` section carries drift (an unavailable section is a PROBLEM line, never no drift), and keep the by-hand run only for a digest whose Drift section is not available. Test-first where a check reads the card (test_orchestrator_skill.py or prompt_rules, if either covers it). Environment: tooling. Profile implementer-sonnet. About 10 changed lines"
+
 # slot 3
 [[task]]
 id = "M1-233"
@@ -5412,11 +5422,11 @@ notes = "Follow-up R1-03 of #727 (issue #724). Joining writes users/{uid}.househ
 id = "M1-229"
 title = "Tooling: tasks.py followups reports unlabelled follow-ups when the total and the severity sum differ, and orch_wake.py runs drift"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7624685995 item 2 on #808 (group A, candidate 6 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. Orchestrator #130's ack 7611032308 said 'Follow-ups now 83 (minor 59, nit 22)': 59 + 22 = 81, because #527 and #529 carry no severity label and `followup_summary` counts them in the total only. Print `unlabelled N (#527, #529)` whenever the sum differs. orch_wake.py already fetches issues.json, prs.json and followups.json but leaves `drift` to the orchestrator by hand (orchestrator-card.md step 4): run `tasks.py drift --followups` on those files and print its lines in the digest (a drift line is not an accident: exit status unchanged). Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: the 83/81 shape; no unlabelled issue prints no extra part; a follow-up with two severity labels; drift lines appear in the offline digest; a drift run that fails is a PROBLEM line, never no drift. Files: scripts/tasks.py, scripts/orch_wake.py, their tests, and the card step 4 sentence that keeps drift by hand. Environment: tooling (agents/prompts/orchestrator-card.md is a process file). Profile implementer-sonnet. About 150 changed lines"
+notes = "Owner decision 7624685995 item 2 on #808 (group A, candidate 6 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. Orchestrator #130's ack 7611032308 said 'Follow-ups now 83 (minor 59, nit 22)': 59 + 22 = 81, because #527 and #529 carry no severity label and `followup_summary` counts them in the total only. Print `unlabelled N (#527, #529)` whenever the sum differs. orch_wake.py already fetches issues.json, prs.json and followups.json but leaves `drift` to the orchestrator by hand (orchestrator-card.md step 4): run `tasks.py drift --followups` on those files and print its lines in the digest (a drift line is not an accident: exit status unchanged). Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: the 83/81 shape; no unlabelled issue prints no extra part; a follow-up with two severity labels; drift lines appear in the offline digest; a drift run that fails is a PROBLEM line, never no drift. Files: scripts/tasks.py, scripts/orch_wake.py, their tests, and the card step 4 sentence that keeps drift by hand. Environment: tooling (agents/prompts/orchestrator-card.md is a process file). Profile implementer-sonnet. About 150 changed lines. The card step 4 sentence was left to M1-242 (review R1-02 on #837): the implementer session was not started with TALLY_TASK=tooling"
 
 [[task]]
 id = "M1-239"

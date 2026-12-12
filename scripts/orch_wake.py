@@ -2,7 +2,7 @@
 """One wake digest for the orchestrator (M1-156 and M1-157, owner decision 7269669470 group 2 on #431).
 
 Prints one digest of what ORCHESTRATION.md 4.3 (ready query), 7.6 item 1 (inbox) and 7.6 item 2 (accident check) read: the state
-body check (state_body.py validate), the ready and review lists (tasks.py), the collaborator inbox with `Next since:`
+body check (state_body.py validate), the ready, review and drift lists (tasks.py), the collaborator inbox with `Next since:`
 (collab_inbox.py), per open PR its draft or ready state, head SHA, check-run conclusions and mergeable state, and the light
 accident check (a) to (e) (accident_check.py). It calls those scripts and copies none of their logic. It only reports: no
 revert, no label or branch change. An accident hit prints first, as `ACCIDENT:` lines, and the exit status is 3.
@@ -322,11 +322,13 @@ def tasks_script(dest):
 
 
 def run_tasks(dest, script, command, notes):
-    """(output, problem) for tasks.py ready or review. Its `warning:` lines (stderr, exit 0) become NOTEs."""
+    """(output, problem) for tasks.py ready, review or drift (drift reads no state body). Its `warning:` lines (stderr, exit 0) become NOTEs."""
     args = [script, "--file", Path(dest, "tasks.toml")]
     for flag, name in (("--issues", "issues.json"), ("--prs", "prs.json"), ("--followups", "followups.json")):
         args += [flag, Path(dest, name)]
-    code, out, err = run_script([*args, "--state", Path(dest, "state.md"), command])
+    if command != "drift":
+        args += ["--state", Path(dest, "state.md")]
+    code, out, err = run_script([*args, command])
     if code != 0:
         return None, f"tasks.py {command} failed: {_why(err, code)}"
     if not out.strip():
@@ -398,6 +400,17 @@ def digest(dest, fetch_notes=()):
             sections.append(f"## {command.capitalize()}\nnot available: {failed}")
         else:
             sections.append(f"## {command.capitalize()}\n{out}")
+
+    missing = [n for n in ("tasks.toml", *SEARCH_FILES) if n not in texts] + (["tasks.py"] if why else [])
+    if missing:
+        sections.append(f"## Drift\nnot run: {', '.join(missing)} unusable (see the problems above)")
+    else:
+        out, failed = run_tasks(dest, script, "drift", notes)  # drift lines are not an accident: the exit status stays as it is
+        if failed:
+            problems.append(failed)
+            sections.append(f"## Drift\nnot available: {failed}")
+        else:
+            sections.append(f"## Drift\n{out}")
 
     since = data["inbox_since"] if data else None
     usable = all(n in texts for n in INBOX_FILES)

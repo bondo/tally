@@ -458,6 +458,32 @@ class FollowUpTest(unittest.TestCase):
         self.assertEqual(tasks.followup_summary(fus, "M1"), "open follow-ups: 1 (blocker 0, major 0, minor 1, nit 0)")
         self.assertEqual(tasks.followup_summary([]), "open follow-ups: 0 (blocker 0, major 0, minor 0, nit 0)")
 
+    def test_summary_names_unlabelled_follow_ups_when_the_sum_differs(self):  # the 83 vs 81 shape (M1-229)
+        items = [fu_issue(1, "minor"), fu_issue(2, "nit"), fu_issue(527, "minor"), fu_issue(529, "nit")]
+        for i in items[2:]:
+            i["labels"] = [{"name": "follow-up"}, {"name": "target:M0"}]
+        text = tasks.followup_summary(tasks.load_followups(items))
+        self.assertEqual(text, "open follow-ups: 4 (blocker 0, major 0, minor 1, nit 1), unlabelled 2 (#527, #529)")
+
+    def test_summary_without_unlabelled_has_no_extra_part(self):
+        fus = tasks.load_followups([fu_issue(1, "minor"), fu_issue(2, "nit")])
+        self.assertNotIn("unlabelled", tasks.followup_summary(fus))
+
+    def test_summary_unlabelled_part_follows_the_target_filter(self):
+        bare = {"number": 9, "title": "x", "state": "open", "labels": ["follow-up", "target:M1"]}
+        fus = tasks.load_followups([fu_issue(1, "minor", "M0"), bare])
+        self.assertNotIn("unlabelled", tasks.followup_summary(fus, "M0"))
+        self.assertIn("unlabelled 1 (#9)", tasks.followup_summary(fus, "M1"))
+
+    def test_an_unknown_severity_counts_as_unlabelled(self):
+        fus = tasks.load_followups([fu_issue(1, "severe"), fu_issue(2, "nit")])
+        self.assertIn("open follow-ups: 2 (blocker 0, major 0, minor 0, nit 1), unlabelled 1 (#1)", tasks.followup_summary(fus))
+
+    def test_two_severity_labels_count_once_and_are_not_unlabelled(self):
+        item = fu_issue(1, "minor", labels=("severity:nit",))
+        text = tasks.followup_summary(tasks.load_followups([item]))
+        self.assertEqual(text, "open follow-ups: 1 (blocker 0, major 0, minor 1, nit 0)")
+
     def drift_of(self, items, *parts):
         g = graph(*parts)
         return "\n".join(tasks.followup_drift(g, tasks.load_followups(items)))

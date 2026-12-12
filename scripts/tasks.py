@@ -618,8 +618,10 @@ def followup_counts(fus: list[FollowUp], target: str | None = None) -> dict[str,
 
 def followup_summary(fus: list[FollowUp], target: str | None = None) -> str:
     counts = followup_counts(fus, target)
-    total = sum(1 for f in fus if target is None or f.target == target)
-    return f"open follow-ups: {total} (" + ", ".join(f"{k} {v}" for k, v in counts.items()) + ")"
+    scoped = [f for f in fus if target is None or f.target == target]
+    text = f"open follow-ups: {len(scoped)} (" + ", ".join(f"{k} {v}" for k, v in counts.items()) + ")"
+    bare = [f"#{f.number}" for f in scoped if f.severity not in counts]  # in the total, in no severity count (M1-229)
+    return text + (f", unlabelled {len(bare)} ({', '.join(bare)})" if bare else "")
 
 
 def followup_notes(graph: Graph, fus: list[FollowUp]) -> dict[str, str]:
