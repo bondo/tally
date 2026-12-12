@@ -24,6 +24,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemSavePlan
 import dk.bjarkebjarke.tally.domain.list.ItemTick
+import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -251,6 +252,11 @@ class FirestoreItems(
             else -> queued(ItemDelete.Deleted(item), ItemDelete.Failed) { commit(listId, batch, emptyMap(), uid) }
         }
     }
+
+    override suspend fun undo(
+        listId: String,
+        deleted: ListItem,
+    ): ItemUndo = ItemUndo.Failed // test first: the next commit restores the item
 
     /**
      * The item write of [batch] on its item, or [ref], with [fields], stamped by [uid], and, when it counts something,

@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemSavePlan
 import dk.bjarkebjarke.tally.domain.list.ItemTick
+import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
@@ -128,6 +129,11 @@ class FakeItems(
         if (item != null) stored.write(counted(open, itemId, null, next()))
         return if (open == null) ItemDelete.Failed else item?.let(ItemDelete::Deleted) ?: ItemDelete.Removed
     }
+
+    override suspend fun undo(
+        listId: String,
+        deleted: ListItem,
+    ): ItemUndo = ItemUndo.Failed // test first: the next commit restores the item
 
     /** [plan] applied to [item], the copy: the changed fields, and the flip unless the copy holds it already. */
     private fun saved(
