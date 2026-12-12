@@ -42,24 +42,24 @@ class EmailSignInViewModel
             state.update { it.copy(busy = true, error = null) }
             viewModelScope.launch {
                 val result = account.signIn(current.email, current.password)
-                // A signed-in form is emptied: the view model outlives the sign-in entry.
-                if (result == PasswordSignInResult.SignedIn) {
-                    state.value = EmailSignInUiState()
+                val error =
+                    when (result) {
+                        PasswordSignInResult.SignedIn, PasswordSignInResult.SecondFactorNeeded -> null
+                        PasswordSignInResult.WrongEmailOrPassword -> EmailSignInError.WrongEmailOrPassword
+                        PasswordSignInResult.TooManyAttempts -> EmailSignInError.TooManyAttempts
+                        PasswordSignInResult.NeedsConnection -> EmailSignInError.NeedsConnection
+                        PasswordSignInResult.Failed -> EmailSignInError.Failed
+                    }
+                // A signed-in form is emptied: the view model outlives the sign-in entry. The code step follows for an
+                // account with two-step verification (AUTH-09); Firebase holds the password's sign-in meanwhile.
+                if (error == null) {
+                    state.value =
+                        EmailSignInUiState(secondFactorNeeded = result == PasswordSignInResult.SecondFactorNeeded)
                 } else {
-                    state.update { it.copy(busy = false).shown(result) }
+                    state.update { it.copy(busy = false, error = error) }
                 }
             }
         }
-    }
-
-/** What [result] leaves on the screen: the code step, or the one error under the form. */
-private fun EmailSignInUiState.shown(result: PasswordSignInResult): EmailSignInUiState =
-    when (result) {
-        PasswordSignInResult.SecondFactorNeeded -> copy(secondFactorNeeded = true)
-        PasswordSignInResult.WrongEmailOrPassword -> copy(error = EmailSignInError.WrongEmailOrPassword)
-        PasswordSignInResult.TooManyAttempts -> copy(error = EmailSignInError.TooManyAttempts)
-        PasswordSignInResult.NeedsConnection -> copy(error = EmailSignInError.NeedsConnection)
-        PasswordSignInResult.SignedIn, PasswordSignInResult.Failed -> copy(error = EmailSignInError.Failed)
     }
 
 data class EmailSignInUiState(
