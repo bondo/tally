@@ -72,7 +72,6 @@ class CountedItemsEmulatorTest {
     ) = on.emulatorTest {
         on.signIn("Ann")
         val listId = (lists.create(ListKind.COLLECTION, "Films") as ListCreation.Created).id
-        synced() // as ItemsEmulatorTest: the open list's listens then never race the list's create (M2-19's retry)
         val shown = MutableStateFlow<OpenList>(OpenList.Loading)
         val collector = launch { items.open(listId).collect { shown.value = it } }
         try {
