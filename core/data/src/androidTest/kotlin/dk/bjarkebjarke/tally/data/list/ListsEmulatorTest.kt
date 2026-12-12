@@ -29,7 +29,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-18.1 LIST-01.1 LIST-03.1 SYNC-01.2 M2-21
+// trace: M2-18.1 LIST-01.1 LIST-03.1 SYNC-01.2
+// trace: M2-21 VIS-02.1 VIS-02.3 VIS-04.1
 
 /**
  * M2-18 and M2-21 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreLists]
@@ -194,11 +195,10 @@ class ListsEmulatorTest {
         }
 
     @Test
-    fun theCreatorSharesWithTheirHouseholdOnlineAndStopsSharingAndNobodyElseCan() =
+    fun theCreatorSharesWithTheirHouseholdOnlineAndStopsSharingAndAMembersStopIsRefusedBeforeAnyWrite() =
         fixture {
             on.signIn("Ann")
             val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
-            overview { it.isNotEmpty() }
             assertEquals(ListSharing.NoHousehold, lists.share(id))
             val home = on.member(on.households.create("Home"))
             val code = checkNotNull(on.households.inviteCode(home))
@@ -213,8 +213,7 @@ class ListsEmulatorTest {
 
             on.signIn("Bob")
             on.households.join(code)
-            overview { it.isNotEmpty() }
-            assertEquals(ListSharing.Failed, lists.stopSharing(id)) // only the creator (VIS-04)
+            assertEquals(ListSharing.Failed, lists.stopSharing(id)) // only the creator; the rules deny it too (M2-08)
             on.signIn("Ann")
             assertEquals(ListSharing.Done, lists.stopSharing(id))
             assertNull(on.read("lists/$id").getString("sharedWith"))

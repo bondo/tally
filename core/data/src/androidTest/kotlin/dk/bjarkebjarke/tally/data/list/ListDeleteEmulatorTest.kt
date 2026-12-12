@@ -25,7 +25,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-21 LIST-04
+// trace: M2-21 LIST-04.1
 
 /**
  * M2-21's delete on the emulators (`ui` job) with the project's rules: the flagging client's pass of PLAN 3.1 Delete
@@ -113,6 +113,17 @@ class ListDeleteEmulatorTest {
                 overview.cancel()
             }
             assertGone(id)
+        }
+
+    @Test
+    fun aDeniedFlagOfAListStillReadableAndNotFlaggedIsFailed() =
+        on.emulatorTest {
+            val id = listWith(1)
+            db.disableNetwork().await() // so the flag reaches the server only after the rules change
+            atStep = { FirebaseEmulator.loadWritesDeniedRules().also { db.enableNetwork().await() } }
+            assertEquals(ListDeletion.Failed, lists.delete(id))
+            assertEquals(listOf(PassStep.FLAG), steps)
+            assertEquals(null, on.read("lists/$id").getBoolean("deleting"))
         }
 
     @Test
