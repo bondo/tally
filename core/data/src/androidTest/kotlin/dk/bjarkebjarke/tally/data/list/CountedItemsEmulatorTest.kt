@@ -215,7 +215,8 @@ class CountedItemsEmulatorTest {
             assertEquals(listOf(false, false), listOf("", "/items/$id").map { unsent("lists/$listId$it") })
             network(true)
             val restored = on.read("lists/$listId/items/$id")
-            // createdAt to the microsecond (OQ-37): the server keeps microseconds, which a Date read would drop.
+            // createdAt as it was (OQ-37). The emulator stamps whole milliseconds; the microseconds a Date read would
+            // drop are checked on the seeded item in the shared-list test.
             val keys = listOf("name", "have", "releaseYear", "createdBy", "createdAt")
             assertEquals(keys.map { ticked[it] }, keys.map { restored[it] })
             assertNotEquals(ticked.getTimestamp("updatedAt"), restored.getTimestamp("updatedAt"))

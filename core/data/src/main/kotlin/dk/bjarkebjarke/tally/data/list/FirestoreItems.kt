@@ -53,7 +53,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * (M2.md L19), under a name of its own per list. Writes are queued and not awaited, as in [FirestoreLists]: an add is
  * M2-06's counted batch, which the open list's copy of the list doc plans (its `itemCount` for the cap of L8); a Save
  * is M2-19.1's split of [ItemSavePlan] on the open list's copy of the item; an Undo is a counted create of the deleted
- * item (M2-20.3).
+ * item (M2-20.3). Per-process state: a delete notes an unsent add's estimated `createdAt`, which only an Undo through
+ * the same instance reads, so bind it `@Singleton` and send a delete and its Undo through one instance.
  */
 class FirestoreItems(
     private val session: FirestoreSession,
