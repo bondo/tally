@@ -15,6 +15,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
+// trace: M2-26
+
 private val ids = Arb.string(1..8)
 
 /** M2-26 (L18, privacy Q13): the last-opened times are app-private, pruned to visible lists, gone at sign-out. */

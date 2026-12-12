@@ -10,6 +10,7 @@ import * as h from "./harness";
 // world with rules off; every allow test goes through h.verifiedOnly.
 // No test can isolate these (ADR 0002): M(new) before the batch and existsAfter(new) (the new
 // owner's member doc cannot be created in the batch, and the getAfter of its role fails without it).
+// trace: M1-53 HH-06.3
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 let env: RulesTestEnvironment;

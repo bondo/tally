@@ -19,6 +19,7 @@ import * as h from "./harness";
 // marker's hasAll and removedAt (the member delete reads removedAt after the batch); LIVE on Leave,
 // on Remove's member delete and on the marker reads (P6 and the owner's cleanup allow the same
 // under a tombstone).
+// trace: M1-11 HH-05.1 HH-06.1
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 type Request = (db: h.Db) => Promise<unknown>;

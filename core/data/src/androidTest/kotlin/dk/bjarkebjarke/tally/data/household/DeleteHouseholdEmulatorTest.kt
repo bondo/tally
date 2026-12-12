@@ -19,6 +19,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
+// trace: M1-31.5 HH-06.5
+
 /**
  * M1-31.5 against the Auth and Firestore emulators (`ui` job) with the project's rules: Delete household (PLAN 3.1)
  * over [FirestoreHouseholds], and its cleanup resumed at the tombstone owner's next start over

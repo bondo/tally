@@ -42,6 +42,8 @@ import java.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit.MILLISECONDS
 
+// trace: M2-19 ITEM-01.1 SYNC-01.2
+
 /**
  * M2-19 and M2-19.1 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreItems]'
  * open list, counted add and split save (PLAN 3.1 Items), an offline edit racing another phone's delete (PLAN 3.2),

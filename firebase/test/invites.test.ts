@@ -20,6 +20,7 @@ import { countedInvite } from "./model";
 // the same delete under a tombstone). Since M2-15.1, LIVE and M(uid) on create: the count the create
 // requires changes the household, which only a member's update of the live household may do, so
 // the batch's household update denies too (the rows below show the create's own conditions).
+// trace: M1-12 HH-02.1 HH-02.2 HH-02.3 HH-03.3
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 type Query = firebase.firestore.Query;
