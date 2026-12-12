@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.account
 
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -105,7 +106,17 @@ fun AccountRoute(
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(file?.mimeType ?: JSON_MIME)) { uri ->
             export.picked(uri?.let { { context.contentResolver.openOutputStream(it) } })
         }
-    SideEffect(file) { if (file != null) picker.launch(file.name) }
+    SideEffect(file) {
+        if (file != null) {
+            // The file moves out of "ready" first, so a new composition (the activity recreated) cannot open it again.
+            export.pickerOpened()
+            try {
+                picker.launch(file.name)
+            } catch (_: ActivityNotFoundException) {
+                export.pickerFailed() // a profile without a files app
+            }
+        }
+    }
     AccountScreen(state, actions, name, nameActions, modifier, deleting, deleteActions, exporting, exportActions)
 }
 
