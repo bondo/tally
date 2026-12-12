@@ -52,6 +52,9 @@ class ChangePasswordViewModel
         /** The screen was left and Account shows (M1-22.3): the form is emptied, unless a change still runs. */
         fun closed() = state.update { if (it.busy) it else ChangePasswordUiState() }
 
+        /** The code step has been shown for [ChangePasswordUiState.secondFactorNeeded]; it is spent once. */
+        fun secondFactorShown() = state.update { it.copy(secondFactorNeeded = false) }
+
         /** Whoever left the screen on [ChangePasswordUiState.changed] has said so: the flag is spent. */
         fun changedShown() = state.update { it.copy(changed = false) }
     }
@@ -72,9 +75,16 @@ private fun ChangePasswordUiState.finished(
 /** The error under the form; a field error or a change is none. */
 private fun ChangePasswordResult.error(): ChangePasswordError? =
     when (this) {
-        ChangePasswordResult.Changed, ChangePasswordResult.WrongPassword, ChangePasswordResult.PasswordTooShort -> null
+        ChangePasswordResult.Changed,
+        ChangePasswordResult.WrongPassword,
+        ChangePasswordResult.PasswordTooShort,
+        ChangePasswordResult.SecondFactorNeeded,
+        -> null
+
         ChangePasswordResult.TooManyAttempts -> ChangePasswordError.TooManyAttempts
+
         ChangePasswordResult.NeedsConnection -> ChangePasswordError.NeedsConnection
+
         ChangePasswordResult.Failed -> ChangePasswordError.Failed
     }
 
@@ -92,6 +102,8 @@ data class ChangePasswordUiState(
     val error: ChangePasswordError? = null,
     /** The new password is set: Account follows with a "Password changed" message (M1-22.3). */
     val changed: Boolean = false,
+    /** The current password was right and two-step verification is on: the code step follows (AUTH-04.4, W31). */
+    val secondFactorNeeded: Boolean = false,
 )
 
 /** The one error under the form that no field owns. */

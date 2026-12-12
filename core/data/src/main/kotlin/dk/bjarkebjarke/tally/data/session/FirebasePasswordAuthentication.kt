@@ -3,12 +3,14 @@ package dk.bjarkebjarke.tally.data.session
 import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthMultiFactorException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.MultiFactorAssertion
 import com.google.firebase.auth.MultiFactorResolver
 import com.google.firebase.auth.TotpMultiFactorGenerator
@@ -34,6 +36,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 class FirebasePasswordAuthentication internal constructor(
     private val auth: FirebaseAuth,
     private val signInCall: suspend (email: String, password: String) -> Unit,
+    private val reauthenticateCall: suspend (
+        user: FirebaseUser,
+        credential: AuthCredential,
+    ) -> Unit = { user, credential ->
+        user.reauthenticate(credential).await()
+    },
     private val signInAssertion: (enrollmentId: String, code: String) -> MultiFactorAssertion = { id, code ->
         TotpMultiFactorGenerator.getAssertionForSignIn(id, code)
     },
@@ -92,7 +100,7 @@ class FirebasePasswordAuthentication internal constructor(
     override suspend fun reauthenticate(password: String): PasswordAnswer {
         val user = auth.currentUser
         val email = user?.email ?: return PasswordAnswer.NotSignedIn
-        return answer { user.reauthenticate(EmailAuthProvider.getCredential(email, password)).await() }
+        return answer { reauthenticateCall(user, EmailAuthProvider.getCredential(email, password)) }
     }
 
     /** Completes the sign-in that answered [PasswordAnswer.SecondFactorRequired] (M2-49.3.2). */

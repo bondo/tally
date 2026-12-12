@@ -71,6 +71,9 @@ class DeleteAccountViewModel
         /** Show or hide the password's text. */
         fun togglePasswordShown() = state.update { it.copy(passwordShown = !it.passwordShown) }
 
+        /** The code step has been shown for [DeleteAccountUiState.secondFactorNeeded]; it is spent once. */
+        fun secondFactorShown() = state.update { it.copy(secondFactorNeeded = false) }
+
         /** Whoever showed [DeleteAccountUiState.error] has said so: it is spent. */
         fun errorShown() = state.update { it.copy(error = null) }
 
@@ -178,4 +181,6 @@ data class DeleteAccountUiState(
     val passwordShown: Boolean = false,
     /** The start's finish of a deletion (M1-32.8): the dialog cannot be cancelled, its button tries again. */
     val required: Boolean = false,
+    /** The password was right and two-step verification is on: the code step follows (AUTH-04.4, wireframe 31). */
+    val secondFactorNeeded: Boolean = false,
 )
