@@ -3,10 +3,13 @@ package dk.bjarkebjarke.tally.testing
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemField
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemSavePlan
+import dk.bjarkebjarke.tally.domain.list.ItemTick
+import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
@@ -33,9 +36,7 @@ class FakeItems(
     fun seed(
         list: TallyList,
         items: List<ListItem> = emptyList(),
-    ) = write(OpenList.Open(list, items))
-
-    private fun write(open: OpenList.Open) = stored.update { it + (open.list.id to open) }
+    ) = stored.write(OpenList.Open(list, items))
 
     private fun visible(listId: String) = stored.value[listId]?.takeUnless { it.list.deleting }
 
@@ -55,7 +56,7 @@ class FakeItems(
     ): ItemAdd {
         val open = visible(listId)
         val name = ListValidation.itemName(fields.name)
-        val years = years(open, fields)
+        val years = years(open, fields, currentYear)
         return when {
             name != null -> ItemAdd.InvalidName(name)
             open == null -> ItemAdd.Failed
@@ -65,11 +66,6 @@ class FakeItems(
         }
     }
 
-    private fun years(
-        open: OpenList.Open?,
-        fields: ItemFields,
-    ) = open?.let { ListValidation.years(it.list.kind, fields.releaseYear, fields.reReleaseYear, currentYear) }
-
     private fun added(
         open: OpenList.Open,
         fields: ItemFields,
@@ -77,7 +73,12 @@ class FakeItems(
         val now = next()
         val name = ListValidation.normalizedItemName(fields.name)
         val item = ListItem("item$tick", name, false, fields.releaseYear, fields.reReleaseYear, uid, now, now, uid)
-        write(OpenList.Open(open.list.copy(itemCount = open.list.itemCount + 1, updatedAt = now), open.items + item))
+        stored.write(
+            OpenList.Open(
+                open.list.copy(itemCount = open.list.itemCount + 1, updatedAt = now),
+                open.items + item,
+            ),
+        )
         return item.id
     }
 
@@ -89,7 +90,7 @@ class FakeItems(
     ): ItemSave {
         val open = visible(listId)
         val name = ListValidation.itemName(fields.name)
-        val years = years(open, fields)
+        val years = years(open, fields, currentYear)
         val item = open?.items?.firstOrNull { it.id == opened.id }
         return when {
             name != null -> ItemSave.InvalidName(name)
@@ -99,6 +100,22 @@ class FakeItems(
             else -> ItemSave.Saved.also { saved(open, item, ItemSavePlan.of(opened, fields, have), fields) }
         }
     }
+
+    override suspend fun setHave(
+        listId: String,
+        itemId: String,
+        have: Boolean,
+    ): ItemTick = TODO("M2-20")
+
+    override suspend fun delete(
+        listId: String,
+        itemId: String,
+    ): ItemDelete = TODO("M2-20")
+
+    override suspend fun undo(
+        listId: String,
+        deleted: ListItem,
+    ): ItemUndo = TODO("M2-20")
 
     /** [plan] applied to [item], the copy: the changed fields, and the flip unless the copy holds it already. */
     private fun saved(
@@ -122,6 +139,15 @@ class FakeItems(
             )
         val counted = flip?.let { open.list.haveCount + if (it.have) 1 else -1 }
         val list = counted?.let { open.list.copy(haveCount = it, updatedAt = now) } ?: open.list
-        write(OpenList.Open(list, open.items.map { if (it.id == item.id) edited else it }))
+        stored.write(OpenList.Open(list, open.items.map { if (it.id == item.id) edited else it }))
     }
 }
+
+private fun MutableStateFlow<Map<String, OpenList.Open>>.write(open: OpenList.Open) =
+    update { it + (open.list.id to open) }
+
+private fun years(
+    open: OpenList.Open?,
+    fields: ItemFields,
+    currentYear: Int,
+) = open?.let { ListValidation.years(it.list.kind, fields.releaseYear, fields.reReleaseYear, currentYear) }

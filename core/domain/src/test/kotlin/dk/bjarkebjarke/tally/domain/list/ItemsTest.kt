@@ -27,7 +27,7 @@ private fun item(
 
 private suspend fun FakeItems.opened() = (open("l1").first() as OpenList.Open)
 
-/** The items repository's contract (M2-19, M2-19.1) on [FakeItems], which the screens' tests use, not Firestore. */
+/** The items repository's contract (M2-19 to M2-20) on [FakeItems], which the screens' tests use, not Firestore. */
 class ItemsTest :
     FunSpec({
         test("open of a list the copy does not hold ends the open list") {
@@ -227,6 +227,59 @@ class ItemsTest :
                 items.seed(list(itemCount = CountedWrites.MAX_ITEMS), listOf(item()))
                 items.add("l1", ItemFields("B")) shouldBe ItemAdd.ListFull
                 items.save("l1", item(), ItemFields("B", 1979), false) shouldBe ItemSave.Saved
+            }
+        }
+
+        test("setHave counts a flip, sends nothing for a have the copy holds, and answers removed or failed") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1), listOf(item()))
+                items.setHave("l1", "i1", true) shouldBe ItemTick.Queued
+                items.opened().list.haveCount shouldBe 1
+                val ticked = items.opened()
+                items.setHave("l1", "i1", true) shouldBe ItemTick.Queued
+                items.opened() shouldBe ticked
+                items.setHave("l1", "gone", true) shouldBe ItemTick.Removed
+                items.setHave("nope", "i1", true) shouldBe ItemTick.Failed
+                items
+                    .opened()
+                    .items
+                    .single()
+                    .have shouldBe true
+            }
+        }
+
+        test("delete counts and answers the item as the copy held it; undo restores it once, as it was") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1, haveCount = 1), listOf(item(have = true)))
+                val deleted = (items.delete("l1", "i1") as ItemDelete.Deleted).item
+                deleted shouldBe item(have = true)
+                items.opened().list.itemCount shouldBe 0
+                items.opened().list.haveCount shouldBe 0
+                items.delete("l1", "i1") shouldBe ItemDelete.Removed
+                items.delete("nope", "i1") shouldBe ItemDelete.Failed
+                items.undo("l1", deleted) shouldBe ItemUndo.Queued
+                items.undo("l1", deleted) shouldBe ItemUndo.Queued // the copy holds it again: nothing more
+                val back = items.opened()
+                back.items.single() shouldBe item(have = true).copy(updatedAt = back.items.single().updatedAt)
+                (back.list.itemCount to back.list.haveCount) shouldBe (1 to 1)
+            }
+        }
+
+        test("undo refuses a full list or one not in the copy, and brings another adder back only as UndoAdder says") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = CountedWrites.MAX_ITEMS))
+                items.undo("l1", item()) shouldBe ItemUndo.ListFull
+                items.undo("nope", item()) shouldBe ItemUndo.Failed
+                items.seed(list())
+                items.undo("l1", item().copy(createdBy = "bob")) shouldBe ItemUndo.Queued
+                items
+                    .opened()
+                    .items
+                    .single()
+                    .createdBy shouldBe null // bob is not on the private list
             }
         }
     })
