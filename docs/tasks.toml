@@ -3132,17 +3132,17 @@ status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-19", "M2-13"]
-notes = "Split before review (section 7.1, 637 counted lines): this PR holds FormerMembers (core/domain, the pages of 3, property tests), FirestoreFormerMembers (core/data: members from the server, the pages as batches of update(), a benign denial or missing item read again, three passes at most) and FormerMembersEmulatorTest, which calls it directly on a server read; the open list's call is M2-25.1. Original notes: Only under Q1 A (else dropped). area:sync-merge. After the first server snapshot of an open list (not from cache) and with the household's members from the server, null createdBy and updatedBy uids that are neither the creator nor a member (pages of 3); never from a cached member set. Emulator tests: after a removal, a leave and a stop sharing the uids go; a current member's stay"
+notes = "Split before review (section 7.1, 637 counted lines): this PR holds FormerMembers (core/domain, the pages of 3, property tests), FirestoreFormerMembers (core/data: members from the server, one pass of the pages as batches of update(); a failed page ends it) and FormerMembersEmulatorTest, which calls it directly on a server read; the read again and retry and the open list's call are M2-25.1. Original notes: Only under Q1 A (else dropped). area:sync-merge. After the first server snapshot of an open list (not from cache) and with the household's members from the server, null createdBy and updatedBy uids that are neither the creator nor a member (pages of 3); never from a cached member set. Emulator tests: after a removal, a leave and a stop sharing the uids go; a current member's stay"
 
 [[task]]
 id = "M2-25.1"
-title = "Data: the open list runs the lazy anonymise of former members on its first server snapshot (part 2 of M2-25)"
+title = "Data: the open list runs the lazy anonymise of former members, read again and retried after a benign failure (part 2 of M2-25)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-25"]
-notes = "area:sync-merge. FirestoreItems.open calls FirestoreFormerMembers.anonymise (M2-25) once per collection, on the first combined state that is Open with the list doc and the items both not from the cache and the list doc with no write unsent, with serverItems(items snapshot); launched in the flow's own scope (a channelFlow with a rendezvous buffer, so the slow-collector behaviour stays), so it ends with the collector. KDoc of Items.open names it. Emulator test through items.open: after a removal the open list shows and the server holds the uid nulled and a current member's kept; an open from the cache alone (offline) sends nothing. ~150"
+notes = "area:sync-merge. Both halves have a first version in M2-25's PR commits (git log of branch m2/anonymise-25). (1) Retry, PLAN 3.2 (commit 2e17b05 with tests f9c5b36): a page the rules deny (an item edited in between, a person rejoined) or that fails NOT_FOUND (an item deleted in between) reads the list, its items (serverItems: no document with a write unsent) and the members from the server again, three passes at most; a test hook before each page; emulator tests for both failures; FormerMembersEmulatorTest's denied-page test then expects the retry. (2) The call (commit f604879): FirestoreItems.open calls FirestoreFormerMembers.anonymise once per collection, on the first Open state with the list doc and the items not from the cache and nothing unsent on the list doc, in a channelFlow with a rendezvous buffer so it ends with the collector; Items.open's KDoc names it. Emulator test through items.open: after a removal the open list shows and the server holds the uid nulled and a current member's kept; an open from the cache alone sends nothing. ~250"
 
 [[task]]
 id = "M2-26"
