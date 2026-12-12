@@ -42,11 +42,18 @@ import java.time.Instant
  * A write is queued and not awaited: offline it would never answer, and a list created or renamed offline shows at
  * once (M2.md L4). A write the rules deny shows as the listener dropping or reverting the change.
  */
-class FirestoreLists(
+class FirestoreLists internal constructor(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
     private val membership: CurrentMembership,
+    private val afterStep: suspend (PassStep) -> Unit,
 ) : Lists {
+    constructor(
+        session: FirestoreSession,
+        auth: FirebaseAuth,
+        membership: CurrentMembership,
+    ) : this(session, auth, membership, {})
+
     /** The app's lists: on the default Firebase app's Auth and the session's household doc. */
     constructor(
         session: FirestoreSession,
@@ -148,7 +155,10 @@ class FirestoreLists(
 
     override suspend fun stopSharing(listId: String): ListSharing = TODO()
 
-    override suspend fun delete(listId: String): ListDeletion = TODO()
+    override suspend fun delete(listId: String): ListDeletion {
+        afterStep(PassStep.FLAG)
+        TODO()
+    }
 
     /** A list in the phone's copy that is not being deleted: the overview's listeners put every visible list there. */
     private suspend fun visible(document: DocumentReference): Boolean =
