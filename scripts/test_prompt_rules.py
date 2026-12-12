@@ -1851,7 +1851,7 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
 
     def test_section_5_says_the_orchestrator_follows_it_not_the_soft_hook_reminder(self):  # R1-03 of #179
         text = self.norm(self.ORCH_DOC).split("## 5. orchestrator handover", 1)[1].split("### 5.1", 1)[0]
-        self.assertRegex(text, r"earlier than the hook stages every session gets \(60% / 70%\)")
+        self.assertRegex(text, r"or the hook hard stage if that is earlier; no orchestrator runs on a 200k window")
         self.assertRegex(text, r"until the hard stage, the orchestrator follows this section, not the soft reminder")
         self.assertNotIn("for other sessions", text)
 
