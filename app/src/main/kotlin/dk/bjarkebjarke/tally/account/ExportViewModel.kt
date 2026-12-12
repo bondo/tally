@@ -73,9 +73,14 @@ class ExportViewModel
 
         /** The picker answered: [open] is the file's stream, or null when the user cancelled (nothing is written). */
         fun picked(open: (() -> OutputStream?)?) {
-            val file = state.value.ready ?: return
+            val file = state.value.ready
             state.update { it.copy(ready = null) }
             if (open == null) return
+            if (file == null) {
+                // The picker made an empty document for a file this view model no longer holds: say it was not saved.
+                state.update { it.copy(message = ExportMessage.SaveFailed) }
+                return
+            }
             viewModelScope.launch {
                 val saved = withContext(dispatchers.io) { write(open, file.content) }
                 state.update { it.copy(message = if (saved) ExportMessage.Saved else ExportMessage.SaveFailed) }
