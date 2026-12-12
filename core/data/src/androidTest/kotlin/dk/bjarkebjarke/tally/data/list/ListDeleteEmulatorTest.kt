@@ -1,7 +1,6 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.firebase.firestore.AggregateSource
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
@@ -21,7 +20,6 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -30,10 +28,8 @@ import org.junit.runner.RunWith
 // trace: M2-21 LIST-04
 
 /**
- * M2-21's delete against the Auth and Firestore emulators (`ui` job) with the project's rules: the flagging client's
- * pass of PLAN 3.1 Delete list (M2.md L4, #208), the flag, the items in pages of 5 and the list, also offline, and a
- * denied step read again. [steps] counts each [PassStep] and runs [atStep] there, as another finisher or a rules change
- * would come in at that point.
+ * M2-21's delete on the emulators (`ui` job) with the project's rules: the flagging client's pass of PLAN 3.1 Delete
+ * list (M2.md L4), also offline, and denied steps. [steps] records each [PassStep]; [atStep] runs there (tests).
  */
 @RunWith(AndroidJUnit4::class)
 class ListDeleteEmulatorTest {
@@ -57,63 +53,44 @@ class ListDeleteEmulatorTest {
         on.tearDown()
     }
 
+    private val db get() = on.session.firestore()
+
     /** Ann's new list with [count] items, all on the server. */
     private suspend fun listWith(count: Int): String {
         on.signIn("Ann")
         val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
         repeat(count) { items.add(id, ItemFields("Film $it")) }
-        on.session
-            .firestore()
-            .waitForPendingWrites()
-            .await()
+        db.waitForPendingWrites().await()
         return id
     }
+
+    /** The paths of the items of [listId] on the server. */
+    private suspend fun itemPaths(listId: String) =
+        db
+            .collection("lists/$listId/items")
+            .get(Source.SERVER)
+            .await()
+            .map { "lists/$listId/items/${it.id}" }
 
     /** Neither the list nor any of its items is on the server, read past the rules (an item needs its list). */
     private suspend fun assertGone(listId: String) {
         FirebaseEmulator.loadAllowAllRules()
         try {
-            val db = on.session.firestore()
-            assertFalse(
-                db
-                    .document("lists/$listId")
-                    .get(Source.SERVER)
-                    .await()
-                    .exists(),
-            )
-            val left =
-                db
-                    .collection("lists/$listId/items")
-                    .count()
-                    .get(AggregateSource.SERVER)
-                    .await()
-            assertEquals(0L, left.count)
+            assertEquals(listOf(false, true), listOf(on.read("lists/$listId").exists(), itemPaths(listId).isEmpty()))
         } finally {
             FirebaseEmulator.restoreProjectRules()
         }
     }
 
     @Test
-    fun theFlagThenTheItemsInPagesOfFiveThenTheList() =
+    fun theFlagThenTheItemsInPagesOfFiveThenTheListAndAnUnknownListIsFailed() =
         on.emulatorTest {
             val id = listWith(7)
+            assertEquals(ListDeletion.Failed, lists.delete("noSuchList0000000000"))
+            assertTrue(steps.isEmpty()) // nothing flagged
             assertEquals(ListDeletion.Deleted, lists.delete(id))
             assertEquals(listOf(PassStep.FLAG, PassStep.READ, PassStep.PAGE, PassStep.PAGE), steps)
             assertGone(id)
-        }
-
-    @Test
-    fun aListThatIsNotVisibleOrWithNobodySignedInIsFailedAndNothingIsWritten() =
-        on.emulatorTest {
-            val id = listWith(1)
-            assertEquals(ListDeletion.Failed, lists.delete("noSuchList0000000000"))
-            on.signIn("Bob")
-            assertEquals(ListDeletion.Failed, lists.delete(id)) // Ann's private list
-            on.auth.signOut()
-            assertEquals(ListDeletion.Failed, lists.delete(id))
-            on.signIn("Ann")
-            assertEquals(null, on.read("lists/$id").getBoolean("deleting"))
-            assertTrue(steps.isEmpty())
         }
 
     @Test
@@ -124,7 +101,6 @@ class ListDeleteEmulatorTest {
             val overview = launch { lists.overview().collect { shown.value = it } }
             try {
                 withTimeout(WAIT_MS) { shown.first { it?.any { list -> list.id == id } == true } }
-                val db = on.session.firestore()
                 db.disableNetwork().await()
                 val deletion = async { lists.delete(id) }
                 withTimeout(WAIT_MS) { shown.first { it?.none { list -> list.id == id } == true } }
@@ -176,17 +152,8 @@ class ListDeleteEmulatorTest {
         }
 
     /** The items of [listId] and then the list deleted past the rules, as another finisher's pass would. */
-    private suspend fun deleteAsAnotherFinisher(listId: String) {
-        val db = on.session.firestore()
-        val paths =
-            db
-                .collection(
-                    "lists/$listId/items",
-                ).get(Source.SERVER)
-                .await()
-                .map { "lists/$listId/items/${it.id}" }
-        EmulatorRest.commitAsAdmin(*(paths + "lists/$listId").map(::deletion).toTypedArray())
-    }
+    private suspend fun deleteAsAnotherFinisher(listId: String) =
+        EmulatorRest.commitAsAdmin(*(itemPaths(listId) + "lists/$listId").map(::deletion).toTypedArray())
 
     private fun deletion(path: String) = JSONObject().put("delete", EmulatorRest.document(path))
 

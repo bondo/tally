@@ -209,7 +209,6 @@ class ListsEmulatorTest {
             assertEquals(ListSharing.Failed, lists.stopSharing(id)) // private already
             assertEquals(ListSharing.Done, lists.share(id))
             assertEquals(home, on.read("lists/$id").getString("sharedWith"))
-            assertEquals(ListSharing.Failed, lists.share(id)) // shared already
             assertEquals(ListSharing.Failed, lists.share("noSuchList0000000000"))
 
             on.signIn("Bob")

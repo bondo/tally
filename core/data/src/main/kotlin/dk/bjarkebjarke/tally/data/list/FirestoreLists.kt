@@ -172,20 +172,15 @@ class FirestoreLists internal constructor(
             val list = started { document.get(Source.SERVER) }.await().let(ListDocs::toList)
             val own = list?.takeIf { it.createdBy == uid && !it.deleting && (it.sharedWith == null) == share }
             val to = if (share) membership.current().first()?.householdId else null
-            when {
-                own == null -> {
-                    ListSharing.Failed
-                }
-
-                share && to == null -> {
-                    ListSharing.NoHousehold
-                }
-
-                else -> {
-                    val changes = mapOf(SHARED_WITH to to, UPDATED_AT to FieldValue.serverTimestamp())
-                    started { document.update(changes) }.await()
-                    ListSharing.Done
-                }
+            if (own == null || (to == null && share)) {
+                own?.let { ListSharing.NoHousehold } ?: ListSharing.Failed
+            } else {
+                started {
+                    document.update(
+                        mapOf(SHARED_WITH to to, UPDATED_AT to FieldValue.serverTimestamp()),
+                    )
+                }.await()
+                ListSharing.Done
             }
         } catch (expected: FirebaseFirestoreException) {
             ListSharing.Failed // offline, denied, or the instance a sign-out terminated

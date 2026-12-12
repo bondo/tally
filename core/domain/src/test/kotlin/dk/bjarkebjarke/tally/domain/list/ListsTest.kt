@@ -142,8 +142,10 @@ class ListsTest :
         }
         test("share sets sharedWith of an own private list to the household, and stop sharing sets it back") {
             runTest {
-                val lists = FakeLists("me", householdId = "h")
+                val lists = FakeLists("me")
                 lists.seed(seeded("a", "me", null))
+                lists.share("a") shouldBe ListSharing.NoHousehold // in no household: nothing written
+                lists.householdId = "h"
                 lists.share("a") shouldBe ListSharing.Done
                 lists.all.single().sharedWith shouldBe "h"
                 (lists.all.single().updatedAt > Instant.EPOCH) shouldBe true
@@ -163,18 +165,9 @@ class ListsTest :
                     lists.share(it) shouldBe ListSharing.Failed
                     lists.stopSharing(it) shouldBe ListSharing.Failed
                 }
+                lists.householdId = null
+                lists.share("p") shouldBe ListSharing.Failed // the list is checked before the household
                 lists.all shouldBe others
-            }
-        }
-
-        test("share of an own private list in no household is NoHousehold and writes nothing; of another list Failed") {
-            runTest {
-                val lists = FakeLists("me")
-                lists.seed(seeded("a", "me", null))
-                lists.seed(seeded("p", "you", null))
-                lists.share("a") shouldBe ListSharing.NoHousehold
-                lists.share("p") shouldBe ListSharing.Failed
-                lists.all.map { it.sharedWith } shouldBe listOf(null, null)
             }
         }
 
