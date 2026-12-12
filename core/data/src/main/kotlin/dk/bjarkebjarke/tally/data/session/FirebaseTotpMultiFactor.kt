@@ -61,7 +61,7 @@ class FirebaseTotpMultiFactor(
             }
 
             else -> {
-                answer {
+                totpAnswerOf {
                     val assertion = TotpMultiFactorGenerator.getAssertionForEnrollment(secret, code.digits)
                     user.multiFactor.enroll(assertion, null).await()
                     pending = null
@@ -75,7 +75,7 @@ class FirebaseTotpMultiFactor(
     override suspend fun unenroll(): TotpAnswer {
         val user = auth.currentUser ?: return TotpAnswer.NotSignedIn
         val factor = totpFactor(user)
-        return if (factor == null) TotpAnswer.Done else answer { user.multiFactor.unenroll(factor).await() }
+        return if (factor == null) TotpAnswer.Done else totpAnswerOf { user.multiFactor.unenroll(factor).await() }
     }
 }
 
@@ -83,7 +83,7 @@ private fun totpFactor(user: FirebaseUser) =
     user.multiFactor.enrolledFactors.firstOrNull { it.factorId == TotpMultiFactorGenerator.FACTOR_ID }
 
 /** [call]'s outcome as a [TotpAnswer]: [TotpAnswer.Done] when it returns. */
-private suspend fun answer(call: suspend () -> Unit): TotpAnswer =
+internal suspend fun totpAnswerOf(call: suspend () -> Unit): TotpAnswer =
     try {
         call()
         TotpAnswer.Done
