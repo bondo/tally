@@ -1,0 +1,134 @@
+package dk.bjarkebjarke.tally.account
+
+import dk.bjarkebjarke.tally.AppDispatchers
+import dk.bjarkebjarke.tally.domain.export.DataExport
+import dk.bjarkebjarke.tally.domain.export.ExportFormat
+import dk.bjarkebjarke.tally.domain.export.ExportRead
+import dk.bjarkebjarke.tally.domain.export.ExportedList
+import dk.bjarkebjarke.tally.domain.list.ListItem
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
+import dk.bjarkebjarke.tally.testing.FakeExportSource
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.OutputStream
+import java.time.Instant
+
+// trace: M2-28
+
+/** M2-28 (L17): the choice, the server read before the picker, and what a cancelled or failed picker leaves. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ExportViewModelTest {
+    private val at = Instant.parse("2026-12-12T08:00:00Z")
+    private val list = TallyList("l1", ListKind.PLAIN, "Films", "u1", null, at, at, 1, 0)
+    private val item = ListItem("i1", "Alien", false, null, null, "u1", at, at, "u1")
+    private val connectivity = FakeConnectivity()
+    private val source = FakeExportSource(ExportRead.Lists(listOf(ExportedList(list, listOf(item)))))
+
+    @Before
+    fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun resetDispatcher() = Dispatchers.resetMain()
+
+    private fun viewModel() =
+        ExportViewModel(
+            DataExport(connectivity, source) { at },
+            AppDispatchers(UnconfinedTestDispatcher(), UnconfinedTestDispatcher()),
+        )
+
+    @Test
+    fun theRowOpensTheChoiceAndCancelClosesItWithoutReading() {
+        val viewModel = viewModel()
+        viewModel.start()
+        viewModel.uiState.value.choosing shouldBe true
+        viewModel.cancel()
+        viewModel.uiState.value shouldBe ExportUiState()
+        source.reads shouldBe 0
+    }
+
+    @Test
+    fun choosingReadsOnceAndAsksThePickerForTheFile() {
+        val viewModel = viewModel()
+        viewModel.start()
+        viewModel.choose(ExportFormat.Csv)
+        val state = viewModel.uiState.value
+        state.choosing shouldBe false
+        state.working shouldBe false
+        state.ready?.name shouldBe "tally-export.csv"
+        source.reads shouldBe 1
+    }
+
+    @Test
+    fun offlineItSaysSoAndOpensNoPicker() {
+        connectivity.online = false
+        val viewModel = viewModel()
+        viewModel.start()
+        viewModel.choose(ExportFormat.Json)
+        viewModel.uiState.value shouldBe ExportUiState(message = ExportMessage.NeedsConnection)
+        source.reads shouldBe 0
+    }
+
+    @Test
+    fun aFailedReadSaysSoAndOpensNoPicker() {
+        source.answer = ExportRead.Failed
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Json)
+        viewModel.uiState.value shouldBe ExportUiState(message = ExportMessage.Failed)
+    }
+
+    @Test
+    fun aCancelledPickerWritesNothingAndShowsNoMessage() {
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Json)
+        viewModel.picked(null)
+        viewModel.uiState.value shouldBe ExportUiState()
+    }
+
+    @Test
+    fun aChosenFileGetsTheContentAndSaidSaved() {
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Json)
+        val content =
+            viewModel.uiState.value.ready!!
+                .content
+        val out = ByteArrayOutputStream()
+        viewModel.picked { out }
+        out.toString(Charsets.UTF_8) shouldBe content
+        viewModel.uiState.value shouldBe ExportUiState(message = ExportMessage.Saved)
+    }
+
+    @Test
+    fun aStreamThatCannotOpenOrWriteSaysSaveFailed() {
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Csv)
+        viewModel.picked { null }
+        viewModel.uiState.value shouldBe ExportUiState(message = ExportMessage.SaveFailed)
+        viewModel.choose(ExportFormat.Csv)
+        viewModel.picked {
+            object : OutputStream() {
+                override fun write(b: Int) = throw IOException("full")
+            }
+        }
+        viewModel.uiState.value shouldBe ExportUiState(message = ExportMessage.SaveFailed)
+    }
+
+    @Test
+    fun aMessageIsShownOnce() {
+        source.answer = ExportRead.Failed
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Csv)
+        viewModel.messageShown()
+        viewModel.uiState.value shouldBe ExportUiState()
+    }
+}
