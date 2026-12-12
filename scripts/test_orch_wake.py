@@ -274,6 +274,14 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertIn("PROBLEM: tasks.py drift failed: error: drift broke", out)
         self.assertNotIn("no drift", out)
 
+    def test_drift_lines_survive_a_missing_or_bad_state_body(self):  # drift needs no state body (R1-01)
+        for override in ({"state.md": None}, {"state.md": "no json block here"}):
+            with self.subTest(override=override):
+                code, out, _ = self.wake(**{"followups.json": self.bare_followup(), **override})
+                self.assertNotEqual(code, 0, out)  # the state body is still a problem of its own
+                self.assertIn("#527: follow-up has no severity:<level> label", out.split("## Drift")[1].split("\n## ")[0])
+                self.assertNotIn("tasks.py drift failed", out)
+
     def test_drift_is_not_run_when_an_input_is_missing(self):
         code, out, _ = self.wake(**{"prs.json": None})
         self.assertNotEqual(code, 0, out)
