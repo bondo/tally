@@ -22,7 +22,8 @@ import java.time.Instant
 
 /**
  * [Items] over memory for [uid]: [seed] puts a list where the server holds it, and an add, a Save, a tick or a delete
- * changes the list and its items as the counted writes would (M2.md L2), each write one second on. Years are checked against [currentYear].
+ * changes the list and its items as the counted writes would (M2.md L2), each write one second on. Years are checked
+ * against [currentYear].
  */
 class FakeItems(
     private val uid: String,
