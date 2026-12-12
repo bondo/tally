@@ -36,7 +36,7 @@ class FakeLists(
     }
 
     /** Every list as the server holds it, deleting ones included. */
-    fun all(): List<TallyList> = stored.value
+    val all: List<TallyList> get() = stored.value
 
     /** The server answers every write: no unsent change is left. */
     fun acknowledge() = unsent.report(OVERVIEW, false)
@@ -81,13 +81,36 @@ class FakeLists(
         return ListRename.Renamed
     }
 
-    override suspend fun share(listId: String): ListSharing = TODO()
+    override suspend fun share(listId: String): ListSharing =
+        household.value?.let { hid -> sharing(listId, hid) { it.sharedWith == null } } ?: ListSharing.NoHousehold
 
-    override suspend fun stopSharing(listId: String): ListSharing = TODO()
+    override suspend fun stopSharing(listId: String): ListSharing = sharing(listId, null) { it.sharedWith != null }
 
-    override suspend fun delete(listId: String): ListDeletion = TODO()
+    /** Sets `sharedWith` of the own list [listId] to [to] when [from] holds for it, as the server answered at once. */
+    private fun sharing(
+        listId: String,
+        to: String?,
+        from: (TallyList) -> Boolean,
+    ): ListSharing {
+        val list = stored.value.firstOrNull { it.id == listId && it.createdBy == uid && !it.deleting && from(it) }
+        if (list == null) return ListSharing.Failed
+        val changed = list.copy(sharedWith = to, updatedAt = Instant.ofEpochSecond(++tick))
+        stored.value = stored.value.map { if (it.id == listId) changed else it }
+        return ListSharing.Done
+    }
 
-    override suspend fun finishDeletes(): Unit = TODO()
+    /** The flag and the whole pass at once, as a phone online whose server answers at once. */
+    override suspend fun delete(listId: String): ListDeletion {
+        if (visible().none { it.id == listId }) return ListDeletion.Failed
+        stored.value = stored.value.filterNot { it.id == listId }
+        return ListDeletion.Deleted
+    }
+
+    override suspend fun finishDeletes() {
+        val hid = household.value
+        stored.value =
+            stored.value.filterNot { it.deleting && (it.createdBy == uid || (hid != null && it.sharedWith == hid)) }
+    }
 
     private companion object {
         const val OVERVIEW = "overview"

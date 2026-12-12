@@ -149,11 +149,11 @@ class ListsTest :
                 val lists = FakeLists("me", householdId = "h")
                 lists.seed(seeded("a", "me", null))
                 lists.share("a") shouldBe ListSharing.Done
-                lists.all().single().sharedWith shouldBe "h"
-                (lists.all().single().updatedAt > Instant.EPOCH) shouldBe true
+                lists.all.single().sharedWith shouldBe "h"
+                (lists.all.single().updatedAt > Instant.EPOCH) shouldBe true
                 lists.share("a") shouldBe ListSharing.Failed // shared already
                 lists.stopSharing("a") shouldBe ListSharing.Done
-                lists.all().single().sharedWith shouldBe null
+                lists.all.single().sharedWith shouldBe null
                 lists.stopSharing("a") shouldBe ListSharing.Failed // private already
             }
         }
@@ -167,7 +167,7 @@ class ListsTest :
                     lists.share(it) shouldBe ListSharing.Failed
                     lists.stopSharing(it) shouldBe ListSharing.Failed
                 }
-                lists.all() shouldBe others
+                lists.all shouldBe others
             }
         }
 
@@ -176,7 +176,7 @@ class ListsTest :
                 val lists = FakeLists("me")
                 lists.seed(seeded("a", "me", null))
                 lists.share("a") shouldBe ListSharing.NoHousehold
-                lists.all().single().sharedWith shouldBe null
+                lists.all.single().sharedWith shouldBe null
             }
         }
 
@@ -189,20 +189,20 @@ class ListsTest :
                 lists.delete("a") shouldBe ListDeletion.Deleted
                 lists.delete("s") shouldBe ListDeletion.Deleted
                 listOf("t", "a", "nope").forEach { lists.delete(it) shouldBe ListDeletion.Failed }
-                lists.all().map { it.id } shouldBe listOf("t")
+                lists.all.map { it.id } shouldBe listOf("t")
             }
         }
 
         test("finishDeletes removes exactly the flagged lists the user can read") {
             val one = Arb.bind(Arb.element("me", "you"), Arb.element("h", "other").orNull(), Arb.boolean(), ::Triple)
-            checkAll(Arb.list(one, 0..8)) { specs ->
+            checkAll(Arb.list(one, 0..8), Arb.element("h").orNull()) { specs, hid ->
                 runTest {
-                    val lists = FakeLists("me", householdId = "h")
+                    val lists = FakeLists("me", hid)
                     val seeds = specs.mapIndexed { i, (by, with, flag) -> seeded("l$i", by, with, flag) }
                     seeds.forEach(lists::seed)
                     lists.finishDeletes()
-                    val readable = { l: TallyList -> l.createdBy == "me" || l.sharedWith == "h" }
-                    lists.all() shouldBe seeds.filterNot { it.deleting && readable(it) }
+                    val readable = { l: TallyList -> l.createdBy == "me" || (hid != null && l.sharedWith == hid) }
+                    lists.all shouldBe seeds.filterNot { it.deleting && readable(it) }
                 }
             }
         }
