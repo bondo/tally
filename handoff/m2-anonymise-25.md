@@ -11,9 +11,10 @@ the read again and retry and the open list's call (first versions in 2e17b05 and
 - `FormerMembers` (core/domain/list), property tests: 71436ad (failing), 1f7d70f.
 - `FirestoreFormerMembers` (core/data/list) and `FormerMembersEmulatorTest` (ui job): 9457e80 (tests), 8e67346.
 - tasks.toml: M2-25 done with split notes, new row M2-25.1 (M2-37 and M2-39 depend on it).
+- Draft PR #839; full verify green; verifier self-review minors fixed in dae79ad; WORKER-RESULT posted.
 
 ## Next (in order)
-1. Draft PR, CI, verifier subagent, review rounds; delete this file in the final commit.
+1. Review rounds and CI (the ui job runs FormerMembersEmulatorTest); delete this file in the final commit.
 
 ## Decisions made
 - The caller's own uid always counts as current; no member read when every uid is the creator's or the caller's.
