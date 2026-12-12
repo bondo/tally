@@ -266,7 +266,7 @@ class FirestoreItems(
                 queued(ItemDelete.Deleted(item), ItemDelete.Failed) {
                     commit(listId, batch, emptyMap(), uid)
                     val key = "$listId/${item.id}" // noted per delete, so a later delete of a sent add clears it
-                    if (doc.getTimestamp(CREATED_AT, NONE) == null) estimated += key else estimated -= key
+                    if (doc.getTimestamp(CREATED_AT, NONE) == null) estimated += key
                 }
             }
         }
@@ -284,7 +284,7 @@ class FirestoreItems(
         val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
         return when {
             uid == null || list == null || created == null -> ItemUndo.Failed
-            back -> ItemUndo.Queued
+            back && deleted.id.isBlank() -> ItemUndo.Queued
             CountedWrites.isFull(list.itemCount) -> ItemUndo.ListFull
             else -> queued(ItemUndo.Queued, ItemUndo.Failed) { commit(listId, batch, created, uid) }
         }
