@@ -207,8 +207,13 @@ class CountedItemsEmulatorTest {
             synced()
             assertCountsEqualARecount(listId, 0, 0)
             assertEquals(ItemUndo.Queued, items.undo(listId, deleted))
-            assertEquals(ItemUndo.Queued, items.undo(listId, deleted)) // the copy holds it again: no second create
             synced()
+            // The copy holds it again: no second create. Offline, so a create sent by mistake stays unsent till it is
+            // checked; online the server would deny it (the item exists) and leave nothing to see (R1-01).
+            network(false)
+            assertEquals(ItemUndo.Queued, items.undo(listId, deleted))
+            assertEquals(listOf(false, false), listOf("", "/items/$id").map { unsent("lists/$listId$it") })
+            network(true)
             val restored = on.read("lists/$listId/items/$id")
             // createdAt to the microsecond (OQ-37): the server keeps microseconds, which a Date read would drop.
             val keys = listOf("name", "have", "releaseYear", "createdBy", "createdAt")
@@ -240,7 +245,13 @@ class CountedItemsEmulatorTest {
             assertEquals(null, restored.getTimestamp("createdAt", ServerTimestampBehavior.NONE))
             network(true)
             synced()
-            assertEquals(true, on.read("lists/$listId/items/$id").exists())
+            val stamped = on.read("lists/$listId/items/$id").getTimestamp("createdAt")
+            assertCountsEqualARecount(listId, 1, 0)
+            // Deleted again now that the copy holds the server's createdAt: that Undo restores it (OQ-37, R1-03).
+            val again = (items.delete(listId, id) as ItemDelete.Deleted).item
+            assertEquals(ItemUndo.Queued, items.undo(listId, again))
+            synced()
+            assertEquals(stamped, on.read("lists/$listId/items/$id").getTimestamp("createdAt"))
             assertCountsEqualARecount(listId, 1, 0)
         }
 
