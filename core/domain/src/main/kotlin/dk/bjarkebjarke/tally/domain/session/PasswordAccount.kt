@@ -177,6 +177,7 @@ class PasswordAccount(
 private fun signedIn(answer: PasswordAnswer): PasswordSignInResult =
     when (answer) {
         PasswordAnswer.Done -> PasswordSignInResult.SignedIn
+        PasswordAnswer.SecondFactorRequired -> PasswordSignInResult.SecondFactorNeeded
         PasswordAnswer.TooManyAttempts -> PasswordSignInResult.TooManyAttempts
         PasswordAnswer.NoConnection -> PasswordSignInResult.NeedsConnection
         else -> PasswordSignInResult.WrongEmailOrPassword

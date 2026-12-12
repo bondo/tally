@@ -7,7 +7,10 @@ import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthMultiFactorException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.MultiFactorResolver
+import com.google.firebase.auth.TotpMultiFactorGenerator
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 import dk.bjarkebjarke.tally.domain.session.SecondFactorResolver
@@ -34,15 +37,25 @@ class FirebasePasswordAuthentication(
     SecondFactorResolver {
     constructor() : this(FirebaseAuth.getInstance())
 
+    /** The resolver of the sign-in that answered [PasswordAnswer.SecondFactorRequired], until its code is accepted. */
+    @Volatile
+    private var pending: MultiFactorResolver? = null
+
     override suspend fun createUser(
         email: String,
         password: String,
     ) = answer { auth.createUserWithEmailAndPassword(email, password).await() }
 
+    /** An account with two-step verification waits for its code: the resolver is kept for [resolve] (M2-49.3.2). */
     override suspend fun signIn(
         email: String,
         password: String,
-    ) = answer { auth.signInWithEmailAndPassword(email, password).await() }
+    ): PasswordAnswer {
+        pending = null
+        return answer(
+            onSecondFactor = { pending = it },
+        ) { auth.signInWithEmailAndPassword(email, password).await() }
+    }
 
     override fun useAppLanguage() = auth.useAppLanguage()
 
@@ -101,11 +114,20 @@ class FirebasePasswordAuthentication(
     }
 }
 
-/** [call]'s outcome as a [PasswordAnswer]: [PasswordAnswer.Done] when it returns. */
-private suspend fun answer(call: suspend () -> Unit): PasswordAnswer =
+/**
+ * [call]'s outcome as a [PasswordAnswer]: [PasswordAnswer.Done] when it returns; [PasswordAnswer.SecondFactorRequired]
+ * when the account needs its second factor, with Firebase's resolver handed to [onSecondFactor].
+ */
+private suspend fun answer(
+    onSecondFactor: (MultiFactorResolver) -> Unit = {},
+    call: suspend () -> Unit,
+): PasswordAnswer =
     try {
         call()
         PasswordAnswer.Done
+    } catch (expected: FirebaseAuthMultiFactorException) {
+        onSecondFactor(expected.resolver)
+        PasswordAnswer.SecondFactorRequired
     } catch (expected: FirebaseException) {
         passwordAnswer(expected)
     }

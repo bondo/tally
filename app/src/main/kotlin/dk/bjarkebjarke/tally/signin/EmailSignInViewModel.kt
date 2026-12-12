@@ -41,22 +41,25 @@ class EmailSignInViewModel
             if (current.busy) return
             state.update { it.copy(busy = true, error = null) }
             viewModelScope.launch {
-                val error =
-                    when (account.signIn(current.email, current.password)) {
-                        PasswordSignInResult.SignedIn -> null
-                        PasswordSignInResult.WrongEmailOrPassword -> EmailSignInError.WrongEmailOrPassword
-                        PasswordSignInResult.TooManyAttempts -> EmailSignInError.TooManyAttempts
-                        PasswordSignInResult.NeedsConnection -> EmailSignInError.NeedsConnection
-                        PasswordSignInResult.Failed, PasswordSignInResult.SecondFactorNeeded -> EmailSignInError.Failed
-                    }
+                val result = account.signIn(current.email, current.password)
                 // A signed-in form is emptied: the view model outlives the sign-in entry.
-                if (error == null) {
+                if (result == PasswordSignInResult.SignedIn) {
                     state.value = EmailSignInUiState()
                 } else {
-                    state.update { it.copy(busy = false, error = error) }
+                    state.update { it.copy(busy = false).shown(result) }
                 }
             }
         }
+    }
+
+/** What [result] leaves on the screen: the code step, or the one error under the form. */
+private fun EmailSignInUiState.shown(result: PasswordSignInResult): EmailSignInUiState =
+    when (result) {
+        PasswordSignInResult.SecondFactorNeeded -> copy(secondFactorNeeded = true)
+        PasswordSignInResult.WrongEmailOrPassword -> copy(error = EmailSignInError.WrongEmailOrPassword)
+        PasswordSignInResult.TooManyAttempts -> copy(error = EmailSignInError.TooManyAttempts)
+        PasswordSignInResult.NeedsConnection -> copy(error = EmailSignInError.NeedsConnection)
+        PasswordSignInResult.SignedIn, PasswordSignInResult.Failed -> copy(error = EmailSignInError.Failed)
     }
 
 data class EmailSignInUiState(
