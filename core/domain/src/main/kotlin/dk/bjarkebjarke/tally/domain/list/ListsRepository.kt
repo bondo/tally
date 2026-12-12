@@ -25,6 +25,46 @@ interface Lists {
         listId: String,
         name: String,
     ): ListRename
+
+    /**
+     * VIS-02: shares the caller's own private list [listId], read from the server, with their household, awaited.
+     * It needs a connection (SYNC-03): a screen runs it through `Connectivity.whenOnline`, as for `Households`.
+     */
+    suspend fun share(listId: String): ListSharing
+
+    /** VIS-04: sets `sharedWith` of the caller's own shared list [listId] back to null, as [share] does its write. */
+    suspend fun stopSharing(listId: String): ListSharing
+
+    /**
+     * LIST-04, PLAN 3.1 Delete list (M2.md L4): the `deleting` flag, queued at once also offline (the list leaves the
+     * overview), then once it is acknowledged the items read from the server, deleted in pages of 5, then the list.
+     * Returns when that pass ends (a caller that must not wait runs it in the application scope); M2-21.1 resumes it.
+     */
+    suspend fun delete(listId: String): ListDeletion
+}
+
+/** How a share or a stop sharing ended (VIS-02, VIS-04). */
+sealed interface ListSharing {
+    /** The server holds the list's new `sharedWith`. */
+    data object Done : ListSharing
+
+    /** Share only: the caller is in no household (OQ-20). Nothing written. */
+    data object NoHousehold : ListSharing
+
+    /** Signed out, not the caller's own list in the state needed (not deleting), offline, or refused. */
+    data object Failed : ListSharing
+}
+
+/** How [Lists.delete] ended. */
+sealed interface ListDeletion {
+    /** List and items gone, or the list no longer readable: finished either way, no SYNC-02 message (PLAN 3.1). */
+    data object Deleted : ListDeletion
+
+    /** The flag is queued or written, but the pass stopped (offline server read, a sign-out); a later start ends it. */
+    data object Left : ListDeletion
+
+    /** Signed out, the list not one of the visible ones, or the server refused the flag. Nothing deleted. */
+    data object Failed : ListDeletion
 }
 
 sealed interface ListCreation {
