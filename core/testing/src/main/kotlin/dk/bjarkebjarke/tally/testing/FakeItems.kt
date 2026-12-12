@@ -9,12 +9,10 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemSavePlan
 import dk.bjarkebjarke.tally.domain.list.ItemTick
-import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
-import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -128,27 +126,6 @@ class FakeItems(
         val item = open?.items?.firstOrNull { it.id == itemId }
         if (item != null) stored.write(counted(open, itemId, null, next()))
         return if (open == null) ItemDelete.Failed else item?.let(ItemDelete::Deleted) ?: ItemDelete.Removed
-    }
-
-    override suspend fun undo(
-        listId: String,
-        deleted: ListItem,
-    ): ItemUndo {
-        val open = visible(listId)
-        val back = open?.items?.any { it.id == deleted.id } == true // nothing to send when the copy holds it again
-        val full = open != null && CountedWrites.isFull(open.list.itemCount)
-        if (open != null && !back && !full) {
-            val now = next()
-            val adder = UndoAdder.of(deleted.createdBy, uid, open.list)
-            stored.write(
-                counted(open, deleted.id, deleted.copy(createdBy = adder, updatedAt = now, updatedBy = uid), now),
-            )
-        }
-        return when {
-            open == null -> ItemUndo.Failed
-            full && !back -> ItemUndo.ListFull
-            else -> ItemUndo.Queued
-        }
     }
 
     /** [plan] applied to [item], the copy: the changed fields, and the flip unless the copy holds it already. */

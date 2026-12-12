@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.data.list
 
-import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -25,13 +24,11 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemSavePlan
 import dk.bjarkebjarke.tally.domain.list.ItemTick
-import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
-import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -138,9 +135,11 @@ class FirestoreItems(
         val uid = auth.currentUser?.uid
         val refused = refusal(fields, uid, uid?.let { session.cachedList(listId) })
         if (refused != null || uid == null) return refused ?: ItemAdd.Failed
+        val set =
+            listOfNotNull(fields.releaseYear?.let { RELEASE to it }, fields.reReleaseYear?.let { RE_RELEASE to it })
         val created =
             mapOf(NAME to ListValidation.normalizedItemName(fields.name), HAVE to false, CREATED_BY to uid) +
-                (CREATED_AT to NOW) + years(fields.releaseYear, fields.reReleaseYear)
+                (CREATED_AT to NOW) + set
         return try {
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
             val item = session.items(listId).document()
@@ -253,30 +252,14 @@ class FirestoreItems(
         }
     }
 
-    override suspend fun undo(
-        listId: String,
-        deleted: ListItem,
-    ): ItemUndo {
-        val uid = auth.currentUser?.uid
-        val list = if (uid != null && deleted.id.isNotBlank()) session.cachedList(listId) else null
-        val back = list != null && session.cachedItem(listId, deleted.id) != null // another phone's Undo, a 2nd tap
-        val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
-        return when {
-            uid == null || list == null -> ItemUndo.Failed
-            back -> ItemUndo.Queued
-            CountedWrites.isFull(list.itemCount) -> ItemUndo.ListFull
-            else -> queued(ItemUndo.Queued, ItemUndo.Failed) { commit(listId, batch, undone(deleted, uid, list), uid) }
-        }
-    }
-
     /**
      * The item write of [batch] on its item, or [ref], with [fields], stamped by [uid], and, when it counts something,
-     * the list's counter update (M2.md L2): the add, a Save's flip, a tick, a delete and an Undo. Queued, not awaited.
+     * the list's counter update (M2.md L2): the add, a Save's flip, a tick and a delete. Queued, not awaited.
      */
     private fun commit(
         listId: String,
         batch: ItemBatch,
-        fields: Map<String, Any?>,
+        fields: Map<String, Any>,
         uid: String,
         ref: DocumentReference = session.items(listId).document(batch.change.itemId),
     ) {
@@ -333,22 +316,6 @@ private inline fun <R> queued(
     } catch (expected: IllegalStateException) {
         failed
     }
-
-/** [deleted] as [uid]'s Undo creates it again on [list] (PLAN 3.2): its fields, have, createdAt (OQ-37) and adder. */
-private fun undone(
-    deleted: ListItem,
-    uid: String,
-    list: TallyList,
-): Map<String, Any?> =
-    mapOf(NAME to deleted.name, HAVE to deleted.have, CREATED_BY to UndoAdder.of(deleted.createdBy, uid, list)) +
-        (CREATED_AT to deleted.createdAt.let { Timestamp(it.epochSecond, it.nano) }) +
-        years(deleted.releaseYear, deleted.reReleaseYear)
-
-/** The years an item create sets: only those that are set (OQ-19). */
-private fun years(
-    release: Int?,
-    reRelease: Int?,
-) = listOfNotNull(release?.let { RELEASE to it }, reRelease?.let { RE_RELEASE to it })
 
 private const val NAME = "name"
 private const val HAVE = "have"

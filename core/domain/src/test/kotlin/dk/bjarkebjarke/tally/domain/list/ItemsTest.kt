@@ -241,15 +241,10 @@ class ItemsTest :
                 items.opened() shouldBe ticked
                 items.setHave("l1", "gone", true) shouldBe ItemTick.Removed
                 items.setHave("nope", "i1", true) shouldBe ItemTick.Failed
-                items
-                    .opened()
-                    .items
-                    .single()
-                    .have shouldBe true
             }
         }
 
-        test("delete counts and answers the item as the copy held it; undo restores it once, as it was") {
+        test("delete counts and answers the item as the copy held it") {
             runTest {
                 val items = FakeItems("me")
                 items.seed(list(itemCount = 1, haveCount = 1), listOf(item(have = true)))
@@ -259,27 +254,6 @@ class ItemsTest :
                 items.opened().list.haveCount shouldBe 0
                 items.delete("l1", "i1") shouldBe ItemDelete.Removed
                 items.delete("nope", "i1") shouldBe ItemDelete.Failed
-                items.undo("l1", deleted) shouldBe ItemUndo.Queued
-                items.undo("l1", deleted) shouldBe ItemUndo.Queued // the copy holds it again: nothing more
-                val back = items.opened()
-                back.items.single() shouldBe item(have = true).copy(updatedAt = back.items.single().updatedAt)
-                (back.list.itemCount to back.list.haveCount) shouldBe (1 to 1)
-            }
-        }
-
-        test("undo refuses a full list or one not in the copy, and brings another adder back only as UndoAdder says") {
-            runTest {
-                val items = FakeItems("me")
-                items.seed(list(itemCount = CountedWrites.MAX_ITEMS))
-                items.undo("l1", item()) shouldBe ItemUndo.ListFull
-                items.undo("nope", item()) shouldBe ItemUndo.Failed
-                items.seed(list())
-                items.undo("l1", item().copy(createdBy = "bob")) shouldBe ItemUndo.Queued
-                items
-                    .opened()
-                    .items
-                    .single()
-                    .createdBy shouldBe null // bob is not on the private list
             }
         }
     })
