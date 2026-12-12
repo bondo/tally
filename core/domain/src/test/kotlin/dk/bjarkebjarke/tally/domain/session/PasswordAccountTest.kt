@@ -112,6 +112,7 @@ class PasswordAccountTest :
                 { signIn(EMAIL, PASSWORD) },
                 PasswordSignInResult.WrongEmailOrPassword,
                 PasswordAnswer.Done to PasswordSignInResult.SignedIn,
+                PasswordAnswer.SecondFactorRequired to PasswordSignInResult.SecondFactorNeeded,
                 PasswordAnswer.TooManyAttempts to PasswordSignInResult.TooManyAttempts,
                 PasswordAnswer.NoConnection to PasswordSignInResult.NeedsConnection,
             )
