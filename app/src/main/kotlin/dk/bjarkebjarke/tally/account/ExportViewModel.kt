@@ -71,6 +71,12 @@ class ExportViewModel
             }
         }
 
+        /** The picker is being opened for the ready file. */
+        fun pickerOpened() = Unit
+
+        /** No app could open the picker. */
+        fun pickerFailed() = Unit
+
         /** The picker answered: [open] is the file's stream, or null when the user cancelled (nothing is written). */
         fun picked(open: (() -> OutputStream?)?) {
             val file = state.value.ready ?: return

@@ -91,6 +91,7 @@ class ExportViewModelTest {
     fun aCancelledPickerWritesNothingAndShowsNoMessage() {
         val viewModel = viewModel()
         viewModel.choose(ExportFormat.Json)
+        viewModel.pickerOpened()
         viewModel.picked(null)
         viewModel.uiState.value shouldBe ExportUiState()
     }
@@ -103,6 +104,7 @@ class ExportViewModelTest {
             viewModel.uiState.value.ready!!
                 .content
         val out = ByteArrayOutputStream()
+        viewModel.pickerOpened()
         viewModel.picked { out }
         out.toString(Charsets.UTF_8) shouldBe content
         viewModel.uiState.value shouldBe ExportUiState(message = ExportMessage.Saved)
@@ -112,15 +114,54 @@ class ExportViewModelTest {
     fun aStreamThatCannotOpenOrWriteSaysSaveFailed() {
         val viewModel = viewModel()
         viewModel.choose(ExportFormat.Csv)
+        viewModel.pickerOpened()
         viewModel.picked { null }
         viewModel.uiState.value shouldBe ExportUiState(message = ExportMessage.SaveFailed)
         viewModel.choose(ExportFormat.Csv)
+        viewModel.pickerOpened()
         viewModel.picked {
             object : OutputStream() {
                 override fun write(b: Int) = throw IOException("full")
             }
         }
         viewModel.uiState.value shouldBe ExportUiState(message = ExportMessage.SaveFailed)
+    }
+
+    /** R1-01: once the picker is opened the file is no longer "ready", so a new composition cannot open it again. */
+    @Test
+    fun openingThePickerTakesTheFileOutOfReadyButTheAnswerStillWritesIt() {
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Json)
+        val content =
+            viewModel.uiState.value.ready!!
+                .content
+        viewModel.pickerOpened()
+        viewModel.uiState.value.ready shouldBe null
+        val out = ByteArrayOutputStream()
+        viewModel.picked { out }
+        out.toString(Charsets.UTF_8) shouldBe content
+    }
+
+    @Test
+    fun anAnswerWithNoOpenedPickerWritesNothing() {
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Json)
+        val out = ByteArrayOutputStream()
+        viewModel.picked { out }
+        out.size() shouldBe 0
+    }
+
+    /** R1-02: no app can create the document: the file is dropped and the save is said to have failed. */
+    @Test
+    fun aPickerThatCannotOpenSaysSaveFailedAndDropsTheFile() {
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Csv)
+        viewModel.pickerOpened()
+        viewModel.pickerFailed()
+        viewModel.uiState.value shouldBe ExportUiState(message = ExportMessage.SaveFailed)
+        val out = ByteArrayOutputStream()
+        viewModel.picked { out }
+        out.size() shouldBe 0
     }
 
     @Test
@@ -135,8 +176,11 @@ class ExportViewModelTest {
 
 /** M2-28: an [ExportViewModel] over an empty server answer, for the Account route's and host's tests. */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun idleExportViewModel(connectivity: FakeConnectivity = FakeConnectivity()): ExportViewModel =
+fun idleExportViewModel(
+    connectivity: FakeConnectivity = FakeConnectivity(),
+    source: FakeExportSource = FakeExportSource(),
+): ExportViewModel =
     ExportViewModel(
-        DataExport(connectivity, FakeExportSource()) { Instant.EPOCH },
+        DataExport(connectivity, source) { Instant.EPOCH },
         AppDispatchers(UnconfinedTestDispatcher(), UnconfinedTestDispatcher()),
     )
