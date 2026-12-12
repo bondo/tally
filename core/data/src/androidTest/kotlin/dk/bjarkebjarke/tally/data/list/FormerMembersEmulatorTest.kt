@@ -160,6 +160,20 @@ class FormerMembersEmulatorTest {
         }
 
     @Test
+    fun aMemberWhoIsNotTheCreatorKeepsTheirOwnUidsWhereOnlyTheyAndTheCreatorWrote() =
+        on.emulatorTest {
+            val (_, listId) = home()
+            val (d1) = add("Dan", listId, "D1")
+            val (a1) = add("Ann", listId, "A1")
+            tick(listId, d1)
+            on.signIn("Dan") // no members read (R2-01): only the caller's own uid keeps Dan's off the pages
+            anonymise(read(listId))
+            synced()
+            val (ann, dan) = listOf(uid.getValue("Ann"), uid.getValue("Dan"))
+            assertEquals(mapOf(d1 to listOf(dan, ann), a1 to listOf(ann, ann)), stored(listId))
+        }
+
+    @Test
     fun theMembersComeFromTheServerSoOfflineNothingIsNulled() =
         on.emulatorTest {
             val (home, listId) = home()
