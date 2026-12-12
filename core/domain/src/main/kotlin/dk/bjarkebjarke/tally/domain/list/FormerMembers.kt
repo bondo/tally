@@ -26,6 +26,17 @@ object FormerMembers {
         current: Set<String>,
     ): Boolean = uid != null && uid != list.createdBy && uid !in current
 
+    /**
+     * Whether the household's members can change the pages of [items] for [caller]: [list] is shared and a uid on them
+     * is neither its creator's nor the caller's. When not, the caller alone stands for every member set, and the
+     * members are not read (PLAN 3.3).
+     */
+    fun needsMembers(
+        list: TallyList,
+        caller: String,
+        items: List<ListItem>,
+    ): Boolean = list.sharedWith != null && items.any { it.createdBy != caller } // stub: M2-25 round 1
+
     /** The updates that null every former uid of [items], in their order, in pages of [PAGE]. */
     fun pages(
         list: TallyList,

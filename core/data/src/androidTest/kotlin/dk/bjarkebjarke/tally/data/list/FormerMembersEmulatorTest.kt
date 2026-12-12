@@ -129,7 +129,7 @@ class FormerMembersEmulatorTest {
             on.signIn("Cat")
             assertEquals(Leaving.Left, on.households.leave(home))
 
-            on.signIn("Dan") // any member who opens the list
+            on.signIn("Ann") // the creator: Dan's uids stay only because the members read holds him
             anonymise(read(listId))
             synced()
             val (ann, dan) = listOf(uid.getValue("Ann"), uid.getValue("Dan"))
@@ -184,11 +184,35 @@ class FormerMembersEmulatorTest {
             on.removeMember(home, uid.getValue("Bob"))
             val read = read(listId)
             val (bob, dan) = listOf(uid.getValue("Bob"), uid.getValue("Dan"))
-            seed("lists/$listId/items/${bobs[0]}", mapOf("updatedBy" to dan)) // Dan's edit elsewhere, after the read
+            // Dan's edit elsewhere, after the read, of the item the first page holds: the pages follow the read's
+            // order, which is the auto-ids' and not the adds' (R1-01)
+            val changed = read.second.first().id
+            seed("lists/$listId/items/$changed", mapOf("updatedBy" to dan))
             anonymise(read) // the first page nulls updatedBy too: denied, as Dan is a member (M2-25.1 reads again)
             synced()
-            val expected = bobs.associateWith { listOf(bob, bob) } + (bobs[0] to listOf(bob, dan))
+            val expected = bobs.associateWith { listOf(bob, bob) } + (changed to listOf(bob, dan))
             assertEquals(expected, stored(listId)) // the second page was not sent
+        }
+
+    @Test
+    fun signedOutOrOnTheInstanceASignOutTerminatedThePassEndsWithoutThrowing() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            val (b1) = add("Bob", listId, "B1")
+            on.signIn("Ann")
+            on.removeMember(home, uid.getValue("Bob"))
+            val shared = read(listId)
+            seed("lists/$listId", mapOf("sharedWith" to null))
+            val private = read(listId)
+            seed("lists/$listId", mapOf("sharedWith" to home))
+            db.terminate().await()
+            anonymise(shared) // the members read fails
+            anonymise(private) // no members read: the batch fails
+            on.signIn("Ann")
+            on.auth.signOut()
+            anonymise(private) // nobody signed in: nothing is read or sent
+            on.signIn("Ann")
+            assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), stored(listId))
         }
 
     private companion object {

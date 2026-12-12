@@ -59,6 +59,11 @@ class FormerMembersTest :
             FormerMembers.isFormer("cat", home, setOf("ann", "cat")) shouldBe false
             FormerMembers.isFormer("ann", home, emptySet()) shouldBe false // the creator, a member or not
             FormerMembers.isFormer(null, home, emptySet()) shouldBe false
+            // the rules' formerUid (M2-13): on a private list any uid but the creator's; a list with no creator
+            FormerMembers.isFormer("cat", home.copy(sharedWith = null), setOf("ann")) shouldBe true
+            FormerMembers.isFormer("ann", home.copy(createdBy = null), setOf("bob")) shouldBe true
+            // M2-13's rules test allows a page of 3 items with six former members' uids, not more (M2.md L10)
+            FormerMembers.PAGE shouldBe 3
         }
 
         // Property (M2.md L6, PLAN 3.1 Items): the pages null exactly the former uids, each item at most once and in
@@ -91,10 +96,15 @@ class FormerMembersTest :
             }
         }
 
-        test("isFormer is exactly: set, not the creator's, not current") {
-            checkAll(uids.orNull(0.2), lists, currents) { uid, list, current ->
-                FormerMembers.isFormer(uid, list, current) shouldBe
-                    (uid != null && uid != list.createdBy && uid !in current)
+        // Property (PLAN 3.3, M2-25.1's read cost): the members are read only when they can change the pages; when not,
+        // the caller alone gives the same pages as any member set holding the caller.
+        test("the members are needed exactly when a uid on a shared list is neither the creator's nor the caller's") {
+            checkAll(lists, uids, currents, itemLists) { list, caller, members, items ->
+                val alone = FormerMembers.pages(list, setOf(caller), items)
+                FormerMembers.needsMembers(list, caller, items) shouldBe (list.sharedWith != null && alone.isNotEmpty())
+                if (!FormerMembers.needsMembers(list, caller, items) && list.sharedWith != null) {
+                    FormerMembers.pages(list, members + caller, items) shouldBe emptyList()
+                }
             }
         }
     })
