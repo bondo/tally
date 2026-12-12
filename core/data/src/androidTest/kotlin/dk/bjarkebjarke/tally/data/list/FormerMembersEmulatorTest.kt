@@ -29,9 +29,8 @@ import org.junit.runner.RunWith
  * M2-25 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreFormerMembers] nulls
  * the uids of former members on a list's items (M2.md L6, Q1 A; PLAN 3.1 Items, 3.2) after a removal, a leave and a
  * stop sharing, and keeps a current member's and the creator's; the members come from the server, never the phone's
- * copy; a page that fails because an item changed or went in between is read again and sent once more. Ann owns
- * the household Home, which Bob, Cat and Dan join, and her list is shared with it; the users are
- * [HouseholdsEmulatorTest]'s.
+ * copy; a page the rules deny ends the pass without throwing. Ann owns the household Home, which Bob, Cat and Dan
+ * join, and her list is shared with it; the users are [HouseholdsEmulatorTest]'s.
  */
 @RunWith(AndroidJUnit4::class)
 class FormerMembersEmulatorTest {
@@ -53,13 +52,7 @@ class FormerMembersEmulatorTest {
         val codes = List(3) { checkNotNull(on.households.inviteCode(home)) }
         val listId = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
         synced()
-        withRulesOff {
-            on.session
-                .firestore()
-                .document("lists/$listId")
-                .update("sharedWith", home)
-                .await()
-        }
+        seed("lists/$listId", mapOf("sharedWith" to home))
         for ((name, code) in listOf("Bob", "Cat", "Dan").zip(codes)) {
             uid[name] = on.signIn(name)
             assertEquals(Membership.Member(home), on.households.join(code))
@@ -67,11 +60,14 @@ class FormerMembersEmulatorTest {
         return home to listId
     }
 
-    /** [block] with the rules off: what another flow (Share list) or another phone writes. */
-    private suspend fun withRulesOff(block: suspend () -> Unit) {
+    /** Updates [path] to [fields], or deletes it when null, with the rules off: another flow's or phone's write. */
+    private suspend fun seed(
+        path: String,
+        fields: Map<String, Any?>?,
+    ) {
         FirebaseEmulator.loadAllowAllRules()
         try {
-            block()
+            (fields?.let { db.document(path).update(it) } ?: db.document(path).delete()).await()
         } finally {
             FirebaseEmulator.restoreProjectRules()
         }
@@ -99,38 +95,23 @@ class FormerMembersEmulatorTest {
         synced()
     }
 
+    private val db get() = on.session.firestore()
+
+    private suspend fun itemsOf(listId: String) = db.collection("lists/$listId/items").get(Source.SERVER).await()
+
     /** [listId]'s list and items as the signed-in user reads them from the server: the open list's first snapshot. */
     private suspend fun read(listId: String): Pair<TallyList, List<ListItem>> =
-        checkNotNull(ListDocs.toList(on.read("lists/$listId"))) to
-            on.session
-                .firestore()
-                .collection("lists/$listId/items")
-                .get(Source.SERVER)
-                .await()
-                .mapNotNull(::item)
+        checkNotNull(ListDocs.toList(on.read("lists/$listId"))) to itemsOf(listId).mapNotNull(::item)
 
-    /** Anonymises [read] as the signed-in user; [beforePage] as [FirestoreFormerMembers]'. */
-    private suspend fun anonymise(
-        read: Pair<TallyList, List<ListItem>>,
-        beforePage: suspend () -> Unit = {},
-    ) = withTimeout(
-        WAIT_MS,
-    ) { FirestoreFormerMembers(on.session, on.auth, beforePage).anonymise(read.first, read.second) }
+    /** Anonymises [read] as the signed-in user. */
+    private suspend fun anonymise(read: Pair<TallyList, List<ListItem>>) =
+        withTimeout(WAIT_MS) { FirestoreFormerMembers(on.session, on.auth).anonymise(read.first, read.second) }
 
     /** Each item's `createdBy` and `updatedBy` on the server, by id. */
     private suspend fun stored(listId: String): Map<String, List<String?>> =
-        on.session
-            .firestore()
-            .collection("lists/$listId/items")
-            .get(Source.SERVER)
-            .await()
-            .associate { it.id to listOf(it.getString("createdBy"), it.getString("updatedBy")) }
+        itemsOf(listId).associate { it.id to listOf(it.getString("createdBy"), it.getString("updatedBy")) }
 
-    private suspend fun synced() =
-        on.session
-            .firestore()
-            .waitForPendingWrites()
-            .await()
+    private suspend fun synced() = db.waitForPendingWrites().await()
 
     @Test
     fun aRemovedMembersAndALeaversUidsGoAndACurrentMembersAndTheCreatorsStay() =
@@ -171,13 +152,7 @@ class FormerMembersEmulatorTest {
             val (b1) = add("Bob", listId, "B1")
             val (a1) = add("Ann", listId, "A1")
             tick(listId, b1)
-            withRulesOff {
-                on.session
-                    .firestore()
-                    .document("lists/$listId")
-                    .update("sharedWith", null)
-                    .await()
-            }
+            seed("lists/$listId", mapOf("sharedWith" to null))
             anonymise(read(listId))
             synced()
             val ann = uid.getValue("Ann")
@@ -193,7 +168,6 @@ class FormerMembersEmulatorTest {
             on.removeMember(home, uid.getValue("Bob"))
             val read = read(listId)
             on.members(home) // the copy holds the members, without Bob
-            val db = on.session.firestore()
             db.disableNetwork().await()
             anonymise(read)
             db.enableNetwork().await()
@@ -202,51 +176,18 @@ class FormerMembersEmulatorTest {
         }
 
     @Test
-    fun aPageDeniedBecauseAnItemChangedInBetweenIsReadAgainAndSentOnce() =
+    fun aPageTheRulesDenyBecauseAnItemChangedAfterTheReadEndsThePassWithoutThrowing() =
         on.emulatorTest {
             val (home, listId) = home()
             val (b1) = add("Bob", listId, "B1")
             on.signIn("Ann")
             on.removeMember(home, uid.getValue("Bob"))
-            val dan = uid.getValue("Dan")
-            var pages = 0
-            anonymise(read(listId)) {
-                if (pages++ == 0) { // Dan's rename on another phone, after the read: updatedBy is a member's
-                    withRulesOff {
-                        on.session
-                            .firestore()
-                            .document("lists/$listId/items/$b1")
-                            .update("name", "Dune", "updatedBy", dan)
-                            .await()
-                    }
-                }
-            }
-            assertEquals(2, pages) // the denied page and the one after the second read
-            assertEquals(mapOf(b1 to listOf(null, dan)), stored(listId))
-            assertEquals("Dune", on.read("lists/$listId/items/$b1").getString("name")) // the edit stays
-        }
-
-    @Test
-    fun aPageThatFailsBecauseAnItemWentInBetweenIsReadAgainAndSentOnce() =
-        on.emulatorTest {
-            val (home, listId) = home()
-            val (b1, b2) = add("Bob", listId, "B1", "B2")
-            on.signIn("Ann")
-            on.removeMember(home, uid.getValue("Bob"))
-            var pages = 0
-            anonymise(read(listId)) {
-                if (pages++ == 0) { // a delete on another phone, after the read
-                    withRulesOff {
-                        on.session
-                            .firestore()
-                            .document("lists/$listId/items/$b1")
-                            .delete()
-                            .await()
-                    }
-                }
-            }
-            assertEquals(2, pages)
-            assertEquals(mapOf(b2 to listOf(null, null)), stored(listId))
+            val read = read(listId)
+            val (bob, dan) = listOf(uid.getValue("Bob"), uid.getValue("Dan"))
+            seed("lists/$listId/items/$b1", mapOf("updatedBy" to dan)) // Dan's edit on another phone, after the read
+            anonymise(read) // its page nulls updatedBy too: denied, as Dan is a member (M2-25.1 reads again)
+            synced()
+            assertEquals(mapOf(b1 to listOf(bob, dan)), stored(listId))
         }
 
     private companion object {

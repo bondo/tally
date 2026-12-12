@@ -59,31 +59,6 @@ class FormerMembersTest :
             FormerMembers.isFormer(null, home, emptySet()) shouldBe false
         }
 
-        test("a removed member's and a leaver's uids go, a current member's and the creator's stay") {
-            val items =
-                listOf(
-                    item("a", "ann", "ann"),
-                    item("b", "bob", "dan"), // Bob removed, Dan still a member: only createdBy
-                    item("c", "dan", "cat"), // Cat left: only updatedBy
-                    item("d", "dan", "dan"),
-                    item("e", null, "bob"),
-                )
-            FormerMembers.pages(home, setOf("ann", "dan"), items) shouldBe
-                listOf(
-                    listOf(Anonymise("b", true, false), Anonymise("c", false, true), Anonymise("e", false, true)),
-                )
-        }
-
-        test("on a list no longer shared every uid but the creator's and the caller's goes, in pages of 3") {
-            val private = home.copy(sharedWith = null)
-            val items = listOf("bob", "cat", "dan", "ann", "bob").mapIndexed { i, uid -> item("$i", uid, uid) }
-            FormerMembers.pages(private, setOf("ann"), items) shouldBe
-                listOf(
-                    listOf(Anonymise("0", true, true), Anonymise("1", true, true), Anonymise("2", true, true)),
-                    listOf(Anonymise("4", true, true)),
-                )
-        }
-
         // Property (M2.md L6, PLAN 3.1 Items): the pages null exactly the former uids, each item at most once and in
         // the items' order, never a current member's or the creator's, in full pages of 3 but the last; once they
         // landed nothing is left to null.
