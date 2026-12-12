@@ -36,6 +36,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+// trace: M1-39.2 AUTH-01.5 AUTH-12.2 AUTH-12.3
+
 /**
  * M1-39.2 (AUTH-12, P10): the name step at start, as the root hosts it. The real [StartViewModel] and
  * [NameStepViewModel] run against fakes; saving a name passes the name gate, as Firestore's queued write does.

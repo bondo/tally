@@ -17,6 +17,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 
+// trace: M1-27 START-01.1
+// trace: M1-216 START-01.1
+
 /** M1-27 (START-01, wireframe 41): the full-screen "Update the app", in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
 class UpdateScreenTest {

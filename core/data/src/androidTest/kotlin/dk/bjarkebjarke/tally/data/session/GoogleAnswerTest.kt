@@ -10,6 +10,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
+// trace: M1-130 AUTH-10.3
+
 /**
  * M1-130: only Firebase's "account exists with a different credential" is the collision; every other failure after a
  * Google sign-in, other collisions included, is [GoogleSignInResult.Failed]. On the phone: the exceptions need Android.

@@ -11,6 +11,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+// trace: M1-27 START-01.1 START-01.2
+
 /** R1-04: the real update gate compares the minimum with this build's version code (app/build.gradle.kts). */
 @RunWith(RobolectricTestRunner::class)
 class GateModuleTest {

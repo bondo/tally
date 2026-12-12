@@ -13,6 +13,8 @@ import io.kotest.property.checkAll
 
 private const val PASSWORD = "correct horse battery"
 
+// trace: M1-32 AUTH-04.4
+
 /** Firebase's Google re-auth answering [answer]; [steps] and [tokens] record the calls. */
 private class FakeAccountDeletion(
     val steps: MutableList<String>,

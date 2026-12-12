@@ -20,6 +20,8 @@ import org.junit.Test
 
 private const val CODE = "Kq3ZtW9xLm2RbV7nPc4D_Zx8Qw1Er5Ty3Ui7Op9As2D"
 
+// trace: M1-20.2 HH-03.4 HH-03.5 HH-03.6 HH-03.7 SYNC-03.1
+
 /** M1-20.2 (HH-03): what the join screen's view model shows and does, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class JoinViewModelTest {

@@ -17,6 +17,8 @@ import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 import java.time.Instant
 
+// trace: M2-27
+
 private val at = Instant.parse("2026-12-06T10:15:30Z")
 
 // Hostile text: commas, quotes, line breaks, backslashes, control characters, non-BMP characters (emoji, math letters).

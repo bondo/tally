@@ -22,6 +22,7 @@ private val anyFacts: Arb<StartFacts> =
 private val allGood =
     StartFacts(updateRequired = false, signedIn = true, emailVerified = true, nameSaved = true, notice = null)
 
+// trace: M1-60 START-01.1
 class StartStepTest :
     FunSpec({
         test("nothing in the way opens the home") {

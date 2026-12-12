@@ -19,6 +19,8 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
+// trace: M1-136 AUTH-05.2 AUTH-05.3 AUTH-05.4 AUTH-05.5 AUTH-05.6 AUTH-05.7 AUTH-10.1 AUTH-12.1
+
 /** M1-136 (AUTH-05, AUTH-10, OQ-26, SYNC-03): what "Create account" leaves on the screen, per fake answer. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CreateAccountViewModelTest {

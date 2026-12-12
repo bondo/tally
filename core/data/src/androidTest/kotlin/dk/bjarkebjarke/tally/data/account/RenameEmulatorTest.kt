@@ -13,6 +13,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
+// trace: M1-39.3 AUTH-12.4
+
 /**
  * M1-39.3 against the Auth and Firestore emulators (`ui` job) with the project's rules: Edit your name (AUTH-12, P9)
  * through [FirestoreProfileRepository.rename], one batch over `users/{uid}.name` and the own member doc's
