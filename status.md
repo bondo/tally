@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 268/286 (93%) | 18 |
+| M1 | Accounts and households | 269/286 (94%) | 17 |
 | M2 | Inventory lists | 54/117 (46%) | 63 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 268/286 done (93%), 18 open.
+**Progress:** 269/286 done (94%), 17 open.
 
 ### Tasks
 
@@ -393,7 +393,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
 | M1-217 | Tooling&#58; drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.p… | done | M1-217.1 | implementer |  |
 | M1-217.1 | Tooling&#58; carry the ci.yml secret ban and surface rules of check_debug_apk.py into check_ci_hardeni… | done | none | implementer |  |
-| M1-228 | Tooling&#58; accident_check.py (c) accepts a golden-update note whose SHA differs from the head only … | ready | none | implementer |  |
+| M1-228 | Tooling&#58; accident_check.py (c) accepts a golden-update note whose SHA differs from the head only … | done | none | implementer |  |
 | M1-238 | Tooling&#58; spawn_msg.py oneoff and design, and a --profile line (model, effort, environment, tags) | blocked | M1-234, M1-235, M1-236 | implementer |  |
 | M1-198 | Tooling&#58; the Gradle gate self-tests get their own CI job (selftests), so the static job's 30 minu… | done | none | implementer |  |
 | M1-188 | Process&#58; the approver takes every owner-only PR merge (owner decision 7379631488 on #520) | done | none | implementer |  |
@@ -426,10 +426,9 @@ flowchart LR
     n11["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
     n12["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
     n13["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
-    n14["M1-228 Tooling: accident_check.py (c) accepts … (ready)"]:::ready
-    n15["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
-    n16["M1-229 Tooling: tasks.py followups reports un… (in progress)"]:::progress
-    n17["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
+    n14["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
+    n15["M1-229 Tooling: tasks.py followups reports un… (in progress)"]:::progress
+    n16["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
     n0 --> n1
     n3 --> n1
     n4 --> n1
@@ -444,23 +443,18 @@ flowchart LR
     n14 --> n1
     n15 --> n1
     n16 --> n1
-    n17 --> n1
-    n16 --> n3
+    n15 --> n3
     n10 --> n4
     n11 --> n4
     n12 --> n4
-    n14 --> n5
-    n16 --> n5
+    n15 --> n5
     n3 --> n5
-    n14 --> n6
-    n16 --> n6
+    n15 --> n6
     n3 --> n6
-    n14 --> n7
-    n16 --> n7
+    n15 --> n7
     n3 --> n7
     n5 --> n7
-    n14 --> n8
-    n16 --> n8
+    n15 --> n8
     n3 --> n8
     n5 --> n8
     n5 --> n10
@@ -477,12 +471,12 @@ flowchart LR
     n10 --> n13
     n11 --> n13
     n12 --> n13
-    n10 --> n15
-    n11 --> n15
-    n12 --> n15
-    n10 --> n17
-    n11 --> n17
-    n12 --> n17
+    n10 --> n14
+    n11 --> n14
+    n12 --> n14
+    n10 --> n16
+    n11 --> n16
+    n12 --> n16
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1080,13 +1074,13 @@ flowchart LR
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
 - **PR to merge** [#831](https://github.com/bondo/tally/issues/831): M2-83&#58; orchestrator handover at 400k tokens or 80% of the window
 - **PR to merge** [#837](https://github.com/bondo/tally/issues/837): M1-229&#58; followups unlabelled count; orch_wake.py runs drift
-- **task** M1-FU: waits on M1-48, M1-230, M1-240 +12
+- **task** M1-FU: waits on M1-48, M1-230, M1-240 +11
 - **task** M1-230: waits on M1-229
 - **task** M1-240: waits on M1-234, M1-235, M1-236
-- **task** M1-231: waits on M1-228, M1-229, M1-230
-- **task** M1-241: waits on M1-228, M1-229, M1-230
-- **task** M1-232: waits on M1-228, M1-229, M1-230 +1
-- **task** M1-233: waits on M1-228, M1-229, M1-230 +1
+- **task** M1-231: waits on M1-229, M1-230
+- **task** M1-241: waits on M1-229, M1-230
+- **task** M1-232: waits on M1-229, M1-230, M1-231
+- **task** M1-233: waits on M1-229, M1-230, M1-231
 - **task** M1-234: waits on M1-231, M1-232, M1-233
 - **task** M1-235: waits on M1-231, M1-232, M1-233 +1
 - **task** M1-236: waits on M1-231, M1-232, M1-233 +1
