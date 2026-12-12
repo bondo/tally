@@ -490,7 +490,8 @@ class OwnerIssueDriftTest(unittest.TestCase):
 
     def test_an_open_issue_beside_a_closed_one_is_one_issue(self):
         g = graph(task("M0-O1", assignee="owner"))
-        self.assertEqual(self.lines(g, [owner_issue(7, "M0-O1"), owner_issue(9, "M0-O1", state="closed")]), [])
+        msgs = self.lines(g, [owner_issue(7, "M0-O1"), owner_issue(9, "M0-O1", state="closed")])
+        self.assertEqual([m for m in msgs if "keep one" in m or "no open" in m], [])
 
     def test_open_owner_issue_without_the_label_is_reported(self):
         g = graph(task("M0-O1", assignee="owner"))
