@@ -89,6 +89,16 @@
     <string name="account_sign_out_failed">Could not sign out. Try again.</string>
     <string name="account_crash_title">Send crash reports</string>
     <string name="account_crash_body">Off until you turn it on. Helps fix crashes.</string>
+    <string name="account_export">Export lists</string>
+    <string name="account_export_body">Save your lists and items as a file</string>
+    <string name="export_title">Export lists</string>
+    <string name="export_json">JSON</string>
+    <string name="export_csv">CSV (spreadsheet)</string>
+    <string name="export_cancel">Cancel</string>
+    <string name="export_working">Reading your lists…</string>
+    <string name="export_saved">Lists exported</string>
+    <string name="export_failed">Could not read your lists. Try again.</string>
+    <string name="export_save_failed">Could not save the file</string>
     <string name="account_privacy">Privacy policy</string>
     <!-- Where the privacy text of this language is published (privacy Q10). -->
     <string name="account_privacy_url">https://tally.bjarkebjarke.dk/privacy/en/</string>

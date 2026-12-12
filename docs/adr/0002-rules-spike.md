@@ -49,6 +49,7 @@ spare (the join's member create: 7 of 10).
 | The deleting flag and the list delete (M2-11) | the creator 0, a member's membership 1, household 1 = 2 | yes |
 | A page of item deletes while the list is deleting (M2-11) | each: the list 1 (the list after the batch is read only inside the counted operand, never as an argument, which (e) shows is charged unused), a member's + membership 1, household 1 = 3; 5 a page = 15 without the cache, 20 with the margin of 1 a write | yes |
 | A page of own-uid anonymise updates (M2-12) | each: the list 1, a member's + membership 1, household 1 = 3; 5 a page = 15 without the cache, 20 with the margin of 1 a write | yes |
+| A page of former-member anonymise updates (M2-13) | each: the list 1, a member's + membership 1, household 1, `M()` of each former member's uid it nulls (createdBy, updatedBy) 2 = 5; 3 a page = 15 without the cache, 18 with the margin of 1 a write; a page that nulls only the caller's own uids makes no `M()` call and stays M2-12's | yes |
 | Delete an invite (M1-12) | creator's, owner's or tombstone cleanup's 1, a member's expired cleanup 2, the joiner's 3 | yes |
 | P6 delete and users-doc clear (M1-95); display name (M1-10, M1-39) | 2; 1 | yes |
 | Leave (M1-11, M1-31) | member delete 1, users-doc clear 1, each own invite 1, each + margin 1 = 4 + 2k | k ≤ 8 |

@@ -346,7 +346,7 @@ private fun value(
         ItemField.ReReleaseYear -> RE_RELEASE to (fields.reReleaseYear ?: FieldValue.delete())
     }
 
-private fun item(doc: DocumentSnapshot): ListItem? =
+internal fun item(doc: DocumentSnapshot): ListItem? =
     doc.getString(NAME)?.let { name ->
         ListItem(
             id = doc.id,
