@@ -282,12 +282,14 @@ function createsItem(x: Ctx, d: Doc, lid: string, iid: string): boolean {
 }
 // A former member's uid (M2-13, Q1 A, L6): a string that is neither the list's creator nor has a
 // member doc in its sharedWith household; on a private list any but the creator's. A missing list
-// key fails, as its read does in the rules, and so does an empty uid (no document path).
+// key fails, as its read does in the rules, and so does an empty uid on a shared list (no member
+// doc path).
 function former(x: At, uid: Value | undefined, list: Doc | undefined): boolean {
     if (!list || !("createdBy" in list && "sharedWith" in list)) return false;
     const hid = list.sharedWith;
     const member = hid !== null && isMember(x.before, String(hid), String(uid));
-    return typeof uid === "string" && uid !== "" && uid !== list.createdBy && !member;
+    const notMember = hid === null || (uid !== "" && !member);
+    return typeof uid === "string" && uid !== list.createdBy && notMember;
 }
 // The anonymise (M2-12, M2-13, L6, AUTH-04): only createdBy and updatedBy change, each kept, or
 // set to null from the caller's own uid or a former member's (a missing one fails, as its read

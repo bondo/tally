@@ -344,6 +344,17 @@ describe("Former-member anonymise", () => {
         await h.verifiedOnly(c(TOM), anonymise(BOTH, "tomShared"));
     });
 
+    // A uid that is not a string (P4: a number names a document too; no rule stores one) is never a
+    // former member's, on a private list or a shared one.
+    test.each<[string, string]>([
+        ["a private list", ALICE],
+        ["a shared list", CAROL],
+    ])("denied: a number as createdBy nulled, on %s", async (what, uid) => {
+        const lid = what === "a private list" ? "alicePrivate" : LID;
+        await seed({ [itemDoc(lid)]: { ...stored(), createdBy: 42 } });
+        await assertFails(anonymise({ createdBy: null }, lid)(c(uid).verified));
+    });
+
     // A rejoin between the client's read and its write: the uid is a member's again, so the page is
     // denied as a whole (PLAN 3.2: benign, the app reads again).
     test("denied: a page of 3 in which one uid is a current member's", async () => {

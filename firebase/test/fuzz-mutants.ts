@@ -316,10 +316,14 @@ export const MUTANTS: [string, string, string][] = [
     ],
     [
         "Anonymise: while the list is deleting (L4)",
-        "after.updatedBy, list)\n        && !deleting(list) && ",
-        "after.updatedBy, list)\n        && ",
+        "return !deleting(list) && nullsUid(",
+        "return nullsUid(",
     ],
-    ["Anonymise: by anyone", "&& !deleting(list) && followsList(list);", "&& !deleting(list);"],
+    [
+        "Anonymise: by anyone",
+        "after.updatedBy, list) && followsList(list);",
+        "after.updatedBy, list);",
+    ],
     [
         "Anonymise: a current member's uid nulled (Q1 A)",
         "(list.sharedWith == null || !exists(memberDoc(list.sharedWith, uid)))",

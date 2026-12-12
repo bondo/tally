@@ -314,8 +314,9 @@ after each step: the M1 milestone doc, R8 (MO-O17 to MO-O20, before App Check en
   two such ticks would count twice and the stored counts would drift from a recount, #207.)
 * The lazy anonymise of former members (section 3.1, Items; M2-13 the rule, M2-25 the app) only nulls `createdBy` and
   `updatedBy` and leaves `updatedAt`, so it never wins over an edit: last write wins per field still holds. It writes with
-  `update()` in pages of 3 from what it read from the server. If an item changed in between (a member edited it, so
-  `updatedBy` is now a current member's uid, or someone deleted it) or a person rejoined, the rules deny the page as a whole.
+  `update()` in pages of 3 from what it read from the server, and each update names only the keys whose value it read was
+  a former member's uid. If an item changed in between (another member edited it, so `updatedBy` is now a current
+  member's uid other than the caller's, or someone deleted it) or a person rejoined, the rules deny the page as a whole.
   The client treats that denial as benign, as above (no SYNC-02 message; the page held nothing the user wrote), and the app
   reads again and retries (M2-25).
 * Undo after deleting an item (ITEM-03) re-creates the document with its old id and fields. The delete is

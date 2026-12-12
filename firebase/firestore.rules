@@ -569,9 +569,8 @@ service cloud.firestore {
     // changes nothing and is allowed. The list's get: one call, two more for a member, one more
     // for each former member's uid on a shared list (ADR 0002 (e): pages of 3).
     function anonymises(before, after, list) {
-      return nullsUid(before.createdBy, after.createdBy, list)
-        && nullsUid(before.updatedBy, after.updatedBy, list)
-        && !deleting(list) && followsList(list);
+      return !deleting(list) && nullsUid(before.createdBy, after.createdBy, list)
+        && nullsUid(before.updatedBy, after.updatedBy, list) && followsList(list);
     }
 
     // A uid kept, or set to null: the caller's own, with no call; or a former member's, one call
