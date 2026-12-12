@@ -241,6 +241,9 @@ class ItemsTest :
                 items.opened() shouldBe ticked
                 items.setHave("l1", "gone", true) shouldBe ItemTick.Removed
                 items.setHave("nope", "i1", true) shouldBe ItemTick.Failed
+                items.setHave("l1", "i1", false) shouldBe ItemTick.Queued
+                items.opened().list.haveCount shouldBe 0
+                items.opened().items.map { it.have } shouldBe listOf(false)
             }
         }
 
@@ -254,6 +257,15 @@ class ItemsTest :
                 items.opened().list.haveCount shouldBe 0
                 items.delete("l1", "i1") shouldBe ItemDelete.Removed
                 items.delete("nope", "i1") shouldBe ItemDelete.Failed
+            }
+        }
+
+        test("delete of an item that is not had leaves haveCount as it is") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 2, haveCount = 1), listOf(item(have = true), item(id = "i2")))
+                (items.delete("l1", "i2") as ItemDelete.Deleted).item shouldBe item(id = "i2")
+                (items.opened().list.itemCount to items.opened().list.haveCount) shouldBe (1 to 1)
             }
         }
     })
