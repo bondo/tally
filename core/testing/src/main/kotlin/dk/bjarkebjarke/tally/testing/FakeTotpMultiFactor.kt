@@ -32,7 +32,9 @@ class FakeTotpMultiFactor(
     override suspend fun finishEnrollment(code: TotpCode): TotpAnswer {
         steps += "finishEnrollment"
         codes += code.digits
-        return if (started) TotpAnswer.Failed else TotpAnswer.Failed
+        if (!started) return TotpAnswer.Failed
+        if (finishAnswer == TotpAnswer.Done) enrolled = true
+        return finishAnswer
     }
 
     override suspend fun isEnrolled(): Boolean {
@@ -42,6 +44,7 @@ class FakeTotpMultiFactor(
 
     override suspend fun unenroll(): TotpAnswer {
         steps += "unenroll"
+        if (unenrollAnswer == TotpAnswer.Done) enrolled = false
         return unenrollAnswer
     }
 }
