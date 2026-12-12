@@ -14,6 +14,7 @@ import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -105,17 +106,50 @@ class FakeItems(
         listId: String,
         itemId: String,
         have: Boolean,
-    ): ItemTick = TODO("M2-20")
+    ): ItemTick {
+        val open = visible(listId)
+        val item = open?.items?.firstOrNull { it.id == itemId }
+        if (open != null && item != null && item.have != have) { // no write for a have the copy holds
+            val now = next()
+            stored.write(counted(open, itemId, item.copy(have = have, updatedAt = now, updatedBy = uid), now))
+        }
+        return when {
+            open == null -> ItemTick.Failed
+            item == null -> ItemTick.Removed
+            else -> ItemTick.Queued
+        }
+    }
 
     override suspend fun delete(
         listId: String,
         itemId: String,
-    ): ItemDelete = TODO("M2-20")
+    ): ItemDelete {
+        val open = visible(listId)
+        val item = open?.items?.firstOrNull { it.id == itemId }
+        if (item != null) stored.write(counted(open, itemId, null, next()))
+        return if (open == null) ItemDelete.Failed else item?.let(ItemDelete::Deleted) ?: ItemDelete.Removed
+    }
 
     override suspend fun undo(
         listId: String,
         deleted: ListItem,
-    ): ItemUndo = TODO("M2-20")
+    ): ItemUndo {
+        val open = visible(listId)
+        val back = open?.items?.any { it.id == deleted.id } == true // nothing to send when the copy holds it again
+        val full = open != null && CountedWrites.isFull(open.list.itemCount)
+        if (open != null && !back && !full) {
+            val now = next()
+            val adder = UndoAdder.of(deleted.createdBy, uid, open.list)
+            stored.write(
+                counted(open, deleted.id, deleted.copy(createdBy = adder, updatedAt = now, updatedBy = uid), now),
+            )
+        }
+        return when {
+            open == null -> ItemUndo.Failed
+            full && !back -> ItemUndo.ListFull
+            else -> ItemUndo.Queued
+        }
+    }
 
     /** [plan] applied to [item], the copy: the changed fields, and the flip unless the copy holds it already. */
     private fun saved(
@@ -151,3 +185,29 @@ private fun years(
     fields: ItemFields,
     currentYear: Int,
 ) = open?.let { ListValidation.years(it.list.kind, fields.releaseYear, fields.reReleaseYear, currentYear) }
+
+/** [open] with item [id] set to [after] (null: deleted), counted as the batch counts it (M2.md L2), at [now]. */
+private fun counted(
+    open: OpenList.Open,
+    id: String,
+    after: ListItem?,
+    now: Instant,
+): OpenList.Open {
+    val before = open.items.firstOrNull { it.id == id }
+    val items =
+        if (before ==
+            null
+        ) {
+            open.items + listOfNotNull(after)
+        } else {
+            open.items.mapNotNull { if (it.id == id) after else it }
+        }
+    val (had, has) = listOf(before, after).map { if (it?.have == true) 1 else 0 }
+    val list =
+        open.list.copy(
+            itemCount = open.list.itemCount + items.size - open.items.size,
+            haveCount = open.list.haveCount + has - had,
+            updatedAt = now,
+        )
+    return OpenList.Open(list, items)
+}
