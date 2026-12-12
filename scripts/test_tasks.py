@@ -444,6 +444,90 @@ class DriftTest(unittest.TestCase):
         self.assertIn("closed without completion", "\n".join(tasks.drift(g, issues, [])))
 
 
+def owner_issue(number, tid, state="open", labels=("owner-todo",), **extra):
+    return {"number": number, "title": f"[owner] {tid}: do it", "state": state,
+            "labels": [{"name": n} for n in labels], **extra}
+
+
+class OwnerIssueDriftTest(unittest.TestCase):
+    """M1-230: ORCHESTRATION 4.5 says every ready owner task has one open `[owner] <id>:` issue with owner-todo."""
+
+    def lines(self, g, issues):
+        return tasks.drift(g, issues, [])
+
+    def test_ready_owner_task_without_an_issue_is_reported(self):  # M1-O24 and M1-O25 on 2026-12-11
+        g = graph(task("M0-O1", assignee="owner"))
+        self.assertEqual(self.lines(g, []), ["M0-O1: ready owner task has no open [owner] M0-O1: issue"])
+
+    def test_ready_owner_task_with_one_open_issue_and_label_passes(self):
+        g = graph(task("M0-O1", assignee="owner"))
+        self.assertEqual(self.lines(g, [owner_issue(7, "M0-O1")]), [])
+
+    def test_a_ready_owner_task_linked_only_by_its_issue_field_passes(self):  # the older #12-#14 shape
+        g = graph(task("M0-O1", assignee="owner", issue=12))
+        self.assertEqual(self.lines(g, [{"number": 12, "title": "Old style", "state": "open", "labels": []}]), [])
+
+    def test_a_ready_owner_task_whose_only_issue_is_closed_is_not_open_drift(self):
+        g = graph(task("M0-O1", assignee="owner", issue=12))
+        msgs = self.lines(g, [owner_issue(12, "M0-O1", state="closed")])
+        self.assertEqual([m for m in msgs if "no open" in m], [])
+
+    def test_not_ready_owner_task_without_an_issue_is_not_reported(self):
+        g = graph(task("M0-01"), task("M0-O1", assignee="owner", deps=["M0-01"]))
+        self.assertEqual(self.lines(g, []), [])
+
+    def test_done_owner_task_with_a_closed_issue_is_not_reported(self):
+        g = graph(task("M0-O1", assignee="owner", status="done"))
+        self.assertEqual(self.lines(g, [owner_issue(7, "M0-O1", state="closed")]), [])
+
+    def test_agent_task_without_an_issue_is_not_reported(self):
+        self.assertEqual(self.lines(graph(task("M0-01")), []), [])
+
+    def test_two_open_issues_for_one_task_are_reported(self):
+        g = graph(task("M0-O1", assignee="owner"))
+        msgs = self.lines(g, [owner_issue(7, "M0-O1"), owner_issue(9, "M0-O1")])
+        self.assertEqual(msgs, ["M0-O1: 2 open [owner] M0-O1: issues (#7, #9); keep one"])
+
+    def test_an_open_issue_beside_a_closed_one_is_one_issue(self):
+        g = graph(task("M0-O1", assignee="owner"))
+        self.assertEqual(self.lines(g, [owner_issue(7, "M0-O1"), owner_issue(9, "M0-O1", state="closed")]), [])
+
+    def test_open_owner_issue_without_the_label_is_reported(self):
+        g = graph(task("M0-O1", assignee="owner"))
+        msgs = self.lines(g, [owner_issue(7, "M0-O1", labels=("bug",))])
+        self.assertEqual(msgs, ["#7: [owner] issue for M0-O1 lacks the owner-todo label"])
+
+    def test_string_labels_count_and_issues_without_label_data_are_not_guessed(self):
+        g = graph(task("M0-O1", assignee="owner"), task("M0-O2", assignee="owner"))
+        issues = [{**owner_issue(7, "M0-O1"), "labels": ["owner-todo"]},
+                  {"number": 8, "title": "[owner] M0-O2: x", "state": "open"}]  # no "labels" key: nothing known
+        self.assertEqual(self.lines(g, issues), [])
+
+    def test_closed_owner_issue_without_the_label_is_history(self):
+        g = graph(task("M0-O1", assignee="owner", status="done"))
+        self.assertEqual(self.lines(g, [owner_issue(7, "M0-O1", state="closed", labels=())]), [])
+
+    def test_task_issue_field_naming_an_issue_titled_for_another_id_is_reported(self):  # the #744 shape
+        g = graph(task("M0-O2", assignee="owner", issue=744))
+        issues = [owner_issue(744, "M0-O1", labels=()), owner_issue(745, "M0-O2")]
+        msgs = "\n".join(self.lines(g, issues))
+        self.assertIn("M0-O2: issue #744 is titled for M0-O1, not M0-O2", msgs)
+        self.assertIn("#744: [owner] issue for M0-O1 lacks the owner-todo label", msgs)
+        self.assertIn("M0-O1: owner issue title names an unknown task id", msgs)
+
+    def test_task_issue_field_agreeing_with_the_title_passes(self):
+        g = graph(task("M0-O1", assignee="owner", issue=7))
+        self.assertEqual(self.lines(g, [owner_issue(7, "M0-O1")]), [])
+
+    def test_a_non_owner_title_on_the_issue_field_is_not_a_mismatch(self):
+        g = graph(task("M0-O1", assignee="owner", issue=12))
+        self.assertEqual(self.lines(g, [{"number": 12, "title": "Plain title", "state": "open"}]), [])
+
+    def test_no_issue_data_reports_nothing_about_issues(self):
+        g = graph(task("M0-O1", assignee="owner"))
+        self.assertEqual(tasks.drift(g, None, [{"number": 3, "merged": True}]), [])
+
+
 class FollowUpTest(unittest.TestCase):
     def test_parses_label_shapes_and_ignores_closed_and_unlabelled(self):
         items = [fu_issue(1, "nit", "M0"), fu_issue(2, "minor", "M1", state="closed"),
@@ -817,6 +901,14 @@ class OwnerDriftCliTest(unittest.TestCase):
             p = Path(d, "prs.json")
             p.write_text(json.dumps([{"number": 3, "merged": True}]))
             self.assertEqual(self.run_cli(text, "--issues", f, "--prs", str(p), "drift", "--check")[0], 0)
+
+    def test_check_leaves_the_owner_issue_rules_to_plain_drift(self):  # CI has no wake data for them (M1-230)
+        text = task("M0-O1", assignee="owner")
+        with tempfile.TemporaryDirectory() as d:
+            f = self.issues_file(d, [])
+            self.assertEqual(self.run_cli(text, "--issues", f, "drift", "--check")[:2], (0, "no drift\n"))
+            code, out, _ = self.run_cli(text, "--issues", f, "drift")
+        self.assertEqual((code, out), (0, "M0-O1: ready owner task has no open [owner] M0-O1: issue\n"))
 
     def test_check_without_github_input_exits_2(self):
         code, _, err = self.run_cli(task("M0-O1", assignee="owner"), "drift", "--check")
