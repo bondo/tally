@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.account.AccountScreens
 import dk.bjarkebjarke.tally.account.AccountViewModel
 import dk.bjarkebjarke.tally.account.ChangePasswordViewModel
 import dk.bjarkebjarke.tally.account.DeleteAccountViewModel
+import dk.bjarkebjarke.tally.account.ExportViewModel
 import dk.bjarkebjarke.tally.account.YourNameViewModel
 import dk.bjarkebjarke.tally.account.avatarInitialOf
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
@@ -66,6 +67,7 @@ class MainActivity : ComponentActivity() {
     private val yourNameModel: YourNameViewModel by viewModels()
     private val changePasswordModel: ChangePasswordViewModel by viewModels()
     private val deleteAccountModel: DeleteAccountViewModel by viewModels()
+    private val exportModel: ExportViewModel by viewModels()
     private val listsModel: ListsViewModel by viewModels()
     private val createListModel: CreateListViewModel by viewModels()
 
@@ -113,7 +115,8 @@ class MainActivity : ComponentActivity() {
         // M1-88: Credential Manager opens Google's account picker in this activity while it is started.
         lifecycle.addObserver(startedActivity)
         enableEdgeToEdge()
-        val accountScreens = AccountScreens(accountModel, yourNameModel, deleteAccountModel, changePasswordModel)
+        val accountScreens =
+            AccountScreens(accountModel, yourNameModel, deleteAccountModel, exportModel, changePasswordModel)
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()

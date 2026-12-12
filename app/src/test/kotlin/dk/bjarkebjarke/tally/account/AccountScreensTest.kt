@@ -61,6 +61,7 @@ class AccountScreensTest {
             account,
             YourNameViewModel(FakeProfileRepository(), connectivity),
             idleDeleteAccountViewModel(connectivity),
+            idleExportViewModel(connectivity),
             changePassword,
         )
 
