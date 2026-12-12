@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.async
@@ -124,6 +125,25 @@ class ListDeleteEmulatorTest {
             assertEquals(ListDeletion.Failed, lists.delete(id))
             assertEquals(listOf(PassStep.FLAG), steps)
             assertEquals(null, on.read("lists/$id").getBoolean("deleting"))
+        }
+
+    @Test
+    fun onTheInstanceASignOutTerminatedDeleteShareAndStopSharingFailWithoutThrowing() =
+        on.emulatorTest {
+            val id = listWith(1)
+            db.terminate().await()
+            assertEquals(ListDeletion.Failed, lists.delete(id))
+            assertEquals(listOf(ListSharing.Failed, ListSharing.Failed), listOf(lists.share(id), lists.stopSharing(id)))
+            assertTrue(steps.isEmpty())
+        }
+
+    @Test
+    fun aSignOutDuringThePassLeavesTheDeleteWithoutThrowing() =
+        on.emulatorTest {
+            val id = listWith(6)
+            atStep = { if (it == PassStep.READ) check(on.session.clear()) } // pages on the old instance: Left
+            assertEquals(ListDeletion.Left, lists.delete(id))
+            assertEquals(listOf(PassStep.FLAG, PassStep.READ), steps)
         }
 
     @Test
