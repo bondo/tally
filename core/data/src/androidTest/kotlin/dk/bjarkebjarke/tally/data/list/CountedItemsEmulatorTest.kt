@@ -32,7 +32,7 @@ import org.junit.runner.RunWith
  * `itemCount` and `haveCount` equal a recount of its items on the server (#207).
  */
 @RunWith(AndroidJUnit4::class)
-open class CountedItemsEmulatorTest {
+class CountedItemsEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
     private val items by lazy { FirestoreItems(on.session, on.auth) { YEAR } }
@@ -72,6 +72,7 @@ open class CountedItemsEmulatorTest {
     ) = on.emulatorTest {
         on.signIn("Ann")
         val listId = (lists.create(ListKind.COLLECTION, "Films") as ListCreation.Created).id
+        synced() // as ItemsEmulatorTest: the open list's listens then never race the list's create (M2-19's retry)
         val shown = MutableStateFlow<OpenList>(OpenList.Loading)
         val collector = launch { items.open(listId).collect { shown.value = it } }
         try {
