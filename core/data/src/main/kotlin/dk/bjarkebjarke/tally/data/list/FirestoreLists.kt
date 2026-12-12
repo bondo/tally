@@ -36,14 +36,15 @@ import kotlinx.coroutines.tasks.await
 import java.time.Instant
 
 /**
- * [Lists] over Firestore (M2-18, PLAN 3.1 Create list and Update list shape 1). The overview is two snapshot
- * listeners on `lists`: `createdBy == uid` and, while [membership] says the user is in a household,
- * `sharedWith == householdId` (the rules need the query to fix one of them; PLAN 3.1 LIST-01). Timestamps are read
- * with `ServerTimestampBehavior.ESTIMATE`, so a list just written sorts right before the server answers (PLAN 3.2),
- * and each listener reports its snapshot's `hasPendingWrites` to the session (M2.md L19).
+ * [Lists] over Firestore (M2-18, M2-21; PLAN 3.1 Create list, Update list shapes 1, 2 and 4, Delete list).
+ * The overview is two snapshot listeners on `lists`: `createdBy == uid` and, while [membership] says the user is in a
+ * household, `sharedWith == householdId` (the rules need the query to fix one of them; PLAN 3.1 LIST-01). Timestamps
+ * are read with `ServerTimestampBehavior.ESTIMATE`, so a list just written sorts right before the server answers
+ * (PLAN 3.2), and each listener reports its snapshot's `hasPendingWrites` to the session (M2.md L19).
  *
- * A write is queued and not awaited: offline it would never answer, and a list created or renamed offline shows at
- * once (M2.md L4). A write the rules deny shows as the listener dropping or reverting the change.
+ * Create, rename and the delete's flag are queued and not awaited: offline they would never answer, and the change
+ * shows at once (M2.md L4); a write the rules deny shows as the listener dropping or reverting it. Share and stop
+ * sharing await their write (SYNC-03); delete then awaits its flag and runs [ListDeletePass].
  */
 class FirestoreLists internal constructor(
     private val session: FirestoreSession,
@@ -132,13 +133,13 @@ class FirestoreLists internal constructor(
         name: String,
     ): ListRename {
         val invalid = ListValidation.listName(name)
-        val document = session.firestore().collection(LISTS).document(listId.ifBlank { UNKNOWN })
+        val document = if (invalid == null) auth.currentUser?.let { visible(listId) } else null
         return when {
             invalid != null -> {
                 ListRename.InvalidName(invalid)
             }
 
-            auth.currentUser == null || !visible(document) -> {
+            document == null -> {
                 ListRename.Failed
             }
 
@@ -167,16 +168,16 @@ class FirestoreLists internal constructor(
         share: Boolean,
     ): ListSharing {
         val uid = auth.currentUser?.uid ?: return ListSharing.Failed
-        val document = session.firestore().collection(LISTS).document(listId.ifBlank { UNKNOWN })
         return try {
-            val list = started { document.get(Source.SERVER) }.await().let(ListDocs::toList)
+            val read = started { listDoc(listId).get(Source.SERVER) }.await()
+            val list = ListDocs.toList(read)
             val own = list?.takeIf { it.createdBy == uid && !it.deleting && (it.sharedWith == null) == share }
             val to = if (share) membership.current().first()?.householdId else null
             if (own == null || (to == null && share)) {
                 own?.let { ListSharing.NoHousehold } ?: ListSharing.Failed
             } else {
                 started {
-                    document.update(
+                    read.reference.update(
                         mapOf(SHARED_WITH to to, UPDATED_AT to FieldValue.serverTimestamp()),
                     )
                 }.await()
@@ -188,9 +189,9 @@ class FirestoreLists internal constructor(
     }
 
     override suspend fun delete(listId: String): ListDeletion {
-        val document = session.firestore().collection(LISTS).document(listId.ifBlank { UNKNOWN })
-        val flag = if (auth.currentUser != null && visible(document)) flag(document) else null
-        if (flag == null) return ListDeletion.Failed
+        val document = auth.currentUser?.let { visible(listId) }
+        val flag = document?.let(::flag)
+        if (document == null || flag == null) return ListDeletion.Failed
         afterStep(PassStep.FLAG)
         return ListDeletePass(document, afterStep).run { flag.await() }
     }
@@ -204,12 +205,18 @@ class FirestoreLists internal constructor(
             null
         }
 
-    /** A list in the phone's copy that is not being deleted: the overview's listeners put every visible list there. */
-    private suspend fun visible(document: DocumentReference): Boolean =
+    private fun listDoc(listId: String) = session.firestore().collection(LISTS).document(listId.ifBlank { UNKNOWN })
+
+    /**
+     * [listId] when the phone's copy holds it and it is not being deleted (the overview's listeners put every visible
+     * list there); null otherwise, also on the instance a sign-out terminated (its calls throw, `started`).
+     */
+    private suspend fun visible(listId: String): DocumentReference? =
         try {
-            document.get(Source.CACHE).await().let { it.exists() && it.getBoolean("deleting") != true }
+            val doc = started { listDoc(listId).get(Source.CACHE) }.await()
+            doc.reference.takeIf { doc.exists() && doc.getBoolean(ListDeletePass.DELETING) != true }
         } catch (expected: FirebaseFirestoreException) {
-            false // not in the copy, or the instance was terminated
+            null // not in the copy, or the instance was terminated
         }
 
     private companion object {
