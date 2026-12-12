@@ -205,6 +205,7 @@ private fun notSignedInAgain(answer: PasswordAnswer): ChangePasswordResult =
         PasswordAnswer.Refused -> ChangePasswordResult.WrongPassword
         PasswordAnswer.TooManyAttempts -> ChangePasswordResult.TooManyAttempts
         PasswordAnswer.NoConnection -> ChangePasswordResult.NeedsConnection
+        PasswordAnswer.SecondFactorRequired -> ChangePasswordResult.SecondFactorNeeded
         else -> ChangePasswordResult.Failed
     }
 
@@ -264,6 +265,16 @@ enum class VerificationResult { Verified, NotVerifiedYet, Sent, TryAgainLater, N
 /**
  * How "Change password" ended (AUTH-11). [Changed]: the new password works and the old one no longer does.
  * [WrongPassword]: the current password was refused, so nothing changed. [PasswordTooShort]: the new one is under 12
- * code points (OQ-26) or the project's password policy refused it. [Failed]: anything else; the user can try again.
+ * code points (OQ-26) or the project's password policy refused it. [SecondFactorNeeded]: the current password was right
+ * and the account has two-step verification, so the code step follows (AUTH-04.4, AUTH-09.3; M2-49.3.3); nothing
+ * changed yet. [Failed]: anything else; the user can try again.
  */
-enum class ChangePasswordResult { Changed, WrongPassword, PasswordTooShort, TooManyAttempts, NeedsConnection, Failed }
+enum class ChangePasswordResult {
+    Changed,
+    WrongPassword,
+    PasswordTooShort,
+    TooManyAttempts,
+    NeedsConnection,
+    SecondFactorNeeded,
+    Failed,
+}
