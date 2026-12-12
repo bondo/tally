@@ -37,7 +37,10 @@ export const TIMEOUT = Math.max(300_000, 50 * (Number(process.env.FUZZ_RUNS) || 
 // within 3023 (a former member's or stranger's adder 2998 with R1-01's creator variant, another's
 // uid nulled 3023, the rest within 2432). R1-01: rules without addedBy's creator operand deny what
 // the model allows, which this list (rules that allow more) cannot hold; seeds 1 to 3 find that
-// disagreement in 653, 6287 and 2963 cases, none in 9000 before the creator variant.
+// disagreement in 653, 6287 and 2963 cases, none in 9000 before the creator variant. M2-13's
+// former-member variants (the anonymise's (n >> 2) % 13), seeds 1 to 3: a current member's uid
+// nulled 4675, 635, 732; the creator's 2432, 3748, 1129; a former member's uid set to another 1639,
+// 7390, 1831; M2-12's five again, each within 4965 (deleting: 2723, 4965, 2140).
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [
