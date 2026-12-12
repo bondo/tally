@@ -3508,7 +3508,8 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "trigger: about 35% of a 1M window (" + P200),
         (ORCH, "Hand over at about 35% of a 1M window (" + P200),
         ("orchestrator", "at about 35% of a 1M window (" + P200),
-        # Owner decision 7269544123 (the 50% of a 1M window) and the 30% of a 1M window of 7254118509 item 2 and 7457791636 (replaced by docs/DECISIONS.md HO1 of 7648145602: 400k tokens or 80%).
+        # Owner decision 7269544123 (the 50% of a 1M window) and the 30% of a 1M window of 7254118509 item 2 and 7457791636
+        # (replaced by docs/DECISIONS.md HO1 of 7648145602: 400k tokens or 80%).
         (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
         (ORCH, "trigger: about 30% of its context window (" + P200),
         ("orchestrator", "at about 30% of its context window (" + P200),
