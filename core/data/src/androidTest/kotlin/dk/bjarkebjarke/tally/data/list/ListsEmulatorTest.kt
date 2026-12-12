@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
@@ -22,17 +23,20 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-18.1 LIST-01.1 LIST-03.1 SYNC-01.2
+// trace: M2-21 VIS-02.1 VIS-02.3 VIS-04.1
 
 /**
- * M2-18 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreLists] create and
- * rename (PLAN 3.1 Create list, Update list shape 1), the overview from its two listeners, unsent changes (M2.md L19)
- * and the documents a screen's queries return (L20), with the users and helpers of [HouseholdsEmulatorTest].
+ * M2-18 and M2-21 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreLists]
+ * create, rename, share and stop sharing (PLAN 3.1 Create list, Update list shapes 1 and 2), the overview from its
+ * two listeners, unsent changes (M2.md L19) and the documents a screen's queries return (L20), with the users and
+ * helpers of [HouseholdsEmulatorTest].
  */
 @RunWith(AndroidJUnit4::class)
 class ListsEmulatorTest {
@@ -188,6 +192,31 @@ class ListsEmulatorTest {
             assertEquals(ListRename.Failed, lists.rename(annsList, "Nobody's"))
             on.signIn("Ann")
             assertEquals("Ann's", on.read("lists/$annsList").getString("name"))
+        }
+
+    @Test
+    fun theCreatorSharesWithTheirHouseholdOnlineAndStopsSharingAndAMembersStopIsRefusedBeforeAnyWrite() =
+        fixture {
+            on.signIn("Ann")
+            val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
+            assertEquals(ListSharing.NoHousehold, lists.share(id))
+            val home = on.member(on.households.create("Home"))
+            val code = checkNotNull(on.households.inviteCode(home))
+            val db = on.session.firestore()
+            db.disableNetwork().await()
+            assertEquals(ListSharing.Failed, lists.share(id)) // needs a connection (SYNC-03): nothing queued
+            db.enableNetwork().await()
+            assertEquals(ListSharing.Failed, lists.stopSharing(id)) // private already
+            assertEquals(ListSharing.Done, lists.share(id))
+            assertEquals(home, on.read("lists/$id").getString("sharedWith"))
+            assertEquals(ListSharing.Failed, lists.share("noSuchList0000000000"))
+
+            on.signIn("Bob")
+            on.households.join(code)
+            assertEquals(ListSharing.Failed, lists.stopSharing(id)) // only the creator; the rules deny it too (M2-08)
+            on.signIn("Ann")
+            assertEquals(ListSharing.Done, lists.stopSharing(id))
+            assertNull(on.read("lists/$id").getString("sharedWith"))
         }
 
     @Test

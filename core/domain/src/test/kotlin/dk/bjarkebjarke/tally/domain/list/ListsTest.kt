@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import java.time.Instant
 
 // trace: M2-18 LIST-01.1 LIST-02.3 LIST-02.4 LIST-03.1 LIST-03.2
+// trace: M2-21 VIS-02.1 VIS-02.3 VIS-04.1 LIST-04.1
 
 private fun seeded(
     id: String,
@@ -23,7 +24,7 @@ private fun seeded(
     deleting: Boolean = false,
 ) = TallyList(id, ListKind.PLAIN, id, createdBy, sharedWith, Instant.EPOCH, Instant.EPOCH, 0, 0, deleting)
 
-/** The lists repository's contract (M2-18) on [FakeLists], which the screens' tests use in place of Firestore. */
+/** The lists repository's contract (M2-18, M2-21) on [FakeLists], which the screens' tests use for Firestore. */
 class ListsTest :
     FunSpec({
         test("create stores a private list with counts 0 under a new id, the name trimmed") {
@@ -138,6 +139,49 @@ class ListsTest :
                             .name shouldBe Validation.normalizedName(raw)
                     }
                 }
+            }
+        }
+        test("share sets sharedWith of an own private list to the household, and stop sharing sets it back") {
+            runTest {
+                val lists = FakeLists("me")
+                lists.seed(seeded("a", "me", null))
+                lists.share("a") shouldBe ListSharing.NoHousehold // in no household: nothing written
+                lists.householdId = "h"
+                lists.share("a") shouldBe ListSharing.Done
+                lists.all.single().sharedWith shouldBe "h"
+                (lists.all.single().updatedAt > Instant.EPOCH) shouldBe true
+                lists.share("a") shouldBe ListSharing.Failed // shared already
+                lists.stopSharing("a") shouldBe ListSharing.Done
+                lists.all.single().sharedWith shouldBe null
+                lists.stopSharing("a") shouldBe ListSharing.Failed // private already
+            }
+        }
+
+        test("share and stop sharing of a list that is not the caller's own, or being deleted, change nothing") {
+            runTest {
+                val lists = FakeLists("me", householdId = "h")
+                val others = listOf(seeded("s", "you", "h"), seeded("p", "you", null), seeded("d", "me", null, true))
+                others.forEach(lists::seed)
+                listOf("s", "p", "d", "nope").forEach {
+                    lists.share(it) shouldBe ListSharing.Failed
+                    lists.stopSharing(it) shouldBe ListSharing.Failed
+                }
+                lists.householdId = null
+                lists.share("p") shouldBe ListSharing.Failed // the list is checked before the household
+                lists.all shouldBe others
+            }
+        }
+
+        test("delete removes a visible list, also one shared with the household; an unknown or hidden one fails") {
+            runTest {
+                val lists = FakeLists("me", householdId = "h")
+                lists.seed(seeded("a", "me", null))
+                lists.seed(seeded("s", "you", "h"))
+                lists.seed(seeded("t", "you", "other"))
+                lists.delete("a") shouldBe ListDeletion.Deleted
+                lists.delete("s") shouldBe ListDeletion.Deleted
+                listOf("t", "a", "nope").forEach { lists.delete(it) shouldBe ListDeletion.Failed }
+                lists.all.map { it.id } shouldBe listOf("t")
             }
         }
     })
