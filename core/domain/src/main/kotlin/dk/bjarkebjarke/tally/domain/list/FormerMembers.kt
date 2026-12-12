@@ -1,0 +1,37 @@
+package dk.bjarkebjarke.tally.domain.list
+
+/**
+ * One item's update in the lazy anonymise (M2.md L6, Q1 A; PLAN 3.1 Items): it sets [createdBy] and/or [updatedBy] to
+ * null when true, and names no other key, so `updatedAt` and have stay and an edit made meanwhile is never undone.
+ */
+data class Anonymise(
+    val itemId: String,
+    val createdBy: Boolean,
+    val updatedBy: Boolean,
+)
+
+/**
+ * The lazy anonymise of former members (M2-25; the rule is M2-13's): the reader of an open list nulls each item uid
+ * that is neither the list's creator's nor in the current set, which the caller builds from what it read from the
+ * server.
+ */
+object FormerMembers {
+    /** Items per batch: the rules make one `M()` call per nulled uid, two per item at most (PLAN M2 batch sizes). */
+    const val PAGE = 3
+
+    /** Whether [uid] is set, not [list]'s creator's and not in [current]. */
+    fun isFormer(
+        uid: String?,
+        list: TallyList,
+        current: Set<String>,
+    ): Boolean = uid != null && uid !in current && list.sharedWith != null // stub: the creator and a private list
+
+    /** The updates that null every former uid of [items], in their order, in pages of [PAGE]. */
+    fun pages(
+        list: TallyList,
+        current: Set<String>,
+        items: List<ListItem>,
+    ): List<List<Anonymise>> =
+        // stub: updatedBy is not checked yet
+        items.filter { isFormer(it.createdBy, list, current) }.map { Anonymise(it.id, true, false) }.chunked(PAGE)
+}
