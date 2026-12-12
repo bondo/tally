@@ -13,8 +13,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.AppDispatchers
+import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.Lists
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +25,8 @@ import java.io.File
 import javax.inject.Singleton
 
 /**
- * The lists over the app's Firestore session (M2-29; M2-18), and the last-opened times (M2-26, L18) in one app-private
+ * The lists and their items over the app's Firestore session (M2-29; M2-18; M2-31), and the last-opened times
+ * (M2-26, L18) in one app-private
  * DataStore file per process (two DataStores on one file fail), on the injected io dispatcher.
  * SessionModule's local user data deletes the times at every sign-out.
  */
@@ -32,6 +35,9 @@ import javax.inject.Singleton
 object ListModule {
     @Provides
     fun lists(session: FirestoreSession): Lists = FirestoreLists(session)
+
+    @Provides
+    fun items(session: FirestoreSession): Items = FirestoreItems(session)
 
     @Provides
     @Singleton

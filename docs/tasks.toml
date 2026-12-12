@@ -3271,8 +3271,38 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
+depends_on = ["M2-29", "M2-20", "M2-19.1.1", "M2-31.1", "M2-31.2", "M2-31.3"]
+notes = "Split into M2-31.1 to M2-31.3 before review (PR size, ORCHESTRATION 7.1); this row is the last part: the route (open the list, leave it when it is gone) and the open-list route in MainActivity, the navigation test (a list just created from M2-30.4 opens on the empty state, with its Compose test) and the last-opened write seen end to end. Original notes: ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.4 (dialog M2-30.1) opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
+
+[[task]]
+id = "M2-31.1"
+title = "Open list 1: the view model with the ITEM-05 order, progress, the filter, the tick and the last-opened write (part 1 of M2-31)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
 depends_on = ["M2-29", "M2-20", "M2-19.1.1"]
-notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.4 (dialog M2-30.1) opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
+notes = "Split from M2-31 before review. OpenListViewModel (sorted items per list type, progress from the items, Show only missing reset by every open, the tick through Items.setHave, last-opened time stored once per open and not for a list that is gone), ListRows.sharingOf for the Shared-by line, the Items binding in ListModule, the strings and the empty-state icon the screens use. Unit tests with fakes"
+
+[[task]]
+id = "M2-31.2"
+title = "Open list 2: the screen of wireframes 05 and 22: summary line, Show only missing, rows with I have it, Add item (part 2 of M2-31)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-31.1"]
+notes = "Split from M2-31 before review. OpenListScreen over OpenListUiState.Loaded: heading with the list name, 'n of m' and Private or Shared by <name>, the filter chip, rows with the checkbox labelled 'I have it: <name>' (M2.md L13) that ticks without opening the item and a row tap to edit (callbacks; the sheets are M2-32), years of a collection row (each only if set, 'Re-released' label), Add item, 30+ items reachable by scrolling, long names wrap. Compose tests per criterion in en and da (ITEM-04.1, ITEM-04.3, ITEM-04.4, ITEM-05.1 to ITEM-05.4, ITEM-05.6)"
+
+[[task]]
+id = "M2-31.3"
+title = "Open list 3: the empty state of wireframe 13, the nothing-missing line and the goldens of the open list (part 3 of M2-31)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-31.2"]
+notes = "Split from M2-31 before review. The empty list (ITEM-05.5): title, body per list type (years now or later on a collection), 'No items yet' with Private or Shared and, on a collection, its type, Add item; 'You have them all' when the filter hides every item. Goldens of the collection list, the plain list and the empty collection (en, da, light, dark, Danish 200 %: OpenListCollection, OpenListPlain, OpenListEmpty; the PR needs the golden-update label)"
 
 [[task]]
 id = "M2-32"

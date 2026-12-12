@@ -33,26 +33,17 @@ object ListRows {
         memberNames: Map<String, String>,
     ): List<ListRow> =
         overviewOrder(lists, lastOpened.mapValues { Instant.ofEpochMilli(it.value) }).map { list ->
-            val creator = list.createdBy?.takeIf { it != myUid }
-            val by = creator?.let { memberNames[it] }?.takeIf { it.isNotBlank() }
-            ListRow(
-                list.id,
-                list.name,
-                progress(list),
-                if (list.sharedWith ==
-                    null
-                ) {
-                    Sharing.Private
-                } else {
-                    Sharing.Shared(by)
-                },
-            )
+            ListRow(list.id, list.name, progress(list), sharingOf(list, myUid, memberNames))
         }
 
-    /** The sharing line of the open list (ITEM-05.3): see [of]; not written yet. */
+    /** [list] as the Lists screen and the open list show it: private, or shared with the creator's name as in [of]. */
     fun sharingOf(
         list: TallyList,
         myUid: String,
         memberNames: Map<String, String>,
-    ): Sharing = Sharing.Shared(memberNames[list.createdBy ?: myUid])
+    ): Sharing {
+        if (list.sharedWith == null) return Sharing.Private
+        val creator = list.createdBy?.takeIf { it != myUid }
+        return Sharing.Shared(creator?.let { memberNames[it] }?.takeIf { it.isNotBlank() })
+    }
 }
