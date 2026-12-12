@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
+import dk.bjarkebjarke.tally.domain.session.SecondFactorResolver
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
@@ -35,6 +36,7 @@ import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
+import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
@@ -73,6 +75,10 @@ class HomeAvatarWiringTest {
     @BindValue
     @JvmField
     val passwordAuthentication: PasswordAuthentication = FakePasswordAuthentication()
+
+    @BindValue
+    @JvmField
+    val secondFactorResolver: SecondFactorResolver = FakeSecondFactorResolver()
 
     @BindValue
     @JvmField
