@@ -108,6 +108,27 @@ class ItemsEmulatorTest {
         }
     }
 
+    /**
+     * Till the items listen holds the server's copy of its items: a write's ack can come before the watch's event for
+     * it. A phone that goes offline in between resumes its listen from a point before the item existed, and a delete
+     * made meanwhile never reaches it: the item stays in its copy (M2-85).
+     */
+    private suspend fun confirmed(listId: String) {
+        val done = CompletableDeferred<Unit>()
+        val probe =
+            on.session.firestore().collection("lists/$listId/items").addSnapshotListener(INCLUDE) { snap, _ ->
+                val metadata = snap?.metadata
+                if (snap?.isEmpty == false && metadata?.hasPendingWrites() == false && !metadata.isFromCache) {
+                    done.complete(Unit)
+                }
+            }
+        try {
+            withTimeout(WAIT_MS) { done.await() }
+        } finally {
+            probe.remove()
+        }
+    }
+
     private fun describe(state: OpenList) =
         when (state) {
             is OpenList.Open -> {
@@ -395,6 +416,7 @@ class ItemsEmulatorTest {
             val id = (items.add(listId, ItemFields("Dune")) as ItemAdd.Added).id
             val opened = shown.item()
             synced()
+            confirmed(listId)
             val db = on.session.firestore()
             db.disableNetwork().await()
             assertEquals(ItemSave.Saved, items.save(listId, opened, ItemFields("Dune Part One", 1984), true))
@@ -424,6 +446,7 @@ class ItemsEmulatorTest {
     }
 
     private companion object {
+        val INCLUDE = MetadataChanges.INCLUDE
         const val YEAR = 2026
         val PHANTOM = ListItem("noSuchItem0000000000", "X", false, null, null, null, Instant.EPOCH, Instant.EPOCH, null)
         const val WAIT_MS = 10_000L
