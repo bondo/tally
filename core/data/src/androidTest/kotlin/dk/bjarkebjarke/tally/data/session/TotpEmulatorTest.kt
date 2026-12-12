@@ -70,6 +70,14 @@ class TotpEmulatorTest {
             }
         }
 
+    @Test
+    fun withNoSignInWaitingForACodeResolvingAnswersNotSignedIn() =
+        runBlocking {
+            withTimeout(TEST_TIMEOUT_MS) {
+                assertEquals(TotpAnswer.NotSignedIn, FirebasePasswordAuthentication(auth).resolve(CODE))
+            }
+        }
+
     private companion object {
         const val TEST_TIMEOUT_MS = 60_000L
         const val PASSWORD = "correct horse battery"

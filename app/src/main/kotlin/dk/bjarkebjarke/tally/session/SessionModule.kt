@@ -29,6 +29,7 @@ import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
+import dk.bjarkebjarke.tally.domain.session.SecondFactorResolver
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
@@ -70,6 +71,10 @@ object SessionModule {
 
     @Provides
     fun passwordAuthentication(authentication: FirebasePasswordAuthentication): PasswordAuthentication = authentication
+
+    /** The code step of a sign-in (M2-49.3.2) completes the sign-in this same instance started. */
+    @Provides
+    fun secondFactorResolver(authentication: FirebasePasswordAuthentication): SecondFactorResolver = authentication
 
     /** The gate reads the ID token that Continue (reloadEmailVerified) renews, so both are one instance. */
     @Provides
