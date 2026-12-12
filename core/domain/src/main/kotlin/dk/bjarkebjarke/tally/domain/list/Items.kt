@@ -135,7 +135,10 @@ enum class ItemUndo {
     /** The list holds [CountedWrites.MAX_ITEMS] items (M2.md L8). */
     ListFull,
 
-    /** Nobody is signed in, the list is not in the phone's copy, or the instance a sign-out terminated. */
+    /**
+     * Nobody is signed in, the list is not in the phone's copy, the deleted item has no id, or the instance a sign-out
+     * terminated.
+     */
     Failed,
 }
 
@@ -200,7 +203,8 @@ interface Items {
     /**
      * Creates [deleted] again under its id with its fields, have and `createdAt` (OQ-37), and the adder of [UndoAdder],
      * as M2-06's counted create (PLAN 3.2), planned on the phone's copy: nothing is sent when the copy holds the item
-     * again, and [ItemUndo.ListFull] past the cap of M2.md L8.
+     * again, and [ItemUndo.ListFull] past the cap of M2.md L8. An item deleted before its add reached the server gets
+     * the server's time as `createdAt`: the copy held only this phone's estimate.
      */
     suspend fun undo(
         listId: String,
