@@ -44,20 +44,20 @@ internal class FirestoreFormerMembers(
     }
 
     /**
-     * The caller's uid and, on a shared list, the members' from the server; null when no uid on [items] is anyone's
-     * but the creator's and the caller's (no member read), or when the read fails.
+     * The caller's uid and, when [FormerMembers.needsMembers], the members' from the server; null when that read
+     * fails. When they are not needed (a private list, or no uid but the creator's and the caller's) the caller alone
+     * stands for them, with no member read.
      */
     private suspend fun current(
         uid: String,
         list: TallyList,
         items: List<ListItem>,
     ): Set<String>? {
-        val own = setOf(uid)
         val household = list.sharedWith
-        return when {
-            FormerMembers.pages(list, own, items).isEmpty() -> null
-            household == null -> own
-            else -> members(household)?.plus(uid)
+        return if (household != null && FormerMembers.needsMembers(list, uid, items)) {
+            members(household)?.plus(uid)
+        } else {
+            setOf(uid)
         }
     }
 

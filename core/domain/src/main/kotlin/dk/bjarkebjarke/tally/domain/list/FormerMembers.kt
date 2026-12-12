@@ -35,7 +35,11 @@ object FormerMembers {
         list: TallyList,
         caller: String,
         items: List<ListItem>,
-    ): Boolean = list.sharedWith != null && items.any { it.createdBy != caller } // stub: M2-25 round 1
+    ): Boolean {
+        val alone = setOf(caller)
+        return list.sharedWith != null &&
+            items.any { isFormer(it.createdBy, list, alone) || isFormer(it.updatedBy, list, alone) }
+    }
 
     /** The updates that null every former uid of [items], in their order, in pages of [PAGE]. */
     fun pages(
