@@ -52,6 +52,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
+import findings  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import orch_wake  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
@@ -59,26 +60,18 @@ import repo_slug  # noqa: E402  # justified: must follow the sys.path insert abo
 FetchError = orch_wake.FetchError
 SECTION = {"implementer": "8.2", "reviewer": "8.3", "approver": "8.7"}
 SHA_RE = re.compile(r"[0-9a-f]{40}")
-RANGE_HEAD_RE = re.compile(r"\s*([0-9a-f]{7,40})\b")  # a round's reviewed_range end: short SHAs and trailing text occur
 SAFE_RE = re.compile(r"[A-Za-z0-9._/-]{1,200}")
 NO_PR = "none yet \u2014 open a draft PR from your branch on your first push"  # the PR words of the implementer message of a branch without a PR
 SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,100}")
 TASK_ID_RE = re.compile(r"[A-Za-z0-9.-]{1,30}")
 MAX_INPUTS = 500  # characters; a longer --inputs is an error, never cut (the message would be half-filled)
 PLACEHOLDER_RE = re.compile(r"( ?)\{([^{}]+)\}")
-JSON_BLOCK_RE = re.compile(r"^```json[ \t]*\n(.*?)^```[ \t]*$", re.S | re.M)
-MAX_PAGES = 30
-# A deferral line as the decider writes it (FOLLOW-UPS 6): `R9-03 minor -> #52 (target M1)` in the PR body list,
-# `[decision:] defer R9-03 -> #52` in a decision comment.
-DEFER_RE = re.compile(r"^[ \t]*(?:[-*][ \t]+)?(?:decision:[ \t]*)?(?:defer[ \t]+)?`?([A-Z]\d+-\d+)`?(?:[ \t]+[a-z]+)?[ \t]*(?:\u2192|->)[ \t]*#(\d+)", re.M)
-DEFERRED_SECTION_RE = re.compile(r"^#{2,4}[ \t]+Deferred follow-ups[ \t]*$(.*?)(?=^#{1,4}[ \t]|\Z)", re.S | re.M)
 TASK_ROWS_RE = re.compile(
     r"^if this PR's docs/tasks\.toml diff changes more than status lines: \"(.*)\" (\(owner decision[^)]*\)); otherwise omit this line$", re.S
 )
 
 
-class Problem(Exception):
-    pass
+Problem = findings.FindingsError  # the one error type of the shared parser, so a read_json failure is a problem here too
 
 
 def one_line(text):
@@ -90,30 +83,6 @@ def fence_quote(text):
     runs = re.findall(r"`+", text)
     fence = "`" * max(3, max(map(len, runs), default=0) + 1)
     return f"{fence}\n{text.rstrip(chr(10))}\n{fence}"
-
-
-def flatten(data):
-    return [x for page in data for x in (page if isinstance(page, list) else [page])]
-
-
-def read_json(dest, name, need_list=False):
-    try:
-        text = (Path(dest) / name).read_text(encoding="utf-8")
-    except OSError as e:
-        raise Problem(f"{name}: cannot read ({e.strerror or e})") from None
-    if not text.strip():
-        raise Problem(f"{name}: empty (never read as no data)")
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError:
-        raise Problem(f"{name}: not JSON") from None
-    if need_list:
-        if not isinstance(data, list):
-            raise Problem(f"{name}: not a list (an API error body?)")
-        return flatten(data)
-    if not isinstance(data, dict):
-        raise Problem(f"{name}: not an object (an API error body?)")
-    return data
 
 
 def field(data, path, name, pattern=None, kind=str):
@@ -161,46 +130,9 @@ def fill(tpl, values):
     return "".join(line + "\n" for line in out.split("\n") if "\x00DROP\x00" not in line).rstrip("\n") + "\n"
 
 
-def rounds(comments):
-    """[(round, head_sha_or_None, verdict, comment_id, findings)] sorted, from the OWNER's finished round comments only."""
-    out = []
-    for c in comments:
-        if not isinstance(c, dict) or c.get("author_association") != "OWNER" or not isinstance(c.get("body"), str):
-            continue
-        if c["body"].lstrip().startswith("ROUND IN PROGRESS"):
-            continue
-        for m in JSON_BLOCK_RE.finditer(c["body"]):
-            try:
-                data = json.loads(m.group(1))
-            except json.JSONDecodeError:
-                continue
-            if not isinstance(data, dict) or isinstance(data.get("round"), bool) or not isinstance(data.get("round"), int):
-                continue
-            found = (
-                [f for f in data.get("findings", []) if isinstance(f, dict) and isinstance(f.get("id"), str)] if isinstance(data.get("findings"), list) else []
-            )
-            head = RANGE_HEAD_RE.match(str(data.get("reviewed_range", "")).partition("..")[2])
-            out.append((data["round"], head.group(1) if head else None, one_line(data.get("verdict", "unknown")), c.get("id", "?"), found))
-            break
-    return sorted(out, key=lambda r: r[0])
-
-
-def latest_findings(history):
-    """Finding id -> its latest record (a later round overrides an earlier one)."""
-    latest = {}
-    for *_, found in history:
-        for f in found:
-            latest[f["id"]] = f
-    return latest
-
-
-def owner_texts(comments):
-    return [c["body"] for c in comments if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str)]
-
-
 def round_label(entry):
     """Which review a round JSON came from, told by its finding ids (R reviewer, S second reviewer, FOLLOW-UPS 5 and second-reviewer.md) and its comment."""
-    _, _, _, cid, found = entry
+    cid, found = entry.cid, entry.findings
     kinds = {f["id"][:1] for f in found}
     kind = "no findings" if not found else {"R": "reviewer", "S": "second reviewer"}.get(next(iter(kinds)), "mixed") if len(kinds) == 1 else "mixed"
     return f"{kind}, comment {cid}"
@@ -210,18 +142,14 @@ def deferral_records(pr, comments, history):
     """The deferrals as the decider records them, not as a reviewer's JSON does (it has no issue field): the issue links come from the PR body's
     `### Deferred follow-ups` list (an owner-written PR only) and the owner's decision comments; a finding counts when its latest round JSON says
     `deferred`, or says anything but fixed or withdrawn while a link names it (ready_deferred, FOLLOW-UPS 4 step 3: the round JSON stays `open`)."""
-    texts = owner_texts(comments)
-    body = pr.get("body")
-    section = DEFERRED_SECTION_RE.search(body) if pr.get("author_association") == "OWNER" and isinstance(body, str) else None
-    texts += [section.group(1)] if section else []
-    links = {m.group(1): m.group(2) for t in texts for m in DEFER_RE.finditer(t)}
-    latest = latest_findings(history)
-    ids = [i for i, f in latest.items() if f.get("status") == "deferred" or (i in links and f.get("status") not in ("fixed", "withdrawn", "disputed"))]
+    links = findings.deferral_links(pr, comments)
+    latest = findings.latest_findings(history)
+    ids = [i for i, f in latest.items() if findings.is_deferred(f, i, links)]
     ids += [i for i in links if i not in latest]
     records = [
         " ".join(filter(None, (i, one_line(latest.get(i, {}).get("title", "")), f"-> #{links[i]}" if i in links else "(no issue link recorded)"))) for i in ids
     ]
-    accepted = [one_line(t.strip().split("\n", 1)[0]) for t in owner_texts(comments) if t.strip().lower().startswith("accepted:")]
+    accepted = [one_line(t.strip().split("\n", 1)[0]) for t in findings.owner_texts(comments) if t.strip().lower().startswith("accepted:")]
     if accepted:
         records.append(f"the PR was accepted without another round: {accepted[-1]}")
     if not records and pr.get("author_association") != "OWNER":
@@ -265,35 +193,35 @@ def collaborator_text(pr, collab):
 def build(role, dest, a):
     if a.branch is not None:
         return implementer(a, None, {}, a.branch)
-    pr = read_json(dest, "pr.json")
+    pr = findings.read_json(dest, "pr.json")
     number = field(pr, "number", "pr.json", kind=int)
     branch = field(pr, "head.ref", "pr.json", SAFE_RE)
     head = field(pr, "head.sha", "pr.json", SHA_RE)
     if role == "approver":
-        comments = read_json(dest, "comments.json", need_list=True)
-        history = rounds(comments)
+        comments = findings.read_json(dest, "comments.json", need_list=True)
+        history = findings.rounds(comments)
         return {
             "pr": str(number),
             "head_sha": head,
             "orchestrator_session": a.orchestrator,
             "state_issue": str(a.state_issue),
-            "round history": "; ".join(f"round {e[0]} ({round_label(e)}): {e[2]}" for e in history) or "none",
+            "round history": "; ".join(f"round {e.round} ({round_label(e)}): {e.verdict}" for e in history) or "none",
             "deferral records": deferral_records(pr, comments, history),
         }
     if role == "reviewer":
-        history = rounds(read_json(dest, "comments.json", need_list=True))
-        base = field(read_json(dest, "compare.json"), "merge_base_commit.sha", "compare.json", SHA_RE)
-        done, more = tasks_from_patch(read_json(dest, "files.json", need_list=True))
-        latest = latest_findings(history)
-        if history and history[-1][1] is None:
-            raise Problem(f"comments.json: round {history[-1][0]} has no readable reviewed_range head (never fall back to an older round)")
+        history = findings.rounds(findings.read_json(dest, "comments.json", need_list=True))
+        base = field(findings.read_json(dest, "compare.json"), "merge_base_commit.sha", "compare.json", SHA_RE)
+        done, more = tasks_from_patch(findings.read_json(dest, "files.json", need_list=True))
+        latest = findings.latest_findings(history)
+        if history and history[-1].head is None:
+            raise Problem(f"comments.json: round {history[-1].round} has no readable reviewed_range head (never fall back to an older round)")
         values = {
             "pr": str(number),
             "head_sha": head,
             "orchestrator_session": a.orchestrator,
             "base_sha": base,
-            "round": str((history[-1][0] if history else 0) + 1),
-            "reviewed_through": history[-1][1] if history else base,
+            "round": str((history[-1].round if history else 0) + 1),
+            "reviewed_through": history[-1].head if history else base,
             "ids with one line each": "; ".join(f"{i} {one_line(f.get('title', ''))}" for i, f in latest.items() if f.get("status") == "open") or "none",
             "task ids": ", ".join(done) or "none",
         }
@@ -363,17 +291,7 @@ def fetch(dest, run, slug, number):
     cmp_call = ["gh", "api", f"repos/{slug}/compare/{base}...{head}", "-X", "GET", "-f", "per_page=1", "-f", "page=1"]
     (dest / "compare.json").write_text(json.dumps(orch_wake._pages(orch_wake._need(run, cmp_call), " ".join(cmp_call))), encoding="utf-8")
     for name, path in (("comments.json", f"repos/{slug}/issues/{number}/comments"), ("files.json", f"repos/{slug}/pulls/{number}/files")):
-        items = []
-        for page in range(1, MAX_PAGES + 1):
-            call = ["gh", "api", path, "-X", "GET", "-f", "per_page=100", "-f", f"page={page}"]
-            got = orch_wake._pages(orch_wake._need(run, call), " ".join(call))
-            if not isinstance(got, list):
-                raise FetchError(f"{' '.join(call)}: the answer is not a list")
-            items += got
-            if len(got) < 100:
-                break
-        else:
-            raise FetchError(f"{path}: more than {MAX_PAGES} pages")
+        items = findings.fetch_list(run, path)
         (dest / name).write_text(json.dumps(items), encoding="utf-8")
 
 
