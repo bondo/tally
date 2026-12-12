@@ -3072,7 +3072,7 @@ status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-19", "M2-19.1", "M2-12"]
-notes = "Split before review (section 7.1, 628 counted lines, then 653 with main's FakeItems): this PR holds Items.setHave and delete as M2-06's counted batches planned on the phone's copy, FakeItems' and the Items contract tests' halves of them, and an emulator test with recounts; the Undo is M2-20.3, the two-phone races are M2-20.1, which closes #207, and the handling after a denial is M2-20.2. Original notes: area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write is classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache), keeping its later changes of each item (classify takes the last) for Superseded (this client changed the item again since: neither resent nor shown; a create only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, M2-20 plans all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included; Stale is planned again and resent; Rejected is resent once, an Undo with createdBy null, then dropped); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). M2-20 owns the handling after a denial (resends, replays, the per-item record, messages) and settles it with emulator tests. Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
+notes = "Split before review (section 7.1, 628 counted lines, then 653 with main's FakeItems): this PR holds Items.setHave and delete as M2-06's counted batches planned on the phone's copy, FakeItems' and the Items contract tests' halves of them, and an emulator test with recounts; the Undo is M2-20.3, the two-phone races are M2-20.1, which closes #207, and the handling after a denial is M2-20.2 and M2-20.4. Original notes: area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write is classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache), keeping its later changes of each item (classify takes the last) for Superseded (this client changed the item again since: neither resent nor shown; a create only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, M2-20 plans all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included; Stale is planned again and resent; Rejected is resent once, an Undo with createdBy null, then dropped); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). M2-20 owns the handling after a denial (resends, replays, the per-item record, messages) and settles it with emulator tests. Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
 
 [[task]]
 id = "M2-20.3"
@@ -3086,7 +3086,7 @@ notes = "Split from M2-20 before review (section 7.1). area:sync-merge. Items.un
 
 [[task]]
 id = "M2-20.1"
-title = "Data: items 2, two phones racing counted writes offline, each followed by a recount (part 2 of M2-20, #207)"
+title = "Data: items 2, two phones racing counted writes offline, each followed by a recount (part 3 of M2-20, #207)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
@@ -3096,7 +3096,7 @@ notes = "Split from M2-20 before review (section 7.1). area:sync-merge. Emulator
 
 [[task]]
 id = "M2-20.2"
-title = "Data: items 2, after a denied item write 1: the server read-back, the classification, the resends and the messages (part 3 of M2-20)"
+title = "Data: items 2, after a denied item write 1: the server read-back, the classification, the resends and the messages (part 4 of M2-20)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
@@ -3106,7 +3106,7 @@ notes = "Split from M2-20 before review (section 7.1), and again in R1 of #822 (
 
 [[task]]
 id = "M2-20.4"
-title = "Data: items 2, after a denied item write 2: the replay of later changes once a denied create's item exists again (part 4 of M2-20)"
+title = "Data: items 2, after a denied item write 2: the replay of later changes once a denied create's item exists again (part 5 of M2-20)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"

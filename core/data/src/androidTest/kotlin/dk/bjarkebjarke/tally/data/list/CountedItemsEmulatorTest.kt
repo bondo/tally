@@ -115,7 +115,11 @@ class CountedItemsEmulatorTest {
             items.setHave(listId, dune, true)
             synced()
             val ticked = on.read("lists/$listId/items/$dune").getTimestamp("updatedAt")
-            // Asked at once, before the server could deny a batch sent by mistake (which would leave it unchanged).
+            // Offline, so a batch sent by mistake stays unsent till it is checked: a denial would leave nothing to see.
+            on.session
+                .firestore()
+                .disableNetwork()
+                .await()
             assertEquals(ItemTick.Queued, items.setHave(listId, dune, true))
             assertEquals(ItemTick.Queued, items.setHave(listId, arrakis, false))
             assertEquals(
@@ -124,6 +128,10 @@ class CountedItemsEmulatorTest {
                     unsent("lists/$listId$it")
                 },
             )
+            on.session
+                .firestore()
+                .enableNetwork()
+                .await()
             synced()
             assertEquals(ticked, on.read("lists/$listId/items/$dune").getTimestamp("updatedAt"))
             assertCountsEqualARecount(listId, 2, 1)
