@@ -75,6 +75,21 @@ class Names(Cli):
         self.assertIn("a.b.BadTest.crashes", out)
 
 
+class AndroidTestResults(Cli):
+    """M2-84: the AGP layout of the connected (instrumented) results, as the ui job reads it."""
+
+    def test_failures_under_both_modules_outputs_are_named(self):
+        self.xml("app/build/outputs/androidTest-results/connected/debug/TEST-Pixel-app.xml", FAIL)
+        self.xml("core/data/build/outputs/androidTest-results/connected/debug/TEST-Pixel-data.xml", ERROR, PASS)
+        out = self.run_cli(str(self.dir / "app/build/outputs"), str(self.dir / "core/data/build/outputs")).stdout
+        self.assertIn("a.b.BadTest.breaks", out)
+        self.assertIn("a.b.BadTest.crashes", out)
+
+    def test_a_passing_connected_run_prints_nothing(self):
+        self.xml("app/build/outputs/androidTest-results/connected/debug/TEST-Pixel-app.xml", PASS)
+        self.assertEqual(self.run_cli(str(self.dir / "app/build/outputs")).stdout, "")
+
+
 class Quiet(Cli):
     def test_passing_and_skipped_tests_print_nothing(self):
         self.xml("TEST-a.b.GoodTest.xml", PASS, SKIP)
