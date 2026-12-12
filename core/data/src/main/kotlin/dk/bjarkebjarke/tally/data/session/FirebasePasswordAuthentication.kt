@@ -30,11 +30,16 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Email and password over Firebase Authentication (M1-121: the calls of M1-15; M1-22.1: re-auth and a new password),
  * and the email-verified start gate (AUTH-06, M1-62; M1-129), on the session of the app's Auth.
  */
-class FirebasePasswordAuthentication(
+class FirebasePasswordAuthentication internal constructor(
     private val auth: FirebaseAuth,
+    private val signInCall: suspend (email: String, password: String) -> Unit,
 ) : PasswordAuthentication,
     EmailVerification,
     SecondFactorResolver {
+    constructor(auth: FirebaseAuth) : this(auth, { email, password ->
+        auth.signInWithEmailAndPassword(email, password).await()
+    })
+
     constructor() : this(FirebaseAuth.getInstance())
 
     /** The resolver of the sign-in that answered [PasswordAnswer.SecondFactorRequired], until its code is accepted. */
@@ -54,7 +59,7 @@ class FirebasePasswordAuthentication(
         pending = null
         return answer(
             onSecondFactor = { pending = it },
-        ) { auth.signInWithEmailAndPassword(email, password).await() }
+        ) { signInCall(email, password) }
     }
 
     override fun useAppLanguage() = auth.useAppLanguage()
