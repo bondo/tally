@@ -1,0 +1,226 @@
+"""Tests for scripts/session_sweep.py (M2-82). Run: python3 -I scripts/test_session_sweep_script.py
+
+The formatter behind agents/prompts/session-sweep.md, Mode: sweep: `ids` picks the sessions to fetch from the saved list_sessions
+pages, `lines` builds the report lines from the saved get_session replies. The prompt wording is pinned by test_session_sweep.py.
+"""
+
+import io
+import json
+import random
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import session_sweep as ss  # noqa: E402  # justified: must follow the sys.path insert above
+
+SCRIPT = Path(__file__).resolve().parent / "session_sweep.py"
+P, B = "SESSION_STATUS_", "SESSION_STATUS_BUCKET_"
+
+
+def reply(sid, role="implementer", bucket="working", status="running", used=250000, maxt=1000000, cost="1.50",
+          action="pushed the first commit", needs=None, model="sonnet", served="claude-sonnet-5-5", conn=None, usage=True, tags=None):
+    body = {
+        "id": sid,
+        "tags": [f"role:{role}", "tally:M2-1"] if tags is None and role else (tags or ["tally:M2-1"]),
+        "session_status": P + status.upper(),
+        "status_bucket": B + bucket.upper(),
+        "configured_model": model,
+        "post_turn_summary": {"recent_action": action, **({"needs_action": needs} if needs else {})},
+        "external_metadata": {
+            "context_usage": {"used_tokens": used, "max_tokens": maxt},
+            "last_served_model": served,
+            **({"usage": {"cost_usd": cost}} if usage else {}),
+        },
+    }
+    if used is None:
+        del body["external_metadata"]["context_usage"]["used_tokens"]
+    if conn:
+        body["connection_status"] = conn
+    return body
+
+
+def row(sid, tag="tally:M2-1", bucket="working"):
+    return {"id": sid, "tags": [tag] if tag else [], "status_bucket": B + bucket.upper()}
+
+
+class Files:
+    def __init__(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.n = 0
+
+    def save(self, obj, raw=None):
+        self.n += 1
+        path = Path(self.dir.name) / f"f{self.n}.json"
+        path.write_text(raw if raw is not None else json.dumps(obj), encoding="utf-8")
+        return str(path)
+
+
+def run(cmd, paths):
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = ss.main([cmd, *paths])
+    return code, out.getvalue(), err.getvalue()
+
+
+class IdsTests(unittest.TestCase):
+    def setUp(self):
+        self.f = Files()
+        self.addCleanup(self.f.dir.cleanup)
+
+    def test_keeps_tally_and_listicles_rows_that_are_not_completed_across_pages(self):
+        p1 = self.f.save({"data": [row("session_a"), row("session_b", "listicles:x", "blocked"), row("session_c", bucket="completed")],
+                          "has_more": True, "last_id": "session_c"})
+        p2 = self.f.save({"data": [row("session_d", "tally:M2-9", "review_ready"), row("session_e", None), row("session_f", "other:thing")]})
+        code, out, _ = run("ids", [p1, p2])
+        self.assertEqual((code, out), (0, "session_a\nsession_b\nsession_d\n"))
+
+    def test_a_bare_list_and_a_ccr_wrapper_are_read_and_a_repeated_id_is_printed_once(self):
+        p1 = self.f.save([row("session_a")])
+        p2 = self.f.save({"ccr": {"data": [row("session_a"), row("session_b")]}})
+        self.assertEqual(run("ids", [p1, p2])[1], "session_a\nsession_b\n")
+
+    def test_a_row_with_no_tags_field_is_dropped(self):
+        page = self.f.save({"data": [{"id": "session_a", "status_bucket": B + "WORKING"}]})
+        self.assertEqual(run("ids", [page]), (0, "", ""))
+
+    def test_nothing_to_fetch_prints_nothing(self):
+        self.assertEqual(run("ids", [self.f.save({"data": []})]), (0, "", ""))
+
+    def test_malformed_json_names_the_file_and_exits_1(self):
+        bad = self.f.save(None, raw="{not json")
+        code, out, err = run("ids", [bad])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn(bad, err)
+
+    def test_a_page_that_is_not_a_list_of_rows_names_the_file_and_exits_1(self):
+        bad = self.f.save({"data": "oops"})
+        code, out, err = run("ids", [bad])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn(bad, err)
+
+
+class LinesTests(unittest.TestCase):
+    def setUp(self):
+        self.f = Files()
+        self.addCleanup(self.f.dir.cleanup)
+
+    def lines(self, *replies):
+        code, out, err = run("lines", [self.f.save(r) for r in replies])
+        self.assertEqual((code, err), (0, ""))
+        return out.splitlines()
+
+    def test_golden_set_sorted_by_bucket_with_the_count_line(self):
+        got = self.lines(
+            reply("session_w", cost="2.10", used=333333),
+            reply("session_f", role="reviewer", bucket="failed", status="idle", used=900000, cost="0.40", action="turn errored", needs="look"),
+            reply("session_r", role="orchestrator", bucket="review_ready", status="idle", used=1, maxt=3, cost="12.5",
+                  action="waiting for the owner"),
+            reply("session_b", bucket="blocked", status="idle", used=500000, cost="3", action="asked a question", needs="owner decision"),
+        )
+        self.assertEqual(got, [
+            "session_f | reviewer | idle | failed | 90 | 0.40 | turn errored | look",
+            "session_b | implementer | idle | blocked | 50 | 3 | asked a question | owner decision",
+            "session_w | implementer | running | working | 33 | 2.10 | pushed the first commit | none",
+            "session_r | orchestrator | idle | review_ready | 33 | 12.5 | waiting for the owner | none",
+            "4 sessions, 1 working, 2 blocked or failed",
+        ])
+
+    def test_context_percent_rounds_to_a_whole_number_with_whole_arithmetic(self):
+        for used, maxt, want in ((1, 3, "33"), (2, 3, "67"), (5, 1000, "1"), (4, 1000, "0"), (995, 1000, "100"), (1000000, 1000000, "100")):
+            with self.subTest(used=used):
+                self.assertEqual(self.lines(reply("session_a", used=used, maxt=maxt))[0].split(" | ")[4], want)
+
+    def test_context_is_read_from_external_metadata_and_a_top_level_only_field_is_not_the_real_shape(self):
+        real = {"ccr": reply("session_a", used=420000)}
+        self.assertEqual(self.lines(real)[0].split(" | ")[4], "42")
+        odd = reply("session_a", used=420000)
+        odd["context_usage"] = odd["external_metadata"].pop("context_usage")
+        self.assertEqual(self.lines(odd)[0].split(" | ")[4], "?")
+
+    def test_no_usage_field_gives_a_question_mark_for_cost(self):
+        self.assertEqual(self.lines(reply("session_a", usage=False))[0].split(" | ")[5], "?")
+
+    def test_used_tokens_zero_or_missing_or_no_max_gives_a_question_mark(self):
+        for kwargs in ({"used": 0}, {"used": None}, {"maxt": 0}):
+            with self.subTest(kwargs=kwargs):
+                self.assertEqual(self.lines(reply("session_a", **kwargs))[0].split(" | ")[4], "?")
+
+    def test_a_missing_role_tag_is_a_question_mark(self):
+        self.assertEqual(self.lines(reply("session_a", role=None, tags=["tally:M2-1"]))[0].split(" | ")[1], "?")
+
+    def test_a_pipe_or_newline_in_the_last_action_stays_one_line_with_eight_fields(self):
+        got = self.lines(reply("session_a", action="ran a | b\nthen c|d"))
+        self.assertEqual(len(got), 2)
+        self.assertEqual(len(got[0].split(" | ")), 8)
+        self.assertEqual(got[0].split(" | ")[6], "ran a b then c d")
+
+    def test_the_last_action_is_cut_to_fifteen_words_and_falls_back_to_the_task_summary(self):
+        long = " ".join(f"w{i}" for i in range(30))
+        self.assertEqual(self.lines(reply("session_a", action=long))[0].split(" | ")[6], " ".join(f"w{i}" for i in range(15)))
+        body = reply("session_b")
+        body["post_turn_summary"] = {}
+        body["task_summary"] = "the task"
+        self.assertEqual(self.lines(body)[0].split(" | ")[6], "the task")
+
+    def test_disconnected_and_fallback_marks(self):
+        got = self.lines(reply("session_a", conn="disconnected", model="opus", served="claude-sonnet-5-5"))[0].split(" | ")[6]
+        self.assertEqual(got, "pushed the first commit disconnected fallback")
+
+    def test_an_alias_served_by_its_own_family_is_no_fallback_but_an_exact_id_that_differs_is(self):
+        self.assertNotIn("fallback", self.lines(reply("session_a", model="sonnet", served="claude-sonnet-5-5"))[0])
+        self.assertIn("fallback", self.lines(reply("session_a", model="claude-opus-5[1m]", served="claude-opus-5-1"))[0])
+        self.assertNotIn("fallback", self.lines(reply("session_a", model="claude-opus-5[1m]", served="claude-opus-5"))[0])
+
+    def test_a_completed_session_is_kept_by_lines(self):
+        got = self.lines(reply("session_a", bucket="completed", status="idle"))
+        self.assertEqual(got[0].split(" | ")[3], "completed")
+        self.assertEqual(got[-1], "1 sessions, 0 working, 0 blocked or failed")
+
+    def test_an_empty_list_prints_only_the_count_line(self):
+        self.assertEqual(self.lines(), ["0 sessions, 0 working, 0 blocked or failed"])
+
+    def test_a_ccr_wrapped_reply_is_read(self):
+        self.assertEqual(self.lines({"ccr": reply("session_a")})[0].split(" | ")[0], "session_a")
+
+    def test_malformed_json_names_the_file_and_exits_1_with_no_output(self):
+        good, bad = self.f.save(reply("session_a")), self.f.save(None, raw="[1,")
+        code, out, err = run("lines", [good, bad])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn(bad, err)
+
+    def test_a_reply_with_no_id_names_the_file_and_exits_1(self):
+        bad = self.f.save({"status_bucket": B + "WORKING"})
+        code, out, err = run("lines", [bad])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn(bad, err)
+
+    def test_property_one_line_per_kept_session_plus_the_count_line(self):
+        rng = random.Random(82)
+        for trial in range(60):
+            n = rng.randrange(0, 8)
+            replies = [reply(f"session_{trial}_{i}", bucket=rng.choice(["working", "blocked", "failed", "review_ready", "completed"]),
+                             used=rng.choice([0, None, rng.randrange(1, 10**6)]), usage=rng.random() < 0.7,
+                             action=rng.choice(["x", "a | b", "l1\nl2", "", " ".join(["w"] * 40)]), role=rng.choice([None, "reviewer"]),
+                             tags=rng.choice([None, ["tally:M2-1"]]), conn=rng.choice([None, "disconnected"])) for i in range(n)]
+            got = self.lines(*replies)
+            self.assertEqual(len(got), n + 1)
+            self.assertTrue(all(len(x.split(" | ")) == 8 for x in got[:-1]))
+            self.assertEqual(got[-1].split(" ")[0], str(n))
+
+
+class CommandLineTests(unittest.TestCase):
+    def test_runs_isolated_and_an_unknown_subcommand_exits_nonzero(self):
+        f = Files()
+        self.addCleanup(f.dir.cleanup)
+        done = subprocess.run([sys.executable, "-I", str(SCRIPT), "lines", f.save(reply("session_a"))], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("session_a | implementer | running | working | 25 | 1.50 |", done.stdout)
+        self.assertNotEqual(subprocess.run([sys.executable, "-I", str(SCRIPT), "nope"], capture_output=True, text=True).returncode, 0)
+
+
+if __name__ == "__main__":
+    sys.exit(0 if unittest.main(exit=False).result.wasSuccessful() else 1)

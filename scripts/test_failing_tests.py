@@ -75,6 +75,73 @@ class Names(Cli):
         self.assertIn("a.b.BadTest.crashes", out)
 
 
+class AndroidTestResults(Cli):
+    """M2-84: the AGP layout of the connected (instrumented) results, as the ui job reads it."""
+
+    def test_failures_under_both_modules_outputs_are_named(self):
+        self.xml("app/build/outputs/androidTest-results/connected/debug/TEST-Pixel-app.xml", FAIL)
+        self.xml("core/data/build/outputs/androidTest-results/connected/debug/TEST-Pixel-data.xml", ERROR, PASS)
+        out = self.run_cli(str(self.dir / "app/build/outputs"), str(self.dir / "core/data/build/outputs")).stdout
+        self.assertIn("a.b.BadTest.breaks", out)
+        self.assertIn("a.b.BadTest.crashes", out)
+
+    def test_agp_failure_text_is_printed_since_it_has_no_message_attribute(self):
+        """R1-01: AGP writes the assertion and trace as the <failure> element text, with no message attribute."""
+        agp = (
+            '<testcase name="breaks" classname="a.b.BadTest" time="0.1">'
+            "<failure>java.lang.AssertionError: expected:&lt;1&gt; but was:&lt;2&gt;\n\tat a.b.BadTest.breaks(BadTest.kt:9)</failure></testcase>"
+        )
+        path = self.dir / "core/data/build/outputs/androidTest-results/connected/debug/TEST-Pixel-data.xml"
+        path.parent.mkdir(parents=True)
+        path.write_text(f'<?xml version="1.0"?><testsuites><testsuite name="s" tests="1">{agp}</testsuite></testsuites>')
+        lines = self.run_cli(str(self.dir / "core/data/build/outputs")).stdout.splitlines()
+        self.assertEqual(lines[0], "failing test: a.b.BadTest.breaks")
+        self.assertEqual(lines[1], "    java.lang.AssertionError: expected:<1> but was:<2>")
+        self.assertEqual(lines[2], "    \tat a.b.BadTest.breaks(BadTest.kt:9)")
+
+    def agp_failure(self, trace):
+        body = "\n".join(trace).replace("<", "&lt;")
+        path = self.dir / "app/build/outputs/androidTest-results/connected/debug/TEST-Pixel-app.xml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            f'<?xml version="1.0"?><testsuites><testsuite name="s" tests="1">'
+            f'<testcase name="breaks" classname="a.b.BadTest" time="0.1"><failure>{body}</failure></testcase></testsuite></testsuites>'
+        )
+        return self.run_cli(str(self.dir / "app/build/outputs")).stdout.splitlines()
+
+    def test_the_test_source_frame_is_printed_when_assert_frames_fill_the_first_lines(self):
+        """R2-01: a bare assertFalse trace is 5 org.junit.Assert lines before the test's own frame."""
+        asserts = [f"\tat org.junit.Assert.f{i}(Assert.java:{i})" for i in range(5)]
+        lines = self.agp_failure(["java.lang.AssertionError", *asserts[:4], "\tat a.b.BadTest.breaks(BadTest.kt:9)", "\tat other.Runner.run(R.kt:1)"])
+        self.assertEqual(lines[0], "failing test: a.b.BadTest.breaks")
+        self.assertEqual(len(lines), 7)
+        self.assertEqual(lines[-1], "    \tat a.b.BadTest.breaks(BadTest.kt:9)")
+
+    def test_a_suspend_lambda_frame_of_the_test_class_is_its_own_frame(self):
+        """R3-01: the real shape: the assertion is in a.b.BadTest$breaks$1.invokeSuspend, and a harness frame a.b.BadTest.fixture follows."""
+        asserts = [f"\tat org.junit.Assert.f{i}(Assert.java:{i})" for i in range(4)]
+        trace = ["java.lang.AssertionError", *asserts, "\tat a.b.BadTest$breaks$1.invokeSuspend(BadTest.kt:9)", "\tat kotlin.Cor.run(C.kt:1)"]
+        lines = self.agp_failure([*trace, "\tat a.b.BadTest.fixture(BadTest.kt:3)"])
+        self.assertEqual(lines[-1], "    \tat a.b.BadTest$breaks$1.invokeSuspend(BadTest.kt:9)")
+
+    def test_a_frame_of_another_class_with_the_same_prefix_is_not_the_tests_own(self):
+        asserts = [f"\tat org.junit.Assert.f{i}(Assert.java:{i})" for i in range(5)]
+        lines = self.agp_failure(["java.lang.AssertionError", *asserts, "\tat a.b.BadTestHelper.x(H.kt:1)"])
+        self.assertEqual(len(lines), 6)
+
+    def test_the_test_frame_is_not_repeated_when_it_is_already_printed(self):
+        lines = self.agp_failure(["java.lang.AssertionError", "\tat a.b.BadTest.breaks(BadTest.kt:9)", "\tat x.Y.z(Y.kt:1)"])
+        self.assertEqual(len(lines), 4)
+
+    def test_a_trace_without_a_test_frame_prints_only_the_first_lines(self):
+        lines = self.agp_failure(["java.lang.AssertionError", *[f"\tat org.junit.Assert.f{i}(Assert.java:{i})" for i in range(9)]])
+        self.assertEqual(len(lines), 6)
+
+    def test_a_passing_connected_run_prints_nothing(self):
+        self.xml("app/build/outputs/androidTest-results/connected/debug/TEST-Pixel-app.xml", PASS)
+        self.assertEqual(self.run_cli(str(self.dir / "app/build/outputs")).stdout, "")
+
+
 class Quiet(Cli):
     def test_passing_and_skipped_tests_print_nothing(self):
         self.xml("TEST-a.b.GoodTest.xml", PASS, SKIP)
@@ -124,8 +191,8 @@ class Messages(Cli):
         longest = max(len(line) for line in self.run_cli(str(self.dir)).stdout.splitlines())
         self.assertLessEqual(longest, 304)
 
-    def test_a_failure_without_a_message_prints_only_its_name(self):
-        self.xml("TEST-a.b.BadTest.xml", FAIL.replace(' message="boom"', ""))
+    def test_a_failure_without_a_message_or_text_prints_only_its_name(self):
+        self.xml("TEST-a.b.BadTest.xml", FAIL.replace(' message="boom"', "").replace(">trace<", "><"))
         self.assertEqual(self.run_cli(str(self.dir)).stdout, "failing test: a.b.BadTest.breaks\n")
 
 
