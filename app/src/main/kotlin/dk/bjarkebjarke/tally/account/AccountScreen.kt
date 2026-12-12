@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.account
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -56,6 +59,7 @@ fun AccountRoute(
     viewModel: AccountViewModel,
     yourName: YourNameViewModel,
     deleteAccount: DeleteAccountViewModel,
+    export: ExportViewModel,
     onBack: () -> Unit,
     onChangePassword: () -> Unit,
     onGoToHousehold: () -> Unit,
@@ -92,8 +96,20 @@ fun AccountRoute(
                 onGoToHousehold()
             },
         )
-    AccountScreen(state, actions, name, nameActions, modifier, deleting, deleteActions)
+    val exporting by export.uiState.collectAsStateWithLifecycle()
+    val exportActions = ExportActions(export::start, export::cancel, export::choose, export::messageShown)
+    val context = LocalContext.current
+    // The picker is asked only once the lists are read; its answer writes the file or, cancelled, nothing.
+    val file = exporting.ready
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(file?.mimeType ?: JSON_MIME)) { uri ->
+            export.picked(uri?.let { { context.contentResolver.openOutputStream(it) } })
+        }
+    SideEffect(file) { if (file != null) picker.launch(file.name) }
+    AccountScreen(state, actions, name, nameActions, modifier, deleting, deleteActions, exporting, exportActions)
 }
+
+private const val JSON_MIME = "application/json"
 
 /**
  * Wireframe 18: who is signed in, "Your name" (wireframe 43, M1-39.4), "Change password" for a password account
@@ -111,10 +127,13 @@ fun AccountScreen(
     modifier: Modifier = Modifier,
     deleting: DeleteAccountUiState = DeleteAccountUiState(),
     deleteActions: DeleteAccountActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
+    exporting: ExportUiState = ExportUiState(),
+    exportActions: ExportActions = ExportActions(),
 ) {
     val snackbar = remember { SnackbarHostState() }
     SnackbarMessage(snackbar, state.failed, R.string.account_sign_out_failed, actions.onFailureShown)
     SnackbarMessage(snackbar, state.passwordChanged, R.string.account_password_changed, actions.onPasswordChangedShown)
+    ExportSnackbar(snackbar, exporting.message, exportActions.onMessageShown)
     val uriHandler = LocalUriHandler.current
     val privacyUrl = stringResource(R.string.account_privacy_url)
     Scaffold(
@@ -150,6 +169,12 @@ fun AccountScreen(
                 !state.signingOut,
                 onClick = actions.onSignOut,
             )
+            ActionRow(
+                R.string.account_export,
+                R.string.account_export_body,
+                !exporting.working,
+                onClick = exportActions.onStart,
+            )
             CrashReportsRow(state.sendCrashReports, actions.onCrashReports)
             ActionRow(R.string.account_privacy, null) { openLink(uriHandler::openUri, privacyUrl) }
             ActionRow(
@@ -163,6 +188,7 @@ fun AccountScreen(
     state.question?.let { SignOutQuestionDialog(it, actions) }
     name.editing?.let { YourNameDialog(it, nameActions) }
     DeleteAccountDialogs(deleting, deleteActions)
+    ExportDialog(exporting, exportActions)
 }
 
 /** No browser (or a restricted profile) makes the handler throw; the screen stays as it is. */

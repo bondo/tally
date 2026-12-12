@@ -1,0 +1,73 @@
+package dk.bjarkebjarke.tally.account
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.res.stringResource
+import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.domain.export.ExportFormat
+import kotlinx.coroutines.launch
+
+/** The JSON or CSV choice, in the style of wireframe 18's dialogs; Cancel and a tap outside close it. */
+@Composable
+internal fun ExportDialog(
+    state: ExportUiState,
+    actions: ExportActions,
+) {
+    if (state.choosing) {
+        AlertDialog(
+            onDismissRequest = actions.onCancel,
+            title = { Text(stringResource(R.string.export_title)) },
+            text = {
+                Column {
+                    TextButton({ actions.onChoose(ExportFormat.Json) }) { Text(stringResource(R.string.export_json)) }
+                    TextButton({ actions.onChoose(ExportFormat.Csv) }) { Text(stringResource(R.string.export_csv)) }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(actions.onCancel) { Text(stringResource(R.string.export_cancel)) } },
+        )
+    }
+    if (state.working) {
+        AlertDialog(
+            onDismissRequest = {},
+            text = { Text(stringResource(R.string.export_working)) },
+            confirmButton = {},
+        )
+    }
+}
+
+@StringRes
+private fun text(message: ExportMessage): Int =
+    when (message) {
+        ExportMessage.NeedsConnection -> R.string.needs_connection
+        ExportMessage.Failed -> R.string.export_failed
+        ExportMessage.Saved -> R.string.export_saved
+        ExportMessage.SaveFailed -> R.string.export_save_failed
+    }
+
+/** Says [message] once as a snackbar, reported shown at once. */
+@Composable
+internal fun ExportSnackbar(
+    snackbar: SnackbarHostState,
+    message: ExportMessage?,
+    markShown: () -> Unit,
+) {
+    val shown = message?.let { stringResource(text(it)) }
+    val scope = rememberCoroutineScope()
+    val report by rememberUpdatedState(markShown)
+    SideEffect(shown) {
+        if (shown != null) {
+            scope.launch { snackbar.showSnackbar(shown) }
+            report()
+        }
+    }
+}

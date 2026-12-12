@@ -132,3 +132,11 @@ class ExportViewModelTest {
         viewModel.uiState.value shouldBe ExportUiState()
     }
 }
+
+/** M2-28: an [ExportViewModel] over an empty server answer, for the Account route's and host's tests. */
+@OptIn(ExperimentalCoroutinesApi::class)
+fun idleExportViewModel(connectivity: FakeConnectivity = FakeConnectivity()): ExportViewModel =
+    ExportViewModel(
+        DataExport(connectivity, FakeExportSource()) { Instant.EPOCH },
+        AppDispatchers(UnconfinedTestDispatcher(), UnconfinedTestDispatcher()),
+    )
