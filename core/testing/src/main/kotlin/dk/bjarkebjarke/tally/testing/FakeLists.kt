@@ -2,9 +2,11 @@ package dk.bjarkebjarke.tally.testing
 
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListOverview
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
@@ -32,6 +34,9 @@ class FakeLists(
     fun seed(list: TallyList) {
         stored.value = stored.value + list
     }
+
+    /** Every list as the server holds it, deleting ones included. */
+    val all: List<TallyList> get() = stored.value
 
     /** The server answers every write: no unsent change is left. */
     fun acknowledge() = unsent.report(OVERVIEW, false)
@@ -74,6 +79,33 @@ class FakeLists(
         stored.value = stored.value.map { if (it.id == listId) renamed else it }
         unsent.report(OVERVIEW, true)
         return ListRename.Renamed
+    }
+
+    override suspend fun share(listId: String): ListSharing = sharing(listId, share = true)
+
+    override suspend fun stopSharing(listId: String): ListSharing = sharing(listId, share = false)
+
+    /** Sets `sharedWith` of the own list [listId] as `FirestoreLists` does, as if the server answered at once. */
+    private fun sharing(
+        listId: String,
+        share: Boolean,
+    ): ListSharing {
+        val own =
+            stored.value.firstOrNull {
+                it.id == listId && it.createdBy == uid && !it.deleting && (it.sharedWith == null) == share
+            }
+        val to = if (share) household.value else null
+        if (own == null || (share && to == null)) return own?.let { ListSharing.NoHousehold } ?: ListSharing.Failed
+        val changed = own.copy(sharedWith = to, updatedAt = Instant.ofEpochSecond(++tick))
+        stored.value = stored.value.map { if (it.id == listId) changed else it }
+        return ListSharing.Done
+    }
+
+    /** The flag and the whole pass at once, as a phone online whose server answers at once. */
+    override suspend fun delete(listId: String): ListDeletion {
+        if (visible().none { it.id == listId }) return ListDeletion.Failed
+        stored.value = stored.value.filterNot { it.id == listId }
+        return ListDeletion.Deleted
     }
 
     private companion object {

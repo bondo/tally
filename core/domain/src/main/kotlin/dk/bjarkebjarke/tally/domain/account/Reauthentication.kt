@@ -32,7 +32,7 @@ interface AccountDeletion {
 /** What Firebase answered to a call of [AccountDeletion]; [RecentSignInRequired]: the last sign-in is not recent. */
 enum class DeletionAnswer { Done, Refused, RecentSignInRequired, TooManyAttempts, NoConnection, Failed }
 
-/** The recent sign-in before the deletion, by the account's method (AUTH-04). The second factor is M1-23's. */
+/** The recent sign-in before the deletion, by the account's method (AUTH-04); a second factor's code follows it. */
 sealed interface RecentSignIn {
     data class Password(
         val password: String,
@@ -50,8 +50,9 @@ sealed interface RecentSignIn {
  * [Failed] (anything else). [DeleteAccount] adds its own: [Deleted] (the account is gone, which signs Firebase out;
  * the sign-out steps or SignedOutCleanup clear the phone's data), [TransferFirst] (the caller owns a household with
  * other members), [SignInAgain] (Firebase wants a recent sign-in for the Auth user's delete), and [NeedsConnection] or
- * [Failed] later in the run. A run that ends in any but [Deleted] can be run again, and it goes on from where it
- * stopped.
+ * [Failed] later in the run. [SecondFactorNeeded] ends it before the first write like the other re-auth results: the
+ * password was right and the account has two-step verification, so the code step follows (AUTH-04.4, AUTH-09.3). A run
+ * that ends in any but [Deleted] can be run again, and it goes on from where it stopped.
  */
 enum class DeleteAccountResult {
     Deleted,
@@ -62,13 +63,15 @@ enum class DeleteAccountResult {
     SignInAgain,
     TooManyAttempts,
     NeedsConnection,
+    SecondFactorNeeded,
     Failed,
 }
 
 /**
  * The recent sign-in before the deletion's first write (AUTH-04; PLAN 3.1 Account deletion), so a refused one leaves
  * nothing half-done: the password through the re-auth of M1-22.1, or the account picker and then Firebase with the
- * picked account's ID token. M1-23 adds the second factor.
+ * picked account's ID token. An account with two-step verification answers [DeleteAccountResult.SecondFactorNeeded]
+ * (M2-49.3.3); going on after its code is M2-49.3.4.
  */
 class Reauthentication(
     private val passwords: PasswordAuthentication,
@@ -105,6 +108,7 @@ private fun notSignedInAgain(answer: PasswordAnswer): DeleteAccountResult? =
         PasswordAnswer.Refused -> DeleteAccountResult.WrongPassword
         PasswordAnswer.TooManyAttempts -> DeleteAccountResult.TooManyAttempts
         PasswordAnswer.NoConnection -> DeleteAccountResult.NeedsConnection
+        PasswordAnswer.SecondFactorRequired -> DeleteAccountResult.SecondFactorNeeded
         else -> DeleteAccountResult.Failed
     }
 

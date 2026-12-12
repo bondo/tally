@@ -551,6 +551,42 @@ def drift(graph: Graph, issues: list[dict[str, Any]] | None = None, prs: list[di
     known = {t.id for t in graph.tasks}
     for tid in sorted(set(by_title) - known):
         msgs.append(f"{tid}: owner issue title names an unknown task id")
+    return msgs + owner_issue_drift(graph, issues, prs)
+
+
+def label_names(it: dict[str, Any]) -> list[str]:
+    """Label names of an issue item; labels may be strings or {"name": ...} objects."""
+    return [str(x.get("name", "") if isinstance(x, dict) else x) for x in it.get("labels") or []]
+
+
+def owner_issue_drift(graph: Graph, issues: list[dict[str, Any]] | None, prs: list[dict[str, Any]] | None) -> list[str]:
+    """ORCHESTRATION 4.5 (M1-230): a ready owner task has exactly one open `[owner] <id>:` issue (or an open issue its `issue`
+    field names), an open [owner] issue carries owner-todo, and a task's `issue` field names an issue titled for that task.
+    An issue item without a "labels" key has no label data: its label is not judged. Without issues nothing is judged."""
+    if issues is None:
+        return []
+    by_number = {int(it["number"]): it for it in issues}
+    open_by_title: dict[str, list[int]] = {}
+    msgs: list[str] = []
+    for it in issues:
+        m = OWNER_TITLE.match(str(it.get("title", "")))
+        if not m or str(it.get("state", "")).lower() == "closed":
+            continue
+        open_by_title.setdefault(m.group(1), []).append(int(it["number"]))
+        if "labels" in it and "owner-todo" not in label_names(it):
+            msgs.append(f"#{it['number']}: [owner] issue for {m.group(1)} lacks the owner-todo label")
+    derived = derive(graph, issues, prs)
+    for t in graph.tasks:
+        titled = sorted(open_by_title.get(t.id, []))
+        linked = by_number.get(t.issue) if t.issue is not None else None
+        if len(titled) > 1:
+            msgs.append(f"{t.id}: {len(titled)} open [owner] {t.id}: issues ({', '.join(f'#{n}' for n in titled)}); keep one")
+        elif (t.assignee == "owner" and derived[t.id]["state"] == "ready" and not titled
+              and not (linked is not None and str(linked.get("state", "")).lower() != "closed")):
+            msgs.append(f"{t.id}: ready owner task has no open [owner] {t.id}: issue")
+        named = OWNER_TITLE.match(str(linked.get("title", ""))) if linked is not None else None
+        if named and named.group(1) != t.id:
+            msgs.append(f"{t.id}: issue #{t.issue} is titled for {named.group(1)}, not {t.id}")
     return msgs
 
 
@@ -618,8 +654,10 @@ def followup_counts(fus: list[FollowUp], target: str | None = None) -> dict[str,
 
 def followup_summary(fus: list[FollowUp], target: str | None = None) -> str:
     counts = followup_counts(fus, target)
-    total = sum(1 for f in fus if target is None or f.target == target)
-    return f"open follow-ups: {total} (" + ", ".join(f"{k} {v}" for k, v in counts.items()) + ")"
+    scoped = [f for f in fus if target is None or f.target == target]
+    text = f"open follow-ups: {len(scoped)} (" + ", ".join(f"{k} {v}" for k, v in counts.items()) + ")"
+    bare = [f"#{f.number}" for f in scoped if f.severity not in counts]  # in the total, in no severity count (M1-229)
+    return text + (f", unlabelled {len(bare)} ({', '.join(bare)})" if bare else "")
 
 
 def followup_notes(graph: Graph, fus: list[FollowUp]) -> dict[str, str]:

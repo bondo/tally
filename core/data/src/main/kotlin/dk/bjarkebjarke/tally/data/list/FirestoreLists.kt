@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.data.list
 
+import com.google.android.gms.tasks.Task
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
@@ -11,13 +12,16 @@ import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
+import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListOverview
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,26 +29,36 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
 import java.time.Instant
 
 /**
- * [Lists] over Firestore (M2-18, PLAN 3.1 Create list and Update list shape 1). The overview is two snapshot
- * listeners on `lists`: `createdBy == uid` and, while [membership] says the user is in a household,
- * `sharedWith == householdId` (the rules need the query to fix one of them; PLAN 3.1 LIST-01). Timestamps are read
- * with `ServerTimestampBehavior.ESTIMATE`, so a list just written sorts right before the server answers (PLAN 3.2),
- * and each listener reports its snapshot's `hasPendingWrites` to the session (M2.md L19).
+ * [Lists] over Firestore (M2-18, M2-21; PLAN 3.1 Create list, Update list shapes 1, 2 and 4, Delete list).
+ * The overview is two snapshot listeners on `lists`: `createdBy == uid` and, while [membership] says the user is in a
+ * household, `sharedWith == householdId` (the rules need the query to fix one of them; PLAN 3.1 LIST-01). Timestamps
+ * are read with `ServerTimestampBehavior.ESTIMATE`, so a list just written sorts right before the server answers
+ * (PLAN 3.2), and each listener reports its snapshot's `hasPendingWrites` to the session (M2.md L19).
  *
- * A write is queued and not awaited: offline it would never answer, and a list created or renamed offline shows at
- * once (M2.md L4). A write the rules deny shows as the listener dropping or reverting the change.
+ * Create and rename are queued and not awaited: offline they would never answer, and the change shows at once (M2.md
+ * L4); a write the rules deny shows as the listener dropping or reverting it. Delete queues its flag the same way, so
+ * the list leaves the overview at once, then awaits it and runs [ListDeletePass]; share and stop sharing await their
+ * write (SYNC-03).
  */
-class FirestoreLists(
+class FirestoreLists internal constructor(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
     private val membership: CurrentMembership,
+    private val afterStep: suspend (PassStep) -> Unit,
 ) : Lists {
+    constructor(
+        session: FirestoreSession,
+        auth: FirebaseAuth,
+        membership: CurrentMembership,
+    ) : this(session, auth, membership, {})
+
     /** The app's lists: on the default Firebase app's Auth and the session's household doc. */
     constructor(
         session: FirestoreSession,
@@ -120,13 +134,13 @@ class FirestoreLists(
         name: String,
     ): ListRename {
         val invalid = ListValidation.listName(name)
-        val document = session.firestore().collection(LISTS).document(listId.ifBlank { UNKNOWN })
+        val document = if (invalid == null) auth.currentUser?.let { visible(listId) } else null
         return when {
             invalid != null -> {
                 ListRename.InvalidName(invalid)
             }
 
-            auth.currentUser == null || !visible(document) -> {
+            document == null -> {
                 ListRename.Failed
             }
 
@@ -142,12 +156,68 @@ class FirestoreLists(
         }
     }
 
-    /** A list in the phone's copy that is not being deleted: the overview's listeners put every visible list there. */
-    private suspend fun visible(document: DocumentReference): Boolean =
-        try {
-            document.get(Source.CACHE).await().let { it.exists() && it.getBoolean("deleting") != true }
+    override suspend fun share(listId: String): ListSharing = sharing(listId, share = true)
+
+    override suspend fun stopSharing(listId: String): ListSharing = sharing(listId, share = false)
+
+    /**
+     * Update list shape 2 (PLAN 3.1): `sharedWith` to the caller's household, or back to null, on their own list as the
+     * server holds it, with `updatedAt`; awaited. Offline the server read fails at once (SYNC-03).
+     */
+    private suspend fun sharing(
+        listId: String,
+        share: Boolean,
+    ): ListSharing {
+        val uid = auth.currentUser?.uid ?: return ListSharing.Failed
+        return try {
+            val read = started { listDoc(listId).get(Source.SERVER) }.await()
+            val list = ListDocs.toList(read)
+            val own = list?.takeIf { it.createdBy == uid && !it.deleting && (it.sharedWith == null) == share }
+            val to = if (share) membership.current().first()?.householdId else null
+            if (own == null || (to == null && share)) {
+                own?.let { ListSharing.NoHousehold } ?: ListSharing.Failed
+            } else {
+                started {
+                    read.reference.update(
+                        mapOf(SHARED_WITH to to, UPDATED_AT to FieldValue.serverTimestamp()),
+                    )
+                }.await()
+                ListSharing.Done
+            }
         } catch (expected: FirebaseFirestoreException) {
-            false // not in the copy, or the instance was terminated
+            ListSharing.Failed // offline, denied, or the instance a sign-out terminated
+        }
+    }
+
+    override suspend fun delete(listId: String): ListDeletion {
+        val document = auth.currentUser?.let { visible(listId) }
+        val flag = document?.let(::flag)
+        if (document == null || flag == null) return ListDeletion.Failed
+        afterStep(PassStep.FLAG)
+        return ListDeletePass(document, afterStep).run { flag.await() }
+    }
+
+    /** Update list shape 4, queued: `deleting` and `updatedAt`; null on the instance a sign-out terminated. */
+    private fun flag(document: DocumentReference): Task<*>? =
+        try {
+            // not a suspend function, so the IllegalStateException is never a CancellationException
+            document.update(mapOf(ListDeletePass.DELETING to true, UPDATED_AT to FieldValue.serverTimestamp()))
+        } catch (expected: IllegalStateException) {
+            null
+        }
+
+    private fun listDoc(listId: String) = session.firestore().collection(LISTS).document(listId.ifBlank { UNKNOWN })
+
+    /**
+     * [listId] when the phone's copy holds it and it is not being deleted (the overview's listeners put every visible
+     * list there); null otherwise, also on the instance a sign-out terminated (its calls throw, `started`).
+     */
+    private suspend fun visible(listId: String): DocumentReference? =
+        try {
+            val doc = started { listDoc(listId).get(Source.CACHE) }.await()
+            doc.reference.takeIf { doc.exists() && doc.getBoolean(ListDeletePass.DELETING) != true }
+        } catch (expected: FirebaseFirestoreException) {
+            null // not in the copy, or the instance was terminated
         }
 
     private companion object {
