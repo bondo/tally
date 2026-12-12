@@ -32,7 +32,7 @@ import org.junit.runner.RunWith
  * `itemCount` and `haveCount` equal a recount of its items on the server (#207).
  */
 @RunWith(AndroidJUnit4::class)
-class CountedItemsEmulatorTest {
+open class CountedItemsEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
     private val items by lazy { FirestoreItems(on.session, on.auth) { YEAR } }
