@@ -48,9 +48,9 @@ def message_lines(classname: str, message: str) -> list[str]:
     """The first MAX_LINES lines, plus the first frame in the test's own class when they hold none (R2-01: bare asserts fill them)."""
     lines = [ln for ln in message.splitlines() if ln.strip()]
     kept = lines[:MAX_LINES]
-    own = f"at {classname}."
-    if not any(own in ln for ln in kept):
-        kept += [ln for ln in lines[MAX_LINES:] if own in ln][:1]
+    own = (f"at {classname}.", f"at {classname}$")  # `$`: a suspend lambda's frame, Class$method$1.invokeSuspend
+    if not any(o in ln for ln in kept for o in own):
+        kept += [ln for ln in lines[MAX_LINES:] if any(o in ln for o in own)][:1]
     return [f"    {ln[:MAX_WIDTH]}" for ln in kept]
 
 
