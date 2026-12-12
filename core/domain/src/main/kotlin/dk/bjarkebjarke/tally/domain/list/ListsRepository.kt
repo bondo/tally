@@ -40,15 +40,9 @@ interface Lists {
      * LIST-04, PLAN 3.1 Delete list (M2.md L4): sets the `deleting` flag, queued at once also offline, so the list
      * leaves the overview at once; then, once the server acknowledged the flag, deletes the items read from the server
      * in pages of 5 and then the list. It returns when that pass ends, so a caller that must not wait runs it in the
-     * application scope; a pass that could not end is finished by [finishDeletes] at a later start.
+     * application scope; a pass that could not end is finished at a later start (M2-21.1).
      */
     suspend fun delete(listId: String): ListDeletion
-
-    /**
-     * The resume of PLAN 3.1 Delete list, at an app start: once this phone's queued writes are sent, finishes the
-     * delete of every list flagged `deleting` that the user can read (own, or shared with their household).
-     */
-    suspend fun finishDeletes()
 }
 
 /** How a share or a stop sharing ended (VIS-02, VIS-04). */

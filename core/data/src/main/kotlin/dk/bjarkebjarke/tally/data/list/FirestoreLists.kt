@@ -150,8 +150,6 @@ class FirestoreLists(
 
     override suspend fun delete(listId: String): ListDeletion = TODO()
 
-    override suspend fun finishDeletes(): Unit = TODO()
-
     /** A list in the phone's copy that is not being deleted: the overview's listeners put every visible list there. */
     private suspend fun visible(document: DocumentReference): Boolean =
         try {

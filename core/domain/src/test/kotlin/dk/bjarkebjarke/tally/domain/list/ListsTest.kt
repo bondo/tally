@@ -7,11 +7,7 @@ import dk.bjarkebjarke.tally.testing.FakeLists
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
-import io.kotest.property.arbitrary.bind
-import io.kotest.property.arbitrary.boolean
 import io.kotest.property.arbitrary.element
-import io.kotest.property.arbitrary.list
-import io.kotest.property.arbitrary.orNull
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 import kotlinx.coroutines.flow.first
@@ -171,12 +167,14 @@ class ListsTest :
             }
         }
 
-        test("share in no household is NoHousehold and writes nothing") {
+        test("share of an own private list in no household is NoHousehold and writes nothing; of another list Failed") {
             runTest {
                 val lists = FakeLists("me")
                 lists.seed(seeded("a", "me", null))
+                lists.seed(seeded("p", "you", null))
                 lists.share("a") shouldBe ListSharing.NoHousehold
-                lists.all.single().sharedWith shouldBe null
+                lists.share("p") shouldBe ListSharing.Failed
+                lists.all.map { it.sharedWith } shouldBe listOf(null, null)
             }
         }
 
@@ -190,20 +188,6 @@ class ListsTest :
                 lists.delete("s") shouldBe ListDeletion.Deleted
                 listOf("t", "a", "nope").forEach { lists.delete(it) shouldBe ListDeletion.Failed }
                 lists.all.map { it.id } shouldBe listOf("t")
-            }
-        }
-
-        test("finishDeletes removes exactly the flagged lists the user can read") {
-            val one = Arb.bind(Arb.element("me", "you"), Arb.element("h", "other").orNull(), Arb.boolean(), ::Triple)
-            checkAll(Arb.list(one, 0..8), Arb.element("h").orNull()) { specs, hid ->
-                runTest {
-                    val lists = FakeLists("me", hid)
-                    val seeds = specs.mapIndexed { i, (by, with, flag) -> seeded("l$i", by, with, flag) }
-                    seeds.forEach(lists::seed)
-                    lists.finishDeletes()
-                    val readable = { l: TallyList -> l.createdBy == "me" || (hid != null && l.sharedWith == hid) }
-                    lists.all shouldBe seeds.filterNot { it.deleting && readable(it) }
-                }
             }
         }
     })

@@ -81,20 +81,22 @@ class FakeLists(
         return ListRename.Renamed
     }
 
-    override suspend fun share(listId: String): ListSharing =
-        household.value?.let { hid -> sharing(listId, hid) { it.sharedWith == null } } ?: ListSharing.NoHousehold
+    override suspend fun share(listId: String): ListSharing = sharing(listId, share = true)
 
-    override suspend fun stopSharing(listId: String): ListSharing = sharing(listId, null) { it.sharedWith != null }
+    override suspend fun stopSharing(listId: String): ListSharing = sharing(listId, share = false)
 
-    /** Sets `sharedWith` of the own list [listId] to [to] when [from] holds for it, as the server answered at once. */
+    /** Sets `sharedWith` of the own list [listId] as `FirestoreLists` does, as if the server answered at once. */
     private fun sharing(
         listId: String,
-        to: String?,
-        from: (TallyList) -> Boolean,
+        share: Boolean,
     ): ListSharing {
-        val list = stored.value.firstOrNull { it.id == listId && it.createdBy == uid && !it.deleting && from(it) }
-        if (list == null) return ListSharing.Failed
-        val changed = list.copy(sharedWith = to, updatedAt = Instant.ofEpochSecond(++tick))
+        val own =
+            stored.value.firstOrNull {
+                it.id == listId && it.createdBy == uid && !it.deleting && (it.sharedWith == null) == share
+            }
+        val to = if (share) household.value else null
+        if (own == null || (share && to == null)) return own?.let { ListSharing.NoHousehold } ?: ListSharing.Failed
+        val changed = own.copy(sharedWith = to, updatedAt = Instant.ofEpochSecond(++tick))
         stored.value = stored.value.map { if (it.id == listId) changed else it }
         return ListSharing.Done
     }
@@ -104,12 +106,6 @@ class FakeLists(
         if (visible().none { it.id == listId }) return ListDeletion.Failed
         stored.value = stored.value.filterNot { it.id == listId }
         return ListDeletion.Deleted
-    }
-
-    override suspend fun finishDeletes() {
-        val hid = household.value
-        stored.value =
-            stored.value.filterNot { it.deleting && (it.createdBy == uid || (hid != null && it.sharedWith == hid)) }
     }
 
     private companion object {
