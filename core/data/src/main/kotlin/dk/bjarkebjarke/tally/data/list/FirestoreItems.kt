@@ -18,10 +18,12 @@ import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemBatch
 import dk.bjarkebjarke.tally.domain.list.ItemChange
+import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemField
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemSavePlan
+import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -56,8 +58,14 @@ class FirestoreItems(
 
     override fun open(listId: String): Flow<OpenList> {
         val local = AtomicBoolean() // a list doc snapshot had a write of this phone's unsent (R1-01, S3-01)
-        val list = listen("open.$listId.list", { it.metadata }, local) { list(listId).addSnapshotListener(INCLUDE, it) }
-        val items = listen("open.$listId.items", { it.metadata }) { items(listId).addSnapshotListener(INCLUDE, it) }
+        val list =
+            listen(
+                "open.$listId.list",
+                { it.metadata },
+                local,
+            ) { session.list(listId).addSnapshotListener(INCLUDE, it) }
+        val items =
+            listen("open.$listId.items", { it.metadata }) { session.items(listId).addSnapshotListener(INCLUDE, it) }
         // An empty copy of a list with items has not read them. A denied listen is unreadable (SYNC-02) unless the list
         // listener saw a write unsent: a create can land after the listens, and after only one of them was denied.
         return combine(list, items) { doc, snap ->
@@ -125,7 +133,7 @@ class FirestoreItems(
         fields: ItemFields,
     ): ItemAdd {
         val uid = auth.currentUser?.uid
-        val refused = refusal(fields, uid, uid?.let { cachedList(listId) })
+        val refused = refusal(fields, uid, uid?.let { session.cachedList(listId) })
         if (refused != null || uid == null) return refused ?: ItemAdd.Failed
         val set =
             listOfNotNull(fields.releaseYear?.let { RELEASE to it }, fields.reReleaseYear?.let { RE_RELEASE to it })
@@ -134,13 +142,13 @@ class FirestoreItems(
                 (CREATED_AT to NOW) + set
         return try {
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
-            val item = items(listId).document()
+            val item = session.items(listId).document()
             commit(
                 listId,
                 checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, false), null)),
-                item,
                 created,
                 uid,
+                item,
             )
             ItemAdd.Added(item.id)
         } catch (expected: IllegalStateException) {
@@ -172,11 +180,11 @@ class FirestoreItems(
         have: Boolean,
     ): ItemSave {
         val uid = auth.currentUser?.uid
-        val list = uid?.let { cachedList(listId) }
+        val list = uid?.let { session.cachedList(listId) }
         val name = ListValidation.itemName(fields.name)
         val years = list?.let { ListValidation.years(it.kind, fields.releaseYear, fields.reReleaseYear, currentYear()) }
         val ok = name == null && years == null && list != null
-        val item = if (ok) cached { items(listId).document(opened.id.ifBlank { UNKNOWN }) }?.let(::item) else null
+        val item = if (ok) session.cachedItem(listId, opened.id) else null
         return when {
             name != null -> ItemSave.InvalidName(name)
             uid == null || list == null -> ItemSave.Failed
@@ -201,53 +209,113 @@ class FirestoreItems(
     ): ItemSave =
         try {
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
-            val ref = items(listId).document(item.id)
+            val ref = session.items(listId).document(item.id)
             if (plan.changed.isNotEmpty()) ref.update(plan.changed.associate { value(it, fields) } + stamp(uid))
             plan.flip?.let { flip ->
-                CountedWrites.batch(flip, item.have)?.let { commit(listId, it, ref, mapOf(HAVE to flip.have), uid) }
+                CountedWrites.batch(flip, item.have)?.let { commit(listId, it, mapOf(HAVE to flip.have), uid, ref) }
             }
             ItemSave.Saved
         } catch (expected: IllegalStateException) {
             ItemSave.Failed // the instance a sign-out terminated
         }
 
+    override suspend fun setHave(
+        listId: String,
+        itemId: String,
+        have: Boolean,
+    ): ItemTick {
+        val uid = auth.currentUser?.uid
+        val listed = uid != null && session.cachedList(listId) != null
+        val item = if (listed) session.cachedItem(listId, itemId) else null
+        val batch = item?.let { CountedWrites.batch(ItemChange.SetHave(it.id, have), it.have) }
+        // no batch when the copy holds that have: it would count nothing
+        return when {
+            uid == null || !listed -> ItemTick.Failed
+            item == null -> ItemTick.Removed
+            batch == null -> ItemTick.Queued
+            else -> queued(ItemTick.Queued, ItemTick.Failed) { commit(listId, batch, mapOf(HAVE to have), uid) }
+        }
+    }
+
+    override suspend fun delete(
+        listId: String,
+        itemId: String,
+    ): ItemDelete {
+        val uid = auth.currentUser?.uid
+        val listed = uid != null && session.cachedList(listId) != null
+        val item = if (listed) session.cachedItem(listId, itemId) else null
+        val batch = item?.let { CountedWrites.batch(ItemChange.Delete(it.id), it.have) }
+        return when {
+            uid == null || !listed -> ItemDelete.Failed
+            item == null || batch == null -> ItemDelete.Removed
+            else -> queued(ItemDelete.Deleted(item), ItemDelete.Failed) { commit(listId, batch, emptyMap(), uid) }
+        }
+    }
+
     /**
-     * The item write of [batch] on [ref] with [fields], stamped by [uid], and, when it counts something, the list's
-     * counter update (M2.md L2). A Save's flip goes through it, and M2-20's writes will.
+     * The item write of [batch] on its item, or [ref], with [fields], stamped by [uid], and, when it counts something,
+     * the list's counter update (M2.md L2): the add, a Save's flip, a tick and a delete. Queued, not awaited.
      */
     private fun commit(
         listId: String,
         batch: ItemBatch,
-        ref: DocumentReference,
         fields: Map<String, Any>,
         uid: String,
+        ref: DocumentReference = session.items(listId).document(batch.change.itemId),
     ) {
         val stamped = fields + stamp(uid)
         val write = session.firestore().batch()
-        if (batch.write == ItemWrite.Create) write.set(ref, stamped) else write.update(ref, stamped)
+        when (batch.write) {
+            ItemWrite.Create -> write.set(ref, stamped)
+            ItemWrite.Update -> write.update(ref, stamped)
+            ItemWrite.Delete -> write.delete(ref)
+        }
         batch.countedItem?.let { counted ->
             val counts =
                 listOf("itemCount" to batch.itemCountDelta, "haveCount" to batch.haveCountDelta)
                     .filter { it.second != 0 }
                     .associate { (key, delta) -> key to FieldValue.increment(delta.toLong()) }
-            write.update(list(listId), counts + mapOf("countedItem" to counted, UPDATED_AT to NOW))
+            write.update(session.list(listId), counts + mapOf("countedItem" to counted, UPDATED_AT to NOW))
         }
         write.commit()
     }
 
-    private fun list(listId: String) = session.firestore().collection("lists").document(listId.ifBlank { UNKNOWN })
-
-    private fun items(listId: String) = list(listId).collection("items")
-
-    /** The open list in the phone's copy, which its listener keeps; null when it is not there or being deleted. */
-    private suspend fun cachedList(listId: String): TallyList? =
-        cached { list(listId) }?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
-
     private companion object {
         val INCLUDE = MetadataChanges.INCLUDE
-        const val UNKNOWN = "unknown"
     }
 }
+
+private const val UNKNOWN = "unknown"
+
+private fun FirestoreSession.list(listId: String) = firestore().collection("lists").document(listId.ifBlank { UNKNOWN })
+
+private fun FirestoreSession.items(listId: String) = list(listId).collection("items")
+
+/** The open list in the phone's copy, which its listener keeps; null when it is not there or being deleted. */
+private suspend fun FirestoreSession.cachedList(listId: String): TallyList? =
+    cached { list(listId) }?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
+
+/** [itemId] in the phone's copy of the open list; null when the copy does not hold it. */
+private suspend fun FirestoreSession.cachedItem(
+    listId: String,
+    itemId: String,
+): ListItem? = cached { items(listId).document(itemId.ifBlank { UNKNOWN }) }?.let(::item)
+
+/**
+ * [ok] once [write] queued its batch, [failed] when it threw on the instance a sign-out terminated. Nothing in [write]
+ * suspends, so the IllegalStateException is never a CancellationException.
+ */
+private inline fun <R> queued(
+    ok: R,
+    failed: R,
+    write: () -> Unit,
+): R =
+    try {
+        write()
+        ok
+    } catch (expected: IllegalStateException) {
+        failed
+    }
 
 private const val NAME = "name"
 private const val HAVE = "have"

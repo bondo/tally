@@ -66,6 +66,7 @@ private suspend fun <R> answers(
 
 // trace: M1-15 AUTH-05.3 AUTH-05.4 AUTH-05.6 AUTH-05.7 AUTH-06.5 AUTH-07.2 AUTH-07.4 AUTH-08.1 AUTH-10.1
 // trace: M1-15 AUTH-10.2 AUTH-11.1 AUTH-11.2
+// trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
 
 /** M1-15 (AUTH-05..08, AUTH-10) with a fake Firebase: no answer tells whether an email has an account. */
 class PasswordAccountTest :
@@ -230,6 +231,7 @@ class PasswordAccountTest :
                             PasswordAnswer.Refused -> ChangePasswordResult.WrongPassword
                             PasswordAnswer.TooManyAttempts -> ChangePasswordResult.TooManyAttempts
                             PasswordAnswer.NoConnection -> ChangePasswordResult.NeedsConnection
+                            PasswordAnswer.SecondFactorRequired -> ChangePasswordResult.SecondFactorNeeded
                             else -> ChangePasswordResult.Failed
                         }
                     firebase.steps shouldBe listOf("reauthenticate")

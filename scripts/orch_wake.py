@@ -257,6 +257,9 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches):
         if accident_check.agent_pr(pr, agent_branches):
             commits[str(n)] = _flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED))
         branches[str(n)] = _branch_status(run, (head.get("repo") or {}).get("full_name"), head["ref"])
+    for p in json.loads((dest / "merged-prs.json").read_text(encoding="utf-8")):  # M1-228: a merged golden-update PR's note may name an earlier head
+        if any(m.get("name") == "golden-update" for m in p.get("labels") or []):
+            commits[str(p["number"])] = _flat(get(f"repos/{slug}/pulls/{p['number']}/commits", *PAGED))
     save("pr-checks.json", checks)
     save("pr-commits.json", commits)
     save("pr-branches.json", branches)
@@ -335,7 +338,7 @@ def run_tasks(dest, script, command, notes):
     return out, None
 
 
-def accident_part(texts, since, problems, sections, state):
+def accident_part(texts, since, problems, sections, state, follow=None):
     """The 7.6 item 2 accident check and the open PRs' states of the usable files in `texts` and the agent branches the state body
     `state` lists (item 2(e)): the hits; problems and sections are added to.
     A part whose input is unusable is not run (its file is a problem already), the others are."""
@@ -346,7 +349,7 @@ def accident_part(texts, since, problems, sections, state):
     raw = {n[:-5]: json.loads(texts[n]) for n in ACCIDENT_FILES if n in texts}
     raw["agent-branches"] = accident_check.listed_branches(state)
     inputs, shape = accident_check.usable(raw)
-    hits, found = accident_check.check(inputs, since)
+    hits, found = accident_check.check(inputs, since, **(follow or {}))
     lines, state_problems = accident_check.states(inputs)
     problems += shape + found + state_problems
     sections.append("## Open PRs\n" + ("\n".join(lines) if lines else "none" if "open-prs" in inputs else "not read (see the problems above)"))
@@ -356,7 +359,7 @@ def accident_part(texts, since, problems, sections, state):
     return hits
 
 
-def digest(dest, fetch_notes=()):
+def digest(dest, fetch_notes=(), follow=None):
     """(text, exit code) for the saved inputs in dest: 3 an accident hit, 1 a problem, else 0; fetch_notes: the NOTE lines of the fetch."""
     dest = Path(dest)
     texts, problems = read_inputs(dest)
@@ -420,7 +423,7 @@ def digest(dest, fetch_notes=()):
             problems.append(f"collab_inbox.py failed: {_why(err, code)}")
             sections.append("## Inbox\nnot read (collab_inbox.py failed, see the problems above)")
 
-    hits = accident_part(texts, since, problems, sections, data)
+    hits = accident_part(texts, since, problems, sections, data, follow)
 
     ref = (data or {}).get("tasks_ref", "?")
     lines = [f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}, tasks ref {ref}", ""]
@@ -437,7 +440,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="One wake digest: ready and review lists, state check, collaborator inbox.")
     ap.add_argument("--offline", metavar="DIR", help="read saved JSON from DIR instead of fetching (no network)")
     a = ap.parse_args(argv)
-    fetch_notes = []
+    fetch_notes, follow = [], None
     if a.offline is not None:
         dest = Path(a.offline)
         if not dest.is_dir():
@@ -446,12 +449,14 @@ def main(argv=None):
     else:
         dest = make_dir()
         try:
-            fetch_notes = fetch(dest, make_runner(), repo_slug.resolve())
+            slug = repo_slug.resolve()
+            fetch_notes = fetch(dest, make_runner(), slug)
+            follow = {"api": merge_ready.GhApi(), "repo": slug, "base": merge_ready.BASE, "merge_tree_for": merge_ready.GitMergeTree}
         except (repo_slug.RepoSlugError, FetchError) as e:
             what = "FETCH FAILED" if isinstance(e, FetchError) else "NO REPOSITORY"
             print(f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}\n\nPROBLEM: {what}: {e}\n\nFetched files: {dest}")
             return 1
-    text, code = digest(dest, fetch_notes)
+    text, code = digest(dest, fetch_notes, follow)
     sys.stdout.write(text)
     return code
 
