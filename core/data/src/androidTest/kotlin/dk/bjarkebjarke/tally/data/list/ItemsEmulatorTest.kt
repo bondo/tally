@@ -20,6 +20,7 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -85,8 +86,39 @@ class ItemsEmulatorTest {
         }
     }
 
-    private suspend fun MutableStateFlow<OpenList>.until(test: (OpenList) -> Boolean) =
-        withTimeout(WAIT_MS) { first(test) }
+    /**
+     * The first state of this list that passes [test]. A timeout fails with what the list showed meanwhile, each state
+     * with the ms since the wait began, so a flake in a `ui` run names the state it stuck in (M2-85).
+     */
+    private suspend fun MutableStateFlow<OpenList>.until(
+        what: String = "the awaited state",
+        test: (OpenList) -> Boolean,
+    ): OpenList {
+        val began = System.nanoTime()
+        val seen = mutableListOf<String>()
+        try {
+            return withTimeout(WAIT_MS) {
+                first { state ->
+                    seen += "${(System.nanoTime() - began) / NANOS_PER_MS} ms ${describe(state)}"
+                    test(state)
+                }
+            }
+        } catch (expected: TimeoutCancellationException) {
+            throw AssertionError("Timed out after $WAIT_MS ms waiting for $what; the list showed $seen", expected)
+        }
+    }
+
+    private fun describe(state: OpenList) =
+        when (state) {
+            is OpenList.Open -> {
+                "Open(items=${state.items.map { it.name }}, itemCount=${state.list.itemCount}, " +
+                    "haveCount=${state.list.haveCount})"
+            }
+
+            else -> {
+                state.toString()
+            }
+        }
 
     private suspend fun synced() =
         on.session
@@ -292,7 +324,7 @@ class ItemsEmulatorTest {
     /** The one item of the open list, once [shown] holds it. */
     private suspend fun MutableStateFlow<OpenList>.item() =
         (
-            until {
+            until("the list's one item") {
                 (it as? OpenList.Open)?.items?.size == 1
             } as OpenList.Open
         ).items.single()
@@ -373,7 +405,7 @@ class ItemsEmulatorTest {
             } finally {
                 FirebaseEmulator.restoreProjectRules()
             }
-            shown.until { (it as? OpenList.Open)?.items?.isEmpty() == true }
+            shown.until("the list without the deleted item") { (it as? OpenList.Open)?.items?.isEmpty() == true }
             assertFalse(on.read("lists/$listId/items/$id").exists())
             val list = on.read("lists/$listId")
             assertEquals(listOf(0L, 0L), listOf(list["itemCount"], list["haveCount"]))
@@ -385,6 +417,7 @@ class ItemsEmulatorTest {
         val PHANTOM = ListItem("noSuchItem0000000000", "X", false, null, null, null, Instant.EPOCH, Instant.EPOCH, null)
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
+        const val NANOS_PER_MS = 1_000_000L
         const val MANY = 70 // more snapshots than a callbackFlow's buffer of 64
     }
 }
