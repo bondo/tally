@@ -87,8 +87,18 @@ class FirebasePasswordAuthentication(
     }
 
     /** Completes the sign-in that answered [PasswordAnswer.SecondFactorRequired] (M2-49.3.2). */
-    override suspend fun resolve(code: TotpCode): TotpAnswer =
-        auth.currentUser?.let { TotpAnswer.Failed } ?: TotpAnswer.Failed
+    override suspend fun resolve(code: TotpCode): TotpAnswer {
+        val resolver = pending ?: return TotpAnswer.NotSignedIn
+        val hint = resolver.hints.firstOrNull { it.factorId == TotpMultiFactorGenerator.FACTOR_ID }
+        return if (hint == null) {
+            TotpAnswer.Failed
+        } else {
+            totpAnswerOf {
+                resolver.resolveSignIn(TotpMultiFactorGenerator.getAssertionForSignIn(hint.uid, code.digits)).await()
+                pending = null
+            }
+        }
+    }
 
     override suspend fun updatePassword(newPassword: String): PasswordAnswer {
         val user = auth.currentUser ?: return PasswordAnswer.NotSignedIn
@@ -118,7 +128,7 @@ class FirebasePasswordAuthentication(
  * [call]'s outcome as a [PasswordAnswer]: [PasswordAnswer.Done] when it returns; [PasswordAnswer.SecondFactorRequired]
  * when the account needs its second factor, with Firebase's resolver handed to [onSecondFactor].
  */
-private suspend fun answer(
+internal suspend fun answer(
     onSecondFactor: (MultiFactorResolver) -> Unit = {},
     call: suspend () -> Unit,
 ): PasswordAnswer =
