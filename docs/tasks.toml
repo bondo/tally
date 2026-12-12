@@ -3066,13 +3066,53 @@ notes = "Split from M2-19.1 before review (section 7.1). FakeItems in :core:test
 
 [[task]]
 id = "M2-20"
-title = "Data: items 2, counted tick and delete, Undo, and the concurrency emulator tests (#207)"
+title = "Data: items 2, the counted tick, untick and delete (part 1 of M2-20)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-19", "M2-19.1", "M2-12"]
+notes = "Split before review (section 7.1, 628 counted lines, then 653 with main's FakeItems): this PR holds Items.setHave and delete as M2-06's counted batches planned on the phone's copy, FakeItems' and the Items contract tests' halves of them, and an emulator test with recounts; the Undo is M2-20.3, the two-phone races are M2-20.1, which closes #207, and the handling after a denial is M2-20.2 and M2-20.4. Original notes: area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write is classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache), keeping its later changes of each item (classify takes the last) for Superseded (this client changed the item again since: neither resent nor shown; a create only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, M2-20 plans all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included; Stale is planned again and resent; Rejected is resent once, an Undo with createdBy null, then dropped); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). M2-20 owns the handling after a denial (resends, replays, the per-item record, messages) and settles it with emulator tests. Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
+
+[[task]]
+id = "M2-20.3"
+title = "Data: items 2, the Undo of a delete as a counted create with its adder and createdAt (part 2 of M2-20)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-19", "M2-19.1", "M2-12"]
-notes = "area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write is classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache), keeping its later changes of each item (classify takes the last) for Superseded (this client changed the item again since: neither resent nor shown; a create only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, M2-20 plans all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included; Stale is planned again and resent; Rejected is resent once, an Undo with createdBy null, then dropped); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). M2-20 owns the handling after a denial (resends, replays, the per-item record, messages) and settles it with emulator tests. Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
+depends_on = ["M2-20"]
+notes = "Split from M2-20 before review (section 7.1). area:sync-merge. Items.undo (ITEM-03, PLAN 3.2): the item as M2-20's delete answered it, created again under its id with its fields, have and createdAt (OQ-37) as M2-06's counted create; nothing sent when the copy holds the item again; ListFull past the cap (L8). UndoAdder in core/domain with property tests (M2.md L5): the original adder when it is the caller or the list's creator, or the list is shared (the rules check membership; a former member's denial is M2-20.2's), else null. ListDocs.instant reads a timestamp without loss (Timestamp.toDate() drops the microseconds, so the restored createdAt would differ). FakeItems.undo with Items contract tests, and emulator tests with recounts: the Undo restores the item as it was, a member's adder on a shared list, none for another adder on a list that is private again. A first version of all of it is in M2-20's PR at commit 3687230 (git fetch origin pull/822/head). About 300 changed lines"
+
+[[task]]
+id = "M2-20.1"
+title = "Data: items 2, two phones racing counted writes offline, each followed by a recount (part 3 of M2-20, #207)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20.3"]
+notes = "Split from M2-20 before review (section 7.1). area:sync-merge. Emulator tests in :core:data with two clients, the second a FirebaseApp of its own (its own Auth, copy and write queue; FirebaseEmulator.secondApp) signed in as another member of the list's household, with disableNetwork/enableNetwork: both tick one item offline, an untick racing a tick, concurrent deletes, an Undo after another phone's delete (the item comes back with its adder), the 2,001st item (1,999 seeded, both phones add one offline, one is denied, then the add answers ListFull); after each, itemCount and haveCount equal a recount (count() aggregates on the server). A first version of the tests and FirebaseEmulator.secondApp is in M2-20's PR at commit c8f0891 (git fetch origin pull/822/head). About 300 changed lines. Closes #207"
+
+[[task]]
+id = "M2-20.2"
+title = "Data: items 2, after a denied item write 1: the server read-back, the classification, the resends and the messages (part 4 of M2-20)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20.1"]
+notes = "Split from M2-20 before review (section 7.1), and again in R1 of #822 (R1-03). area:sync-merge. A denied counted write (M2-20's tick and delete, M2-20.3's Undo, M2-19's add, M2-19.1's flip) and a denied edit are classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache; for example a transaction's read), with this client's last later change of the item from a per-item record of its changes, for Superseded (neither resent nor shown). Stale is planned again on the server state and resent; Rejected is resent once, an Undo with createdBy null (M2-20.3 sends a member's adder on a shared list, which the rules deny for a former member), then dropped. An Undo of an item whose create was still pending sends the phone's estimate of createdAt (a clock ahead of the server's is denied: resend it with serverTimestamp()). Messages for M2-33 (item removed, list full, access lost) as events of the Items repository; benign shows nothing. The replay after a denied create and the 'item removed' exception for it are M2-20.4. Emulator tests per DeniedWrite kind, with M2-20.1's second phone (FirebaseEmulator.secondApp). About 400 changed lines"
+
+[[task]]
+id = "M2-20.4"
+title = "Data: items 2, after a denied item write 2: the replay of later changes once a denied create's item exists again (part 5 of M2-20)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20.2"]
+notes = "Split from M2-20.2 in R1 of #822 (R1-03). area:sync-merge. On M2-20.2's per-item record: a create is superseded only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, plan all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included (DeniedWrite.Superseded, CountedWrites.kt); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). Emulator tests with M2-20.1's second phone: a Rejected Undo with a later tick and an edit, both landing once the resend creates the item; another phone's restore before this phone's later tick; no 'item removed' for them. About 300 changed lines"
 
 [[task]]
 id = "M2-21"
@@ -3251,7 +3291,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-32"]
+depends_on = ["M2-32", "M2-20.2"]
 notes = "Remove from the edit sheet, gone at once; the Undo snackbar stays until acted on, dismissed or the list is left (OQ-39); Undo restores the item as it was. SYNC-02: 'this item was removed' after a denied edit; a list deleted, unshared or no longer readable leaves the list with a short message; a benign counted denial shows nothing. Compose tests"
 
 [[task]]
@@ -3348,11 +3388,21 @@ notes = "Owner decision 7576210653 item 1, its list part (M2.md section 7, F1, F
 id = "M2-53"
 title = "Tooling: the ui job prints the :app androidTest result XML on failure, as it does for :core:data"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7576210653 item 1 (M2.md section 7, F10). Tooling env (TALLY_TASK=tooling: .github/workflows/ci.yml), owner merge. Gradle's log names no failing instrumented test; the ui job's fallback prints only core/data's result XML, so a failing journey (M2-50 to M2-52) or M2-36 would show nothing readable. The fallback also prints :app's connected test results (app/build/outputs, the androidTest-results XML), size-capped like today's. Test first: scripts/test_check_ui_emulators.py expects the new EXPECTED_UI and fails on today's job; negative cases: a fallback that drops core/data's XML, one that prints app's only, and one that swallows the failure (no `false`) each fail check_ui_emulators.py. Nothing else in the ui job changes (the 45-minute timeout stays unless M2-50 to M2-52's figures show it is needed; that is then this row's or a later tooling row's change). About 40 changed lines"
+
+[[task]]
+id = "M2-84"
+title = "Tooling: CI names every failing androidTest testcase (scripts/failing_tests.py) for the :core:data and :app ui jobs"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Unblocks #822 R3-01 (the ui job printed only 7000 bytes of the result XML, so a 1/125 failure stayed unnamed). The ui job's fallback runs scripts/failing_tests.py over app/build/outputs and core/data/build/outputs and still fails; covers M2-53. Tests: test_check_ui_emulators.py (EXPECTED_UI and negative cases), test_failing_tests.py (androidTest layout)"
 
 [[task]]
 id = "M2-54"
@@ -3701,8 +3751,8 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-20"]
-notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20 so the item writes are final. About 350 changed lines"
+depends_on = ["M2-20.4"]
+notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20.4 (M2-20 to M2-20.4) so the item writes are final. About 350 changed lines"
 
 [[task]]
 id = "M2-77"
@@ -3731,7 +3781,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-20", "M2-33"]
+depends_on = ["M2-20.2", "M2-33"]
 notes = "Owner decision 7577984652 item 4 (docs/TESTING.md section 10, V4). Risk class A, area sync-merge (first reviewer at max effort, second reviewer). Normal env. An emulator androidTest in :core:data: client A, offline, queues an item rename and an item create on a shared list; the test loads a stricter ruleset into the Firestore emulator that denies that rename shape (the emulator's rules endpoint), then A reconnects. Asserts: M2-06's DeniedWrite classifies both as rejected (not benign, stale or item removed), each is resent once and then dropped, A's cache then equals the server, and A's repository emits one rejected-change event. The test restores the real rules in a finally block (the suite is shared, F4). Negative cases: a queued write the stricter rules still allow goes through; a write denied because the list was deleted meanwhile gives SYNC-02's removed message, not this event. App: on that event the open screen shows one short message (en and da, a plural when several changes were dropped) and the update gate reads config/app again, so an app below the live minVersionCode lands on Update the app; Robolectric tests with fakes for both, and goldens of the message light/dark, en/da. The wording goes into docs/product/stories.md as a new SYNC-02 line marked for the owner in the PR body. About 400 changed lines"
 
 [[task]]
@@ -3781,8 +3831,8 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-49.2", "M1-22.1", "M2-49.3.1", "M2-49.3.2", "M2-49.3.3"]
-notes = "Split from M2-49 (size), then split again (about 350 counted lines in one PR came to three concerns): closes when M2-49.3.1, M2-49.3.2 and M2-49.3.3 are all done. The resolver for sign-in (AUTH-07.1, AUTH-08.4) and the second factor at PasswordAuthentication.reauthenticate and the recent sign-in of M1-32 (AUTH-04.4); the view model of wireframe 31: a wrong code is a field error, too many attempts is the try-again-later message (AUTH-09.3)"
+depends_on = ["M2-49.2", "M1-22.1", "M2-49.3.1", "M2-49.3.2", "M2-49.3.3", "M2-49.3.4"]
+notes = "Split from M2-49 (size), then split again (about 350 counted lines in one PR came to three concerns): closes when M2-49.3.1, M2-49.3.2, M2-49.3.3 and M2-49.3.4 are all done. The resolver for sign-in (AUTH-07.1, AUTH-08.4) and the second factor at PasswordAuthentication.reauthenticate and the recent sign-in of M1-32 (AUTH-04.4); the view model of wireframe 31: a wrong code is a field error, too many attempts is the try-again-later message (AUTH-09.3)"
 
 [[task]]
 id = "M2-49.3.1"
@@ -3808,11 +3858,21 @@ notes = "Split from M2-49.3 (size). FirebasePasswordAuthentication.signIn catche
 id = "M2-49.3.3"
 title = "Second factor at re-auth and the code screen's view model (wireframe 31)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-49.3.2", "M1-32.1"]
 notes = "Split from M2-49.3 (size). PasswordAuthentication.reauthenticate answers SecondFactorRequired for a user with the factor and the change-password and recent-sign-in results (M1-22.1, M1-32) carry it on (AUTH-04.4); the view model of wireframe 31 over SecondFactor.submit: a wrong code is a field error, too many attempts the try-again-later message (AUTH-09.3). About 200 counted lines"
+
+[[task]]
+id = "M2-49.3.4"
+title = "Go on with the change of password and the deletion after the code"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-49.3.3"]
+notes = "Found in M2-49.3.3: its change-password and delete-account results answer SecondFactorNeeded and the code screen's resolver finishes the re-auth, but nothing yet goes on after the code. Change password sets the new password (the form keeps it) without asking for the current one again, and the deletion runs from its first write on with the marker (M1-32.4) as after a re-auth that needed no code (AUTH-04.4, AUTH-09.3); a wrong code and too many attempts stay on the code screen (AUTH-09.3); expiry ends each flow with its own message. About 200 counted lines"
 
 [[task]]
 id = "M2-49.4"
@@ -3861,7 +3921,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-20.1", "M2-20.2", "M2-20.3", "M2-20.4", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
 notes = "Opus worker (docs/reviews/README.md 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace_check.py check --milestone M2, the coverage donuts); story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
@@ -4884,7 +4944,7 @@ notes = "Owner decision 7624685995 item 2 on #808 (group B, candidate 3 of docs/
 id = "M2-82"
 title = "Tooling: scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and get_session replies; the sweep subagent only makes the calls and runs it"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -5199,6 +5259,16 @@ risk = "normal"
 depends_on = []
 pr = 531
 notes = "Owner decisions 7377322851, 7377376183 and 7378458193 item 2 on #520 (after merge agent #20 refused the relayed approval 7377323223). ORCHESTRATION 1.1, 7.5 and 8.6 (the merge agent's spawn text; there is no merge-agent prompt file), the orchestrator prompt and the card: when the owner approves merges in the orchestrator's session, the orchestrator posts the batch approval record itself with a note naming where it was given, and never without an owner approval in its session; the merge agent accepts it like the owner's own, with no event check (the owner chose Trust orchestrator over a get_event check and accepts the risk). Approver records unchanged. prompt_rules.py pins it (failing tests first); merge_ready.py unchanged, it already reads the note (test added)"
+
+[[task]]
+id = "M2-85"
+title = "Fix: ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times out intermittently in the ui job"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Root cause (PR 833): a test race, not a code bug. synced() returns on the write's ack, which can come before the watch's event for the item; a phone that goes offline in between resumes its items listen from a token that predates the item, so another phone's delete never reaches it and the item stays in its copy (2 of 121 stress runs on ui, state Open(items=[Dune], itemCount=0)). The test now waits for the items listen to hold the server's copy before going offline, and the open-list wait reports what the list showed when it times out. No retry, no longer timeout"
 
 # slot 6
 [[task]]

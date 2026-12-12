@@ -14,6 +14,7 @@ import io.kotest.property.checkAll
 private const val PASSWORD = "correct horse battery"
 
 // trace: M1-32 AUTH-04.4
+// trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
 
 /** Firebase's Google re-auth answering [answer]; [steps] and [tokens] record the calls. */
 private class FakeAccountDeletion(
@@ -57,6 +58,7 @@ class ReauthenticationTest :
                     PasswordAnswer.Refused to DeleteAccountResult.WrongPassword,
                     PasswordAnswer.TooManyAttempts to DeleteAccountResult.TooManyAttempts,
                     PasswordAnswer.NoConnection to DeleteAccountResult.NeedsConnection,
+                    PasswordAnswer.SecondFactorRequired to DeleteAccountResult.SecondFactorNeeded,
                 )
             PasswordAnswer.entries.forEach { answer ->
                 val phone = Phone()

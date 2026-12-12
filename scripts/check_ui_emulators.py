@@ -25,7 +25,7 @@ CHECK_CMD = "python3 -I scripts/check_ui_emulators.py"
 VERIFY_STEPS = (f"step ui-emulators-tests {TESTS_CMD}", f"step ui-emulators {CHECK_CMD}")
 # The whole ui job, frozen (R1-01, R2-01, R2-02, R3-01): an allowlist fails closed where a deny list (--dry-run, -x, `; true`, pipes,
 # other actions, extra steps, a quoted `"if": false`, `needs`) can always be bypassed. Changing the ui job changes this mapping, in the
-# same PR. The fallback after gradle prints the result XML, which Gradle's log lacks.
+# same PR. The fallback after gradle names every failing instrumented testcase of :app and :core:data (M2-84, failing_tests.py).
 EXPECTED_UI = {
     "name": "ui",
     "runs-on": "ubuntu-latest",
@@ -34,6 +34,8 @@ EXPECTED_UI = {
         {"uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "with": {"persist-credentials": False}},
         {"uses": "actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880", "with": {"distribution": "temurin", "java-version": 21}},
         {"uses": "gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c"},
+        {"uses": "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0", "with": {"python-version": "3.13"}},
+        {"name": "PyYAML for the gate scripts (setup-python has none; M1-44)", "run": "pip install --require-hashes -r scripts/requirements-ci.txt"},
         {
             "uses": "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
             "with": {"node-version": 22, "cache": "npm", "cache-dependency-path": "firebase/package-lock.json"},
@@ -56,7 +58,7 @@ EXPECTED_UI = {
                 "target": "google_apis",
                 "script": "cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "
                 '"cd .. && ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest '
-                "|| (find core/data/build/outputs -name '*.xml' -print -exec head -c 7000 {} \\\\; ; false)\"",
+                "|| (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs ; false)\"",
             },
         },
     ],

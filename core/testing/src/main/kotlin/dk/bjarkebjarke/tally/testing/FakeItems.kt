@@ -3,10 +3,12 @@ package dk.bjarkebjarke.tally.testing
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemField
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemSavePlan
+import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
@@ -19,8 +21,9 @@ import kotlinx.coroutines.flow.update
 import java.time.Instant
 
 /**
- * [Items] over memory for [uid]: [seed] puts a list where the server holds it, and an add or Save changes the list and
- * its items as the counted writes would (M2.md L2), each write one second on. Years are checked against [currentYear].
+ * [Items] over memory for [uid]: [seed] puts a list where the server holds it, and an add, a Save, a tick or a delete
+ * changes the list and its items as the counted writes would (M2.md L2), each write one second on. Years are checked
+ * against [currentYear].
  */
 class FakeItems(
     private val uid: String,
@@ -33,9 +36,7 @@ class FakeItems(
     fun seed(
         list: TallyList,
         items: List<ListItem> = emptyList(),
-    ) = write(OpenList.Open(list, items))
-
-    private fun write(open: OpenList.Open) = stored.update { it + (open.list.id to open) }
+    ) = stored.write(OpenList.Open(list, items))
 
     private fun visible(listId: String) = stored.value[listId]?.takeUnless { it.list.deleting }
 
@@ -55,7 +56,7 @@ class FakeItems(
     ): ItemAdd {
         val open = visible(listId)
         val name = ListValidation.itemName(fields.name)
-        val years = years(open, fields)
+        val years = years(open, fields, currentYear)
         return when {
             name != null -> ItemAdd.InvalidName(name)
             open == null -> ItemAdd.Failed
@@ -65,11 +66,6 @@ class FakeItems(
         }
     }
 
-    private fun years(
-        open: OpenList.Open?,
-        fields: ItemFields,
-    ) = open?.let { ListValidation.years(it.list.kind, fields.releaseYear, fields.reReleaseYear, currentYear) }
-
     private fun added(
         open: OpenList.Open,
         fields: ItemFields,
@@ -77,7 +73,12 @@ class FakeItems(
         val now = next()
         val name = ListValidation.normalizedItemName(fields.name)
         val item = ListItem("item$tick", name, false, fields.releaseYear, fields.reReleaseYear, uid, now, now, uid)
-        write(OpenList.Open(open.list.copy(itemCount = open.list.itemCount + 1, updatedAt = now), open.items + item))
+        stored.write(
+            OpenList.Open(
+                open.list.copy(itemCount = open.list.itemCount + 1, updatedAt = now),
+                open.items + item,
+            ),
+        )
         return item.id
     }
 
@@ -89,7 +90,7 @@ class FakeItems(
     ): ItemSave {
         val open = visible(listId)
         val name = ListValidation.itemName(fields.name)
-        val years = years(open, fields)
+        val years = years(open, fields, currentYear)
         val item = open?.items?.firstOrNull { it.id == opened.id }
         return when {
             name != null -> ItemSave.InvalidName(name)
@@ -98,6 +99,34 @@ class FakeItems(
             item == null -> ItemSave.Removed
             else -> ItemSave.Saved.also { saved(open, item, ItemSavePlan.of(opened, fields, have), fields) }
         }
+    }
+
+    override suspend fun setHave(
+        listId: String,
+        itemId: String,
+        have: Boolean,
+    ): ItemTick {
+        val open = visible(listId)
+        val item = open?.items?.firstOrNull { it.id == itemId }
+        if (open != null && item != null && item.have != have) { // no write for a have the copy holds
+            val now = next()
+            stored.write(counted(open, itemId, item.copy(have = have, updatedAt = now, updatedBy = uid), now))
+        }
+        return when {
+            open == null -> ItemTick.Failed
+            item == null -> ItemTick.Removed
+            else -> ItemTick.Queued
+        }
+    }
+
+    override suspend fun delete(
+        listId: String,
+        itemId: String,
+    ): ItemDelete {
+        val open = visible(listId)
+        val item = open?.items?.firstOrNull { it.id == itemId }
+        if (item != null) stored.write(counted(open, itemId, null, next()))
+        return if (open == null) ItemDelete.Failed else item?.let(ItemDelete::Deleted) ?: ItemDelete.Removed
     }
 
     /** [plan] applied to [item], the copy: the changed fields, and the flip unless the copy holds it already. */
@@ -122,6 +151,34 @@ class FakeItems(
             )
         val counted = flip?.let { open.list.haveCount + if (it.have) 1 else -1 }
         val list = counted?.let { open.list.copy(haveCount = it, updatedAt = now) } ?: open.list
-        write(OpenList.Open(list, open.items.map { if (it.id == item.id) edited else it }))
+        stored.write(OpenList.Open(list, open.items.map { if (it.id == item.id) edited else it }))
     }
+}
+
+private fun MutableStateFlow<Map<String, OpenList.Open>>.write(open: OpenList.Open) =
+    update { it + (open.list.id to open) }
+
+private fun years(
+    open: OpenList.Open?,
+    fields: ItemFields,
+    currentYear: Int,
+) = open?.let { ListValidation.years(it.list.kind, fields.releaseYear, fields.reReleaseYear, currentYear) }
+
+/** [open] with its item [id] set to [after] (null: deleted), counted as the batch counts it (M2.md L2), at [now]. */
+private fun counted(
+    open: OpenList.Open,
+    id: String,
+    after: ListItem?,
+    now: Instant,
+): OpenList.Open {
+    val before = open.items.firstOrNull { it.id == id }
+    val items = open.items.mapNotNull { if (it.id == id) after else it }
+    val (had, has) = listOf(before, after).map { if (it?.have == true) 1 else 0 }
+    val list =
+        open.list.copy(
+            itemCount = open.list.itemCount + items.size - open.items.size,
+            haveCount = open.list.haveCount + has - had,
+            updatedAt = now,
+        )
+    return OpenList.Open(list, items)
 }
