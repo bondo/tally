@@ -151,7 +151,7 @@ object UndoAdder {
         createdBy: String?,
         caller: String,
         list: TallyList,
-    ): String? = createdBy?.takeIf { caller.isNotBlank() && list.id.isNotBlank() } // test first: keeps any adder
+    ): String? = createdBy?.takeIf { it == caller || it == list.createdBy || list.sharedWith != null }
 }
 
 /**

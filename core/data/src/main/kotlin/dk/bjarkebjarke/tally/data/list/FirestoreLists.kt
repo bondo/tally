@@ -188,5 +188,8 @@ internal object ListDocs {
     fun instant(
         doc: DocumentSnapshot,
         field: String,
-    ): Instant = (doc.getTimestamp(field, ESTIMATE) ?: Timestamp.now()).toDate().toInstant()
+    ): Instant =
+        (doc.getTimestamp(field, ESTIMATE) ?: Timestamp.now()).let {
+            Instant.ofEpochSecond(it.seconds, it.nanoseconds.toLong())
+        } // toDate() drops the microseconds an Undo restores (OQ-37)
 }
