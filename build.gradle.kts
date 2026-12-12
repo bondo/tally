@@ -172,7 +172,7 @@ val testLicenseeGate =
                 "com.google.android.gms:play-services-tasks:18.4.0",
                 "com.google.android.libraries.identity.googleid:googleid:1.2.1",
                 "com.google.android.recaptcha:recaptcha:18.6.1",
-                "com.google.android.play:core-common:2.0.3",
+                "com.google.android.play:core-common:2.0.4",
                 "com.google.android.play:integrity:1.3.0",
                 "com.google.re2j:re2j:1.6",
                 "org.codehaus.mojo:animal-sniffer-annotations:1.27",
@@ -208,7 +208,7 @@ val testLicenseeGate =
                 ),
                 licenseeCase(
                     "play core license on core-common, listed",
-                    "com.google.android.play:core-common:1.0",
+                    "com.google.android.play:core-common:2.0.4",
                     "approved-play-core-common.txt",
                     passes = true,
                 ),
@@ -252,7 +252,7 @@ val testLicenseeGate =
                 ),
                 licenseeCase(
                     "M1-O14: Play Core license on core-common at an unlisted version still fails",
-                    "com.google.android.play:core-common:2.0.9",
+                    "com.google.android.play:core-common:2.0.4",
                     realList,
                     passes = false,
                     message = "playcore/license",
@@ -273,7 +273,7 @@ val testLicenseeGate =
                 ),
                 licenseeCase(
                     "play integrity terms on core-common, listed",
-                    "com.google.android.play:core-common:2.0",
+                    "com.google.android.play:core-common:2.0.4",
                     "approved-core-common-tos.txt",
                     passes = false,
                     message = notGoogle,
