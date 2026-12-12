@@ -9,6 +9,7 @@ import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthMultiFactorException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.MultiFactorAssertion
 import com.google.firebase.auth.MultiFactorResolver
 import com.google.firebase.auth.TotpMultiFactorGenerator
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
@@ -33,6 +34,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 class FirebasePasswordAuthentication internal constructor(
     private val auth: FirebaseAuth,
     private val signInCall: suspend (email: String, password: String) -> Unit,
+    private val signInAssertion: (enrollmentId: String, code: String) -> MultiFactorAssertion = { id, code ->
+        TotpMultiFactorGenerator.getAssertionForSignIn(id, code)
+    },
 ) : PasswordAuthentication,
     EmailVerification,
     SecondFactorResolver {
@@ -99,7 +103,7 @@ class FirebasePasswordAuthentication internal constructor(
             TotpAnswer.Failed
         } else {
             totpAnswerOf {
-                resolver.resolveSignIn(TotpMultiFactorGenerator.getAssertionForSignIn(hint.uid, code.digits)).await()
+                resolver.resolveSignIn(signInAssertion(hint.uid, code.digits)).await()
                 pending = null
             }
         }

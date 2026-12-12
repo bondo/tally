@@ -14,6 +14,7 @@ import com.google.firebase.auth.MultiFactorAssertion
 import com.google.firebase.auth.MultiFactorInfo
 import com.google.firebase.auth.MultiFactorResolver
 import com.google.firebase.auth.MultiFactorSession
+import com.google.firebase.auth.PhoneMultiFactorGenerator
 import com.google.firebase.auth.TotpMultiFactorGenerator
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
@@ -45,21 +46,35 @@ class SecondFactorResolveTest {
             FirebaseAuth.getInstance(FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext))
     }
 
-    /** A sign-in that Firebase stops for [resolver], or one that fails with [failure]. */
+    /** The enrollment id and code each assertion was made from, as `resolve` handed them to Firebase. */
+    private val assertions = mutableListOf<Pair<String, String>>()
+
+    /** A sign-in that Firebase stops for [resolver]. */
     private fun stopped(resolver: MultiFactorResolver) =
-        FirebasePasswordAuthentication(auth) { _, _ ->
-            throw FirebaseAuthMultiFactorException("ERROR_MFA_REQUIRED", "second factor", resolver)
-        }
+        FirebasePasswordAuthentication(
+            auth,
+            signInCall = { _, _ ->
+                throw FirebaseAuthMultiFactorException("ERROR_MFA_REQUIRED", "second factor", resolver)
+            },
+            signInAssertion = { id, code ->
+                assertions += id to code
+                TotpMultiFactorGenerator.getAssertionForSignIn(id, code)
+            },
+        )
 
     @Test
     fun aRightCodeFinishesTheWaitingSignInOnceAndItIsThenSpent() =
         runBlocking {
-            val resolver = Resolver(hints = listOf(TotpHint), outcomes = ArrayDeque(listOf(Outcome.Accepted)))
+            val resolver =
+                Resolver(
+                    hints = listOf(Hint(TotpMultiFactorGenerator.FACTOR_ID)),
+                    outcomes = ArrayDeque(listOf(Outcome.Accepted)),
+                )
             val authentication = stopped(resolver)
 
             assertEquals(PasswordAnswer.SecondFactorRequired, authentication.signIn("a@example.com", "x"))
             assertEquals(TotpAnswer.Done, authentication.resolve(CODE))
-            assertEquals(listOf("123456"), resolver.codes)
+            assertEquals(listOf("hint-uid" to "123456"), assertions)
             assertEquals(TotpAnswer.NotSignedIn, authentication.resolve(CODE))
         }
 
@@ -67,7 +82,10 @@ class SecondFactorResolveTest {
     fun aWrongCodeKeepsTheWaitingSignInForAnotherTry() =
         runBlocking {
             val resolver =
-                Resolver(hints = listOf(TotpHint), outcomes = ArrayDeque(listOf(Outcome.WrongCode, Outcome.Accepted)))
+                Resolver(
+                    hints = listOf(Hint(TotpMultiFactorGenerator.FACTOR_ID)),
+                    outcomes = ArrayDeque(listOf(Outcome.WrongCode, Outcome.Accepted)),
+                )
             val authentication = stopped(resolver)
             authentication.signIn("a@example.com", "x")
 
@@ -78,7 +96,8 @@ class SecondFactorResolveTest {
     @Test
     fun aSignInWithoutATotpFactorCannotBeResolved() =
         runBlocking {
-            val authentication = stopped(Resolver(hints = emptyList(), outcomes = ArrayDeque()))
+            val authentication =
+                stopped(Resolver(hints = listOf(Hint(PhoneMultiFactorGenerator.FACTOR_ID)), outcomes = ArrayDeque()))
             authentication.signIn("a@example.com", "x")
 
             assertEquals(TotpAnswer.Failed, authentication.resolve(CODE))
@@ -88,12 +107,25 @@ class SecondFactorResolveTest {
     fun theNextSignInDropsAWaitingOne() =
         runBlocking {
             var stop = true
-            val resolver = Resolver(hints = listOf(TotpHint), outcomes = ArrayDeque(listOf(Outcome.Accepted)))
+            val resolver =
+                Resolver(
+                    hints = listOf(Hint(TotpMultiFactorGenerator.FACTOR_ID)),
+                    outcomes = ArrayDeque(listOf(Outcome.Accepted)),
+                )
             val authentication =
-                FirebasePasswordAuthentication(auth) { _, _ ->
-                    if (stop) throw FirebaseAuthMultiFactorException("ERROR_MFA_REQUIRED", "second factor", resolver)
-                    throw FirebaseException("internal")
-                }
+                FirebasePasswordAuthentication(
+                    auth,
+                    signInCall = { _, _ ->
+                        if (stop) {
+                            throw FirebaseAuthMultiFactorException(
+                                "ERROR_MFA_REQUIRED",
+                                "second factor",
+                                resolver,
+                            )
+                        }
+                        throw FirebaseException("internal")
+                    },
+                )
             authentication.signIn("a@example.com", "x")
             stop = false
 
@@ -107,8 +139,6 @@ class SecondFactorResolveTest {
         private val hints: List<MultiFactorInfo>,
         private val outcomes: ArrayDeque<Outcome>,
     ) : MultiFactorResolver() {
-        val codes = mutableListOf<String>()
-
         override fun writeToParcel(
             dest: Parcel,
             flags: Int,
@@ -120,9 +150,8 @@ class SecondFactorResolveTest {
 
         override fun getFirebaseAuth(): FirebaseAuth = error("not used")
 
-        override fun resolveSignIn(assertion: MultiFactorAssertion): Task<AuthResult> {
-            codes += CODE.digits
-            return when (outcomes.removeFirst()) {
+        override fun resolveSignIn(assertion: MultiFactorAssertion): Task<AuthResult> =
+            when (outcomes.removeFirst()) {
                 Outcome.Accepted -> {
                     Tasks.forResult(null)
                 }
@@ -133,10 +162,11 @@ class SecondFactorResolveTest {
                     )
                 }
             }
-        }
     }
 
-    private object TotpHint : MultiFactorInfo() {
+    private class Hint(
+        private val factorId: String,
+    ) : MultiFactorInfo() {
         override fun writeToParcel(
             dest: Parcel,
             flags: Int,
@@ -146,7 +176,7 @@ class SecondFactorResolveTest {
 
         override fun getDisplayName(): String = "Authenticator"
 
-        override fun getFactorId(): String = TotpMultiFactorGenerator.FACTOR_ID
+        override fun getFactorId(): String = factorId
 
         override fun getUid(): String = "hint-uid"
 
