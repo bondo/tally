@@ -85,6 +85,20 @@ class AndroidTestResults(Cli):
         self.assertIn("a.b.BadTest.breaks", out)
         self.assertIn("a.b.BadTest.crashes", out)
 
+    def test_agp_failure_text_is_printed_since_it_has_no_message_attribute(self):
+        """R1-01: AGP writes the assertion and trace as the <failure> element text, with no message attribute."""
+        agp = (
+            '<testcase name="breaks" classname="a.b.BadTest" time="0.1">'
+            "<failure>java.lang.AssertionError: expected:&lt;1&gt; but was:&lt;2&gt;\n\tat a.b.BadTest.breaks(BadTest.kt:9)</failure></testcase>"
+        )
+        path = self.dir / "core/data/build/outputs/androidTest-results/connected/debug/TEST-Pixel-data.xml"
+        path.parent.mkdir(parents=True)
+        path.write_text(f'<?xml version="1.0"?><testsuites><testsuite name="s" tests="1">{agp}</testsuite></testsuites>')
+        lines = self.run_cli(str(self.dir / "core/data/build/outputs")).stdout.splitlines()
+        self.assertEqual(lines[0], "failing test: a.b.BadTest.breaks")
+        self.assertEqual(lines[1], "    java.lang.AssertionError: expected:<1> but was:<2>")
+        self.assertEqual(lines[2], "    \tat a.b.BadTest.breaks(BadTest.kt:9)")
+
     def test_a_passing_connected_run_prints_nothing(self):
         self.xml("app/build/outputs/androidTest-results/connected/debug/TEST-Pixel-app.xml", PASS)
         self.assertEqual(self.run_cli(str(self.dir / "app/build/outputs")).stdout, "")
