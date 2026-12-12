@@ -248,6 +248,38 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertIn("NOTE: warning: kept", out)
         self.assertNotIn("chatter", out)
 
+    # --- M1-229: drift runs at the wake ---
+
+    def bare_followup(self, number=527):
+        item = {"number": number, "title": "[follow-up] x", "state": "open", "labels": [{"name": "follow-up"}, {"name": "target:M1"}]}
+        return json.dumps([{"total_count": 1, "incomplete_results": False, "items": [item]}])
+
+    def test_drift_lines_appear_in_the_digest_without_changing_the_exit_status(self):
+        code, out, _ = self.wake(**{"followups.json": self.bare_followup()})
+        self.assertEqual(code, 0, out)
+        drift = out.split("## Drift")[1].split("\n## ")[0]
+        self.assertIn("#527: follow-up has no severity:<level> label", drift)
+        self.assertNotIn("PROBLEM", out)
+        self.assertNotIn("ACCIDENT", out)
+
+    def test_no_drift_is_said_in_the_drift_section(self):
+        code, out, _ = self.wake()
+        self.assertEqual(code, 0, out)
+        self.assertIn("no drift", out.split("## Drift")[1].split("\n## ")[0])
+
+    def test_a_failing_drift_run_is_a_problem_never_no_drift(self):
+        stub = "import sys\nif sys.argv[-1] == 'drift':\n    print('error: drift broke', file=sys.stderr)\n    sys.exit(2)\nprint('no ready tasks')\n"
+        code, out, _ = self.wake(**{"tasks.py": stub})
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("PROBLEM: tasks.py drift failed: error: drift broke", out)
+        self.assertNotIn("no drift", out)
+
+    def test_drift_is_not_run_when_an_input_is_missing(self):
+        code, out, _ = self.wake(**{"prs.json": None})
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("not run", out.split("## Drift")[1].split("\n## ")[0])
+        self.assertNotIn("no drift", out)
+
     # --- R1-01: the saved tasks.py and what it prints ---
 
     def test_an_empty_tasks_py_is_a_problem_not_empty_lists(self):
