@@ -47,6 +47,12 @@ class SecondFactorTest :
             resolver.codes.shouldBeEmpty()
         }
 
+        test("a wrong code is a wrong code also offline: the code is checked before the connection") {
+            val resolver = FakeSecondFactorResolver()
+            SecondFactor(FakeConnectivity(false), resolver).submit("12345") shouldBe SecondFactorResult.WrongCode
+            resolver.codes.shouldBeEmpty()
+        }
+
         test("a code typed in groups reaches the resolver as six digits") {
             val resolver = FakeSecondFactorResolver()
             SecondFactor(FakeConnectivity(true), resolver).submit(" 123 456 ") shouldBe SecondFactorResult.Done
