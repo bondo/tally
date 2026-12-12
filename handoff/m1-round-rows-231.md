@@ -20,6 +20,11 @@ Delete this file in the PR's final commit (squash merge keeps it off `main`).
    after `session-row`, run `python3 -I scripts/round_rows.py --pr N --batch B` for an archived reviewer and add its blocks to the same comment),
    `agents/prompts/implementer.md` line 12 (refresh the table with `round_rows.py --pr N --table`), and `.github/workflows/ci.yml` (a step for
    `python3 -I scripts/test_round_rows.py` after the spawn_msg.py step). `scripts/test_prompt_rules.py` / `test_session_sweep.py` may pin the old prompt text.
+   Split accepted by the orchestrator (#134): PR A (`findings.py`, the `spawn_msg.py` refactor and their tests; M1-231 stays `todo`) merges first;
+   PR B (this branch's `round_rows.py`, `verify.sh` step, ORCHESTRATION 6.2/6.4) goes to a fresh tooling-environment implementer from this file after A merges.
+   PR B's three process-file edits: `agents/prompts/session-sweep.md` (archive mode), `agents/prompts/implementer.md` (line 12, the table refresh) and
+   `.github/workflows/ci.yml` (a step for `scripts/test_round_rows.py`, and for PR A's parser test script). Tests that may pin the old prompt text:
+   `scripts/test_session_sweep.py` and `scripts/test_prompt_rules.py` (run `scripts/verify.sh` after the prompt edits).
 3. Set `status = "done"` for M1-231 in docs/tasks.toml in the last PR, and delete this file.
 
 ## Decisions made
