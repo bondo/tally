@@ -24,7 +24,7 @@ object FormerMembers {
         uid: String?,
         list: TallyList,
         current: Set<String>,
-    ): Boolean = uid != null && uid !in current && list.sharedWith != null // stub: the creator and a private list
+    ): Boolean = uid != null && uid != list.createdBy && uid !in current
 
     /** The updates that null every former uid of [items], in their order, in pages of [PAGE]. */
     fun pages(
@@ -32,6 +32,10 @@ object FormerMembers {
         current: Set<String>,
         items: List<ListItem>,
     ): List<List<Anonymise>> =
-        // stub: updatedBy is not checked yet
-        items.filter { isFormer(it.createdBy, list, current) }.map { Anonymise(it.id, true, false) }.chunked(PAGE)
+        items
+            .mapNotNull { item ->
+                val createdBy = isFormer(item.createdBy, list, current)
+                val updatedBy = isFormer(item.updatedBy, list, current)
+                Anonymise(item.id, createdBy, updatedBy).takeIf { createdBy || updatedBy }
+            }.chunked(PAGE)
 }
