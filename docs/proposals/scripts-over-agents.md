@@ -273,7 +273,14 @@ is why it ranks last.
 
 Each row is a small edit of a process file (tooling env, through the approver). They can share one PR.
 
-## Proposed task rows (titles only; the owner picks)
+## Proposed task rows (titles as proposed)
+
+**Owner decision 7624685995 item 2 (#808):** the owner took all 13 candidates, in groups A (5, 6, 7), B (2, 3, 4),
+C (1, 8, 9) and D (10 to 13). They are `docs/tasks.toml` rows M1-228 to M1-240 in that order: A = M1-228 to M1-230,
+B = M1-231 to M1-233, C = M1-234 to M1-236, D = M1-237 to M1-240. Each group depends on the one before. M1-241, a
+`merge_ready.py` exception for clean `docs/tasks.toml`-only base changes (an owner request of 2026-12-12), comes after
+group A. Item 14 below (the prompt pointers) was not taken as a row of its own: each row edits the prompt lines its
+script replaces.
 
 1. Tooling: `orch_wake.py` prints one results line per open PR (newest WORKER-RESULT, findings verdict and open counts, round in progress, head moved)
 2. Tooling: scripts/round_rows.py: `metrics:round` rows and the PR review table from the findings comments, run by the sweep's archive mode
