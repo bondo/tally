@@ -179,15 +179,16 @@ class FormerMembersEmulatorTest {
     fun aPageTheRulesDenyBecauseAnItemChangedAfterTheReadEndsThePassWithoutThrowing() =
         on.emulatorTest {
             val (home, listId) = home()
-            val (b1) = add("Bob", listId, "B1")
+            val bobs = add("Bob", listId, "B1", "B2", "B3", "B4") // two pages
             on.signIn("Ann")
             on.removeMember(home, uid.getValue("Bob"))
             val read = read(listId)
             val (bob, dan) = listOf(uid.getValue("Bob"), uid.getValue("Dan"))
-            seed("lists/$listId/items/$b1", mapOf("updatedBy" to dan)) // Dan's edit on another phone, after the read
-            anonymise(read) // its page nulls updatedBy too: denied, as Dan is a member (M2-25.1 reads again)
+            seed("lists/$listId/items/${bobs[0]}", mapOf("updatedBy" to dan)) // Dan's edit elsewhere, after the read
+            anonymise(read) // the first page nulls updatedBy too: denied, as Dan is a member (M2-25.1 reads again)
             synced()
-            assertEquals(mapOf(b1 to listOf(bob, dan)), stored(listId))
+            val expected = bobs.associateWith { listOf(bob, bob) } + (bobs[0] to listOf(bob, dan))
+            assertEquals(expected, stored(listId)) // the second page was not sent
         }
 
     private companion object {

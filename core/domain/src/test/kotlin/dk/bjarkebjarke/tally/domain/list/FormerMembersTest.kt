@@ -8,13 +8,15 @@ import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.orNull
-import io.kotest.property.arbitrary.set
 import io.kotest.property.checkAll
 import java.time.Instant
 
 // trace: M2-25 HH-05.3
 
 private val uids = Arb.element("ann", "bob", "cat", "dan")
+
+/** Sets of current uids, any size: Arb.set can fail when it must draw all four distinct values. */
+private val currents: Arb<Set<String>> = Arb.list(uids, 0..4).map { it.toSet() }
 
 private val lists: Arb<TallyList> =
     Arb.bind(uids.orNull(0.1), Arb.element("home", null)) { creator, household ->
@@ -63,7 +65,7 @@ class FormerMembersTest :
         // the items' order, never a current member's or the creator's, in full pages of 3 but the last; once they
         // landed nothing is left to null.
         test("the pages null exactly the former uids, in order and in pages of 3, and leave nothing to null") {
-            checkAll(lists, Arb.set(uids, 0..4), itemLists) { list, current, items ->
+            checkAll(lists, currents, itemLists) { list, current, items ->
                 val pages = FormerMembers.pages(list, current, items)
                 val updates = pages.flatten()
                 pages.all { it.size in 1..FormerMembers.PAGE } shouldBe true
@@ -90,7 +92,7 @@ class FormerMembersTest :
         }
 
         test("isFormer is exactly: set, not the creator's, not current") {
-            checkAll(uids.orNull(0.2), lists, Arb.set(uids, 0..4)) { uid, list, current ->
+            checkAll(uids.orNull(0.2), lists, currents) { uid, list, current ->
                 FormerMembers.isFormer(uid, list, current) shouldBe
                     (uid != null && uid != list.createdBy && uid !in current)
             }

@@ -20,8 +20,10 @@ import kotlinx.coroutines.tasks.await
  * of `update()`s, each naming only the keys it nulls, so `updatedAt` stays and an edit is never undone.
  *
  * A failed page ends the pass: a denial because an item changed in between or a person rejoined is benign (no
- * SYNC-02 message, the page held nothing the user wrote), as is offline, signed out or the instance a sign-out
- * terminated; the next open tries again (M2-25.1 adds the read again and retry of PLAN 3.2).
+ * SYNC-02 message, the page held nothing the user wrote), as is a member read offline, signed out or the instance a
+ * sign-out terminated; the next open tries again (M2-25.1 adds the read again and retry of PLAN 3.2). A page sent
+ * when the connection drops stays in the write queue and its wait suspends till the server answers; cancelling the
+ * caller leaves it queued, and the rules check it when it is sent, so the caller must not wait on this call.
  */
 internal class FirestoreFormerMembers(
     private val session: FirestoreSession,
