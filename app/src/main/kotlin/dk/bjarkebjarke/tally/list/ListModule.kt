@@ -37,6 +37,7 @@ object ListModule {
     fun lists(session: FirestoreSession): Lists = FirestoreLists(session)
 
     @Provides
+    @Singleton
     fun items(session: FirestoreSession): Items = FirestoreItems(session)
 
     @Provides
