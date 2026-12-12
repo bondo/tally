@@ -106,10 +106,7 @@ sealed interface ItemSave {
  * `CancellationException`.
  */
 interface Items {
-    /**
-     * [listId]'s list and items with pending local writes, till the collector stops; collect each call once. Its first
-     * read from the server also nulls the uids of former members on the items (M2.md L6, Q1 A; M2-25).
-     */
+    /** [listId]'s list and items with pending local writes, till the collector stops; collect each call once. */
     fun open(listId: String): Flow<OpenList>
 
     /** Adds [fields], not had, as a counted create (M2.md L2) under a new auto-id; queued at once, also offline. */

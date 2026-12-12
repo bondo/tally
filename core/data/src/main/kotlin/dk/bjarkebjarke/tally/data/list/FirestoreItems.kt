@@ -9,7 +9,6 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
-import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
@@ -28,18 +27,14 @@ import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformWhile
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.time.Year
 import java.time.ZoneOffset
@@ -50,8 +45,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * items, removed when the collector stops; each reports its `hasPendingWrites` to the session as the overview's do
  * (M2.md L19), under a name of its own per list. Writes are queued and not awaited, as in [FirestoreLists]: an add is
  * M2-06's counted batch, which the open list's copy of the list doc plans (its `itemCount` for the cap of L8); a Save
- * is M2-19.1's split of [ItemSavePlan] on the open list's copy of the item. Its first read from the server nulls the
- * uids of former members on the items ([FirestoreFormerMembers], M2-25).
+ * is M2-19.1's split of [ItemSavePlan] on the open list's copy of the item.
  */
 class FirestoreItems(
     private val session: FirestoreSession,
@@ -60,28 +54,21 @@ class FirestoreItems(
 ) : Items {
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
-    private val formerMembers = FirestoreFormerMembers(session, auth)
-
     override fun open(listId: String): Flow<OpenList> {
         val local = AtomicBoolean() // a list doc snapshot had a write of this phone's unsent (R1-01, S3-01)
         val list = listen("open.$listId.list", { it.metadata }, local) { list(listId).addSnapshotListener(INCLUDE, it) }
         val items = listen("open.$listId.items", { it.metadata }) { items(listId).addSnapshotListener(INCLUDE, it) }
-        // A denied listen is unreadable (SYNC-02) unless the list listener saw a write unsent: a create can land after
-        // the listens, and after only one of them was denied. The first state read from the server, the list doc with
-        // nothing unsent, starts the anonymise of former members (M2-25), which ends with the collector.
-        return channelFlow {
-            var anonymising = false
-            combine(list, items, ::Pair).collect { (doc, snap) ->
-                val state = state(doc, snap)
-                val server = !doc.metadata.isFromCache && !doc.metadata.hasPendingWrites() && !snap.metadata.isFromCache
-                if (!anonymising && server && state is OpenList.Open) {
-                    anonymising = true
-                    launch { formerMembers.anonymise(state.list, serverItems(snap)) }
-                }
-                send(state)
+        // An empty copy of a list with items has not read them. A denied listen is unreadable (SYNC-02) unless the list
+        // listener saw a write unsent: a create can land after the listens, and after only one of them was denied.
+        return combine(list, items) { doc, snap ->
+            val read = doc.takeIf(DocumentSnapshot::exists)?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
+            when {
+                read == null && doc.metadata.isFromCache && !doc.exists() -> OpenList.Loading
+                read == null -> OpenList.AccessLost
+                snap.isEmpty && snap.metadata.isFromCache && read.itemCount > 0 -> OpenList.Loading
+                else -> OpenList.Open(read, snap.documents.mapNotNull(::item))
             }
-        }.buffer(Channel.RENDEZVOUS)
-            .retryWhen { cause, _ -> cause is FirebaseFirestoreException && local.get() && sent() }
+        }.retryWhen { cause, _ -> cause is FirebaseFirestoreException && local.get() && sent() }
             .catch { if (it is FirebaseFirestoreException) emit(OpenList.AccessLost) else throw it }
             .transformWhile {
                 emit(it)
@@ -290,24 +277,6 @@ private fun value(
         ItemField.ReleaseYear -> RELEASE to (fields.releaseYear ?: FieldValue.delete())
         ItemField.ReReleaseYear -> RE_RELEASE to (fields.reReleaseYear ?: FieldValue.delete())
     }
-
-/** What the list doc and the items show; an empty copy of a list with items has not read them. */
-private fun state(
-    doc: DocumentSnapshot,
-    snap: QuerySnapshot,
-): OpenList {
-    val read = doc.takeIf(DocumentSnapshot::exists)?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
-    return when {
-        read == null && doc.metadata.isFromCache && !doc.exists() -> OpenList.Loading
-        read == null -> OpenList.AccessLost
-        snap.isEmpty && snap.metadata.isFromCache && read.itemCount > 0 -> OpenList.Loading
-        else -> OpenList.Open(read, snap.documents.mapNotNull(::item))
-    }
-}
-
-/** The items of [snapshot] without one this phone has a write of unsent: what the server holds (M2-25). */
-internal fun serverItems(snapshot: QuerySnapshot): List<ListItem> =
-    snapshot.documents.filterNot { it.metadata.hasPendingWrites() }.mapNotNull(::item)
 
 internal fun item(doc: DocumentSnapshot): ListItem? =
     doc.getString(NAME)?.let { name ->
