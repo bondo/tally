@@ -60,10 +60,10 @@ sealed interface ListDeletion {
     /** List and items gone, or the list no longer readable: finished either way, no SYNC-02 message (PLAN 3.1). */
     data object Deleted : ListDeletion
 
-    /** The flag is queued or written, but the pass stopped (no server read, a sign-out); a later start ends it. */
+    /** The flag is queued or written, but the pass stopped (offline server read, a sign-out); a later start ends it. */
     data object Left : ListDeletion
 
-    /** Nobody is signed in, or the list is not one of the visible ones. Nothing written. */
+    /** Signed out, the list not one of the visible ones, or the server refused the flag. Nothing deleted. */
     data object Failed : ListDeletion
 }
 

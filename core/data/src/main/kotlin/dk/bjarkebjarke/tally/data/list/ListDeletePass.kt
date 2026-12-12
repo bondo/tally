@@ -5,23 +5,20 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
-import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import kotlinx.coroutines.tasks.await
 
 /**
  * The pass of PLAN 3.1 Delete list (M2.md L4, #208) on [list], whose `deleting` flag was queued: once [acknowledged]
- * says the server holds the flag, the items are read from the server once (no item added before the flag reached the
- * server is missed) and deleted in pages of [PAGE] (L10), then the list. While flagged, a page may hold items another
- * finisher deleted already; once the list is gone every step is denied. On a denied step the list is read again from
- * the server: a denied read (gone or no longer readable, which the client cannot tell apart) or a list no longer
- * flagged ends the pass as [ListDeletion.Deleted], with no SYNC-02 message; only a list still flagged has its items
- * read again and the pass retried, at most [PASSES] passes in all, so it never loops. Any other failure (no
- * connection for a server read, the instance a sign-out terminated) ends it as [ListDeletion.Left]. [after] runs after
- * each [PassStep] (tests).
+ * says the server holds it, the items are read from the server once and deleted in pages of [PAGE] (L10), then the
+ * list, all on [list]'s instance. A denied step reads the list again from the server: denied (gone or no longer
+ * readable, which a client cannot tell apart) is [ListDeletion.Deleted], with no SYNC-02 message; still flagged reads
+ * the items again and retries, at most [PASSES] passes in all; readable and not flagged (the flag itself was denied;
+ * it never goes back) is [ListDeletion.Failed]. Any other failure (offline server read, an instance a sign-out
+ * terminated) is [ListDeletion.Left]; a call in flight on an instance being terminated may never answer, which only
+ * holds the caller's coroutine. [after] runs after each [PassStep] (tests).
  */
 internal class ListDeletePass(
-    private val session: FirestoreSession,
     private val list: DocumentReference,
     private val after: suspend (PassStep) -> Unit,
 ) {
@@ -45,8 +42,7 @@ internal class ListDeletePass(
         after(PassStep.READ)
         items.chunked(PAGE).forEach { page ->
             started {
-                session
-                    .firestore()
+                list.firestore
                     .batch()
                     .apply { page.forEach(::delete) }
                     .commit()
@@ -56,11 +52,11 @@ internal class ListDeletePass(
         started { list.delete() }.await()
     }
 
-    /** The list read again from the server: null (retry) while still flagged; finished when denied or not flagged. */
+    /** The list read again from the server: null (retry) while still flagged. */
     private suspend fun afterDenial(): ListDeletion? =
         try {
             val flagged = started { list.get(Source.SERVER) }.await().getBoolean(DELETING) == true
-            if (flagged) null else ListDeletion.Deleted
+            if (flagged) null else ListDeletion.Failed
         } catch (e: FirebaseFirestoreException) {
             if (e.code == Code.PERMISSION_DENIED) ListDeletion.Deleted else ListDeletion.Left
         }

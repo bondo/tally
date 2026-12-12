@@ -192,7 +192,7 @@ class FirestoreLists internal constructor(
         val flag = if (auth.currentUser != null && visible(document)) flag(document) else null
         if (flag == null) return ListDeletion.Failed
         afterStep(PassStep.FLAG)
-        return ListDeletePass(session, document, afterStep).run { flag.await() }
+        return ListDeletePass(document, afterStep).run { flag.await() }
     }
 
     /** Update list shape 4, queued: `deleting` and `updatedAt`; null on the instance a sign-out terminated. */
