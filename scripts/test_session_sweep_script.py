@@ -29,12 +29,11 @@ def reply(sid, role="implementer", bucket="working", status="running", used=2500
         "session_status": P + status.upper(),
         "status_bucket": B + bucket.upper(),
         "configured_model": model,
-        "context_usage": {"used_tokens": used, "max_tokens": maxt},
         "post_turn_summary": {"recent_action": action, **({"needs_action": needs} if needs else {})},
-        "external_metadata": {"last_served_model": served, **({"usage": {"cost_usd": cost}} if usage else {})},
+        "external_metadata": {"context_usage": {"used_tokens": used, "max_tokens": maxt}, "last_served_model": served, **({"usage": {"cost_usd": cost}} if usage else {})},
     }
     if used is None:
-        del body["context_usage"]["used_tokens"]
+        del body["external_metadata"]["context_usage"]["used_tokens"]
     if conn:
         body["connection_status"] = conn
     return body
@@ -130,6 +129,13 @@ class LinesTests(unittest.TestCase):
         for used, maxt, want in ((1, 3, "33"), (2, 3, "67"), (5, 1000, "1"), (4, 1000, "0"), (995, 1000, "100"), (1000000, 1000000, "100")):
             with self.subTest(used=used):
                 self.assertEqual(self.lines(reply("session_a", used=used, maxt=maxt))[0].split(" | ")[4], want)
+
+    def test_context_is_read_from_external_metadata_and_a_top_level_only_field_is_not_the_real_shape(self):
+        real = {"ccr": reply("session_a", used=420000)}
+        self.assertEqual(self.lines(real)[0].split(" | ")[4], "42")
+        odd = reply("session_a", used=420000)
+        odd["context_usage"] = odd["external_metadata"].pop("context_usage")
+        self.assertEqual(self.lines(odd)[0].split(" | ")[4], "?")
 
     def test_no_usage_field_gives_a_question_mark_for_cost(self):
         self.assertEqual(self.lines(reply("session_a", usage=False))[0].split(" | ")[5], "?")

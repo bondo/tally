@@ -102,11 +102,14 @@ class ReviewRound1Tests(unittest.TestCase):
             "python3 -I scripts/session_sweep.py lines",
             "only make the calls",
             "print its output unchanged",
-            "/tmp/sweep-page-<n>.json",
-            "/tmp/sweep-<id>.json",
+            "mktemp -d",
+            "<dir>/page-<n>.json",
+            "<dir>/<id>.json",
+            "external_metadata.context_usage.used_tokens / max_tokens",
         ):
             with self.subTest(part=part):
                 self.assertIn(part, sweep)
+        self.assertNotIn("/tmp/sweep-page", sweep)  # R1-02: a fresh directory per sweep, never fixed names a later sweep would glob
         self.assertNotIn("build the line from that reply", sweep)
         self.assertNotIn("keep the rows tagged", sweep)  # the filter is the script's, the subagent never decides which ids to fetch
         self.assertTrue((ROOT / "scripts/session_sweep.py").is_file())
