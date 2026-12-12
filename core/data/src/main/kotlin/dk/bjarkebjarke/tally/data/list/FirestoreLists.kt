@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.data.list
 
+import com.google.android.gms.tasks.Task
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
@@ -11,6 +12,7 @@ import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
+import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
@@ -27,6 +29,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
@@ -151,14 +154,60 @@ class FirestoreLists internal constructor(
         }
     }
 
-    override suspend fun share(listId: String): ListSharing = TODO()
+    override suspend fun share(listId: String): ListSharing = sharing(listId, share = true)
 
-    override suspend fun stopSharing(listId: String): ListSharing = TODO()
+    override suspend fun stopSharing(listId: String): ListSharing = sharing(listId, share = false)
+
+    /**
+     * Update list shape 2 (PLAN 3.1): `sharedWith` to the caller's household, or back to null, on their own list as the
+     * server holds it, with `updatedAt`; awaited. Offline the server read fails at once (SYNC-03).
+     */
+    private suspend fun sharing(
+        listId: String,
+        share: Boolean,
+    ): ListSharing {
+        val uid = auth.currentUser?.uid ?: return ListSharing.Failed
+        val document = session.firestore().collection(LISTS).document(listId.ifBlank { UNKNOWN })
+        return try {
+            val list = started { document.get(Source.SERVER) }.await().let(ListDocs::toList)
+            val own = list?.takeIf { it.createdBy == uid && !it.deleting && (it.sharedWith == null) == share }
+            val to = if (share) membership.current().first()?.householdId else null
+            when {
+                own == null -> {
+                    ListSharing.Failed
+                }
+
+                share && to == null -> {
+                    ListSharing.NoHousehold
+                }
+
+                else -> {
+                    val changes = mapOf(SHARED_WITH to to, UPDATED_AT to FieldValue.serverTimestamp())
+                    started { document.update(changes) }.await()
+                    ListSharing.Done
+                }
+            }
+        } catch (expected: FirebaseFirestoreException) {
+            ListSharing.Failed // offline, denied, or the instance a sign-out terminated
+        }
+    }
 
     override suspend fun delete(listId: String): ListDeletion {
+        val document = session.firestore().collection(LISTS).document(listId.ifBlank { UNKNOWN })
+        val flag = if (auth.currentUser != null && visible(document)) flag(document) else null
+        if (flag == null) return ListDeletion.Failed
         afterStep(PassStep.FLAG)
-        TODO()
+        return ListDeletePass(session, document, afterStep).run { flag.await() }
     }
+
+    /** Update list shape 4, queued: `deleting` and `updatedAt`; null on the instance a sign-out terminated. */
+    private fun flag(document: DocumentReference): Task<*>? =
+        try {
+            // not a suspend function, so the IllegalStateException is never a CancellationException
+            document.update(mapOf(ListDeletePass.DELETING to true, UPDATED_AT to FieldValue.serverTimestamp()))
+        } catch (expected: IllegalStateException) {
+            null
+        }
 
     /** A list in the phone's copy that is not being deleted: the overview's listeners put every visible list there. */
     private suspend fun visible(document: DocumentReference): Boolean =
