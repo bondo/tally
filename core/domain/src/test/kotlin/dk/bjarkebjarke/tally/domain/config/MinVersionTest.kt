@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 
 private const val INSTALLED = 27L
 
+// trace: M1-27 START-01.2 START-01.3 START-01.4
 class MinVersionTest :
     FunSpec({
         test("an app below the minimum must update, equal or above must not (START-01)") {

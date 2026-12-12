@@ -24,6 +24,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// trace: M1-134 AUTH-01.4
+
 /**
  * M1-134 (AUTH-01, AUTH-07): "Use email and password" opens the email screen slot, and its Back returns to sign-in.
  * The email screen itself (M1-139) is a stand-in here.

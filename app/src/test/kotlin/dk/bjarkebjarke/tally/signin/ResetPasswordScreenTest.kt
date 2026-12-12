@@ -26,6 +26,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// trace: M1-142 AUTH-08.1
+
 /** M1-142 (AUTH-08, AUTH-10, wireframe 28): the reset password screen in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
 class ResetPasswordScreenTest {

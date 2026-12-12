@@ -27,6 +27,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
+// trace: M2-18.1 LIST-01.1 LIST-03.1 SYNC-01.2
+
 /**
  * M2-18 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreLists] create and
  * rename (PLAN 3.1 Create list, Update list shape 1), the overview from its two listeners, unsent changes (M2.md L19)

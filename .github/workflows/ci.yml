@@ -429,6 +429,10 @@ jobs:
         run: python3 -I scripts/test_docs_check.py
       - name: docs links and paths exist
         run: python3 -I scripts/docs_check.py
+      - name: trace check tests (M2-66)
+        run: python3 -I scripts/test_trace_check.py
+      - name: acceptance lines carry ids (M2-66)
+        run: python3 -I scripts/trace_check.py check
       - name: design tokens tests (Petrol decision, theme-swappable roles)
         run: python3 -I scripts/test_design_tokens.py
       - name: design tokens pass WCAG AA in light and dark

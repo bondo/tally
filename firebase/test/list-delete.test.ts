@@ -12,6 +12,7 @@ import * as h from "./harness";
 // no count (also of an item already gone: the rule reads the list, never the item), and only then
 // may the list doc be deleted. Each test seeds its world with rules off; every allow test goes
 // through h.verifiedOnly.
+// trace: M2-11 LIST-04.1
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 type Request = (db: h.Db) => Promise<unknown>;

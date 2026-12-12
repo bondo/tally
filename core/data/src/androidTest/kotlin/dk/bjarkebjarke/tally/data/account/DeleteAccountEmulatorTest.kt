@@ -40,6 +40,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
+// trace: M1-32.3 AUTH-04.1 AUTH-04.2 AUTH-04.3
+
 /**
  * M1-32.3 against the Auth and Firestore emulators (`ui` job) with the project's rules: Delete account (AUTH-04, PLAN
  * 3.1 Account deletion) as [DeleteAccount] runs it over [FirebaseAccountDeletion] and the household classes, with the

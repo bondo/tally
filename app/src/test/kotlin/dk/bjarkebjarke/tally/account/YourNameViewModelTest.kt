@@ -15,6 +15,8 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
+// trace: M1-39.4 AUTH-12.4
+
 /** M1-39.4 (AUTH-12, wireframe 43): Account's "Your name" and its edit, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class YourNameViewModelTest {

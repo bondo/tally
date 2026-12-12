@@ -36,6 +36,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// trace: M1-22.4 AUTH-11.2
+
 /** M1-22.4 and M1-22.5 (AUTH-11, OQ-26, SYNC-03, wireframe 32): the change password screen and its errors, en, da. */
 @RunWith(RobolectricTestRunner::class)
 class ChangePasswordScreenTest {

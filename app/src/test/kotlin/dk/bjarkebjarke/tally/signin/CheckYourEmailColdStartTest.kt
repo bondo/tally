@@ -40,6 +40,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// trace: M1-17 AUTH-05.6 AUTH-10.1
+
 /**
  * M1-17, R3-01 (AUTH-05, AUTH-06, AUTH-10): sign-up with an email that has an account ends on "check your email" with
  * nobody signed in and no email sent; the screen lives only in memory, so a cold start shows the sign-in screen.

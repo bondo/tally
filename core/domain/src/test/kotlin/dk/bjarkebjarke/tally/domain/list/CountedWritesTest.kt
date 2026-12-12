@@ -24,6 +24,8 @@ import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.orNull
 import io.kotest.property.checkAll
 
+// trace: M2-06
+
 private val anyChange: Arb<ItemChange> =
     Arb.choice(
         Arb.boolean().map { SetHave("i", it) },

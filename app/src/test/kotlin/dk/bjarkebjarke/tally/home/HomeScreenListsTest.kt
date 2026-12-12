@@ -19,6 +19,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// trace: M2-29 LIST-01.1 LIST-01.2 LIST-01.3 LIST-01.4
+
 private val ROWS =
     listOf(
         ListRow("a", "Christmas mobiles", Progress(12, 30), Sharing.Shared("Anna")),

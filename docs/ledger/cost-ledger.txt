@@ -1,0 +1,6 @@
+Cost ledger (ORCHESTRATION section 6.1, M1-226): every metrics:session row, once, never rotated.
+Append only, through `python3 -I scripts/agent_metrics.py ledger-add COMMENTS_JSON...`; do not edit it by hand.
+Each group below is the session rows of one state-issue comment: its group line carries the time the comment was created,
+which `pacing` counts the rows at. A row already here (same session_id and cost) is skipped; the same session_id with
+another cost is an error. docs/agent-metrics.csv is not built from this file.
+

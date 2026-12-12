@@ -49,6 +49,76 @@ test("in a sample of the cases every row allows and denies", () => {
     expect(want.filter((w) => !met.has(w))).toEqual(["config/app get false"]);
 });
 
+// M2-14, the owner's unshare (fuzz.ts "list: rename" 17 to 20), pinned, since the random cases
+// draw each variant rarely: allowed of a removed member's list by the live household's owner only.
+test.each<[number, "allowed" | "denied"]>([
+    [17, "allowed"],
+    [18, "denied"],
+    [19, "denied"],
+    [20, "denied"],
+])("the model on the owner's unshare, list: rename %i", (n, want) => {
+    const { world, caller, request } = build({
+        template: "list: rename",
+        n,
+        tweaks: [],
+        background: [],
+    });
+    expect(m.decide(world, caller, request)).toBe(want);
+});
+
+// M2-12's Undo and anonymise (M2-17), each variant pinned for carol in L2 (alice's in Undo 6)
+// (n = 4 * variant) and each caller of writer(n) on the base case: alice removed from H1 (1), alice
+// in her own L1 (2), dan under his tombstone (3). M2-13's former members: variant 10 also by each
+// other caller (41 to 43); in alice's private L1 dan's uid is a former member's too.
+test.each<[string, number, "allowed" | "denied"]>([
+    ...[0, 1, 2, 5, 6].map((v): [string, number, "allowed"] => ["item: undo", 4 * v, "allowed"]),
+    ...[3, 4].map((v): [string, number, "denied"] => ["item: undo", 4 * v, "denied"]),
+    ...[0, 1, 2, 7, 10].map((v): [string, number, "allowed"] => [
+        "item: anonymise",
+        4 * v,
+        "allowed",
+    ]),
+    ...[3, 4, 5, 6, 8, 9, 11, 12].map((v): [string, number, "denied"] => [
+        "item: anonymise",
+        4 * v,
+        "denied",
+    ]),
+    ["item: anonymise", 41, "denied"],
+    ["item: anonymise", 42, "allowed"],
+    ["item: anonymise", 43, "denied"],
+    ...["item: undo", "item: anonymise"].flatMap((t): [string, number, "allowed" | "denied"][] => [
+        [t, 1, "denied"],
+        [t, 2, "allowed"],
+        [t, 3, "denied"],
+    ]),
+])("the model on %s %i", (template, n, want) => {
+    const { world, caller, request } = build({ template, n, tweaks: [], background: [] });
+    expect(m.decide(world, caller, request)).toBe(want);
+});
+
+// R1-01: an Undo variant whose adder only addedBy's creator operand admits: the list's creator,
+// not the caller, with no member doc in its sharedWith household; the model allows it.
+test("the Undo template restores a list's creator who is no member, and the model allows it", () => {
+    const only = [0, 1, 2, 3, 4, 5, 6, 7]
+        .map((v) => 4 * v)
+        .filter((n) => {
+            const { world, caller, request } = build({
+                template: "item: undo",
+                n,
+                tweaks: [],
+                background: [],
+            });
+            const [create, count] = request.op === "commit" ? request.writes : [];
+            const stored = world.get(count?.path ?? "");
+            const by = create?.data.createdBy;
+            const hid = stored?.sharedWith;
+            const member = typeof hid === "string" && world.has(m.member(hid, String(by)));
+            const creator = by === stored?.createdBy && by !== caller.uid && !member;
+            return creator && m.decide(world, caller, request) === "allowed";
+        });
+    expect(only).not.toEqual([]);
+});
+
 test("the emulator and the model agree on every case", async () => {
     const { FUZZ_SEED: seed, FUZZ_PATH: path, FUZZ_RUNS: runs } = process.env;
     const examples = BASES.map((c): [Case] => [c]);

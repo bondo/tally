@@ -7,6 +7,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import * as h from "./harness";
 
+// trace: M1-08 AUTH-06.6
 // M1-08, the rules base (PLAN 3.1): the caller's users doc, config/app, the caller's own member path
 // and the tombstone read, each in a world seeded with rules off. Every allow test of a rule that needs
 // a verified email goes through h.verifiedOnly.

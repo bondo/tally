@@ -280,17 +280,29 @@ function createsItem(x: Ctx, d: Doc, lid: string, iid: string): boolean {
     const adder = addedBy(x, d.createdBy, lid);
     return shape && adder && past && writesItem(x, d, lid) && counted && cap;
 }
-// The own-uid anonymise (M2-12, L6, AUTH-04): only createdBy and updatedBy change, each kept or
-// the caller's own uid set to null (a missing one fails, as its read does in the rules), by
-// someone who follows the list, never while it is deleting.
+// A former member's uid (M2-13, Q1 A, L6): a string that is neither the list's creator nor has a
+// member doc in its sharedWith household; on a private list any but the creator's. A missing list
+// key fails, as its read does in the rules, and so does an empty uid on a shared list (no member
+// doc path).
+function former(x: At, uid: Value | undefined, list: Doc | undefined): boolean {
+    if (!list || !("createdBy" in list && "sharedWith" in list)) return false;
+    const hid = list.sharedWith;
+    const member = hid !== null && isMember(x.before, String(hid), String(uid));
+    const notMember = hid === null || (uid !== "" && !member);
+    return typeof uid === "string" && uid !== list.createdBy && notMember;
+}
+// The anonymise (M2-12, M2-13, L6, AUTH-04): only createdBy and updatedBy change, each kept, or
+// set to null from the caller's own uid or a former member's (a missing one fails, as its read
+// does in the rules), by someone who follows the list, never while it is deleting.
 function anonymises(x: At, lid: string): boolean {
+    const list = x.before.get(`lists/${lid}`);
     const nulls = (k: string): boolean =>
         !!x.old &&
         k in x.old &&
         k in x.doc &&
-        (x.doc[k] === x.old[k] || (x.old[k] === x.uid && x.doc[k] === null));
+        (x.doc[k] === x.old[k] ||
+            (x.doc[k] === null && (x.old[k] === x.uid || former(x, x.old[k], list))));
     const keys = only(x.old, x.doc, ["createdBy", "updatedBy"]);
-    const list = x.before.get(`lists/${lid}`);
     return keys && nulls("createdBy") && nulls("updatedBy") && !deleting(list) && follows(x, lid);
 }
 // The list's counter write (M2-10, Update list shape 3): the item countedItem names changes in the
@@ -437,7 +449,8 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
     // Lists (M2-07, M2-08): the creator gets them and queries them on createdBy == uid, a member of
     // the live sharedWith household on sharedWith == hid; the creator creates them (createsList).
     // Update list: the rename (shape 1), name (L1) and updatedAt, by the creator or such a member;
-    // sharedWith and updatedAt (shape 2), by the creator, null to her live household or to null.
+    // sharedWith and updatedAt (shape 2), by the creator, null to her live household or to null;
+    // or to null by the owner of the live household, the creator no member of it (M2-14).
     // The counter write (shape 3, M2-10): the counts, countedItem and updatedAt, by the people of
     // shape 1, counting its item's change (countsChange), never while the list is deleting. The flag
     // (shape 4, M2-11): deleting set true and updatedAt, by the people of shape 1. Delete list
@@ -452,7 +465,17 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             const rename = only(x.old, x.doc, ["name", "updatedAt"]) && validName(x.doc.name, 80);
             const to = x.doc.sharedWith;
             const share = to === null || (x.old?.sharedWith === null && shares(x, to));
-            const shape2 = only(x.old, x.doc, ["sharedWith", "updatedAt"]) && own && share;
+            // M2-14, the owner's unshare in Remove member: to null, by the owner of the live
+            // sharedWith household, the creator without a member doc there after the request.
+            const [from, creator] = [x.old?.sharedWith, x.old?.createdBy];
+            const removed =
+                typeof from === "string" &&
+                typeof creator === "string" &&
+                owns(x, from) &&
+                !isMember(x.after, from, creator);
+            const shape2 =
+                only(x.old, x.doc, ["sharedWith", "updatedAt"]) &&
+                ((own && share) || (to === null && removed));
             const counter = ["itemCount", "haveCount", "countedItem", "updatedAt"];
             const shape3 =
                 only(x.old, x.doc, counter) &&
@@ -469,8 +492,8 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             (x.old?.createdBy === x.uid || shares(x, x.old?.sharedWith)),
     },
     // Items (M2-09): whoever follows the list reads them; create (createsItem); update, name, have
-    // and the years with updatedAt and updatedBy, never createdBy or createdAt but in the own-uid
-    // anonymise (M2-12, anonymises). M2-10: a create, a
+    // and the years with updatedAt and updatedBy, never createdBy or createdAt but in the anonymise
+    // (M2-12's own uid, M2-13's former members; anonymises). M2-10: a create, a
     // delete (of a stored item with have) and a flip of have are counted; a flip changes nothing else.
     // M2-11: while the list is deleting, a delete is not counted, even of a missing item, also in
     // one request with the list delete.
@@ -497,8 +520,9 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
     "config/app": { get: () => true },
 };
 
-// The world after the writes of a request, in order (no request writes one document twice).
-function apply(world: World, writes: Write[]): World {
+// The world after the writes of a request, in order (no request writes one document twice); the
+// recount runs (recount.ts) step their world with it.
+export function apply(world: World, writes: Write[]): World {
     const after = new Map(world);
     for (const w of writes) {
         const old = after.get(w.path);

@@ -10,6 +10,8 @@ import io.kotest.property.Arb
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 
+// trace: M1-14 AUTH-01.3 AUTH-01.6 AUTH-01.7
+
 /** M1-14 (AUTH-01): "Continue with Google" with a fake Credential Manager wrapper and a fake Firebase. */
 class GoogleSignInTest :
     FunSpec({

@@ -10,6 +10,8 @@ import io.kotest.property.arbitrary.map
 import io.kotest.property.checkAll
 import java.time.Instant
 
+// trace: M2-05 LIST-01.1
+
 private fun list(
     id: String,
     deleting: Boolean = false,
