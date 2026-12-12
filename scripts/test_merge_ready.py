@@ -1927,7 +1927,7 @@ class TasksTomlMergeGitTests(unittest.TestCase):
 
     def test_a_clean_merge_that_fails_validate_refuses(self):  # one side moves an id, the other adds a row that depends on the old id
         head = self.pr_branch(self.row("M0-01"), self.row("M0-FU"))  # drops M0-02
-        tip = self.main_branch(self.row("M0-01"), self.row("M0-02"), self.row("M0-03", deps=["M0-02"]), self.row("M0-FU"))
+        tip = self.main_branch(self.row("M0-01"), self.row("M0-02"), self.row("M0-FU"), self.row("M0-03", deps=["M0-02"]))
         text = "\n".join(self.problems(head, tip))
         self.assertRegex(text, r"validate")
         self.assertIn("M0-03", text)
