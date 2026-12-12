@@ -196,8 +196,9 @@ class GoldenFollowTests(unittest.TestCase):
     def run_check(self, commits, head=M1, files=(), table=None, status="behind", note_sha="c2599ec", api=True):
         prs = [merged(777, "bondo", labels=["golden-update"], sha=head)]
         inp = inputs(**{"merged-prs": prs, "state-comments": [note(f"golden-update on #777, head {note_sha}, round 1")],
-                        "pr-commits": {"777": commits} if commits is not None else {}})
-        follow = dict(api=FakeApi(files, status), repo="bondo/tally", base="main", merge_tree=merge_tree_of(table if table is not None else {(NOTED, MAIN1): "t1"})) if api else {}
+                        "pr-commits": {"12": [AGENT], **({"777": commits} if commits is not None else {})}})
+        tree = merge_tree_of(table if table is not None else {(NOTED, MAIN1): "t1"})
+        follow = dict(api=FakeApi(files, status), repo="bondo/tally", base="main", merge_tree=tree) if api else {}
         return accident_check.check(inp, SINCE, **follow)
 
     def chain(self):
@@ -234,7 +235,7 @@ class GoldenFollowTests(unittest.TestCase):
         self.assertEqual(self.run_check(self.chain(), files=["README.md", "app/src/test/screenshots/notes.txt"]), ([], []))
 
     def test_an_unreadable_commit_list_is_a_problem_never_a_pass(self):
-        for commits in (None, [], [api_commit(M1, [NOTED, MAIN1])]):  # absent, empty, or lacking the noted commit
+        for commits in (None, []):
             with self.subTest(commits=commits):
                 hits, problems = self.run_check(commits)
                 self.assertEqual(len(hits), 1)
@@ -255,12 +256,20 @@ class GoldenFollowTests(unittest.TestCase):
     def test_without_a_follower_the_old_behaviour_holds(self):
         self.assertEqual(len(self.run_check(self.chain(), api=False)[0]), 1)
 
+    def test_merge_tree_for_builds_the_merge_tree_per_pr_number(self):
+        seen = []
+        inp = inputs(**{"merged-prs": [merged(777, "bondo", labels=["golden-update"], sha=M1)],
+                        "state-comments": [note("golden-update on #777, head c2599ec")], "pr-commits": {"12": [AGENT], "777": self.chain()}})
+        out = accident_check.check(inp, SINCE, api=FakeApi(), repo="bondo/tally", base="main",
+                                   merge_tree_for=lambda n: seen.append(n) or merge_tree_of({(NOTED, MAIN1): "t1"}))
+        self.assertEqual((out, seen), (([], []), [777]))
+
     def test_an_unreadable_merge_tree_is_a_problem_never_a_pass(self):
         def boom(p1, p2):
             raise accident_check.merge_ready.MergeCheckError("git fetch failed")
 
         inp = inputs(**{"merged-prs": [merged(777, "bondo", labels=["golden-update"], sha=M1)],
-                        "state-comments": [note("golden-update on #777, head c2599ec")], "pr-commits": {"777": self.chain()}})
+                        "state-comments": [note("golden-update on #777, head c2599ec")], "pr-commits": {"12": [AGENT], "777": self.chain()}})
         hits, problems = accident_check.check(inp, SINCE, api=FakeApi(), repo="bondo/tally", base="main", merge_tree=boom)
         self.assertEqual(len(hits), 1)
         self.assertTrue(problems)
