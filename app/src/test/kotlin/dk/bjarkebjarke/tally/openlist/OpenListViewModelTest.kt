@@ -25,7 +25,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
-// trace: M2-31 ITEM-04.1 ITEM-04.3 ITEM-05.1 ITEM-05.2 ITEM-05.3 ITEM-05.5 ITEM-05.6
+// trace: M2-31 ITEM-04.1 ITEM-04.3 ITEM-05.1 ITEM-05.2 ITEM-05.6
 
 private fun list(
     kind: ListKind = ListKind.PLAIN,
@@ -117,7 +117,6 @@ class OpenListViewModelTest {
             (seen.last() as OpenListUiState.Loaded).let {
                 names(it) shouldBe listOf("b")
                 it.onlyMissing shouldBe true
-                it.empty shouldBe false // the list has items, the filter hides them
             }
             model.showOnlyMissing(false)
             names(seen.last() as OpenListUiState.Loaded) shouldBe listOf("a", "b", "c")
@@ -130,7 +129,11 @@ class OpenListViewModelTest {
             val model = viewModel().apply { open("l1") }
             val seen = states(model)
             model.showOnlyMissing(true)
-            (seen.last() as OpenListUiState.Loaded).rows shouldBe emptyList()
+            (seen.last() as OpenListUiState.Loaded).let {
+                it.rows shouldBe emptyList()
+                it.onlyMissing shouldBe true
+                it.empty shouldBe false // the list has items; the filter hides them all
+            }
         }
 
     @Test
@@ -162,6 +165,7 @@ class OpenListViewModelTest {
         runTest {
             val state = shown(viewModel().apply { open("l1") }.also { items.seed(list()) })
             state.name shouldBe "Indkøb"
+            state.kind shouldBe ListKind.PLAIN
             state.sharing shouldBe Sharing.Private
         }
 
