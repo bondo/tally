@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 270/287 (94%) | 17 |
+| M1 | Accounts and households | 271/287 (94%) | 16 |
 | M2 | Inventory lists | 55/118 (46%) | 63 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 270/287 done (94%), 17 open.
+**Progress:** 271/287 done (94%), 16 open.
 
 ### Tasks
 
@@ -341,14 +341,14 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-181 | Tooling&#58; test_verify_steps.py treats a pid reaped between the /proc exists check and the stat read… | done | M1-174 | implementer |  |
 | M1-183 | Process&#58; write down batch approvals, one approver session per wake for all READY owner-only PRs… | done | none | implementer |  |
 | M1-182 | Tooling&#58; merge_ready.py&#58; the owner-decided CodeQL case refuses when the CodeQL check runs on the… | done | none | implementer | [#524](https://github.com/bondo/tally/issues/524) |
-| M1-230 | Tooling&#58; tasks.py drift checks owner-task issues&#58; one open &#91;owner&#93; &lt;id&gt;&#58; issue with owner-todo … | ready | M1-229 | implementer |  |
+| M1-230 | Tooling&#58; tasks.py drift checks owner-task issues&#58; one open &#91;owner&#93; &lt;id&gt;&#58; issue with owner-todo … | done | M1-229 | implementer |  |
 | M1-240 | Tooling&#58; agent_metrics.py digest and ledger for the R3 weekly digest and the review ledger | blocked | M1-234, M1-235, M1-236 | implementer |  |
 | M1-190 | Process&#58; /orchestrator skill that starts an orchestrator with the ORCHESTRATION 8.1 bootstrap, so … | done | none | implementer |  |
 | M1-200 | Migrate detekt to 2.x so the compose-rules bump can land | done | none | implementer |  |
 | M1-210 | Orchestrator handover metrics&#58; context % at startup and at handover, check-in turns | done | M1-209 | implementer |  |
 | M1-220 | Process&#58; merge_ready.py refuses a merge when main changed a file the PR also changes since the … | done | none | implementer |  |
-| M1-231 | Tooling&#58; scripts/round_rows.py writes the metrics&#58;round rows and the PR review table from the… | blocked | M1-228, M1-229, M1-230 | implementer |  |
-| M1-241 | Tooling&#58; merge_ready.py&#58; a main change since the merge base that touched only docs/tasks.toml, … | blocked | M1-228, M1-229, M1-230 | implementer |  |
+| M1-231 | Tooling&#58; scripts/round_rows.py writes the metrics&#58;round rows and the PR review table from the… | ready | M1-228, M1-229, M1-230 | implementer |  |
+| M1-241 | Tooling&#58; merge_ready.py&#58; a main change since the merge base that touched only docs/tasks.toml, … | ready | M1-228, M1-229, M1-230 | implementer |  |
 | M1-191 | Tooling&#58; the daily pacing target is 1.00 within 24 h of the weekly reset (was 0.95; 0.90 before … | done | none | implementer |  |
 | M1-201 | Tooling&#58; spawn_msg.py&#58; the implementer message for a new branch without a PR (--branch) | done | none | implementer |  |
 | M1-211 | Analysis&#58; re-run the orchestrator handover-point analysis over about 10 sessions with the handover… | done | M1-210 | implementer |  |
@@ -416,20 +416,19 @@ flowchart LR
     n0["M1-48 R8 milestone quality review for M1 (… (ready)"]:::ready
     n1["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n2["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n3["M1-230 Tooling: tasks.py drift checks owner-t… (ready)"]:::ready
-    n4["M1-240 Tooling: agent_metrics.py digest and l… (blocked)"]:::blocked
-    n5["M1-231 Tooling: scripts/round_rows.py writes… (blocked)"]:::blocked
-    n6["M1-241 Tooling: merge_ready.py: a main chang… (blocked)"]:::blocked
-    n7["M1-232 Tooling: scripts/defer.py applies the F… (blocked)"]:::blocked
-    n8["M1-242 Tooling: the orchestrator card step 4 s… (ready)"]:::ready
-    n9["M1-233 Tooling: scripts/approve_facts.py repor… (blocked)"]:::blocked
-    n10["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n11["M1-234 Tooling: orch_wake.py prints one resul… (blocked)"]:::blocked
-    n12["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
-    n13["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
-    n14["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
-    n15["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
-    n16["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
+    n3["M1-240 Tooling: agent_metrics.py digest and l… (blocked)"]:::blocked
+    n4["M1-231 Tooling: scripts/round_rows.py writes… (ready)"]:::ready
+    n5["M1-241 Tooling: merge_ready.py: a main chang… (ready)"]:::ready
+    n6["M1-232 Tooling: scripts/defer.py applies the F… (blocked)"]:::blocked
+    n7["M1-242 Tooling: the orchestrator card step 4 s… (ready)"]:::ready
+    n8["M1-233 Tooling: scripts/approve_facts.py repor… (blocked)"]:::blocked
+    n9["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n10["M1-234 Tooling: orch_wake.py prints one resul… (blocked)"]:::blocked
+    n11["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
+    n12["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
+    n13["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
+    n14["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
+    n15["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
     n0 --> n1
     n3 --> n1
     n4 --> n1
@@ -437,42 +436,37 @@ flowchart LR
     n6 --> n1
     n7 --> n1
     n8 --> n1
-    n9 --> n1
+    n10 --> n1
     n11 --> n1
     n12 --> n1
     n13 --> n1
     n14 --> n1
     n15 --> n1
-    n16 --> n1
-    n11 --> n4
-    n12 --> n4
-    n13 --> n4
-    n3 --> n5
-    n3 --> n6
-    n3 --> n7
-    n5 --> n7
-    n3 --> n9
-    n5 --> n9
-    n5 --> n11
-    n7 --> n11
-    n9 --> n11
-    n5 --> n12
-    n7 --> n12
-    n9 --> n12
+    n10 --> n3
+    n11 --> n3
+    n12 --> n3
+    n4 --> n6
+    n4 --> n8
+    n4 --> n10
+    n6 --> n10
+    n8 --> n10
+    n4 --> n11
+    n6 --> n11
+    n8 --> n11
+    n10 --> n11
+    n4 --> n12
+    n6 --> n12
+    n8 --> n12
     n11 --> n12
-    n5 --> n13
-    n7 --> n13
-    n9 --> n13
+    n10 --> n13
+    n11 --> n13
     n12 --> n13
+    n10 --> n14
     n11 --> n14
     n12 --> n14
-    n13 --> n14
+    n10 --> n15
     n11 --> n15
     n12 --> n15
-    n13 --> n15
-    n11 --> n16
-    n12 --> n16
-    n13 --> n16
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -519,11 +513,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-19.1 | Data&#58; items 1, the edit&#58; a Save as an update() of the changed fields and the flip as a counted bat… | done | M2-19 | implementer |  |
 | M2-19.1.1 | Data&#58; items 1, FakeItems in &#58;core&#58;testing with the Items contract tests (part 3 of M2-19) | done | M2-19.1 | implementer |  |
 | M2-20 | Data&#58; items 2, the counted tick, untick and delete (part 1 of M2-20) | done | M2-19, M2-19.1, M2-12 | implementer |  |
-| M2-20.3 | Data&#58; items 2, the Undo of a delete as a counted create with its adder and createdAt (part 2 of … | ready | M2-20 | implementer |  |
+| M2-20.3 | Data&#58; items 2, the Undo of a delete as a counted create with its adder and createdAt (part 2 of … | in progress | M2-20 | implementer | [#841](https://github.com/bondo/tally/issues/841) |
 | M2-20.1 | Data&#58; items 2, two phones racing counted writes offline, each followed by a recount (part 3 of … | blocked | M2-20.3 | implementer |  |
 | M2-20.2 | Data&#58; items 2, after a denied item write 1&#58; the server read-back, the classification, the resend… | blocked | M2-20.1 | implementer |  |
 | M2-20.4 | Data&#58; items 2, after a denied item write 2&#58; the replay of later changes once a denied create's i… | blocked | M2-20.2 | implementer |  |
-| M2-21 | Data&#58; share, stop sharing and the resumable two-phase list delete | ready | M2-20, M2-11 | implementer |  |
+| M2-21 | Data&#58; share, stop sharing and the resumable two-phase list delete | in progress | M2-20, M2-11 | implementer | [#840](https://github.com/bondo/tally/issues/840) |
 | M2-22 | Data&#58; list parts of Leave and the self-heal (unshare own lists before the batch or the clear) | blocked | M2-21, M2-14 | implementer |  |
 | M2-23 | Data&#58; list part of Remove member, at removal and at the owner's start (#574) | blocked | M2-22, M2-44 | implementer |  |
 | M2-24 | Account deletion&#58; the AUTH-04 list steps in DeleteAccount's order, bound in the app graph, with th… | blocked | M2-40, M2-22 | implementer |  |
@@ -618,11 +612,11 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
-    n2["M2-20.3 Data: items 2, the Undo of a delete as… (ready)"]:::ready
+    n2["M2-20.3 Data: items 2, the Undo of a delete as… (in progress)"]:::progress
     n3["M2-20.1 Data: items 2, two phones racing coun… (blocked)"]:::blocked
     n4["M2-20.2 Data: items 2, after a denied item w… (blocked)"]:::blocked
     n5["M2-20.4 Data: items 2, after a denied item w… (blocked)"]:::blocked
-    n6["M2-21 Data: share, stop sharing and the resu… (ready)"]:::ready
+    n6["M2-21 Data: share, stop sharing and the resu… (in progress)"]:::progress
     n7["M2-22 Data: list parts of Leave and the self-… (blocked)"]:::blocked
     n8["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
     n9["M2-24 Account deletion: the AUTH-04 list step… (blocked)"]:::blocked
@@ -1069,12 +1063,10 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
-- **task** M1-FU: waits on M1-48, M1-230, M1-240 +11
+- **task** M1-FU: waits on M1-48, M1-240, M1-231 +10
 - **task** M1-240: waits on M1-234, M1-235, M1-236
-- **task** M1-231: waits on M1-230
-- **task** M1-241: waits on M1-230
-- **task** M1-232: waits on M1-230, M1-231
-- **task** M1-233: waits on M1-230, M1-231
+- **task** M1-232: waits on M1-231
+- **task** M1-233: waits on M1-231
 - **task** M1-234: waits on M1-231, M1-232, M1-233
 - **task** M1-235: waits on M1-231, M1-232, M1-233 +1
 - **task** M1-236: waits on M1-231, M1-232, M1-233 +1
