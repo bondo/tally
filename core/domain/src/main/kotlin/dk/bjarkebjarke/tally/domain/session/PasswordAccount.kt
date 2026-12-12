@@ -205,6 +205,7 @@ private fun notSignedInAgain(answer: PasswordAnswer): ChangePasswordResult =
         PasswordAnswer.Refused -> ChangePasswordResult.WrongPassword
         PasswordAnswer.TooManyAttempts -> ChangePasswordResult.TooManyAttempts
         PasswordAnswer.NoConnection -> ChangePasswordResult.NeedsConnection
+        PasswordAnswer.SecondFactorRequired -> ChangePasswordResult.SecondFactorNeeded
         else -> ChangePasswordResult.Failed
     }
 

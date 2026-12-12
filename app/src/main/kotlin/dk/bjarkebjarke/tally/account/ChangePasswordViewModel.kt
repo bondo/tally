@@ -69,6 +69,7 @@ private fun ChangePasswordUiState.finished(
         currentWrong = result == ChangePasswordResult.WrongPassword && currentPassword == submitted.currentPassword,
         newTooShort = result == ChangePasswordResult.PasswordTooShort && newPassword == submitted.newPassword,
         error = result.error(),
+        secondFactorNeeded = result == ChangePasswordResult.SecondFactorNeeded,
     )
 }
 

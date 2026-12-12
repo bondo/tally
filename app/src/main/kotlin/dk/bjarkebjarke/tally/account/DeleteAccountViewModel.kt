@@ -156,6 +156,11 @@ private fun DeleteAccountUiState.ended(
             copy(busy = false, error = DeleteAccountError.NeedsConnection)
         }
 
+        // The password was right: the code step follows, and the prompt stays for the run that goes on after it.
+        DeleteAccountResult.SecondFactorNeeded -> {
+            copy(busy = false, secondFactorNeeded = true)
+        }
+
         else -> {
             copy(busy = false, error = DeleteAccountError.Failed)
         }

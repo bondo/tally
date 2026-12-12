@@ -96,11 +96,17 @@ class FirebasePasswordAuthentication internal constructor(
         return if (answer == PasswordAnswer.Done && !verified) PasswordAnswer.NotVerified else answer
     }
 
-    /** With the account's own email, so the credential is always for this user. */
+    /**
+     * With the account's own email, so the credential is always for this user. An account with two-step verification
+     * waits for its code: the resolver is kept for [resolve], and the next re-auth drops it (M2-49.3.3, AUTH-04.4).
+     */
     override suspend fun reauthenticate(password: String): PasswordAnswer {
+        pending = null
         val user = auth.currentUser
         val email = user?.email ?: return PasswordAnswer.NotSignedIn
-        return answer { reauthenticateCall(user, EmailAuthProvider.getCredential(email, password)) }
+        return answer(
+            onSecondFactor = { pending = it },
+        ) { reauthenticateCall(user, EmailAuthProvider.getCredential(email, password)) }
     }
 
     /** Completes the sign-in that answered [PasswordAnswer.SecondFactorRequired] (M2-49.3.2). */

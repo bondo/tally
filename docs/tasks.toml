@@ -3781,8 +3781,8 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-49.2", "M1-22.1", "M2-49.3.1", "M2-49.3.2", "M2-49.3.3"]
-notes = "Split from M2-49 (size), then split again (about 350 counted lines in one PR came to three concerns): closes when M2-49.3.1, M2-49.3.2 and M2-49.3.3 are all done. The resolver for sign-in (AUTH-07.1, AUTH-08.4) and the second factor at PasswordAuthentication.reauthenticate and the recent sign-in of M1-32 (AUTH-04.4); the view model of wireframe 31: a wrong code is a field error, too many attempts is the try-again-later message (AUTH-09.3)"
+depends_on = ["M2-49.2", "M1-22.1", "M2-49.3.1", "M2-49.3.2", "M2-49.3.3", "M2-49.3.4"]
+notes = "Split from M2-49 (size), then split again (about 350 counted lines in one PR came to three concerns): closes when M2-49.3.1, M2-49.3.2, M2-49.3.3 and M2-49.3.4 are all done. The resolver for sign-in (AUTH-07.1, AUTH-08.4) and the second factor at PasswordAuthentication.reauthenticate and the recent sign-in of M1-32 (AUTH-04.4); the view model of wireframe 31: a wrong code is a field error, too many attempts is the try-again-later message (AUTH-09.3)"
 
 [[task]]
 id = "M2-49.3.1"
@@ -3808,11 +3808,21 @@ notes = "Split from M2-49.3 (size). FirebasePasswordAuthentication.signIn catche
 id = "M2-49.3.3"
 title = "Second factor at re-auth and the code screen's view model (wireframe 31)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-49.3.2", "M1-32.1"]
 notes = "Split from M2-49.3 (size). PasswordAuthentication.reauthenticate answers SecondFactorRequired for a user with the factor and the change-password and recent-sign-in results (M1-22.1, M1-32) carry it on (AUTH-04.4); the view model of wireframe 31 over SecondFactor.submit: a wrong code is a field error, too many attempts the try-again-later message (AUTH-09.3). About 200 counted lines"
+
+[[task]]
+id = "M2-49.3.4"
+title = "Go on with the change of password and the deletion after the code"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-49.3.3"]
+notes = "Found in M2-49.3.3: its change-password and delete-account results answer SecondFactorNeeded and the code screen's resolver finishes the re-auth, but nothing yet goes on after the code. Change password sets the new password (the form keeps it) without asking for the current one again, and the deletion runs from its first write on with the marker (M1-32.4) as after a re-auth that needed no code (AUTH-04.4, AUTH-09.3); wrong code, too many attempts and expiry end each flow with its own message. About 200 counted lines"
 
 [[task]]
 id = "M2-49.4"

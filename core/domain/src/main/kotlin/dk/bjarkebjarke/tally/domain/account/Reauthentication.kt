@@ -107,6 +107,7 @@ private fun notSignedInAgain(answer: PasswordAnswer): DeleteAccountResult? =
         PasswordAnswer.Refused -> DeleteAccountResult.WrongPassword
         PasswordAnswer.TooManyAttempts -> DeleteAccountResult.TooManyAttempts
         PasswordAnswer.NoConnection -> DeleteAccountResult.NeedsConnection
+        PasswordAnswer.SecondFactorRequired -> DeleteAccountResult.SecondFactorNeeded
         else -> DeleteAccountResult.Failed
     }
 
