@@ -92,8 +92,24 @@ class ReviewRound1Tests(unittest.TestCase):
 
     def test_r1_03_the_all_live_sweep_reads_each_session_with_get_session(self):
         sweep = " ".join(section(read(SWEEP), "## Mode: sweep", "## Mode: archive").split())
-        self.assertRegex(sweep, r"call `get_session` on each kept session and build the line from that reply")
+        self.assertRegex(sweep, r"call `get_session` on each id that `ids` printed")
         self.assertRegex(sweep, r"`list_sessions` rows (?:hold|have) no context or cost")
+
+    def test_m2_82_the_subagent_only_makes_the_calls_and_the_script_formats(self):
+        sweep = " ".join(section(read(SWEEP), "## Mode: sweep", "## Mode: archive").split())
+        for part in (
+            "python3 -I scripts/session_sweep.py ids",
+            "python3 -I scripts/session_sweep.py lines",
+            "only make the calls",
+            "print its output unchanged",
+            "/tmp/sweep-page-<n>.json",
+            "/tmp/sweep-<id>.json",
+        ):
+            with self.subTest(part=part):
+                self.assertIn(part, sweep)
+        self.assertNotIn("build the line from that reply", sweep)
+        self.assertNotIn("keep the rows tagged", sweep)  # the filter is the script's, the subagent never decides which ids to fetch
+        self.assertTrue((ROOT / "scripts/session_sweep.py").is_file())
 
     def test_r1_04_the_model_note_of_session_row_reaches_the_orchestrator(self):
         archive = " ".join(section(read(SWEEP), "## Mode: archive", "## ").split())

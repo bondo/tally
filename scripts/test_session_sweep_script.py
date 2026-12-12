@@ -66,6 +66,7 @@ def run(cmd, paths):
 class IdsTests(unittest.TestCase):
     def setUp(self):
         self.f = Files()
+        self.addCleanup(self.f.dir.cleanup)
 
     def test_keeps_tally_and_listicles_rows_that_are_not_completed_across_pages(self):
         p1 = self.f.save({"data": [row("session_a"), row("session_b", "listicles:x", "blocked"), row("session_c", bucket="completed")],
@@ -102,6 +103,7 @@ class IdsTests(unittest.TestCase):
 class LinesTests(unittest.TestCase):
     def setUp(self):
         self.f = Files()
+        self.addCleanup(self.f.dir.cleanup)
 
     def lines(self, *replies):
         code, out, err = run("lines", [self.f.save(r) for r in replies])
@@ -203,6 +205,7 @@ class LinesTests(unittest.TestCase):
 class CommandLineTests(unittest.TestCase):
     def test_runs_isolated_and_an_unknown_subcommand_exits_nonzero(self):
         f = Files()
+        self.addCleanup(f.dir.cleanup)
         done = subprocess.run([sys.executable, "-I", str(SCRIPT), "lines", f.save(reply("session_a"))], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("session_a | implementer | running | working | 25 | 1.50 |", done.stdout)
