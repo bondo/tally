@@ -1920,11 +1920,29 @@ class TasksTomlMergeGitTests(unittest.TestCase):
         self.git(root, "init", "-q", "-b", "main", str(self.work))
         self.git(self.work, "remote", "add", "origin", str(self.origin))
         (self.work / "docs").mkdir()
+        (self.work / "scripts").mkdir()
+        self.validator = Path(merge_ready.TASKS_PY).read_text(encoding="utf-8")  # the validator the merge agent's checkout has
+        self.write("scripts/tasks.py", self.validator)
         self.tasks = lambda *rows: self.write("docs/tasks.toml", self.HEAD + "".join(rows))
         self.tasks(self.row("M0-01"), self.row("M0-02"), self.row("M0-FU"))
         self.base2 = self.commit_all("tasks base")
-        self.pr_branch = lambda *rows, msg="pr": (self.git(self.work, "switch", "-q", "-c", msg, self.base2), self.tasks(*rows), self.commit_all(msg))[-1]
-        self.main_branch = lambda *rows: (self.git(self.work, "switch", "-q", "-c", "mainx", self.base2), self.tasks(*rows), self.commit_all("main"))[-1]
+
+    def branch(self, name, rows, files):
+        """A commit on a new branch off the base: docs/tasks.toml with these rows, plus other files (a text, or None to delete)."""
+        self.git(self.work, "switch", "-q", "-c", name, self.base2)
+        self.tasks(*rows)
+        for path, text in files.items():
+            if text is None:
+                (self.work / path).unlink()
+            else:
+                self.write(path, text)
+        return self.commit_all(name)
+
+    def pr_branch(self, *rows, **files):
+        return self.branch("pr", rows, {k.replace("__", "/").replace("_py", ".py"): v for k, v in files.items()})
+
+    def main_branch(self, *rows, **files):
+        return self.branch("mainx", rows, {k.replace("__", "/").replace("_py", ".py"): v for k, v in files.items()})
 
     def publish_pair(self, head, tip):
         self.git(self.work, "push", "-q", "-f", "origin", f"{tip}:refs/heads/main", f"{head}:refs/pull/{N}/head")
@@ -1972,6 +1990,31 @@ class TasksTomlMergeGitTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}):
             self.assertEqual(tree.tasks_toml_problems(head, tip), [])
 
+    # R1-01 of #848: the validator that runs must be the one main will have after the merge, never the PR's own
+    def three(self):
+        return self.row("M0-01"), self.row("M0-02"), self.row("M0-FU")
+
+    def test_a_pr_that_changes_the_validator_is_refused_the_exception(self):
+        head = self.pr_branch(*self.three(), scripts__tasks_py=self.validator + "\n# a stricter rule\n")
+        tip = self.main_branch(*self.three(), self.row("M0-03"))
+        self.assertRegex("\n".join(self.problems(head, tip)), r"scripts/tasks\.py")
+
+    def test_a_main_whose_validator_differs_from_the_checkouts_is_refused_the_exception(self):  # a stale checkout
+        head = self.pr_branch(self.row("M0-01", title="changed"), self.row("M0-02"), self.row("M0-FU"))
+        tip = self.main_branch(*self.three(), self.row("M0-03"), scripts__tasks_py=self.validator + "\n# newer\n")
+        self.assertRegex("\n".join(self.problems(head, tip)), r"scripts/tasks\.py")
+
+    def test_a_merged_tree_without_the_validator_is_an_error(self):
+        head = self.pr_branch(*self.three(), scripts__tasks_py=None)
+        tip = self.main_branch(*self.three(), self.row("M0-03"))
+        with self.assertRaises(merge_ready.MergeCheckError):
+            self.problems(head, tip)
+
+    def test_the_same_validator_on_both_sides_still_passes(self):
+        head = self.pr_branch(self.row("M0-01", title="changed"), self.row("M0-02"), self.row("M0-FU"), scripts__tasks_py=self.validator)
+        tip = self.main_branch(*self.three(), self.row("M0-03"))
+        self.assertEqual(self.problems(head, tip), [])
+
     def test_a_missing_commit_is_an_error(self):
         head = self.pr_branch(self.row("M0-01", title="changed"), self.row("M0-02"), self.row("M0-FU"))
         tip = self.main_branch(self.row("M0-01"), self.row("M0-02"), self.row("M0-FU"), self.row("M0-03"))
@@ -1986,6 +2029,10 @@ class DocsTasksTomlRaceTests(unittest.TestCase):
         self.assertRegex(doc, r"`docs/tasks\.toml` change on `main` since the merge base[^.]*merges cleanly[^.]*`scripts/tasks\.py validate`")
         self.assertIn("merge main into the PR and let CI run", doc)
 
+    def test_the_text_states_the_validator_rule_and_the_limit(self):  # R1-01 and R1-02 of #848
+        doc = re.sub(r"\s+", " ", (ROOT / "docs/ORCHESTRATION.md").read_text(encoding="utf-8"))
+        self.assertRegex(doc, r"`scripts/tasks\.py` of the merged tree is not the one this checkout validates with[^.]*refuses")
+        self.assertRegex(doc, r"other checks that read `docs/tasks\.toml`[^.]*`scripts/trace_check\.py`[^.]*are not run on the merge")
 
 class WiringTests(unittest.TestCase):
     """The tests and the script must run in verify.sh and CI, and the process docs must tell the merge agent to run only the script."""
