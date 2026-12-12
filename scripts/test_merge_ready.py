@@ -1769,6 +1769,184 @@ class MergeRaceTests(unittest.TestCase):
             self.assertFalse([p for p in api.requested if "/compare/" in p], api.requested)
 
 
+TIP = "8" * 40  # the tip of main as the compare API reports it (its `base_commit`)
+TASKS = "docs/tasks.toml"
+
+
+class TasksTomlRaceTests(unittest.TestCase):
+    """M1-241 (owner request recorded on #808): a change of docs/tasks.toml on main since the merge base does not refuse the PR when it merges cleanly
+    with the PR's change and scripts/tasks.py validate passes on the merged file; every other file stays under the M1-220 race check."""
+
+    def api(self, main_files, pr_files=None, tip=TIP):
+        """An owner-batch PR whose head is the approved commit (the old record stands), editing docs/tasks.toml unless pr_files says otherwise."""
+        pr_files = pr_files if pr_files is not None else [file_entry(TASKS)]
+        api = batch_api(listed=f"#{N}@{SHA[:7]}", commits=[commit(SHA, [BASE0])])
+        api.data[f"repos/{REPO}/pulls/{N}/files"] = pr_files
+        api.data[f"repos/{REPO}/pulls/{N}"]["changed_files"] = len(pr_files)
+        api.data[f"repos/{REPO}/compare/main...{SHA}"] = {"merge_base_commit": {"sha": MB}, **({"base_commit": {"sha": tip}} if tip else {})}
+        api.data[f"repos/{REPO}/compare/{MB}...main"] = {"files": main_files}
+        return api
+
+    def tasks_merge(self, result=(), calls=None):
+        def merge(head, tip):
+            if calls is not None:
+                calls.append((head, tip))
+            if isinstance(result, Exception):
+                raise result
+            return list(result)
+        return merge
+
+    def attempt(self, api, result=()):
+        calls = []
+        code, text = go_batch(api, tasks_merge=self.tasks_merge(result, calls))
+        return code, text, calls
+
+    def refused(self, api, *regexes, result=(), called=True):
+        code, text, calls = self.attempt(api, result)
+        self.assertEqual(code, 1, text)
+        self.assertEqual(api.merged, [], "a refused PR must not be merged")
+        self.assertNotIn("Traceback", text)
+        for regex in regexes:
+            self.assertRegex(text, regex)
+        self.assertEqual(bool(calls), called, calls)
+        return text
+
+    def test_a_clean_valid_tasks_toml_change_on_main_merges_with_the_old_approval(self):
+        api = self.api([file_entry(TASKS)])
+        code, text, calls = self.attempt(api)
+        self.assertEqual((code, len(api.merged), calls), (0, 1, [(SHA, TIP)]), text)
+
+    def test_a_conflicting_tasks_toml_change_refuses(self):
+        self.refused(self.api([file_entry(TASKS)]), r"docs/tasks\.toml.*conflict", r"merge main into the PR and let CI run",
+                     result=["docs/tasks.toml conflicts with main's change"])
+
+    def test_a_clean_merge_that_does_not_validate_refuses(self):  # R1-01 on #802: one side moves an id, the other adds a row that depends on the old one
+        text = self.refused(self.api([file_entry(TASKS)]), r"M1-9 depends on unknown task", r"merge main into the PR and let CI run",
+                            result=["merged docs/tasks.toml fails scripts/tasks.py validate: M1-9 depends on unknown task M1-8"])
+        self.assertIn("docs/tasks.toml", text)
+
+    def test_another_shared_file_refuses_for_that_file_and_never_asks_about_tasks_toml(self):
+        api = self.api([file_entry(TASKS), file_entry("docs/other.md")], pr_files=[file_entry(TASKS), file_entry("docs/other.md")])
+        self.refused(api, r"main changed since this PR's base " + MB[:7], r"docs/other\.md", called=False)
+
+    def test_a_rename_or_delete_of_tasks_toml_refuses(self):
+        moved = file_entry("docs/tasks2.toml", status="renamed", previous=TASKS)
+        for name, main_files, pr_files in (
+            ("main deletes", [file_entry(TASKS, status="removed")], None),
+            ("main renames away", [moved], None),
+            ("main renames onto", [file_entry(TASKS, status="renamed", previous="docs/old.toml")], None),
+            ("the PR deletes", [file_entry(TASKS)], [file_entry(TASKS, status="removed")]),
+            ("the PR renames away", [file_entry(TASKS)], [moved]),
+            ("the PR renames onto", [file_entry(TASKS)], [file_entry(TASKS, status="renamed", previous="docs/old.toml")]),
+        ):
+            with self.subTest(name):
+                self.refused(self.api(main_files, pr_files), r"main changed since this PR's base " + MB[:7], r"docs/tasks\.toml", called=False)
+
+    def test_an_unreadable_merge_tree_answer_refuses_with_a_reason(self):
+        self.refused(self.api([file_entry(TASKS)]), r"cannot check the merge of docs/tasks\.toml.*unreadable output",
+                     result=merge_ready.MergeCheckError("git merge-tree: unreadable output"))
+
+    def test_an_unreadable_tip_of_main_refuses(self):
+        for tip in (None, "main", TIP[:7], 7):
+            with self.subTest(tip=tip):
+                api = self.api([file_entry(TASKS)], tip=tip)
+                api.data[f"repos/{REPO}/compare/main...{SHA}"]["base_commit"] = {"sha": tip}
+                self.refused(api, r"tip of main cannot be read", called=False)
+
+    def test_a_pr_without_tasks_toml_is_not_asked_about_it(self):
+        api = self.api([file_entry(TASKS)], pr_files=[file_entry("docs/product/flow.md")])
+        code, text, calls = self.attempt(api)
+        self.assertEqual((code, calls), (0, []), text)
+
+    def test_the_default_asks_git_for_the_merge_of_this_pr(self):  # the production wiring, as test_without_an_injected_merge_tree_git_checks_this_pr
+        built = []
+
+        class Fake:
+            def __init__(self, n):
+                built.append(n)
+
+            def tasks_toml_problems(self, head, tip):
+                return []
+
+        api = self.api([file_entry(TASKS)])
+        with mock.patch.object(merge_ready, "GitMergeTree", Fake):
+            code, text = go(api, kind="owner-batch", flags=("--approval", str(CID)), merge_tree=fake_merge_tree())
+        self.assertEqual((code, built), (0, [N]), text)
+
+    def test_waiting_is_not_for_a_tasks_toml_refusal(self):
+        api = self.api([file_entry(TASKS)])
+        wait = FakeWait(api)
+        code, text = go_batch(api, flags=("--wait", "--approval", str(CID)), sleep=wait.sleep, clock=wait.clock,
+                              tasks_merge=self.tasks_merge(["docs/tasks.toml conflicts"]))
+        self.assertEqual((code, wait.sleeps, api.merged), (1, [], []), text)
+
+
+class TasksTomlMergeGitTests(unittest.TestCase):
+    """M1-241 with real git and the real scripts/tasks.py: the merge of the PR head with main's tip, and validate on the merged docs/tasks.toml."""
+
+    ENV, git, write, commit_all = MergeTreeGitTests.ENV, MergeTreeGitTests.git, MergeTreeGitTests.write, MergeTreeGitTests.commit_all
+
+    def row(self, tid, deps=(), title="t"):
+        return (f'[[task]]\nid = "{tid}"\ntitle = "{title}"\nmilestone = "M0"\nstatus = "todo"\nassignee = "implementer"\nrisk = "normal"\n'
+                f'depends_on = [{", ".join(chr(34) + d + chr(34) for d in deps)}]\n\n')
+
+    HEAD = 'milestones = ["M0"]\n\n[[milestone]]\nid = "M0"\ntitle = "T"\npurpose = "P."\n\n'
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.origin, self.work, self.agent = root / "origin.git", root / "work", root / "agent"
+        self.git(root, "init", "-q", "--bare", "-b", "main", str(self.origin))
+        self.git(root, "init", "-q", "-b", "main", str(self.work))
+        self.git(self.work, "remote", "add", "origin", str(self.origin))
+        (self.work / "docs").mkdir()
+        self.tasks = lambda *rows: self.write("docs/tasks.toml", self.HEAD + "".join(rows))
+        self.tasks(self.row("M0-01"), self.row("M0-02"), self.row("M0-FU"))
+        self.base2 = self.commit_all("tasks base")
+        self.pr_branch = lambda *rows, msg="pr": (self.git(self.work, "switch", "-q", "-c", msg, self.base2), self.tasks(*rows), self.commit_all(msg))[-1]
+        self.main_branch = lambda *rows: (self.git(self.work, "switch", "-q", "-c", "mainx", self.base2), self.tasks(*rows), self.commit_all("main"))[-1]
+
+    def publish_pair(self, head, tip):
+        self.git(self.work, "push", "-q", "-f", "origin", f"{tip}:refs/heads/main", f"{head}:refs/pull/{N}/head")
+        self.git(self.work.parent, "clone", "-q", self.origin.as_uri(), str(self.agent))
+        return merge_ready.GitMergeTree(N, cwd=self.agent)
+
+    def problems(self, head, tip):
+        return self.publish_pair(head, tip).tasks_toml_problems(head, tip)
+
+    def test_a_clean_valid_merge_has_no_problems(self):
+        head = self.pr_branch(self.row("M0-01", title="changed"), self.row("M0-02"), self.row("M0-FU"))
+        tip = self.main_branch(self.row("M0-01"), self.row("M0-02"), self.row("M0-FU"), self.row("M0-03"))
+        self.assertEqual(self.problems(head, tip), [])
+
+    def test_a_conflict_refuses(self):
+        head = self.pr_branch(self.row("M0-01", title="pr"), self.row("M0-02"), self.row("M0-FU"))
+        tip = self.main_branch(self.row("M0-01", title="main"), self.row("M0-02"), self.row("M0-FU"))
+        self.assertRegex("\n".join(self.problems(head, tip)), r"conflict")
+
+    def test_a_clean_merge_that_fails_validate_refuses(self):  # one side moves an id, the other adds a row that depends on the old id
+        head = self.pr_branch(self.row("M0-01"), self.row("M0-FU"))  # drops M0-02
+        tip = self.main_branch(self.row("M0-01"), self.row("M0-02"), self.row("M0-03", deps=["M0-02"]), self.row("M0-FU"))
+        text = "\n".join(self.problems(head, tip))
+        self.assertRegex(text, r"validate")
+        self.assertIn("M0-03", text)
+
+    def test_a_missing_commit_is_an_error(self):
+        head = self.pr_branch(self.row("M0-01", title="changed"), self.row("M0-02"), self.row("M0-FU"))
+        tip = self.main_branch(self.row("M0-01"), self.row("M0-02"), self.row("M0-FU"), self.row("M0-03"))
+        tree = self.publish_pair(head, tip)
+        with self.assertRaises(merge_ready.MergeCheckError):
+            tree.tasks_toml_problems(head, "f" * 40)
+
+
+class DocsTasksTomlRaceTests(unittest.TestCase):
+    def test_the_race_check_text_names_the_tasks_toml_exception(self):  # M1-241
+        doc = re.sub(r"\s+", " ", (ROOT / "docs/ORCHESTRATION.md").read_text(encoding="utf-8"))
+        self.assertRegex(doc, r"`docs/tasks\.toml` change on `main` since the merge base[^.]*merges cleanly[^.]*`scripts/tasks\.py validate`")
+        self.assertIn("merge main into the PR and let CI run", doc)
+
+
 class WiringTests(unittest.TestCase):
     """The tests and the script must run in verify.sh and CI, and the process docs must tell the merge agent to run only the script."""
 
