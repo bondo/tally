@@ -531,16 +531,29 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         return draft(uid, world, set(item(lid, "i2"), data), counted);
     },
     // M2-12, the own-uid anonymise (L6, AUTH-04): by writer(n), of i1 its caller added and changed
-    // last; by (n >> 2) % 10: both nulled (0), createdBy (1) or updatedBy (2) alone; an item bob
+    // last; by (n >> 2) % 13: both nulled (0), createdBy (1) or updatedBy (2) alone; an item bob
     // added (3); updatedAt (4) or have (5) changed too; null set back to the caller's uid (6);
-    // nothing left to null (7); the list deleting (8); the caller's uid set to bob's (9).
+    // nothing left to null (7); the list deleting (8); the caller's uid set to bob's (9). M2-13,
+    // former members (Q1 A): both nulled, alice's (removed from H1) and dan's (no member) (10); dan's
+    // while he is a member of H1 (11); alice's as the list's creator, removed from H1 before she
+    // unshared it, so only formerUid's creator test denies it (12).
     "item: anonymise": (n) => {
         const [uid, lid] = writer(n);
-        const v = (n >> 2) % 10;
+        const v = (n >> 2) % 13;
         const kept: m.Doc = v === 7 ? { createdBy: null, updatedBy: null } : {};
+        const by = new Map<number, m.Value>([
+            [3, BOB],
+            [6, null],
+            [10, ALICE],
+            [11, DAN],
+            [12, ALICE],
+        ]);
         const stored: m.Doc = {
             ...STORED_ITEM,
-            ...{ createdBy: [3, 6].includes(v) ? (v === 3 ? BOB : null) : uid, updatedBy: uid },
+            ...{
+                createdBy: by.has(v) ? (by.get(v) ?? null) : uid,
+                updatedBy: v === 10 ? DAN : uid,
+            },
             ...kept,
         };
         const changed = Array.of<m.Doc>(
@@ -555,7 +568,9 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             { createdBy: null, updatedBy: null },
             { createdBy: BOB },
         )[v] ?? { createdBy: null, updatedBy: null };
-        const world = v === 8 ? flagged(lid) : ITEMED;
+        const dans = v === 11 ? { [m.member(H1, DAN)]: MEMBER } : {};
+        const hers = v === 12 ? { [list(lid)]: { ...ITEMED[list(lid)], createdBy: ALICE } } : {};
+        const world = { ...(v === 8 ? flagged(lid) : ITEMED), ...dans, ...hers };
         return draft(uid, { ...world, [item(lid)]: stored }, up(item(lid), changed));
     },
     // M2-11, the flag (Update list shape 4): by writer(n); by (n >> 2) % 5: the flag (0); deleting

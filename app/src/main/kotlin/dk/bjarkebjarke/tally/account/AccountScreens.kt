@@ -15,6 +15,7 @@ class AccountScreens(
     private val account: AccountViewModel,
     private val yourName: YourNameViewModel,
     private val deleteAccount: DeleteAccountViewModel,
+    private val export: ExportViewModel,
     private val changePassword: ChangePasswordViewModel,
 ) {
     @Composable
@@ -30,7 +31,7 @@ class AccountScreens(
             if (form.changed) changed()
             if (onTop) changePassword.closed()
         }
-        AccountRoute(account, yourName, deleteAccount, onBack, onChangePassword, onGoToHousehold)
+        AccountRoute(account, yourName, deleteAccount, export, onBack, onChangePassword, onGoToHousehold)
     }
 
     @Composable
