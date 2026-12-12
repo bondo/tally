@@ -42,9 +42,10 @@ import java.time.Instant
  * are read with `ServerTimestampBehavior.ESTIMATE`, so a list just written sorts right before the server answers
  * (PLAN 3.2), and each listener reports its snapshot's `hasPendingWrites` to the session (M2.md L19).
  *
- * Create, rename and the delete's flag are queued and not awaited: offline they would never answer, and the change
- * shows at once (M2.md L4); a write the rules deny shows as the listener dropping or reverting it. Share and stop
- * sharing await their write (SYNC-03); delete then awaits its flag and runs [ListDeletePass].
+ * Create and rename are queued and not awaited: offline they would never answer, and the change shows at once (M2.md
+ * L4); a write the rules deny shows as the listener dropping or reverting it. Delete queues its flag the same way, so
+ * the list leaves the overview at once, then awaits it and runs [ListDeletePass]; share and stop sharing await their
+ * write (SYNC-03).
  */
 class FirestoreLists internal constructor(
     private val session: FirestoreSession,
