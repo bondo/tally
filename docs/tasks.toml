@@ -3282,7 +3282,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-29", "M2-20", "M2-19.1.1"]
-notes = "Split from M2-31 before review. OpenListViewModel (sorted items per list type, progress from the items, Show only missing reset by every open, the tick through Items.setHave, last-opened time stored once per open and not for a list that is gone), ListRows.sharingOf for the Shared-by line, the Items binding in ListModule, the strings and the empty-state icon the screens use. Unit tests with fakes"
+notes = "Split from M2-31 before review. OpenListViewModel (sorted items per list type, progress from the items, Show only missing reset by every open, the tick through Items.setHave, last-opened time stored once per open and not for a list that is gone), ListRows.sharingOf for the Shared-by line, the Items binding in ListModule. Unit tests with fakes"
 
 [[task]]
 id = "M2-31.2"

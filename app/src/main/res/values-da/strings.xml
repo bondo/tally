@@ -217,14 +217,4 @@
     <string name="new_list_type_fixed">Typen kan ikke ændres senere.</string>
     <string name="new_list_cancel">Annuller</string>
     <string name="new_list_create">Opret</string>
-    <string name="open_list_back">Tilbage</string>
-    <string name="open_list_show_missing">Vis kun manglende</string>
-    <string name="open_list_nothing_missing">Du har dem alle</string>
-    <string name="open_list_add_item">Tilføj ting</string>
-    <string name="open_list_have_it">Jeg har den: %1$s</string>
-    <string name="open_list_re_released">Genudgivet %1$d</string>
-    <string name="open_list_kind_collection">Samling</string>
-    <string name="open_list_empty_title">Listen er tom</string>
-    <string name="open_list_empty_body_plain">Tilføj den første ting.</string>
-    <string name="open_list_empty_body_collection">Tilføj den første ting. Årstal kan du tilføje nu eller senere.</string>
 </resources>
