@@ -3461,14 +3461,17 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "an implementer hands off at about 30% context"),
         (ORCH, "a fix round goes to a fresh implementer"),
         (ORCH, "a pr above 500 counted lines is split before its first review round"),
-        (ORCH, "trigger: 400k tokens or 80% of its context window, whichever comes first, or the hook hard stage if that is earlier; no orchestrator runs on a 200k window (owner decision 7648145602"),
-        (ORCH, "hand over at 400k tokens or 80% of your context window, whichever comes first, or at the hook hard stage if that is earlier; no orchestrator runs on a 200k window (owner decision 7648145602"),
+        (ORCH, "trigger: 400k tokens or 80% of its context window, whichever comes first, or the hook hard stage if that is earlier; "
+        "no orchestrator runs on a 200k window (owner decision 7648145602"),
+        (ORCH, "hand over at 400k tokens or 80% of your context window, whichever comes first, or at the hook hard stage if that is earlier; "
+        "no orchestrator runs on a 200k window (owner decision 7648145602"),
         ("implementer", "hand off at about 30% context"),
         ("implementer", "a pr above 500 counted lines is split before its first review round"),
         ("reviewer", "max for the first reviewer of a pr labelled `area:security-rules` or `area:sync-merge`, in every round"),
         ("second-reviewer", "opus, high effort, per `agents/roles.yaml`"),
         ("planner", "plan prs at about 400 counted lines; a pr above 500 is split before its first review round"),
-        ("orchestrator", "at 400k tokens or 80% of its context window, whichever comes first, or at the hook hard stage if that is earlier; no orchestrator runs on a 200k window (owner decision 7648145602"),
+        ("orchestrator", "at 400k tokens or 80% of its context window, whichever comes first, or at the hook hard stage if that is earlier; "
+        "no orchestrator runs on a 200k window (owner decision 7648145602"),
         ("orchestrator", "up to about 150 changed lines when they touch only tests or docs"),
         ("orchestrator", "a fresh implementer from `handoff/<branch>.md` when the running one is above 30% context"),
     )

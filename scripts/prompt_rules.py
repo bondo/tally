@@ -543,15 +543,18 @@ _STALE_7368 = (
 )
 
 
-# docs/DECISIONS.md HO1 (owner decision 7648145602): the orchestrator hands over at 400k tokens or 80% of its window, whichever comes first, or at the hook
-# hard stage if earlier (it replaces the 50% of 7516269384 and the 200k rule of 7158603054 item 2). Pinned in ORCHESTRATION 5 and 8.1, the orchestrator prompt, the
-# orchestrator card and roles.yaml; test_prompt_rules.Decisions7457791636Tests lists the phrases.
+# docs/DECISIONS.md HO1 (owner decision 7648145602): the orchestrator hands over at 400k tokens or 80% of its window, whichever comes first, or at
+# the hook hard stage if earlier (it replaces the 50% of 7516269384 and the 200k rule of 7158603054 item 2). Pinned in ORCHESTRATION 5 and 8.1,
+# the orchestrator prompt, the orchestrator card and roles.yaml; test_prompt_rules.Decisions7457791636Tests lists the phrases.
 _DECISIONS_7457_ORCH = tuple(re.escape(t) for t in (
-    "Trigger: 400k tokens or 80% of its context window, whichever comes first, or the hook hard stage if that is earlier; no orchestrator runs on a 200k window (owner decision 7648145602",
-    "Hand over at 400k tokens or 80% of your context window, whichever comes first, or at the hook hard stage if that is earlier; no orchestrator runs on a 200k window (owner decision 7648145602",
+    "Trigger: 400k tokens or 80% of its context window, whichever comes first, or the hook hard stage if that is earlier; "
+    "no orchestrator runs on a 200k window (owner decision 7648145602",
+    "Hand over at 400k tokens or 80% of your context window, whichever comes first, or at the hook hard stage if that is earlier; "
+    "no orchestrator runs on a 200k window (owner decision 7648145602",
 ))
 _DECISIONS_7457_ORCHESTRATOR = tuple(re.escape(t) for t in (
-    "at 400k tokens or 80% of its context window, whichever comes first, or at the hook hard stage if that is earlier; no orchestrator runs on a 200k window (owner decision 7648145602",
+    "at 400k tokens or 80% of its context window, whichever comes first, or at the hook hard stage if that is earlier; "
+    "no orchestrator runs on a 200k window (owner decision 7648145602",
 ))
 _DECISIONS_7457_ROLES = tuple(re.escape(t) for t in (
     "orchestrator_handover_at_tokens: 400000",
@@ -559,7 +562,8 @@ _DECISIONS_7457_ROLES = tuple(re.escape(t) for t in (
     "handoff at a batch boundary at 400k tokens or 80% of the window, whichever comes first",
 ))
 _DECISIONS_7457_CARD_HANDOVER = (
-    re.escape("at 400k tokens or 80% of your context window, whichever comes first, or at the hook hard stage if that is earlier; no orchestrator runs on a 200k window (owner decision 7648145602"),)
+    re.escape("at 400k tokens or 80% of your context window, whichever comes first, or at the hook hard stage if that is earlier; "
+    "no orchestrator runs on a 200k window (owner decision 7648145602"),)
 # docs/DECISIONS.md alignment (owner decision 7541568913 item 6 and the "process-doc changes for a later tooling PR" of #738): where the standing
 # decisions live (MS2), who sets the cap and who holds a slot (PC1, PC3), "up to date" stays off (MG4), the owner-task status flip (MG1), before and after
 # performance figures (MT1) and the permanent `verify.sh --fast` for UI and docs tasks (MT3). test_prompt_rules.DecisionsDocAlignmentTests lists the phrases.
@@ -1225,7 +1229,8 @@ RULES = (
             r"`handover` comment", r"§8\.1 bootstrap prompt", r"until its `handover-ack`",
             r"only the triggers listed in your own handover comment", r"`handover-released`",
         ),
-        "two-phase handover at 400k tokens or 80% of its window, whichever first, or the hook hard stage if earlier (owner decision 7648145602, docs/DECISIONS.md HO1), "
+        "two-phase handover at 400k tokens or 80% of its window, whichever first, or the hook hard stage if earlier "
+        "(owner decision 7648145602, docs/DECISIONS.md HO1), "
         "first batch boundary: "
         "comment, successor, ack, release (§5); depth 6 or more: the owner starts the successor",
         forbidden=(r"at about 50% context", r"at about 80% context", r"at about 80% of a 1m window", r"at about 35% of a 1m window",
@@ -1942,7 +1947,8 @@ RULES = (
     ),
     Rule(
         "token-savings-orchestrator", ("orchestrator",),
-        (r"at 400k tokens or 80% of its context window, whichever comes first, or at the hook hard stage if that is earlier; no orchestrator runs on a 200k window \(owner decision 7648145602",
+        (r"at 400k tokens or 80% of its context window, whichever comes first, or at the hook hard stage if that is earlier; "
+        r"no orchestrator runs on a 200k window \(owner decision 7648145602",
          r"up to about 150 changed lines when they touch only tests or docs",
          r"a fresh implementer from `handoff/<branch>\.md` when the running one is above 30% context"),
         "the orchestrator hands over at 400k tokens or 80% of its window (docs/DECISIONS.md HO1; owner decision 7648145602)",
@@ -2769,8 +2775,10 @@ DOC_RULES = (
             "an implementer hands off at about 30% context",
             "a fix round goes to a fresh implementer",
             "a pr above 500 counted lines is split before its first review round",
-            "trigger: 400k tokens or 80% of its context window, whichever comes first, or the hook hard stage if that is earlier; no orchestrator runs on a 200k window (owner decision 7648145602",
-            "hand over at 400k tokens or 80% of your context window, whichever comes first, or at the hook hard stage if that is earlier; no orchestrator runs on a 200k window (owner decision 7648145602",
+            "trigger: 400k tokens or 80% of its context window, whichever comes first, or the hook hard stage if that is earlier; "
+            "no orchestrator runs on a 200k window (owner decision 7648145602",
+            "hand over at 400k tokens or 80% of your context window, whichever comes first, or at the hook hard stage if that is earlier; "
+            "no orchestrator runs on a 200k window (owner decision 7648145602",
             "the first reviewer is the primary reviewer in every round (owner decision 7158603054, item 1)",
         )),
         "ORCHESTRATION carries the token-savings rules: effort, implementer context and fix rounds, PR size, the 150-line re-check, "
