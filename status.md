@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 268/286 (93%) | 18 |
-| M2 | Inventory lists | 50/111 (45%) | 61 |
+| M2 | Inventory lists | 51/111 (45%) | 60 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 50/111 done (45%), 61 open.
+**Progress:** 51/111 done (45%), 60 open.
 
 ### Tasks
 
@@ -611,7 +611,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-21, M2-22, M2-23, M2-24, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
 | M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-21, M2-22, M2-23, M2-24, M2-40, M2-25, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-35, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.4, M2-49.5, M2-38, M2-39, M2-81, M2-82 | implementer |  |
 | M2-81 | Rules tests&#58; the beforeAll initializeTestEnvironment of a suite times out at Jest's 5,000 ms hoo… | ready | none | implementer |  |
-| M2-82 | Tooling&#58; scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and … | in progress | none | implementer | [#832](https://github.com/bondo/tally/issues/832) |
+| M2-82 | Tooling&#58; scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and … | done | none | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -679,7 +679,6 @@ flowchart LR
     n57["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n58["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n59["M2-81 Rules tests: the beforeAll initializeTe… (ready)"]:::ready
-    n60["M2-82 Tooling: scripts/session_sweep.py for… (in progress)"]:::progress
     n9 --> n0
     n10 --> n0
     n11 --> n0
@@ -883,7 +882,6 @@ flowchart LR
     n56 --> n58
     n57 --> n58
     n59 --> n58
-    n60 --> n58
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1066,7 +1064,6 @@ flowchart LR
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
 - **PR to merge** [#822](https://github.com/bondo/tally/issues/822): M2-20&#58; the counted tick, untick and delete (part 1 of M2-20)
 - **PR to merge** [#831](https://github.com/bondo/tally/issues/831): M2-83&#58; orchestrator handover at 400k tokens or 80% of the window
-- **PR to merge** [#833](https://github.com/bondo/tally/issues/833): M2-85&#58; Fix ItemsEmulatorTest offline-edit flake (draft&#58; diagnosis first)
 - **task** M1-FU: waits on M1-48, M1-230, M1-240 +12
 - **task** M1-230: waits on M1-229
 - **task** M1-240: waits on M1-234, M1-235, M1-236
