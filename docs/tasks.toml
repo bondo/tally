@@ -3808,7 +3808,7 @@ notes = "Split from M2-49 (size). Pure Kotlin in core/domain, whole numbers only
 id = "M2-49.2"
 title = "TOTP Firebase adapter: enrol, finish, turn off, with the enrollment refusal as its own answer"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-49.1"]
@@ -3821,8 +3821,38 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-49.2", "M1-22.1"]
-notes = "Split from M2-49 (size). The resolver for sign-in (AUTH-07.1, AUTH-08.4) and the second factor at PasswordAuthentication.reauthenticate and the recent sign-in of M1-32 (AUTH-04.4); the view model of wireframe 31: a wrong code is a field error, too many attempts is the try-again-later message (AUTH-09.3). About 350 counted lines"
+depends_on = ["M2-49.2", "M1-22.1", "M2-49.3.1", "M2-49.3.2", "M2-49.3.3"]
+notes = "Split from M2-49 (size), then split again (about 350 counted lines in one PR came to three concerns): closes when M2-49.3.1, M2-49.3.2 and M2-49.3.3 are all done. The resolver for sign-in (AUTH-07.1, AUTH-08.4) and the second factor at PasswordAuthentication.reauthenticate and the recent sign-in of M1-32 (AUTH-04.4); the view model of wireframe 31: a wrong code is a field error, too many attempts is the try-again-later message (AUTH-09.3)"
+
+[[task]]
+id = "M2-49.3.1"
+title = "Second factor domain: SecondFactorRequired, SecondFactorResolver, SecondFactor.submit"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-49.2"]
+notes = "Split from M2-49.3 (size). Pure Kotlin in core/domain: PasswordAnswer.SecondFactorRequired (a sign-in or re-auth that needs the code; nothing maps it yet), the SecondFactorResolver port (resolve(TotpCode): TotpAnswer completes the sign-in or re-auth that last answered SecondFactorRequired; NotSignedIn when none waits) with its fake, and SecondFactor.submit(text) with SecondFactorResult (Done, WrongCode as a field error for anything but six digits without asking, NeedsConnection checked before asking, TooManyAttempts, Expired, Failed). About 150 counted lines"
+
+[[task]]
+id = "M2-49.3.2"
+title = "Second factor at sign-in: Firebase resolver and PasswordSignInResult.SecondFactorNeeded"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-49.3.1"]
+notes = "Split from M2-49.3 (size). FirebasePasswordAuthentication.signIn catches FirebaseAuthMultiFactorException and answers SecondFactorRequired, holding the MultiFactorResolver; a Firebase SecondFactorResolver resolves it with TotpMultiFactorGenerator.getAssertionForSignIn; PasswordAccount.signIn answers PasswordSignInResult.SecondFactorNeeded, handled in EmailSignInViewModel (AUTH-07.1, AUTH-08.4). Unit test on a faked MultiFactorException mapping; Auth-emulator tests of the paths without a factor. About 150 counted lines"
+
+[[task]]
+id = "M2-49.3.3"
+title = "Second factor at re-auth and the code screen's view model (wireframe 31)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-49.3.2", "M1-32.1"]
+notes = "Split from M2-49.3 (size). PasswordAuthentication.reauthenticate answers SecondFactorRequired for a user with the factor and the change-password and recent-sign-in results (M1-22.1, M1-32) carry it on (AUTH-04.4); the view model of wireframe 31 over SecondFactor.submit: a wrong code is a field error, too many attempts the try-again-later message (AUTH-09.3). About 200 counted lines"
 
 [[task]]
 id = "M2-49.4"
