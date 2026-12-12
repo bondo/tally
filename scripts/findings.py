@@ -1,0 +1,198 @@
+"""The findings parser shared by spawn_msg.py and round_rows.py (M1-231), and by the scripts that follow (M1-232, M1-233, M1-234).
+
+Reads a PR's comment list (REST `issues/N/comments` items) and returns the review rounds in the fenced `json` findings blocks of the
+OWNER's finished round comments (REVIEW.md "Findings format"; a comment that starts `ROUND IN PROGRESS` is skipped, its findings are partial).
+
+Two modes of `rounds`:
+  lenient (default, spawn_msg.py): a block it cannot read is skipped, as a spawn message must still be written.
+  strict (round_rows.py): a block that is a findings block (its text names `round`, `reviewed_range` or `findings`) and is malformed is a
+  FindingsError naming the comment, never a skipped round. A JSON block that is no findings block (a state block) is ignored in both.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import NamedTuple
+
+import orch_wake
+
+FetchError = orch_wake.FetchError
+JSON_BLOCK_RE = re.compile(r"^```json[ \t]*\n(.*?)^```[ \t]*$", re.S | re.M)
+RANGE_HEAD_RE = re.compile(r"\s*([0-9a-f]{7,40})\b")  # a round's reviewed_range end: short SHAs and trailing text occur
+RANGE_BASE_RE = re.compile(r"\s*([0-9a-f]{7,40})")
+FINDING_ID_RE = re.compile(r"[RSD]([1-9][0-9]*)-[0-9]+")
+SEVERITIES = ("blocker", "major", "minor", "nit")
+STATUSES = ("open", "fixed", "disputed", "withdrawn", "deferred")
+SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,100}")
+RESULT_SESSION_RE = re.compile(r"^WORKER-RESULT[ \t]*$.*?^session:[ \t]*(.*?)[ \t]*$", re.S | re.M)
+FINDINGS_HINT_RE = re.compile(r'"(?:round|reviewed_range|findings)"')
+MAX_PAGES = 30
+# A deferral line as the decider writes it (FOLLOW-UPS 6): `R9-03 minor -> #52 (target M1)` in the PR body list,
+# `[decision:] defer R9-03 -> #52` in a decision comment.
+DEFER_RE = re.compile(r"^[ \t]*(?:[-*][ \t]+)?(?:decision:[ \t]*)?(?:defer[ \t]+)?`?([A-Z]\d+-\d+)`?(?:[ \t]+[a-z]+)?[ \t]*(?:→|->)[ \t]*#(\d+)", re.M)
+DEFERRED_SECTION_RE = re.compile(r"^#{2,4}[ \t]+Deferred follow-ups[ \t]*$(.*?)(?=^#{1,4}[ \t]|\Z)", re.S | re.M)
+
+
+class FindingsError(Exception):
+    pass
+
+
+class Round(NamedTuple):
+    round: int
+    head: str | None  # the end of reviewed_range (None when unreadable, lenient mode only)
+    verdict: str
+    cid: object  # the comment id
+    findings: list
+    base: str | None = None  # the start of reviewed_range
+    created_at: str = ""  # the comment's date, YYYY-MM-DD (strict mode only)
+    session: str = ""  # the `session:` line of the comment's WORKER-RESULT ("" when it has none)
+
+
+def one_line(text):
+    return re.sub(r"\s+", " ", str(text)).strip()
+
+
+def _fail(cid, why):
+    raise FindingsError(f"comment {cid}: {why}")
+
+
+def _check_finding(cid, f):
+    if not isinstance(f, dict) or not isinstance(f.get("id"), str) or not FINDING_ID_RE.fullmatch(f["id"]):
+        _fail(cid, f"a finding has no id of the form R1-01 (R, S or D, round, number): {one_line(f)[:80]}")
+    if f.get("severity") not in SEVERITIES:
+        _fail(cid, f"finding {f['id']} has severity {f.get('severity')!r}, not one of {', '.join(SEVERITIES)}")
+    if f.get("status") not in STATUSES:
+        _fail(cid, f"finding {f['id']} has status {f.get('status')!r}, not one of {', '.join(STATUSES)}")
+
+
+def _strict_round(cid, data, created):
+    """The checked Round of one findings block, or a FindingsError naming the comment."""
+    rnd = data.get("round")
+    if isinstance(rnd, bool) or not isinstance(rnd, int) or rnd < 1:
+        _fail(cid, f"round is {rnd!r}, not a whole number from 1")
+    rng = data.get("reviewed_range")
+    base, _, end = rng.partition("..") if isinstance(rng, str) else ("", "", "")
+    base_m, head_m = RANGE_BASE_RE.fullmatch(base), RANGE_HEAD_RE.match(end)
+    if not base_m or not head_m:
+        _fail(cid, f"reviewed_range {rng!r} is not <base>..<head> with SHAs of 7 to 40 hex digits")
+    found = data.get("findings")
+    if not isinstance(found, list):
+        _fail(cid, "findings is missing or not a list")
+    for f in found:
+        _check_finding(cid, f)
+    verdict = data.get("verdict")
+    if not isinstance(verdict, str) or not verdict.strip():
+        _fail(cid, "verdict is missing")
+    if not isinstance(created, str) or not re.match(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", created):
+        _fail(cid, "created_at is missing or not a date (the row's date is never guessed)")
+    return rnd, head_m.group(1), one_line(verdict), found, base_m.group(1), created[:10]
+
+
+def result_session(cid, body, strict):
+    """The `session:` line of the comment's WORKER-RESULT block: "" when there is none (or, lenient, when it is no session id)."""
+    m = RESULT_SESSION_RE.search(body)
+    if not m:
+        return ""
+    if SESSION_RE.fullmatch(m.group(1)):
+        return m.group(1)
+    if strict:
+        _fail(cid, f"the WORKER-RESULT session line {m.group(1)[:40]!r} is not a session id")
+    return ""
+
+
+def rounds(comments, strict=False):
+    """[Round] sorted by round (comment order within a round), from the OWNER's finished round comments only (see the module text)."""
+    out = []
+    for c in comments:
+        if not isinstance(c, dict) or c.get("author_association") != "OWNER" or not isinstance(c.get("body"), str):
+            continue
+        if c["body"].lstrip().startswith("ROUND IN PROGRESS"):
+            continue
+        cid = c.get("id", "?")
+        for m in JSON_BLOCK_RE.finditer(c["body"]):
+            try:
+                data = json.loads(m.group(1))
+            except json.JSONDecodeError:
+                if strict and FINDINGS_HINT_RE.search(m.group(1)):
+                    _fail(cid, "the findings block is not valid JSON")
+                continue
+            if strict and isinstance(data, dict) and any(k in data for k in ("round", "reviewed_range", "findings")):
+                rnd, head, verdict, found, base, day = _strict_round(cid, data, c.get("created_at"))
+                out.append(Round(rnd, head, verdict, cid, found, base, day, result_session(cid, c["body"], True)))
+                break
+            if not isinstance(data, dict) or isinstance(data.get("round"), bool) or not isinstance(data.get("round"), int):
+                continue
+            found = [f for f in data["findings"] if isinstance(f, dict) and isinstance(f.get("id"), str)] if isinstance(data.get("findings"), list) else []
+            head = RANGE_HEAD_RE.match(str(data.get("reviewed_range", "")).partition("..")[2])
+            out.append(Round(data["round"], head.group(1) if head else None, one_line(data.get("verdict", "unknown")), cid, found,
+                             session=result_session(cid, c["body"], False)))
+            break
+    return sorted(out, key=lambda r: r.round)
+
+
+def latest_findings(history):
+    """Finding id -> its latest record (a later round overrides an earlier one)."""
+    latest = {}
+    for r in history:
+        for f in r.findings:
+            latest[f["id"]] = f
+    return latest
+
+
+def owner_texts(comments):
+    return [c["body"] for c in comments if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str)]
+
+
+def deferral_links(pr, comments):
+    """Finding id -> follow-up issue number, from the PR body's `### Deferred follow-ups` list (an owner-written PR only) and the owner's comments."""
+    texts = owner_texts(comments)
+    body = pr.get("body")
+    section = DEFERRED_SECTION_RE.search(body) if pr.get("author_association") == "OWNER" and isinstance(body, str) else None
+    texts += [section.group(1)] if section else []
+    return {m.group(1): m.group(2) for t in texts for m in DEFER_RE.finditer(t)}
+
+
+def is_deferred(record, fid, links):
+    """A finding counts as deferred when its latest round JSON says `deferred`, or says anything but fixed, withdrawn or disputed while a link
+    names it (ready_deferred, FOLLOW-UPS 4 step 3: the round JSON stays `open`)."""
+    return record.get("status") == "deferred" or (fid in links and record.get("status") not in ("fixed", "withdrawn", "disputed"))
+
+
+def flatten(data):
+    return [x for page in data for x in (page if isinstance(page, list) else [page])]
+
+
+def read_json(dest, name, need_list=False):
+    try:
+        text = (Path(dest) / name).read_text(encoding="utf-8")
+    except OSError as e:
+        raise FindingsError(f"{name}: cannot read ({e.strerror or e})") from None
+    if not text.strip():
+        raise FindingsError(f"{name}: empty (never read as no data)")
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        raise FindingsError(f"{name}: not JSON") from None
+    if need_list:
+        if not isinstance(data, list):
+            raise FindingsError(f"{name}: not a list (an API error body?)")
+        return flatten(data)
+    if not isinstance(data, dict):
+        raise FindingsError(f"{name}: not an object (an API error body?)")
+    return data
+
+
+def fetch_list(run, path):
+    """Every item of a REST list endpoint, paged with per_page and page; a failed or empty answer is an error (FetchError)."""
+    items = []
+    for page in range(1, MAX_PAGES + 1):
+        call = ["gh", "api", path, "-X", "GET", "-f", "per_page=100", "-f", f"page={page}"]
+        got = orch_wake._pages(orch_wake._need(run, call), " ".join(call))
+        if not isinstance(got, list):
+            raise FetchError(f"{' '.join(call)}: the answer is not a list")
+        items += got
+        if len(got) < 100:
+            return items
+    raise FetchError(f"{path}: more than {MAX_PAGES} pages")
