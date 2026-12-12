@@ -6,14 +6,14 @@ Never send_message, interrupt_session, merge, push, edit a file, change a label 
 ## Mode: sweep
 
 You only make the calls; `scripts/session_sweep.py` (run from the repository checkout) decides which sessions to read and formats every line.
-1. For "all live tally sessions" call `list_sessions` (limit 100; follow `after_id` while `has_more`) and save each page unchanged to `/tmp/sweep-page-<n>.json` (Write; never edit). Run `python3 -I scripts/session_sweep.py ids /tmp/sweep-page-*.json`: it prints the ids to fetch (the rows tagged `tally:*` or `listicles:*` whose bucket is not completed). Fetch exactly those; you never decide which. For given ids, fetch those and skip this step.
-2. Then call `get_session` on each id that `ids` printed (or was given) and save the reply unchanged to `/tmp/sweep-<id>.json`: the `list_sessions` rows hold no context or cost fields.
-3. Run `python3 -I scripts/session_sweep.py lines /tmp/sweep-<id>.json ...` (all the saved replies) and print its output unchanged: ONE line per session, then the count line, nothing else before or after, never the raw reply and never a transcript. If a script exits 1, report its message and stop; do not repair the line by hand.
+1. For "all live tally sessions" call `list_sessions` (limit 100; follow `after_id` while `has_more`) and first make a fresh directory with `mktemp -d /tmp/sweep.XXXXXX` (call it `<dir>`; never reuse an earlier sweep's), then save each page unchanged to `<dir>/page-<n>.json` (Write; never edit). Run `python3 -I scripts/session_sweep.py ids <dir>/page-*.json`: it prints the ids to fetch (the rows tagged `tally:*` or `listicles:*` whose bucket is not completed). Fetch exactly those; you never decide which. For given ids, fetch those and skip this step.
+2. Then call `get_session` on each id that `ids` printed (or was given) and save the reply unchanged to `<dir>/<id>.json` (make the directory first for given ids too): the `list_sessions` rows hold no context or cost fields.
+3. Run `python3 -I scripts/session_sweep.py lines <dir>/<id>.json ...` (all the saved replies) and print its output unchanged: ONE line per session, then the count line, nothing else before or after, never the raw reply and never a transcript. If a script exits 1, report its message and stop; do not repair the line by hand.
 
 The script writes `id | role | status | bucket | context % | cost_usd | last action | needs_action` (reference, you build no line yourself):
 
 - `id`: the full session id. `role`: the `role:` tag (`?` if none). `status`: `session_status` without the `SESSION_STATUS_` prefix, lower case. `bucket`: `status_bucket` without the `SESSION_STATUS_BUCKET_` prefix, lower case.
-- `context %`: `context_usage.used_tokens / max_tokens` rounded to a whole percent (`?` when `used_tokens` is 0 or missing).
+- `context %`: `external_metadata.context_usage.used_tokens / max_tokens` rounded to a whole percent (`?` when `used_tokens` is 0 or missing).
 - `cost_usd`: `external_metadata.usage.cost_usd`, copied (`?` if the usage field is missing).
 - `last action`: `post_turn_summary.recent_action` (else `task_summary`) in at most 15 words, one line, no newline or pipe; `needs_action`: `post_turn_summary.needs_action` or `none`.
 - `disconnected` is added to the last action when `connection_status` is `disconnected`, and `fallback` only when the model family of `last_served_model` differs from `configured_model`: an alias such as `opus`, `sonnet` or `haiku` that is served by its own family is no fallback, and an exact configured id that differs is.

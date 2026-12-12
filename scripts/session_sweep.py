@@ -80,7 +80,8 @@ def cost_text(body):
 
 
 def context_text(body):
-    usage = body.get("context_usage")
+    em = body.get("external_metadata")
+    usage = em.get("context_usage") if isinstance(em, dict) else None
     used, size = (usage.get("used_tokens"), usage.get("max_tokens")) if isinstance(usage, dict) else (None, None)
     if not all(isinstance(n, int) and not isinstance(n, bool) for n in (used, size)) or used <= 0 or size <= 0:
         return "?"
