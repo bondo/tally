@@ -431,7 +431,8 @@ def race_problems(api, repo, base, head, files, tasks_merge=None):
     between this check and the merge call remains: a push to main in between is not seen.
     One exception (M1-241, owner request recorded on #808): every PR edits docs/tasks.toml, so each merge made the next one refuse. When that is the only
     shared file, and both sides only edit it in place (no rename, delete or add), `tasks_merge(head, tip of main)` decides: the merge of the two must be clean
-    in git and `scripts/tasks.py validate` must pass on the merged file (the PR's CI never saw main's new rows). Then the PR head and its approval stand."""
+    in git, the merged tree's scripts/tasks.py must be the very file this checkout validates with (a PR or a main that changes the validator refuses), and
+    `scripts/tasks.py validate` must pass on the merged file (the PR's CI never saw main's new rows). Then the PR head and its approval stand."""
     names = lambda entries: {name for f in entries for name in (f["filename"], f.get("previous_filename")) if name}  # noqa: E731  # justified: two-use local helper
     mine = names(files)
     answer = api.get(f"repos/{repo}/compare/{base}...{head}") or {}
@@ -614,6 +615,9 @@ class GitMergeTree:
         tree = self(p1, p2)
         if tree is None:
             return [f"the merge with the change of {BASE} conflicts in git"]
+        merged = self._git("rev-parse", f"{tree}:scripts/tasks.py").stdout.strip()  # an error (a missing file) refuses
+        if merged != self._git("hash-object", TASKS_PY).stdout.strip():  # R1-01 of #848: the validator main will have is the one that must run
+            return ["the scripts/tasks.py of the merged tree is not the one this checkout validates with (the PR or main changed it)"]
         text = self._git("cat-file", "blob", f"{tree}:{TASKS_TOML}").stdout
         try:
             res = subprocess.run([sys.executable, "-I", "-X", "utf8", TASKS_PY, "validate", "--file", "-"], input=text, capture_output=True, encoding="utf-8",

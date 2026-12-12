@@ -76,7 +76,7 @@ WRAPPER_PREFIX = re.compile(r"(^|/)(" + "|".join(map(re.escape, PINNED_WRAPPERS)
 # in place of a standard library module or repo_slug.py (merge_ready.py puts scripts/ first on sys.path; see merge_ready_shadow). A legitimate edit
 # of either file updates its pin in the same reviewed tooling PR (test_guard_merge_ready.py fails until it does). Owner decision 7412178313 item 1
 # on #545: the orchestrator runs the call itself, so the checkout must also be a clean one of origin/main (merge_ready_checkout_problem).
-MERGE_READY_SHA256 = "41d4dd6167ad4b09ef5e4aab0e53e622ee3d6c78d845d320c9d91740392a3f54"
+MERGE_READY_SHA256 = "ab5bcf5497a24adb9d027ae6ff83be0e9423f079d31b601aee9612c75e662560"
 REPO_SLUG_SHA256 = "65666ea6c13c20c0f2530c60357913e0cd2c4a71e877d0b9890566774d3f9ead"
 MERGE_READY_PINS = {"merge_ready.py": MERGE_READY_SHA256, "repo_slug.py": REPO_SLUG_SHA256}
 MERGE_KINDS = ("working-draft-docs", "tasks-sync", "dependabot", "general")  # merge_ready.KINDS without owner-batch, which takes --approval

@@ -1976,7 +1976,7 @@ class TasksTomlMergeGitTests(unittest.TestCase):
         real = subprocess.run
 
         def run_(args, **kw):
-            if merge_ready.TASKS_PY in args:
+            if "validate" in args:
                 raise OSError("no python")
             return real(args, **kw)
 
