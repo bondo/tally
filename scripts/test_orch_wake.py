@@ -541,6 +541,14 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertEqual(sorted(json.loads((self.dir / "pr-commits.json").read_text())), ["319"])
         self.assertFalse([c for c in self.lines(gh) if "pulls/331/commits" in c])
 
+    def test_a_merged_golden_update_pr_gets_its_commit_list_fetched_and_an_unlabelled_one_does_not(self):  # M1-228
+        closed = json.dumps([{"number": 300, "merged_at": AFTER}, {"number": 302, "merged_at": AFTER}])
+        gh = self.fetch(FakeGh({CLOSED: closed, f"repos/{SLUG}/pulls/302": json.dumps(acc.merged(302, "bondo", labels=["golden-update"])),
+                                f"repos/{SLUG}/pulls/302/commits": json.dumps([[acc.AGENT]])}))
+        self.assertEqual(sorted(json.loads((self.dir / "pr-commits.json").read_text())), ["302", "319"])
+        self.assertTrue([c for c in self.lines(gh) if "pulls/302/commits" in c])
+        self.assertFalse([c for c in self.lines(gh) if "pulls/300/commits" in c])
+
     def test_a_listed_branch_that_is_no_claude_branch_is_fetched_and_an_unlisted_claude_branch_is_not(self):
         state = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(listing("m1/b")), "comments": 12})}
         gh = self.fetch(FakeGh(state))
@@ -688,6 +696,26 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("M1-20", out)
         self.assertIn(str(self.dir), out)  # the fetched files stay for the orchestrator's next steps
+
+    def test_online_run_passes_the_follower_to_the_accident_check_and_offline_does_not(self):  # M1-228
+        seen = []
+        real = orch_wake.accident_check.check
+
+        def spy(inputs, since, **kw):
+            seen.append(kw)
+            return real(inputs, since, **kw)
+
+        with mock.patch.object(orch_wake.accident_check, "check", spy), \
+                mock.patch.object(orch_wake, "make_runner", return_value=FakeGh()), \
+                mock.patch.object(orch_wake, "make_dir", return_value=self.dir), \
+                mock.patch.object(orch_wake.repo_slug, "resolve", return_value=SLUG):
+            run_main()
+            run_main("--offline", str(self.dir))
+        self.assertEqual(len(seen), 2)
+        online, offline = seen
+        self.assertEqual((online["repo"], online["base"], online["merge_tree_for"]), (SLUG, merge_ready.BASE, merge_ready.GitMergeTree))
+        self.assertIsInstance(online["api"], merge_ready.GhApi)
+        self.assertEqual(offline, {})
 
     def test_online_fetch_failure_exits_nonzero_and_says_so(self):
         with mock.patch.object(orch_wake, "make_runner", return_value=FakeGh(fail=("search/issues",))), \

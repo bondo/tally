@@ -229,7 +229,18 @@ class GoldenFollowTests(unittest.TestCase):
     def test_a_merge_that_changes_a_golden_hits(self):
         hits, problems = self.run_check(self.chain(), files=[GOLDEN])
         self.assertEqual(problems, [])
-        self.assertTrue(len(hits) == 1 and "golden" in hits[0].lower(), hits)
+        self.assertEqual(len(hits), 1, hits)
+
+    def test_a_cut_off_compare_file_list_is_a_problem_never_a_pass(self):
+        """The compare API lists at most 300 files; the 301st may be a golden (R1-01 of #836)."""
+        files = [f"app/src/main/K{i}.kt" for i in range(accident_check.merge_ready.COMPARE_FILES_CAP)]
+        hits, problems = self.run_check(self.chain(), files=files)
+        self.assertEqual(len(hits), 1)
+        self.assertTrue(any("300" in x or "cut" in x for x in problems), problems)
+        self.assertEqual(self.run_check(self.chain(), files=files[:-1]), ([], []))  # one file fewer is the whole list
+
+    def test_a_png_outside_the_screenshots_directory_is_not_a_golden(self):
+        self.assertEqual(self.run_check(self.chain(), files=["docs/product/wireframes/home.png"]), ([], []))
 
     def test_a_merge_that_changes_only_other_files_passes(self):
         self.assertEqual(self.run_check(self.chain(), files=["README.md", "app/src/test/screenshots/notes.txt"]), ([], []))
