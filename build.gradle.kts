@@ -168,7 +168,7 @@ val testLicenseeGate =
                 "com.google.android.gms:play-services-base:18.9.0",
                 "com.google.android.gms:play-services-basement:18.9.0",
                 "com.google.android.gms:play-services-fido:21.0.0",
-                "com.google.android.gms:play-services-identity-credentials:16.0.0-alpha08",
+                "com.google.android.gms:play-services-identity-credentials:16.0.0-alpha13",
                 "com.google.android.gms:play-services-tasks:18.4.0",
                 "com.google.android.libraries.identity.googleid:googleid:1.2.1",
                 "com.google.android.recaptcha:recaptcha:18.6.1",
