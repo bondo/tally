@@ -33,7 +33,7 @@ you do not remember.
 3. State (§3, §3.4): read the body, then the comments since the last `handover`. Run `scripts/state_body.py
    validate --comments N` on it; a `rotate:` line is a handover-boundary job (§3.5, §5.4). Write state with `scripts/state_body.py
    apply --issue N EDIT` (`--dry-run` first when unsure); by hand only for prose or an edit `apply` cannot express (orchestrator-state.md).
-4. Ready query (§4.3), the only way to pick work (`python3 -I scripts/orch_wake.py` gives the step 3 `validate`, the step 4 `ready` and `review` lists and the §7.6 item 1 inbox as one digest; `drift` and the comments since the handover stay as written): run it from the tasks ref, then `review` and `drift` (§4.4 for
+4. Ready query (§4.3), the only way to pick work (`python3 -I scripts/orch_wake.py` gives the step 3 `validate`, the step 4 `ready` and `review` lists and the §7.6 item 1 inbox as one digest; the comments since the handover stay as written): run it from the tasks ref. The digest's `## Drift` section carries `drift` (an unavailable section is a PROBLEM line, never no drift); run `drift` by hand only for a digest whose Drift section is not available (§4.4 for
    how a status changes).
 5. Collect results, cheapest first (§7.3): PR comments (the full WORKER-RESULT is posted there; 7457791636 item 1), then one session sweep (`agents/prompts/session-sweep.md`, a haiku subagent, one line per session; never raw `get_session` in your own context),
    then `list_events` with `kinds: ["result"]`; targeted `list_events` only when those do not explain a stall, a block or red CI. No whole transcripts.
@@ -74,7 +74,7 @@ you do not remember.
     what §3.3 lists; progress goes to the body or the PR.
 14. Re-schedule the one check-in with `send_later` (§1.1 cadence: 3 hours with nothing in flight, 45 minutes
     with work in flight; §7.1).
-15. Handover test (§5, §5.1): at about 50% of your context window (25% of a 200k window; `docs/DECISIONS.md` HO1, not the 30% of 7457791636), at the next batch boundary
+15. Handover test (§5, §5.1): at 400k tokens or 80% of your context window, whichever comes first, or at the hook hard stage if that is earlier; no orchestrator runs on a 200k window (owner decision 7648145602, `docs/DECISIONS.md` HO1), at the next batch boundary
     (if no batch boundary comes before the hard stage, at the next step boundary), hand over; when
     `used_tokens` reads 0 it is unknown: hand over at the first batch boundary after about 40 wakes or 20
     spawned sessions; lineage depth 6 or more asks the owner (§5.1 step 5, §9 F3). Depth is `get_session` →
