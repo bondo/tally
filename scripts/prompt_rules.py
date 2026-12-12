@@ -3003,8 +3003,12 @@ CARD_PINS = (
     r"your own low-risk `batch approval:` record \(owner-only paths only `docs/tasks\.toml`, docs that are not process files, dependabot bumps "
     r"or path-only app code; 7412178313 item 2\)",
     r"you merge only with `python3 -i scripts/merge_ready\.py`",
+    # M1-242 (review R1-02 on #837): the wake digest's Drift section carries drift
+    r"the digest's `## drift` section carries `drift` \(an unavailable section is a problem line, never no drift\); run `drift` by hand only "
+    r"for a digest whose drift section is not available",
 )
 CARD_STALE = (  # the narrower forms the card had
+    r"`drift` and the comments since the handover stay as written\): run it from the tasks ref, then `review` and `drift`",  # M1-242
     # M1-189 (7402060404 item 1 on #545): the owner-retained list followed by the approver's scope
     r"owner-retained list \(a pr touching `\.claude/`, a network allowlist or a licence or permission acceptance\), so process files",  # R1-03
     r"owner-retained list \(7379631488: process files",
