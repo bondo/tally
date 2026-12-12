@@ -101,8 +101,34 @@ sealed interface ItemSave {
     data object Failed : ItemSave
 }
 
+/** A tick or untick (ITEM-04), queued at once as a counted batch, also offline (M2-20). */
+enum class ItemTick {
+    /** Queued, or nothing to send: the phone's copy holds that have already. */
+    Queued,
+
+    /** The phone's copy of the list does not hold the item: "this item was removed" (PLAN 3.2). */
+    Removed,
+
+    /** Nobody is signed in, the list is not in the phone's copy, or the instance a sign-out terminated. */
+    Failed,
+}
+
+/** A delete (ITEM-03), queued at once as a counted batch, also offline (M2-20). */
+sealed interface ItemDelete {
+    /** The [item] as the phone's copy held it when deleted: what M2-20.3's Undo restores. */
+    data class Deleted(
+        val item: ListItem,
+    ) : ItemDelete
+
+    /** The phone's copy of the list does not hold the item (deleted meanwhile, also by another phone). */
+    data object Removed : ItemDelete
+
+    /** Nobody is signed in, the list is not in the phone's copy, or the instance a sign-out terminated. */
+    data object Failed : ItemDelete
+}
+
 /**
- * The items of one list (M2-19; M2-19.1 the edit, M2-20 tick, delete and Undo). Throws nothing but
+ * The items of one list (M2-19; M2-19.1 the edit, M2-20 tick and delete, M2-20.3 Undo). Throws nothing but
  * `CancellationException`.
  */
 interface Items {
@@ -119,7 +145,7 @@ interface Items {
      * Saves [fields] and [have] as [ItemSavePlan.of] splits them from [opened], the item as the edit sheet opened it
      * (M2-19.1): only what the user changed is written, so a field another phone changed meanwhile is kept (PLAN 3.2,
      * last write wins per field). Checked as [add] checks, then queued at once, also offline; [ItemSave.Removed] when
-     * the phone's copy no longer holds the item. A queued edit the server denies is M2-20's (PLAN 3.2).
+     * the phone's copy no longer holds the item. A queued edit the server denies is M2-20.2's (PLAN 3.2).
      */
     suspend fun save(
         listId: String,
@@ -127,4 +153,20 @@ interface Items {
         fields: ItemFields,
         have: Boolean,
     ): ItemSave
+
+    /**
+     * Sets the have of [itemId] (ITEM-04) as M2-06's counted batch, planned on the phone's copy of the item: nothing is
+     * sent when the copy holds [have] already (the rules would deny a batch that counts nothing).
+     */
+    suspend fun setHave(
+        listId: String,
+        itemId: String,
+        have: Boolean,
+    ): ItemTick
+
+    /** Deletes [itemId] (ITEM-03) as M2-06's counted batch, planned on the phone's copy of the item. */
+    suspend fun delete(
+        listId: String,
+        itemId: String,
+    ): ItemDelete
 }

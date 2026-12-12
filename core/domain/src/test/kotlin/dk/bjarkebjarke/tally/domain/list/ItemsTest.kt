@@ -27,7 +27,7 @@ private fun item(
 
 private suspend fun FakeItems.opened() = (open("l1").first() as OpenList.Open)
 
-/** The items repository's contract (M2-19, M2-19.1) on [FakeItems], which the screens' tests use, not Firestore. */
+/** The items repository's contract (M2-19 to M2-20) on [FakeItems], which the screens' tests use, not Firestore. */
 class ItemsTest :
     FunSpec({
         test("open of a list the copy does not hold ends the open list") {
@@ -227,6 +227,45 @@ class ItemsTest :
                 items.seed(list(itemCount = CountedWrites.MAX_ITEMS), listOf(item()))
                 items.add("l1", ItemFields("B")) shouldBe ItemAdd.ListFull
                 items.save("l1", item(), ItemFields("B", 1979), false) shouldBe ItemSave.Saved
+            }
+        }
+
+        test("setHave counts a flip, sends nothing for a have the copy holds, and answers removed or failed") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1), listOf(item()))
+                items.setHave("l1", "i1", true) shouldBe ItemTick.Queued
+                items.opened().list.haveCount shouldBe 1
+                val ticked = items.opened()
+                items.setHave("l1", "i1", true) shouldBe ItemTick.Queued
+                items.opened() shouldBe ticked
+                items.setHave("l1", "gone", true) shouldBe ItemTick.Removed
+                items.setHave("nope", "i1", true) shouldBe ItemTick.Failed
+                items.setHave("l1", "i1", false) shouldBe ItemTick.Queued
+                items.opened().list.haveCount shouldBe 0
+                items.opened().items.map { it.have } shouldBe listOf(false)
+            }
+        }
+
+        test("delete counts and answers the item as the copy held it") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1, haveCount = 1), listOf(item(have = true)))
+                val deleted = (items.delete("l1", "i1") as ItemDelete.Deleted).item
+                deleted shouldBe item(have = true)
+                items.opened().list.itemCount shouldBe 0
+                items.opened().list.haveCount shouldBe 0
+                items.delete("l1", "i1") shouldBe ItemDelete.Removed
+                items.delete("nope", "i1") shouldBe ItemDelete.Failed
+            }
+        }
+
+        test("delete of an item that is not had leaves haveCount as it is") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 2, haveCount = 1), listOf(item(have = true), item(id = "i2")))
+                (items.delete("l1", "i2") as ItemDelete.Deleted).item shouldBe item(id = "i2")
+                (items.opened().list.itemCount to items.opened().list.haveCount) shouldBe (1 to 1)
             }
         }
     })
