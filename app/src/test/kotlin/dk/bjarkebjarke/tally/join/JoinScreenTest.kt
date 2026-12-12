@@ -13,6 +13,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// trace: M1-20.3 HH-03.4 HH-03.5 HH-03.6 LANG-01.1
+
 /** M1-20.3 (HH-03): the join screen in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
 class JoinScreenTest {

@@ -12,6 +12,8 @@ import io.kotest.property.arbitrary.orNull
 import io.kotest.property.checkAll
 import java.time.Instant
 
+// trace: M2-19.1 ITEM-02.1
+
 private val years = Arb.int(1990..1992).orNull()
 
 private val fields: Arb<ItemFields> =

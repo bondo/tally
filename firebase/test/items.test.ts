@@ -17,6 +17,7 @@ import * as h from "./harness";
 // as countedItem; the 2,001st item is denied. The deleting flag is M2-11's, Undo create and
 // anonymise M2-12's. Each test seeds its world with rules off; every allow test goes through
 // h.verifiedOnly.
+// trace: M2-09 ITEM-01.1 ITEM-01.2 ITEM-04.1 VIS-03.1
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 let env: RulesTestEnvironment;

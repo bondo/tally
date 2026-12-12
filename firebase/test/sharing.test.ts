@@ -11,6 +11,7 @@ import * as h from "./harness";
 // a member of the live sharedWith household gets it, queries it on sharedWith == hid and renames it,
 // but never changes sharedWith, createdBy or kind. The owner's unshare in Remove member is M2-14's.
 // Each test seeds its world with rules off; every allow test goes through h.verifiedOnly.
+// trace: M2-08 VIS-01.3 VIS-02.1 VIS-04.1
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 type Query = firebase.firestore.Query;

@@ -17,6 +17,7 @@ import * as h from "./harness";
 // householdId == hid and viaInvite's type are isolated only in a world the app never makes (the
 // last describe): elsewhere the joiner's delete, which reads the member doc in the invite's
 // household after the batch, denies the same batches.
+// trace: M1-54 HH-02.2 HH-03.4 HH-03.6
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 let env: RulesTestEnvironment;

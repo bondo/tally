@@ -27,6 +27,8 @@ import org.robolectric.RobolectricTestRunner
 private const val CODE = "Kq3ZtW9xLm2RbV7nPc4D_Zx8Qw1Er5Ty3Ui7Op9As2D"
 private const val OTHER = "Zx8Qw1Er5Ty3Ui7Op9As2DKq3ZtW9xLm2RbV7nPc4D_"
 
+// trace: M1-202 HH-03.4
+
 /** M1-202: the route opens its view model on the link's code, and a finished join closes the screen once. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)

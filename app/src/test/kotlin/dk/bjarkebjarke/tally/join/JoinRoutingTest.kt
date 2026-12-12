@@ -25,6 +25,8 @@ import org.robolectric.RobolectricTestRunner
 
 private const val CODE = "Kq3ZtW9xLm2RbV7nPc4D_Zx8Qw1Er5Ty3Ui7Op9As2D"
 
+// trace: M1-20.3 HH-03.2
+
 /** M1-20.3 (HH-03): an opened link waits behind the start-up gates, then shows the join screen above the home. */
 @RunWith(RobolectricTestRunner::class)
 class JoinRoutingTest {

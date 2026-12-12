@@ -16,6 +16,7 @@ import * as h from "./harness";
 // clear after the cleanup); account deletion's own-list deletes (flag, items, list). Each test seeds
 // its world with rules off; every allow test goes through h.verifiedOnly, except the users-doc writes
 // alone, which an unverified caller may make (isCaller, AUTH-06).
+// trace: M2-14 HH-05.2 HH-06.6
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 type Request = (db: h.Db) => Promise<unknown>;
