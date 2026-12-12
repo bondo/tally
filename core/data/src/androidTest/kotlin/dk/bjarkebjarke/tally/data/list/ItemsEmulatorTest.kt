@@ -401,18 +401,8 @@ class ItemsEmulatorTest {
         }
 
     @Test
-    fun anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack() = stress(1)
-
-    internal fun stress(times: Int) =
-        repeat(times) {
-            withOpen { listId, shown -> offlineEditOfADeletedItem(listId, shown) }
-        }
-
-    private suspend fun CoroutineScope.offlineEditOfADeletedItem(
-        listId: String,
-        shown: MutableStateFlow<OpenList>,
-    ) {
-        run {
+    fun anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack() =
+        withOpen { listId, shown ->
             val id = (items.add(listId, ItemFields("Dune")) as ItemAdd.Added).id
             val opened = shown.item()
             synced()
@@ -443,7 +433,6 @@ class ItemsEmulatorTest {
             assertEquals(listOf(0L, 0L), listOf(list["itemCount"], list["haveCount"]))
             assertEquals(ItemSave.Removed, items.save(listId, opened, ItemFields("Dune again"), false))
         }
-    }
 
     private companion object {
         val INCLUDE = MetadataChanges.INCLUDE
