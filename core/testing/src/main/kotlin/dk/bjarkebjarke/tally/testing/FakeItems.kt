@@ -21,8 +21,8 @@ import kotlinx.coroutines.flow.update
 import java.time.Instant
 
 /**
- * [Items] over memory for [uid]: [seed] puts a list where the server holds it, and an add or Save changes the list and
- * its items as the counted writes would (M2.md L2), each write one second on. Years are checked against [currentYear].
+ * [Items] over memory for [uid]: [seed] puts a list where the server holds it, and an add, a Save, a tick or a delete
+ * changes the list and its items as the counted writes would (M2.md L2), each write one second on. Years are checked against [currentYear].
  */
 class FakeItems(
     private val uid: String,
@@ -163,7 +163,7 @@ private fun years(
     currentYear: Int,
 ) = open?.let { ListValidation.years(it.list.kind, fields.releaseYear, fields.reReleaseYear, currentYear) }
 
-/** [open] with item [id] set to [after] (null: deleted), counted as the batch counts it (M2.md L2), at [now]. */
+/** [open] with its item [id] set to [after] (null: deleted), counted as the batch counts it (M2.md L2), at [now]. */
 private fun counted(
     open: OpenList.Open,
     id: String,
@@ -171,14 +171,7 @@ private fun counted(
     now: Instant,
 ): OpenList.Open {
     val before = open.items.firstOrNull { it.id == id }
-    val items =
-        if (before ==
-            null
-        ) {
-            open.items + listOfNotNull(after)
-        } else {
-            open.items.mapNotNull { if (it.id == id) after else it }
-        }
+    val items = open.items.mapNotNull { if (it.id == id) after else it }
     val (had, has) = listOf(before, after).map { if (it?.have == true) 1 else 0 }
     val list =
         open.list.copy(

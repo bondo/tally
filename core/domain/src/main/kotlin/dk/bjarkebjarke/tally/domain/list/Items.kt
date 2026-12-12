@@ -145,7 +145,7 @@ interface Items {
      * Saves [fields] and [have] as [ItemSavePlan.of] splits them from [opened], the item as the edit sheet opened it
      * (M2-19.1): only what the user changed is written, so a field another phone changed meanwhile is kept (PLAN 3.2,
      * last write wins per field). Checked as [add] checks, then queued at once, also offline; [ItemSave.Removed] when
-     * the phone's copy no longer holds the item. A queued edit the server denies is M2-20's (PLAN 3.2).
+     * the phone's copy no longer holds the item. A queued edit the server denies is M2-20.2's (PLAN 3.2).
      */
     suspend fun save(
         listId: String,
