@@ -3822,7 +3822,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-49.3.3"]
-notes = "Found in M2-49.3.3: its change-password and delete-account results answer SecondFactorNeeded and the code screen's resolver finishes the re-auth, but nothing yet goes on after the code. Change password sets the new password (the form keeps it) without asking for the current one again, and the deletion runs from its first write on with the marker (M1-32.4) as after a re-auth that needed no code (AUTH-04.4, AUTH-09.3); wrong code, too many attempts and expiry end each flow with its own message. About 200 counted lines"
+notes = "Found in M2-49.3.3: its change-password and delete-account results answer SecondFactorNeeded and the code screen's resolver finishes the re-auth, but nothing yet goes on after the code. Change password sets the new password (the form keeps it) without asking for the current one again, and the deletion runs from its first write on with the marker (M1-32.4) as after a re-auth that needed no code (AUTH-04.4, AUTH-09.3); a wrong code and too many attempts stay on the code screen (AUTH-09.3); expiry ends each flow with its own message. About 200 counted lines"
 
 [[task]]
 id = "M2-49.4"

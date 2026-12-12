@@ -32,7 +32,7 @@ interface AccountDeletion {
 /** What Firebase answered to a call of [AccountDeletion]; [RecentSignInRequired]: the last sign-in is not recent. */
 enum class DeletionAnswer { Done, Refused, RecentSignInRequired, TooManyAttempts, NoConnection, Failed }
 
-/** The recent sign-in before the deletion, by the account's method (AUTH-04). The second factor is M1-23's. */
+/** The recent sign-in before the deletion, by the account's method (AUTH-04); a second factor's code follows it. */
 sealed interface RecentSignIn {
     data class Password(
         val password: String,
@@ -70,7 +70,8 @@ enum class DeleteAccountResult {
 /**
  * The recent sign-in before the deletion's first write (AUTH-04; PLAN 3.1 Account deletion), so a refused one leaves
  * nothing half-done: the password through the re-auth of M1-22.1, or the account picker and then Firebase with the
- * picked account's ID token. M1-23 adds the second factor.
+ * picked account's ID token. An account with two-step verification answers [DeleteAccountResult.SecondFactorNeeded]
+ * (M2-49.3.3); going on after its code is M2-49.3.4.
  */
 class Reauthentication(
     private val passwords: PasswordAuthentication,
