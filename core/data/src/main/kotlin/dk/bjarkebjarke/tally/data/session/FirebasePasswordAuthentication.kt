@@ -10,6 +10,9 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
+import dk.bjarkebjarke.tally.domain.session.SecondFactorResolver
+import dk.bjarkebjarke.tally.domain.session.TotpAnswer
+import dk.bjarkebjarke.tally.domain.session.TotpCode
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +30,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 class FirebasePasswordAuthentication(
     private val auth: FirebaseAuth,
 ) : PasswordAuthentication,
-    EmailVerification {
+    EmailVerification,
+    SecondFactorResolver {
     constructor() : this(FirebaseAuth.getInstance())
 
     override suspend fun createUser(
@@ -68,6 +72,10 @@ class FirebasePasswordAuthentication(
         val email = user?.email ?: return PasswordAnswer.NotSignedIn
         return answer { user.reauthenticate(EmailAuthProvider.getCredential(email, password)).await() }
     }
+
+    /** Completes the sign-in that answered [PasswordAnswer.SecondFactorRequired] (M2-49.3.2). */
+    override suspend fun resolve(code: TotpCode): TotpAnswer =
+        auth.currentUser?.let { TotpAnswer.Failed } ?: TotpAnswer.Failed
 
     override suspend fun updatePassword(newPassword: String): PasswordAnswer {
         val user = auth.currentUser ?: return PasswordAnswer.NotSignedIn

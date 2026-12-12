@@ -70,6 +70,11 @@ private suspend fun <R> answers(
 /** M1-15 (AUTH-05..08, AUTH-10) with a fake Firebase: no answer tells whether an email has an account. */
 class PasswordAccountTest :
     FunSpec({
+
+        test("a right password on an account with two-step verification waits for the code (AUTH-09)") {
+            val authentication = firebase().apply { signInAnswer = PasswordAnswer.SecondFactorRequired }
+            authentication.account().signIn(EMAIL, PASSWORD) shouldBe PasswordSignInResult.SecondFactorNeeded
+        }
         test("AUTH-10, R3-01: only a new account saves the name (R1-02) and gets an email") {
             PasswordAnswer.entries.forEach { sent ->
                 val firebase = FakePasswordAuthentication(verificationAnswer = sent)

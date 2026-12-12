@@ -31,6 +31,9 @@ class EmailSignInViewModel
 
         fun passwordChanged(password: String) = state.update { it.copy(password = password, error = null) }
 
+        /** The code step has been shown for [EmailSignInUiState.secondFactorNeeded]; it is spent once. */
+        fun secondFactorShown() = state.update { it.copy(secondFactorNeeded = false) }
+
         fun togglePasswordVisible() = state.update { it.copy(passwordVisible = !it.passwordVisible) }
 
         fun signIn() {
@@ -44,7 +47,7 @@ class EmailSignInViewModel
                         PasswordSignInResult.WrongEmailOrPassword -> EmailSignInError.WrongEmailOrPassword
                         PasswordSignInResult.TooManyAttempts -> EmailSignInError.TooManyAttempts
                         PasswordSignInResult.NeedsConnection -> EmailSignInError.NeedsConnection
-                        PasswordSignInResult.Failed -> EmailSignInError.Failed
+                        PasswordSignInResult.Failed, PasswordSignInResult.SecondFactorNeeded -> EmailSignInError.Failed
                     }
                 // A signed-in form is emptied: the view model outlives the sign-in entry.
                 if (error == null) {
@@ -63,6 +66,8 @@ data class EmailSignInUiState(
     /** Firebase is working: "Sign in" waits. */
     val busy: Boolean = false,
     val error: EmailSignInError? = null,
+    /** The password was right and two-step verification is on: the code step follows (AUTH-09, wireframe 31). */
+    val secondFactorNeeded: Boolean = false,
 )
 
 /** The one error under the form (wireframes 24, 25); [WrongEmailOrPassword] never says which part was wrong. */

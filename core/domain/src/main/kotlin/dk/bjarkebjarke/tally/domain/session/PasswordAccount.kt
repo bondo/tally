@@ -235,10 +235,13 @@ enum class SignUpResult { CheckYourEmail, InvalidEmail, PasswordTooShort, TooMan
 /**
  * How a password sign-in ended (AUTH-07). [SignedIn]: the start gates open the lists, or the verify screen while the
  * email is not verified (P10). [WrongEmailOrPassword]: one message for every refused sign-in (OQ-34(c), AUTH-10).
- * [Failed]: Firebase was not asked: a copy a failed clear left could not be deleted (#405); the user can try again.
+ * [SecondFactorNeeded]: the password was right and the account has two-step verification, so the code step follows
+ * (AUTH-09, M2-49.3.2). [Failed]: Firebase was not asked: a copy a failed clear left could not be deleted (#405); the
+ * user can try again.
  */
 enum class PasswordSignInResult {
     SignedIn,
+    SecondFactorNeeded,
     WrongEmailOrPassword,
     TooManyAttempts,
     NeedsConnection,
