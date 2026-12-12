@@ -3348,11 +3348,21 @@ notes = "Owner decision 7576210653 item 1, its list part (M2.md section 7, F1, F
 id = "M2-53"
 title = "Tooling: the ui job prints the :app androidTest result XML on failure, as it does for :core:data"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7576210653 item 1 (M2.md section 7, F10). Tooling env (TALLY_TASK=tooling: .github/workflows/ci.yml), owner merge. Gradle's log names no failing instrumented test; the ui job's fallback prints only core/data's result XML, so a failing journey (M2-50 to M2-52) or M2-36 would show nothing readable. The fallback also prints :app's connected test results (app/build/outputs, the androidTest-results XML), size-capped like today's. Test first: scripts/test_check_ui_emulators.py expects the new EXPECTED_UI and fails on today's job; negative cases: a fallback that drops core/data's XML, one that prints app's only, and one that swallows the failure (no `false`) each fail check_ui_emulators.py. Nothing else in the ui job changes (the 45-minute timeout stays unless M2-50 to M2-52's figures show it is needed; that is then this row's or a later tooling row's change). About 40 changed lines"
+
+[[task]]
+id = "M2-84"
+title = "Tooling: CI names every failing androidTest testcase (scripts/failing_tests.py) for the :core:data and :app ui jobs"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Unblocks #822 R3-01 (the ui job printed only 7000 bytes of the result XML, so a 1/125 failure stayed unnamed). The ui job's fallback runs scripts/failing_tests.py over app/build/outputs and core/data/build/outputs and still fails; covers M2-53. Tests: test_check_ui_emulators.py (EXPECTED_UI and negative cases), test_failing_tests.py (androidTest layout)"
 
 [[task]]
 id = "M2-54"
