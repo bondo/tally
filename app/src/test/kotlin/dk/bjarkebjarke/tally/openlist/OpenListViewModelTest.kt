@@ -1,0 +1,210 @@
+package dk.bjarkebjarke.tally.openlist
+
+import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.household.HouseholdMember
+import dk.bjarkebjarke.tally.domain.list.ListItem
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.Progress
+import dk.bjarkebjarke.tally.domain.list.Sharing
+import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
+import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
+import dk.bjarkebjarke.tally.testing.FakeItems
+import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import java.time.Instant
+
+// trace: M2-31 ITEM-04.1 ITEM-04.3 ITEM-05.1 ITEM-05.2 ITEM-05.3 ITEM-05.5 ITEM-05.6
+
+private fun list(
+    kind: ListKind = ListKind.PLAIN,
+    by: String = "sam",
+    shared: String? = null,
+) = TallyList("l1", kind, "Indkøb", by, shared, Instant.EPOCH, Instant.EPOCH, 0, 0)
+
+private fun item(
+    id: String,
+    name: String,
+    have: Boolean = false,
+    year: Int? = null,
+    reYear: Int? = null,
+) = ListItem(id, name, have, year, reYear, "sam", Instant.ofEpochSecond(id.hashCode().toLong()), Instant.EPOCH, "sam")
+
+/** M2-31 (ITEM-04, ITEM-05): what the open list's view model shows, with fakes. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class OpenListViewModelTest {
+    private val items = FakeItems("sam")
+    private val opened = FakeLastOpenedStore()
+    private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
+    private val details = FakeHouseholdDetails()
+
+    @Before
+    fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun resetDispatcher() = Dispatchers.resetMain()
+
+    private fun viewModel(now: () -> Long = { 5_000L }) = OpenListViewModel(items, opened, me, details, now)
+
+    private fun TestScope.states(model: OpenListViewModel): List<OpenListUiState> {
+        val seen = mutableListOf<OpenListUiState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect { seen += it } }
+        return seen
+    }
+
+    private fun TestScope.shown(model: OpenListViewModel) = states(model).last() as OpenListUiState.Loaded
+
+    private fun names(state: OpenListUiState.Loaded) = state.rows.map { it.name }
+
+    @Test
+    fun nothingIsShownBeforeAListIsOpened() = runTest { states(viewModel()).last() shouldBe OpenListUiState.Loading }
+
+    @Test
+    fun aPlainListIsSortedByNameWithTheDanishLettersLast() =
+        runTest {
+            items.seed(list(), listOf(item("1", "Æg"), item("2", "Brød"), item("3", "Smør"), item("4", "Bananer")))
+            val model = viewModel().apply { open("l1") }
+            names(shown(model)) shouldBe listOf("Bananer", "Brød", "Smør", "Æg")
+        }
+
+    @Test
+    fun aCollectionIsSortedByReleaseYearWithoutYearLast() =
+        runTest {
+            items.seed(
+                list(ListKind.COLLECTION),
+                listOf(item("1", "Star", year = 1985), item("2", "Bell", year = 1984), item("3", "Alien")),
+            )
+            val model = viewModel().apply { open("l1") }
+            names(shown(model)) shouldBe listOf("Bell", "Star", "Alien")
+        }
+
+    @Test
+    fun progressCountsTheItemsHave() =
+        runTest {
+            items.seed(list(), listOf(item("1", "a", have = true), item("2", "b"), item("3", "c")))
+            val model = viewModel().apply { open("l1") }
+            shown(model).progress shouldBe Progress(1, 3)
+        }
+
+    @Test
+    fun anEmptyListIsLoadedWithNoRows() =
+        runTest {
+            items.seed(list(ListKind.COLLECTION))
+            val state = shown(viewModel().apply { open("l1") })
+            state.rows shouldBe emptyList()
+            state.empty shouldBe true
+            state.kind shouldBe ListKind.COLLECTION
+        }
+
+    @Test
+    fun showOnlyMissingKeepsTheUncheckedItemsInOrderAndTurnsOff() =
+        runTest {
+            items.seed(list(), listOf(item("1", "a", have = true), item("2", "b"), item("3", "c", have = true)))
+            val model = viewModel().apply { open("l1") }
+            val seen = states(model)
+            model.showOnlyMissing(true)
+            (seen.last() as OpenListUiState.Loaded).let {
+                names(it) shouldBe listOf("b")
+                it.onlyMissing shouldBe true
+                it.empty shouldBe false // the list has items, the filter hides them
+            }
+            model.showOnlyMissing(false)
+            names(seen.last() as OpenListUiState.Loaded) shouldBe listOf("a", "b", "c")
+        }
+
+    @Test
+    fun theFilterShowsNothingWhenEverythingIsHad() =
+        runTest {
+            items.seed(list(), listOf(item("1", "a", have = true)))
+            val model = viewModel().apply { open("l1") }
+            val seen = states(model)
+            model.showOnlyMissing(true)
+            (seen.last() as OpenListUiState.Loaded).rows shouldBe emptyList()
+        }
+
+    @Test
+    fun aTickedItemStaysInPlaceAndTickingAgainUnchecksIt() =
+        runTest {
+            items.seed(list(), listOf(item("1", "a"), item("2", "b"), item("3", "c")))
+            val model = viewModel().apply { open("l1") }
+            val seen = states(model)
+            model.setHave("2", true)
+            (seen.last() as OpenListUiState.Loaded).let {
+                names(it) shouldBe listOf("a", "b", "c")
+                it.rows.map { row -> row.have } shouldBe listOf(false, true, false)
+                it.progress shouldBe Progress(1, 3)
+            }
+            model.setHave("2", false)
+            (seen.last() as OpenListUiState.Loaded).rows.map { it.have } shouldBe listOf(false, false, false)
+        }
+
+    @Test
+    fun aListSharedByAnotherMemberNamesThem() =
+        runTest {
+            items.seed(list(by = "anna", shared = "h1"))
+            details.members.value = listOf(HouseholdMember("sam", "Sam"), HouseholdMember("anna", "Anna"))
+            shown(viewModel().apply { open("l1") }).sharing shouldBe Sharing.Shared("Anna")
+        }
+
+    @Test
+    fun aPrivateListIsPrivateAndCarriesItsNameAndKind() =
+        runTest {
+            val state = shown(viewModel().apply { open("l1") }.also { items.seed(list()) })
+            state.name shouldBe "Indkøb"
+            state.sharing shouldBe Sharing.Private
+        }
+
+    @Test
+    fun aListThatIsGoneIsGone() =
+        runTest {
+            states(viewModel().apply { open("nope") }).last() shouldBe OpenListUiState.Gone
+        }
+
+    @Test
+    fun openingAListStoresWhenItWasOpened() =
+        runTest {
+            items.seed(list())
+            states(viewModel { 7_000L }.apply { open("l1") })
+            opened.times shouldBe mapOf("l1" to 7_000L)
+        }
+
+    @Test
+    fun aListThatIsGoneIsNotStamped() =
+        runTest {
+            states(viewModel { 7_000L }.apply { open("nope") })
+            opened.times shouldBe emptyMap()
+        }
+
+    @Test
+    fun theTimeIsStoredOncePerOpenNotAtEveryChange() =
+        runTest {
+            items.seed(list(), listOf(item("1", "a")))
+            val clock = ArrayDeque(listOf(1L, 2L, 3L))
+            val model = viewModel { clock.removeFirst() }.apply { open("l1") }
+            states(model)
+            model.setHave("1", true)
+            opened.times shouldBe mapOf("l1" to 1L)
+        }
+
+    @Test
+    fun openingAnotherListResetsTheFilter() =
+        runTest {
+            items.seed(list(), listOf(item("1", "a")))
+            val model = viewModel().apply { open("l1") }
+            val seen = states(model)
+            model.showOnlyMissing(true)
+            model.open("l1")
+            (seen.last() as OpenListUiState.Loaded).onlyMissing shouldBe false
+        }
+}

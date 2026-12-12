@@ -102,4 +102,18 @@ class ListRowsTest :
                 }
             }
         }
+
+        // trace: M2-31 ITEM-05.3
+        test("the open list's sharing line: private, shared, shared by another member's name") {
+            ListRows.sharingOf(tl("a"), "me", emptyMap()) shouldBe Sharing.Private
+            ListRows.sharingOf(tl("a", shared = "h"), "me", emptyMap()) shouldBe Sharing.Shared(null)
+            ListRows.sharingOf(tl("a", by = "ann", shared = "h"), "me", mapOf("ann" to "Anna")) shouldBe
+                Sharing.Shared("Anna")
+            ListRows.sharingOf(tl("a", by = "ann", shared = "h"), "me", mapOf("ann" to " ")) shouldBe
+                Sharing.Shared(null)
+            ListRows.sharingOf(tl("a", by = "me", shared = "h"), "me", mapOf("me" to "Me")) shouldBe
+                Sharing.Shared(null)
+            ListRows.sharingOf(tl("a", by = null, shared = "h"), "me", mapOf("ann" to "Anna")) shouldBe
+                Sharing.Shared(null)
+        }
     })

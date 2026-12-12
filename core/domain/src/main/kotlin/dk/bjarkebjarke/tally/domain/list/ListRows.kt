@@ -48,4 +48,11 @@ object ListRows {
                 },
             )
         }
+
+    /** The sharing line of the open list (ITEM-05.3): see [of]; not written yet. */
+    fun sharingOf(
+        list: TallyList,
+        myUid: String,
+        memberNames: Map<String, String>,
+    ): Sharing = Sharing.Shared(memberNames[list.createdBy ?: myUid])
 }
