@@ -1079,7 +1079,6 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#839](https://github.com/bondo/tally/issues/839): M2-25&#58; lazy anonymise of former members, part 1&#58; planner and one pass over Firestore (L6, Q1 A)
-- **PR to merge** [#850](https://github.com/bondo/tally/issues/850): M1-231 part A&#58; scripts/findings.py shared findings parser
 - **task** M1-FU: waits on M1-48, M1-240, M1-231 +9
 - **task** M1-240: waits on M1-234, M1-235, M1-236
 - **task** M1-232: waits on M1-231
