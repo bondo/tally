@@ -77,7 +77,7 @@
 <path d="M760 895 H764 V878 H1325 V720 H1337" class="edge s0" data-from="M2-48" data-to="M2-39" marker-end="url(#ah0)"/>
 <path d="M1132 957 H1137 V634 H1147" class="edge s0" data-from="M2-49" data-to="M2-38" marker-end="url(#ah0)"/>
 <path d="M387 895 H392 V958 H405" class="edge s4" data-from="M2-49.3" data-to="M2-49.4" marker-end="url(#ah4)"/>
-<path d="M202 827 H208 V896 H218" class="edge s5" data-from="M2-49.3.3" data-to="M2-49.3" marker-end="url(#ah5)"/>
+<path d="M202 827 H208 V896 H218" class="edge s5" data-from="M2-49.3.4" data-to="M2-49.3" marker-end="url(#ah5)"/>
 <path d="M574 956 H591" class="edge s3" data-from="M2-49.4" data-to="M2-49.5" marker-end="url(#ah3)"/>
 <path d="M760 956 H779" class="edge s4" data-from="M2-49.5" data-to="M2-O4" marker-end="url(#ah4)"/>
 <path d="M202 587 H209 V716 H218" class="edge s5" data-from="M2-50.1" data-to="M2-51" marker-end="url(#ah5)"/>
@@ -137,7 +137,7 @@
 <path d="M1316 253 H1320 V296 H1337" class="edge s5 crit" data-from="M1-236" data-to="M1-237" marker-end="url(#ac5)"/>
 <path d="M1506 294 H1521" class="edge s2 crit" data-from="M1-237" data-to="M1-FU" marker-end="url(#ac2)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 268/286 done, 18 open</text>
-<text x="34" y="402" class="fg h">M2 Inventory lists: 53/116 done, 63 open</text>
+<text x="34" y="402" class="fg h">M2 Inventory lists: 54/117 done, 63 open</text>
 <text x="34" y="1002" class="fg h">M6 Release: 15/23 done, 8 open</text>
 <text x="34" y="1232" class="fg h">MO Owner backlog: 17/29 done, 12 open</text>
 <g data-id="M1-48" data-state="ready"><title>M1-48: R8 milestone quality review for M1 (issue 65 review catalogue) (ready)</title><rect x="34" y="154" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="166" r="4.5" class="ok mk-ready"/><text x="54" y="171" class="fg n">M1-48</text></g>
@@ -169,7 +169,7 @@
 <g data-id="M2-23" data-state="blocked"><title>M2-23: Data: list part of Remove member, at removal and at the owner's start (#574) (blocked)</title><rect x="406" y="614" width="168" height="24" rx="4" class="nd-blocked"/><rect x="412" y="622" width="8" height="8" class="warn mk-blocked"/><text x="426" y="631" class="fg n">M2-23</text></g>
 <g data-id="M2-24" data-state="blocked"><title>M2-24: Account deletion: the AUTH-04 list steps in DeleteAccount's order, bound in the app graph, with th… (blocked)</title><rect x="406" y="446" width="168" height="24" rx="4" class="nd-blocked"/><rect x="412" y="454" width="8" height="8" class="warn mk-blocked"/><text x="426" y="463" class="fg n">M2-24</text></g>
 <g data-id="M2-40" data-state="blocked"><title>M2-40: Data: the AUTH-04 list calls over Firebase with emulator tests, not yet called by the account del… (blocked)</title><rect x="219" y="482" width="168" height="24" rx="4" class="nd-blocked"/><rect x="225" y="490" width="8" height="8" class="warn mk-blocked"/><text x="239" y="499" class="fg n">M2-40</text></g>
-<g data-id="M2-25" data-state="ready"><title>M2-25: Data: anonymise former members on an open list (M2.md L6, Q1 A) (ready)</title><rect x="34" y="482" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="494" r="4.5" class="ok mk-ready"/><text x="54" y="499" class="fg n">M2-25</text></g>
+<g data-id="M2-25" data-state="review"><title>M2-25: Data: anonymise former members on an open list (M2.md L6, Q1 A) (in progress)</title><rect x="34" y="482" width="168" height="24" rx="4" class="nd-review"/><polygon points="39,498 49,498 44,489" class="info mk-progress"/><text x="54" y="499" class="fg n">M2-25</text></g>
 <g data-id="M2-30.2" data-state="blocked"><title>M2-30.2: Rename list from the open list's menu (LIST-03; wireframes 04 (name only), 10) (blocked)</title><rect x="219" y="534" width="168" height="24" rx="4" class="nd-blocked"/><rect x="225" y="542" width="8" height="8" class="warn mk-blocked"/><text x="239" y="551" class="fg n">M2-30.2</text></g>
 <g data-id="M2-30.3" data-state="blocked"><title>M2-30.3: Delete list (LIST-04; wireframe 11; confirm with name and item count as &lt;plurals&gt;, #198 item… (blocked)</title><rect x="406" y="482" width="168" height="24" rx="4" class="nd-blocked"/><rect x="412" y="490" width="8" height="8" class="warn mk-blocked"/><text x="426" y="499" class="fg n">M2-30.3</text></g>
 <g data-id="M2-31" data-state="ready"><title>M2-31: Open list: sorted items, progress, show only missing, I have it (ITEM-04, ITEM-05; wireframe… (ready)</title><rect x="34" y="534" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="546" r="4.5" class="ok mk-ready"/><text x="54" y="551" class="fg n">M2-31</text></g>
@@ -213,7 +213,7 @@
 <g data-id="M2-80" data-state="blocked"><title>M2-80: Read-only lists: a list whose schemaVersion is newer than the app knows opens read-only with a… (blocked)</title><rect x="780" y="482" width="168" height="24" rx="4" class="nd-blocked"/><rect x="786" y="490" width="8" height="8" class="warn mk-blocked"/><text x="800" y="499" class="fg n">M2-80</text></g>
 <g data-id="M2-49" data-state="blocked"><title>M2-49: Optional TOTP two-step verification (AUTH-09) (blocked)</title><rect x="964" y="944" width="168" height="24" rx="4" class="nd-blocked"/><rect x="970" y="952" width="8" height="8" class="warn mk-blocked"/><text x="984" y="961" class="fg n">M2-49</text></g>
 <g data-id="M2-49.3" data-state="blocked"><title>M2-49.3: Second factor at sign-in and at re-auth (wireframe 31 view model) (blocked)</title><rect x="219" y="882" width="168" height="24" rx="4" class="nd-blocked"/><rect x="225" y="890" width="8" height="8" class="warn mk-blocked"/><text x="239" y="899" class="fg n">M2-49.3</text></g>
-<g data-id="M2-49.3.3" data-state="review"><title>M2-49.3.3: Second factor at re-auth and the code screen's view model (wireframe 31) (in progress)</title><rect x="34" y="814" width="168" height="24" rx="4" class="nd-review"/><polygon points="39,830 49,830 44,821" class="info mk-progress"/><text x="54" y="831" class="fg n">M2-49.3.3</text></g>
+<g data-id="M2-49.3.4" data-state="ready"><title>M2-49.3.4: Go on with the change of password and the deletion after the code (ready)</title><rect x="34" y="814" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="826" r="4.5" class="ok mk-ready"/><text x="54" y="831" class="fg n">M2-49.3.4</text></g>
 <g data-id="M2-49.4" data-state="blocked"><title>M2-49.4: TOTP enrol and turn-off view models (wireframes 29 and 30) (blocked)</title><rect x="406" y="944" width="168" height="24" rx="4" class="nd-blocked"/><rect x="412" y="952" width="8" height="8" class="warn mk-blocked"/><text x="426" y="961" class="fg n">M2-49.4</text></g>
 <g data-id="M2-49.5" data-state="blocked"><title>M2-49.5: TOTP screens, routes, QR code with ZXing core, strings en and da (blocked)</title><rect x="592" y="944" width="168" height="24" rx="4" class="nd-blocked"/><rect x="598" y="952" width="8" height="8" class="warn mk-blocked"/><text x="612" y="961" class="fg n">M2-49.5</text></g>
 <g data-id="M2-O4" data-state="owner"><title>M2-O4: Owner try-out of TOTP on a device with the real project, before release (owner to-do)</title><rect x="780" y="944" width="168" height="24" rx="4" class="nd-owner"/><polygon points="785,956 790,951 795,956 790,961" class="bad mk-owner"/><text x="800" y="961" class="fg n">M2-O4</text></g>
@@ -263,5 +263,5 @@
 <text x="24" y="1574" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1594" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1614" class="muted s">148 transitive arrows hidden.</text>
-<text x="24" y="1634" class="muted s">Also not drawn: 512 dependencies on done or dropped tasks, 0 on whole milestones.</text>
+<text x="24" y="1634" class="muted s">Also not drawn: 513 dependencies on done or dropped tasks, 0 on whole milestones.</text>
 </svg>
