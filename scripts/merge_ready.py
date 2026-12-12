@@ -74,7 +74,8 @@ DOC_FILES = ("docs/PLAN.md", "docs/product/stories.md", "docs/product/flow.md", 
 DRAFT_STATUS = "not owner-approved"
 TASKS_FILES = ("docs/tasks.toml",)
 TASKS_TOML = "docs/tasks.toml"
-TASKS_PY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tasks.py")  # run from this checkout of main, never from the PR: the merge agent's checkout is clean origin/main
+# run from this checkout of main, never from the PR: the merge agent's checkout is clean origin/main
+TASKS_PY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tasks.py")
 # Kind `general` is fail-closed (owner decision #15 7058755858, replacing ruling 1 of 7019683156): only GENERAL_ALLOW paths may merge as general, and
 # these explicit lists, compared casefolded, stay as a second layer inside it: the protected process files (the list of
 # scripts/hooks/pretooluse_guard.py PROTECTED, which a test keeps in sync), the wrappers by name anywhere, gate docs and approved product and design docs,
@@ -737,7 +738,8 @@ def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None, t
     if kind == "owner-batch" and pr["head"]["sha"] == sha:  # a moved head is already refused above
         problems += batch_problems(api, repo, n, sha, pr["base"]["ref"], commits, approval, merge_tree or GitMergeTree(n))
     if pr["head"]["sha"] == sha and pr["base"]["ref"] == BASE:  # a moved head or another base is refused above, with nothing to compare
-        problems += race_problems(api, repo, BASE, sha, files, tasks_merge or (lambda head, tip: GitMergeTree(n).tasks_toml_problems(head, tip)))  # built only when it is needed
+        # the default builds the git helper only when a docs/tasks.toml change needs it
+        problems += race_problems(api, repo, BASE, sha, files, tasks_merge or (lambda head, tip: GitMergeTree(n).tasks_toml_problems(head, tip)))
     problems += check_problems(api, repo, pr["base"]["ref"], sha)
     return pr, problems
 
