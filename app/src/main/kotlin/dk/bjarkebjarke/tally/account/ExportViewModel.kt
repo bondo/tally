@@ -1,14 +1,21 @@
 package dk.bjarkebjarke.tally.account
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.AppDispatchers
+import dk.bjarkebjarke.tally.domain.connectivity.ConnectionResult
 import dk.bjarkebjarke.tally.domain.export.DataExport
 import dk.bjarkebjarke.tally.domain.export.ExportFile
 import dk.bjarkebjarke.tally.domain.export.ExportFormat
+import dk.bjarkebjarke.tally.domain.export.ExportOutcome
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.io.OutputStream
 import javax.inject.Inject
 
@@ -36,14 +43,54 @@ class ExportViewModel
         private val state = MutableStateFlow(ExportUiState())
         val uiState: StateFlow<ExportUiState> = state.asStateFlow()
 
-        fun start() = Unit
+        /** The "Export lists" row: the JSON or CSV choice opens. Nothing happens while a read runs. */
+        fun start() = state.update { if (it.working) it else it.copy(choosing = true, message = null) }
 
-        fun cancel() = Unit
+        fun cancel() = state.update { it.copy(choosing = false) }
 
-        fun choose(format: ExportFormat) = check(export.hashCode() + dispatchers.hashCode() + format.hashCode() == 0)
+        /** Reads the lists once (needs a connection); the file is then ready for the picker. */
+        fun choose(format: ExportFormat) {
+            if (state.value.working) return
+            state.update { it.copy(choosing = false, working = true, message = null, ready = null) }
+            viewModelScope.launch {
+                val result = export.prepare(format)
+                state.update {
+                    when (result) {
+                        is ConnectionResult.NeedsConnection -> {
+                            it.copy(working = false, message = ExportMessage.NeedsConnection)
+                        }
 
-        /** The picker answered: [open] is the chosen file's stream, or null when the user cancelled. */
-        fun picked(open: (() -> OutputStream?)?) = check(open == null)
+                        is ConnectionResult.Done -> {
+                            when (val outcome = result.value) {
+                                is ExportOutcome.Failed -> it.copy(working = false, message = ExportMessage.Failed)
+                                is ExportOutcome.Ready -> it.copy(working = false, ready = outcome.file)
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
-        fun messageShown() = Unit
+        /** The picker answered: [open] is the file's stream, or null when the user cancelled (nothing is written). */
+        fun picked(open: (() -> OutputStream?)?) {
+            val file = state.value.ready ?: return
+            state.update { it.copy(ready = null) }
+            if (open == null) return
+            viewModelScope.launch {
+                val saved = withContext(dispatchers.io) { write(open, file.content) }
+                state.update { it.copy(message = if (saved) ExportMessage.Saved else ExportMessage.SaveFailed) }
+            }
+        }
+
+        private fun write(
+            open: () -> OutputStream?,
+            content: String,
+        ): Boolean =
+            try {
+                open()?.use { it.write(content.toByteArray(Charsets.UTF_8)) } != null
+            } catch (expected: IOException) {
+                false
+            }
+
+        fun messageShown() = state.update { it.copy(message = null) }
     }
