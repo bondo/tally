@@ -124,7 +124,7 @@ class AccountScreenTest {
     fun signOutCallsBackAndThePrivacyLinkOpensTheEnglishText() {
         show()
         compose.onNodeWithText("Sign out").performClick()
-        compose.onNodeWithText("Privacy policy").performClick()
+        compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
         calls shouldBe listOf("signOut")
         opened shouldBe listOf("https://tally.bjarkebjarke.dk/privacy/en/")
     }
@@ -133,7 +133,7 @@ class AccountScreenTest {
     @Config(qualifiers = "da")
     fun thePrivacyLinkOpensTheDanishText() {
         show()
-        compose.onNodeWithText("Privatlivspolitik").performClick()
+        compose.onNodeWithText("Privatlivspolitik").performScrollTo().performClick()
         opened shouldBe listOf("https://tally.bjarkebjarke.dk/privacy/da/")
     }
 
@@ -205,7 +205,7 @@ class AccountScreenTest {
     fun thePrivacyLinkWithNoBrowserLeavesTheScreenAsItIs() {
         noBrowser = true
         show()
-        compose.onNodeWithText("Privacy policy").performClick()
+        compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
         compose.onNodeWithText("Privacy policy").assertExists()
         compose.onNodeWithText("Sign out").assertExists()
         opened shouldBe emptyList()

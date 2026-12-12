@@ -89,6 +89,16 @@
     <string name="account_sign_out_failed">Kunne ikke logge ud. Prøv igen.</string>
     <string name="account_crash_title">Send nedbrudsrapporter</string>
     <string name="account_crash_body">Slået fra, indtil du slår det til. Hjælper med at rette nedbrud.</string>
+    <string name="account_export">Eksportér lister</string>
+    <string name="account_export_body">Gem dine lister og varer som en fil</string>
+    <string name="export_title">Eksportér lister</string>
+    <string name="export_json">JSON</string>
+    <string name="export_csv">CSV (regneark)</string>
+    <string name="export_cancel">Annuller</string>
+    <string name="export_working">Henter dine lister…</string>
+    <string name="export_saved">Listerne er eksporteret</string>
+    <string name="export_failed">Kunne ikke hente dine lister. Prøv igen.</string>
+    <string name="export_save_failed">Kunne ikke gemme filen</string>
     <string name="account_privacy">Privatlivspolitik</string>
     <string name="account_privacy_url">https://tally.bjarkebjarke.dk/privacy/da/</string>
     <!-- AUTH-11, OQ-26, wireframe 32: skift adgangskode (M1-22.4). -->
