@@ -44,7 +44,7 @@ The prompt drift section at the end lists places where a prompt still has an age
 ## 1. `orch_wake.py`: a per-PR results section
 
 **By hand now.** At every wake the orchestrator reads PR comments itself, first in the collect order
-(`docs/ORCHESTRATION.md:709`; card step 5, `agents/prompts/orchestrator-card.md:38`; "read every other PR's CI and
+(`docs/ORCHESTRATION.md` §7.3; card step 5, `agents/prompts/orchestrator-card.md:38`; "read every other PR's CI and
 new comments at every check-in", `agents/prompts/orchestrator.md:27`). A findings comment is a JSON block plus a
 WORKER-RESULT, often 3–8k tokens. An approval basis is 2.5–6.5k characters (7586241133 is 6,450).
 **Script.** Extend `scripts/orch_wake.py` (it already fetches every open PR, its head and its checks). For each open PR,
@@ -62,9 +62,9 @@ about $15 per orchestrator lineage step against $27–30 per orchestrator sessio
 
 ## 2. `round_rows.py`: round rows and the PR review table from the findings comments
 
-**By hand now.** The orchestrator writes one `# metrics:round` row per round (§6.2, `docs/ORCHESTRATION.md:565`).
+**By hand now.** The orchestrator writes one `# metrics:round` row per round (`docs/ORCHESTRATION.md` §6.2).
 Implementers refresh the PR body's review table from the findings comments (`agents/prompts/implementer.md:12`;
-§6.4, `docs/ORCHESTRATION.md:591`).
+`docs/ORCHESTRATION.md` §6.4).
 **Evidence.** Nobody writes the rows any more. #663 has 12 comments with `metrics:round`; #720, #733 and #778 have
 none, while #781 alone had rounds 1–4, S1–S3, an escalation and a delta review. `docs/agent-metrics.csv` holds one
 round row. Rounds per PR and findings per round are the R3 digest's inputs (`orchestrator.md:85`).
@@ -130,7 +130,7 @@ about 24 h, so about $6 a day. It also prevents a void record, which costs a re-
 ## 5. `accident_check.py` (c): a golden note that survives update-branch
 
 **By hand now.** After the accident check flags (c), the orchestrator looks into it (§7.6 item 2(c),
-`docs/ORCHESTRATION.md:823`).
+`docs/ORCHESTRATION.md` §7.6).
 **Evidence.** In its ack 7611032308, #130 reported "(c) #777 golden-update without a note" and called it a false
 positive: "I will look at why the check missed it." The cause: the notes (7588558698, 7590698427) name c2599ec. #777
 merged at cc79764, "Merge branch 'main' into m2/create-list-30-1b", committed by GitHub with parents c2599ec and
@@ -146,7 +146,7 @@ here the same way. A test reproduces #777's shape.
 
 **By hand now.** Card step 4 (`orchestrator-card.md:36`) keeps `drift` as written, outside `orch_wake.py`, although
 the digest already fetches `issues.json`, `prs.json` and `followups.json`. §7.2.1 has the orchestrator count follow-up
-targets "minus the repo-wide review issues, which it does not tell apart yet" (`docs/ORCHESTRATION.md:663`).
+targets "minus the repo-wide review issues, which it does not tell apart yet" (`docs/ORCHESTRATION.md` §7.2.1).
 **Evidence.** 7611032308 says "Follow-ups now 83 (minor 59, nit 22)", and 59 + 22 = 81. #527 and #529 are open
 `follow-up` issues with no `severity:` label. `followup_summary` (`scripts/tasks.py:619`) prints a total next to
 per-severity counts that leave them out. Only `drift --followups` names them, and no one runs that at a wake.
@@ -157,7 +157,7 @@ runs `drift` (with `--followups`) on the files it already has.
 
 ## 7. Owner-task issues checked at every wake
 
-**By hand now.** §4.5 (`docs/ORCHESTRATION.md:384`): every owner task that is ready gets one `[owner] <task id>:
+**By hand now.** `docs/ORCHESTRATION.md` §4.5: every owner task that is ready gets one `[owner] <task id>:
 <imperative>` issue with label `owner-todo`, created by the orchestrator, and the number is recorded in the state body
 and later in the task's `issue` field. Nothing checks that this happened. `tasks.py drift` only compares the state of
 issues that exist (`owner_issue_state`, `scripts/tasks.py:476`).
@@ -176,7 +176,7 @@ as §4.5 does.
 
 ## 8. The lock check inside `orch_wake.py`
 
-**By hand now.** Card step 2 and §5.3 (`docs/ORCHESTRATION.md:470`), on every wake: read the state comments since
+**By hand now.** Card step 2 and `docs/ORCHESTRATION.md` §5.3, on every wake: read the state comments since
 your own `Updated:`. Find the lowest-id claim after the latest `handover`; an ack after the matching
 `handover-released` loses. Check `takeover` conditions: `Updated:` older than 4 h with nothing in flight, or 90 min with
 work in flight. Then pick the 3 h or 45 min check-in cadence (§1.1) from whether work is in flight.
@@ -191,10 +191,10 @@ case.
 
 ## 9. `handover_check.py`: incoming checks and the outgoing skeleton
 
-**By hand now.** §5.2 step 2 (`docs/ORCHESTRATION.md:448`): compare each branch row's SHA with `git ls-remote`, compare
+**By hand now.** `docs/ORCHESTRATION.md` §5.2 step 2: compare each branch row's SHA with `git ls-remote`, compare
 the sweep lines with the session rows, scan PRs touched since the handover for `accepted:` comments with
 `metrics:round` blocks, then run the ready query, `review` and `drift`. Both acks on #778 (7594525110, 7611032308) list
-the heads one by one. §5.1 step 4 (`:427`): the handover comment lists what merged, the records since the last
+the heads one by one. §5.1 step 4: the handover comment lists what merged, the records since the last
 handover, triggers and subscriptions, and has exactly one `handover-metrics:` line.
 **Script.** `scripts/handover_check.py incoming --sweep FILE` (the sweep subagent saves its lines) prints mismatches
 only, then the digest of item 1. `handover_check.py outgoing --since <handover comment id>` prints the mechanical part
@@ -210,7 +210,7 @@ two handovers a day, about $2.40 a day. A mismatch is not missed.
 **By hand now.** Implementers plan ~400 counted lines and split above 500 before R1 (`implementer.md:22`). Approvers
 check size (item 3). The count exists only as the CI guard at 600 (`scripts/guards.sh:1509`). Before each push,
 implementers, planners and one-off workers check for foreign commits by hand (`implementer.md:28`,
-`agents/prompts/planner.md:10`, the §8.4 template at `docs/ORCHESTRATION.md:1007`).
+`agents/prompts/planner.md:10`, the `docs/ORCHESTRATION.md` §8.4 template).
 **Evidence.** #782's approver refused on size. The handover lesson in 7610994017 is "check the counted size before R1.
 Above 500, split first."
 **Script.** `scripts/pr_size.py [--base origin/main]` prints the counted lines with the guard's exact pathspec
@@ -226,7 +226,7 @@ and a collaborator's web edit refuses.
 ## 11. `spawn_msg.py` for one-off and design-reviewer spawns, and the profile line
 
 **By hand now.** Card step 10 (`orchestrator-card.md:56`) says "§8.4 to §8.6 by hand". Environment pick
-(`docs/ORCHESTRATION.md:607`), model and effort from `agents/roles.yaml` (including the `use_when` choice between
+(`docs/ORCHESTRATION.md` §7.1), model and effort from `agents/roles.yaml` (including the `use_when` choice between
 `implementer` and `implementer-sonnet`, and `approver-sonnet` when `docs/tasks.toml` is the only owner-only path), and
 the §2.1 tags are all done by hand. This proposal's own spawn message is a hand-filled §8.4.
 **Script.** `spawn_msg.py oneoff --role R --task ID --branch B --inputs TEXT` and `spawn_msg.py design --pr N`, filled
@@ -268,7 +268,7 @@ is why it ranks last.
 | `orchestrator.md:77-79`, card step 7 | the five accident checks from API fields | `orch_wake.py` via `accident_check.py` (exit 3) |
 | card step 4 (`:36`) | `drift` by hand | the files are in `orch_wake.py` already (item 6) |
 | `agents/prompts/session-sweep.md:15` | cost `?` until idle | wrong per 7610874705 item 3(d), already M1-227 |
-| `docs/ORCHESTRATION.md:663` | count follow-up targets minus review issues by hand | `tasks.py followups` (item 6 should finish it) |
+| `docs/ORCHESTRATION.md` §7.2.1 | count follow-up targets minus review issues by hand | `tasks.py followups` (item 6 should finish it) |
 | `agents/prompts/approver.md:6,10,11` | head, CI and closing keywords by hand | `merge_ready.py` checks them again at merge (item 4) |
 
 Each row is a small edit of a process file (tooling env, through the approver). They can share one PR.
