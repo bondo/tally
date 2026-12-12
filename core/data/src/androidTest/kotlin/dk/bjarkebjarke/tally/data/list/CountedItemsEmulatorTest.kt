@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.data.list
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.AggregateSource
+import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
@@ -219,6 +220,34 @@ class CountedItemsEmulatorTest {
             assertCountsEqualARecount(listId, 1, 0)
             assertEquals(ItemUndo.Failed, items.undo("noSuchList0000000000", deleted))
         }
+
+    @Test
+    fun anUndoOfAnItemWhoseAddIsUnsentLetsTheServerStampItsCreatedAt() =
+        withOpen { listId, shown, _ ->
+            network(false)
+            val id = (items.add(listId, ItemFields("Dune", 1984)) as ItemAdd.Added).id
+            shown.until { it.items.size == 1 }
+            val deleted = (items.delete(listId, id) as ItemDelete.Deleted).item
+            assertEquals(ItemUndo.Queued, items.undo(listId, deleted))
+            // The copy's createdAt was this phone's estimate: a clock ahead of the server would fail createdAt <=
+            // request.time (OQ-37), so the Undo sends the server's time instead.
+            val restored =
+                on.session
+                    .firestore()
+                    .document("lists/$listId/items/$id")
+                    .get(Source.CACHE)
+                    .await()
+            assertEquals(null, restored.getTimestamp("createdAt", ServerTimestampBehavior.NONE))
+            network(true)
+            synced()
+            assertEquals(true, on.read("lists/$listId/items/$id").exists())
+            assertCountsEqualARecount(listId, 1, 0)
+        }
+
+    private suspend fun network(connected: Boolean) {
+        val firestore = on.session.firestore()
+        (if (connected) firestore.enableNetwork() else firestore.disableNetwork()).await()
+    }
 
     @Test
     fun anUndoOnAFullListAnswersListFullAndSendsNothing() =

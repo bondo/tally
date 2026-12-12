@@ -305,6 +305,9 @@ class ItemsTest :
                 items.undo("l1", item()) shouldBe ItemUndo.ListFull
                 items.opened() shouldBe full
                 items.undo("nope", item()) shouldBe ItemUndo.Failed
+                items.seed(list())
+                items.undo("l1", item(id = "")) shouldBe ItemUndo.Failed // no id to create it under
+                items.opened().items shouldBe emptyList()
                 items.seed(list(deleting = true))
                 items.undo("l1", item()) shouldBe ItemUndo.Failed
             }
