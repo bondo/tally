@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.domain.export
 
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectionResult
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
+import dk.bjarkebjarke.tally.domain.connectivity.whenOnline
 import java.time.Instant
 
 /** The two export formats of the file picker's choice (M2.md L17). */
@@ -43,5 +44,19 @@ class DataExport(
     private val now: () -> Instant,
 ) {
     suspend fun prepare(format: ExportFormat): ConnectionResult<ExportOutcome> =
-        error("not built yet: $format $connectivity ${source.read()} ${now()}")
+        connectivity.whenOnline {
+            when (val read = source.read()) {
+                is ExportRead.Failed -> ExportOutcome.Failed
+                is ExportRead.Lists -> ExportOutcome.Ready(file(format, read.lists))
+            }
+        }
+
+    private fun file(
+        format: ExportFormat,
+        lists: List<ExportedList>,
+    ): ExportFile =
+        when (format) {
+            ExportFormat.Json -> ExportFile("tally-export.json", "application/json", Export.toJson(now(), lists))
+            ExportFormat.Csv -> ExportFile("tally-export.csv", "text/csv", Export.toCsv(lists))
+        }
 }
