@@ -296,9 +296,13 @@ class Rules(unittest.TestCase):
         """R1-03: :app:testDebugUnitTest is finalized by an Exec of python3 (checkUnitTestResults), so the screenshots job needs it."""
         self.flagged(self.edit_yaml(CI, lambda w: drop(w, "screenshots", "actions/setup-python@")), "screenshots", "setup-python")
 
+    def test_the_ui_job_runs_failing_tests_py_so_it_needs_setup_python(self):
+        """M2-84: the ui job's failure fallback runs scripts/failing_tests.py."""
+        self.flagged(self.edit_yaml(CI, lambda w: drop(w, "ui", "actions/setup-python@")), "ui", "setup-python")
+
     def test_gradle_jobs_that_reach_no_python_task_need_no_pin(self):
         ci = yaml.safe_load((ROOT / CI).read_text())
-        for job in ("ui", "release-smoke", "wrapper", "secrets"):
+        for job in ("release-smoke", "wrapper", "secrets"):
             self.assertFalse(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
         self.assertEqual(c.problems(ROOT), [])
 

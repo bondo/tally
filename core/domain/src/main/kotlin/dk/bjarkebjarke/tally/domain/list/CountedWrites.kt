@@ -59,7 +59,7 @@ data class ItemBatch(
  * The server's state read after a denial: the list and the item as the backend holds them, without this client's
  * pending writes. Not the listener's cache: the watch stream can lag the write stream, so the cache can predate the
  * write that caused the denial, and a stale delete would then look [DeniedWrite.Rejected]. Not a `Source.SERVER` get
- * either: it merges this client's pending writes (PLAN 3.1 Delete list). M2-20 chooses and emulator-tests the read
+ * either: it merges this client's pending writes (PLAN 3.1 Delete list). M2-20.2 chooses and emulator-tests the read
  * (for example a transaction's read, or a read once neither the list nor the item has a pending write).
  */
 sealed interface ServerView {
@@ -80,7 +80,7 @@ enum class DeniedWrite {
 
     /**
      * A tick or edit of an item deleted meanwhile: "this item was removed" (PLAN 3.2). Not shown for an item whose own
-     * create from this client was denied (M2-20).
+     * create from this client was denied (M2-20.4).
      */
     ItemRemoved,
 
@@ -105,8 +105,8 @@ enum class DeniedWrite {
      * batches without waiting for the answers, so the read can show that change). It says what the client wants now:
      * no resend and no message. Never for [ListFull] or [AccessLost], which are still shown. A create only by a later
      * delete: a later tick or edit needs it, so a [Rejected] Undo is resent. Once the item exists again, whether by
-     * that resend or by another phone's restore, M2-20 plans all of this client's later ticks and edits of it again on
-     * the server state, in order, [Superseded] ones included. M2-20 owns that rule.
+     * that resend or by another phone's restore, M2-20.4 plans all of this client's later ticks and edits of it again
+     * on the server state, in order, [Superseded] ones included. M2-20.4 owns that rule.
      */
     Superseded,
 
@@ -142,7 +142,7 @@ object CountedWrites {
 
     /**
      * Why [batch] was denied, from the [server] state read after the denial (see [ServerView]); [later]: this client's
-     * last change of the same item after [batch], null when none (M2-20 keeps it per item).
+     * last change of the same item after [batch], null when none (M2-20.2 keeps it per item).
      */
     fun classify(
         batch: ItemBatch,

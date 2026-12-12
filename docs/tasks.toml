@@ -3066,13 +3066,53 @@ notes = "Split from M2-19.1 before review (section 7.1). FakeItems in :core:test
 
 [[task]]
 id = "M2-20"
-title = "Data: items 2, counted tick and delete, Undo, and the concurrency emulator tests (#207)"
+title = "Data: items 2, the counted tick, untick and delete (part 1 of M2-20)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-19", "M2-19.1", "M2-12"]
+notes = "Split before review (section 7.1, 628 counted lines, then 653 with main's FakeItems): this PR holds Items.setHave and delete as M2-06's counted batches planned on the phone's copy, FakeItems' and the Items contract tests' halves of them, and an emulator test with recounts; the Undo is M2-20.3, the two-phone races are M2-20.1, which closes #207, and the handling after a denial is M2-20.2 and M2-20.4. Original notes: area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write is classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache), keeping its later changes of each item (classify takes the last) for Superseded (this client changed the item again since: neither resent nor shown; a create only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, M2-20 plans all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included; Stale is planned again and resent; Rejected is resent once, an Undo with createdBy null, then dropped); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). M2-20 owns the handling after a denial (resends, replays, the per-item record, messages) and settles it with emulator tests. Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
+
+[[task]]
+id = "M2-20.3"
+title = "Data: items 2, the Undo of a delete as a counted create with its adder and createdAt (part 2 of M2-20)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-19", "M2-19.1", "M2-12"]
-notes = "area:sync-merge. Tick, untick, delete and Undo (original createdBy where M2-12's rule allows it, else null; original createdAt) as counted batches; a denied counted write is classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache), keeping its later changes of each item (classify takes the last) for Superseded (this client changed the item again since: neither resent nor shown; a create only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, M2-20 plans all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included; Stale is planned again and resent; Rejected is resent once, an Undo with createdBy null, then dropped); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). M2-20 owns the handling after a denial (resends, replays, the per-item record, messages) and settles it with emulator tests. Emulator tests with two clients (disableNetwork/enableNetwork): both tick one item offline, untick racing tick, concurrent deletes, Undo after another's delete, the 2,001st item; after each, itemCount and haveCount equal a recount. Closes #207"
+depends_on = ["M2-20"]
+notes = "Split from M2-20 before review (section 7.1). area:sync-merge. Items.undo (ITEM-03, PLAN 3.2): the item as M2-20's delete answered it, created again under its id with its fields, have and createdAt (OQ-37) as M2-06's counted create; nothing sent when the copy holds the item again; ListFull past the cap (L8). UndoAdder in core/domain with property tests (M2.md L5): the original adder when it is the caller or the list's creator, or the list is shared (the rules check membership; a former member's denial is M2-20.2's), else null. ListDocs.instant reads a timestamp without loss (Timestamp.toDate() drops the microseconds, so the restored createdAt would differ). FakeItems.undo with Items contract tests, and emulator tests with recounts: the Undo restores the item as it was, a member's adder on a shared list, none for another adder on a list that is private again. A first version of all of it is in M2-20's PR at commit 3687230 (git fetch origin pull/822/head). About 300 changed lines"
+
+[[task]]
+id = "M2-20.1"
+title = "Data: items 2, two phones racing counted writes offline, each followed by a recount (part 3 of M2-20, #207)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20.3"]
+notes = "Split from M2-20 before review (section 7.1). area:sync-merge. Emulator tests in :core:data with two clients, the second a FirebaseApp of its own (its own Auth, copy and write queue; FirebaseEmulator.secondApp) signed in as another member of the list's household, with disableNetwork/enableNetwork: both tick one item offline, an untick racing a tick, concurrent deletes, an Undo after another phone's delete (the item comes back with its adder), the 2,001st item (1,999 seeded, both phones add one offline, one is denied, then the add answers ListFull); after each, itemCount and haveCount equal a recount (count() aggregates on the server). A first version of the tests and FirebaseEmulator.secondApp is in M2-20's PR at commit c8f0891 (git fetch origin pull/822/head). About 300 changed lines. Closes #207"
+
+[[task]]
+id = "M2-20.2"
+title = "Data: items 2, after a denied item write 1: the server read-back, the classification, the resends and the messages (part 4 of M2-20)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20.1"]
+notes = "Split from M2-20 before review (section 7.1), and again in R1 of #822 (R1-03). area:sync-merge. A denied counted write (M2-20's tick and delete, M2-20.3's Undo, M2-19's add, M2-19.1's flip) and a denied edit are classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache; for example a transaction's read), with this client's last later change of the item from a per-item record of its changes, for Superseded (neither resent nor shown). Stale is planned again on the server state and resent; Rejected is resent once, an Undo with createdBy null (M2-20.3 sends a member's adder on a shared list, which the rules deny for a former member), then dropped. An Undo of an item whose create was still pending sends the phone's estimate of createdAt (a clock ahead of the server's is denied: resend it with serverTimestamp()). Messages for M2-33 (item removed, list full, access lost) as events of the Items repository; benign shows nothing. The replay after a denied create and the 'item removed' exception for it are M2-20.4. Emulator tests per DeniedWrite kind, with M2-20.1's second phone (FirebaseEmulator.secondApp). About 400 changed lines"
+
+[[task]]
+id = "M2-20.4"
+title = "Data: items 2, after a denied item write 2: the replay of later changes once a denied create's item exists again (part 5 of M2-20)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20.2"]
+notes = "Split from M2-20.2 in R1 of #822 (R1-03). area:sync-merge. On M2-20.2's per-item record: a create is superseded only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, plan all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included (DeniedWrite.Superseded, CountedWrites.kt); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). Emulator tests with M2-20.1's second phone: a Rejected Undo with a later tick and an edit, both landing once the resend creates the item; another phone's restore before this phone's later tick; no 'item removed' for them. About 300 changed lines"
 
 [[task]]
 id = "M2-21"
@@ -3251,7 +3291,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-32"]
+depends_on = ["M2-32", "M2-20.2"]
 notes = "Remove from the edit sheet, gone at once; the Undo snackbar stays until acted on, dismissed or the list is left (OQ-39); Undo restores the item as it was. SYNC-02: 'this item was removed' after a denied edit; a list deleted, unshared or no longer readable leaves the list with a short message; a benign counted denial shows nothing. Compose tests"
 
 [[task]]
@@ -3348,11 +3388,21 @@ notes = "Owner decision 7576210653 item 1, its list part (M2.md section 7, F1, F
 id = "M2-53"
 title = "Tooling: the ui job prints the :app androidTest result XML on failure, as it does for :core:data"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7576210653 item 1 (M2.md section 7, F10). Tooling env (TALLY_TASK=tooling: .github/workflows/ci.yml), owner merge. Gradle's log names no failing instrumented test; the ui job's fallback prints only core/data's result XML, so a failing journey (M2-50 to M2-52) or M2-36 would show nothing readable. The fallback also prints :app's connected test results (app/build/outputs, the androidTest-results XML), size-capped like today's. Test first: scripts/test_check_ui_emulators.py expects the new EXPECTED_UI and fails on today's job; negative cases: a fallback that drops core/data's XML, one that prints app's only, and one that swallows the failure (no `false`) each fail check_ui_emulators.py. Nothing else in the ui job changes (the 45-minute timeout stays unless M2-50 to M2-52's figures show it is needed; that is then this row's or a later tooling row's change). About 40 changed lines"
+
+[[task]]
+id = "M2-84"
+title = "Tooling: CI names every failing androidTest testcase (scripts/failing_tests.py) for the :core:data and :app ui jobs"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Unblocks #822 R3-01 (the ui job printed only 7000 bytes of the result XML, so a 1/125 failure stayed unnamed). The ui job's fallback runs scripts/failing_tests.py over app/build/outputs and core/data/build/outputs and still fails; covers M2-53. Tests: test_check_ui_emulators.py (EXPECTED_UI and negative cases), test_failing_tests.py (androidTest layout)"
 
 [[task]]
 id = "M2-54"
@@ -3701,8 +3751,8 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-20"]
-notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20 so the item writes are final. About 350 changed lines"
+depends_on = ["M2-20.4"]
+notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20.4 (M2-20 to M2-20.4) so the item writes are final. About 350 changed lines"
 
 [[task]]
 id = "M2-77"
@@ -3731,7 +3781,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-20", "M2-33"]
+depends_on = ["M2-20.2", "M2-33"]
 notes = "Owner decision 7577984652 item 4 (docs/TESTING.md section 10, V4). Risk class A, area sync-merge (first reviewer at max effort, second reviewer). Normal env. An emulator androidTest in :core:data: client A, offline, queues an item rename and an item create on a shared list; the test loads a stricter ruleset into the Firestore emulator that denies that rename shape (the emulator's rules endpoint), then A reconnects. Asserts: M2-06's DeniedWrite classifies both as rejected (not benign, stale or item removed), each is resent once and then dropped, A's cache then equals the server, and A's repository emits one rejected-change event. The test restores the real rules in a finally block (the suite is shared, F4). Negative cases: a queued write the stricter rules still allow goes through; a write denied because the list was deleted meanwhile gives SYNC-02's removed message, not this event. App: on that event the open screen shows one short message (en and da, a plural when several changes were dropped) and the update gate reads config/app again, so an app below the live minVersionCode lands on Update the app; Robolectric tests with fakes for both, and goldens of the message light/dark, en/da. The wording goes into docs/product/stories.md as a new SYNC-02 line marked for the owner in the PR body. About 400 changed lines"
 
 [[task]]
@@ -3871,7 +3921,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-20.1", "M2-20.2", "M2-20.3", "M2-20.4", "M2-21", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
 notes = "Opus worker (docs/reviews/README.md 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace_check.py check --milestone M2, the coverage donuts); story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
@@ -4750,6 +4800,26 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
 [[task]]
+id = "M1-230"
+title = "Tooling: tasks.py drift checks owner-task issues: one open [owner] <id>: issue with owner-todo per ready owner task, and the title id and the issue field agree"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-229"]
+notes = "Owner decision 7624685995 item 2 on #808 (group A, candidate 7 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. ORCHESTRATION 4.5: every ready owner task gets one `[owner] <id>: ...` issue labelled owner-todo, filed by the orchestrator by hand, and nothing checks it. Owner-reported on 2026-12-11 (orchestrator #130's input on #802): M1-O24 and M1-O25 were ready with no issue (filed late as #800 and #801), and #744 had no owner-todo label and a stale task id after M1-23 moved to M2-49. drift --issues reports: a ready owner task with no open [owner] issue for its id; more than one; an [owner] issue without owner-todo; an [owner] title whose id is no task id; a task `issue` field naming an issue whose title names another id. The older issues linked only through `issue` (#12-#14) pass, as 4.5 allows. Shows in the wake digest through M1-229. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: each report above, the #744 shape, a done owner task with a closed issue (no report), a not-ready owner task with no issue (no report). Files: scripts/tasks.py, scripts/test_tasks.py, the 4.4 drift list in docs/ORCHESTRATION.md. Environment: normal. Profile implementer-sonnet. About 200 changed lines"
+
+[[task]]
+id = "M1-240"
+title = "Tooling: agent_metrics.py digest and ledger for the R3 weekly digest and the review ledger"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-234", "M1-235", "M1-236"]
+notes = "Owner decision 7624685995 item 2 on #808 (group D, candidate 13 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. orchestrator.md: the R3 digest sums session rows per role and per PR (never the review rows' cost_usd), rounds per PR, incidents by kind, the week against the cap, and the first digests were written by hand; the review ledger is tracked by hand until window_end, with findings = acted_on + ignored + disputed + deferred. agent_metrics.py digest --week YYYY-Www prints the digest body of at most 25 lines from the CSV (the at most 3 proposals stay the orchestrator's); agent_metrics.py ledger lists open review runs and those past window_end. Needs the round rows of M1-231 for rounds per PR; reads the single ledger of M1-226. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: review rows are never added to cost; an empty week prints the skip line; a week of rows on two state issues; a ledger entry past window_end. Files: scripts/agent_metrics.py, scripts/test_agent_metrics.py, agents/prompts/orchestrator.md (R3 lines). Environment: tooling. Profile implementer-sonnet. About 200 changed lines"
+
+[[task]]
 id = "M1-190"
 title = "Process: /orchestrator skill that starts an orchestrator with the ORCHESTRATION 8.1 bootstrap, so the owner can start one by typing /orchestrator"
 milestone = "M1"
@@ -4790,6 +4860,26 @@ depends_on = []
 notes = "Owner decision 7562826131 item 1 on #733. Incident: #742 deleted scripts/check_debug_apk.py after #735's CI had run, and #735 then merged with a new test calling it, so main went red until #756. 'Require branches to be up to date' stays off for good (DECISIONS MG4), so merge_ready.py takes the merge base of the PR head and main (at or before what its CI saw), lists the files main changed since it (one unpaged compare answer, at most 300 files, 300 or more refuses; a rename lists both names, a delete its path) and refuses when any is also changed by the PR (old name of a rename included), naming the files and saying merge main into the PR and let CI run. A disjoint change and a PR that contains main merge as before. Tests first with negative cases (scripts/test_merge_ready.py, in verify.sh and CI), ORCHESTRATION 7.5 and BRANCH-PROTECTION updated, the guard pin MERGE_READY_SHA256 moved, nothing removed from DECISIONS.md. Tooling environment, process files"
 
 # slot 1
+[[task]]
+id = "M1-231"
+title = "Tooling: scripts/round_rows.py writes the metrics:round rows and the PR review table from the findings comments, run by the sweep's archive mode"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-228", "M1-229", "M1-230"]
+notes = "Owner decision 7624685995 item 2 on #808 (group B, candidate 2 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. No metrics:round row has been posted since #663 (12 comments there; none on #720, #733, #778), although ORCHESTRATION 6.2 asks for one per round; docs/agent-metrics.csv holds one round row. Implementers rebuild the PR review table by hand (implementer.md, 6.4). round_rows.py --pr N (or --offline DIR) reads the PR's comments, takes every fenced findings block (R, S and D ids; skip a comment that starts ROUND IN PROGRESS), and prints one `# metrics:round` block per round (reviewer session from the WORKER-RESULT session line, base and head from reviewed_range, counts by severity, disputed, withdrawn and deferred from the latest statuses, verdict), checked with agent_metrics.py's parser as session-row does; --table prints the PR body review table. Move the findings parser out of spawn_msg.py into one shared module so later rows (M1-232, M1-233, M1-234) reuse it. session-sweep.md archive mode runs it for an archived reviewer and posts the rows in the same comment; implementer.md points the table refresh at --table. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: a three-round PR with a delta review and a second reviewer; a withdrawn and a deferred finding; a malformed block is an error naming the comment, never a zero row; a round in progress is skipped. Files: scripts/round_rows.py and its test, the shared parser, spawn_msg.py, agents/prompts/session-sweep.md, agents/prompts/implementer.md, ORCHESTRATION 6.2 and 6.4. Environment: tooling (agents/ prompts). Profile implementer-sonnet. About 350 changed lines"
+
+[[task]]
+id = "M1-241"
+title = "Tooling: merge_ready.py: a main change since the merge base that touched only docs/tasks.toml, and merges cleanly, does not refuse the PR or void its batch approval"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-228", "M1-229", "M1-230"]
+notes = "Owner request in orchestrator #133's session (2026-12-12 ~09:05Z, recorded on #808), placed after group A of #802 (7624685995 item 2). Today every PR edits docs/tasks.toml, so each merge makes merge_ready.py refuse the next PR ('main changed ... docs/tasks.toml'): update-branch, CI and a fresh approver record per merge, strictly one at a time (#132's handover 7640737014, lessons). Let a docs/tasks.toml change on main since the merge base through the race check (M1-220, owner decision 7562826131 item 1) only when it merges cleanly with the PR's change (git merge-tree, as the D2 approval rule already does) and `scripts/tasks.py validate` passes on the merged docs/tasks.toml (the blob from the merge-tree result: the PR's CI never saw main's new rows); the PR head and its approval then stand. Keep the race check for every other file, and refuse a tasks.toml conflict as now. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases in scripts/test_merge_ready.py: a tasks.toml-only main change that merges cleanly passes with the old record; a conflicting tasks.toml change refuses; each side valid and the clean merge invalid (one side moves an id, the other adds a row that depends on the old id: 'depends on unknown task', review R1-01 on #802) refuses; tasks.toml plus another file changed on both sides refuses for the other file; a rename or delete of tasks.toml refuses; an unreadable merge-tree answer refuses. Files: scripts/merge_ready.py, scripts/test_merge_ready.py, its MERGE_READY_SHA256 pin in scripts/hooks/pretooluse_guard.py, the race-check text in ORCHESTRATION 7.5. Environment: tooling (merge_ready.py and the guard pin are protected). Owner-only merge. Risk high (merge gate, outside the three areas): profile implementer-sonnet; implementer (Opus high) after a failed round (agents/roles.yaml). About 150 changed lines"
+
 [[task]]
 id = "M1-191"
 title = "Tooling: the daily pacing target is 1.00 within 24 h of the weekly reset (was 0.95; 0.90 before that stays)"
@@ -4841,10 +4931,20 @@ notes = "Found in M2-14 (#794). Risk class A, area security-rules (first reviewe
 
 # slot 2
 [[task]]
+id = "M1-232"
+title = "Tooling: scripts/defer.py applies the FOLLOW-UPS section 2 gate, files the follow-up issue with checked labels, and prints the decision and accepted: text"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-228", "M1-229", "M1-230", "M1-231"]
+notes = "Owner decision 7624685995 item 2 on #808 (group B, candidate 3 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. FOLLOW-UPS.md says the orchestrator applies section 2 'mechanically'; orchestrator.md has it check open blockers and majors, file the issue from the template, re-read its labels, fix a missing one and post the record, all by hand. 7597208956 deferred #781 R1-06 (minor) while R1-01 (major) was open; round 2 flagged it (R2-01) and it was withdrawn (7598552806). defer.py --pr N --finding ID --target Mx and three required reasons (not small, acceptance criteria do not depend, not a regression) [--dry-run]: from the latest finding statuses (M1-231's parser) refuse a blocker, and a minor or nit while a blocker or major is open; set area:* and owner-ok from the finding's area and the task's risk; fill .github/ISSUE_TEMPLATE/follow-up.md and create the issue; re-read it and close it and refuse when a label is missing; print the decision comment and, when nothing above nit is left, the accepted: line. The judgement stays in the reasons, which the script only requires. orchestrator.md and implementer.md point at it. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: the #781 R1-06 shape refuses; a blocker refuses; a major in sync-merge gets owner-ok; a missing label closes the issue; --dry-run writes nothing; the gh calls sit behind one function the tests replace. Files: scripts/defer.py and its test, agents/prompts/orchestrator.md, agents/prompts/implementer.md, ORCHESTRATION 7.2.1. Environment: tooling. Profile implementer-sonnet. About 350 changed lines"
+
+[[task]]
 id = "M2-82"
 title = "Tooling: scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and get_session replies; the sweep subagent only makes the calls and runs it"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -4881,6 +4981,16 @@ depends_on = []
 notes = "Owner decision 7506807547 on #663. UI tasks (Compose screens, dialogs, strings en+da, screenshot goldens in app/) and docs tasks (docs/ and README.md only) run scripts/verify.sh --fast before a push and before ready; CI's unit job gates the unit tests. Security-rules, sync-merge and release areas, core/domain and data code, and tooling keep the full run. agents/prompts/implementer.md line 6, the impl-verify-fast-ui-docs rule in scripts/prompt_rules.py with its tests first, and one pointer in ORCHESTRATION 7.1. Trial: minutes from spawn to first push and extra CI-red fix pushes, review after about 5 such PRs. Tooling env, process files"
 
 # slot 3
+[[task]]
+id = "M1-233"
+title = "Tooling: scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records as PASS/FAIL facts, plus the record line with a checked session id"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-228", "M1-229", "M1-230", "M1-231"]
+notes = "Owner decision 7624685995 item 2 on #808 (group B, candidate 4 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. approver.md items 1 (head), 3 (size, failing test committed first), 5 (required checks), 6 (closing keywords), 7 (veto on the current and previous state issue) and the shape facts of item 4 (last round kind and range, each deferral's issue, labels and decision comment) are read by hand in every approval (13 approver rows on #778, about $1.80 each). 7607438463 voided a record that named the implementer's session instead of the approver's. approve_facts.py --pr N --sha S [--state-issue N] imports merge_ready.py's head, check and closing-keyword functions without merging, counts lines with the CI diff guard's pathspec (one shared function M1-237 reuses), lists commits with their files, searches both state issues for veto #N, reads the rounds with M1-231's parser, and prints the facts and a --record line `batch approval: #N@sha (approver session <id>)` where the id is an argument checked against the session's CLAUDE_CODE_REMOTE_SESSION_ID (cse_<x> must match session_<x>; confirm that mapping first, else only the format is checked). Items 2 and 4's judgement stay with the approver: approver.md says so. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: each item PASS and FAIL; a moved head; a veto on the previous issue; a deferral without its decision comment; a session id that does not match refuses the record line. Files: scripts/approve_facts.py and its test, agents/prompts/approver.md, ORCHESTRATION 7.5. merge_ready.py itself is not edited. Environment: tooling. Profile implementer-sonnet. About 300 changed lines"
+
 [[task]]
 id = "M1-213"
 title = "Analysis: measure where check time goes (rules tests, prompt rule tests, hook tests, Gradle) and propose ranked speed-ups (owner decision 7506927235)"
@@ -4996,6 +5106,16 @@ pr = 586
 notes = "Owner decision 7412178313 item 1 on #545: no separate merge agent session. M1-193 states that the merge agent is the orchestrator and that the session rules are not used, but keeps their text to stay within its size: ORCHESTRATION 1.1 (send it to the merge agent, the one standing exception), 2.1 (role:merge-agent tag), 3.1 (merge-agent row), 5.4, 7.5 (the 7085221356 paragraph, Merge agent lifetime), 7.8 and 8.6, orchestrator.md (the spawn and rotation sentences, the archive sweep), agents/roles.yaml merge-agent, docs/PLAN.md, and their scripts/prompt_rules.py pins and tests (orch-merge-agent, the 7153510972 item 5 rows, the 7085221356 tests). Reword them for the orchestrator, move the pins to stale lists. Tooling env, process files"
 # slot 4
 [[task]]
+id = "M1-234"
+title = "Tooling: orch_wake.py prints one results line per open PR (newest WORKER-RESULT, findings verdict and open counts, round in progress, head moved)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-231", "M1-232", "M1-233"]
+notes = "Owner decision 7624685995 item 2 on #808 (group C, candidate 1 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. The orchestrator reads PR comments itself at every wake (ORCHESTRATION 7.3 step 1, card step 5): findings comments of 3-8k tokens stay in its context and cost about $0.20 each over the rest of a session (#802's estimate from orchestrator #128's row). orch_wake.py adds, per open PR, from the comments since Inbox since: the newest WORKER-RESULT (status, role, session, needs_owner, branch@sha), the newest findings block (round, verdict, open counts by severity, ids above nit) with M1-231's parser, a ROUND IN PROGRESS flag, and whether the head moved after the reviewed range; a comment it cannot parse prints `UNPARSED <id>`. The card's step 5 says to read the digest line first and a comment only when the line does not explain the state. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: each field; an unparsable comment; a round in progress; a head after the range; no comment since the cursor prints nothing for that PR. Files: scripts/orch_wake.py, scripts/test_orch_wake.py, agents/prompts/orchestrator-card.md, ORCHESTRATION 7.3. Environment: tooling. Profile implementer-sonnet. About 250 changed lines"
+
+[[task]]
 id = "M1-224"
 title = "Tooling: agent_metrics.py pacing follows the state-issue chain over the 7-day window and accepts identical duplicate session rows"
 milestone = "M1"
@@ -5057,6 +5177,16 @@ depends_on = []
 notes = "Issue #724. After a create, the user doc shows the new householdId at once (local write) and the household listener starts; the server can refuse that listen (PERMISSION_DENIED) before the create batch has committed, and a listener ends on its first error, so FirestoreHouseholdDetails emits Gone and the screen stays on it until a restart. While the user's own create is open, HouseholdViewModel drops a refused household (Gone) or members (null) result and a failed invites read, and starts the three listens again when households.create returns, after the commit (no timer). A refusal at any other time is Gone at once. No rules change. Join has the same race: M1-218."
 
 # slot 5
+[[task]]
+id = "M1-235"
+title = "Tooling: orch_wake.py --me SESSION prints the lock verdict (5.3 arbitration and presumed-dead age) and the check-in cadence"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-231", "M1-232", "M1-233", "M1-234"]
+notes = "Owner decision 7624685995 item 2 on #808 (group C, candidate 8 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. Card step 2 and ORCHESTRATION 5.3, every wake, by hand: the lowest-id claim after the latest handover wins, an ack after the matching handover-released loses, a takeover needs Updated older than 4 h with nothing in flight or 90 min with work in flight; then the 3 h or 45 min check-in from the body's running rows (1.1). orch_wake.py --me SESSION reads the state comments it already fetches and prints `LOCK: held`, `LOCK: lost to <session> (comment <id>)` (exit 4) or `LOCK: holder <session> presumed dead if not working (Updated <age>)`, and `CHECK-IN: 45 min` or `3 h`. The get_session status of a stale holder stays an agent call. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: one per row of the 5.3 table, a claim after the release, two acks, a takeover citing an owner decision, nothing in flight against work in flight. Files: scripts/orch_wake.py and its test, agents/prompts/orchestrator-card.md step 2. Environment: tooling. Profile implementer-sonnet. About 200 changed lines"
+
 [[task]]
 id = "M1-225"
 title = "Tooling: owner usage readings as rows, and an agent_metrics.py `calibrate` command that fits B and flags a gap of 15 points or more"
@@ -5130,7 +5260,27 @@ depends_on = []
 pr = 531
 notes = "Owner decisions 7377322851, 7377376183 and 7378458193 item 2 on #520 (after merge agent #20 refused the relayed approval 7377323223). ORCHESTRATION 1.1, 7.5 and 8.6 (the merge agent's spawn text; there is no merge-agent prompt file), the orchestrator prompt and the card: when the owner approves merges in the orchestrator's session, the orchestrator posts the batch approval record itself with a note naming where it was given, and never without an owner approval in its session; the merge agent accepts it like the owner's own, with no event check (the owner chose Trust orchestrator over a get_event check and accepts the risk). Approver records unchanged. prompt_rules.py pins it (failing tests first); merge_ready.py unchanged, it already reads the note (test added)"
 
+[[task]]
+id = "M2-85"
+title = "Fix: ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times out intermittently in the ui job"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Root cause (PR 833): a test race, not a code bug. synced() returns on the write's ack, which can come before the watch's event for the item; a phone that goes offline in between resumes its items listen from a token that predates the item, so another phone's delete never reaches it and the item stays in its copy (2 of 121 stress runs on ui, state Open(items=[Dune], itemCount=0)). The test now waits for the items listen to hold the server's copy before going offline, and the open-list wait reports what the list showed when it times out. No retry, no longer timeout"
+
 # slot 6
+[[task]]
+id = "M1-236"
+title = "Tooling: scripts/handover_check.py prints the incoming mismatches (5.2 step 2) and the outgoing handover comment skeleton (5.1 step 4)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-231", "M1-232", "M1-233", "M1-235"]
+notes = "Owner decision 7624685995 item 2 on #808 (group C, candidate 9 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. Both handover acks on #778 (7594525110, 7611032308) compared branch heads one by one; 5.2 step 2 also compares sweep lines with the session rows and scans PRs for accepted: comments with round rows. handover_check.py incoming --sweep FILE prints only mismatches (branch row SHA against git ls-remote, sweep line against session row, accepted: round rows not yet in the log), then the wake digest. handover_check.py outgoing --since <handover comment id> prints the mechanical part of the comment: merged PRs with titles, each decision, golden-update, big-pr, batch approval, void and metrics:pacing comment id since then, the triggers from the body, and a handover-metrics line checked with agent_metrics.py's parser; the orchestrator adds lessons and open questions. ORCHESTRATION 5.1 and 5.2 and the card point at it. It depends on M1-235 only because M1-234, M1-235 and this row all edit agents/prompts/orchestrator-card.md (and this row runs the digest M1-234 and M1-235 extend), so running them one after another avoids conflicts. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: a moved branch; a missing session row; a malformed handover-metrics line refuses; an empty window prints none, never a guess. Files: scripts/handover_check.py and its test, agents/prompts/orchestrator-card.md, ORCHESTRATION 5.1, 5.2. Environment: tooling. Profile implementer-sonnet. About 300 changed lines"
+
 [[task]]
 id = "M1-226"
 title = "Tooling: one cost ledger that is never rotated (session rows leave the state issues)"
@@ -5196,6 +5346,16 @@ notes = "Owner decision 7522837739 on #663 item 1 (START-01, wireframe 41; follo
 
 # slot 7
 [[task]]
+id = "M1-237"
+title = "Tooling: scripts/pr_size.py prints the counted size with the guard's pathspec, and pre-push runs the foreign-commit check and prints the size"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-234", "M1-235", "M1-236"]
+notes = "Owner decision 7624685995 item 2 on #808 (group D, candidate 10 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. Implementers split above 500 counted lines before round 1 (implementer.md), but the count exists only as the CI guard at 600 (scripts/guards.sh); #782's approver refused on size (lesson in 7610994017). Writers check for foreign commits by hand before each push (implementer.md, planner.md, the 8.4 template). pr_size.py [--base origin/main] uses the one counting function from M1-233 (guards.sh calls it too, so the two cannot drift) and warns above 500; .githooks/pre-push prints the size and refuses a push whose origin/main..HEAD range has a commit whose author or committer is neither the owner nor noreply@anthropic.com (7.6 item 2(e); a web-flow commit by the owner passes). The prompts drop the hand check. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: the guard and pr_size.py agree on a fixture; a collaborator web edit refuses; an owner update-branch merge passes; a missing base fails closed. Files: scripts/pr_size.py and its test, scripts/guards.sh, .githooks/pre-push, agents/prompts/implementer.md, agents/prompts/planner.md, ORCHESTRATION 8.4. Environment: tooling (guards.sh, .githooks/, agents/). Hook tooling: profile implementer (Opus high) after a failed round. About 200 changed lines"
+
+[[task]]
 id = "M1-227"
 title = "Tooling: agent_metrics.py `unrowed` lists idle sessions with no cost row, and the session-sweep.md cost_usd sentence (line 15) is corrected (running sessions do report cost)"
 milestone = "M1"
@@ -5247,6 +5407,26 @@ notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alo
 
 # slot 8
 [[task]]
+id = "M1-228"
+title = "Tooling: accident_check.py (c) accepts a golden-update note whose SHA differs from the head only by update-branch merges of main (#777 false positive)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7624685995 item 2 on #808 (group A, candidate 5 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. The (c) check in `_recorded` needs the noted SHA to be a prefix of the PR head. #777's notes (7588558698, 7590698427 on #778) name c2599ec; #777 merged at cc79764, a GitHub 'Merge branch main' update-branch commit, so orchestrator #130's ack 7611032308 reported a false accident hit. Accept a note when every commit after the noted SHA is a merge of main whose tree equals git's automatic merge (the D2 rule merge_ready.py applies to approvals; reuse its merge-tree check) and the merges change no golden .png; anything else still hits. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: #777's shape passes; a hand-resolved merge after the note hits; a later non-merge commit hits; a merge that changes a golden hits; an unreadable commit list is a problem, never a pass. Files: scripts/accident_check.py, scripts/orch_wake.py only if the fetch must add the commits, their tests. Environment: normal (not process files). Profile implementer-sonnet. About 120 changed lines"
+
+[[task]]
+id = "M1-238"
+title = "Tooling: spawn_msg.py oneoff and design, and a --profile line (model, effort, environment, tags)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-234", "M1-235", "M1-236"]
+notes = "Owner decision 7624685995 item 2 on #808 (group D, candidate 11 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. Card step 10 says 8.4 to 8.6 are filled by hand, and so are the environment pick (7.1: a process file means TALLY_TASK=tooling), the model and effort from agents/roles.yaml (use_when for implementer and implementer-sonnet, approver-sonnet when docs/tasks.toml is the only owner-only path) and the 2.1 tags; #802's own spawn message was a hand-filled 8.4. spawn_msg.py oneoff --role R --task ID --branch B --inputs TEXT and spawn_msg.py design --pr N fill the 8.4 and 8.5 blocks the way 8.2 and 8.3 are filled (template text stays in ORCHESTRATION.md); --profile prints model, effort, environment (from the task's notes and the branch's changed paths against the process-file list) and tags. The card points at it. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: an unknown placeholder fails; a task whose notes name tooling; a changed path under agents/ forces tooling; approver-sonnet only when tasks.toml is the only owner-only path in every PR. Files: scripts/spawn_msg.py, scripts/test_spawn_msg.py, agents/prompts/orchestrator-card.md. Environment: tooling. Profile implementer-sonnet. About 200 changed lines"
+
+[[task]]
 id = "M1-198"
 title = "Tooling: the Gradle gate self-tests get their own CI job (selftests), so the static job's 30 minutes are left to spotless, detekt and lint"
 milestone = "M1"
@@ -5288,6 +5468,26 @@ depends_on = ["M1-214"]
 notes = "Follow-up R1-03 of #727 (issue #724). Joining writes users/{uid}.householdId locally before the join batch commits, so the household listeners of HouseholdViewModel (activity-scoped) can be refused and show Gone or 0 members until a restart. Same fix as M1-214: HouseholdViewModel drops the refusals while the join is open and starts the three listens again when the join returns; JoinViewModel hands the signal over. Tests first with the fakes."
 
 # slot 9
+[[task]]
+id = "M1-229"
+title = "Tooling: tasks.py followups reports unlabelled follow-ups when the total and the severity sum differ, and orch_wake.py runs drift"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7624685995 item 2 on #808 (group A, candidate 6 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. Orchestrator #130's ack 7611032308 said 'Follow-ups now 83 (minor 59, nit 22)': 59 + 22 = 81, because #527 and #529 carry no severity label and `followup_summary` counts them in the total only. Print `unlabelled N (#527, #529)` whenever the sum differs. orch_wake.py already fetches issues.json, prs.json and followups.json but leaves `drift` to the orchestrator by hand (orchestrator-card.md step 4): run `tasks.py drift --followups` on those files and print its lines in the digest (a drift line is not an accident: exit status unchanged). Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: the 83/81 shape; no unlabelled issue prints no extra part; a follow-up with two severity labels; drift lines appear in the offline digest; a drift run that fails is a PROBLEM line, never no drift. Files: scripts/tasks.py, scripts/orch_wake.py, their tests, and the card step 4 sentence that keeps drift by hand. Environment: tooling (agents/prompts/orchestrator-card.md is a process file). Profile implementer-sonnet. About 150 changed lines"
+
+[[task]]
+id = "M1-239"
+title = "Tooling: scripts/usage_gate.py prints the 7.7.1 decision (Usage line, throttle stage, action, reminder time) from a saved rate_limit_info"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-234", "M1-235", "M1-236"]
+notes = "Owner decision 7624685995 item 2 on #808 (group D, candidate 12 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. orchestrator.md and card step 1 decide by hand from status, rateLimitType and isUsingOverage, a missing type (counts as five_hour) or a missing rate_limit_info (counts as ok): the Usage line, the 7.7.6 throttle stage, one extra check-in 10 minutes out, pause or resume, and the reminder at resetsAt + 5 min (now + 60 min when resetsAt is missing or past). usage_gate.py RATE_LIMIT_JSON [--state FILE] [--now T] prints those and a state_body.py apply edit; the send_later, interrupt and comment calls stay with the orchestrator. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: every row of the 7.7.1 table, overage, a seven_day warning (never pauses), missing fields, a resetsAt in the past. Files: scripts/usage_gate.py and its test, agents/prompts/orchestrator-card.md step 1. Environment: tooling. Profile implementer-sonnet. About 150 changed lines"
+
 [[task]]
 id = "M1-219"
 title = "Process: align the process docs with docs/DECISIONS.md (50 % handover, pacing ceil and 100 %, decisions list, slots, up to date off, MG1, MT1, MT3)"

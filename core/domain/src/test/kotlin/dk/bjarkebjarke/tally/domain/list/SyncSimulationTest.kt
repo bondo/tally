@@ -300,7 +300,7 @@ class SyncSimulationTest :
                 val flip = CountedWrites.batch(SetHave("x", !h), h)!!
                 server.commit(0, flip) shouldBe false
                 val kind = CountedWrites.classify(undo, server.view(0 to undo), later = flip.change)
-                // Rejected: resent once with createdBy null; once it commits, M2-20 plans the later flip again.
+                // Rejected: resent once with createdBy null; once it commits, M2-20.4 plans the later flip again.
                 if (kind == Rejected) server.commit(0, CountedWrites.batch(undo.change, null)!!) shouldBe true
                 CountedWrites.batch(flip.change, server.items["x"])?.let { server.commit(0, it) }
                 withClue(kind) { server.items["x"] shouldBe !h }
