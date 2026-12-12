@@ -691,7 +691,8 @@ _DECISIONS_7457_ROLES_IMPLEMENTER = tuple(re.escape(t) for t in (
     "the default (owner decision 7457791636 item 2): everything the `implementer` list does not name",
     "every delta re-check round after such a commit uses this role (owner decision 7457791636 item 3)",
 ))
-# The 30% of 7254118509 and 7457791636 and the 1M-window wording of 7269544123 are replaced by docs/DECISIONS.md HO1 (50% of the context window).
+# The 30% of 7254118509 and 7457791636, the 1M-window wording of 7269544123, the 50% of 7516269384 and the 25% of a 200k window of 7158603054 item 2
+# are replaced by docs/DECISIONS.md HO1 (400k tokens or 80% of the window, whichever first, or the hook hard stage if earlier; owner decision 7648145602).
 _STALE_HANDOVER = (r"about 30% of a 1m window", r"the 30% is owner decision", r"30% by owner decision", r"about 30% of (?:its|your) context window",
                    r"about 50% of a 1m window", r"the 50% is owner decision", r"50% by owner decision", r"near 30% context",
                    r"7457791636 item 1 \(#640, 30%\)", r"orchestrator_handover_at_percent_1m", r"orchestrator_handover_at_percent_200k",
@@ -2055,7 +2056,7 @@ DOC_RULES = (
             "the orchestrator card carries the merge-next subscription, the result delivery rule (#640 comment 7457791636) and the 400k-token or 80% handover "
             "(docs/DECISIONS.md HO1)",
             forbidden=(r"a worker's last action is a `send_message`", r"subscribe to pr activity only once a pr is ready",
-                       r"about 30% of your context window")),
+                       r"about 30% of your context window") + _STALE_HANDOVER),
     DocRule("decisions-7457-roles-implementer", "agents/roles.yaml", _DECISIONS_7457_ROLES_IMPLEMENTER,
             "roles.yaml: Sonnet is the implementer default, the Opus exceptions are explicit, delta re-checks use recheck-reviewer (#640 comment 7457791636)",
             forbidden=(r"use_when: - spikes", r"- design or architecture tasks - risk:high tasks", r"that is not guard, hook or command-parsing tooling")),
