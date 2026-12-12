@@ -24,15 +24,22 @@ class SecondFactor(
     suspend fun submit(text: String): SecondFactorResult {
         val code = TotpCode.parse(text)
         return when {
-            code == null -> SecondFactorResult.Failed
-            !connectivity.isOnline() -> SecondFactorResult.Failed
+            code == null -> SecondFactorResult.WrongCode
+            !connectivity.isOnline() -> SecondFactorResult.NeedsConnection
             else -> result(resolver.resolve(code))
         }
     }
 }
 
 private fun result(answer: TotpAnswer): SecondFactorResult =
-    SecondFactorResult.entries.last().takeIf { answer.ordinal >= 0 } ?: SecondFactorResult.Failed
+    when (answer) {
+        TotpAnswer.Done -> SecondFactorResult.Done
+        TotpAnswer.WrongCode -> SecondFactorResult.WrongCode
+        TotpAnswer.TooManyAttempts -> SecondFactorResult.TooManyAttempts
+        TotpAnswer.NoConnection -> SecondFactorResult.NeedsConnection
+        TotpAnswer.NotSignedIn -> SecondFactorResult.Expired
+        TotpAnswer.RecentLoginRequired, TotpAnswer.EnrollmentRefused, TotpAnswer.Failed -> SecondFactorResult.Failed
+    }
 
 /**
  * How the code step ended. [Expired]: nothing waits for a code any more (the app was restarted, or the sign-in was
