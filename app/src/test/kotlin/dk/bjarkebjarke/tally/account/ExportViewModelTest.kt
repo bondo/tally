@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeExportSource
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -162,6 +163,34 @@ class ExportViewModelTest {
         val out = ByteArrayOutputStream()
         viewModel.picked { out }
         out.size() shouldBe 0
+    }
+
+    /** R1-03: the picker made an empty document for a file the view model no longer holds: say it was not saved. */
+    @Test
+    fun anAnswerWithNoReadyFileSaysSaveFailedAndWritesNothing() {
+        val viewModel = viewModel()
+        val out = ByteArrayOutputStream()
+        viewModel.picked { out }
+        out.size() shouldBe 0
+        viewModel.uiState.value shouldBe ExportUiState(message = ExportMessage.SaveFailed)
+    }
+
+    /** R1-04: a double tap on a format, or the row, while the read runs changes nothing and reads once. */
+    @Test
+    fun whileTheReadRunsASecondChoiceAndTheRowChangeNothing() {
+        val gate = CompletableDeferred<Unit>()
+        source.gate = gate
+        val viewModel = viewModel()
+        viewModel.start()
+        viewModel.choose(ExportFormat.Json)
+        viewModel.uiState.value shouldBe ExportUiState(working = true)
+        viewModel.choose(ExportFormat.Csv)
+        viewModel.start()
+        viewModel.uiState.value shouldBe ExportUiState(working = true)
+        gate.complete(Unit)
+        source.reads shouldBe 1
+        viewModel.uiState.value.ready
+            ?.name shouldBe "tally-export.json"
     }
 
     @Test
