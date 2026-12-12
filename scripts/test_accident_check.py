@@ -160,6 +160,112 @@ class SteeringLabelTests(unittest.TestCase):  # (c), on an open PR and (R1-01) o
         self.assertEqual(self.labelled("merged", "big-pr", [], at=BEFORE), ([], []))
 
 
+# M1-228: a golden-update note names the SHA of the round it was written for; GitHub's update-branch merges of main after it (#777's cc79764)
+# must not make it a false hit. Chain: NOTED (the note's sha) <- M1 (merge of main) <- HEAD; main's commits are the second parents.
+NOTED, M1, M2 = "c2599ec" + "0" * 33, "cc79764" + "1" * 33, "dddddd1" + "2" * 33
+MAIN1, MAIN2 = "e" * 40, "f" * 40
+TREE = {NOTED: "t0", M1: "t1", M2: "t2"}
+
+
+def api_commit(sha, parents, tree=None):
+    base = commit(sha, "bondo")
+    return {**base, "parents": [{"sha": p} for p in parents], "commit": {**base["commit"], "tree": {"sha": tree or TREE[sha]}}}
+
+
+class FakeApi:
+    """The two answers the follower asks of GitHub: compare base...x (is x in main) and the files a merge changed against its first parent."""
+
+    def __init__(self, files=(), status="behind"):
+        self.files, self.status = list(files), status
+
+    def get(self, path):
+        if "/compare/" in path and "..." in path and path.rsplit("...", 1)[0].endswith("main"):
+            return {"status": self.status}
+        return {"files": [{"filename": f} for f in self.files]}
+
+
+def merge_tree_of(table):
+    """merge_tree(p1, p2) -> git's automatic tree, from a table; a missing pair is a conflict (None)."""
+    return lambda p1, p2: table.get((p1, p2))
+
+
+GOLDEN = "app/src/test/screenshots/AccountScreen_da_dark.png"
+
+
+class GoldenFollowTests(unittest.TestCase):
+    def run_check(self, commits, head=M1, files=(), table=None, status="behind", note_sha="c2599ec", api=True):
+        prs = [merged(777, "bondo", labels=["golden-update"], sha=head)]
+        inp = inputs(**{"merged-prs": prs, "state-comments": [note(f"golden-update on #777, head {note_sha}, round 1")],
+                        "pr-commits": {"777": commits} if commits is not None else {}})
+        follow = dict(api=FakeApi(files, status), repo="bondo/tally", base="main", merge_tree=merge_tree_of(table if table is not None else {(NOTED, MAIN1): "t1"})) if api else {}
+        return accident_check.check(inp, SINCE, **follow)
+
+    def chain(self):
+        return [api_commit(NOTED, ["9" * 40]), api_commit(M1, [NOTED, MAIN1])]
+
+    def test_777s_shape_an_update_branch_merge_after_the_note_passes(self):
+        self.assertEqual(self.run_check(self.chain()), ([], []))
+
+    def test_two_update_branch_merges_pass(self):
+        chain = [*self.chain(), api_commit(M2, [M1, MAIN2])]
+        self.assertEqual(self.run_check(chain, head=M2, table={(NOTED, MAIN1): "t1", (M1, MAIN2): "t2"}), ([], []))
+
+    def test_a_hand_resolved_merge_after_the_note_hits(self):
+        hits, problems = self.run_check(self.chain(), table={(NOTED, MAIN1): "other-tree"})
+        self.assertEqual(problems, [])
+        self.assertTrue(len(hits) == 1 and "(c)" in hits[0] and "#777" in hits[0], hits)
+
+    def test_a_conflicting_merge_hits(self):
+        self.assertEqual(len(self.run_check(self.chain(), table={})[0]), 1)
+
+    def test_a_later_non_merge_commit_hits(self):
+        chain = [api_commit(NOTED, ["9" * 40]), api_commit(M1, [NOTED])]
+        self.assertEqual(len(self.run_check(chain)[0]), 1)
+
+    def test_a_merge_whose_second_parent_is_not_main_hits(self):
+        self.assertEqual(len(self.run_check(self.chain(), status="diverged")[0]), 1)
+
+    def test_a_merge_that_changes_a_golden_hits(self):
+        hits, problems = self.run_check(self.chain(), files=[GOLDEN])
+        self.assertEqual(problems, [])
+        self.assertTrue(len(hits) == 1 and "golden" in hits[0].lower(), hits)
+
+    def test_a_merge_that_changes_only_other_files_passes(self):
+        self.assertEqual(self.run_check(self.chain(), files=["README.md", "app/src/test/screenshots/notes.txt"]), ([], []))
+
+    def test_an_unreadable_commit_list_is_a_problem_never_a_pass(self):
+        for commits in (None, [], [api_commit(M1, [NOTED, MAIN1])]):  # absent, empty, or lacking the noted commit
+            with self.subTest(commits=commits):
+                hits, problems = self.run_check(commits)
+                self.assertEqual(len(hits), 1)
+                self.assertTrue(problems)
+
+    def test_a_commit_list_without_parents_is_a_problem_never_a_pass(self):
+        bare = [{k: v for k, v in c.items() if k != "parents"} for c in self.chain()]
+        hits, problems = self.run_check(bare)
+        self.assertEqual(len(hits), 1)
+        self.assertTrue(problems)
+
+    def test_a_head_that_is_the_noted_sha_needs_no_follower(self):
+        self.assertEqual(self.run_check(None, head=NOTED + "", api=False), ([], []))
+
+    def test_a_note_for_a_sha_not_in_the_pr_still_hits(self):
+        self.assertEqual(len(self.run_check(self.chain(), note_sha="abcdef0")[0]), 1)
+
+    def test_without_a_follower_the_old_behaviour_holds(self):
+        self.assertEqual(len(self.run_check(self.chain(), api=False)[0]), 1)
+
+    def test_an_unreadable_merge_tree_is_a_problem_never_a_pass(self):
+        def boom(p1, p2):
+            raise accident_check.merge_ready.MergeCheckError("git fetch failed")
+
+        inp = inputs(**{"merged-prs": [merged(777, "bondo", labels=["golden-update"], sha=M1)],
+                        "state-comments": [note("golden-update on #777, head c2599ec")], "pr-commits": {"777": self.chain()}})
+        hits, problems = accident_check.check(inp, SINCE, api=FakeApi(), repo="bondo/tally", base="main", merge_tree=boom)
+        self.assertEqual(len(hits), 1)
+        self.assertTrue(problems)
+
+
 class HeadBranchTests(unittest.TestCase):  # (d)
     def test_an_open_pr_whose_head_branch_is_gone_is_a_hit(self):
         hits, _ = hits_of(**{"pr-branches": {"12": 404}})
