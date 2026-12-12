@@ -399,7 +399,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-188 | Process&#58; the approver takes every owner-only PR merge (owner decision 7379631488 on #520) | done | none | implementer |  |
 | M1-208 | Tooling&#58; script the mechanical orchestrator steps (agent_metrics.py pacing line over state issues… | done | M1-191, M1-201 | implementer | [#672](https://github.com/bondo/tally/issues/672) |
 | M1-218 | Join has the race of #724&#58; listen again to household, members and invites when the join is done | done | M1-214 | implementer |  |
-| M1-229 | Tooling&#58; tasks.py followups reports unlabelled follow-ups when the total and the severity sum d… | ready | none | implementer |  |
+| M1-229 | Tooling&#58; tasks.py followups reports unlabelled follow-ups when the total and the severity sum d… | in progress | none | implementer | [#837](https://github.com/bondo/tally/issues/837) |
 | M1-239 | Tooling&#58; scripts/usage_gate.py prints the 7.7.1 decision (Usage line, throttle stage, action, remi… | blocked | M1-234, M1-235, M1-236 | implementer |  |
 | M1-219 | Process&#58; align the process docs with docs/DECISIONS.md (50 % handover, pacing ceil and 100 %, dec… | done | none | implementer |  |
 | M1-209 | Analysis&#58; orchestrator cost per hour against the handover point | done | M1-207 | implementer |  |
@@ -428,7 +428,7 @@ flowchart LR
     n13["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
     n14["M1-228 Tooling: accident_check.py (c) accepts … (ready)"]:::ready
     n15["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
-    n16["M1-229 Tooling: tasks.py followups reports un… (ready)"]:::ready
+    n16["M1-229 Tooling: tasks.py followups reports un… (in progress)"]:::progress
     n17["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
     n0 --> n1
     n3 --> n1
@@ -602,7 +602,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-49.3 | Second factor at sign-in and at re-auth (wireframe 31 view model) | blocked | M2-49.2, M1-22.1, M2-49.3.1, M2-49.3.2, M2-49.3.3 | implementer |  |
 | M2-49.3.1 | Second factor domain&#58; SecondFactorRequired, SecondFactorResolver, SecondFactor.submit | done | M2-49.2 | implementer |  |
 | M2-49.3.2 | Second factor at sign-in&#58; Firebase resolver and PasswordSignInResult.SecondFactorNeeded | done | M2-49.3.1 | implementer |  |
-| M2-49.3.3 | Second factor at re-auth and the code screen's view model (wireframe 31) | ready | M2-49.3.2, M1-32.1 | implementer |  |
+| M2-49.3.3 | Second factor at re-auth and the code screen's view model (wireframe 31) | in progress | M2-49.3.2, M1-32.1 | implementer | [#835](https://github.com/bondo/tally/issues/835) |
 | M2-49.4 | TOTP enrol and turn-off view models (wireframes 29 and 30) | blocked | M2-49.2, M2-49.3 | implementer |  |
 | M2-49.5 | TOTP screens, routes, QR code with ZXing core, strings en and da | blocked | M2-49.4 | implementer |  |
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
@@ -671,7 +671,7 @@ flowchart LR
     n50["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
     n51["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n52["M2-49.3 Second factor at sign-in and at re-auth… (blocked)"]:::blocked
-    n53["M2-49.3.3 Second factor at re-auth and the code s… (ready)"]:::ready
+    n53["M2-49.3.3 Second factor at re-auth and the code s… (in progress)"]:::progress
     n54["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
     n55["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
     n56["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
@@ -1067,6 +1067,9 @@ flowchart LR
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
 - **PR to merge** [#822](https://github.com/bondo/tally/issues/822): M2-20&#58; the counted tick, untick and delete (part 1 of M2-20)
+- **PR to merge** [#830](https://github.com/bondo/tally/issues/830): M2-84&#58; ui job names every failing androidTest case
+- **PR to merge** [#831](https://github.com/bondo/tally/issues/831): M2-83&#58; orchestrator handover at 400k tokens or 80% of the window
+- **PR to merge** [#832](https://github.com/bondo/tally/issues/832): M2-82&#58; scripts/session_sweep.py formats the session-sweep lines
 - **PR to merge** [#833](https://github.com/bondo/tally/issues/833): M2-85&#58; Fix ItemsEmulatorTest offline-edit flake (draft&#58; diagnosis first)
 - **task** M1-FU: waits on M1-48, M1-230, M1-240 +12
 - **task** M1-230: waits on M1-229
