@@ -135,7 +135,7 @@ class FakeItems(
         listId: String,
         deleted: ListItem,
     ): ItemUndo {
-        val open = visible(listId)
+        val open = visible(listId)?.takeIf { deleted.id.isNotBlank() }
         val back = open?.items?.any { it.id == deleted.id } == true // nothing to send when the copy holds it again
         val full = open != null && CountedWrites.isFull(open.list.itemCount)
         if (open != null && !back && !full) {

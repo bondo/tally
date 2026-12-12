@@ -4,6 +4,7 @@ import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.NONE
 import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.tasks.await
 import java.time.Year
 import java.time.ZoneOffset
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -50,7 +52,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * items, removed when the collector stops; each reports its `hasPendingWrites` to the session as the overview's do
  * (M2.md L19), under a name of its own per list. Writes are queued and not awaited, as in [FirestoreLists]: an add is
  * M2-06's counted batch, which the open list's copy of the list doc plans (its `itemCount` for the cap of L8); a Save
- * is M2-19.1's split of [ItemSavePlan] on the open list's copy of the item.
+ * is M2-19.1's split of [ItemSavePlan] on the open list's copy of the item; an Undo is a counted create of the deleted
+ * item (M2-20.3).
  */
 class FirestoreItems(
     private val session: FirestoreSession,
@@ -58,6 +61,9 @@ class FirestoreItems(
     private val currentYear: () -> Int = { Year.now(ZoneOffset.UTC).value }, // the rules' request.time.year()
 ) : Items {
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
+
+    /** `listId/itemId` of the items last deleted while the copy's `createdAt` was this phone's estimate: add unsent. */
+    private val estimated: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     override fun open(listId: String): Flow<OpenList> {
         val local = AtomicBoolean() // a list doc snapshot had a write of this phone's unsent (R1-01, S3-01)
@@ -244,12 +250,25 @@ class FirestoreItems(
     ): ItemDelete {
         val uid = auth.currentUser?.uid
         val listed = uid != null && session.cachedList(listId) != null
-        val item = if (listed) session.cachedItem(listId, itemId) else null
+        val doc = if (listed) cached { session.items(listId).document(itemId.ifBlank { UNKNOWN }) } else null
+        val item = doc?.let(::item)
         val batch = item?.let { CountedWrites.batch(ItemChange.Delete(it.id), it.have) }
         return when {
-            uid == null || !listed -> ItemDelete.Failed
-            item == null || batch == null -> ItemDelete.Removed
-            else -> queued(ItemDelete.Deleted(item), ItemDelete.Failed) { commit(listId, batch, emptyMap(), uid) }
+            uid == null || !listed -> {
+                ItemDelete.Failed
+            }
+
+            item == null || batch == null -> {
+                ItemDelete.Removed
+            }
+
+            else -> {
+                queued(ItemDelete.Deleted(item), ItemDelete.Failed) {
+                    commit(listId, batch, emptyMap(), uid)
+                    val key = "$listId/${item.id}" // noted per delete, so a later delete of a sent add clears it
+                    if (doc.getTimestamp(CREATED_AT, NONE) == null) estimated += key else estimated -= key
+                }
+            }
         }
     }
 
@@ -261,11 +280,13 @@ class FirestoreItems(
         val list = if (uid != null && deleted.id.isNotBlank()) session.cachedList(listId) else null
         val back = list != null && session.cachedItem(listId, deleted.id) != null // another phone's Undo, a 2nd tap
         val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
+        val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
+        val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
         return when {
-            uid == null || list == null -> ItemUndo.Failed
+            uid == null || list == null || created == null -> ItemUndo.Failed
             back -> ItemUndo.Queued
             CountedWrites.isFull(list.itemCount) -> ItemUndo.ListFull
-            else -> queued(ItemUndo.Queued, ItemUndo.Failed) { commit(listId, batch, undone(deleted, uid, list), uid) }
+            else -> queued(ItemUndo.Queued, ItemUndo.Failed) { commit(listId, batch, created, uid) }
         }
     }
 
@@ -334,14 +355,19 @@ private inline fun <R> queued(
         failed
     }
 
-/** [deleted] as [uid]'s Undo creates it again on [list] (PLAN 3.2): its fields, have, createdAt (OQ-37) and adder. */
+/**
+ * [deleted] as [uid]'s Undo creates it again on [list] (PLAN 3.2): its fields, have, createdAt (OQ-37) and adder. With
+ * [stamp], createdAt is the server's time: the copy held only this phone's estimate, which a clock ahead of the server
+ * would make later than the rules' `request.time`.
+ */
 private fun undone(
     deleted: ListItem,
     uid: String,
     list: TallyList,
+    stamp: Boolean,
 ): Map<String, Any?> =
     mapOf(NAME to deleted.name, HAVE to deleted.have, CREATED_BY to UndoAdder.of(deleted.createdBy, uid, list)) +
-        (CREATED_AT to deleted.createdAt.let { Timestamp(it.epochSecond, it.nano) }) +
+        (CREATED_AT to if (stamp) NOW else deleted.createdAt.let { Timestamp(it.epochSecond, it.nano) }) +
         years(deleted.releaseYear, deleted.reReleaseYear)
 
 /** The years an item create sets: only those that are set (OQ-19). */
