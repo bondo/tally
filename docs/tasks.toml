@@ -3082,7 +3082,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-20"]
-notes = "Split from M2-20 before review (section 7.1). area:sync-merge. Emulator tests in :core:data with two clients, the second a FirebaseApp of its own (its own Auth, copy and write queue; FirebaseEmulator.secondApp) signed in as another member of the list's household, with disableNetwork/enableNetwork: both tick one item offline, an untick racing a tick, concurrent deletes, an Undo after another phone's delete (the item comes back with its adder), the 2,001st item (1,999 seeded, both phones add one offline, one is denied, then the add answers ListFull); after each, itemCount and haveCount equal a recount (count() aggregates on the server). A first version of the tests and FirebaseEmulator.secondApp is in M2-20's PR at commit c8f0891 (git fetch origin pull/PRNUM/head). About 300 changed lines. Closes #207"
+notes = "Split from M2-20 before review (section 7.1). area:sync-merge. Emulator tests in :core:data with two clients, the second a FirebaseApp of its own (its own Auth, copy and write queue; FirebaseEmulator.secondApp) signed in as another member of the list's household, with disableNetwork/enableNetwork: both tick one item offline, an untick racing a tick, concurrent deletes, an Undo after another phone's delete (the item comes back with its adder), the 2,001st item (1,999 seeded, both phones add one offline, one is denied, then the add answers ListFull); after each, itemCount and haveCount equal a recount (count() aggregates on the server). A first version of the tests and FirebaseEmulator.secondApp is in M2-20's PR at commit c8f0891 (git fetch origin pull/822/head). About 300 changed lines. Closes #207"
 
 [[task]]
 id = "M2-20.2"
