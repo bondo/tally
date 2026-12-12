@@ -24,9 +24,9 @@ def xml_files(paths: Iterable[Path]) -> Iterator[Path]:
             yield from sorted(p.rglob("TEST-*.xml"))
 
 
-def failing(paths: Iterable[Path]) -> tuple[list[tuple[str, str]], list[str]]:
+def failing(paths: Iterable[Path]) -> tuple[list[tuple[str, tuple[str, str]]], list[str]]:
     """(sorted failing test names, sorted unreadable file names)."""
-    names: dict[str, str] = {}
+    names: dict[str, tuple[str, str]] = {}
     unreadable: set[str] = set()
     for f in xml_files(paths):
         try:
@@ -39,12 +39,19 @@ def failing(paths: Iterable[Path]) -> tuple[list[tuple[str, str]], list[str]]:
             if node is None:
                 node = case.find("error")
             if node is not None:
-                names.setdefault(f"{case.get('classname', '?')}.{case.get('name', '?')}", node.get("message") or "")
+                classname = case.get("classname", "?")
+                names.setdefault(f"{classname}.{case.get('name', '?')}", (classname, node.get("message") or node.text or ""))
     return sorted(names.items()), sorted(unreadable)
 
 
-def message_lines(message: str) -> list[str]:
-    return [f"    {line[:MAX_WIDTH]}" for line in message.splitlines()[:MAX_LINES] if line.strip()]
+def message_lines(classname: str, message: str) -> list[str]:
+    """The first MAX_LINES lines, plus the first frame in the test's own class when they hold none (R2-01: bare asserts fill them)."""
+    lines = [ln for ln in message.splitlines() if ln.strip()]
+    kept = lines[:MAX_LINES]
+    own = (f"at {classname}.", f"at {classname}$")  # `$`: a suspend lambda's frame, Class$method$1.invokeSuspend
+    if not any(o in ln for ln in kept for o in own):
+        kept += [ln for ln in lines[MAX_LINES:] if any(o in ln for o in own)][:1]
+    return [f"    {ln[:MAX_WIDTH]}" for ln in kept]
 
 
 def main(argv: list[str]) -> int:
@@ -59,7 +66,7 @@ def main(argv: list[str]) -> int:
     lines = [f"- `{n}`" for n in names] + [f"- unreadable result file `{u}`" for u in unreadable]
     if not lines:
         return 0
-    out = [x for n, m in found for x in [f"failing test: {n}", *message_lines(m)]]
+    out = [x for n, (c, m) in found for x in [f"failing test: {n}", *message_lines(c, m)]]
     print("\n".join(out + [f"failing test: (unreadable result file {u})" for u in unreadable]))
     if summary is not None:
         with summary.open("a", encoding="utf-8") as fh:

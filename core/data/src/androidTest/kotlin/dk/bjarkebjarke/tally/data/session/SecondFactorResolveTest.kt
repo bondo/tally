@@ -22,6 +22,7 @@ import dk.bjarkebjarke.tally.domain.session.TotpAnswer
 import dk.bjarkebjarke.tally.domain.session.TotpCode
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -29,6 +30,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-49.3.2 AUTH-09.3
+// trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
 
 /**
  * M2-49.3.2: what `signIn` hands over to `resolve`, with a hand-made `MultiFactorResolver` (the Auth emulator does not
@@ -133,6 +135,67 @@ class SecondFactorResolveTest {
             assertEquals(TotpAnswer.NotSignedIn, authentication.resolve(CODE))
         }
 
+    /** A re-auth that Firebase stops for [resolver] while [stop] is set, and lets through after. */
+    private fun reauthStopped(
+        resolver: MultiFactorResolver,
+        stop: () -> Boolean = { true },
+    ) = FirebasePasswordAuthentication(
+        auth,
+        signInCall = { _, _ -> },
+        reauthenticateCall = { _, _ ->
+            if (stop()) throw FirebaseAuthMultiFactorException("ERROR_MFA_REQUIRED", "second factor", resolver)
+        },
+        signInAssertion = { id, code -> TotpMultiFactorGenerator.getAssertionForSignIn(id, code) },
+    )
+
+    private fun signedInUser() =
+        runBlocking { auth.createUserWithEmailAndPassword("reauth-${System.nanoTime()}@example.com", PASSWORD).await() }
+
+    @Test
+    fun aReauthenticationStoppedForTheSecondFactorIsFinishedByTheRightCode() =
+        runBlocking {
+            signedInUser()
+            val resolver =
+                Resolver(
+                    hints = listOf(Hint(TotpMultiFactorGenerator.FACTOR_ID)),
+                    outcomes = ArrayDeque(listOf(Outcome.WrongCode, Outcome.Accepted)),
+                )
+            val authentication = reauthStopped(resolver)
+
+            assertEquals(PasswordAnswer.SecondFactorRequired, authentication.reauthenticate(PASSWORD))
+            assertEquals(TotpAnswer.WrongCode, authentication.resolve(CODE))
+            assertEquals(TotpAnswer.Done, authentication.resolve(CODE))
+            assertEquals(TotpAnswer.NotSignedIn, authentication.resolve(CODE))
+        }
+
+    @Test
+    fun theNextReauthenticationDropsAWaitingOne() =
+        runBlocking {
+            signedInUser()
+            var stop = true
+            val resolver =
+                Resolver(
+                    hints = listOf(Hint(TotpMultiFactorGenerator.FACTOR_ID)),
+                    outcomes = ArrayDeque(listOf(Outcome.Accepted)),
+                )
+            val authentication = reauthStopped(resolver) { stop }
+            authentication.reauthenticate(PASSWORD)
+            stop = false
+
+            assertEquals(PasswordAnswer.Done, authentication.reauthenticate(PASSWORD))
+            assertEquals(TotpAnswer.NotSignedIn, authentication.resolve(CODE))
+        }
+
+    @Test
+    fun aReauthenticationWithNobodySignedInWaitsForNothing() =
+        runBlocking {
+            auth.signOut()
+            val authentication = reauthStopped(Resolver(hints = emptyList(), outcomes = ArrayDeque()))
+
+            assertEquals(PasswordAnswer.NotSignedIn, authentication.reauthenticate(PASSWORD))
+            assertEquals(TotpAnswer.NotSignedIn, authentication.resolve(CODE))
+        }
+
     private enum class Outcome { Accepted, WrongCode }
 
     private class Resolver(
@@ -185,5 +248,6 @@ class SecondFactorResolveTest {
 
     private companion object {
         val CODE = checkNotNull(TotpCode.parse("123456"))
+        const val PASSWORD = "correct horse battery"
     }
 }

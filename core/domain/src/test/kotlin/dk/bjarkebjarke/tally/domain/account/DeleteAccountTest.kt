@@ -45,6 +45,7 @@ private fun nothingWritten(
 ) = DeleteAccountRun(result, wrote = false, resumes = resumes)
 
 // trace: M1-32 AUTH-04.1 AUTH-04.2 AUTH-04.4
+// trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
 
 /** The process ends right after a write; thrown as the only exception the interfaces let through. */
 private class Crash : CancellationException("crash")
@@ -248,11 +249,15 @@ class DeleteAccountTest :
                 wrong.passwords.reauthenticateAnswer = PasswordAnswer.Refused
                 wrong.delete(PASSWORD) shouldBe nothingWritten(DeleteAccountResult.WrongPassword)
                 wrong.steps shouldBe listOf("reauthenticate")
+                val coded = DeletingPhone(Server(), backgroundScope)
+                coded.passwords.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+                coded.delete(PASSWORD) shouldBe nothingWritten(DeleteAccountResult.SecondFactorNeeded)
+                coded.steps shouldBe listOf("reauthenticate")
                 val closed = DeletingPhone(Server(), backgroundScope)
                 closed.google.answer = GoogleIdToken.Cancelled
                 closed.delete(RecentSignIn.Google) shouldBe nothingWritten(DeleteAccountResult.Cancelled)
                 closed.steps shouldBe listOf("idToken")
-                listOf(offline, signedOut, wrong, closed).forEach { it.marker.saved shouldBe null }
+                listOf(offline, signedOut, wrong, coded, closed).forEach { it.marker.saved shouldBe null }
             }
         }
 

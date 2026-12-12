@@ -162,6 +162,7 @@ step orch-wake-tests python3 -I scripts/test_orch_wake.py
 step accident-check-tests python3 -I scripts/test_accident_check.py
 step spawn-msg-tests python3 -I scripts/test_spawn_msg.py
 step session-sweep-tests python3 -I scripts/test_session_sweep.py
+step session-sweep-script-tests python3 -I scripts/test_session_sweep_script.py
 step orchestrator-skill-tests python3 -I scripts/test_orchestrator_skill.py
 step orchestrator-skill python3 -I scripts/orchestrator_skill.py
 step repo-slug-tests python3 -I scripts/test_repo_slug.py
