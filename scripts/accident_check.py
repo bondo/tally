@@ -98,7 +98,7 @@ def _closed(issues, since, owner, hits, problems):
             hits.append(f"(b) {OWNER_TITLE} issue #{i['number']} was closed by {by}, not the owner")
 
 
-GOLDEN_RE = re.compile(r"\.png$")
+GOLDEN_RE = re.compile(r"^app/src/test/screenshots/.*\.png$")  # where the goldens live; a wireframe .png is not one
 
 
 def _noted(sha, body):
@@ -130,6 +130,8 @@ def _follows(noted, head, commits, follow, problems, number):
             files = follow["api"].get(f"repos/{follow['repo']}/compare/{by[sha]['parents'][0]['sha']}...{sha}").get("files")
             if not isinstance(files, list):
                 raise merge_ready.MergeCheckError(f"no file list for merge {sha[:7]}")
+            if len(files) >= merge_ready.COMPARE_FILES_CAP:  # the API lists at most this many, first page only: a longer list may be cut off
+                raise merge_ready.MergeCheckError(f"the file list of merge {sha[:7]} may be cut off at {len(files)} files")
             if any(GOLDEN_RE.search(str(f.get("filename"))) for f in files):
                 return False
     except (merge_ready.MergeCheckError, merge_ready.ApiError, KeyError, TypeError) as e:
