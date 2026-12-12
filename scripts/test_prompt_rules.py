@@ -3508,7 +3508,7 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "trigger: about 35% of a 1M window (" + P200),
         (ORCH, "Hand over at about 35% of a 1M window (" + P200),
         ("orchestrator", "at about 35% of a 1M window (" + P200),
-        # Owner decision 7269544123 (the 50% of a 1M window) and the 30% of a 1M window of 7254118509 item 2 and 7457791636 (docs/DECISIONS.md HO1: 50%).
+        # Owner decision 7269544123 (the 50% of a 1M window) and the 30% of a 1M window of 7254118509 item 2 and 7457791636 (replaced by docs/DECISIONS.md HO1 of 7648145602: 400k tokens or 80%).
         (ROLES_YAML, "orchestrator_handover_at_percent_1m: 30"),
         (ORCH, "trigger: about 30% of its context window (" + P200),
         ("orchestrator", "at about 30% of its context window (" + P200),
@@ -4061,8 +4061,8 @@ class Decisions7412178313Tests(unittest.TestCase):
 
 
 class Decisions7457791636Tests(unittest.TestCase):
-    """Owner decision 7457791636 (#640, 2026-12-06), items 1 to 3, and docs/DECISIONS.md HO1: the orchestrator hands over at about 50% of its context window
-    (it replaces the 30% of 7457791636 item 1; the 200k rule of 7158603054 item 2 is unchanged), subscribes only to a PR whose merge is next,
+    """Owner decision 7457791636 (#640, 2026-12-06), items 1 to 3, and docs/DECISIONS.md HO1: the orchestrator hands over at 400k tokens or 80% of its window
+    (7648145602 replaces the 50% of 7516269384 and the 25% of a 200k window of 7158603054 item 2), subscribes only to a PR whose merge is next,
     workers post the full WORKER-RESULT on the PR
     and message only when blocking or needing the owner, implementers are Sonnet by default with explicit Opus exceptions, and delta re-checks use
     `recheck-reviewer`. Each phrase must be in the real file and pinned by a `decisions-7457` rule (deleting it fails the checker); the replaced
@@ -4108,6 +4108,7 @@ class Decisions7457791636Tests(unittest.TestCase):
         (PLAN, "implementer split (owner decision, #15 comment 7032210967): sonnet is the default since owner decision 7457791636 item 2 on #640"),
     )
     STALE = (
+        (CARD, "at about 50% of your context window (25% of a 200k window; `docs/DECISIONS.md` HO1, not the 30% of 7457791636)"),
         (ORCH, "Trigger: about 50% of its context window (25% of a 200k window (owner decision 7158603054 item 2); `agents/roles.yaml` context, #15 comment "
                "7001335975; 50% by `docs/DECISIONS.md` HO1 (it replaces the 30% of 7457791636), written here as the orchestrator's own practice)"),
         (ORCH, "Hand over at about 50% of your context window (25% of a 200k window (owner decision 7158603054 item 2)), §5"),
