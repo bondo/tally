@@ -15,9 +15,11 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListOverview
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -141,6 +143,14 @@ class FirestoreLists(
             }
         }
     }
+
+    override suspend fun share(listId: String): ListSharing = TODO()
+
+    override suspend fun stopSharing(listId: String): ListSharing = TODO()
+
+    override suspend fun delete(listId: String): ListDeletion = TODO()
+
+    override suspend fun finishDeletes(): Unit = TODO()
 
     /** A list in the phone's copy that is not being deleted: the overview's listeners put every visible list there. */
     private suspend fun visible(document: DocumentReference): Boolean =

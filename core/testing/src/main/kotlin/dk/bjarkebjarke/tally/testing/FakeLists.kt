@@ -2,9 +2,11 @@ package dk.bjarkebjarke.tally.testing
 
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListOverview
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
@@ -32,6 +34,9 @@ class FakeLists(
     fun seed(list: TallyList) {
         stored.value = stored.value + list
     }
+
+    /** Every list as the server holds it, deleting ones included. */
+    fun all(): List<TallyList> = stored.value
 
     /** The server answers every write: no unsent change is left. */
     fun acknowledge() = unsent.report(OVERVIEW, false)
@@ -75,6 +80,14 @@ class FakeLists(
         unsent.report(OVERVIEW, true)
         return ListRename.Renamed
     }
+
+    override suspend fun share(listId: String): ListSharing = TODO()
+
+    override suspend fun stopSharing(listId: String): ListSharing = TODO()
+
+    override suspend fun delete(listId: String): ListDeletion = TODO()
+
+    override suspend fun finishDeletes(): Unit = TODO()
 
     private companion object {
         const val OVERVIEW = "overview"

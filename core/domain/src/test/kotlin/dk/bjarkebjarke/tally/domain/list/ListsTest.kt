@@ -7,14 +7,18 @@ import dk.bjarkebjarke.tally.testing.FakeLists
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
+import io.kotest.property.arbitrary.bind
+import io.kotest.property.arbitrary.boolean
 import io.kotest.property.arbitrary.element
+import io.kotest.property.arbitrary.list
+import io.kotest.property.arbitrary.orNull
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import java.time.Instant
 
-// trace: M2-18 LIST-01.1 LIST-02.3 LIST-02.4 LIST-03.1 LIST-03.2
+// trace: M2-18 LIST-01.1 LIST-02.3 LIST-02.4 LIST-03.1 LIST-03.2 M2-21
 
 private fun seeded(
     id: String,
@@ -23,7 +27,7 @@ private fun seeded(
     deleting: Boolean = false,
 ) = TallyList(id, ListKind.PLAIN, id, createdBy, sharedWith, Instant.EPOCH, Instant.EPOCH, 0, 0, deleting)
 
-/** The lists repository's contract (M2-18) on [FakeLists], which the screens' tests use in place of Firestore. */
+/** The lists repository's contract (M2-18, M2-21) on [FakeLists], which the screens' tests use for Firestore. */
 class ListsTest :
     FunSpec({
         test("create stores a private list with counts 0 under a new id, the name trimmed") {
@@ -137,6 +141,68 @@ class ListsTest :
                             .single()
                             .name shouldBe Validation.normalizedName(raw)
                     }
+                }
+            }
+        }
+        test("share sets sharedWith of an own private list to the household, and stop sharing sets it back") {
+            runTest {
+                val lists = FakeLists("me", householdId = "h")
+                lists.seed(seeded("a", "me", null))
+                lists.share("a") shouldBe ListSharing.Done
+                lists.all().single().sharedWith shouldBe "h"
+                (lists.all().single().updatedAt > Instant.EPOCH) shouldBe true
+                lists.share("a") shouldBe ListSharing.Failed // shared already
+                lists.stopSharing("a") shouldBe ListSharing.Done
+                lists.all().single().sharedWith shouldBe null
+                lists.stopSharing("a") shouldBe ListSharing.Failed // private already
+            }
+        }
+
+        test("share and stop sharing of a list that is not the caller's own, or being deleted, change nothing") {
+            runTest {
+                val lists = FakeLists("me", householdId = "h")
+                val others = listOf(seeded("s", "you", "h"), seeded("p", "you", null), seeded("d", "me", null, true))
+                others.forEach(lists::seed)
+                listOf("s", "p", "d", "nope").forEach {
+                    lists.share(it) shouldBe ListSharing.Failed
+                    lists.stopSharing(it) shouldBe ListSharing.Failed
+                }
+                lists.all() shouldBe others
+            }
+        }
+
+        test("share in no household is NoHousehold and writes nothing") {
+            runTest {
+                val lists = FakeLists("me")
+                lists.seed(seeded("a", "me", null))
+                lists.share("a") shouldBe ListSharing.NoHousehold
+                lists.all().single().sharedWith shouldBe null
+            }
+        }
+
+        test("delete removes a visible list, also one shared with the household; an unknown or hidden one fails") {
+            runTest {
+                val lists = FakeLists("me", householdId = "h")
+                lists.seed(seeded("a", "me", null))
+                lists.seed(seeded("s", "you", "h"))
+                lists.seed(seeded("t", "you", "other"))
+                lists.delete("a") shouldBe ListDeletion.Deleted
+                lists.delete("s") shouldBe ListDeletion.Deleted
+                listOf("t", "a", "nope").forEach { lists.delete(it) shouldBe ListDeletion.Failed }
+                lists.all().map { it.id } shouldBe listOf("t")
+            }
+        }
+
+        test("finishDeletes removes exactly the flagged lists the user can read") {
+            val one = Arb.bind(Arb.element("me", "you"), Arb.element("h", "other").orNull(), Arb.boolean(), ::Triple)
+            checkAll(Arb.list(one, 0..8)) { specs ->
+                runTest {
+                    val lists = FakeLists("me", householdId = "h")
+                    val seeds = specs.mapIndexed { i, (by, with, flag) -> seeded("l$i", by, with, flag) }
+                    seeds.forEach(lists::seed)
+                    lists.finishDeletes()
+                    val readable = { l: TallyList -> l.createdBy == "me" || l.sharedWith == "h" }
+                    lists.all() shouldBe seeds.filterNot { it.deleting && readable(it) }
                 }
             }
         }
