@@ -9,6 +9,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// trace: M1-30 SYNC-03.1 LANG-01.1
+
 /** M1-30 (SYNC-03): the one message for an action that needs a connection, in English and Danish (wireframes text). */
 @RunWith(RobolectricTestRunner::class)
 class NeedsConnectionMessageTest {

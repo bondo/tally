@@ -153,6 +153,21 @@ class ReviewRound2Tests(unittest.TestCase):
         self.assertIn("About 270 changed lines", read("docs/tasks.toml").partition('id = "M1-207"')[2].partition("[[task]]")[0])
 
 
+class CostSentenceTests(unittest.TestCase):
+    """M1-227: running sessions do report cost_usd, so the sweep line must not say it is read only once a session is idle."""
+
+    def sweep(self):
+        return " ".join(section(read(SWEEP), "## Mode: sweep", "## Mode: archive").split())
+
+    def test_the_cost_sentence_says_running_sessions_report_it_and_the_question_mark_stays(self):
+        text = self.sweep()
+        self.assertRegex(text, r"`cost_usd`: `external_metadata\.usage\.cost_usd`, copied \(`\?` if the usage field is missing\)")
+
+    def test_the_sentence_no_longer_says_cost_is_read_only_once_idle(self):
+        self.assertNotRegex(self.sweep(), r"(?i)only once a session is idle")
+        self.assertNotRegex(read(SWEEP), r"(?i)read only once")
+
+
 class RoleTests(unittest.TestCase):
     def role(self):
         roles = read("agents/roles.yaml")

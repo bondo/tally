@@ -13,6 +13,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
+// trace: M1-31.4 HH-06.3
+
 /**
  * M1-31.4 against the Auth and Firestore emulators (`ui` job) with the project's rules: Transfer ownership (PLAN 3.1)
  * over [FirestoreHouseholds], with the users and helpers of [HouseholdsEmulatorTest] as the fixture. A refused transfer

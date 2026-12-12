@@ -67,6 +67,8 @@ import org.robolectric.annotation.Config
 import java.util.Collections
 import javax.inject.Inject
 
+// trace: M1-60 AUTH-01.1
+
 /**
  * M1-60: the real activity, its Hilt ViewModel and the root, with a signed-out session, open on sign-in. Fakes replace
  * the Firebase session module and the gates (M1-88, M1-89), so the test needs no Firebase app.

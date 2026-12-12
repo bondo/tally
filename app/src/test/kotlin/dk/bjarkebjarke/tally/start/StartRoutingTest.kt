@@ -45,6 +45,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+// trace: M1-60 START-01.1 START-01.4 AUTH-01.1 AUTH-02.1 AUTH-06.6 AUTH-12.3
+
 /** M1-60 and M1-62: the start-up root routes over all gates of P10. The real [StartViewModel] runs against fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)

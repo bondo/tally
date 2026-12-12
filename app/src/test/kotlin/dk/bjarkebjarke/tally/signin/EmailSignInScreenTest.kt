@@ -32,6 +32,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// trace: M1-134 AUTH-07.2 AUTH-07.3 AUTH-07.4
+
 /** M1-134 (AUTH-07, AUTH-10, wireframes 24 and 25): the email sign-in screen in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
 class EmailSignInScreenTest {

@@ -13,6 +13,7 @@ import * as h from "./harness";
 // rules off; every allow test goes through h.verifiedOnly.
 // No test can isolate these: hasAll on create (each key's value has its own check), and the rename's
 // kind, createdBy and createdAt (affectedKeys().hasOnly keeps every key but name and updatedAt).
+// trace: M2-07 VIS-01.1 VIS-01.2
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 type Query = firebase.firestore.Query;

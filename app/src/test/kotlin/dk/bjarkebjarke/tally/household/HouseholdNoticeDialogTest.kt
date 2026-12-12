@@ -16,6 +16,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+// trace: M1-21 HH-06.7 HH-06.8
+
 /** M1-21 (HH-06, P8): the removal and household-deleted notices are dialogs the user must acknowledge. */
 @RunWith(RobolectricTestRunner::class)
 class HouseholdNoticeDialogTest {

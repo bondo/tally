@@ -16,6 +16,8 @@ import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 import java.time.Instant
 
+// trace: M2-05 ITEM-05.1 ITEM-05.2 ITEM-05.6
+
 private fun item(
     id: String,
     name: String,

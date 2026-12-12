@@ -34,6 +34,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+// trace: M1-19.2 HH-01.1 HH-02.1
+
 /** M1-19.2 and M1-19.4 (R1-01): the route wires each control to the caller or the view model, and the share sheet. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)

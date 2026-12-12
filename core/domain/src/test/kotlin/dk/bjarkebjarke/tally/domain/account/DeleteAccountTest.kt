@@ -44,6 +44,8 @@ private fun nothingWritten(
     resumes: Boolean = false,
 ) = DeleteAccountRun(result, wrote = false, resumes = resumes)
 
+// trace: M1-32 AUTH-04.1 AUTH-04.2 AUTH-04.4
+
 /** The process ends right after a write; thrown as the only exception the interfaces let through. */
 private class Crash : CancellationException("crash")
 

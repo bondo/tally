@@ -20,6 +20,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
+// trace: M1-82 START-01.1
+
 /**
  * M1-82 against the Firestore emulator (`ui` job) with the project's own rules: `config/app` is readable signed out
  * (START-01). Documents are written with the allow-all rules, then read back under the project's rules.

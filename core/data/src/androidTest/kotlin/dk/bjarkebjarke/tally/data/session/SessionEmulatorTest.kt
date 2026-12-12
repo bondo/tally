@@ -45,6 +45,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
+// trace: M1-67 AUTH-01.3 AUTH-03.1 AUTH-03.2
+// trace: M1-89 AUTH-03.5
+
 /**
  * M1-67 against the Auth and Firestore emulators (`ui` job): Google sign-in with a Google-style credential, the session
  * state, and the M1-14 sign-out (OQ-13) over the real Firestore cache and write queue; M1-89: the copy goes when
