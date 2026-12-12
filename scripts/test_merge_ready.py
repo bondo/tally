@@ -1785,6 +1785,7 @@ class TasksTomlRaceTests(unittest.TestCase):
         api.data[f"repos/{REPO}/pulls/{N}"]["changed_files"] = len(pr_files)
         api.data[f"repos/{REPO}/compare/main...{SHA}"] = {"merge_base_commit": {"sha": MB}, **({"base_commit": {"sha": tip}} if tip else {})}
         api.data[f"repos/{REPO}/compare/{MB}...main"] = {"files": main_files}
+        api.data[f"repos/{REPO}/compare/{MB}...{tip}"] = {"files": main_files}  # main as of its tip
         return api
 
     def tasks_merge(self, result=(), calls=None):
@@ -1873,6 +1874,24 @@ class TasksTomlRaceTests(unittest.TestCase):
             code, text = go(api, kind="owner-batch", flags=("--approval", str(CID)), merge_tree=fake_merge_tree())
         self.assertEqual((code, built), (0, [N]), text)
 
+    def test_main_is_read_up_to_the_tip_the_merge_check_uses(self):  # a push to main between the two compare calls must not slip past
+        api = self.api([file_entry("docs/other.md")])
+        api.data[f"repos/{REPO}/compare/{MB}...{TIP}"] = {"files": [file_entry("docs/other.md"), file_entry("docs/product/flow.md")]}
+        api.data[f"repos/{REPO}/pulls/{N}/files"] = [file_entry("docs/product/flow.md")]
+        api.data[f"repos/{REPO}/pulls/{N}"]["changed_files"] = 1
+        self.refused(api, r"docs/product/flow\.md", called=False)
+        self.assertIn(f"repos/{REPO}/compare/{MB}...{TIP}", api.requested)
+
+    def test_only_a_plain_edit_counts_as_one(self):
+        edit = lambda **kw: [file_entry(TASKS, **kw)]  # noqa: E731  # justified: one-line test helper
+        self.assertTrue(merge_ready.tasks_toml_only(edit()) and merge_ready.tasks_toml_only(edit(status="changed")))
+        self.assertTrue(merge_ready.tasks_toml_only([file_entry("docs/x.md")]), "an entry that does not name the file is not about it")
+        for kw in ({"status": "added"}, {"status": "copied", "previous": "docs/old.toml"}, {"status": "removed"},
+                   {"status": "renamed", "previous": "docs/old.toml"}):
+            with self.subTest(kw):
+                self.assertFalse(merge_ready.tasks_toml_only(edit(**kw)))
+        self.assertFalse(merge_ready.tasks_toml_only([file_entry("docs/copy.toml", status="copied", previous=TASKS)]))
+
     def test_waiting_is_not_for_a_tasks_toml_refusal(self):
         api = self.api([file_entry(TASKS)])
         wait = FakeWait(api)
@@ -1931,6 +1950,27 @@ class TasksTomlMergeGitTests(unittest.TestCase):
         text = "\n".join(self.problems(head, tip))
         self.assertRegex(text, r"validate")
         self.assertIn("M0-03", text)
+
+    def test_a_validator_that_cannot_run_is_an_error(self):
+        head = self.pr_branch(self.row("M0-01", title="changed"), self.row("M0-02"), self.row("M0-FU"))
+        tip = self.main_branch(self.row("M0-01"), self.row("M0-02"), self.row("M0-FU"), self.row("M0-03"))
+        tree = self.publish_pair(head, tip)
+        real = subprocess.run
+
+        def run_(args, **kw):
+            if merge_ready.TASKS_PY in args:
+                raise OSError("no python")
+            return real(args, **kw)
+
+        with mock.patch.object(merge_ready.subprocess, "run", run_), self.assertRaisesRegex(merge_ready.MergeCheckError, r"validate failed to run"):
+            tree.tasks_toml_problems(head, tip)
+
+    def test_danish_text_in_the_merged_file_validates(self):  # the validator reads UTF-8 whatever the locale
+        head = self.pr_branch(self.row("M0-01", title="æøå"), self.row("M0-02"), self.row("M0-FU"))
+        tip = self.main_branch(self.row("M0-01"), self.row("M0-02"), self.row("M0-FU"), self.row("M0-03"))
+        tree = self.publish_pair(head, tip)
+        with mock.patch.dict(os.environ, {"LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}):
+            self.assertEqual(tree.tasks_toml_problems(head, tip), [])
 
     def test_a_missing_commit_is_an_error(self):
         head = self.pr_branch(self.row("M0-01", title="changed"), self.row("M0-02"), self.row("M0-FU"))

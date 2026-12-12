@@ -73,7 +73,7 @@ DOC_PREFIXES = ("docs/milestones/", "docs/product/wireframes/")
 DOC_FILES = ("docs/PLAN.md", "docs/product/stories.md", "docs/product/flow.md", "docs/product/rubric.md", "design/tokens.json")
 DRAFT_STATUS = "not owner-approved"
 TASKS_FILES = ("docs/tasks.toml",)
-TASKS_TOML = "docs/tasks.toml"
+TASKS_TOML = TASKS_FILES[0]
 # run from this checkout of main, never from the PR: the merge agent's checkout is clean origin/main
 TASKS_PY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tasks.py")
 # Kind `general` is fail-closed (owner decision #15 7058755858, replacing ruling 1 of 7019683156): only GENERAL_ALLOW paths may merge as general, and
@@ -439,7 +439,8 @@ def race_problems(api, repo, base, head, files, tasks_merge=None):
     tip = (answer.get("base_commit") or {}).get("sha")  # main's tip when this answer was made
     if not isinstance(base_sha, str) or not SHA_RE.fullmatch(base_sha):
         return [f"the merge base of the PR head and {base} cannot be read from the compare API, so main's changes since it cannot be checked"]
-    since = (api.get(f"repos/{repo}/compare/{base_sha}...{base}") or {}).get("files")
+    until = tip if isinstance(tip, str) and SHA_RE.fullmatch(tip) else base  # the tip the merge check uses, so a push to main in between is not half seen
+    since = (api.get(f"repos/{repo}/compare/{base_sha}...{until}") or {}).get("files")
     try:
         if not isinstance(since, list):
             raise TypeError("no list")
@@ -612,10 +613,10 @@ class GitMergeTree:
         fails `scripts/tasks.py validate` (M1-241). Raises MergeCheckError when git or the validator cannot answer."""
         tree = self(p1, p2)
         if tree is None:
-            return [f"{TASKS_TOML} or another file conflicts with the change of {BASE} in git"]
+            return [f"the merge with the change of {BASE} conflicts in git"]
         text = self._git("cat-file", "blob", f"{tree}:{TASKS_TOML}").stdout
         try:
-            res = subprocess.run([sys.executable, "-I", TASKS_PY, "validate", "--file", "-"], input=text, capture_output=True, encoding="utf-8",
+            res = subprocess.run([sys.executable, "-I", "-X", "utf8", TASKS_PY, "validate", "--file", "-"], input=text, capture_output=True, encoding="utf-8",
                                  timeout=MERGE_TREE_TIMEOUT, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
         except (OSError, ValueError, subprocess.SubprocessError) as e:
             raise MergeCheckError(f"scripts/tasks.py validate failed to run: {type(e).__name__}") from e
