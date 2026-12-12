@@ -11,8 +11,10 @@ import * as h from "./harness";
 // sharedWith household, so an Undo never restores a removed member, a stranger or a member of
 // another household. Own-uid anonymise: an update that only sets the caller's own createdBy and/or
 // updatedBy to null, nothing else and updatedAt unchanged, by anyone who may update the item; never
-// while the list is deleting. Each test seeds its world with rules off; every allow test goes
-// through h.verifiedOnly.
+// while the list is deleting. M2-13 (Q1 A, M2 plan L6): the same update may also null a uid that
+// is neither the list's creator nor M(uid) of its sharedWith household (a former member's, any but
+// the creator's on a private list), so any member anonymises former members lazily (M2-25). Each
+// test seeds its world with rules off; every allow test goes through h.verifiedOnly.
 // trace: M2-12 ITEM-03.1
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
@@ -224,6 +226,161 @@ describe("Own-uid anonymise", () => {
 
     test("denied: in a list that is deleting; allowed once it is not", async () => {
         await seed({ [itemDoc(LID)]: stored(CAROL) });
+        await seed({ [listDoc(LID)]: { ...SHARED, deleting: true } });
+        await assertFails(anonymise(BOTH)(c(CAROL).verified));
+        await seed({ [listDoc(LID)]: SHARED });
+        await h.verifiedOnly(c(CAROL), anonymise(BOTH));
+    });
+});
+
+// Former-member anonymise (Q1 A, M2 plan L6, PLAN 3.1 Account deletion; M2-13): a uid that is
+// neither the list's creator nor has a member doc in its sharedWith household goes to null, alone
+// or with the caller's own, by anyone who may update the item; pages of 3 items (ADR 0002 (e)).
+// trace: M2-13 HH-05.3
+describe("Former-member anonymise", () => {
+    const LID = "aliceShared";
+    const anonymise =
+        (data: Fields, lid = LID, iid = "i1") =>
+        (db: h.Db) =>
+            db.doc(itemDoc(lid, iid)).update(data);
+    const BOTH = { createdBy: null, updatedBy: null };
+
+    test.each<[string, string, string, Fields, Fields]>([
+        ["a removed member's createdBy", CAROL, LID, stored(RITA, ALICE), { createdBy: null }],
+        [
+            "a leaver's updatedBy (no member doc)",
+            CAROL,
+            LID,
+            stored(ALICE, ZED),
+            { updatedBy: null },
+        ],
+        ["another household's member's uid", CAROL, LID, stored(EVE), BOTH],
+        ["two former members' uids", CAROL, LID, stored(RITA, ZED), BOTH],
+        ["a former member's and the caller's own", CAROL, LID, stored(RITA, CAROL), BOTH],
+        [
+            "a former member's, a member's updatedBy kept",
+            CAROL,
+            LID,
+            stored(RITA, BOB),
+            { createdBy: null },
+        ],
+        ["a former member's, by the household's owner", BOB, LID, stored(RITA), BOTH],
+        ["a former member's, by the list's creator", ALICE, LID, stored(ZED), BOTH],
+        [
+            "a member of the creator's household, on a private list",
+            ALICE,
+            "alicePrivate",
+            stored(CAROL),
+            BOTH,
+        ],
+        ["any other uid, on a private list", ALICE, "alicePrivate", stored(EVE, ZED), BOTH],
+        [
+            "a stranger's, on a list whose creator was removed",
+            CAROL,
+            "ritaShared",
+            stored(ZED),
+            BOTH,
+        ],
+        [
+            "a stranger's, by the creator of a list shared with a tombstone",
+            TOM,
+            "tomShared",
+            stored(ZED),
+            BOTH,
+        ],
+    ])("verified only: %s", async (_what, uid, lid, item, data) => {
+        await seed({ [itemDoc(lid)]: item });
+        await h.verifiedOnly(c(uid), anonymise(data, lid));
+    });
+
+    // The most calls (ADR 0002 (e)): a member's page of 3, each item with two former members' uids.
+    test("verified only: a page of 3 items in one batch, six former members' uids", async () => {
+        const ids = ["i1", "i2", "i3"];
+        const items = ids.map((iid, i): [string, Fields] => {
+            const gone = (k: number): string => `former${String(2 * i + k)}`;
+            return [itemDoc(LID, iid), stored(gone(0), gone(1))];
+        });
+        await seed(Object.fromEntries(items));
+        await h.verifiedOnly(c(CAROL), async (db) => {
+            const batch = db.batch();
+            for (const iid of ids) batch.update(db.doc(itemDoc(LID, iid)), BOTH);
+            await batch.commit();
+        });
+    });
+
+    test.each<[string, string, Fields, Fields]>([
+        ["a current member's createdBy", LID, stored(BOB, null), { createdBy: null }],
+        ["a current member's updatedBy, with a former's", LID, stored(RITA, BOB), BOTH],
+        ["the creator's uid, a member", LID, stored(ALICE, RITA), BOTH],
+        ["the creator's uid, no member (not yet unshared)", "ritaShared", stored(RITA, ZED), BOTH],
+        ["a former member's uid set to another", LID, stored(RITA), { createdBy: ZED }],
+        ["a former member's uid set to the caller's", LID, stored(RITA), { createdBy: CAROL }],
+        ["a former member's uid set to an empty string", LID, stored(RITA), { createdBy: "" }],
+        ["null to a former member's uid", LID, stored(null), { createdBy: RITA }],
+        ["a name changed too", LID, stored(RITA), { ...BOTH, name: "Oat milk" }],
+        ["have changed too", LID, stored(RITA), { ...BOTH, have: true }],
+        ["createdAt changed too", LID, stored(RITA), { ...BOTH, createdAt: NOW }],
+        ["updatedAt changed", LID, stored(RITA), { ...BOTH, updatedAt: NOW }],
+        ["an unknown key", LID, stored(RITA), { ...BOTH, color: "red" }],
+        [
+            "a former member's createdBy removed",
+            LID,
+            stored(RITA),
+            { createdBy: firebase.firestore.FieldValue.delete() },
+        ],
+    ])("denied: %s", async (_what, lid, item, data) => {
+        await seed({ [itemDoc(lid)]: item });
+        await assertFails(anonymise(data, lid)(c(CAROL).verified));
+    });
+
+    // M(uid) is the member doc: under a tombstone a member's doc stays until the cleanup or their
+    // own self-heal deletes it (P6), and only then is the uid a former member's.
+    test("denied: a tombstone member's uid while their member doc stays; allowed once it is gone", async () => {
+        await seed({ [itemDoc("tomShared")]: stored(DAN) });
+        await assertFails(anonymise(BOTH, "tomShared")(c(TOM).verified));
+        await env.withSecurityRulesDisabled(async (admin) => {
+            await admin.firestore().doc(member(TOMB, DAN)).delete();
+        });
+        await h.verifiedOnly(c(TOM), anonymise(BOTH, "tomShared"));
+    });
+
+    // A uid that is not a string (P4: a number names a document too; no rule stores one) is never a
+    // former member's, on a private list or a shared one.
+    test.each<[string, string]>([
+        ["a private list", ALICE],
+        ["a shared list", CAROL],
+    ])("denied: a number as createdBy nulled, on %s", async (what, uid) => {
+        const lid = what === "a private list" ? "alicePrivate" : LID;
+        await seed({ [itemDoc(lid)]: { ...stored(), createdBy: 42 } });
+        await assertFails(anonymise({ createdBy: null }, lid)(c(uid).verified));
+    });
+
+    // A rejoin between the client's read and its write: the uid is a member's again, so the page is
+    // denied as a whole (PLAN 3.2: benign, the app reads again).
+    test("denied: a page of 3 in which one uid is a current member's", async () => {
+        const ids = ["i1", "i2", "i3"];
+        await seed(Object.fromEntries(ids.map((iid) => [itemDoc(LID, iid), stored(RITA)])));
+        await seed({ [itemDoc(LID, "i2")]: stored(RITA, BOB) });
+        const db = c(CAROL).verified;
+        const batch = db.batch();
+        for (const iid of ids) batch.update(db.doc(itemDoc(LID, iid)), BOTH);
+        await assertFails(batch.commit());
+    });
+
+    // A caller who may not update the item: removed, a tombstone member, never a member, a member of
+    // the creator's household on a private list; and a list that is deleting.
+    test.each<[string, string, string]>([
+        ["a removed member", RITA, LID],
+        ["a tombstone member", DAN, "tomShared"],
+        ["a member of another household", EVE, LID],
+        ["a member of the creator's household, of a private list", CAROL, "alicePrivate"],
+    ])("denied: %s nulls a former member's uid", async (_what, uid, lid) => {
+        await seed({ [itemDoc(lid)]: stored(ZED) });
+        await assertFails(anonymise(BOTH, lid)(c(uid).verified));
+    });
+
+    test("denied: in a list that is deleting; allowed once it is not", async () => {
+        await seed({ [itemDoc(LID)]: stored(RITA) });
         await seed({ [listDoc(LID)]: { ...SHARED, deleting: true } });
         await assertFails(anonymise(BOTH)(c(CAROL).verified));
         await seed({ [listDoc(LID)]: SHARED });

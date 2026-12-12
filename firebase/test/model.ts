@@ -280,17 +280,29 @@ function createsItem(x: Ctx, d: Doc, lid: string, iid: string): boolean {
     const adder = addedBy(x, d.createdBy, lid);
     return shape && adder && past && writesItem(x, d, lid) && counted && cap;
 }
-// The own-uid anonymise (M2-12, L6, AUTH-04): only createdBy and updatedBy change, each kept or
-// the caller's own uid set to null (a missing one fails, as its read does in the rules), by
-// someone who follows the list, never while it is deleting.
+// A former member's uid (M2-13, Q1 A, L6): a string that is neither the list's creator nor has a
+// member doc in its sharedWith household; on a private list any but the creator's. A missing list
+// key fails, as its read does in the rules, and so does an empty uid on a shared list (no member
+// doc path).
+function former(x: At, uid: Value | undefined, list: Doc | undefined): boolean {
+    if (!list || !("createdBy" in list && "sharedWith" in list)) return false;
+    const hid = list.sharedWith;
+    const member = hid !== null && isMember(x.before, String(hid), String(uid));
+    const notMember = hid === null || (uid !== "" && !member);
+    return typeof uid === "string" && uid !== list.createdBy && notMember;
+}
+// The anonymise (M2-12, M2-13, L6, AUTH-04): only createdBy and updatedBy change, each kept, or
+// set to null from the caller's own uid or a former member's (a missing one fails, as its read
+// does in the rules), by someone who follows the list, never while it is deleting.
 function anonymises(x: At, lid: string): boolean {
+    const list = x.before.get(`lists/${lid}`);
     const nulls = (k: string): boolean =>
         !!x.old &&
         k in x.old &&
         k in x.doc &&
-        (x.doc[k] === x.old[k] || (x.old[k] === x.uid && x.doc[k] === null));
+        (x.doc[k] === x.old[k] ||
+            (x.doc[k] === null && (x.old[k] === x.uid || former(x, x.old[k], list))));
     const keys = only(x.old, x.doc, ["createdBy", "updatedBy"]);
-    const list = x.before.get(`lists/${lid}`);
     return keys && nulls("createdBy") && nulls("updatedBy") && !deleting(list) && follows(x, lid);
 }
 // The list's counter write (M2-10, Update list shape 3): the item countedItem names changes in the
@@ -480,8 +492,8 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             (x.old?.createdBy === x.uid || shares(x, x.old?.sharedWith)),
     },
     // Items (M2-09): whoever follows the list reads them; create (createsItem); update, name, have
-    // and the years with updatedAt and updatedBy, never createdBy or createdAt but in the own-uid
-    // anonymise (M2-12, anonymises). M2-10: a create, a
+    // and the years with updatedAt and updatedBy, never createdBy or createdAt but in the anonymise
+    // (M2-12's own uid, M2-13's former members; anonymises). M2-10: a create, a
     // delete (of a stored item with have) and a flip of have are counted; a flip changes nothing else.
     // M2-11: while the list is deleting, a delete is not counted, even of a missing item, also in
     // one request with the list delete.
