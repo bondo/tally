@@ -55,6 +55,20 @@ class EmailSignInViewModelTest {
     }
 
     @Test
+    fun aRightPasswordWithTwoStepVerificationAsksForTheCodeOnceAndShowsNoError() {
+        authentication.signInAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = viewModel()
+
+        viewModel.signIn()
+
+        viewModel.uiState.value.secondFactorNeeded shouldBe true
+        viewModel.uiState.value.error shouldBe null
+        viewModel.uiState.value.busy shouldBe false
+        viewModel.secondFactorShown()
+        viewModel.uiState.value.secondFactorNeeded shouldBe false
+    }
+
+    @Test
     fun everyRefusedSignInShowsTheSameWrongEmailOrPasswordError() {
         for (answer in listOf(PasswordAnswer.Refused, PasswordAnswer.InvalidEmail, PasswordAnswer.Failed)) {
             authentication.signInAnswer = answer

@@ -7,9 +7,16 @@ import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthMultiFactorException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.MultiFactorAssertion
+import com.google.firebase.auth.MultiFactorResolver
+import com.google.firebase.auth.TotpMultiFactorGenerator
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
+import dk.bjarkebjarke.tally.domain.session.SecondFactorResolver
+import dk.bjarkebjarke.tally.domain.session.TotpAnswer
+import dk.bjarkebjarke.tally.domain.session.TotpCode
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -24,21 +31,40 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Email and password over Firebase Authentication (M1-121: the calls of M1-15; M1-22.1: re-auth and a new password),
  * and the email-verified start gate (AUTH-06, M1-62; M1-129), on the session of the app's Auth.
  */
-class FirebasePasswordAuthentication(
+class FirebasePasswordAuthentication internal constructor(
     private val auth: FirebaseAuth,
+    private val signInCall: suspend (email: String, password: String) -> Unit,
+    private val signInAssertion: (enrollmentId: String, code: String) -> MultiFactorAssertion = { id, code ->
+        TotpMultiFactorGenerator.getAssertionForSignIn(id, code)
+    },
 ) : PasswordAuthentication,
-    EmailVerification {
+    EmailVerification,
+    SecondFactorResolver {
+    constructor(auth: FirebaseAuth) : this(auth, { email, password ->
+        auth.signInWithEmailAndPassword(email, password).await()
+    })
+
     constructor() : this(FirebaseAuth.getInstance())
+
+    /** The resolver of the sign-in that answered [PasswordAnswer.SecondFactorRequired], until its code is accepted. */
+    @Volatile
+    private var pending: MultiFactorResolver? = null
 
     override suspend fun createUser(
         email: String,
         password: String,
     ) = answer { auth.createUserWithEmailAndPassword(email, password).await() }
 
+    /** An account with two-step verification waits for its code: the resolver is kept for [resolve] (M2-49.3.2). */
     override suspend fun signIn(
         email: String,
         password: String,
-    ) = answer { auth.signInWithEmailAndPassword(email, password).await() }
+    ): PasswordAnswer {
+        pending = null
+        return answer(
+            onSecondFactor = { pending = it },
+        ) { signInCall(email, password) }
+    }
 
     override fun useAppLanguage() = auth.useAppLanguage()
 
@@ -69,6 +95,20 @@ class FirebasePasswordAuthentication(
         return answer { user.reauthenticate(EmailAuthProvider.getCredential(email, password)).await() }
     }
 
+    /** Completes the sign-in that answered [PasswordAnswer.SecondFactorRequired] (M2-49.3.2). */
+    override suspend fun resolve(code: TotpCode): TotpAnswer {
+        val resolver = pending ?: return TotpAnswer.NotSignedIn
+        val hint = resolver.hints.firstOrNull { it.factorId == TotpMultiFactorGenerator.FACTOR_ID }
+        return if (hint == null) {
+            TotpAnswer.Failed
+        } else {
+            totpAnswerOf {
+                resolver.resolveSignIn(signInAssertion(hint.uid, code.digits)).await()
+                pending = null
+            }
+        }
+    }
+
     override suspend fun updatePassword(newPassword: String): PasswordAnswer {
         val user = auth.currentUser ?: return PasswordAnswer.NotSignedIn
         return answer { user.updatePassword(newPassword).await() }
@@ -93,11 +133,20 @@ class FirebasePasswordAuthentication(
     }
 }
 
-/** [call]'s outcome as a [PasswordAnswer]: [PasswordAnswer.Done] when it returns. */
-private suspend fun answer(call: suspend () -> Unit): PasswordAnswer =
+/**
+ * [call]'s outcome as a [PasswordAnswer]: [PasswordAnswer.Done] when it returns; [PasswordAnswer.SecondFactorRequired]
+ * when the account needs its second factor, with Firebase's resolver handed to [onSecondFactor].
+ */
+internal suspend fun answer(
+    onSecondFactor: (MultiFactorResolver) -> Unit = {},
+    call: suspend () -> Unit,
+): PasswordAnswer =
     try {
         call()
         PasswordAnswer.Done
+    } catch (expected: FirebaseAuthMultiFactorException) {
+        onSecondFactor(expected.resolver)
+        PasswordAnswer.SecondFactorRequired
     } catch (expected: FirebaseException) {
         passwordAnswer(expected)
     }
