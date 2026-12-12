@@ -55,6 +55,16 @@ interface HouseholdStart {
         uid: String,
         householdId: String,
     ): Boolean
+
+    /**
+     * Sets `sharedWith = null` on every list [uid] created that is shared with [householdId], listed from the server,
+     * in pages (PLAN 3.1 users/{uid}, self-heal order); false when [uid] is not signed in, the rules refused it or it
+     * failed (the pages already unshared stay unshared, and a run again unshares the rest).
+     */
+    suspend fun unshareOwnLists(
+        uid: String,
+        householdId: String,
+    ): Boolean
 }
 
 /** The caller's `users/{uid}.householdId` and what the rules let them read under it (PLAN 3.1 Reads). */
@@ -90,6 +100,8 @@ sealed interface HouseholdDoc {
  * deletes first ([deleteOwnMemberIn], P6), and whether it then clears the stale `householdId`. Without a notice, at
  * once: the live household whose leftover removed markers its owner deletes ([deleteMarkersIn], PLAN 3.1 Remove
  * member), or the tombstone whose owner resumes its cleanup ([cleanUpIn], PLAN 3.1 Delete household) and then clears.
+ * Every clear first unshares the user's own lists shared with the stale household ([unshareIn], PLAN 3.1 self-heal
+ * order): before P6's delete, and after the owner's cleanup.
  */
 data class SelfHealStep(
     val notice: HouseholdNotice?,
@@ -97,6 +109,7 @@ data class SelfHealStep(
     val clear: Boolean,
     val deleteMarkersIn: String? = null,
     val cleanUpIn: String? = null,
+    val unshareIn: String? = null,
 )
 
 /**

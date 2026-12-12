@@ -108,6 +108,11 @@ class FirestoreHouseholdStart(
         householdId: String,
     ): Boolean = deletesAs(uid) { db -> cleanUpTombstone(db, householdId) }
 
+    override suspend fun unshareOwnLists(
+        uid: String,
+        householdId: String,
+    ): Boolean = false
+
     /** [deletes] for the signed-in [uid] only; false when one failed. */
     private suspend fun deletesAs(
         uid: String,
