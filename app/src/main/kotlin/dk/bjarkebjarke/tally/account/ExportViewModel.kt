@@ -41,6 +41,9 @@ class ExportViewModel
         private val dispatchers: AppDispatchers,
     ) : ViewModel() {
         private val state = MutableStateFlow(ExportUiState())
+
+        /** The file the open picker will receive; not in the state, so a new composition cannot reopen it. */
+        private var opened: ExportFile? = null
         val uiState: StateFlow<ExportUiState> = state.asStateFlow()
 
         /** The "Export lists" row: the JSON or CSV choice opens. Nothing happens while a read runs. */
@@ -71,10 +74,23 @@ class ExportViewModel
             }
         }
 
+        /** The picker is being opened for the ready file. */
+        fun pickerOpened() {
+            val file = state.value.ready ?: return
+            opened = file
+            state.update { it.copy(ready = null) }
+        }
+
+        /** No app could open the picker. */
+        fun pickerFailed() {
+            opened = null
+            state.update { it.copy(ready = null, message = ExportMessage.SaveFailed) }
+        }
+
         /** The picker answered: [open] is the file's stream, or null when the user cancelled (nothing is written). */
         fun picked(open: (() -> OutputStream?)?) {
-            val file = state.value.ready
-            state.update { it.copy(ready = null) }
+            val file = opened
+            opened = null
             if (open == null) return
             if (file == null) {
                 // The picker made an empty document for a file this view model no longer holds: say it was not saved.
