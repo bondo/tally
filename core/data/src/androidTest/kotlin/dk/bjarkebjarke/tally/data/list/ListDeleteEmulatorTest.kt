@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
@@ -128,12 +129,13 @@ class ListDeleteEmulatorTest {
         }
 
     @Test
-    fun onTheInstanceASignOutTerminatedDeleteShareAndStopSharingFailWithoutThrowing() =
+    fun onTheInstanceASignOutTerminatedDeleteShareStopSharingAndRenameFailWithoutThrowing() =
         on.emulatorTest {
             val id = listWith(1)
             db.terminate().await()
             assertEquals(ListDeletion.Failed, lists.delete(id))
             assertEquals(listOf(ListSharing.Failed, ListSharing.Failed), listOf(lists.share(id), lists.stopSharing(id)))
+            assertEquals(ListRename.Failed, lists.rename(id, "Books"))
             assertTrue(steps.isEmpty())
         }
 
