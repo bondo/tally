@@ -227,7 +227,7 @@ class FirestoreItems(
         val uid = auth.currentUser?.uid
         val listed = uid != null && session.cachedList(listId) != null
         val item = if (listed) session.cachedItem(listId, itemId) else null
-        val batch = item?.let { CountedWrites.batch(ItemChange.SetHave(it.id, have), it.have) }
+        val batch = item?.let { CountedWrites.batch(ItemChange.SetHave(it.id, true), false) }
         // no batch when the copy holds that have: it would count nothing
         return when {
             uid == null || !listed -> ItemTick.Failed
@@ -244,7 +244,7 @@ class FirestoreItems(
         val uid = auth.currentUser?.uid
         val listed = uid != null && session.cachedList(listId) != null
         val item = if (listed) session.cachedItem(listId, itemId) else null
-        val batch = item?.let { CountedWrites.batch(ItemChange.Delete(it.id), it.have) }
+        val batch = item?.let { CountedWrites.batch(ItemChange.Delete(it.id), true) }
         return when {
             uid == null || !listed -> ItemDelete.Failed
             item == null || batch == null -> ItemDelete.Removed
