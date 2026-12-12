@@ -46,9 +46,11 @@ script, the same PR removes it from this file and adds the doc to the pointer li
 
 ## Orchestrator handover and wakes
 
-* **HO1 Handover point.** The orchestrator hands over at about 50 % of a 1M window (25 % of a 200k window) at the next
-  batch boundary, records its context % at the first check-in and at handover, and the point is revisited by M1-211
-  once about 10 such rows exist. (7465274043, 7485531888, 7516269384 item 1, 7158603054 item 2.)
+* **HO1 Handover point.** The orchestrator hands over at 400k tokens or 80 % of its context window, whichever comes first, or
+  at the hook hard stage if that is earlier, at the next batch boundary; no orchestrator runs on a 200k window. It records its
+  context % at the first check-in and at handover, and the point is revisited by M1-211 once about 10 such rows exist.
+  (7648145602 on #808; it replaces the 50 % of a 1M window and the 25 % of a 200k window of 7465274043, 7485531888,
+  7516269384 item 1 and 7158603054 item 2.)
 * **HO2 Owner-started successors.** At lineage depth 6 or more, the outgoing orchestrator posts the handover comment
   with the bootstrap prompt, sends the owner a push notification, and keeps running until the owner-started successor
   acks. (7258587099 item 2, 7488582104 item 2, 7292827906.)

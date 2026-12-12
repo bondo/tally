@@ -4922,6 +4922,16 @@ notes = "Owner decision 7506807547 on #663. UI tasks (Compose screens, dialogs, 
 
 # slot 3
 [[task]]
+id = "M2-83"
+title = "Process: orchestrator handover at 400k tokens or 80% of the window, whichever first, or the hook hard stage if earlier; no orchestrator on a 200k window"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7648145602 on #808. Tooling env (process files). Updates docs/DECISIONS.md HO1, docs/ORCHESTRATION.md sections 5 and 8.1, the orchestrator card and prompt, the orchestrator skill, roles.yaml (orchestrator_handover_at_tokens and _at_percent replace the two percent keys) and the scripts/prompt_rules.py pins, test-first"
+
+[[task]]
 id = "M1-233"
 title = "Tooling: scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records as PASS/FAIL facts, plus the record line with a checked session id"
 milestone = "M1"
