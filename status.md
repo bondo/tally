@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 268/272 (98%) | 4 |
-| M2 | Inventory lists | 40/101 (39%) | 61 |
+| M2 | Inventory lists | 41/101 (40%) | 60 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -403,9 +403,7 @@ flowchart LR
     n2["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n4["M2-68 Trace 3: trace tags on the existing tes… (in progress)"]:::ext
-    n5["M2-69 Trace 4: trace tags on the existing tes… (in progress)"]:::ext
     n4 --> n0
-    n5 --> n0
     n0 --> n1
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
@@ -419,7 +417,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 40/101 done (39%), 61 open.
+**Progress:** 41/101 done (40%), 60 open.
 
 ### Tasks
 
@@ -508,7 +506,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-66 | Trace 1&#58; acceptance-line ids in the stories file and the trace check's id rules, run by verify.sh a… | done | none | implementer |  |
 | M2-67 | Trace 2&#58; trace tags in test files, the untraced-line check for closed milestones and --milestone,… | done | M2-66 | implementer |  |
 | M2-68 | Trace 3&#58; trace tags on the existing tests of START-01 and the AUTH stories (M1 lines) | in progress | M2-67 | implementer | [#819](https://github.com/bondo/tally/issues/819) |
-| M2-69 | Trace 4&#58; trace tags on the existing tests of HH, LANG and SYNC-03 (M1 lines) and of the M2 rows … | in progress | M2-67 | implementer | [#818](https://github.com/bondo/tally/issues/818) |
+| M2-69 | Trace 4&#58; trace tags on the existing tests of HH, LANG and SYNC-03 (M1 lines) and of the M2 rows … | done | M2-67 | implementer |  |
 | M2-70 | risk_class on task rows&#58; A, B or C, validated by scripts/tasks.py | ready | none | implementer |  |
 | M2-71 | Risk classes on every open implementer row, and the field required on open implementer rows f… | blocked | M2-70 | implementer |  |
 | M2-72 | Process&#58; REVIEW.md test-strategy item, a CLAUDE.md line and the role prompts (risk class, tech… | blocked | M2-66, M2-70 | implementer |  |
@@ -576,24 +574,23 @@ flowchart LR
     n40["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
     n41["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
     n42["M2-68 Trace 3: trace tags on the existing tes… (in progress)"]:::progress
-    n43["M2-69 Trace 4: trace tags on the existing tes… (in progress)"]:::progress
-    n44["M2-70 risk_class on task rows: A, B or C, va… (ready)"]:::ready
-    n45["M2-71 Risk classes on every open implemente… (blocked)"]:::blocked
-    n46["M2-72 Process: REVIEW.md test-strategy ite… (blocked)"]:::blocked
-    n47["M2-73 Coverage model: story, risk-class and … (blocked)"]:::blocked
-    n48["M2-74 Status page: donut graphs of story, ris… (blocked)"]:::blocked
-    n49["M2-75 Pairwise golden set: English dark at 2… (blocked)"]:::blocked
-    n50["M2-76 Compat 1: the app's Firestore write s… (blocked)"]:::blocked
-    n51["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
-    n52["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
-    n53["M2-79 Queued offline writes rejected after a… (blocked)"]:::blocked
-    n54["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
-    n55["M2-49 Optional TOTP two-step verification (A… (ready)"]:::ready
-    n56["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n57["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n58["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n59["M2-81 Rules tests: the beforeAll initializeTe… (ready)"]:::ready
-    n60["M2-82 Tooling: scripts/session_sweep.py for… (ready)"]:::ready
+    n43["M2-70 risk_class on task rows: A, B or C, va… (ready)"]:::ready
+    n44["M2-71 Risk classes on every open implemente… (blocked)"]:::blocked
+    n45["M2-72 Process: REVIEW.md test-strategy ite… (blocked)"]:::blocked
+    n46["M2-73 Coverage model: story, risk-class and … (blocked)"]:::blocked
+    n47["M2-74 Status page: donut graphs of story, ris… (blocked)"]:::blocked
+    n48["M2-75 Pairwise golden set: English dark at 2… (blocked)"]:::blocked
+    n49["M2-76 Compat 1: the app's Firestore write s… (blocked)"]:::blocked
+    n50["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
+    n51["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
+    n52["M2-79 Queued offline writes rejected after a… (blocked)"]:::blocked
+    n53["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
+    n54["M2-49 Optional TOTP two-step verification (A… (ready)"]:::ready
+    n55["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n56["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n57["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n58["M2-81 Rules tests: the beforeAll initializeTe… (ready)"]:::ready
+    n59["M2-82 Tooling: scripts/session_sweep.py for… (ready)"]:::ready
     n11 --> n0
     n12 --> n0
     n13 --> n0
@@ -663,22 +660,39 @@ flowchart LR
     n39 --> n40
     n37 --> n41
     n1 --> n41
-    n44 --> n45
-    n44 --> n46
-    n44 --> n47
-    n47 --> n48
-    n17 --> n49
-    n3 --> n50
+    n43 --> n44
+    n43 --> n45
+    n43 --> n46
+    n46 --> n47
+    n17 --> n48
+    n3 --> n49
+    n49 --> n50
     n50 --> n51
-    n51 --> n52
-    n3 --> n53
+    n3 --> n52
+    n15 --> n52
+    n11 --> n53
+    n12 --> n53
+    n13 --> n53
+    n14 --> n53
     n15 --> n53
-    n11 --> n54
-    n12 --> n54
-    n13 --> n54
-    n14 --> n54
-    n15 --> n54
-    n16 --> n54
+    n16 --> n53
+    n11 --> n55
+    n12 --> n55
+    n13 --> n55
+    n14 --> n55
+    n15 --> n55
+    n16 --> n55
+    n17 --> n55
+    n10 --> n55
+    n54 --> n55
+    n2 --> n56
+    n3 --> n56
+    n4 --> n56
+    n5 --> n56
+    n6 --> n56
+    n7 --> n56
+    n9 --> n56
+    n10 --> n56
     n11 --> n56
     n12 --> n56
     n13 --> n56
@@ -686,14 +700,52 @@ flowchart LR
     n15 --> n56
     n16 --> n56
     n17 --> n56
-    n10 --> n56
+    n34 --> n56
+    n35 --> n56
     n55 --> n56
+    n8 --> n56
+    n36 --> n56
+    n37 --> n56
+    n38 --> n56
+    n39 --> n56
+    n40 --> n56
+    n41 --> n56
+    n54 --> n56
+    n18 --> n56
+    n19 --> n56
+    n20 --> n56
+    n21 --> n56
+    n22 --> n56
+    n23 --> n56
+    n24 --> n56
+    n25 --> n56
+    n26 --> n56
+    n27 --> n56
+    n28 --> n56
+    n29 --> n56
+    n30 --> n56
+    n31 --> n56
+    n32 --> n56
+    n33 --> n56
+    n42 --> n56
+    n43 --> n56
+    n44 --> n56
+    n45 --> n56
+    n46 --> n56
+    n47 --> n56
+    n48 --> n56
+    n49 --> n56
+    n50 --> n56
+    n51 --> n56
+    n52 --> n56
+    n53 --> n56
     n2 --> n57
     n3 --> n57
     n4 --> n57
     n5 --> n57
     n6 --> n57
     n7 --> n57
+    n8 --> n57
     n9 --> n57
     n10 --> n57
     n11 --> n57
@@ -703,17 +755,6 @@ flowchart LR
     n15 --> n57
     n16 --> n57
     n17 --> n57
-    n34 --> n57
-    n35 --> n57
-    n56 --> n57
-    n8 --> n57
-    n36 --> n57
-    n37 --> n57
-    n38 --> n57
-    n39 --> n57
-    n40 --> n57
-    n41 --> n57
-    n55 --> n57
     n18 --> n57
     n19 --> n57
     n20 --> n57
@@ -730,6 +771,14 @@ flowchart LR
     n31 --> n57
     n32 --> n57
     n33 --> n57
+    n34 --> n57
+    n35 --> n57
+    n36 --> n57
+    n37 --> n57
+    n38 --> n57
+    n39 --> n57
+    n40 --> n57
+    n41 --> n57
     n42 --> n57
     n43 --> n57
     n44 --> n57
@@ -743,64 +792,10 @@ flowchart LR
     n52 --> n57
     n53 --> n57
     n54 --> n57
-    n2 --> n58
-    n3 --> n58
-    n4 --> n58
-    n5 --> n58
-    n6 --> n58
-    n7 --> n58
-    n8 --> n58
-    n9 --> n58
-    n10 --> n58
-    n11 --> n58
-    n12 --> n58
-    n13 --> n58
-    n14 --> n58
-    n15 --> n58
-    n16 --> n58
-    n17 --> n58
-    n18 --> n58
-    n19 --> n58
-    n20 --> n58
-    n21 --> n58
-    n22 --> n58
-    n23 --> n58
-    n24 --> n58
-    n25 --> n58
-    n26 --> n58
-    n27 --> n58
-    n28 --> n58
-    n29 --> n58
-    n30 --> n58
-    n31 --> n58
-    n32 --> n58
-    n33 --> n58
-    n34 --> n58
-    n35 --> n58
-    n36 --> n58
-    n37 --> n58
-    n38 --> n58
-    n39 --> n58
-    n40 --> n58
-    n41 --> n58
-    n42 --> n58
-    n43 --> n58
-    n44 --> n58
-    n45 --> n58
-    n46 --> n58
-    n47 --> n58
-    n48 --> n58
-    n49 --> n58
-    n50 --> n58
-    n51 --> n58
-    n52 --> n58
-    n53 --> n58
-    n54 --> n58
-    n55 --> n58
-    n56 --> n58
-    n57 --> n58
-    n59 --> n58
-    n60 --> n58
+    n55 --> n57
+    n56 --> n57
+    n58 --> n57
+    n59 --> n57
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -981,6 +976,6 @@ flowchart LR
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
 - **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#758](https://github.com/bondo/tally/issues/758): &#91;owner&#93; M1-217&#58; delete the unused test-key secrets, OAuth client and Firebase fingerprints
-- **PR to merge** [#819](https://github.com/bondo/tally/issues/819): M2-68&#58; trace tags on the existing tests of START-01 and AUTH (M1 lines)
-- **task** M1-48: waits on M2-68, M2-69
+- **PR to merge** [#820](https://github.com/bondo/tally/issues/820): M2-49.1&#58; TOTP domain model, split rows for M2-49
+- **task** M1-48: waits on M2-68
 - **task** M1-FU: waits on M1-48
