@@ -39,7 +39,7 @@ def failing(paths: Iterable[Path]) -> tuple[list[tuple[str, str]], list[str]]:
             if node is None:
                 node = case.find("error")
             if node is not None:
-                names.setdefault(f"{case.get('classname', '?')}.{case.get('name', '?')}", node.get("message") or "")
+                names.setdefault(f"{case.get('classname', '?')}.{case.get('name', '?')}", node.get("message") or node.text or "")
     return sorted(names.items()), sorted(unreadable)
 
 

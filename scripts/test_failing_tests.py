@@ -153,8 +153,8 @@ class Messages(Cli):
         longest = max(len(line) for line in self.run_cli(str(self.dir)).stdout.splitlines())
         self.assertLessEqual(longest, 304)
 
-    def test_a_failure_without_a_message_prints_only_its_name(self):
-        self.xml("TEST-a.b.BadTest.xml", FAIL.replace(' message="boom"', ""))
+    def test_a_failure_without_a_message_or_text_prints_only_its_name(self):
+        self.xml("TEST-a.b.BadTest.xml", FAIL.replace(' message="boom"', "").replace(">trace<", "><"))
         self.assertEqual(self.run_cli(str(self.dir)).stdout, "failing test: a.b.BadTest.breaks\n")
 
 
