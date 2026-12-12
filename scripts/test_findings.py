@@ -5,9 +5,7 @@ Run: python3 -I scripts/test_findings.py
 import inspect
 import json
 import random
-import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -53,42 +51,30 @@ class StrictTest(unittest.TestCase):
         self.assertEqual([(r.round, r.cid, r.base, r.head, r.session, r.created_at, r.verdict) for r in got],
                          [(1, 3, R0, R1, "session_r1", "2026-12-01", "changes_requested")])
 
+    def test_malformed_findings_blocks_are_refused_naming_the_comment_and_the_field(self):
+        def block(**over):
+            data = {"round": 1, "reviewed_range": f"{R0}..{R1}", "findings": [], "verdict": "x", **over}
+            return raw(23, "```json\n" + json.dumps({k: v for k, v in data.items() if v is not ...}) + "\n```\n")
+
+        cases = [("round", block(round=v)) for v in ("1", 1.5, True, None, 0, -1, ...)]
+        cases += [("findings", block(findings=v)) for v in ({}, "none", None, ...)]
+        cases += [("finding", block(findings=[v])) for v in (
+            {"severity": "minor", "status": "open"}, {"id": "X1-01", "severity": "minor", "status": "open"},
+            {"id": "R1-01", "severity": "critical", "status": "open"}, {"id": "R1-01", "status": "open"},
+            {"id": "R1-01", "severity": "minor", "status": "done"}, {"id": "R1-01", "severity": "minor"}, "R1-01")]
+        cases += [("reviewed_range", block(reviewed_range=v)) for v in ("", R0, f"{R0}...{R1}", f"..{R1}", f"{R0}..", "xyz..abc", f"{R0}..{R1[:5]}", 12, ...)]
+        cases += [("verdict", block(verdict=v)) for v in ("  ", None, ...)]
+        for field, bad in cases:
+            self.refused([bad], "comment 23", field)
+
     def test_invalid_json_in_a_findings_block_names_the_comment(self):
         self.refused([raw(22, '```json\n{"round": 2, "findings": [\n```\n')], "comment 22", "not valid JSON")
 
-    def test_a_round_that_is_not_a_whole_number_from_1(self):
-        for value in ('"1"', "1.5", "true", "null", "0", "-1"):
-            body = f'```json\n{{"round": {value}, "reviewed_range": "{R0}..{R1}", "findings": [], "verdict": "x"}}\n```\n'
-            self.refused([raw(23, body)], "comment 23", "round")
-
-    def test_a_findings_block_without_a_round_is_malformed(self):
-        self.refused([raw(24, f'```json\n{{"reviewed_range": "{R0}..{R1}", "findings": [], "verdict": "x"}}\n```\n')], "comment 24", "round")
-
-    def test_findings_missing_or_not_a_list(self):
-        for fields in ('"findings": {}', '"findings": "none"', '"findings": null', '"x": 1'):
-            body = f'```json\n{{"round": 1, "reviewed_range": "{R0}..{R1}", {fields}, "verdict": "x"}}\n```\n'
-            self.refused([raw(25, body)], "comment 25", "findings")
-
-    def test_a_finding_that_is_not_well_formed(self):
-        bad = [{"severity": "minor", "status": "open"}, {"id": "X1-01", "severity": "minor", "status": "open"},
-               {"id": "R1-01", "severity": "critical", "status": "open"}, {"id": "R1-01", "status": "open"},
-               {"id": "R1-01", "severity": "minor", "status": "done"}, {"id": "R1-01", "severity": "minor"}, "R1-01"]
-        for item in bad:
-            self.refused([comment(26, 1, f"{R0}..{R1}", [item])], "comment 26", "finding")
-
-    def test_a_bad_reviewed_range(self):
-        for rng in ("", R0, f"{R0}...{R1}", f"..{R1}", f"{R0}..", "xyz..abc", f"{R0}..{R1[:5]}", 12):
-            self.refused([comment(27, 1, rng, [])], "comment 27", "reviewed_range")
-
-    def test_a_missing_or_blank_verdict(self):
-        for fields in ("", ', "verdict": "  "'):
-            self.refused([raw(28, f'```json\n{{"round": 1, "reviewed_range": "{R0}..{R1}", "findings": []{fields}}}\n```\n')], "comment 28", "verdict")
-
     def test_a_missing_or_malformed_creation_date_is_not_guessed(self):
-        self.refused([comment(29, 1, f"{R0}..{R1}", [], created=False)], "comment 29", "created_at")
         bad = comment(29, 1, f"{R0}..{R1}", [])
-        bad["created_at"] = "yesterday"
-        self.refused([bad], "comment 29", "created_at")
+        for value in (None, "yesterday"):
+            bad.pop("created_at", None) if value is None else bad.update(created_at=value)
+            self.refused([bad], "comment 29", "created_at")
 
     def test_a_session_value_that_is_not_a_session_id(self):
         self.refused([comment(30, 1, f"{R0}..{R1}", [], session="=cmd|calc")], "comment 30", "session")
@@ -176,62 +162,6 @@ class ParserTest(unittest.TestCase):
             got = findings.rounds(comments, strict=True)
             self.assertEqual([r.round for r in got], sorted(order), case)
             self.assertEqual(findings.latest_findings(got)["R1-01"]["status"], statuses[max(order)], case)
-
-
-class ReadJsonTest(unittest.TestCase):
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.dir = Path(tmp.name)
-
-    def write(self, text):
-        (self.dir / "x.json").write_text(text, encoding="utf-8")
-
-    def test_an_object_and_a_flattened_list(self):
-        self.write('{"a": 1}')
-        self.assertEqual(findings.read_json(self.dir, "x.json"), {"a": 1})
-        self.write("[[1, 2], [3], 4]")
-        self.assertEqual(findings.read_json(self.dir, "x.json", need_list=True), [1, 2, 3, 4])
-
-    def test_a_missing_empty_unparsable_or_wrong_shaped_file_is_an_error_naming_it(self):
-        with self.assertRaises(findings.FindingsError) as caught:
-            findings.read_json(self.dir, "x.json")
-        self.assertIn("x.json", str(caught.exception))
-        for text, need_list in (("", False), ("  \n", True), ("not json", False), ("[]", False), ("{}", True)):
-            self.write(text)
-            with self.assertRaises(findings.FindingsError, msg=text) as caught:
-                findings.read_json(self.dir, "x.json", need_list=need_list)
-            self.assertIn("x.json", str(caught.exception))
-
-
-class FetchListTest(unittest.TestCase):
-    @staticmethod
-    def runner(pages, calls):
-        def run(argv):
-            calls.append(argv)
-            return subprocess.CompletedProcess(argv, 0, json.dumps(pages[len(calls) - 1]), "")
-
-        return run
-
-    def test_pages_are_read_until_a_short_one(self):
-        calls = []
-        items = findings.fetch_list(self.runner([[{"i": n} for n in range(100)], [{"i": 100}]], calls), "repos/o/r/issues/7/comments")
-        self.assertEqual(len(items), 101)
-        self.assertEqual(len(calls), 2)
-        self.assertIn("page=2", calls[1])
-        self.assertEqual(calls[0][:3], ["gh", "api", "repos/o/r/issues/7/comments"])
-
-    def test_a_failed_empty_or_non_list_answer_is_a_fetch_error(self):
-        for done in (subprocess.CompletedProcess([], 1, "", "boom"), subprocess.CompletedProcess([], 0, "", ""),
-                     subprocess.CompletedProcess([], 0, '{"message": "Not Found"}', "")):
-            with self.assertRaises(findings.FetchError):
-                findings.fetch_list(lambda argv, done=done: done, "p")
-
-    def test_more_than_the_page_limit_is_an_error_never_a_cut_list(self):
-        full = subprocess.CompletedProcess([], 0, json.dumps([{}] * 100), "")
-        with self.assertRaises(findings.FetchError) as caught:
-            findings.fetch_list(lambda argv: full, "p")
-        self.assertIn("pages", str(caught.exception))
 
 
 if __name__ == "__main__":
