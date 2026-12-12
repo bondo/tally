@@ -1699,7 +1699,7 @@ class Issue69UsageEdgeTests(unittest.TestCase):
         self.assertNotIn(self.FINDINGS_RULE, ids(prompt_rules.check_text("escalation-reviewer", "")))
 
 class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
-    """Owner decisions on #15, comments 7000637274 and 7001335975: handover at about 50% of its context window (docs/DECISIONS.md HO1), lineage depth 6 means
+    """Owner decisions on #15, comments 7000637274 and 7001335975: handover at 400k tokens or 80% of its window (docs/DECISIONS.md HO1), lineage depth 6 means
     the owner starts the next orchestrator, orchestrator effort medium, and the handover-only recipes written into the repo."""
 
     ORCH_MD = PROMPTS / "orchestrator.md"
@@ -1716,9 +1716,10 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
         return int(m.group(1))
 
     def test_roles_yaml_has_the_orchestrator_handover_values_and_keeps_the_hook_values(self):
-        big, small = self.context_value("orchestrator_handover_at_percent_1m"), self.context_value("orchestrator_handover_at_percent_200k")
-        self.assertEqual(big, 50)  # docs/DECISIONS.md HO1 (it replaces the 30 of 7457791636)
-        self.assertLess(small, big)  # a 200k window hands over earlier, as the hook stages do
+        # owner decision 7648145602 (docs/DECISIONS.md HO1): 400k tokens or 80% of the window, whichever comes first; no 200k-window orchestrator
+        self.assertEqual((self.context_value("orchestrator_handover_at_tokens"), self.context_value("orchestrator_handover_at_percent")), (400000, 80))
+        for gone in ("orchestrator_handover_at_percent_1m", "orchestrator_handover_at_percent_200k"):
+            self.assertNotIn(gone, self.ROLES_YAML.read_text(encoding="utf-8"))
         # the context-guard hook stages are for every session and are not part of this decision
         self.assertEqual((self.context_value("step_boundary_after_percent_1m"), self.context_value("handoff_at_percent_1m")), (60, 70))  # #554
         self.assertEqual((self.context_value("step_boundary_after_percent_200k"), self.context_value("handoff_at_percent_200k")), (40, 60))
@@ -1726,22 +1727,23 @@ class OrchestratorHandoverAndRecipesTests(unittest.TestCase):
     def test_roles_yaml_orchestrator_session_line_names_the_same_threshold_and_medium_effort(self):
         block = self.ROLES_YAML.read_text(encoding="utf-8").split("  orchestrator:\n", 1)[1].split("\n  planner:", 1)[0]
         self.assertIn("effort: medium", block)
-        self.assertIn(f"near {self.context_value('orchestrator_handover_at_percent_1m')}% context", block)
-        self.assertNotIn("80%", block)
+        self.assertIn("handoff at a batch boundary at 400k tokens or 80% of the window, whichever comes first", block)
+        self.assertNotIn("near 50% context", block)
 
     def test_orchestrator_prompt_and_orchestration_section_5_carry_the_roles_yaml_threshold(self):
-        phrase = (f"at about {self.context_value('orchestrator_handover_at_percent_1m')}% of its context window "
-                  f"({self.context_value('orchestrator_handover_at_percent_200k')}% of a 200k window (owner decision 7158603054")
+        tokens, pct = self.context_value("orchestrator_handover_at_tokens"), self.context_value("orchestrator_handover_at_percent")
+        phrase = (f"{tokens // 1000}k tokens or {pct}% of its context window, whichever comes first, or at the hook hard stage if that is earlier; "
+                  "no orchestrator runs on a 200k window (owner decision 7648145602")
         for path in (self.ORCH_MD, self.ORCH_DOC):
             with self.subTest(path=path.name):
                 text = self.norm(path)
-                self.assertIn(phrase.replace("at about", "about") if path == self.ORCH_DOC else phrase, text)
-                self.assertNotRegex(text, r"about 80% of a 1m window \(60% of a 200k one")
+                self.assertIn(phrase.replace(", or at the hook", ", or the hook") if path == self.ORCH_DOC else phrase, text)
+                self.assertNotRegex(text, r"about 50% of its context window|25% of a 200k window \(owner decision 7158603054")
 
     def test_the_bootstrap_prompt_states_threshold_and_depth_rule(self):
         boot = self.norm(self.ORCH_DOC).split("### 8.1 orchestrator bootstrap", 1)[1].split("### 8.2", 1)[0]
-        big, small = self.context_value("orchestrator_handover_at_percent_1m"), self.context_value("orchestrator_handover_at_percent_200k")
-        self.assertIn(f"hand over at about {big}% of your context window ({small}% of a 200k window (owner decision 7158603054", boot)
+        self.assertIn("hand over at 400k tokens or 80% of your context window, whichever comes first, or at the hook hard stage if that is earlier; "
+                      "no orchestrator runs on a 200k window (owner decision 7648145602", boot)
         self.assertRegex(boot, r"lineage depth (?:is )?6 or more.{0,80}the owner starts the next orchestrator")
 
     def test_orchestrator_prompt_states_the_depth_6_owner_start_rule_and_no_depth_7(self):
@@ -3445,13 +3447,12 @@ class TokenSavingsTests(unittest.TestCase):
         (ROLES_YAML, "a risk:high implementer runs at high effort, not max"),
         (ROLES_YAML, "for security-rules, sync-merge and release prs"),
         (ROLES_YAML, "up to about 150 changed lines when they touch only tests or docs"),
-        (ROLES_YAML, P200),
+        (ROLES_YAML, "no orchestrator runs on a 200k window (owner decision 7648145602"),
         (ROLES_YAML, "the first reviewer (the primary reviewer, not the second reviewer) in every round (owner decision 7158603054 item 1)"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_200k: 25"),
         (ORCH, "the first reviewer is the primary reviewer in every round (owner decision 7158603054, item 1)"),
         (M1, "max only for the first reviewer of an `area:security-rules` or `area:sync-merge` pr"),
         (ROLES_YAML, "implementer_handoff_at_percent: 30"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
+        (ROLES_YAML, "orchestrator_handover_at_tokens: 400000"),
         (ORCH, "opus / high (max for the first reviewer of a pr labelled `area:security-rules` or `area:sync-merge`)"),
         (ORCH, "the implementer runs at high effort, not max"),
         (ORCH, "a pr in the security-rules, sync-merge or release area also needs a clean independent second-reviewer pass"),
@@ -3460,14 +3461,14 @@ class TokenSavingsTests(unittest.TestCase):
         (ORCH, "an implementer hands off at about 30% context"),
         (ORCH, "a fix round goes to a fresh implementer"),
         (ORCH, "a pr above 500 counted lines is split before its first review round"),
-        (ORCH, "trigger: about 50% of its context window (" + P200),
-        (ORCH, "hand over at about 50% of your context window (" + P200),
+        (ORCH, "trigger: 400k tokens or 80% of its context window, whichever comes first, or the hook hard stage if that is earlier; no orchestrator runs on a 200k window (owner decision 7648145602"),
+        (ORCH, "hand over at 400k tokens or 80% of your context window, whichever comes first, or at the hook hard stage if that is earlier; no orchestrator runs on a 200k window (owner decision 7648145602"),
         ("implementer", "hand off at about 30% context"),
         ("implementer", "a pr above 500 counted lines is split before its first review round"),
         ("reviewer", "max for the first reviewer of a pr labelled `area:security-rules` or `area:sync-merge`, in every round"),
         ("second-reviewer", "opus, high effort, per `agents/roles.yaml`"),
         ("planner", "plan prs at about 400 counted lines; a pr above 500 is split before its first review round"),
-        ("orchestrator", "at about 50% of its context window (" + P200),
+        ("orchestrator", "at 400k tokens or 80% of its context window, whichever comes first, or at the hook hard stage if that is earlier; no orchestrator runs on a 200k window (owner decision 7648145602"),
         ("orchestrator", "up to about 150 changed lines when they touch only tests or docs"),
         ("orchestrator", "a fresh implementer from `handoff/<branch>.md` when the running one is above 30% context"),
     )
@@ -4065,18 +4066,17 @@ class Decisions7457791636Tests(unittest.TestCase):
     wording must be rejected."""
 
     ORCH, ROLES_YAML, CARD, PLAN = "docs/ORCHESTRATION.md", "agents/roles.yaml", "agents/prompts/orchestrator-card.md", "docs/PLAN.md"
+    ND = "no orchestrator runs on a 200k window (owner decision 7648145602"
     P200 = "25% of a 200k window (owner decision 7158603054 item 2)"
     BLOCKING = ("only when the result is blocking (status blocked or failed) or needs the owner (needs_owner is not \"none\")")
     PINNED = (
-        (ORCH, "trigger: about 50% of its context window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 50% by `docs/decisions.md` ho1 "
-               "(it replaces the 30% of 7457791636), written here as the orchestrator's own practice)"),
-        (ORCH, "hand over at about 50% of your context window (" + P200 + "), §5 (`docs/decisions.md` ho1 for the 50%)"),  # R1-05 of #649
-        ("orchestrator", "at about 50% of its context window (" + P200 + ", `agents/roles.yaml` context; the 50% is `docs/decisions.md` ho1, it replaces "
-                         "the 30% of 7457791636)"),
-        (CARD, "at about 50% of your context window (25% of a 200k window; `docs/decisions.md` ho1, not the 30% of 7457791636)"),
-        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
-        (ROLES_YAML, "7254118509 item 2, 7269544123 (#431), 7457791636 item 1 (#640) and `docs/decisions.md` ho1 (50%)"),
-        (ROLES_YAML, "handoff at a batch boundary near 50% context"),
+        (ORCH, "trigger: 400k tokens or 80% of its context window, whichever comes first, or the hook hard stage if that is earlier; "+ND),
+        (ORCH, "hand over at 400k tokens or 80% of your context window, whichever comes first, or at the hook hard stage if that is earlier; "+ND),
+        ("orchestrator", "at 400k tokens or 80% of its context window, whichever comes first, or at the hook hard stage if that is earlier; "+ND),
+        (CARD, "at 400k tokens or 80% of your context window, whichever comes first, or at the hook hard stage if that is earlier; "+ND),
+        (ROLES_YAML, "orchestrator_handover_at_tokens: 400000"),
+        (ROLES_YAML, "orchestrator_handover_at_percent: 80"),
+        (ROLES_YAML, "handoff at a batch boundary at 400k tokens or 80% of the window, whichever comes first"),
         # item 1: the result delivery and the subscription
         (ORCH, "only when its merge is next (ready and first in the merge order), not on ready and never while it is a draft"),
         (ORCH, "only when a pr's merge is next, not on ready and never while it is a draft"),
@@ -4105,6 +4105,12 @@ class Decisions7457791636Tests(unittest.TestCase):
         (PLAN, "implementer split (owner decision, #15 comment 7032210967): sonnet is the default since owner decision 7457791636 item 2 on #640"),
     )
     STALE = (
+        (ORCH, "Trigger: about 50% of its context window (25% of a 200k window (owner decision 7158603054 item 2); `agents/roles.yaml` context, #15 comment "
+               "7001335975; 50% by `docs/DECISIONS.md` HO1 (it replaces the 30% of 7457791636), written here as the orchestrator's own practice)"),
+        (ORCH, "Hand over at about 50% of your context window (25% of a 200k window (owner decision 7158603054 item 2)), §5"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_1m: 50"),
+        (ROLES_YAML, "orchestrator_handover_at_percent_200k: 25"),
+        (ROLES_YAML, "handoff at a batch boundary near 50% context"),
         (ORCH, "Trigger: about 50% of a 1M window (" + P200 + "; `agents/roles.yaml` context, #15 comment 7001335975; 50% by owner decision "
                "7269544123 on #431 (it replaces 30%, 7254118509 item 2), written here as the orchestrator's own practice)"),
         (ORCH, "Hand over at about 50% of a 1M window (" + P200 + "), §5 (owner decision 7269544123 for the 50%)"),
