@@ -98,14 +98,71 @@ def _closed(issues, since, owner, hits, problems):
             hits.append(f"(b) {OWNER_TITLE} issue #{i['number']} was closed by {by}, not the owner")
 
 
-def _recorded(label, number, sha, comments, owner):
-    """7.6 item 2(c): an owner comment on the state issue naming the label, `#number` and (golden-update) the head SHA."""
+GOLDEN_RE = re.compile(r"^app/src/test/screenshots/.*\.png$")  # where the goldens live; a wireframe .png is not one
+
+
+def _noted(sha, body):
+    return [t.lower() for t in re.findall(rf"\b[0-9a-fA-F]{{{MIN_SHA},40}}\b", body) if not sha.startswith(t.lower())]
+
+
+def _follows(noted, head, commits, follow, problems, number):
+    """M1-228: True when every commit after `noted` up to `head` is an update-branch merge of main whose tree is git's automatic merge and which
+    changes no golden .png (the D2 rule of merge_ready.py, reused). Anything unreadable is a problem and False, never a pass."""
+    if not isinstance(commits, list) or not commits:
+        problems.append(f"(c) PR #{number}: no commit list, so a golden-update note for {noted[:7]} cannot be followed to the head")
+        return False
+    if any(not isinstance(c.get("parents"), list) or not all(isinstance(q, dict) and isinstance(q.get("sha"), str) for q in c["parents"]) for c in commits):
+        problems.append(f"(c) PR #{number}: the commit list has no parents; a golden-update note for {noted[:7]} cannot be followed to the head")
+        return False
+    approved = next((c["sha"] for c in commits if c["sha"].startswith(noted)), None)
+    if approved is None:
+        return False
+    try:
+        merge_tree = follow["merge_tree_for"](number) if follow.get("merge_tree_for") else follow["merge_tree"]
+        bad = merge_ready.update_branch_problems(follow["api"], follow["repo"], follow["base"], head, approved, commits, merge_tree)
+        if bad:
+            if bad[0].startswith("cannot check"):
+                problems.append(f"(c) PR #{number}: cannot follow the golden-update note {noted[:7]} to the head: {bad[0][:120]}")
+            return False
+        by = {c["sha"]: c for c in commits}
+        later = _ancestors(head, by) - _ancestors(approved, by)
+        for sha in sorted(later):
+            files = follow["api"].get(f"repos/{follow['repo']}/compare/{by[sha]['parents'][0]['sha']}...{sha}").get("files")
+            if not isinstance(files, list):
+                raise merge_ready.MergeCheckError(f"no file list for merge {sha[:7]}")
+            if len(files) >= merge_ready.COMPARE_FILES_CAP:  # the API lists at most this many, first page only: a longer list may be cut off
+                raise merge_ready.MergeCheckError(f"the file list of merge {sha[:7]} may be cut off at {len(files)} files")
+            if any(GOLDEN_RE.search(str(f.get("filename"))) for f in files):
+                return False
+    except (merge_ready.MergeCheckError, merge_ready.ApiError, KeyError, TypeError) as e:
+        problems.append(f"(c) PR #{number}: cannot follow the golden-update note {noted[:7]} to the head: {str(e)[:100]}")
+        return False
+    return True
+
+
+def _ancestors(start, by):
+    seen, todo = set(), [start]
+    while todo:
+        sha = todo.pop()
+        if sha in by and sha not in seen:
+            seen.add(sha)
+            todo += [q["sha"] for q in by[sha].get("parents", [])]
+    return seen
+
+
+def _recorded(label, number, sha, comments, owner, commits=None, follow=None, problems=None, head_only=False):
+    """7.6 item 2(c): an owner comment on the state issue naming the label, `#number` and (golden-update) the head SHA. With `follow` (M1-228) the
+    SHA may also be an earlier commit of the PR whose later commits are only update-branch merges of main (see _follows)."""
     for c in comments:
         body = str(c.get("body", ""))
         if _login(c.get("user")) != owner or label not in body or not re.search(rf"#{number}(?!\d)", body):
             continue
         if label != "golden-update" or any(sha.startswith(t.lower()) for t in re.findall(rf"\b[0-9a-fA-F]{{{MIN_SHA},40}}\b", body)):
             return True
+        if follow and problems is not None:
+            for t in _noted(sha, body):
+                if _follows(t, sha, commits, follow, problems, number):
+                    return True
     return False
 
 
@@ -187,17 +244,22 @@ def usable(raw):
     return inputs, problems
 
 
-def _labelled(prs, comments, owner, hits):
+def _labelled(prs, comments, owner, hits, commits=None, follow=None, problems=None):
     """7.6 item 2(c): each CI-steering label on these PRs needs an owner note on the state issue."""
     for p in prs:
         n, sha = p.get("number"), str((p.get("head") or {}).get("sha", "")).lower()
         for label in (x.get("name") for x in p.get("labels") or []):
-            if label in STEERING_LABELS and not _recorded(label, n, sha, comments, owner):
+            if label in STEERING_LABELS and not _recorded(label, n, sha, comments, owner, (commits or {}).get(str(n)), follow, problems):
                 hits.append(f"(c) PR #{n} has the label {label}, which no owner note on the state issue records")
 
 
-def check(inputs, since, owner=merge_ready.OWNER):
-    """(hits, problems) of 7.6 item 2 (a) to (e). A part whose input is absent is skipped (the reader reports the file); the others run."""
+def check(inputs, since, owner=merge_ready.OWNER, api=None, repo=None, base=None, merge_tree=None, merge_tree_for=None):
+    """(hits, problems) of 7.6 item 2 (a) to (e). A part whose input is absent is skipped (the reader reports the file); the others run.
+    api, repo, base and merge_tree (merge_ready.GitMergeTree) let (c) accept a golden-update note whose SHA the head follows only by update-branch
+    merges of main (M1-228); without them the note must name the head. merge_tree_for(pr number) builds the merge_tree per PR."""
+    follow = None
+    if api and (merge_tree or merge_tree_for):
+        follow = {"api": api, "repo": repo, "base": base, "merge_tree": merge_tree, "merge_tree_for": merge_tree_for}
     hits, problems = [], []
     if "merged-prs" in inputs:
         _merged(inputs["merged-prs"], since, owner, hits, problems)
@@ -209,6 +271,9 @@ def check(inputs, since, owner=merge_ready.OWNER):
             inputs["state-comments"],
             owner,
             hits,
+            inputs.get("pr-commits"),
+            follow,
+            problems,
         )
     for p in inputs.get("open-prs", []):
         n, head = p.get("number"), p.get("head") or {}
