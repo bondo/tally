@@ -3851,8 +3851,8 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-49.2", "M1-22.1", "M2-49.3.1", "M2-49.3.2", "M2-49.3.3"]
-notes = "Split from M2-49 (size), then split again (about 350 counted lines in one PR came to three concerns): closes when M2-49.3.1, M2-49.3.2 and M2-49.3.3 are all done. The resolver for sign-in (AUTH-07.1, AUTH-08.4) and the second factor at PasswordAuthentication.reauthenticate and the recent sign-in of M1-32 (AUTH-04.4); the view model of wireframe 31: a wrong code is a field error, too many attempts is the try-again-later message (AUTH-09.3)"
+depends_on = ["M2-49.2", "M1-22.1", "M2-49.3.1", "M2-49.3.2", "M2-49.3.3", "M2-49.3.4"]
+notes = "Split from M2-49 (size), then split again (about 350 counted lines in one PR came to three concerns): closes when M2-49.3.1, M2-49.3.2, M2-49.3.3 and M2-49.3.4 are all done. The resolver for sign-in (AUTH-07.1, AUTH-08.4) and the second factor at PasswordAuthentication.reauthenticate and the recent sign-in of M1-32 (AUTH-04.4); the view model of wireframe 31: a wrong code is a field error, too many attempts is the try-again-later message (AUTH-09.3)"
 
 [[task]]
 id = "M2-49.3.1"
@@ -3878,11 +3878,21 @@ notes = "Split from M2-49.3 (size). FirebasePasswordAuthentication.signIn catche
 id = "M2-49.3.3"
 title = "Second factor at re-auth and the code screen's view model (wireframe 31)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-49.3.2", "M1-32.1"]
 notes = "Split from M2-49.3 (size). PasswordAuthentication.reauthenticate answers SecondFactorRequired for a user with the factor and the change-password and recent-sign-in results (M1-22.1, M1-32) carry it on (AUTH-04.4); the view model of wireframe 31 over SecondFactor.submit: a wrong code is a field error, too many attempts the try-again-later message (AUTH-09.3). About 200 counted lines"
+
+[[task]]
+id = "M2-49.3.4"
+title = "Go on with the change of password and the deletion after the code"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-49.3.3"]
+notes = "Found in M2-49.3.3: its change-password and delete-account results answer SecondFactorNeeded and the code screen's resolver finishes the re-auth, but nothing yet goes on after the code. Change password sets the new password (the form keeps it) without asking for the current one again, and the deletion runs from its first write on with the marker (M1-32.4) as after a re-auth that needed no code (AUTH-04.4, AUTH-09.3); a wrong code and too many attempts stay on the code screen (AUTH-09.3); expiry ends each flow with its own message. About 200 counted lines"
 
 [[task]]
 id = "M2-49.4"
@@ -4813,7 +4823,7 @@ notes = "docs/FOLLOW-UPS.md section 8"
 id = "M1-230"
 title = "Tooling: tasks.py drift checks owner-task issues: one open [owner] <id>: issue with owner-todo per ready owner task, and the title id and the issue field agree"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-229"]
@@ -4990,7 +5000,27 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7506807547 on #663. UI tasks (Compose screens, dialogs, strings en+da, screenshot goldens in app/) and docs tasks (docs/ and README.md only) run scripts/verify.sh --fast before a push and before ready; CI's unit job gates the unit tests. Security-rules, sync-merge and release areas, core/domain and data code, and tooling keep the full run. agents/prompts/implementer.md line 6, the impl-verify-fast-ui-docs rule in scripts/prompt_rules.py with its tests first, and one pointer in ORCHESTRATION 7.1. Trial: minutes from spawn to first push and extra CI-red fix pushes, review after about 5 such PRs. Tooling env, process files"
 
+[[task]]
+id = "M1-242"
+title = "Tooling: the orchestrator card step 4 says the wake digest's Drift section carries drift (no hand run)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-229"]
+notes = "Review R1-02 on #837 (M1-229): orch_wake.py now prints `## Drift` (tasks.py drift on the fetched files), but the orchestrator card (agents/prompts/orchestrator-card.md) step 4 still says `drift` stays as written and runs `review` and `drift` by hand. The card is a process file: only a session started with TALLY_TASK=tooling may edit it. Change that one sentence to say the wake digest's `## Drift` section carries drift (an unavailable section is a PROBLEM line, never no drift), and keep the by-hand run only for a digest whose Drift section is not available. Test-first where a check reads the card (test_orchestrator_skill.py or prompt_rules, if either covers it). Environment: tooling. Profile implementer-sonnet. About 10 changed lines"
+
 # slot 3
+[[task]]
+id = "M2-83"
+title = "Process: orchestrator handover at 400k tokens or 80% of the window, whichever first, or the hook hard stage if earlier; no orchestrator on a 200k window"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7648145602 on #808. Tooling env (process files). Updates docs/DECISIONS.md HO1, docs/ORCHESTRATION.md sections 5 and 8.1, the orchestrator card and prompt, the orchestrator skill, roles.yaml (orchestrator_handover_at_tokens and _at_percent replace the two percent keys) and the scripts/prompt_rules.py pins, test-first"
+
 [[task]]
 id = "M1-233"
 title = "Tooling: scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records as PASS/FAIL facts, plus the record line with a checked session id"
@@ -5420,7 +5450,7 @@ notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alo
 id = "M1-228"
 title = "Tooling: accident_check.py (c) accepts a golden-update note whose SHA differs from the head only by update-branch merges of main (#777 false positive)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -5482,11 +5512,11 @@ notes = "Follow-up R1-03 of #727 (issue #724). Joining writes users/{uid}.househ
 id = "M1-229"
 title = "Tooling: tasks.py followups reports unlabelled follow-ups when the total and the severity sum differ, and orch_wake.py runs drift"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7624685995 item 2 on #808 (group A, candidate 6 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. Orchestrator #130's ack 7611032308 said 'Follow-ups now 83 (minor 59, nit 22)': 59 + 22 = 81, because #527 and #529 carry no severity label and `followup_summary` counts them in the total only. Print `unlabelled N (#527, #529)` whenever the sum differs. orch_wake.py already fetches issues.json, prs.json and followups.json but leaves `drift` to the orchestrator by hand (orchestrator-card.md step 4): run `tasks.py drift --followups` on those files and print its lines in the digest (a drift line is not an accident: exit status unchanged). Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: the 83/81 shape; no unlabelled issue prints no extra part; a follow-up with two severity labels; drift lines appear in the offline digest; a drift run that fails is a PROBLEM line, never no drift. Files: scripts/tasks.py, scripts/orch_wake.py, their tests, and the card step 4 sentence that keeps drift by hand. Environment: tooling (agents/prompts/orchestrator-card.md is a process file). Profile implementer-sonnet. About 150 changed lines"
+notes = "Owner decision 7624685995 item 2 on #808 (group A, candidate 6 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. Orchestrator #130's ack 7611032308 said 'Follow-ups now 83 (minor 59, nit 22)': 59 + 22 = 81, because #527 and #529 carry no severity label and `followup_summary` counts them in the total only. Print `unlabelled N (#527, #529)` whenever the sum differs. orch_wake.py already fetches issues.json, prs.json and followups.json but leaves `drift` to the orchestrator by hand (orchestrator-card.md step 4): run `tasks.py drift --followups` on those files and print its lines in the digest (a drift line is not an accident: exit status unchanged). Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: the 83/81 shape; no unlabelled issue prints no extra part; a follow-up with two severity labels; drift lines appear in the offline digest; a drift run that fails is a PROBLEM line, never no drift. Files: scripts/tasks.py, scripts/orch_wake.py, their tests, and the card step 4 sentence that keeps drift by hand. Environment: tooling (agents/prompts/orchestrator-card.md is a process file). Profile implementer-sonnet. About 150 changed lines. The card step 4 sentence was left to M1-242 (review R1-02 on #837): the implementer session was not started with TALLY_TASK=tooling"
 
 [[task]]
 id = "M1-239"

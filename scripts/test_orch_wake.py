@@ -248,6 +248,46 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertIn("NOTE: warning: kept", out)
         self.assertNotIn("chatter", out)
 
+    # --- M1-229: drift runs at the wake ---
+
+    def bare_followup(self, number=527):
+        item = {"number": number, "title": "[follow-up] x", "state": "open", "labels": [{"name": "follow-up"}, {"name": "target:M1"}]}
+        return json.dumps([{"total_count": 1, "incomplete_results": False, "items": [item]}])
+
+    def test_drift_lines_appear_in_the_digest_without_changing_the_exit_status(self):
+        code, out, _ = self.wake(**{"followups.json": self.bare_followup()})
+        self.assertEqual(code, 0, out)
+        drift = out.split("## Drift")[1].split("\n## ")[0]
+        self.assertIn("#527: follow-up has no severity:<level> label", drift)
+        self.assertNotIn("PROBLEM", out)
+        self.assertNotIn("ACCIDENT", out)
+
+    def test_no_drift_is_said_in_the_drift_section(self):
+        code, out, _ = self.wake()
+        self.assertEqual(code, 0, out)
+        self.assertIn("no drift", out.split("## Drift")[1].split("\n## ")[0])
+
+    def test_a_failing_drift_run_is_a_problem_never_no_drift(self):
+        stub = "import sys\nif sys.argv[-1] == 'drift':\n    print('error: drift broke', file=sys.stderr)\n    sys.exit(2)\nprint('no ready tasks')\n"
+        code, out, _ = self.wake(**{"tasks.py": stub})
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("PROBLEM: tasks.py drift failed: error: drift broke", out)
+        self.assertNotIn("no drift", out)
+
+    def test_drift_lines_survive_a_missing_or_bad_state_body(self):  # drift needs no state body (R1-01)
+        for override in ({"state.md": None}, {"state.md": "no json block here"}):
+            with self.subTest(override=override):
+                code, out, _ = self.wake(**{"followups.json": self.bare_followup(), **override})
+                self.assertNotEqual(code, 0, out)  # the state body is still a problem of its own
+                self.assertIn("#527: follow-up has no severity:<level> label", out.split("## Drift")[1].split("\n## ")[0])
+                self.assertNotIn("tasks.py drift failed", out)
+
+    def test_drift_is_not_run_when_an_input_is_missing(self):
+        code, out, _ = self.wake(**{"prs.json": None})
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("not run", out.split("## Drift")[1].split("\n## ")[0])
+        self.assertNotIn("no drift", out)
+
     # --- R1-01: the saved tasks.py and what it prints ---
 
     def test_an_empty_tasks_py_is_a_problem_not_empty_lists(self):
@@ -541,6 +581,14 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertEqual(sorted(json.loads((self.dir / "pr-commits.json").read_text())), ["319"])
         self.assertFalse([c for c in self.lines(gh) if "pulls/331/commits" in c])
 
+    def test_a_merged_golden_update_pr_gets_its_commit_list_fetched_and_an_unlabelled_one_does_not(self):  # M1-228
+        closed = json.dumps([{"number": 300, "merged_at": AFTER}, {"number": 302, "merged_at": AFTER}])
+        gh = self.fetch(FakeGh({CLOSED: closed, f"repos/{SLUG}/pulls/302": json.dumps(acc.merged(302, "bondo", labels=["golden-update"])),
+                                f"repos/{SLUG}/pulls/302/commits": json.dumps([[acc.AGENT]])}))
+        self.assertEqual(sorted(json.loads((self.dir / "pr-commits.json").read_text())), ["302", "319"])
+        self.assertTrue([c for c in self.lines(gh) if "pulls/302/commits" in c])
+        self.assertFalse([c for c in self.lines(gh) if "pulls/300/commits" in c])
+
     def test_a_listed_branch_that_is_no_claude_branch_is_fetched_and_an_unlisted_claude_branch_is_not(self):
         state = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(listing("m1/b")), "comments": 12})}
         gh = self.fetch(FakeGh(state))
@@ -688,6 +736,26 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("M1-20", out)
         self.assertIn(str(self.dir), out)  # the fetched files stay for the orchestrator's next steps
+
+    def test_online_run_passes_the_follower_to_the_accident_check_and_offline_does_not(self):  # M1-228
+        seen = []
+        real = orch_wake.accident_check.check
+
+        def spy(inputs, since, **kw):
+            seen.append(kw)
+            return real(inputs, since, **kw)
+
+        with mock.patch.object(orch_wake.accident_check, "check", spy), \
+                mock.patch.object(orch_wake, "make_runner", return_value=FakeGh()), \
+                mock.patch.object(orch_wake, "make_dir", return_value=self.dir), \
+                mock.patch.object(orch_wake.repo_slug, "resolve", return_value=SLUG):
+            run_main()
+            run_main("--offline", str(self.dir))
+        self.assertEqual(len(seen), 2)
+        online, offline = seen
+        self.assertEqual((online["repo"], online["base"], online["merge_tree_for"]), (SLUG, merge_ready.BASE, merge_ready.GitMergeTree))
+        self.assertIsInstance(online["api"], merge_ready.GhApi)
+        self.assertEqual(offline, {})
 
     def test_online_fetch_failure_exits_nonzero_and_says_so(self):
         with mock.patch.object(orch_wake, "make_runner", return_value=FakeGh(fail=("search/issues",))), \
