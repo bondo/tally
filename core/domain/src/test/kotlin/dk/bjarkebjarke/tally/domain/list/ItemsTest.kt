@@ -1,0 +1,232 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.domain.YearsError
+import dk.bjarkebjarke.tally.testing.FakeItems
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+import java.time.Instant
+
+private fun list(
+    kind: ListKind = ListKind.COLLECTION,
+    itemCount: Int = 0,
+    haveCount: Int = 0,
+    deleting: Boolean = false,
+) = TallyList("l1", kind, "L", "me", null, Instant.EPOCH, Instant.EPOCH, itemCount, haveCount, deleting)
+
+private fun item(
+    id: String = "i1",
+    name: String = "Alien",
+    have: Boolean = false,
+    releaseYear: Int? = 1979,
+    reReleaseYear: Int? = null,
+) = ListItem(id, name, have, releaseYear, reReleaseYear, "me", Instant.EPOCH, Instant.EPOCH, "me")
+
+private suspend fun FakeItems.opened() = (open("l1").first() as OpenList.Open)
+
+/** The items repository's contract (M2-19, M2-19.1) on [FakeItems], which the screens' tests use, not Firestore. */
+class ItemsTest :
+    FunSpec({
+        test("open of a list the copy does not hold ends the open list") {
+            runTest { FakeItems("me").open("nope").toList() shouldBe listOf(OpenList.AccessLost) }
+        }
+
+        test("open shows the list and its items") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1), listOf(item()))
+                items.opened().items shouldBe listOf(item())
+            }
+        }
+
+        test("a list being deleted ends the open list") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(deleting = true))
+                items.open("l1").toList() shouldBe listOf(OpenList.AccessLost)
+            }
+        }
+
+        test("add stores a not had item under a new id, counts it and moves the list on") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list())
+                val id = (items.add("l1", ItemFields("  Alien ", 1979)) as ItemAdd.Added).id
+                val open = items.opened()
+                open.list.itemCount shouldBe 1
+                open.list.haveCount shouldBe 0
+                (open.list.updatedAt > Instant.EPOCH) shouldBe true
+                val stored = open.items.single()
+                stored.id shouldBe id
+                stored.name shouldBe "Alien"
+                stored.have shouldBe false
+                stored.releaseYear shouldBe 1979
+                stored.createdBy shouldBe "me"
+            }
+        }
+
+        test("two adds get two ids") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list())
+                val a = items.add("l1", ItemFields("A")) as ItemAdd.Added
+                val b = items.add("l1", ItemFields("A")) as ItemAdd.Added
+                (a.id == b.id) shouldBe false
+            }
+        }
+
+        test("add refuses in order: name, list, years, full; nothing is written") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(ListKind.PLAIN, itemCount = CountedWrites.MAX_ITEMS))
+                items.add("nope", ItemFields(" ")) shouldBe ItemAdd.InvalidName(NameError.Empty)
+                items.add("nope", ItemFields("A")) shouldBe ItemAdd.Failed
+                items.add("l1", ItemFields("A", 1979)) shouldBe ItemAdd.InvalidYears(YearsError.NotOnPlainList)
+                items.add("l1", ItemFields("A")) shouldBe ItemAdd.ListFull
+                items.opened().items shouldBe emptyList()
+            }
+        }
+
+        test("add of a year out of range is refused") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list())
+                items.add("l1", ItemFields("A", 1800)) shouldBe ItemAdd.InvalidYears(YearsError.ReleaseOutOfRange)
+            }
+        }
+
+        test("save writes the changed fields, trimmed, and moves updatedAt and updatedBy") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1), listOf(item()))
+                items.save("l1", item(), ItemFields(" Aliens ", 1986, 2003), false) shouldBe ItemSave.Saved
+                val saved = items.opened().items.single()
+                saved shouldBe
+                    item(name = "Aliens", releaseYear = 1986, reReleaseYear = 2003).copy(updatedAt = saved.updatedAt)
+                (saved.updatedAt > Instant.EPOCH) shouldBe true
+            }
+        }
+
+        test("save of a cleared year removes it") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1), listOf(item()))
+                items.save("l1", item(), ItemFields("Alien", null), false) shouldBe ItemSave.Saved
+                items
+                    .opened()
+                    .items
+                    .single()
+                    .releaseYear shouldBe null
+            }
+        }
+
+        test("a changed have flips it and counts it on the list, an unchanged one leaves the list alone") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1), listOf(item()))
+                items.save("l1", item(), ItemFields("Alien", 1979), true) shouldBe ItemSave.Saved
+                val ticked = items.opened()
+                ticked.items.single().have shouldBe true
+                ticked.list.haveCount shouldBe 1
+                items.save("l1", item(have = true), ItemFields("Alien", 1979), false) shouldBe ItemSave.Saved
+                items.opened().list.haveCount shouldBe 0
+            }
+        }
+
+        test("a save without a flip changes the item only and leaves the list alone") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1), listOf(item()))
+                val before = items.opened().list
+                items.save("l1", item(), ItemFields("Aliens", 1986), false) shouldBe ItemSave.Saved
+                val after = items.opened()
+                after.items.single().name shouldBe "Aliens"
+                after.list shouldBe before
+            }
+        }
+
+        test("a rename with a tick lands both") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1), listOf(item()))
+                items.save("l1", item(), ItemFields("Aliens", 1979), true) shouldBe ItemSave.Saved
+                val open = items.opened()
+                open.items.single().name shouldBe "Aliens"
+                open.items.single().have shouldBe true
+                open.list.haveCount shouldBe 1
+            }
+        }
+
+        test("a field another phone changed while the sheet was open is kept") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1), listOf(item()))
+                // the other phone renames it and sets the re-release year; this phone changes only the release year
+                items.seed(list(itemCount = 1), listOf(item(name = "Aliens", reReleaseYear = 2003)))
+                items.save("l1", item(), ItemFields("Alien", 1986), false) shouldBe ItemSave.Saved
+                val saved = items.opened().items.single()
+                saved.name shouldBe "Aliens"
+                saved.releaseYear shouldBe 1986
+                saved.reReleaseYear shouldBe 2003
+            }
+        }
+
+        test("a flip the copy holds already is not counted again") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1, haveCount = 1), listOf(item(have = true)))
+                items.save("l1", item(), ItemFields("Alien", 1979), true) shouldBe ItemSave.Saved
+                items.opened().list.haveCount shouldBe 1
+            }
+        }
+
+        test("a save that changes nothing writes nothing") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1), listOf(item()))
+                val before = items.opened()
+                items.save("l1", item(), ItemFields(" Alien ", 1979), false) shouldBe ItemSave.Saved
+                items.opened() shouldBe before
+            }
+        }
+
+        test("save refuses in order: name, list, years, item; nothing is written") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(ListKind.PLAIN, itemCount = 1), listOf(item(releaseYear = null)))
+                val before = items.opened()
+                val plain = item(releaseYear = null)
+                items.save("nope", plain, ItemFields(" "), false) shouldBe ItemSave.InvalidName(NameError.Empty)
+                items.save("nope", plain, ItemFields("A"), false) shouldBe ItemSave.Failed
+                val gone = item(id = "gone", releaseYear = null)
+                items.save("l1", gone, ItemFields("A", 1979), false) shouldBe
+                    ItemSave.InvalidYears(YearsError.NotOnPlainList)
+                items.save("l1", gone, ItemFields("A"), false) shouldBe ItemSave.Removed
+                items.opened() shouldBe before
+            }
+        }
+
+        test("access lost ends the open list and refuses a write") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1), listOf(item()))
+                items.opened().items shouldBe listOf(item())
+                items.seed(list(itemCount = 1, deleting = true), listOf(item()))
+                items.open("l1").toList() shouldBe listOf(OpenList.AccessLost)
+                items.save("l1", item(), ItemFields("B", 1979), false) shouldBe ItemSave.Failed
+                items.add("l1", ItemFields("B")) shouldBe ItemAdd.Failed
+            }
+        }
+
+        test("the full list refuses an add and still takes a save") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = CountedWrites.MAX_ITEMS), listOf(item()))
+                items.add("l1", ItemFields("B")) shouldBe ItemAdd.ListFull
+                items.save("l1", item(), ItemFields("B", 1979), false) shouldBe ItemSave.Saved
+            }
+        }
+    })

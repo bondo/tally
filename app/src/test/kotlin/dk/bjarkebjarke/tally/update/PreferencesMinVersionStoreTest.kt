@@ -13,6 +13,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.coroutines.CoroutineContext
 
+// trace: M1-27 START-01.3
+
 /** M1-27: the last minimum read survives a restart, so an offline start can still use it. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
