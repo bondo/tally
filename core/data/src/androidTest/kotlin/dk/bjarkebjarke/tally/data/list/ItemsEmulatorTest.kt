@@ -380,8 +380,31 @@ class ItemsEmulatorTest {
         }
 
     @Test
-    fun anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack() =
-        withOpen { listId, shown ->
+    fun anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack() = stress(1)
+
+    // M2-85 diagnosis, reverted before the PR is ready: the scenario 20 times in each of six tests.
+    @Test fun stress1() = stress(STRESS)
+
+    @Test fun stress2() = stress(STRESS)
+
+    @Test fun stress3() = stress(STRESS)
+
+    @Test fun stress4() = stress(STRESS)
+
+    @Test fun stress5() = stress(STRESS)
+
+    @Test fun stress6() = stress(STRESS)
+
+    private fun stress(times: Int) =
+        repeat(times) {
+            withOpen { listId, shown -> offlineEditOfADeletedItem(listId, shown) }
+        }
+
+    private suspend fun CoroutineScope.offlineEditOfADeletedItem(
+        listId: String,
+        shown: MutableStateFlow<OpenList>,
+    ) {
+        run {
             val id = (items.add(listId, ItemFields("Dune")) as ItemAdd.Added).id
             val opened = shown.item()
             synced()
@@ -411,12 +434,14 @@ class ItemsEmulatorTest {
             assertEquals(listOf(0L, 0L), listOf(list["itemCount"], list["haveCount"]))
             assertEquals(ItemSave.Removed, items.save(listId, opened, ItemFields("Dune again"), false))
         }
+    }
 
     private companion object {
         const val YEAR = 2026
         val PHANTOM = ListItem("noSuchItem0000000000", "X", false, null, null, null, Instant.EPOCH, Instant.EPOCH, null)
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
+        const val STRESS = 20
         const val NANOS_PER_MS = 1_000_000L
         const val MANY = 70 // more snapshots than a callbackFlow's buffer of 64
     }
