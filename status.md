@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 271/287 (94%) | 16 |
+| M1 | Accounts and households | 272/287 (94%) | 15 |
 | M2 | Inventory lists | 56/120 (46%) | 64 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 271/287 done (94%), 16 open.
+**Progress:** 272/287 done (94%), 15 open.
 
 ### Tasks
 
@@ -357,7 +357,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-192 | Tooling&#58; context_guard re-arms its reminders after a compaction, and the 1M hard stage fires be… | done | none | implementer | [#560](https://github.com/bondo/tally/issues/560) |
 | M1-202 | Fix the type-resolved detekt findings in &#58;app and &#58;core&#58;data before the detekt 2 migration (M1-20… | done | none | implementer |  |
 | M1-212 | Process&#58; implementers on UI and docs tasks run verify.sh --fast instead of the full run (owner d… | done | none | implementer |  |
-| M1-242 | Tooling&#58; the orchestrator card step 4 says the wake digest's Drift section carries drift (no hand … | in progress | M1-229 | implementer | [#847](https://github.com/bondo/tally/issues/847) |
+| M1-242 | Tooling&#58; the orchestrator card step 4 says the wake digest's Drift section carries drift (no hand … | done | M1-229 | implementer |  |
 | M1-233 | Tooling&#58; scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records… | blocked | M1-228, M1-229, M1-230, M1-231 | implementer |  |
 | M1-213 | Analysis&#58; measure where check time goes (rules tests, prompt rule tests, hook tests, Gradle) an… | done | none | implementer |  |
 | M1-213.1 | Tooling&#58; a warm Gradle daemon in the six gate self-test scripts, test_pit_task.py and testLicens… | done | none | implementer |  |
@@ -420,53 +420,51 @@ flowchart LR
     n4["M1-231 Tooling: scripts/round_rows.py writes… (ready)"]:::ready
     n5["M1-241 Tooling: merge_ready.py: a main chang… (ready)"]:::ready
     n6["M1-232 Tooling: scripts/defer.py applies the F… (blocked)"]:::blocked
-    n7["M1-242 Tooling: the orchestrator card step 4 s… (in progress)"]:::progress
-    n8["M1-233 Tooling: scripts/approve_facts.py repor… (blocked)"]:::blocked
-    n9["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n10["M1-234 Tooling: orch_wake.py prints one resul… (blocked)"]:::blocked
-    n11["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
-    n12["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
-    n13["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
-    n14["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
-    n15["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
+    n7["M1-233 Tooling: scripts/approve_facts.py repor… (blocked)"]:::blocked
+    n8["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n9["M1-234 Tooling: orch_wake.py prints one resul… (blocked)"]:::blocked
+    n10["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
+    n11["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
+    n12["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
+    n13["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
+    n14["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
     n0 --> n1
     n3 --> n1
     n4 --> n1
     n5 --> n1
     n6 --> n1
     n7 --> n1
-    n8 --> n1
+    n9 --> n1
     n10 --> n1
     n11 --> n1
     n12 --> n1
     n13 --> n1
     n14 --> n1
-    n15 --> n1
+    n9 --> n3
     n10 --> n3
     n11 --> n3
-    n12 --> n3
     n4 --> n6
-    n4 --> n8
+    n4 --> n7
+    n4 --> n9
+    n6 --> n9
+    n7 --> n9
     n4 --> n10
     n6 --> n10
-    n8 --> n10
+    n7 --> n10
+    n9 --> n10
     n4 --> n11
     n6 --> n11
-    n8 --> n11
+    n7 --> n11
     n10 --> n11
-    n4 --> n12
-    n6 --> n12
-    n8 --> n12
+    n9 --> n12
+    n10 --> n12
     n11 --> n12
+    n9 --> n13
     n10 --> n13
     n11 --> n13
-    n12 --> n13
+    n9 --> n14
     n10 --> n14
     n11 --> n14
-    n12 --> n14
-    n10 --> n15
-    n11 --> n15
-    n12 --> n15
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1071,8 +1069,7 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#839](https://github.com/bondo/tally/issues/839): M2-25&#58; lazy anonymise of former members, part 1&#58; planner and one pass over Firestore (L6, Q1 A)
-- **PR to merge** [#847](https://github.com/bondo/tally/issues/847): M1-242&#58; card step 4 says the digest's Drift section carries drift
-- **task** M1-FU: waits on M1-48, M1-240, M1-231 +10
+- **task** M1-FU: waits on M1-48, M1-240, M1-231 +9
 - **task** M1-240: waits on M1-234, M1-235, M1-236
 - **task** M1-232: waits on M1-231
 - **task** M1-233: waits on M1-231
