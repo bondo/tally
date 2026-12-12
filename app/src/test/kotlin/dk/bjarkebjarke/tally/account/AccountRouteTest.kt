@@ -56,7 +56,19 @@ class AccountRouteTest {
         compose.setContent {
             TallyTheme(
                 false,
-            ) { if (shown) AccountRoute(account, yourName, deleteAccount, {}, {}, {}) }
+            ) {
+                if (shown) {
+                    AccountRoute(
+                        account,
+                        yourName,
+                        deleteAccount,
+                        idleExportViewModel(connectivity),
+                        {},
+                        {},
+                        {},
+                    )
+                }
+            }
         }
         profiles.profile = alex
         shown = false
@@ -70,7 +82,11 @@ class AccountRouteTest {
     /** M1-32.6 (R1-01): the Delete account row starts the check, which the idle server answers with the confirm. */
     @Test
     fun theDeleteAccountRowStartsTheCheck() {
-        compose.setContent { TallyTheme(false) { AccountRoute(account, yourName, deleteAccount, {}, {}, {}) } }
+        compose.setContent {
+            TallyTheme(
+                false,
+            ) { AccountRoute(account, yourName, deleteAccount, idleExportViewModel(connectivity), {}, {}, {}) }
+        }
         deleteAccount.uiState.value.step shouldBe DeleteAccountStep.None
         compose.onNodeWithText("Delete account").performScrollTo().performClick()
         compose.waitForIdle()
@@ -80,7 +96,11 @@ class AccountRouteTest {
     /** M1-32.6.2: the route draws the dialog of the view model's step, and its Cancel empties it. */
     @Test
     fun theRouteShowsTheConfirmDialogAndCancelClosesIt() {
-        compose.setContent { TallyTheme(false) { AccountRoute(account, yourName, deleteAccount, {}, {}, {}) } }
+        compose.setContent {
+            TallyTheme(
+                false,
+            ) { AccountRoute(account, yourName, deleteAccount, idleExportViewModel(connectivity), {}, {}, {}) }
+        }
         compose.onNodeWithText("Delete account").performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Delete your account?").assertExists()
@@ -95,7 +115,11 @@ class AccountRouteTest {
     fun goToHouseholdClosesTheDialogAndOpensTheHousehold() {
         val transfer = idleDeleteAccountViewModel(connectivity, ownerWithMembers = true)
         var opened = 0
-        compose.setContent { TallyTheme(false) { AccountRoute(account, yourName, transfer, {}, {}, { opened++ }) } }
+        compose.setContent {
+            TallyTheme(false) {
+                AccountRoute(account, yourName, transfer, idleExportViewModel(connectivity), {}, {}, { opened++ })
+            }
+        }
         compose.onNodeWithText("Delete account").performScrollTo().performClick()
         compose.waitForIdle()
         transfer.uiState.value.step shouldBe DeleteAccountStep.TransferFirst
