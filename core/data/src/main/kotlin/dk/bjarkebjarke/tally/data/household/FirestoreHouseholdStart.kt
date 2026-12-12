@@ -8,6 +8,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.TransactionOptions
+import dk.bjarkebjarke.tally.data.list.unshareListsOf
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
@@ -23,8 +24,9 @@ import kotlinx.coroutines.tasks.await
  * `users/{uid}`, then the caller's own member path, then the household doc, each from the server as the rules allow
  * (PLAN 3.1 Reads: the own member path in any household; the household doc as a member of the live household, or as the
  * tombstone read while `householdId` points at it), the delete of the caller's own member doc (P6 under a tombstone,
- * M1-31.1), the owner's delete of leftover removed markers (M1-31.3.1), the tombstone owner's cleanup (M1-31.5) and
- * the users-doc clear, which the rules allow only once the own member doc is gone (M1-08). A read of the live
+ * M1-31.1), the owner's delete of leftover removed markers (M1-31.3.1), the tombstone owner's cleanup (M1-31.5), the
+ * unshare of the caller's own lists (M2-22) and the users-doc clear, which the rules allow only once the own member doc
+ * is gone (M1-08). A read of the live
  * household doc saves its name in [names] (PLAN 3.1 HH-06 household name). Signed out, for another uid, or on the
  * instance a sign-out terminated, it reads nothing and writes nothing.
  */
@@ -108,12 +110,13 @@ class FirestoreHouseholdStart(
         householdId: String,
     ): Boolean = deletesAs(uid) { db -> cleanUpTombstone(db, householdId) }
 
+    /** The caller's own lists shared with [householdId], unshared in pages ([unshareListsOf]). */
     override suspend fun unshareOwnLists(
         uid: String,
         householdId: String,
-    ): Boolean = false
+    ): Boolean = deletesAs(uid) { db -> unshareListsOf(db, uid, householdId) }
 
-    /** [deletes] for the signed-in [uid] only; false when one failed. */
+    /** [deletes] (or the unshare's updates) for the signed-in [uid] only; false when one failed. */
     private suspend fun deletesAs(
         uid: String,
         deletes: suspend (FirebaseFirestore) -> Unit,

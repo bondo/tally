@@ -159,15 +159,15 @@ fun selfHealStep(
  * user saw the notice, or between two writes, leaves `householdId` and the copy for the next start, which raises the
  * same notice with the same name. A write that fails, or the writes together taking longer than [timeoutMs], keeps the
  * copy too (a failed write skips the ones after it: no clear while a list stays shared, and none the rules would refuse
- * before P6); the next start tries again. The notice stays across collections until [acknowledge] or [forget], for the
- * user it was raised for. A read that failed or took longer than [timeoutMs] raises nothing and runs again at the next
- * collection; once a self-heal finished (no notice, or one acknowledged), it does not run again in this process for
- * that user, unless a self-heal for another user ran since. The owner's delete of leftover removed markers runs within
- * the collection, before its first value: one more server list on each owner's start, and up to [timeoutMs] more; one
- * that failed or took longer runs again at the next collection. So does the tombstone owner's cleanup, then the
- * unshare, the clear and the copy's deletion, with no notice: one of them that failed or took longer keeps
- * `householdId` and the copy, and the next collection resumes it. A self-heal that reads no household deletes the copy
- * (#542): a clear the server applied after [timeoutMs] kept it, as no write here can know it landed.
+ * before P6); the next start tries again. The notice stays across collections until
+ * [acknowledge] or [forget], for the user it was raised for. A read that failed or took longer than [timeoutMs] raises
+ * nothing and runs again at the next collection; once a self-heal finished (no notice, or one acknowledged), it does
+ * not run again in this process for that user, unless a self-heal for another user ran since. The owner's delete of
+ * leftover removed markers runs within the collection, before its first value: one more server list on each owner's
+ * start, and up to [timeoutMs] more; one that failed or took longer runs again at the next collection. So does the
+ * tombstone owner's cleanup, then the unshare, the clear and the copy's deletion, with no notice: one that failed or
+ * took longer keeps `householdId` and the copy, and the next collection resumes it. A self-heal that reads no household
+ * deletes the copy (#542): a clear the server applied after [timeoutMs] kept it, as no write here can know it landed.
  */
 class SelfHealNotices(
     private val start: HouseholdStart,

@@ -1,10 +1,11 @@
 package dk.bjarkebjarke.tally.data.household
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest.EndsBeforeTheClear
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.domain.household.Deletion
+import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
@@ -49,94 +50,72 @@ class LeaveListsEmulatorTest {
     @Test
     fun leaveUnsharesTheLeaversListsInPagesBeforeItsBatchAndTheOthersNoLongerReadThem() =
         fixture {
-            signIn("Ann")
-            val home = member(households.create("Home"))
-            val code = checkNotNull(households.inviteCode(home))
-            val anns = shared(1)
-            val bob = signIn("Bob")
-            assertEquals(Membership.Member(home), households.join(code))
-            val bobs = shared(UNSHARE_PAGE + 1) // more than one page
+            val home = withBob(bobShares = UNSHARE_PAGE + 1) // more than one page
             val private = created("Private")
             signIn("Ann")
-            assertTrue(bobs.all { readable(it) })
+            assertTrue(home.bobs.all { readable(it) })
 
             signIn("Bob")
-            assertEquals(Leaving.Left, households.leave(home))
-            assertEquals(List(bobs.size + 1) { null }, (bobs + private).map { read("lists/$it")["sharedWith"] })
-            assertNull(read("users/$bob")["householdId"])
-            assertFalse(readable(anns.single())) // HH-05.1
+            assertEquals(Leaving.Left, households.leave(home.id))
+            assertEquals(List(home.bobs.size + 1) { null }, sharedWith(home.bobs + private))
+            assertNull(read("users/${home.bob}")["householdId"])
+            assertFalse(readable(home.anns.single())) // HH-05.1
             signIn("Ann")
-            assertFalse(bobs.any { readable(it) })
-            assertEquals(home, read("lists/${anns.single()}")["sharedWith"]) // only the leaver's lists
+            assertFalse(home.bobs.any { readable(it) })
+            assertEquals(listOf(home.id), sharedWith(home.anns)) // only the leaver's lists
         }
 
     @Test
     fun aLeaveThatEndedAfterTheUnshareLeftAMemberWithPrivateListsAndALeaveAgainFinishes() =
         fixture {
-            val ann = signIn("Ann")
-            val home = member(households.create("Home"))
-            val code = checkNotNull(households.inviteCode(home))
-            val anns = shared(1)
-            val bob = signIn("Bob")
-            assertEquals(Membership.Member(home), households.join(code))
-            val bobs = shared(2)
-            assertFalse(start.unshareOwnLists(ann, home)) // only the signed-in user's own lists
-            assertTrue(start.unshareOwnLists(bob, home)) // the process ends here, before the Leave batch
-            assertEquals(listOf(null, null), bobs.map { read("lists/$it")["sharedWith"] })
-            assertEquals(home, read("users/$bob")["householdId"]) // still a member
+            val home = withBob(bobShares = 2)
+            assertFalse(start.unshareOwnLists(home.ann, home.id)) // only the signed-in user's own lists
+            assertTrue(start.unshareOwnLists(home.bob, home.id)) // the process ends here, before the Leave batch
+            assertEquals(listOf(null, null), sharedWith(home.bobs))
+            assertEquals(home.id, read("users/${home.bob}")["householdId"]) // still a member
             signIn("Ann")
-            assertFalse(bobs.any { readable(it) })
-            assertEquals(home, read("lists/${anns.single()}")["sharedWith"])
+            assertFalse(home.bobs.any { readable(it) })
+            assertEquals(listOf(home.id), sharedWith(home.anns))
 
             signIn("Bob")
-            assertEquals(Leaving.Left, households.leave(home))
-            assertNull(read("users/$bob")["householdId"])
+            assertEquals(Leaving.Left, households.leave(home.id))
+            assertNull(read("users/${home.bob}")["householdId"])
         }
 
     @Test
     fun aRemovedMembersSelfHealUnsharesBeforeTheClearAndAStartThatEndedBetweenResumes() =
         fixture {
+            val home = withBob(bobShares = 2)
             signIn("Ann")
-            val home = member(households.create("Home"))
-            val code = checkNotNull(households.inviteCode(home))
-            val bob = signIn("Bob")
-            assertEquals(Membership.Member(home), households.join(code))
-            val bobs = shared(2)
-            signIn("Ann")
-            removeMember(home, bob)
-            assertTrue(bobs.all { readable(it) }) // until Bob's self-heal (M2-23 adds the owner's unshare)
+            removeMember(home.id, home.bob)
+            assertTrue(home.bobs.all { readable(it) }) // until Bob's self-heal (M2-23 adds the owner's unshare)
 
             signIn("Bob")
-            healEndingBeforeTheClear { it is HouseholdNotice.Removed }
-            assertEquals(listOf(null, null), bobs.map { read("lists/$it")["sharedWith"] })
-            assertEquals(home, read("users/$bob")["householdId"]) // kept for the next start
+            heal(EndsBeforeTheClear(start)) { it is HouseholdNotice.Removed }
+            assertEquals(listOf(null, null), sharedWith(home.bobs))
+            assertEquals(home.id, read("users/${home.bob}")["householdId"]) // kept for the next start
             signIn("Ann")
-            assertFalse(bobs.any { readable(it) })
+            assertFalse(home.bobs.any { readable(it) })
 
             signIn("Bob")
-            heal { it is HouseholdNotice.Removed }
-            assertNull(read("users/$bob")["householdId"])
+            heal(start) { it is HouseholdNotice.Removed }
+            assertNull(read("users/${home.bob}")["householdId"])
         }
 
     @Test
     fun underAnotherOwnersTombstoneTheSelfHealUnsharesBeforeP6AndTheClearAndResumes() =
         fixture {
+            val home = withBob(bobShares = 2)
             signIn("Ann")
-            val home = member(households.create("Home"))
-            val code = checkNotNull(households.inviteCode(home))
-            val bob = signIn("Bob")
-            assertEquals(Membership.Member(home), households.join(code))
-            val bobs = shared(2)
-            signIn("Ann")
-            softDelete(home)
+            softDelete(home.id)
 
             signIn("Bob")
-            healEndingBeforeTheClear { it is HouseholdNotice.HouseholdDeleted }
-            assertEquals(listOf(null, null), bobs.map { read("lists/$it")["sharedWith"] }) // HH-06.6: Bob's again
-            assertFalse(read("households/$home/members/$bob").exists()) // P6 after the unshare
-            assertEquals(home, read("users/$bob")["householdId"])
-            heal { it is HouseholdNotice.HouseholdDeleted }
-            assertNull(read("users/$bob")["householdId"])
+            heal(EndsBeforeTheClear(start)) { it is HouseholdNotice.HouseholdDeleted }
+            assertEquals(listOf(null, null), sharedWith(home.bobs)) // HH-06.6: Bob's own again
+            assertFalse(read("households/${home.id}/members/${home.bob}").exists()) // P6 after the unshare
+            assertEquals(home.id, read("users/${home.bob}")["householdId"])
+            heal(start) { it is HouseholdNotice.HouseholdDeleted }
+            assertNull(read("users/${home.bob}")["householdId"])
         }
 
     @Test
@@ -146,18 +125,37 @@ class LeaveListsEmulatorTest {
             val home = member(households.create("Home"))
             val anns = shared(2)
             assertEquals(Deletion.Deleted, households.deleteHousehold(home))
-            assertEquals(listOf(null, null), anns.map { read("lists/$it")["sharedWith"] })
+            assertEquals(listOf(null, null), sharedWith(anns))
             assertNull(read("users/$ann")["householdId"])
 
             val away = member(households.create("Away"))
             val again = shared(1)
             softDelete(away) // the process ends right after the soft delete
-            assertNull(SelfHealNotices(HouseholdsEmulatorTest.EndsBeforeTheClear(start), names).pending().first())
-            assertNull(read("lists/${again.single()}")["sharedWith"]) // after the cleanup, before the clear
+            assertNull(SelfHealNotices(EndsBeforeTheClear(start), names).pending().first())
+            assertEquals(listOf(null), sharedWith(again)) // after the cleanup, before the clear
             assertEquals(away, read("users/$ann")["householdId"])
             assertNull(SelfHealNotices(start, names).pending().first()) // the next start: the clear
             assertNull(read("users/$ann")["householdId"])
         }
+
+    /** Ann's household [id] with one list of hers ([anns]) and [bobs] of Bob's shared with it; Bob signed in. */
+    private class Home(
+        val id: String,
+        val ann: String,
+        val bob: String,
+        val anns: List<String>,
+        val bobs: List<String>,
+    )
+
+    private suspend fun HouseholdsEmulatorTest.withBob(bobShares: Int): Home {
+        val ann = signIn("Ann")
+        val id = member(households.create("Home"))
+        val code = checkNotNull(households.inviteCode(id))
+        val anns = shared(1)
+        val bob = signIn("Bob")
+        assertEquals(Membership.Member(id), households.join(code))
+        return Home(id, ann, bob, anns, shared(bobShares))
+    }
 
     /** [count] new lists of the signed-in user, each shared with their household. */
     private suspend fun HouseholdsEmulatorTest.shared(count: Int): List<String> {
@@ -173,30 +171,26 @@ class LeaveListsEmulatorTest {
         return id
     }
 
+    /** Each list's `sharedWith`, read from the server by its signed-in creator. */
+    private suspend fun HouseholdsEmulatorTest.sharedWith(ids: List<String>) =
+        ids.map { read("lists/$it")["sharedWith"] }
+
     /** Whether the rules let the signed-in user read the list [id] from the server. */
     private suspend fun HouseholdsEmulatorTest.readable(id: String) =
-        try {
+        runCatching {
             session
                 .firestore()
                 .document("lists/$id")
                 .get(Source.SERVER)
                 .await()
-            true
-        } catch (expected: FirebaseFirestoreException) {
-            false
-        }
+        }.isSuccess
 
-    /** A start whose notice [expected] allows, acknowledged, in a process that ends before the clear. */
-    private suspend fun HouseholdsEmulatorTest.healEndingBeforeTheClear(expected: (HouseholdNotice?) -> Boolean) =
-        SelfHealNotices(HouseholdsEmulatorTest.EndsBeforeTheClear(start), names).run {
-            assertTrue(expected(pending().first()))
-            acknowledge()
-        }
-
-    /** A start whose notice [expected] allows, acknowledged. */
-    private suspend fun HouseholdsEmulatorTest.heal(expected: (HouseholdNotice?) -> Boolean) =
-        SelfHealNotices(start, names).run {
-            assertTrue(expected(pending().first()))
-            acknowledge()
-        }
+    /** A start over [start] whose notice [expected] allows, acknowledged. */
+    private suspend fun HouseholdsEmulatorTest.heal(
+        start: HouseholdStart,
+        expected: (HouseholdNotice?) -> Boolean,
+    ) = SelfHealNotices(start, names).run {
+        assertTrue(expected(pending().first()))
+        acknowledge()
+    }
 }
