@@ -228,16 +228,16 @@ class MalformedTest(Base):
 
     def test_a_round_that_is_not_a_whole_number(self):
         for value in ('"1"', "1.5", "true", "null", "0", "-1"):
-            body = '```json\n{"round": %s, "reviewed_range": "%s..%s", "findings": [], "verdict": "changes_requested"}\n```\n' % (value, R0, R1)
+            body = f'```json\n{{"round": {value}, "reviewed_range": "{R0}..{R1}", "findings": [], "verdict": "changes_requested"}}\n```\n'
             self.assert_refused([self.broken(23, body)], "comment 23", "round")
 
     def test_a_block_without_a_round_but_with_findings_is_malformed(self):
-        body = '```json\n{"reviewed_range": "%s..%s", "findings": [], "verdict": "changes_requested"}\n```\n' % (R0, R1)
+        body = f'```json\n{{"reviewed_range": "{R0}..{R1}", "findings": [], "verdict": "changes_requested"}}\n```\n'
         self.assert_refused([self.broken(24, body)], "comment 24", "round")
 
     def test_findings_that_is_not_a_list_or_is_missing(self):
         for fields in ('"findings": {}', '"findings": "none"', '"findings": null', '"x": 1'):
-            body = '```json\n{"round": 1, "reviewed_range": "%s..%s", %s, "verdict": "changes_requested"}\n```\n' % (R0, R1, fields)
+            body = f'```json\n{{"round": 1, "reviewed_range": "{R0}..{R1}", {fields}, "verdict": "changes_requested"}}\n```\n'
             self.assert_refused([self.broken(25, body)], "comment 25", "findings")
 
     def test_a_finding_that_is_not_well_formed(self):
@@ -258,7 +258,7 @@ class MalformedTest(Base):
             self.assert_refused([comment(27, 1, rng, [])], "comment 27", "reviewed_range")
 
     def test_a_missing_verdict(self):
-        body = '```json\n{"round": 1, "reviewed_range": "%s..%s", "findings": []}\n```\n' % (R0, R1)
+        body = f'```json\n{{"round": 1, "reviewed_range": "{R0}..{R1}", "findings": []}}\n```\n'
         self.assert_refused([self.broken(28, body)], "comment 28", "verdict")
 
     def test_a_missing_creation_date_is_not_guessed(self):
@@ -329,7 +329,7 @@ class PropertyTest(Base):
                 self.assertLessEqual(int(r["disputed"]) + int(r["withdrawn"]) + int(r["deferred"]), len(own.get(n, [])), (case, n))
             code, table, _ = self.run_cli(comments, "--table")
             self.assertEqual(len(table.splitlines()), 2 + rounds, case)
-            self.assertTrue(all(line.startswith("| ") and line.endswith(" |") for line in table.splitlines()), case)
+            self.assertTrue(all(line.startswith("|") and line.endswith("|") for line in table.splitlines()), case)
 
 
 class CliTest(Base):

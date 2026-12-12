@@ -572,6 +572,8 @@ when every finding above nit was deferred and no commit followed (FOLLOW-UPS.md 
 `blocker`..`nit` count the round's findings by severity as reported. `deferred` counts findings of that round the decider later deferred
 (it can only be filled once the decision is made; leave it empty until then, never guess).
 
+Write the rows with `python3 -I scripts/round_rows.py --pr N --batch B` (or `--offline DIR` with the saved `pr.json` and `comments.json`; M1-231): it reads the owner's finished findings comments (R, S and D ids; a `ROUND IN PROGRESS` comment is skipped), prints one `# metrics:round` block per round and checks it with `agent_metrics.py`'s parser. The round's counts are its own findings by severity (a finding repeated in a later round is not counted again); `disputed`, `withdrawn` and `deferred` come from the latest statuses, a finding linked to a follow-up issue by a decision comment or the PR body's `### Deferred follow-ups` list counting as deferred; `reviewer_session` is the `session:` line of the WORKER-RESULT in the round's first comment (empty when it has none) and the date is that comment's. A malformed findings block is an error naming the comment, never a zero row, and no findings block at all is an error. The parser is `scripts/findings.py`, shared with `spawn_msg.py`.
+
 ### 6.3 Incident row
 
 ```csv
@@ -605,7 +607,7 @@ by a decisions PR (`docs/DECISIONS.md` PC2).
 
 ### 6.4 Batch summary
 
-When a batch closes, record rounds, findings per round, total cost and incidents in the PR description's review table and the `metrics:*` rows (the state block has no batch table). Refresh the review table from the round rows.
+When a batch closes, record rounds, findings per round, total cost and incidents in the PR description's review table and the `metrics:*` rows (the state block has no batch table). Refresh the review table with `python3 -I scripts/round_rows.py --pr N --table` (it prints the markdown table from the findings comments: round, range, findings by severity, fixed, deferred with its issue, verdict).
 
 ## 7. Spawning and collecting work
 
