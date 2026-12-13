@@ -32,7 +32,13 @@ object ReadEstimate {
     fun openList(
         items: Int,
         shared: Boolean,
-    ): Int = 1 + billed(items) + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS else 0
+        members: Int = 0,
+        pages: Int = 0,
+        nulled: Int = 0,
+    ): Int {
+        require(members >= 0 && pages >= 0 && nulled >= 0) { "counts are never negative" }
+        return 1 + billed(items) + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS else 0
+    }
 
     /** A query is billed at least one read, also when it returns nothing. */
     private fun billed(documents: Int): Int = maxOf(1, documents)

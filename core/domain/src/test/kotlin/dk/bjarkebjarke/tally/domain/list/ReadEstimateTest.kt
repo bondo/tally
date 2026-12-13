@@ -23,6 +23,28 @@ class ReadEstimateTest :
             ReadEstimate.openList(items = 300, shared = true) shouldBe 1 + 300 + 3
         }
 
+        test("the anonymise of a shared list adds its members query, each page's rules reads and each nulled uid's") {
+            val base = ReadEstimate.openList(items = 300, shared = true)
+            ReadEstimate.openList(items = 300, shared = true, members = 4, pages = 2, nulled = 3) shouldBe
+                base + (4 + 2) + 2 * (1 + 2) + 3
+            // every uid the creator's or the caller's: no members query, no page (#849)
+            ReadEstimate.openList(items = 300, shared = true, members = 0) shouldBe base
+        }
+
+        test("the anonymise of a private list reads no members and no member doc per nulled uid") {
+            ReadEstimate.openList(items = 5, shared = false, pages = 1, nulled = 2) shouldBe
+                ReadEstimate.openList(items = 5, shared = false) + 1
+        }
+
+        test("the anonymise's reads grow with the members read, the pages and the nulled uids of a shared list") {
+            checkAll(Arb.int(0..50), Arb.int(0..20), Arb.int(0..60)) { members, pages, nulled ->
+                val base = ReadEstimate.openList(10, true, members, pages, nulled)
+                ReadEstimate.openList(10, true, members + 1, pages, nulled) shouldBeGreaterThan base
+                ReadEstimate.openList(10, true, members, pages + 1, nulled) shouldBeGreaterThan base
+                ReadEstimate.openList(10, true, members, pages, nulled + 1) shouldBeGreaterThan base
+            }
+        }
+
         test("a query that returns nothing is still billed one read (R1-04)") {
             ReadEstimate.overviewOpen(own = 0, shared = 0, inHousehold = false) shouldBe 1
             ReadEstimate.overviewOpen(own = 0, shared = 0, inHousehold = true) shouldBe 1 + 1 + 2

@@ -14,7 +14,13 @@ import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -31,8 +37,9 @@ import org.junit.runner.RunWith
  * after a removal, a leave and a stop sharing, and keeps a current member's and the creator's; the members come from
  * the server, never the phone's copy, and are not read when no uid is anyone's but the creator's and the caller's
  * (PLAN 3.3); a page that fails because an item changed or went in between is read again and sent once more, three
- * passes at most. Ann owns the household Home, which Bob, Cat and Dan join, and her list is shared with it; the users
- * are [HouseholdsEmulatorTest]'s.
+ * passes at most; an open list runs it on its first state read from the server, never on one from the copy alone.
+ * Ann owns the household Home, which Bob, Cat and Dan join, and her list is shared with it; the users are
+ * [HouseholdsEmulatorTest]'s.
  */
 @RunWith(AndroidJUnit4::class)
 class FormerMembersEmulatorTest {
@@ -119,6 +126,26 @@ class FormerMembersEmulatorTest {
         itemsOf(listId).associate { it.id to listOf(it.getString("createdBy"), it.getString("updatedBy")) }
 
     private suspend fun synced() = db.waitForPendingWrites().await()
+
+    /** [block] with [listId] open as the signed-in user, as the screen holds it, [shown] what it shows. */
+    private suspend fun <T> opened(
+        listId: String,
+        block: suspend (shown: MutableStateFlow<OpenList>) -> T,
+    ): T =
+        coroutineScope {
+            val shown = MutableStateFlow<OpenList>(OpenList.Loading)
+            val collector = launch { items.open(listId).collect { shown.value = it } }
+            try {
+                withTimeout(WAIT_MS) { shown.first { it is OpenList.Open } }
+                block(shown)
+            } finally {
+                collector.cancel()
+            }
+        }
+
+    /** Each item's `createdBy` and `updatedBy` as [state] shows them, by id; null when it is not Open. */
+    private fun uids(state: OpenList): Map<String, List<String?>>? =
+        (state as? OpenList.Open)?.items?.associate { it.id to listOf(it.createdBy, it.updatedBy) }
 
     @Test
     fun aRemovedMembersAndALeaversUidsGoAndACurrentMembersAndTheCreatorsStay() =
@@ -285,7 +312,39 @@ class FormerMembersEmulatorTest {
             assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), stored(listId))
         }
 
+    @Test
+    fun anOpenListNullsARemovedMembersUidsOnItsFirstServerStateAndKeepsACurrentMembers() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            val (b1) = add("Bob", listId, "B1")
+            val (d1) = add("Dan", listId, "D1")
+            on.signIn("Ann")
+            on.removeMember(home, uid.getValue("Bob"))
+            val dan = uid.getValue("Dan")
+            val expected = mapOf(b1 to listOf<String?>(null, null), d1 to listOf(dan, dan))
+            opened(listId) { shown -> withTimeout(WAIT_MS) { shown.first { uids(it) == expected } } }
+            synced()
+            assertEquals(expected, stored(listId))
+        }
+
+    @Test
+    fun anOpenFromTheCopyAloneSendsNothing() =
+        on.emulatorTest {
+            val (_, listId) = home()
+            val (b1) = add("Bob", listId, "B1")
+            on.signIn("Ann")
+            // private again, so a page would need no server read and be queued offline at once
+            seed("lists/$listId", mapOf("sharedWith" to null))
+            read(listId) // the copy holds the list and B1
+            db.disableNetwork().await()
+            opened(listId) { delay(QUIET_MS) }
+            db.enableNetwork().await()
+            synced()
+            assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), stored(listId))
+        }
+
     private companion object {
         const val WAIT_MS = 10_000L
+        const val QUIET_MS = 1_000L // time for a page to be queued, had the open sent one
     }
 }
