@@ -34,7 +34,8 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
     `batch approval: #N@sha, ...` (only entries and (notes)) and lists this PR once with a sha (7+ hex) of one of its commits; earlier listed PRs are
     merged; the head is that commit or only adds update-branch merges of main (second parent in main) whose tree equals git's automatic merge of their
     two parents (`git merge-tree --write-tree`, no conflicts, run in this checkout after fetching main and pull/N/head, deepening a shallow checkout;
-    R1-02 of #245). A hand-resolved conflict, an edit or an extra file in the merge commit refuses (a fresh owner approval is needed).
+    R1-02 of #245). A hand-resolved conflict, an edit or an extra file in the merge commit refuses (a fresh owner approval is needed). A record whose
+    note says low-risk is the orchestrator's own and must carry exactly the one note `approve_facts.py --low-risk` prints when it passes (7680868799).
 Otherwise it squash-merges via REST with <sha> pinned (GitHub refuses if the head moved) and the checked title and body as commit text.
 Exit status: 0 merged, 1 refused (or timed out waiting) or API error, 2 bad usage. REST only (`gh api`), never GraphQL; a call is retried only when `gh`
 reports HTTP 429, 500, 502, 503 or 504 (the merge PUT included).
@@ -576,6 +577,20 @@ def approval_entries(body):
     return [(int(num), sha.lower()) for num, sha in ENTRY_RE.findall(rest)]
 
 
+LOW_RISK_NOTE_RE = re.compile(r"orchestrator session session_[A-Za-z0-9]+, low-risk approval, 7680868799, approve_facts\.py PASS")
+
+
+def low_risk_problems(body):
+    """Owner decision 7680868799 item 1 (#884): the orchestrator's own low-risk record is only the line `approve_facts.py --low-risk` prints when it
+    passes on the head, so a first line with a low-risk note in any other form (the old 7412178313 item 2 note included) refuses."""
+    first = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
+    notes = [x.strip() for x in re.findall(r"\(([^()]*)\)", first)]
+    if not any(re.search(r"low.?risk", x, re.I) for x in notes) or len(notes) == 1 and LOW_RISK_NOTE_RE.fullmatch(notes[0]):
+        return []
+    return ["a low-risk record must carry only the note `approve_facts.py --low-risk` prints when it passes "
+            "(`orchestrator session <id>, low-risk approval, 7680868799, approve_facts.py PASS`; owner decision 7680868799)"]
+
+
 class MergeCheckError(Exception):
     """git could not tell what the automatic merge is (fetch or merge-tree failed): the check refuses rather than guesses."""
 
@@ -693,6 +708,8 @@ def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree):
     entries = approval_entries(comment.get("body") or "")
     if not entries:
         return [f"approval comment {approval_id} is not an anchored `batch approval: #N@sha, ...` first line"]
+    if low_risk := low_risk_problems(comment.get("body") or ""):
+        return low_risk
     numbers = [num for num, _ in entries]
     if len(set(numbers)) != len(numbers):
         return [f"the batch approval lists a PR twice: {sorted(x for x in set(numbers) if numbers.count(x) > 1)}"]
