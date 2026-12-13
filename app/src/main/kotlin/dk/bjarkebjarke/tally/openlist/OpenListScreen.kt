@@ -38,9 +38,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
@@ -50,6 +52,8 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import java.time.Instant
+
+private val SummaryIcon = 18.dp
 
 /** The open list's item column; tests scroll it by this tag. */
 const val OPEN_LIST_ITEMS_TAG = "open_list_items"
@@ -76,7 +80,14 @@ fun OpenListScreen(
         modifier,
         topBar = {
             TopAppBar(
-                title = { Text(loaded?.name.orEmpty(), Modifier.semantics { heading() }) },
+                title = {
+                    Text(
+                        loaded?.name.orEmpty(),
+                        Modifier.semantics { heading() },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 navigationIcon = {
                     IconButton(onBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
@@ -136,19 +147,8 @@ private fun Header(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painterResource(
-                        if (shared ==
-                            null
-                        ) {
-                            R.drawable.ic_lock
-                        } else {
-                            R.drawable.ic_group
-                        },
-                    ),
-                    null,
-                    tint = color,
-                )
+                val icon = if (shared == null) R.drawable.ic_lock else R.drawable.ic_group
+                Icon(painterResource(icon), null, Modifier.size(SummaryIcon), tint = color)
                 Text(
                     when {
                         shared == null -> stringResource(R.string.lists_private)
@@ -165,6 +165,12 @@ private fun Header(
             { onShowOnlyMissing(!state.onlyMissing) },
             { Text(stringResource(R.string.open_list_show_only_missing)) },
             Modifier.padding(bottom = Spacing.s),
+            leadingIcon =
+                if (state.onlyMissing) {
+                    { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(SummaryIcon)) }
+                } else {
+                    null
+                },
         )
     }
 }
@@ -178,13 +184,15 @@ private fun ItemRow(
 ) {
     val label = stringResource(R.string.open_list_have_it, item.name)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = Sizes.listRowMin).padding(horizontal = Spacing.s),
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Sizes.listRowMin)
+            .clickable(onClickLabel = stringResource(R.string.open_list_edit)) { onEditItem(item.id) }
+            .padding(horizontal = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(item.have, { onSetHave(item.id, it) }, Modifier.semantics { contentDescription = label })
-        Column(
-            Modifier.weight(1f).clickable { onEditItem(item.id) }.padding(vertical = Spacing.s, horizontal = Spacing.s),
-        ) {
+        Column(Modifier.weight(1f).padding(vertical = Spacing.s, horizontal = Spacing.s)) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge)
             val years = if (kind == ListKind.COLLECTION) years(item) else null
             if (years != null) {
