@@ -3,7 +3,7 @@
 docs/proposals/scripts-over-agents.md). It reads and prints; it never merges, posts or edits anything.
 
 Per PR (agents/prompts/approver.md): item 1 head, item 3 size and test-first order, item 5 required checks, item 6 closing keywords, item 7
-`veto #N` on the current and previous state issue, and the shape facts of item 4 (the last round: its kind, its range, whether it covers the
+a `veto #N` comment (its first line) on both state issues, and the shape facts of item 4 (the last round: its kind, its range, whether it covers the
 head, findings above nit still open; each deferral: its issue, labels and `decision` comment). Items 2 (scope) and 4 (the quality of the
 last round) stay with the approver: INFO lines are facts to read, not verdicts, and PASS on every line is not an approval.
 
@@ -40,7 +40,7 @@ TEST_SUFFIXES = ("Test.kt", "Tests.kt", "_test.py", "_test.go", ".test.ts", ".te
 TEST_DIRS = {"test", "tests", "androidTest"}
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
 ABOVE_NIT = ("blocker", "major", "minor")
-PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral, or a major one, carries `owner-ok`
+PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral carries `owner-ok` and `area:<area>`, a major one `owner-ok`
 
 
 class RecordError(Exception):
@@ -88,7 +88,7 @@ def veto_facts(api, repo, n, state_issue):
         issues = set(merge_ready.state_issues()) | ({state_issue} if state_issue else set())
     except ValueError as e:
         return "FAIL", str(e), []
-    pattern, hits, texts = re.compile(rf"veto\s+(?:.*\D)?#{n}\b", re.I), [], []  # a veto is its own comment: its first line starts `veto #`
+    pattern, hits, texts = re.compile(rf"[>*_`#\s]*veto\s+(?:.*?\D)?#{n}\b", re.I), [], []  # a veto is its own comment: first line starts `veto`, names #N
     for issue in sorted(issues, reverse=True):
         for c in api.pages(f"repos/{repo}/issues/{issue}/comments"):
             texts.append(c)
@@ -105,7 +105,7 @@ def deferral_facts(api, repo, pr, history, owner_comments):
     for fid in sorted(latest):
         if not findings.is_deferred(latest[fid], fid, links):
             continue
-        label, sev = f"deferral {fid}", latest[fid].get("severity")
+        label, sev, area = f"deferral {fid}", latest[fid].get("severity"), str(latest[fid].get("area") or "").lower()
         if sev == "blocker":
             out.append(("4", label, "FAIL", "a blocker is never deferred (FOLLOW-UPS 2)"))
             continue
@@ -121,7 +121,7 @@ def deferral_facts(api, repo, pr, history, owner_comments):
         except merge_ready.ApiError as e:
             out.append(("4", label, "FAIL", f"issue #{issue}: {e}"))
             continue
-        needed = ["follow-up", f"severity:{sev}", "target:"] + (["owner-ok"] if sev == "major" or latest[fid].get("area") in PROTECTED else [])
+        needed = ["follow-up", f"severity:{sev}", "target:"] + (["owner-ok", f"area:{area}"] if area in PROTECTED else ["owner-ok"] if sev == "major" else [])
         missing = [n for n in needed if not any(x == n or n.endswith(":") and x.startswith(n) for x in names)]
         why = ([f"issue #{issue} lacks label {', '.join(missing)}"] if missing else []) + ([] if decision else ["no `decision` comment names it"])
         out.append(("4", label, "FAIL" if why else "PASS", "; ".join(why) or f"-> #{issue}, labels {', '.join(names)}, decision comment {decision[0]}"))
