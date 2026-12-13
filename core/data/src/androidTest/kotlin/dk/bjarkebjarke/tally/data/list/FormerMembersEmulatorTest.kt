@@ -23,7 +23,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-25 M2-25.1 HH-05.3
+// trace: M2-25 HH-05.3
 
 /**
  * M2-25 and M2-25.1 against the Auth and Firestore emulators (`ui` job) with the project's rules:
