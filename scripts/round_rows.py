@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""The `metrics:round` rows and the PR review table, from the findings comments of a PR (M1-231; candidate 2 of docs/proposals/scripts-over-agents.md).
+
+ORCHESTRATION 6.2 asks for one round row per review round and 6.4 for the PR body's review table; both were written by hand, and the rows
+mostly were not. This reads the PR's comments with the shared findings parser (scripts/findings.py, strict mode) and prints:
+
+  default   one `# metrics:round` block per round, in the format of ORCHESTRATION 6.2, checked with agent_metrics.py's own parser
+  --table   the markdown review table for the PR body: round, range, findings by severity, fixed, deferred (with its issue), verdict
+
+How a round is counted:
+* The findings of round N are those whose id carries N (R, S and D ids); a round that has a reviewer and a second reviewer comment is one row.
+  A finding repeated in a later round's JSON is not counted again there, its latest status is used.
+* disputed, withdrawn and deferred count the round's findings whose LATEST status says so (a later round overrides an earlier one). A finding
+  also counts as deferred when a decision comment or the PR body's `### Deferred follow-ups` list links it to an issue and its status is not
+  fixed, withdrawn or disputed (the round JSON stays `open` after a ready_deferred decision, FOLLOW-UPS 4).
+* date: the first comment of the round; reviewer_session: the WORKER-RESULT `session:` line of that comment (empty when it has none);
+  base and head: its reviewed_range; verdict: changes_requested when any comment of the round says so, else that comment's verdict.
+* A session value that is no session id is an empty field, like a missing line. Until follow-up #858 lands, a round with undecided
+  findings carries 0 in disputed, withdrawn and deferred and its verdict never shows ready_deferred.
+* A round in progress is skipped, a comment of a non-owner is ignored, and a findings block that is malformed is an error naming the comment,
+  never a zero row. No findings block at all is an error too.
+
+Usage:
+  python3 -I scripts/round_rows.py (--pr N | --offline DIR) [--batch NAME] [--table]
+  --pr N         fetch the PR and its comments with `gh api` (REST only, paged; a failed or empty answer is an error)
+  --offline DIR  saved JSON: DIR/pr.json (the PR) and DIR/comments.json (its comments)
+  --batch NAME   the batch column of the rows (default empty)
+  --round K      rows only: print round K only (a posted round is a duplicate for agent_metrics.py); --table prints every round
+Exit status: 0 printed, 1 a problem (`PROBLEM: ...` on stderr, nothing on stdout), 2 bad usage.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import agent_metrics  # noqa: E402  # justified: must follow the sys.path insert above
+import findings  # noqa: E402  # justified: must follow the sys.path insert above
+import orch_wake  # noqa: E402  # justified: must follow the sys.path insert above
+import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
+
+HEADER = agent_metrics.ROUND_REQ
+UNDER_REVIEW = ("changes_requested",)
+
+
+def round_of(fid):
+    return int(findings.FINDING_ID_RE.fullmatch(fid).group(1))
+
+
+def collect(pr, comments):
+    """One dict per round (ascending), counted as the module text says."""
+    history = findings.rounds(comments, strict=True)
+    if not history:
+        raise findings.FindingsError("no findings blocks in the comments (a PR with no finished review round has no round rows)")
+    latest = findings.latest_findings(history)
+    links = findings.deferral_links(pr, comments)
+    out = []
+    for n in sorted({r.round for r in history}):
+        entries = [r for r in history if r.round == n]
+        own = {f["id"]: f for e in entries for f in e.findings if round_of(f["id"]) == n}
+        status = {fid: latest[fid]["status"] for fid in own}
+        verdicts = [e.verdict for e in entries]
+        out.append({
+            "round": n,
+            "date": entries[0].created_at,
+            "session": entries[0].session,
+            "base": entries[0].base,
+            "head": entries[0].head,
+            "verdict": next((v for v in verdicts if v in UNDER_REVIEW), verdicts[0]),
+            "counts": {sev: sum(f["severity"] == sev for f in own.values()) for sev in findings.SEVERITIES},
+            "disputed": sum(s == "disputed" for s in status.values()),
+            "withdrawn": sum(s == "withdrawn" for s in status.values()),
+            "fixed": sum(s == "fixed" for s in status.values()),
+            "deferred": [fid for fid in own if findings.is_deferred(latest[fid], fid, links)],
+            "links": links,
+        })
+    return out
+
+
+def rows_text(rounds, number, batch):
+    """The `# metrics:round` blocks, each checked with the parser that reads them back (a problem is a FindingsError)."""
+    blocks = []
+    for r in rounds:
+        buf = io.StringIO()
+        writer = csv.writer(buf, lineterminator="\n")
+        writer.writerow(HEADER)
+        writer.writerow([r["date"], batch, number, r["round"], r["session"], r["base"], r["head"], *r["counts"].values(),
+                         r["disputed"], r["withdrawn"], len(r["deferred"]), r["verdict"]])
+        blocks.append("# metrics:round\n" + buf.getvalue())
+    text = "\n".join(blocks)
+    _, problems = agent_metrics.build([text], ["rows"])
+    if problems:
+        raise findings.FindingsError("; ".join(re.sub(r"^rows:\d+: ", "", p) for p in problems))
+    return text
+
+
+def table_text(rounds):
+    lines = ["| Round | Range | Blocker | Major | Minor | Nit | Fixed | Deferred | Verdict |", "|---|---|---|---|---|---|---|---|---|"]
+    for r in rounds:
+        deferred = ", ".join(f"{fid} -> #{r['links'][fid]}" if fid in r["links"] else fid for fid in r["deferred"]) or "none"
+        c = r["counts"]
+        lines.append(f"| {r['round']} | {r['base']}..{r['head']} | {c['blocker']} | {c['major']} | {c['minor']} | {c['nit']} | "
+                     f"{r['fixed']} | {deferred} | {r['verdict']} |")
+    return "\n".join(lines) + "\n"
+
+
+def fetch(dest, run, slug, number):
+    """pr.json and comments.json into dest with REST calls only."""
+    call = ["gh", "api", f"repos/{slug}/pulls/{number}"]
+    (Path(dest) / "pr.json").write_text(orch_wake._need(run, call), encoding="utf-8")
+    (Path(dest) / "comments.json").write_text(json.dumps(findings.fetch_list(run, f"repos/{slug}/issues/{number}/comments")), encoding="utf-8")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Print the metrics:round rows (or the review table) of a PR from its findings comments.")
+    ap.add_argument("--pr", type=int)
+    ap.add_argument("--offline", metavar="DIR")
+    ap.add_argument("--batch", default="")
+    ap.add_argument("--table", action="store_true")
+    ap.add_argument("--round", type=int, metavar="K", help="rows: print only round K (the sweep prints one round per archived reviewer)")
+    a = ap.parse_args(argv)
+    if (a.pr is None) == (a.offline is None):
+        ap.error("exactly one of --pr and --offline is required")
+    try:
+        if a.offline is not None:
+            dest = Path(a.offline)
+            if not dest.is_dir():
+                ap.error(f"--offline {a.offline}: not a directory")
+            text = run_on(dest, a)
+        else:
+            with tempfile.TemporaryDirectory(prefix="round-rows-") as tmp:
+                try:
+                    fetch(tmp, orch_wake.make_runner(), repo_slug.resolve(), a.pr)
+                except (repo_slug.RepoSlugError, findings.FetchError) as e:
+                    raise findings.FindingsError(f"FETCH FAILED: {e}") from None
+                text = run_on(Path(tmp), a)
+    except findings.FindingsError as e:
+        print(f"PROBLEM: {e}", file=sys.stderr)
+        return 1
+    sys.stdout.write(text)
+    return 0
+
+
+def run_on(dest, a):
+    pr = findings.read_json(dest, "pr.json")
+    number = pr.get("number")
+    if isinstance(number, bool) or not isinstance(number, int):
+        raise findings.FindingsError("pr.json: number missing or not an integer (the PR data is incomplete)")
+    rounds = collect(pr, findings.read_json(dest, "comments.json", need_list=True))
+    if a.table:
+        return table_text(rounds)
+    if a.round is not None:
+        rounds = [r for r in rounds if r["round"] == a.round]
+        if not rounds:
+            raise findings.FindingsError(f"round {a.round}: the PR has no finished findings comment for it")
+    return rows_text(rounds, number, a.batch)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

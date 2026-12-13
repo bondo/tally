@@ -76,8 +76,9 @@ class StrictTest(unittest.TestCase):
             bad.pop("created_at", None) if value is None else bad.update(created_at=value)
             self.refused([bad], "comment 29", "created_at")
 
-    def test_a_session_value_that_is_not_a_session_id(self):
-        self.refused([comment(30, 1, f"{R0}..{R1}", [], session="=cmd|calc")], "comment 30", "session")
+    def test_a_session_value_that_is_not_a_session_id_is_an_empty_session(self):
+        for value in ("=cmd|calc", "this session"):
+            self.assertEqual(findings.rounds([comment(30, 1, f"{R0}..{R1}", [], session=value)], strict=True)[0].session, "", value)
 
     def test_one_bad_comment_among_good_rounds_refuses_all(self):
         self.refused([comment(11, 1, f"{R0}..{R1}", []), comment(12, 2, f"{R1}..{R2}", [{"id": "R2-01"}])], "comment 12")
