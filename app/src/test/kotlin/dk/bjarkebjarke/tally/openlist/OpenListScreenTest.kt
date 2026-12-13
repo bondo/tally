@@ -1,9 +1,14 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -11,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -212,12 +218,53 @@ class OpenListScreenTest {
         compose.onNodeWithText("Item 40").assertIsDisplayed()
     }
 
+    // Wrapping itself is not asserted here: Robolectric's text measurement keeps every name on one line, so only the
+    // goldens at Danish 200 % (M2-31.3) can show it. These two check that a long name is shown whole.
     @Test
     @Config(qualifiers = "en")
-    fun aLongNameWrapsAndStaysFullyReadable() {
-        val long = "Angel with trumpet and two small stars, gold-plated, hand-painted, from the 1989 box"
-        show(loaded(listOf(item("a", long, year = 1989))))
-        compose.onNodeWithText(long).assertIsDisplayed()
+    fun aLongNameIsShownWhole() {
+        show(loaded(listOf(item("a", LONG_EN, year = 1989))))
+        compose.onNodeWithText(LONG_EN).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun aLongNameIsShownWholeInDanish() {
+        show(loaded(listOf(item("a", LONG_DA, year = 1989))))
+        compose.onNodeWithText(LONG_DA).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theWholeRowIsTheEditTargetAsTallAsTheRow() {
+        show(loaded(listOf(item("a", "Milk")), kind = ListKind.PLAIN))
+        compose.onNode(hasClickAction() and hasText("Milk")).assertHeightIsAtLeast(Sizes.listRowMin)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theChipIsSelectedOnlyWhileTheFilterIsOn() {
+        show(loaded(rows, onlyMissing = true))
+        compose.onNodeWithText("Show only missing").assertIsSelected()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theChipIsNotSelectedWhileTheFilterIsOff() {
+        show(loaded(rows))
+        compose.onNodeWithText("Show only missing").assertIsNotSelected()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun tickingAndTheFilterWorkInDanishToo() {
+        show(loaded(rows))
+        compose.onNodeWithContentDescription("Jeg har den: Heart").performClick()
+        compose.onNodeWithText("Vis kun manglende").performClick()
+        compose.onNodeWithText("Heart").performClick()
+        ticks shouldBe listOf("c" to true)
+        filter shouldBe listOf(true)
+        edits shouldBe listOf("c")
     }
 
     @Test
@@ -228,3 +275,6 @@ class OpenListScreenTest {
         compose.onNodeWithText("Show only missing").assertDoesNotExist()
     }
 }
+
+private const val LONG_EN = "Angel with trumpet and two small stars, gold-plated, hand-painted, from the 1989 box"
+private const val LONG_DA = "Engel med trompet og to sm\u00E5 stjerner, forgyldt, h\u00E5ndmalet, fra kassen fra 1989"
