@@ -90,7 +90,9 @@ object ReadEstimate {
      * One list delete's [passes] (M2-21, PLAN 3.1), each of a list of [items] (at most [MAX_ITEMS]): the items query
      * (billed at least one read, plus the rules' read of the list doc and, when [shared], the household's two), each
      * page batch of [DELETE_PAGE] reading the list doc once (and, shared, the household's two, for a member), and the
-     * list delete (shared: the household's two). A retry reads the whole pass again (R1-05, S1-01).
+     * list delete (shared: the household's two). A retry reads the whole pass again, after the re-read of the list
+     * from the server (1 doc, plus the household's two when [shared]) that decides it. The re-read that ends the last
+     * pass as deleted or failed is left out (R1-05, S1-01, R1-01).
      */
     fun deletePass(
         items: Int,
@@ -102,7 +104,7 @@ object ReadEstimate {
         val household = if (shared) SHARED_RULES_READS else 0
         val query = billed(items) + ITEMS_LIST_READ + household
         val pageCount = (items + DELETE_PAGE - 1) / DELETE_PAGE
-        return passes * (query + pageCount * (1 + household) + household)
+        return passes * (query + pageCount * (1 + household) + household) + (passes - 1) * (1 + household)
     }
 
     /** The resume at a signed-in start runs the overview's two queries with `deleting == true`, billed alike. */
