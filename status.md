@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 275/290 (94%) | 15 |
+| M1 | Accounts and households | 276/290 (95%) | 14 |
 | M2 | Inventory lists | 64/126 (50%) | 62 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 275/290 done (94%), 15 open.
+**Progress:** 276/290 done (95%), 14 open.
 
 ### Tasks
 
@@ -288,7 +288,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-47 | R12 screens vs wireframes for M1 (issue 65 review catalogue) | done | M1-16, M1-17, M1-19, M1-20, M1-21, M1-22, M1-25, M1-122, M1-123, M1-125, M1-27, M1-32, M1-39, M1-03, M1-04 | process |  |
 | M1-48 | R8 milestone quality review for M1 (issue 65 review catalogue) | done | M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-08, M1-09, M1-10, M1-11, M1-12, M1-13, M1-14, M1-15, M1-16, M1-17, M1-18, M1-19, M1-20, M1-21, M1-22, M1-24, M1-25, M1-122, M1-123, M1-125, M1-26, M1-27, M1-28, M1-29, M1-30, M1-60, M1-62, M1-31, M1-32, M1-33, M1-35, M1-36, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-45, M1-46, M1-47, M1-49, M1-50, M1-51, M1-52, M1-53, M1-54, M1-68, M1-69, M1-82, M1-34, M2-66, M2-67, M2-68, M2-69 | process | [#871](https://github.com/bondo/tally/issues/871) |
 | M1-48.1 | Trace gap&#58; the Leave, Remove and Delete household confirmations say what happens to the lists (H… | in progress | none | implementer | [#881](https://github.com/bondo/tally/issues/881) |
-| M1-48.2 | Trace gap&#58; members see each other's name and never the email, with no fallback to the email (… | in progress | none | implementer | [#880](https://github.com/bondo/tally/issues/880) |
+| M1-48.2 | Trace gap&#58; members see each other's name and never the email, with no fallback to the email (… | done | none | implementer |  |
 | M1-48.3 | Trace gap&#58; signing in again the way the account was created reaches the same account; no add-me… | in progress | none | implementer | [#877](https://github.com/bondo/tally/issues/877) |
 | M1-34 | guards.sh&#58; compare line length per tool across all style files, with ruff and flake8 defaults (is… | done | none | implementer |  |
 | M1-77 | State issue part A&#58; one JSON block in the body, typed schema, scripts/state_body.py validate | done | none | implementer | [#340](https://github.com/bondo/tally/issues/340) |
@@ -417,52 +417,50 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-48.1 Trace gap: the Leave, Remove and Delet… (in progress)"]:::progress
-    n1["M1-48.2 Trace gap: members see each other's n… (in progress)"]:::progress
-    n2["M1-48.3 Trace gap: signing in again the way th… (in progress)"]:::progress
-    n3["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n4["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n5["M1-240 Tooling: agent_metrics.py digest and l… (blocked)"]:::blocked
-    n6["M1-232 Tooling: scripts/defer.py applies the F… (in progress)"]:::progress
-    n7["M1-233 Tooling: scripts/approve_facts.py repor… (in progress)"]:::progress
-    n8["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n9["M1-234 Tooling: orch_wake.py prints one resul… (blocked)"]:::blocked
-    n10["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
-    n11["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
-    n12["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
-    n13["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
-    n14["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
-    n0 --> n3
-    n1 --> n3
-    n2 --> n3
-    n5 --> n3
-    n6 --> n3
-    n7 --> n3
-    n9 --> n3
-    n10 --> n3
-    n11 --> n3
-    n12 --> n3
-    n13 --> n3
-    n14 --> n3
-    n9 --> n5
-    n10 --> n5
-    n11 --> n5
+    n1["M1-48.3 Trace gap: signing in again the way th… (in progress)"]:::progress
+    n2["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n3["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n4["M1-240 Tooling: agent_metrics.py digest and l… (blocked)"]:::blocked
+    n5["M1-232 Tooling: scripts/defer.py applies the F… (in progress)"]:::progress
+    n6["M1-233 Tooling: scripts/approve_facts.py repor… (in progress)"]:::progress
+    n7["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n8["M1-234 Tooling: orch_wake.py prints one resul… (blocked)"]:::blocked
+    n9["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
+    n10["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
+    n11["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
+    n12["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
+    n13["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
+    n0 --> n2
+    n1 --> n2
+    n4 --> n2
+    n5 --> n2
+    n6 --> n2
+    n8 --> n2
+    n9 --> n2
+    n10 --> n2
+    n11 --> n2
+    n12 --> n2
+    n13 --> n2
+    n8 --> n4
+    n9 --> n4
+    n10 --> n4
+    n5 --> n8
+    n6 --> n8
+    n5 --> n9
     n6 --> n9
-    n7 --> n9
+    n8 --> n9
+    n5 --> n10
     n6 --> n10
-    n7 --> n10
     n9 --> n10
-    n6 --> n11
-    n7 --> n11
+    n8 --> n11
+    n9 --> n11
     n10 --> n11
+    n8 --> n12
     n9 --> n12
     n10 --> n12
-    n11 --> n12
+    n8 --> n13
     n9 --> n13
     n10 --> n13
-    n11 --> n13
-    n9 --> n14
-    n10 --> n14
-    n11 --> n14
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1061,7 +1059,8 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **task** M1-FU: waits on M1-48.1, M1-48.2, M1-48.3 +9
+- **PR to merge** [#881](https://github.com/bondo/tally/issues/881): M1-48.1&#58; test the Leave, Remove and Delete household confirmation text
+- **task** M1-FU: waits on M1-48.1, M1-48.3, M1-240 +8
 - **task** M1-240: waits on M1-234, M1-235, M1-236
 - **task** M1-234: waits on M1-232, M1-233
 - **task** M1-235: waits on M1-232, M1-233, M1-234
