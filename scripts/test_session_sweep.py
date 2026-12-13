@@ -69,6 +69,9 @@ class PromptTests(unittest.TestCase):
         self.assertRegex(archive, r"round_rows\.py --pr N --batch B --round K")
         self.assertRegex(archive, r"(?i)`--round`.*(given|orchestrator)")
         self.assertRegex(archive, r"(?i)without `--round`.*no round rows|no `--round`.*no round rows")
+        self.assertRegex(archive, r"(?i)gives, per session id:.*`--round`")  # R2-01: the list of what the orchestrator gives names it
+        self.assertRegex(archive, r"(?i)`--round K` for the round's primary reviewer.*recheck-reviewer.*(only|never).*second reviewer")
+        self.assertRegex(archive, r"(?i)once every findings comment of round K is posted")
 
     def test_archive_mode_posts_the_rows_before_it_archives(self):
         archive = section(read(SWEEP), "## Mode: archive", "## ")
