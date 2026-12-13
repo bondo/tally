@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 278/290 (95%) | 12 |
+| M1 | Accounts and households | 279/290 (96%) | 11 |
 | M2 | Inventory lists | 68/127 (53%) | 59 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 278/290 done (95%), 12 open.
+**Progress:** 279/290 done (96%), 11 open.
 
 ### Tasks
 
@@ -361,7 +361,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-202 | Fix the type-resolved detekt findings in &#58;app and &#58;core&#58;data before the detekt 2 migration (M1-20… | done | none | implementer |  |
 | M1-212 | Process&#58; implementers on UI and docs tasks run verify.sh --fast instead of the full run (owner d… | done | none | implementer |  |
 | M1-242 | Tooling&#58; the orchestrator card step 4 says the wake digest's Drift section carries drift (no hand … | done | M1-229 | implementer |  |
-| M1-233 | Tooling&#58; scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records… | in progress | M1-228, M1-229, M1-230, M1-231 | implementer | [#883](https://github.com/bondo/tally/issues/883) |
+| M1-233 | Tooling&#58; scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records… | done | M1-228, M1-229, M1-230, M1-231 | implementer |  |
 | M1-213 | Analysis&#58; measure where check time goes (rules tests, prompt rule tests, hook tests, Gradle) an… | done | none | implementer |  |
 | M1-213.1 | Tooling&#58; a warm Gradle daemon in the six gate self-test scripts, test_pit_task.py and testLicens… | done | none | implementer |  |
 | M1-213.2 | Tooling&#58; the rules tests run in three jest workers, one emulator project id each (check-speed ite… | done | none | implementer | [#740](https://github.com/bondo/tally/issues/740) |
@@ -420,43 +420,38 @@ flowchart LR
     n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n2["M1-240 Tooling: agent_metrics.py digest and l… (blocked)"]:::blocked
     n3["M1-232 Tooling: scripts/defer.py applies the F… (in progress)"]:::progress
-    n4["M1-233 Tooling: scripts/approve_facts.py repor… (in progress)"]:::progress
-    n5["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n6["M1-234 Tooling: orch_wake.py prints one resul… (blocked)"]:::blocked
-    n7["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
-    n8["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
-    n9["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
-    n10["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
-    n11["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
+    n4["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n5["M1-234 Tooling: orch_wake.py prints one resul… (blocked)"]:::blocked
+    n6["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
+    n7["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
+    n8["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
+    n9["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
+    n10["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
     n2 --> n0
     n3 --> n0
-    n4 --> n0
+    n5 --> n0
     n6 --> n0
     n7 --> n0
     n8 --> n0
     n9 --> n0
     n10 --> n0
-    n11 --> n0
+    n5 --> n2
     n6 --> n2
     n7 --> n2
-    n8 --> n2
+    n3 --> n5
     n3 --> n6
-    n4 --> n6
+    n5 --> n6
     n3 --> n7
-    n4 --> n7
     n6 --> n7
-    n3 --> n8
-    n4 --> n8
+    n5 --> n8
+    n6 --> n8
     n7 --> n8
+    n5 --> n9
     n6 --> n9
     n7 --> n9
-    n8 --> n9
+    n5 --> n10
     n6 --> n10
     n7 --> n10
-    n8 --> n10
-    n6 --> n11
-    n7 --> n11
-    n8 --> n11
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -505,11 +500,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-20 | Data&#58; items 2, the counted tick, untick and delete (part 1 of M2-20) | done | M2-19, M2-19.1, M2-12 | implementer |  |
 | M2-20.3 | Data&#58; items 2, the Undo of a delete as a counted create with its adder and createdAt (part 2 of … | done | M2-20 | implementer |  |
 | M2-20.1 | Data&#58; items 2, two phones racing counted writes offline, each followed by a recount (part 3 of … | done | M2-20.3 | implementer |  |
-| M2-20.2 | Data&#58; items 2, after a denied item write 1&#58; the server read-back, the classification, the resend… | ready | M2-20.1 | implementer |  |
+| M2-20.2 | Data&#58; items 2, after a denied item write 1&#58; the server read-back, the classification, the resend… | in progress | M2-20.1 | implementer | [#890](https://github.com/bondo/tally/issues/890) |
 | M2-20.4 | Data&#58; items 2, after a denied item write 2&#58; the replay of later changes once a denied create's i… | blocked | M2-20.2 | implementer |  |
 | M2-21 | Data&#58; share, stop sharing and the two-phase list delete's pass (part 1 of M2-21) | done | M2-20, M2-11 | implementer |  |
 | M2-21.1 | Data&#58; the list delete's resume at an app start and the two-client tests (part 2 of M2-21) | done | M2-21 | implementer |  |
-| M2-21.1.1 | Domain&#58; count the list delete's pass and its start-time resume in ReadEstimate (part 4 of M2-2… | ready | M2-21, M2-21.1 | implementer |  |
+| M2-21.1.1 | Domain&#58; count the list delete's pass and its start-time resume in ReadEstimate (part 4 of M2-2… | in progress | M2-21, M2-21.1 | implementer | [#892](https://github.com/bondo/tally/issues/892) |
 | M2-21.2 | App&#58; run the list delete's resume at each signed-in start (part 3 of M2-21) | done | M2-21.1 | implementer |  |
 | M2-22 | Data&#58; list parts of Leave and the self-heal (unshare own lists before the batch or the clear) | done | M2-21, M2-14 | implementer |  |
 | M2-23 | Data&#58; list part of Remove member, at removal and at the owner's start (#574) | blocked | M2-22, M2-44 | implementer |  |
@@ -611,9 +606,9 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
-    n2["M2-20.2 Data: items 2, after a denied item w… (ready)"]:::ready
+    n2["M2-20.2 Data: items 2, after a denied item w… (in progress)"]:::progress
     n3["M2-20.4 Data: items 2, after a denied item w… (blocked)"]:::blocked
-    n4["M2-21.1.1 Domain: count the list delete's pass a… (ready)"]:::ready
+    n4["M2-21.1.1 Domain: count the list delete's pass a… (in progress)"]:::progress
     n5["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
     n6["M2-24 Account deletion: the AUTH-04 list step… (blocked)"]:::blocked
     n7["M2-40 Data: the AUTH-04 list calls over Fireb… (ready)"]:::ready
@@ -1045,12 +1040,12 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#883](https://github.com/bondo/tally/issues/883): M1-233&#58; approve_facts.py reports approver items 1, 3, 5, 6, 7 and the deferral records, plus the …
-- **task** M1-FU: waits on M1-240, M1-232, M1-233 +6
+- **PR to merge** [#882](https://github.com/bondo/tally/issues/882): M1-232&#58; scripts/defer.py applies the FOLLOW-UPS section 2 gate and files the follow-up issue
+- **task** M1-FU: waits on M1-240, M1-232, M1-234 +5
 - **task** M1-240: waits on M1-234, M1-235, M1-236
-- **task** M1-234: waits on M1-232, M1-233
-- **task** M1-235: waits on M1-232, M1-233, M1-234
-- **task** M1-236: waits on M1-232, M1-233, M1-235
+- **task** M1-234: waits on M1-232
+- **task** M1-235: waits on M1-232, M1-234
+- **task** M1-236: waits on M1-232, M1-235
 - **task** M1-237: waits on M1-234, M1-235, M1-236
 - **task** M1-238: waits on M1-234, M1-235, M1-236
 - **task** M1-239: waits on M1-234, M1-235, M1-236
