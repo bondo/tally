@@ -1,9 +1,12 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
@@ -18,13 +21,16 @@ fun OpenListRoute(
     onBack: () -> Unit,
     onAddItem: () -> Unit = {},
     onEditItem: (String) -> Unit = {},
-    changingConfigurations: () -> Boolean = { false },
+    changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
-    // Open with the route, close when it leaves: the next open does not start from this one's state.
-    DisposableEffect(model, id, changingConfigurations) {
-        model.open(id)
-        onDispose(model::close)
+    // Open with the route, close when it leaves: the next open does not start from this one's state. A configuration
+    // change (rotation, theme, language) recreates the route over the same model: it keeps the list, the filter and the
+    // listener, and does not stamp the time again.
+    val changing by rememberUpdatedState(changingConfigurations)
+    DisposableEffect(model, id) {
+        if (!model.shows(id)) model.open(id)
+        onDispose { if (!changing()) model.close() }
     }
     // Leaving twice is harmless (the root's Back only clears what is open); a stable state does not recompose.
     if (state == OpenListUiState.Gone) SideEffect(onBack)
@@ -36,4 +42,12 @@ fun OpenListRoute(
         onAddItem = onAddItem,
         onShowOnlyMissing = model::showOnlyMissing,
     )
+}
+
+/** Whether the activity is being recreated for a configuration change, read when the route leaves the composition. */
+@Composable
+@ReadOnlyComposable
+private fun rememberConfigurationChange(): () -> Boolean {
+    val activity = LocalActivity.current
+    return { activity?.isChangingConfigurations == true }
 }
