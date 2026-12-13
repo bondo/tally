@@ -5,11 +5,14 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -31,6 +34,8 @@ import java.util.Date
 private const val LIMIT_END = 1_800_000_000_000L
 
 // trace: M1-19.2 HH-01.2 HH-01.3 HH-02.3 HH-04.1 HH-06.3 LANG-01.1
+
+// trace: M1-48.2 AUTH-12.5
 
 /** M1-19.2 and M1-19.4 (HH-01, HH-02, HH-04, wireframes 14 and 15): the household screen in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
@@ -220,6 +225,25 @@ class HouseholdScreenTest {
         compose.onNodeWithText("Anna Jensen").assertExists()
         compose.onNodeWithText("Member").assertExists()
         compose.onNodeWithText("Expires in 6 days").assertExists()
+    }
+
+    /** M1-48.2 (AUTH-12.5): each member shows by display name; no text on the screen is an email address. */
+    @Test
+    @Config(qualifiers = "en")
+    fun membersShowTheirNamesAndNoEmailAnywhere() {
+        show(live)
+        compose.onNodeWithText("Sam Jensen (you)").assertExists()
+        compose.onNodeWithText("Anna Jensen").assertExists()
+        compose.onAllNodesWithText("@", substring = true).assertCountEquals(0)
+        compose.onAllNodes(hasText("@", substring = true), useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun danishMembersShowTheirNamesAndNoEmailAnywhere() {
+        show(live)
+        compose.onNodeWithText("Anna Jensen").assertExists()
+        compose.onAllNodes(hasText("@", substring = true), useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test
