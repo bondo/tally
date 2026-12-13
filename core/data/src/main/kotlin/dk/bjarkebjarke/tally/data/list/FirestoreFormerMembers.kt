@@ -1,8 +1,6 @@
 package dk.bjarkebjarke.tally.data.list
 
-import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.NOT_FOUND
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
@@ -105,15 +103,14 @@ internal class FirestoreFormerMembers(
     }
 
     /** The uids with a member doc in [householdId], from the server; null when the read fails. */
-    private suspend fun members(householdId: String): Set<String>? =
-        try {
-            server("households/$householdId/members") { collection(it).get(Source.SERVER) }
-                .documents
-                .map { it.id }
-                .toSet()
+    private suspend fun members(householdId: String): Set<String>? {
+        val path = "households/$householdId/members".also { beforeRead(it) }
+        return try {
+            started { session.firestore().collection(path).get(Source.SERVER) }.await().map { it.id }.toSet()
         } catch (expected: FirebaseFirestoreException) {
             null
         }
+    }
 
     /**
      * [pass] (its items not sent yet) again after its page of [denied] items failed: the list doc, those items and the
@@ -164,15 +161,6 @@ internal class FirestoreFormerMembers(
         }
     }
 
-    /** [read] of [path] from the server, after [beforeRead]; awaited. */
-    private suspend fun <T> server(
-        path: String,
-        read: FirebaseFirestore.(String) -> Task<T>,
-    ): T {
-        beforeRead(path)
-        return started { session.firestore().read(path) }.await()
-    }
-
     /** [page] without an `updatedBy` that the copy holds as [uid]'s (above), and without an update left empty. */
     private suspend fun unedited(
         listId: String,
@@ -180,21 +168,16 @@ internal class FirestoreFormerMembers(
         page: List<Anonymise>,
     ): List<Anonymise> =
         page.mapNotNull { update ->
-            val own =
-                update.updatedBy &&
-                    try {
-                        started {
-                            session
-                                .firestore()
-                                .document(
-                                    "lists/$listId/items/${update.itemId}",
-                                ).get(Source.CACHE)
-                        }.await()
-                            .getString("updatedBy") == uid
-                    } catch (expected: FirebaseFirestoreException) {
-                        false // not in the copy: the rules decide
-                    }
+            val own = update.updatedBy && cachedUpdatedBy("lists/$listId/items/${update.itemId}") == uid
             if (own) update.copy(updatedBy = false).takeIf { it.createdBy } else update
+        }
+
+    /** The `updatedBy` of the copy's item at [path]; null when the copy does not hold it (the rules decide). */
+    private suspend fun cachedUpdatedBy(path: String): String? =
+        try {
+            started { session.firestore().document(path).get(Source.CACHE) }.await().getString("updatedBy")
+        } catch (expected: FirebaseFirestoreException) {
+            null
         }
 
     /** [page] as one batch of `update()`s, each setting only its nulled keys to null; awaited. */
