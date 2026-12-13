@@ -2,11 +2,12 @@ package dk.bjarkebjarke.tally.data.session
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
+import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
@@ -32,6 +33,8 @@ import java.util.UUID
 class SameAccountEmulatorTest {
     private lateinit var auth: FirebaseAuth
     private lateinit var session: FirestoreSession
+    private lateinit var google: FirebaseAuthentication
+    private lateinit var password: FirebasePasswordAuthentication
 
     @Before
     fun setUp() {
@@ -39,14 +42,16 @@ class SameAccountEmulatorTest {
         FirebaseEmulator.restoreProjectRules()
         val app = FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext)
         auth = FirebaseAuth.getInstance(app)
-        auth.signOut()
+        google = FirebaseAuthentication(auth)
+        password = FirebasePasswordAuthentication(auth)
+        google.signOut()
         session = FirestoreSession { FirebaseEmulator.firestore(app) }
     }
 
     @After
     fun tearDown() {
         if (::session.isInitialized) emulatorTest { session.clear() }
-        if (::auth.isInitialized) auth.signOut()
+        if (::google.isInitialized) google.signOut()
     }
 
     @Test
@@ -57,8 +62,8 @@ class SameAccountEmulatorTest {
             val uid = checkNotNull(auth.currentUser).uid
             seedUser(uid, "Ann Smith", "home-1")
 
-            auth.signOut()
-            auth.signInWithEmailAndPassword(email, PASSWORD).await()
+            google.signOut()
+            assertEquals(PasswordAnswer.Done, password.signIn(email, PASSWORD))
 
             assertEquals(uid, checkNotNull(auth.currentUser).uid)
             assertEquals(mapOf("name" to "Ann Smith", "householdId" to "home-1"), readUser(uid))
@@ -67,13 +72,13 @@ class SameAccountEmulatorTest {
     @Test
     fun aGoogleAccountSignedInAgainWithGoogleIsTheSameAccountWithTheSameUsersDoc() =
         emulatorTest {
-            val credential = GoogleAuthProvider.getCredential(googleIdToken(email("google")), null)
-            auth.signInWithCredential(credential).await()
+            val token = googleIdToken(email("google"))
+            assertEquals(GoogleSignInResult.SignedIn, google.signInWithGoogle(token))
             val uid = checkNotNull(auth.currentUser).uid
             seedUser(uid, "Bo Berg", "home-2")
 
-            auth.signOut()
-            auth.signInWithCredential(credential).await()
+            google.signOut()
+            assertEquals(GoogleSignInResult.SignedIn, google.signInWithGoogle(token))
 
             assertEquals(uid, checkNotNull(auth.currentUser).uid)
             assertEquals(mapOf("name" to "Bo Berg", "householdId" to "home-2"), readUser(uid))
@@ -87,15 +92,15 @@ class SameAccountEmulatorTest {
             auth.createUserWithEmailAndPassword(ann, PASSWORD).await()
             val annUid = checkNotNull(auth.currentUser).uid
             seedUser(annUid, "Ann Smith", "home-1")
-            auth.signOut()
-            auth.signInWithCredential(GoogleAuthProvider.getCredential(googleIdToken(email("other")), null)).await()
+            google.signOut()
+            assertEquals(GoogleSignInResult.SignedIn, google.signInWithGoogle(googleIdToken(email("other"))))
             val otherUid = checkNotNull(auth.currentUser).uid
             seedUser(otherUid, "Bo Berg", "home-2")
 
             assertNotEquals(annUid, otherUid)
             assertEquals(mapOf("name" to "Bo Berg", "householdId" to "home-2"), readUser(otherUid))
-            auth.signOut()
-            auth.signInWithEmailAndPassword(ann, PASSWORD).await()
+            google.signOut()
+            assertEquals(PasswordAnswer.Done, password.signIn(ann, PASSWORD))
             assertEquals(annUid, checkNotNull(auth.currentUser).uid)
             assertEquals(mapOf("name" to "Ann Smith", "householdId" to "home-1"), readUser(annUid))
         }
@@ -106,12 +111,8 @@ class SameAccountEmulatorTest {
         emulatorTest {
             val email = email("wrong")
             auth.createUserWithEmailAndPassword(email, PASSWORD).await()
-            auth.signOut()
-            val refused =
-                runCatching {
-                    auth.signInWithCredential(EmailAuthProvider.getCredential(email, "not the password")).await()
-                }
-            assertEquals(true, refused.isFailure)
+            google.signOut()
+            assertEquals(PasswordAnswer.Refused, password.signIn(email, "not the password"))
             assertNull(auth.currentUser)
         }
 
