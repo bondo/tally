@@ -2,7 +2,6 @@ package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.Timestamp
-import com.google.firebase.firestore.AggregateSource
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
@@ -24,7 +23,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
-import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -65,18 +63,6 @@ class CountedItemsEmulatorTest {
 
     private suspend fun MutableStateFlow<OpenList>.until(test: (OpenList.Open) -> Boolean) =
         withTimeout(WAIT_MS) { first { it is OpenList.Open && test(it) } }
-
-    /** The stored counts are [counts], and so is a recount of the items on the server. */
-    private suspend fun assertCountsEqualARecount(
-        listId: String,
-        vararg counts: Long,
-    ) {
-        val all = on.session.firestore().collection("lists/$listId/items")
-        val recount = listOf(all, all.whereEqualTo("have", true)).map { it.count().get(AggregateSource.SERVER).await() }
-        val list = on.read("lists/$listId")
-        assertEquals(counts.toList(), recount.map { it.count })
-        assertEquals(counts.toList(), listOf(list["itemCount"], list["haveCount"]))
-    }
 
     /** [block] with Ann's new list open, as the screen holds it ([shown]), and the items [names] added to it. */
     private fun withOpen(
@@ -136,14 +122,14 @@ class CountedItemsEmulatorTest {
             assertEquals(ItemTick.Queued, items.setHave(listId, id, true))
             synced()
             assertEquals(id, on.read("lists/$listId")["countedItem"])
-            assertCountsEqualARecount(listId, 1, 1)
+            on.assertCountsEqualARecount(listId, 1, 1)
             assertEquals(ItemTick.Queued, items.setHave(listId, id, false))
             synced()
             assertEquals(false, on.read("lists/$listId/items/$id")["have"])
-            assertCountsEqualARecount(listId, 1, 0)
+            on.assertCountsEqualARecount(listId, 1, 0)
             assertEquals(ItemTick.Queued, items.setHave(listId, id, true))
             synced()
-            assertCountsEqualARecount(listId, 1, 1)
+            on.assertCountsEqualARecount(listId, 1, 1)
         }
 
     @Test
@@ -171,7 +157,7 @@ class CountedItemsEmulatorTest {
                 .await()
             synced()
             assertEquals(ticked, on.read("lists/$listId/items/$dune").getTimestamp("updatedAt"))
-            assertCountsEqualARecount(listId, 2, 1)
+            on.assertCountsEqualARecount(listId, 2, 1)
         }
 
     @Test
@@ -183,14 +169,14 @@ class CountedItemsEmulatorTest {
             val notHad = (items.delete(listId, arrakis) as ItemDelete.Deleted).item
             assertEquals(listOf("Arrakis", false, 1984), listOf(notHad.name, notHad.have, notHad.releaseYear))
             synced()
-            assertCountsEqualARecount(listId, 1, 1)
+            on.assertCountsEqualARecount(listId, 1, 1)
             assertEquals(true, (items.delete(listId, dune) as ItemDelete.Deleted).item.have)
             shown.until { it.items.isEmpty() }
             assertEquals(ItemTick.Removed, items.setHave(listId, dune, false))
             assertEquals(ItemDelete.Removed, items.delete(listId, dune))
             synced()
             assertFalse(on.read("lists/$listId/items/$dune").exists())
-            assertCountsEqualARecount(listId, 0, 0)
+            on.assertCountsEqualARecount(listId, 0, 0)
             assertEquals(ItemTick.Failed, items.setHave("noSuchList0000000000", dune, true))
             assertEquals(ItemDelete.Failed, items.delete("noSuchList0000000000", dune))
         }
@@ -205,7 +191,7 @@ class CountedItemsEmulatorTest {
             val deleted = (items.delete(listId, id) as ItemDelete.Deleted).item
             shown.until { it.items.isEmpty() }
             synced()
-            assertCountsEqualARecount(listId, 0, 0)
+            on.assertCountsEqualARecount(listId, 0, 0)
             assertEquals(ItemUndo.Queued, items.undo(listId, deleted))
             synced()
             // The copy holds it again: no second create. Offline, so a create sent by mistake stays unsent till it is
@@ -220,10 +206,10 @@ class CountedItemsEmulatorTest {
             val keys = listOf("name", "have", "releaseYear", "createdBy", "createdAt")
             assertEquals(keys.map { ticked[it] }, keys.map { restored[it] })
             assertNotEquals(ticked.getTimestamp("updatedAt"), restored.getTimestamp("updatedAt"))
-            assertCountsEqualARecount(listId, 1, 1)
+            on.assertCountsEqualARecount(listId, 1, 1)
             assertEquals(ItemTick.Queued, items.setHave(listId, id, false))
             synced()
-            assertCountsEqualARecount(listId, 1, 0)
+            on.assertCountsEqualARecount(listId, 1, 0)
             assertEquals(ItemUndo.Failed, items.undo("noSuchList0000000000", deleted))
         }
 
@@ -247,13 +233,13 @@ class CountedItemsEmulatorTest {
             network(true)
             synced()
             val stamped = on.read("lists/$listId/items/$id").getTimestamp("createdAt")
-            assertCountsEqualARecount(listId, 1, 0)
+            on.assertCountsEqualARecount(listId, 1, 0)
             // Deleted again now that the copy holds the server's createdAt: that Undo restores it (OQ-37, R1-03).
             val again = (items.delete(listId, id) as ItemDelete.Deleted).item
             assertEquals(ItemUndo.Queued, items.undo(listId, again))
             synced()
             assertEquals(stamped, on.read("lists/$listId/items/$id").getTimestamp("createdAt"))
-            assertCountsEqualARecount(listId, 1, 0)
+            on.assertCountsEqualARecount(listId, 1, 0)
         }
 
     private suspend fun network(connected: Boolean) {
@@ -298,7 +284,7 @@ class CountedItemsEmulatorTest {
                 val back = on.read(item)
                 assertEquals(listOf(restored, on.auth.currentUser?.uid), listOf(back["createdBy"], back["updatedBy"]))
                 assertEquals("2026-01-01T00:00:00.123456Z", back.getTimestamp("createdAt")?.let(::iso))
-                assertCountsEqualARecount(listId, 1, 0)
+                on.assertCountsEqualARecount(listId, 1, 0)
             }
         }
 
@@ -309,26 +295,9 @@ class CountedItemsEmulatorTest {
         const val LEFT = "someoneWhoLeft000000"
         val NULL: JSONObject = JSONObject().put("nullValue", JSONObject.NULL)
 
-        fun str(value: String): JSONObject = JSONObject().put("stringValue", value)
-
-        fun int(value: Int): JSONObject = JSONObject().put("integerValue", "$value")
-
         /** [timestamp] as RFC 3339 with all its digits, as the REST API writes it. */
         fun iso(timestamp: Timestamp): String =
             Instant.ofEpochSecond(timestamp.seconds, timestamp.nanoseconds.toLong()).toString()
-
-        /** A REST write that sets only [fields] of the document at [path]. */
-        fun update(
-            path: String,
-            vararg fields: Pair<String, JSONObject>,
-        ): JSONObject {
-            val values = JSONObject()
-            fields.forEach { (key, value) -> values.put(key, value) }
-            val mask = JSONObject().put("fieldPaths", JSONArray(fields.map { it.first }))
-            return JSONObject()
-                .put("update", JSONObject().put("name", EmulatorRest.document(path)).put("fields", values))
-                .put("updateMask", mask)
-        }
 
         /** Seeds [writes] past the rules, as another flow writes them (M2-21's share, another phone's add). */
         fun seed(vararg writes: JSONObject) {

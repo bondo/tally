@@ -1,10 +1,16 @@
 package dk.bjarkebjarke.tally.account
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
@@ -12,6 +18,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -27,6 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M1-25 AUTH-03.3 AUTH-03.4
+// trace: M1-48.3 AUTH-10.4
 
 /** M1-25 (AUTH-03, wireframes 18, 39 and 45): the Account screen in English and Danish, its switch and its dialog. */
 @RunWith(RobolectricTestRunner::class)
@@ -82,6 +90,71 @@ class AccountScreenTest {
         compose.onNodeWithText("Removes your lists from this phone").assertExists()
         compose.onNodeWithText("Privacy policy").assertExists()
         compose.onNodeWithText("Change password").assertDoesNotExist() // M1-22.3: no password rows for Google only
+    }
+
+    /**
+     * The label of every clickable node, in order: its text, else its content description. A clickable node with
+     * neither fails the test instead of being left out, so an icon-only entry added later cannot slip past it.
+     */
+    private fun rowTitles(): List<String> =
+        compose
+            .onAllNodes(hasClickAction())
+            .fetchSemanticsNodes()
+            .map {
+                it.config
+                    .getOrNull(SemanticsProperties.Text)
+                    ?.firstOrNull()
+                    ?.text
+                    ?: it.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()
+                    ?: error("A clickable node has neither text nor content description: ${it.config}")
+            }
+
+    /** R1-01: an icon-only clickable (no text) is listed by its description, so such an entry could not slip past. */
+    @Test
+    @Config(qualifiers = "en")
+    fun anIconOnlyClickableIsListedByItsDescription() {
+        compose.setContent {
+            Box(
+                Modifier
+                    .semantics { contentDescription = "Change email" }
+                    .clickable {},
+            )
+        }
+        rowTitles() shouldBe listOf("Change email")
+    }
+
+    /** AUTH-10.4: no row adds a sign-in method or changes the email; a password account's rows are exactly these. */
+    @Test
+    @Config(qualifiers = "en")
+    fun aPasswordAccountHasNoAddMethodOrChangeEmailRow() {
+        show(AccountUiState(AccountProfile(name = "Sam Jensen", email = "sam@example.com", hasPassword = true)))
+        rowTitles() shouldBe
+            listOf(
+                "Your name",
+                "Change password",
+                "Sign out",
+                "Export lists",
+                "Send crash reports",
+                "Privacy policy",
+                "Delete account",
+                "Back",
+            )
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aGoogleAccountHasNoAddMethodOrChangeEmailRow() {
+        show()
+        rowTitles() shouldBe
+            listOf(
+                "Your name",
+                "Sign out",
+                "Export lists",
+                "Send crash reports",
+                "Privacy policy",
+                "Delete account",
+                "Back",
+            )
     }
 
     @Test
