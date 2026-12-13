@@ -30,7 +30,8 @@ import javax.inject.Inject
 
 /**
  * The start-up gates (P10, docs/milestones/M1.md section 8) as one state: [startStep] picks the first gate that stops
- * the start (update, sign-in, verified email, name, household notice) or the M1 home (Q1 A).
+ * the start (update, sign-in, verified email, name, household notice) or the M1 home (Q1 A). The root hands each
+ * value back once a frame showed it ([shown]), for the list delete's resume (M2-21.2): the start never waits for it.
  */
 @HiltViewModel
 class StartViewModel
@@ -41,6 +42,7 @@ class StartViewModel
         private val gates: LaterGates,
         @ApplicationScope private val externalScope: CoroutineScope,
         private val resume: ResumeDeletion,
+        private val deletes: StartListDeletes,
     ) : ViewModel() {
         init {
             resume.begin(viewModelScope)
@@ -77,6 +79,12 @@ class StartViewModel
                 onTogglePassword = resume::togglePasswordShown,
                 onGoToHousehold = {},
             )
+
+        /**
+         * The root drew [state] (TallyApp, the frame after its composition): [StartListDeletes] starts the list
+         * delete's resume in the application scope once a signed-in start passed the gates (M2-21.2), never before.
+         */
+        fun shown(state: StartUiState) = deletes.shown(state)
 
         /** Wireframe 38 after the finish (OK or Go to household) was seen. */
         fun transferFirstSeen() = resume.transferFirstSeen()
