@@ -28,7 +28,10 @@ object ReadEstimate {
         inHousehold: Boolean,
     ): Int = billed(own) + if (inHousehold) billed(shared) + SHARED_RULES_READS else 0
 
-    /** The lazy anonymise's counts on one open (M2-25.2), [openList]'s; none by default. */
+    /**
+     * The lazy anonymise's counts on one open (M2-25.2), [openList]'s; none by default. [returned] is the nulled items
+     * the open list's own listener returns again once their pages are applied, a page's at most.
+     */
     data class AnonymiseRun(
         val members: Int = 0,
         val pages: Int = 0,
@@ -37,7 +40,10 @@ object ReadEstimate {
         val returned: Int = 0,
     ) {
         init {
-            require(members >= 0 && pages >= 0 && nulled >= 0 && rereads >= 0) { "counts are never negative" }
+            require(members >= 0 && pages >= 0 && nulled >= 0 && rereads >= 0 && returned >= 0) {
+                "counts are never negative"
+            }
+            require(returned <= pages * FormerMembers.PAGE) { "a page nulls at most a page of items" }
         }
     }
 
@@ -50,7 +56,8 @@ object ReadEstimate {
      * two; on a shared list [AnonymiseRun.nulled] more, each former uid's `exists()` once per page that nulls it; and
      * each of its [AnonymiseRun.rereads] after a benign page failure, one transaction: the list doc, the failed page's
      * items and, on a shared list, their former uids' member docs (two per item at most), each with at most the rules'
-     * read of the list doc and, on a shared list, the household's two.
+     * read of the list doc and, on a shared list, the household's two; and each of the [AnonymiseRun.returned] items
+     * the open list's listener returns again (every other phone with the list open reads them too, on its own bill).
      */
     fun openList(
         items: Int,
@@ -61,7 +68,7 @@ object ReadEstimate {
             1 + billed(items) + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS + membersQuery(run.members) else 0
         val pages = run.pages * ITEMS_LIST_READ + if (shared) run.pages * SHARED_RULES_READS + run.nulled else 0
         val again = (1 + FormerMembers.PAGE + if (shared) 2 * FormerMembers.PAGE else 0) * rulesPerDoc(shared)
-        return read + run.rereads * again + pages
+        return read + run.rereads * again + pages + run.returned
     }
 
     /** At most the rules' read of the list doc and, on a shared list, the household's two, per document read. */
