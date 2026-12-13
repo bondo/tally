@@ -1,0 +1,244 @@
+"""Tests for scripts/defer.py (M1-232): the FOLLOW-UPS section 2 gate, the follow-up issue with checked labels, the decision and accepted: text.
+Run: python3 -I scripts/test_defer.py
+"""
+
+import io
+import json
+import random
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import defer  # noqa: E402  # justified: must follow the sys.path insert above
+import findings  # noqa: E402  # justified: must follow the sys.path insert above
+
+R0, R1, R2 = "bbbbbbb", "1111111", "2222222"
+HEAD = R2 + "0" * 33
+REASONS = ["--not-small", "about 120 lines in two modules", "--criteria-independent", "no acceptance test uses it",
+           "--not-regression", "the code never handled this case"]
+TASKS = """milestones = ["M1"]
+
+[[task]]
+id = "M1-9"
+title = "Nine"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+
+[[task]]
+id = "M1-8"
+title = "Eight"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+"""
+
+
+def finding(fid, severity="minor", status="open", area="general", title="Something wrong"):
+    return {"id": fid, "severity": severity, "status": status, "area": area, "title": title, "file": "scripts/a.py", "line": 42,
+            "detail": "Failing scenario: x", "recommend": "defer", "recommend_reason": "cosmetic"}
+
+
+def comment(cid, rnd, rng, found, verdict="changes_requested"):
+    data = {"round": rnd, "reviewed_range": rng, "findings": found, "verdict": verdict}
+    return {"id": cid, "author_association": "OWNER", "created_at": "2026-12-01T10:00:00Z",
+            "body": "```json\n" + json.dumps(data) + "\n```\n\nWORKER-RESULT\nstatus: done\nrole: reviewer\nsession: session_r1\npr: 7\n"}
+
+
+def pr_json(title="M1-9: nine", head=HEAD):
+    return {"number": 7, "title": title, "body": "Scope", "author_association": "OWNER", "head": {"ref": "m1/nine-9", "sha": head}}
+
+
+class FakeGh:
+    """The one function the gh calls sit behind: records every call, answers the issue calls."""
+
+    def __init__(self, labels_dropped=(), create_fails=False):
+        self.calls, self.dropped, self.create_fails, self.created = [], set(labels_dropped), create_fails, None
+
+    def __call__(self, argv):
+        self.calls.append(list(argv))
+        if "-X" in argv and argv[argv.index("-X") + 1] == "POST":
+            if self.create_fails:
+                return subprocess.CompletedProcess(argv, 1, "", "HTTP 403")
+            self.created = json.loads(Path(argv[argv.index("--input") + 1]).read_text(encoding="utf-8"))
+            return subprocess.CompletedProcess(argv, 0, json.dumps({"number": 52, "labels": [{"name": n} for n in self.created["labels"] if n not in self.dropped]}), "")
+        if "-X" in argv and argv[argv.index("-X") + 1] == "PATCH":
+            return subprocess.CompletedProcess(argv, 0, json.dumps({"number": 52, "state": "closed"}), "")
+        return subprocess.CompletedProcess(argv, 0, json.dumps({"number": 52, "labels": [{"name": n} for n in (self.created or {}).get("labels", []) if n not in self.dropped]}), "")
+
+    def writes(self):
+        return [c for c in self.calls if "-X" in c and c[c.index("-X") + 1] in ("POST", "PATCH")]
+
+
+class DeferTest(unittest.TestCase):
+    def run_defer(self, comments, fid="R1-02", extra=(), gh=None, pr=None, tasks=TASKS, reasons=REASONS, target="M1"):
+        gh = gh or FakeGh()
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "pr.json").write_text(json.dumps(pr or pr_json()), encoding="utf-8")
+            (d / "comments.json").write_text(json.dumps(comments), encoding="utf-8")
+            (d / "tasks.toml").write_text(tasks, encoding="utf-8")
+            argv = ["--offline", str(d), "--tasks", str(d / "tasks.toml"), "--repo", "o/r", "--finding", fid, "--target", target,
+                    "--decider", "session_orch", *reasons, *extra]
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = defer.main(argv, run=gh)
+        return code, out.getvalue(), err.getvalue(), gh
+
+    def test_a_minor_is_deferred_with_the_issue_labels_and_the_decision_text(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-01", "major", "fixed"), finding("R1-02")])]
+        code, out, err, gh = self.run_defer(comments)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(sorted(gh.created["labels"]), ["follow-up", "severity:minor", "target:M1"])
+        self.assertEqual(gh.created["title"], "Follow-up from PR #7: Something wrong")
+        for line in ("**Finding:** R1-02 (minor, area: general)", "**Where:** `scripts/a.py:42`", "**Source:** PR #7, review round 1, batch M1-9",
+                     "about 120 lines in two modules", "**Owner OK:** not required", "**Decided by:** session_orch"):
+            self.assertIn(line, gh.created["body"])
+        self.assertIn("defer R1-02 -> #52, owner-ok label: no", out)
+
+    def test_the_781_r1_06_shape_a_minor_while_a_major_is_open_refuses_and_writes_nothing(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-01", "major"), finding("R1-06")])]
+        code, out, err, gh = self.run_defer(comments, fid="R1-06")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("R1-01", err)
+        self.assertIn("major", err)
+        self.assertEqual(gh.calls, [])
+
+    def test_a_nit_while_a_blocker_is_open_refuses(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-01", "blocker"), finding("R1-02", "nit")])]
+        code, _, err, gh = self.run_defer(comments)
+        self.assertEqual((code, gh.calls), (1, []))
+        self.assertIn("R1-01", err)
+
+    def test_a_blocker_is_never_deferred(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-01", "blocker")])]
+        code, _, err, gh = self.run_defer(comments, fid="R1-01")
+        self.assertEqual((code, gh.calls), (1, []))
+        self.assertIn("blocker", err)
+
+    def test_a_major_is_deferrable_a_fixed_major_no_longer_blocks_and_a_later_round_status_wins(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-01", "major"), finding("R1-02")]),
+                    comment(2, 2, f"{R1}..{R2}", [finding("R1-01", "major", "fixed")])]
+        self.assertEqual(self.run_defer(comments)[0], 0)
+        self.assertEqual(self.run_defer(comments, fid="R1-01")[0], 1)  # fixed: nothing to defer
+
+    def test_a_major_in_sync_merge_gets_the_owner_ok_label_and_the_area_label(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-01", "major", area="sync-merge")])]
+        code, out, _, gh = self.run_defer(comments, fid="R1-01")
+        self.assertEqual(code, 0)
+        self.assertEqual(sorted(gh.created["labels"]), ["area:sync-merge", "follow-up", "owner-ok", "severity:major", "target:M1"])
+        self.assertIn("**Owner OK:** owner decision 7325527346", gh.created["body"])
+        self.assertIn("owner-ok label: yes", out)
+
+    def test_a_high_risk_task_gets_owner_ok_for_a_minor(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-02")])]
+        code, _, _, gh = self.run_defer(comments, pr=pr_json("M1-8: eight"))
+        self.assertEqual(code, 0)
+        self.assertIn("owner-ok", gh.created["labels"])
+
+    def test_the_area_label_only_for_the_protected_areas(self):
+        for area, expect in (("general", False), ("process", False), ("release", True), ("security-rules", True)):
+            comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-02", area=area)])]
+            _, _, _, gh = self.run_defer(comments)
+            self.assertEqual(f"area:{area}" in gh.created["labels"], expect, area)
+
+    def test_a_missing_label_on_the_returned_issue_closes_it_and_refuses(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-02")])]
+        code, out, err, gh = self.run_defer(comments, gh=FakeGh(labels_dropped={"target:M1"}))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("target:M1", err)
+        self.assertTrue(any(c[c.index("-X") + 1] == "PATCH" and "repos/o/r/issues/52" in c for c in gh.calls))
+        self.assertIn("closed", json.dumps(gh.calls))
+
+    def test_a_failed_create_refuses_with_the_reason(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-02")])]
+        code, out, err, _ = self.run_defer(comments, gh=FakeGh(create_fails=True))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("HTTP 403", err)
+
+    def test_dry_run_writes_nothing_and_prints_the_decision(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-02")])]
+        code, out, _, gh = self.run_defer(comments, extra=["--dry-run"])
+        self.assertEqual((code, gh.writes()), (0, []))
+        self.assertIn("dry run", out)
+        self.assertIn("defer R1-02", out)
+
+    def test_dry_run_still_refuses_a_refused_deferral(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-01", "major"), finding("R1-02")])]
+        self.assertEqual(self.run_defer(comments, extra=["--dry-run"])[0], 1)
+
+    def test_each_of_the_three_reasons_is_required_and_not_blank(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-02")])]
+        for drop in range(0, 6, 2):
+            reasons = REASONS[:drop] + REASONS[drop + 2:]
+            with self.assertRaises(SystemExit):
+                with redirect_stderr(io.StringIO()):
+                    self.run_defer(comments, reasons=reasons)
+            blank = list(REASONS)
+            blank[drop + 1] = "  "
+            code, _, err, gh = self.run_defer(comments, reasons=blank)
+            self.assertEqual((code, gh.calls), (1, []))
+            self.assertIn(REASONS[drop], err)
+
+    def test_an_unknown_finding_a_bad_target_and_a_bad_decider_refuse(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-02")])]
+        self.assertEqual(self.run_defer(comments, fid="R1-09")[0], 1)
+        for target in ("M0.5", "m1", "1", "M1-FU"):
+            code, _, err, gh = self.run_defer(comments, target=target)
+            self.assertEqual((code, gh.calls), (1, []), target)
+        code, _, _, _ = self.run_defer(comments, extra=["--decider", "bad id!"])
+        self.assertEqual(code, 1)
+
+    def test_an_already_deferred_finding_refuses(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-02", status="deferred")])]
+        code, _, _, gh = self.run_defer(comments)
+        self.assertEqual((code, gh.calls), (1, []))
+
+    def test_an_unknown_task_or_a_title_without_a_task_id_refuses_rather_than_guessing_the_risk(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-02")])]
+        for title in ("M1-77: gone", "no task id"):
+            code, _, err, gh = self.run_defer(comments, pr=pr_json(title))
+            self.assertEqual((code, gh.calls), (1, []), title)
+            self.assertIn("task", err)
+        self.assertEqual(self.run_defer(comments, pr=pr_json("no task id"), extra=["--task", "M1-9"])[0], 0)
+
+    def test_accepted_line_when_nothing_above_nit_is_left_and_no_commit_followed(self):
+        comments = [comment(1, 1, f"{R0}..{R2}", [finding("R1-01", "major", "deferred"), finding("R1-02"), finding("R1-03", "nit")])]
+        pr = pr_json()
+        links = {"id": 9, "author_association": "OWNER", "body": "decision: defer R1-01 -> #51", "created_at": "2026-12-01T10:00:00Z"}
+        code, out, _, _ = self.run_defer(comments + [links], pr=pr)
+        self.assertEqual(code, 0)
+        self.assertIn("accepted: all findings above nit deferred (#51, #52)", out)
+
+    def test_no_accepted_line_when_a_fix_follows_the_range_or_something_above_nit_is_open(self):
+        comments = [comment(1, 1, f"{R0}..{R2}", [finding("R1-02")])]
+        out = self.run_defer(comments, pr=pr_json(head="9" * 40))[1]
+        self.assertNotIn("accepted:", out)
+        self.assertIn("commit follows the reviewed range", out)
+        comments = [comment(1, 1, f"{R0}..{R2}", [finding("R1-02"), finding("R1-03", "minor")])]
+        out = self.run_defer(comments)[1]
+        self.assertNotIn("accepted:", out)
+        self.assertIn("R1-03", out)
+
+    def test_property_a_minor_or_nit_is_deferred_iff_no_blocker_or_major_is_open(self):
+        rng = random.Random(232)
+        for _ in range(60):
+            others = [finding(f"R1-{i + 2:02d}", rng.choice(findings.SEVERITIES), rng.choice(findings.STATUSES)) for i in range(rng.randint(0, 5))]
+            sev = rng.choice(("minor", "nit"))
+            comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-01", sev), *others])]
+            blocked = any(f["severity"] in ("blocker", "major") and f["status"] == "open" for f in others)
+            code, _, _, gh = self.run_defer(comments, fid="R1-01")
+            self.assertEqual(code, 1 if blocked else 0, (sev, others))
+            self.assertEqual(bool(gh.writes()), not blocked)
+
+
+if __name__ == "__main__":
+    unittest.main()
