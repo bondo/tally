@@ -1041,6 +1041,7 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#882](https://github.com/bondo/tally/issues/882): M1-232&#58; scripts/defer.py applies the FOLLOW-UPS section 2 gate and files the follow-up issue
+- **PR to merge** [#889](https://github.com/bondo/tally/issues/889): M2-32 plan&#58; split add and edit item into PR-sized parts
 - **task** M1-FU: waits on M1-240, M1-232, M1-234 +5
 - **task** M1-240: waits on M1-234, M1-235, M1-236
 - **task** M1-234: waits on M1-232
