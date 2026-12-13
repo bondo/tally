@@ -15,9 +15,8 @@ How a round is counted:
   fixed, withdrawn or disputed (the round JSON stays `open` after a ready_deferred decision, FOLLOW-UPS 4).
 * date: the first comment of the round; reviewer_session: the WORKER-RESULT `session:` line of that comment (empty when it has none);
   base and head: its reviewed_range; verdict: changes_requested when any comment of the round says so, else that comment's verdict.
-* A session value that is no session id is written as an empty field, like a missing line.
-  Until follow-up #858 lands a round with undecided findings carries 0 in disputed, withdrawn and deferred and its
-  verdict never shows ready_deferred.
+* A session value that is no session id is an empty field, like a missing line. Until follow-up #858 lands, a round with undecided
+  findings carries 0 in disputed, withdrawn and deferred and its verdict never shows ready_deferred.
 * A round in progress is skipped, a comment of a non-owner is ignored, and a findings block that is malformed is an error naming the comment,
   never a zero row. No findings block at all is an error too.
 
@@ -26,7 +25,7 @@ Usage:
   --pr N         fetch the PR and its comments with `gh api` (REST only, paged; a failed or empty answer is an error)
   --offline DIR  saved JSON: DIR/pr.json (the PR) and DIR/comments.json (its comments)
   --batch NAME   the batch column of the rows (default empty)
-  --round K      rows only: print round K only (a round already posted is a duplicate for agent_metrics.py); --table always prints every round
+  --round K      rows only: print round K only (a posted round is a duplicate for agent_metrics.py); --table prints every round
 Exit status: 0 printed, 1 a problem (`PROBLEM: ...` on stderr, nothing on stdout), 2 bad usage.
 """
 

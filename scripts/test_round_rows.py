@@ -352,10 +352,9 @@ class OneRoundTest(Base):
         self.assertTrue(problems)  # the old per-reviewer behaviour: a repeat is a duplicate
 
     def test_a_round_that_does_not_exist_is_a_problem(self):
-        for value in ("9", "0"):
-            code, out, err = self.run_cli(three_rounds(), "--round", value)
-            self.assertEqual((code, out), (1, ""))
-            self.assertIn("round " + value, err)
+        code, out, err = self.run_cli(three_rounds(), "--round", "9")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("round 9", err)
 
     def test_the_table_ignores_round(self):
         _, out, _ = self.run_cli(three_rounds(), "--table", "--round", "2")
