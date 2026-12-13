@@ -18,7 +18,7 @@ M2-20.1 (docs/tasks.toml, #207): emulator tests in `:core:data` where two phones
   for the adder's open list and reports the add's answer instead of a cast.
 
 ## Next (in order)
-1. Round 2 (reviewer max + second) on the push of the R1 fixes; then fix findings, refresh the PR body's rounds table.
+1. Round 2 (reviewer max + second) starts once CI is green on the copy-wait fix; then fix findings, refresh the PR body's rounds table.
 
 ## Decisions made
 - A new test file instead of growing CountedItemsEmulatorTest (single-phone tests stay there).
@@ -28,6 +28,8 @@ M2-20.1 (docs/tasks.toml, #207): emulator tests in `:core:data` where two phones
 - R1-01 (body's closing keyword): fixed, body says "see #207"; commits have none.
 - S1-01 (per-phone checks could pass on the offline copy): fixed in 7f64415, `Phone.copy` waits for the phone's
   copy with no unsent write; `counts`/`shows` check it before the open list. Test-first n/a: no product defect.
+- CI ui red on 8d59a9a (tests 1 and 3: "Failed to get document from cache"): `copy` read Bob's cache before his
+  open list had the list doc. 3a366e5 makes `copy` wait for the phone's open list first.
 - S1-02, S1-03 nits: accepted, no fix (orchestrator); S1-03's KDoc overstatement corrected in 7f64415.
 
 ## Commands to resume
