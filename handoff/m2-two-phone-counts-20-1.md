@@ -1,0 +1,38 @@
+# Handoff: M2-20.1 two phones racing counted writes (branch m2/two-phone-counts-20-1)
+
+Delete this file in the PR's final commit (squash merge keeps it off `main`).
+
+## Goal
+M2-20.1 (docs/tasks.toml, #207): emulator tests in `:core:data` where two phones (Ann on the test app, Bob on
+`SecondPhone`) race M2-20's counted writes offline; after each race itemCount and haveCount equal a server recount.
+
+## Done
+- `core/data/src/androidTest/.../list/CountedRacesEmulatorTest.kt`: both tick offline; untick racing untick+tick in both
+  sync orders; concurrent deletes; Undo after another phone's delete (adder kept); the 2,001st item (1,999 seeded, both
+  add offline, Bob's denied, next add answers ListFull on both phones).
+- The production code (FirestoreItems setHave/delete/undo, the rules' countsChange) is M2-20 / M2-20.3 on main; no
+  change needed unless the `ui` job shows a failure.
+
+## Next (in order)
+1. Watch the `ui` job (emulator tests only run there; no Android emulator in the cloud container).
+2. Review rounds: fix findings; refresh PR body.
+
+## Decisions made
+- A new test file instead of growing CountedItemsEmulatorTest (single-phone tests stay there).
+- `FirebaseEmulator.secondApp` and `SecondPhone` already landed with M2-21.1, so commit c8f0891's helper is not needed.
+
+## Open findings
+- none
+
+## Commands to resume
+```
+git fetch origin m2/two-phone-counts-20-1 && git checkout m2/two-phone-counts-20-1
+scripts/install-hooks.sh
+scripts/verify.sh
+```
+
+## Facts that save time
+- A first verify in a fresh container takes over 10 minutes (Gradle warm-up); run it in the background.
+
+## Waiting on the owner
+- none
