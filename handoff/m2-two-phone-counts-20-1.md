@@ -12,9 +12,13 @@ M2-20.1 (docs/tasks.toml, #207): emulator tests in `:core:data` where two phones
   add offline, Bob's denied, next add answers ListFull on both phones).
 - The production code (FirestoreItems setHave/delete/undo, the rules' countsChange) is M2-20 / M2-20.3 on main; no
   change needed unless the `ui` job shows a failure.
+- CI red on 38f009e (`anUndoAfterAnotherPhonesDelete...`, ClassCastException ItemAdd$Failed in `added`): Bob added
+  before his open-list listener had put the list doc in his copy, and `add` plans on the copy (Failed when absent, by
+  design: the app's add is only reachable from an Open list). Test ordering, not a product defect. `added` now waits
+  for the adder's open list and reports the add's answer instead of a cast.
 
 ## Next (in order)
-1. Watch the `ui` job (emulator tests only run there; no Android emulator in the cloud container).
+1. Watch the `ui` job on the helper fix (emulator tests only run there; no Android emulator in the cloud container).
 2. Review rounds: fix findings; refresh PR body.
 
 ## Decisions made

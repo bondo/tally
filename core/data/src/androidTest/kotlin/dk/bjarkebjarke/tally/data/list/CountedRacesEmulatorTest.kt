@@ -125,14 +125,22 @@ class CountedRacesEmulatorTest {
         }
     }
 
-    /** [by]'s add of an item named [name], on the server and shown on both phones; ticked when [have] is set. */
+    /**
+     * [by]'s add of an item named [name], on the server and shown on both phones; ticked when [have] is set. The add
+     * waits for [by]'s open list: an add plans on the phone's copy of the list, which its listener fills (else Failed).
+     */
     private suspend fun added(
         listId: String,
         name: String,
         have: Boolean = false,
         by: Phone = ann,
     ): String {
-        val id = (by.items.add(listId, ItemFields(name)) as ItemAdd.Added).id
+        by.shows { true }
+        val id =
+            when (val add = by.items.add(listId, ItemFields(name))) {
+                is ItemAdd.Added -> add.id
+                else -> throw AssertionError("the add of $name answered $add")
+            }
         if (have) assertEquals(ItemTick.Queued, by.items.setHave(listId, id, true))
         by.synced()
         both.forEach { phone -> phone.shows { it.singleOrNull { item -> item.id == id }?.have == have } }
