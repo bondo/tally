@@ -21,7 +21,7 @@
 <path d="M202 391 H206 V406 H1320 V616 H1336" class="edge s3" data-from="M2-21.1.1" data-to="M2-39" marker-end="url(#ah3)"/>
 <path d="M573 821 H578 V800 H762 V782 H775" class="edge s4" data-from="M2-23" data-to="M2-46" marker-end="url(#ah4)"/>
 <path d="M386 422 H404" class="edge s5" data-from="M2-24" data-to="M2-37" marker-end="url(#ah5)"/>
-<path d="M202 467 H206 V438 H390 V424 H404" class="edge s1" data-from="M2-25.1" data-to="M2-37" marker-end="url(#ah1)"/>
+<path d="M202 467 H206 V438 H390 V424 H404" class="edge s1" data-from="M2-25.2" data-to="M2-37" marker-end="url(#ah1)"/>
 <path d="M573 496 H589" class="edge s2" data-from="M2-30.2" data-to="M2-30.3" marker-end="url(#ah2)"/>
 <path d="M573 497 H577 V538 H589" class="edge s2" data-from="M2-30.2" data-to="M2-34" marker-end="url(#ah2)"/>
 <path d="M758 501 H765 V516 H1135 V580 H1146" class="edge s2" data-from="M2-30.3" data-to="M2-38" marker-end="url(#ah2)"/>
@@ -124,7 +124,7 @@
 <path d="M758 191 H762 V228 H775" class="edge s5 crit" data-from="M1-236" data-to="M1-237" marker-end="url(#ac5)"/>
 <path d="M944 226 H960" class="edge s5 crit" data-from="M1-237" data-to="M1-FU" marker-end="url(#ac5)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 278/290 done, 12 open</text>
-<text x="34" y="332" class="fg h">M2 Inventory lists: 64/126 done, 62 open</text>
+<text x="34" y="332" class="fg h">M2 Inventory lists: 65/127 done, 62 open</text>
 <text x="34" y="960" class="fg h">M6 Release: 15/23 done, 8 open</text>
 <text x="34" y="1190" class="fg h">MO Owner backlog: 17/29 done, 12 open</text>
 <g data-id="M1-FU" data-state="blocked"><title>M1-FU: Follow-up burn-down for M1 (blocked)</title><rect x="961" y="214" width="168" height="24" rx="4" class="nd-blocked"/><rect x="967" y="222" width="8" height="8" class="warn mk-blocked"/><text x="981" y="231" class="fg n">M1-FU</text></g>
@@ -148,7 +148,7 @@
 <g data-id="M2-23" data-state="blocked"><title>M2-23: Data: list part of Remove member, at removal and at the owner's start (#574) (blocked)</title><rect x="405" y="808" width="168" height="24" rx="4" class="nd-blocked"/><rect x="411" y="816" width="8" height="8" class="warn mk-blocked"/><text x="425" y="825" class="fg n">M2-23</text></g>
 <g data-id="M2-24" data-state="blocked"><title>M2-24: Account deletion: the AUTH-04 list steps in DeleteAccount's order, bound in the app graph, with th… (blocked)</title><rect x="218" y="410" width="168" height="24" rx="4" class="nd-blocked"/><rect x="224" y="418" width="8" height="8" class="warn mk-blocked"/><text x="238" y="427" class="fg n">M2-24</text></g>
 <g data-id="M2-40" data-state="ready"><title>M2-40: Data: the AUTH-04 list calls over Firebase with emulator tests, not yet called by the account del… (ready)</title><rect x="34" y="410" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="422" r="4.5" class="ok mk-ready"/><text x="54" y="427" class="fg n">M2-40</text></g>
-<g data-id="M2-25.1" data-state="review"><title>M2-25.1: Data: the open list runs the lazy anonymise of former members, read again and retried after a b… (in progress)</title><rect x="34" y="454" width="168" height="24" rx="4" class="nd-review"/><polygon points="39,470 49,470 44,461" class="info mk-progress"/><text x="54" y="471" class="fg n">M2-25.1</text></g>
+<g data-id="M2-25.2" data-state="review"><title>M2-25.2: Data: the open list runs the lazy anonymise of former members once per open (part 3 of M2-25) (in progress)</title><rect x="34" y="454" width="168" height="24" rx="4" class="nd-review"/><polygon points="39,470 49,470 44,461" class="info mk-progress"/><text x="54" y="471" class="fg n">M2-25.2</text></g>
 <g data-id="M2-30.2" data-state="blocked"><title>M2-30.2: Rename list from the open list's menu (LIST-03; wireframes 04 (name only), 10) (blocked)</title><rect x="405" y="484" width="168" height="24" rx="4" class="nd-blocked"/><rect x="411" y="492" width="8" height="8" class="warn mk-blocked"/><text x="425" y="501" class="fg n">M2-30.2</text></g>
 <g data-id="M2-30.3" data-state="blocked"><title>M2-30.3: Delete list (LIST-04; wireframe 11; confirm with name and item count as &lt;plurals&gt;, #198 item… (blocked)</title><rect x="590" y="484" width="168" height="24" rx="4" class="nd-blocked"/><rect x="596" y="492" width="8" height="8" class="warn mk-blocked"/><text x="610" y="501" class="fg n">M2-30.3</text></g>
 <g data-id="M2-31" data-state="blocked"><title>M2-31: Open list: sorted items, progress, show only missing, I have it (ITEM-04, ITEM-05; wireframe… (blocked)</title><rect x="218" y="484" width="168" height="24" rx="4" class="nd-blocked"/><rect x="224" y="492" width="8" height="8" class="warn mk-blocked"/><text x="238" y="501" class="fg n">M2-31</text></g>
@@ -243,5 +243,5 @@
 <text x="24" y="1532" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1552" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1572" class="muted s">129 transitive arrows hidden.</text>
-<text x="24" y="1592" class="muted s">Also not drawn: 496 dependencies on done or dropped tasks, 0 on whole milestones.</text>
+<text x="24" y="1592" class="muted s">Also not drawn: 499 dependencies on done or dropped tasks, 0 on whole milestones.</text>
 </svg>
