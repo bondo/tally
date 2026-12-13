@@ -108,7 +108,16 @@ class FakeLists(
         return ListDeletion.Deleted
     }
 
-    override suspend fun finishDeletes(): Map<String, ListDeletion> = emptyMap()
+    /** The flagged lists of the two start queries, each finished at once, as a phone online at its start. */
+    override suspend fun finishDeletes(): Map<String, ListDeletion> {
+        val hid = household.value
+        val found =
+            stored.value.filter {
+                it.deleting && (it.createdBy == uid || (hid != null && it.sharedWith == hid))
+            }
+        stored.value = stored.value - found.toSet()
+        return found.associate { it.id to ListDeletion.Deleted }
+    }
 
     private companion object {
         const val OVERVIEW = "overview"
