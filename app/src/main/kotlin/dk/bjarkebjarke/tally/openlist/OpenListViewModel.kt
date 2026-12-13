@@ -88,6 +88,9 @@ class OpenListViewModel(
         request.value = Request(id, ++requests)
     }
 
+    /** The screen has left the list: nothing is shown until the next [open]. */
+    fun close() = Unit
+
     fun showOnlyMissing(on: Boolean) {
         missingOnly.value = on
     }

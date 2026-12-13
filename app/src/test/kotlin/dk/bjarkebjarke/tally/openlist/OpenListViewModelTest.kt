@@ -211,4 +211,15 @@ class OpenListViewModelTest {
             model.open("l1")
             (seen.last() as OpenListUiState.Loaded).onlyMissing shouldBe false
         }
+
+    /** The route leaves the list: a later open must not start from where this one ended (a Gone one would leave). */
+    @Test
+    fun closingForgetsTheStateAndTheFilter() =
+        runTest {
+            val model = viewModel().apply { open("nope") }
+            val seen = states(model)
+            seen.last() shouldBe OpenListUiState.Gone
+            model.close()
+            seen.last() shouldBe OpenListUiState.Loading
+        }
 }
