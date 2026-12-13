@@ -141,10 +141,11 @@ class Items(unittest.TestCase):
         for issue in (merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE):
             d = world(**{f"repos/{REPO}/issues/{issue}/comments": [{"id": 9, "body": "veto #7"}]})
             self.assertEqual(fact(facts(d), "7", "veto")[0], "FAIL", issue)
-        for body, want in (("veto #70, veto #17", "PASS"), ("\n veto #5, #7: hold", "FAIL"), ("> **veto #7**", "FAIL"), ("Basis: no `veto #7` on #15", "PASS"),
-                           (f"batch approval: #7@{HEAD} (approver session s)\nno veto #7 on #15", "PASS"), ("I will not write veto #7\nveto #7", "PASS")):
+        fails = ("\n veto #5, #7: hold", "> **veto #7**", "**Veto** #7: holding this", "veto: #7", "- veto #7", "veto #5 and #7")
+        for body, want in [(b, "FAIL") for b in fails] + [(b, "PASS") for b in ("veto #70, veto #17", "Basis: no `veto #7` on #15", "veto #12 until #7 merges",
+                           f"batch approval: #7@{HEAD} (approver session s)\nno veto #7", "I will not write veto #7\nveto #7", "veto #12, see #7 for why")]:
             d = world(**{f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [{"id": 9, "body": body}]})
-            self.assertEqual(fact(facts(d), "7", "veto")[0], want, f"a veto is its own comment whose first line starts `veto #`: {body!r}")
+            self.assertEqual(fact(facts(d), "7", "veto")[0], want, f"a veto comment's first line is `veto` and a list of PRs: {body!r}")
 
 
 def deferral_world(labels=("follow-up", "severity:minor", "target:M1"), decision=True, link=True, **finding):
