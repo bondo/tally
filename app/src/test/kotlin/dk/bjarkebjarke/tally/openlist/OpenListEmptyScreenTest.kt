@@ -1,0 +1,112 @@
+package dk.bjarkebjarke.tally.openlist
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.Progress
+import dk.bjarkebjarke.tally.domain.list.Sharing
+import io.kotest.matchers.shouldBe
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+// trace: M2-31.3 ITEM-05.5 ITEM-05.6
+
+private fun empty(
+    kind: ListKind,
+    sharing: Sharing = Sharing.Private,
+) = OpenListUiState.Loaded("Board games", kind, Progress(0, 0), sharing, emptyList(), false, true)
+
+private fun allHave() =
+    OpenListUiState.Loaded(
+        "Board games",
+        ListKind.COLLECTION,
+        Progress(2, 2),
+        Sharing.Private,
+        emptyList(),
+        true,
+        false,
+    )
+
+/** M2-31.3 (ITEM-05.5; wireframe 13): the empty list and the nothing-missing line. */
+@RunWith(RobolectricTestRunner::class)
+class OpenListEmptyScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private var added = 0
+    private val filters = mutableListOf<Boolean>()
+
+    private fun show(state: OpenListUiState) =
+        compose.setContent {
+            TallyTheme(false) {
+                OpenListScreen(state, onAddItem = { added++ }, onShowOnlyMissing = { filters += it })
+            }
+        }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun anEmptyCollectionShowsTitleYearsBodyTypeAndAddItem() {
+        show(empty(ListKind.COLLECTION))
+        compose.onNodeWithText("This list is empty").assertIsDisplayed()
+        compose.onNodeWithText("Add the first item. You can add years now or later.").assertIsDisplayed()
+        compose.onNodeWithText("No items yet").assertIsDisplayed()
+        compose.onNodeWithText("Private").assertIsDisplayed()
+        compose.onNodeWithText("Collection").assertIsDisplayed()
+        compose.onNodeWithText("Add item").performClick()
+        added shouldBe 1
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun anEmptyPlainListMentionsNoYearsAndNoType() {
+        show(empty(ListKind.PLAIN, Sharing.Shared("Anna")))
+        compose.onNodeWithText("Add the first item.").assertIsDisplayed()
+        compose.onNodeWithText("No items yet").assertIsDisplayed()
+        compose.onNodeWithText("Shared by Anna").assertIsDisplayed()
+        compose.onNodeWithText("Collection").assertDoesNotExist()
+        compose.onNodeWithText("Add the first item. You can add years now or later.").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theEmptyStateIsDanish() {
+        show(empty(ListKind.COLLECTION))
+        compose.onNodeWithText("Listen er tom").assertIsDisplayed()
+        compose
+            .onNodeWithText("Tilføj den første ting. Årstal kan du tilføje nu eller senere.")
+            .assertIsDisplayed()
+        compose.onNodeWithText("Ingen ting endnu").assertIsDisplayed()
+        compose.onNodeWithText("Samling").assertIsDisplayed()
+        compose.onNodeWithText("Tilføj ting").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theEmptyStateHasNoFilterChip() {
+        show(empty(ListKind.COLLECTION))
+        compose.onNodeWithText("Show only missing").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun whenTheFilterHidesEveryItemYouHaveThemAllAndTheChipTurnsItOff() {
+        show(allHave())
+        compose.onNodeWithText("You have them all").assertIsDisplayed()
+        compose.onNodeWithText("This list is empty").assertDoesNotExist()
+        compose.onNodeWithText("Show only missing").performClick()
+        filters shouldBe listOf(false)
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun youHaveThemAllIsDanish() {
+        show(allHave())
+        compose.onNodeWithText("Du har dem alle").assertIsDisplayed()
+    }
+}
