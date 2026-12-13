@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2878" viewBox="0 0 880 2878" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 278/290; M2 Inventory lists 65/127; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 15/23; MO Owner backlog 17/29), 11 PRs waiting, 19 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2878" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2878" viewBox="0 0 880 2878" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 278/290; M2 Inventory lists 66/127; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 15/23; MO Owner backlog 17/29), 11 PRs waiting, 19 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2878" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-13 20:49 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-13 20:54 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 103. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -87,12 +87,12 @@
 <text x="262" y="770" class="muted s">waits on M1-234, M1-235, M1-236</text>
 <rect x="24" y="794" width="832" height="470" rx="6" class="card"/>
 <text x="40" y="818" class="fg h">M2 Inventory lists</text>
-<text x="840" y="818" class="fg" text-anchor="end">51%  65/127</text>
+<text x="840" y="818" class="fg" text-anchor="end">51%  66/127</text>
 <text x="40" y="836" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="848" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="848" width="327" height="8" rx="3" class="bar"/>
+<rect x="40" y="848" width="332" height="8" rx="3" class="bar"/>
 <polyline points="40,876 43,879 48,872" class="tick mk-done"/>
-<text x="60" y="880" class="ok">65 done</text>
+<text x="60" y="880" class="ok">66 done</text>
 <polygon points="39,896 44,891 49,896 44,901" class="bad mk-owner"/>
 <text x="60" y="900" class="bad">owner to-do</text>
 <text x="180" y="900" class="fg h">M2-O2</text>
@@ -149,7 +149,7 @@
 <text x="180" y="1218" class="fg h">M2-30.3</text>
 <text x="262" y="1218" class="fg">Delete list (LIST-04; wireframe 11; confirm with name and item count as &lt;…</text>
 <text x="262" y="1232" class="muted s">waits on M2-30.2</text>
-<text x="60" y="1252" class="muted">+50 more open tasks</text>
+<text x="60" y="1252" class="muted">+49 more open tasks</text>
 <rect x="24" y="1276" width="832" height="98" rx="6" class="card"/>
 <text x="40" y="1300" class="fg h">M3 Packing rules (domain)</text>
 <text x="840" y="1300" class="fg" text-anchor="end">100%  2/2</text>
@@ -322,15 +322,15 @@
 <text x="24" y="2652" class="bad">owner to-do</text>
 <text x="120" y="2652" class="fg h">#844</text>
 <text x="190" y="2652" class="fg">[owner] MO-O15: approve section 10 of the privacy text (u…</text>
-<text x="856" y="2652" class="muted" text-anchor="end">0d</text>
+<text x="856" y="2652" class="muted" text-anchor="end">1d</text>
 <text x="24" y="2674" class="bad">owner to-do</text>
 <text x="120" y="2674" class="fg h">#845</text>
 <text x="190" y="2674" class="fg">[owner] MO-O18: trim the Android API key&apos;s API restricti…</text>
-<text x="856" y="2674" class="muted" text-anchor="end">0d</text>
+<text x="856" y="2674" class="muted" text-anchor="end">1d</text>
 <text x="24" y="2696" class="bad">owner to-do</text>
 <text x="120" y="2696" class="fg h">#846</text>
 <text x="190" y="2696" class="fg">[owner] MO-O20: restrict the Browser API key by referrer…</text>
-<text x="856" y="2696" class="muted" text-anchor="end">0d</text>
+<text x="856" y="2696" class="muted" text-anchor="end">1d</text>
 <text x="24" y="2718" class="info">PR to merge</text>
 <text x="120" y="2718" class="fg h">#876</text>
 <text x="190" y="2718" class="fg">M2-20.1: two phones racing counted writes offline, each …</text>
@@ -338,8 +338,8 @@
 <text x="120" y="2740" class="fg h">#878</text>
 <text x="190" y="2740" class="fg">M2-25.2: the open list runs the lazy anonymise of former…</text>
 <text x="24" y="2762" class="info">PR to merge</text>
-<text x="120" y="2762" class="fg h">#879</text>
-<text x="190" y="2762" class="fg">M2-31.3: empty open list (wireframe 13) and the nothing…</text>
+<text x="120" y="2762" class="fg h">#883</text>
+<text x="190" y="2762" class="fg">M1-233: approve_facts.py reports approver items 1, 3, 5, …</text>
 <text x="24" y="2784" class="warn">task</text>
 <text x="120" y="2784" class="fg h">M1-FU</text>
 <text x="190" y="2784" class="fg">waits on M1-240, M1-232, M1-233 +6</text>
