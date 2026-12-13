@@ -13,8 +13,11 @@ the read again and retry and the open list's call (first versions in 2e17b05 and
 - tasks.toml: M2-25 done with split notes, new row M2-25.1 (M2-37 and M2-39 depend on it).
 - Draft PR #839; full verify green; verifier self-review minors fixed in dae79ad; WORKER-RESULT posted.
 
+- Approved at 9484c61; merged origin/main (#840 M2-21, #847) in 7131d4a: one conflict, docs/tasks.toml M2 exit row
+  depends_on, resolved as the union (main's M2-21.1, M2-21.2 plus this PR's M2-25.1); full verify green after it.
+
 ## Next (in order)
-1. Round 3 and CI (the ui job runs FormerMembersEmulatorTest); delete this file in the final commit.
+1. Delta review of the merge and a new approval, then CI (the ui job runs FormerMembersEmulatorTest); delete this file in the final commit.
 
 ## Decisions made
 - The caller's own uid always counts as current; no member read when every uid is the creator's or the caller's.
