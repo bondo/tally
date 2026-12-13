@@ -29,10 +29,10 @@ import kotlinx.coroutines.tasks.await
  * and their former uids' member docs are read again in one transaction ([reread]), and the pass goes on with the items
  * not sent yet, [PASSES] passes at most (PLAN 3.2). Any other failure (offline, signed out, the instance a sign-out
  * terminated), or a read again that finds the list gone, being deleted or shared otherwise, ends it: the next open
- * tries again. A page sent when the connection
- * drops stays in the write queue and its wait suspends till the server answers; cancelling the caller leaves it queued,
- * and the rules check it when it is sent, so the caller must not wait on this call. [beforeRead] (with the path) and
- * [beforePage] (with the page's item ids) run before each server read and each page: the tests' hooks.
+ * tries again. A page sent when the connection drops stays in the write queue and its wait suspends till the server
+ * answers; cancelling the caller leaves it queued, and the rules check it when it is sent, so the caller must not wait
+ * on this call. [beforeRead] (with the path) and [beforePage] (with the page's item ids) run before each server read
+ * and each page: the tests' hooks.
  */
 internal class FirestoreFormerMembers(
     private val session: FirestoreSession,
@@ -143,18 +143,9 @@ internal class FirestoreFormerMembers(
             val read = docs[0].takeIf { it.exists() }?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
             val fresh = docs.subList(1, 1 + items.size).filter { it.exists() }.associateBy { it.id }
             val rejoined = uids.filterIndexed { i, _ -> docs[1 + items.size + i].exists() }
-            read?.takeIf { it.sharedWith == household }?.let {
-                val left =
-                    pass.items.mapNotNull { item ->
-                        if (item.id in
-                            denied
-                        ) {
-                            fresh[item.id]?.let(::item)
-                        } else {
-                            item
-                        }
-                    }
-                Pass(it, left, pass.current + rejoined)
+            read?.takeIf { it.sharedWith == household }?.let { again ->
+                val left = pass.items.mapNotNull { if (it.id in denied) fresh[it.id]?.let(::item) else it }
+                Pass(again, left, pass.current + rejoined)
             }
         } catch (expected: FirebaseFirestoreException) {
             null

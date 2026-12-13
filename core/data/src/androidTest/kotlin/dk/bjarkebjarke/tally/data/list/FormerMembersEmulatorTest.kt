@@ -80,10 +80,13 @@ class FormerMembersEmulatorTest {
     private suspend fun seed(
         path: String,
         fields: Map<String, Any?>?,
-    ) {
+    ) = rulesOff { (fields?.let { db.document(path).update(it) } ?: db.document(path).delete()).await() }
+
+    /** [block] with the rules off. */
+    private suspend fun <T> rulesOff(block: suspend () -> T): T {
         FirebaseEmulator.loadAllowAllRules()
         try {
-            (fields?.let { db.document(path).update(it) } ?: db.document(path).delete()).await()
+            return block()
         } finally {
             FirebaseEmulator.restoreProjectRules()
         }
@@ -302,6 +305,69 @@ class FormerMembersEmulatorTest {
             val members = "households/$home/members"
             assertEquals(listOf(members, "lists/$listId", "lists/$listId/items/$b1", "$members/${uid["Bob"]}"), reads)
             assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), stored(listId))
+        }
+
+    @Test
+    fun aPageDeniedBecauseARemovedMemberRejoinedIsReadAgainAndTheirUidsStay() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            add("Bob", listId, "B1", "B2", "B3", "B4") // two pages
+            on.signIn("Ann")
+            val bob = uid.getValue("Bob")
+            val member = "households/$home/members/$bob"
+            val bobsDoc = checkNotNull(on.read(member).data)
+            on.removeMember(home, bob)
+            val pages = mutableListOf<List<String>>()
+            // Bob rejoins after the members read, just before the first page: the rules deny it (R3-01)
+            anonymise(read(listId)) { page ->
+                pages += page
+                if (pages.size == 1) rulesOff { db.document(member).set(bobsDoc).await() }
+            }
+            synced()
+            assertEquals(1, pages.size) // the read again finds Bob's member doc: he is current, nothing left to send
+            assertEquals(List(4) { listOf(bob, bob) }, stored(listId).values.toList())
+        }
+
+    @Test
+    fun aReadAgainThatFailsBecauseTheListWentEndsThePassWithoutThrowing() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            val (b1) = add("Bob", listId, "B1")
+            on.signIn("Ann")
+            on.removeMember(home, uid.getValue("Bob"))
+            val pages = mutableListOf<List<String>>()
+            val reads = mutableListOf<String>()
+            // the list deleted elsewhere just before the page: the page and the read again are denied (R3-01)
+            anonymise(read(listId), reads) { page ->
+                pages += page
+                seed("lists/$listId", null)
+            }
+            assertEquals(listOf(listOf(b1)), pages)
+            val members = "households/$home/members"
+            assertEquals(listOf(members, "lists/$listId", "lists/$listId/items/$b1", "$members/${uid["Bob"]}"), reads)
+            assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), rulesOff { stored(listId) })
+        }
+
+    @Test
+    fun aReadAgainThatFindsTheListSharedOtherwiseEndsThePass() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            add("Bob", listId, "B1", "B2") // one page
+            on.signIn("Ann")
+            val bob = uid.getValue("Bob")
+            on.removeMember(home, bob)
+            val read = read(listId)
+            val (gone, kept) = read.second.map { it.id }
+            val pages = mutableListOf<List<String>>()
+            // a stop sharing and an item's delete elsewhere, just before the page: its update() of that item fails
+            anonymise(read) { page ->
+                pages += page
+                seed("lists/$listId", mapOf("sharedWith" to null))
+                seed("lists/$listId/items/$gone", null)
+            }
+            synced()
+            assertEquals(listOf(listOf(gone, kept)), pages) // no pass on the list read again, shared otherwise (S3-01)
+            assertEquals(mapOf(kept to listOf(bob, bob)), stored(listId)) // the next open nulls them
         }
 
     @Test
