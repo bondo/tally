@@ -28,6 +28,18 @@ object ReadEstimate {
         inHousehold: Boolean,
     ): Int = billed(own) + if (inHousehold) billed(shared) + SHARED_RULES_READS else 0
 
+    /** The lazy anonymise's counts on one open (M2-25.1), [openList]'s; none by default. */
+    data class AnonymiseRun(
+        val members: Int = 0,
+        val pages: Int = 0,
+        val nulled: Int = 0,
+        val rereads: Int = 0,
+    ) {
+        init {
+            require(members >= 0 && pages >= 0 && nulled >= 0 && rereads >= 0) { "counts are never negative" }
+        }
+    }
+
     /**
      * The list doc, its [items], and the rules' reads of the list (plus the household's two when [shared]); with the
      * lazy anonymise of former members, which runs on an open whose items hold a former member's uid (M2-25.1): on a
@@ -38,11 +50,9 @@ object ReadEstimate {
     fun openList(
         items: Int,
         shared: Boolean,
-        members: Int = 0,
-        pages: Int = 0,
-        nulled: Int = 0,
+        run: AnonymiseRun = AnonymiseRun(),
     ): Int {
-        require(members >= 0 && pages >= 0 && nulled >= 0) { "counts are never negative" }
+        val (members, pages, nulled) = run
         return 1 + billed(items) + ITEMS_LIST_READ + pages * ITEMS_LIST_READ +
             if (shared) SHARED_RULES_READS + membersQuery(members) + pages * SHARED_RULES_READS + nulled else 0
     }

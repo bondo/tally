@@ -11,6 +11,8 @@ import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
+import dk.bjarkebjarke.tally.domain.list.ItemTick
+import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -28,6 +30,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Year
+import java.time.ZoneOffset
 
 // trace: M2-25 HH-05.3
 
@@ -127,14 +131,15 @@ class FormerMembersEmulatorTest {
 
     private suspend fun synced() = db.waitForPendingWrites().await()
 
-    /** [block] with [listId] open as the signed-in user, as the screen holds it, [shown] what it shows. */
+    /** [block] with [listId] open through [via] as the signed-in user, as the screen holds it; [shown] its states. */
     private suspend fun <T> opened(
         listId: String,
+        via: Items = items,
         block: suspend (shown: MutableStateFlow<OpenList>) -> T,
     ): T =
         coroutineScope {
             val shown = MutableStateFlow<OpenList>(OpenList.Loading)
-            val collector = launch { items.open(listId).collect { shown.value = it } }
+            val collector = launch { via.open(listId).collect { shown.value = it } }
             try {
                 withTimeout(WAIT_MS) { shown.first { it is OpenList.Open } }
                 block(shown)
@@ -325,6 +330,50 @@ class FormerMembersEmulatorTest {
             opened(listId) { shown -> withTimeout(WAIT_MS) { shown.first { uids(it) == expected } } }
             synced()
             assertEquals(expected, stored(listId))
+        }
+
+    @Test
+    fun anOpenListRunsTheAnonymiseOncePerOpen() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            val (b1, b2) = add("Bob", listId, "B1", "B2")
+            on.signIn("Ann")
+            on.removeMember(home, uid.getValue("Bob"))
+            val reads = mutableListOf<String>()
+            val counted =
+                FirestoreItems(
+                    on.session,
+                    on.auth,
+                    { Year.now(ZoneOffset.UTC).value },
+                    FirestoreFormerMembers(on.session, on.auth, { reads += it }),
+                )
+            val nulled = listOf<String?>(null, null)
+            opened(listId, counted) { shown ->
+                withTimeout(WAIT_MS) { shown.first { uids(it) == mapOf(b1 to nulled, b2 to nulled) } }
+                // a former uid that arrives later, in another server state of the same open
+                seed("lists/$listId/items/$b2", mapOf("updatedBy" to uid.getValue("Bob")))
+                withTimeout(WAIT_MS) { shown.first { uids(it)?.get(b2) == listOf(null, uid.getValue("Bob")) } }
+                delay(QUIET_MS)
+            }
+            synced()
+            assertEquals(listOf("households/$home/members"), reads) // one anonymise
+            assertEquals(mapOf(b1 to nulled, b2 to listOf(null, uid.getValue("Bob"))), stored(listId))
+        }
+
+    @Test
+    fun theCallersOwnEditAfterTheReadKeepsItsUpdatedBy() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            add("Bob", listId, "B1")
+            on.signIn("Ann")
+            on.removeMember(home, uid.getValue("Bob"))
+            val read = read(listId)
+            val id = read.second.single().id
+            // Ann's tick after the read, just before the page: the copy holds her updatedBy
+            anonymise(read) { assertEquals(ItemTick.Queued, items.setHave(listId, id, true)) }
+            synced()
+            assertEquals(mapOf(id to listOf(null, uid.getValue("Ann"))), stored(listId)) // Bob's createdBy goes
+            assertEquals(true, on.read("lists/$listId/items/$id").getBoolean("have"))
         }
 
     @Test

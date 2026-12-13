@@ -62,17 +62,22 @@ import java.util.concurrent.atomic.AtomicBoolean
  * and its Undo go through one instance. An open list's first state read from the server runs the lazy anonymise of
  * former members beside the screen ([FirestoreFormerMembers], M2-25.1).
  */
-class FirestoreItems(
+class FirestoreItems internal constructor(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
-    private val currentYear: () -> Int = { Year.now(ZoneOffset.UTC).value }, // the rules' request.time.year()
+    private val currentYear: () -> Int,
+    private val formerMembers: FirestoreFormerMembers, // the tests' seam
 ) : Items {
+    constructor(
+        session: FirestoreSession,
+        auth: FirebaseAuth,
+        currentYear: () -> Int = { Year.now(ZoneOffset.UTC).value }, // the rules' request.time.year()
+    ) : this(session, auth, currentYear, FirestoreFormerMembers(session, auth))
+
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
     /** `listId/itemId` of the items last deleted while the copy's `createdAt` was this phone's estimate: add unsent. */
     private val estimated: MutableSet<String> = ConcurrentHashMap.newKeySet()
-
-    private val formerMembers = FirestoreFormerMembers(session, auth)
 
     override fun open(listId: String): Flow<OpenList> {
         val local = AtomicBoolean() // a list doc snapshot had a write of this phone's unsent (R1-01, S3-01)
