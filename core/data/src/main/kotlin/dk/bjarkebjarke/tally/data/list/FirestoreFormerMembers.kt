@@ -28,6 +28,8 @@ import kotlinx.coroutines.tasks.await
 internal class FirestoreFormerMembers(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
+    private val beforeRead: suspend (path: String) -> Unit = {},
+    private val beforePage: suspend (itemIds: List<String>) -> Unit = {},
 ) {
     /** Nulls the former members' uids on [items] of [list], both as the phone read them from the server. */
     suspend fun anonymise(
@@ -37,7 +39,10 @@ internal class FirestoreFormerMembers(
         val uid = auth.currentUser?.uid ?: return
         val current = current(uid, list, items) ?: return
         try {
-            FormerMembers.pages(list, current, items).forEach { commit(list.id, it) }
+            FormerMembers.pages(list, current, items).forEach {
+                beforePage(it.map(Anonymise::itemId))
+                commit(list.id, it)
+            }
         } catch (expected: FirebaseFirestoreException) {
             // benign, above
         }
@@ -64,7 +69,9 @@ internal class FirestoreFormerMembers(
     /** The uids with a member doc in [householdId], from the server; null when the read fails. */
     private suspend fun members(householdId: String): Set<String>? =
         try {
-            started { session.firestore().collection("households/$householdId/members").get(Source.SERVER) }
+            val path = "households/$householdId/members"
+            beforeRead(path)
+            started { session.firestore().collection(path).get(Source.SERVER) }
                 .await()
                 .documents
                 .map { it.id }

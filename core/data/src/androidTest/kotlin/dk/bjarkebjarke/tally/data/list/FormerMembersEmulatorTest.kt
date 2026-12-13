@@ -23,14 +23,16 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-25 HH-05.3
+// trace: M2-25 M2-25.1 HH-05.3
 
 /**
- * M2-25 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreFormerMembers] nulls
- * the uids of former members on a list's items (M2.md L6, Q1 A; PLAN 3.1 Items, 3.2) after a removal, a leave and a
- * stop sharing, and keeps a current member's and the creator's; the members come from the server, never the phone's
- * copy; a page the rules deny ends the pass without throwing. Ann owns the household Home, which Bob, Cat and Dan
- * join, and her list is shared with it; the users are [HouseholdsEmulatorTest]'s.
+ * M2-25 and M2-25.1 against the Auth and Firestore emulators (`ui` job) with the project's rules:
+ * [FirestoreFormerMembers] nulls the uids of former members on a list's items (M2.md L6, Q1 A; PLAN 3.1 Items, 3.2)
+ * after a removal, a leave and a stop sharing, and keeps a current member's and the creator's; the members come from
+ * the server, never the phone's copy, and are not read when no uid is anyone's but the creator's and the caller's
+ * (PLAN 3.3); a page that fails because an item changed or went in between is read again and sent once more, three
+ * passes at most. Ann owns the household Home, which Bob, Cat and Dan join, and her list is shared with it; the users
+ * are [HouseholdsEmulatorTest]'s.
  */
 @RunWith(AndroidJUnit4::class)
 class FormerMembersEmulatorTest {
@@ -103,9 +105,14 @@ class FormerMembersEmulatorTest {
     private suspend fun read(listId: String): Pair<TallyList, List<ListItem>> =
         checkNotNull(ListDocs.toList(on.read("lists/$listId"))) to itemsOf(listId).mapNotNull(::item)
 
-    /** Anonymises [read] as the signed-in user. */
-    private suspend fun anonymise(read: Pair<TallyList, List<ListItem>>) =
-        withTimeout(WAIT_MS) { FirestoreFormerMembers(on.session, on.auth).anonymise(read.first, read.second) }
+    /** Anonymises [read] as the signed-in user; the server reads' paths go to [reads], [beforePage] as its hook's. */
+    private suspend fun anonymise(
+        read: Pair<TallyList, List<ListItem>>,
+        reads: MutableList<String> = mutableListOf(),
+        beforePage: suspend (List<String>) -> Unit = {},
+    ) = withTimeout(WAIT_MS) {
+        FirestoreFormerMembers(on.session, on.auth, { reads += it }, beforePage).anonymise(read.first, read.second)
+    }
 
     /** Each item's `createdBy` and `updatedBy` on the server, by id. */
     private suspend fun stored(listId: String): Map<String, List<String?>> =
@@ -130,8 +137,10 @@ class FormerMembersEmulatorTest {
             assertEquals(Leaving.Left, on.households.leave(home))
 
             on.signIn("Ann") // the creator: Dan's uids stay only because the members read holds him
-            anonymise(read(listId))
+            val reads = mutableListOf<String>()
+            anonymise(read(listId), reads)
             synced()
+            assertEquals(listOf("households/$home/members"), reads) // once, and no read again: no page failed
             val (ann, dan) = listOf(uid.getValue("Ann"), uid.getValue("Dan"))
             val expected =
                 mapOf(
@@ -167,8 +176,10 @@ class FormerMembersEmulatorTest {
             val (a1) = add("Ann", listId, "A1")
             tick(listId, d1)
             on.signIn("Dan") // no members read (R2-01): only the caller's own uid keeps Dan's off the pages
-            anonymise(read(listId))
+            val reads = mutableListOf<String>()
+            anonymise(read(listId), reads)
             synced()
+            assertEquals(emptyList<String>(), reads) // #849: no server read at all (PLAN 3.3)
             val (ann, dan) = listOf(uid.getValue("Ann"), uid.getValue("Dan"))
             assertEquals(mapOf(d1 to listOf(dan, ann), a1 to listOf(ann, ann)), stored(listId))
         }
@@ -190,22 +201,67 @@ class FormerMembersEmulatorTest {
         }
 
     @Test
-    fun aPageTheRulesDenyBecauseAnItemChangedAfterTheReadEndsThePassWithoutThrowing() =
+    fun aPageTheRulesDenyBecauseAnItemChangedAfterTheReadIsReadAgainAndSentOnce() =
         on.emulatorTest {
             val (home, listId) = home()
             val bobs = add("Bob", listId, "B1", "B2", "B3", "B4") // two pages
             on.signIn("Ann")
             on.removeMember(home, uid.getValue("Bob"))
             val read = read(listId)
-            val (bob, dan) = listOf(uid.getValue("Bob"), uid.getValue("Dan"))
+            val dan = uid.getValue("Dan")
             // Dan's edit elsewhere, after the read, of the item the first page holds: the pages follow the read's
             // order, which is the auto-ids' and not the adds' (R1-01)
             val changed = read.second.first().id
-            seed("lists/$listId/items/$changed", mapOf("updatedBy" to dan))
-            anonymise(read) // the first page nulls updatedBy too: denied, as Dan is a member (M2-25.1 reads again)
+            seed("lists/$listId/items/$changed", mapOf("name" to "Dune", "updatedBy" to dan))
+            val pages = mutableListOf<List<String>>()
+            val reads = mutableListOf<String>()
+            anonymise(read, reads) { pages += it } // the first page nulls updatedBy too: denied, as Dan is a member
             synced()
-            val expected = bobs.associateWith { listOf(bob, bob) } + (changed to listOf(bob, dan))
-            assertEquals(expected, stored(listId)) // the second page was not sent
+            val expected = bobs.associateWith { listOf<String?>(null, null) } + (changed to listOf(null, dan))
+            assertEquals(expected, stored(listId)) // read again: Dan's updatedBy stays, Bob's createdBy goes
+            assertEquals("Dune", on.read("lists/$listId/items/$changed").getString("name")) // the edit stays
+            val members = "households/$home/members"
+            assertEquals(listOf(members, "lists/$listId", "lists/$listId/items", members), reads)
+            assertEquals(listOf(3, 3, 1), pages.map { it.size }) // the denied page, then both pages of the read again
+        }
+
+    @Test
+    fun aPageThatFailsBecauseAnItemWentAfterTheReadIsReadAgainAndSentOnce() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            add("Bob", listId, "B1", "B2", "B3", "B4") // two pages
+            on.signIn("Ann")
+            on.removeMember(home, uid.getValue("Bob"))
+            val read = read(listId)
+            val gone = read.second.first().id
+            seed("lists/$listId/items/$gone", null) // a delete elsewhere: its update() finds no document
+            val pages = mutableListOf<List<String>>()
+            anonymise(read) { pages += it }
+            synced()
+            val rest = read.second.map { it.id } - gone
+            assertEquals(rest.associateWith { listOf<String?>(null, null) }, stored(listId))
+            assertEquals(listOf(read.second.take(3).map { it.id }, rest), pages)
+        }
+
+    @Test
+    fun aPageThatFailsOnEveryPassEndsAfterThreePasses() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            val bobs = add("Bob", listId, "B1", "B2", "B3", "B4")
+            on.signIn("Ann")
+            on.removeMember(home, uid.getValue("Bob"))
+            val (bob, dan) = listOf(uid.getValue("Bob"), uid.getValue("Dan"))
+            val pages = mutableListOf<List<String>>()
+            // Dan edits each page's first item just before it is sent: denied on every pass
+            anonymise(read(listId)) { page ->
+                pages += page
+                seed("lists/$listId/items/${page.first()}", mapOf("createdBy" to dan, "updatedBy" to dan))
+            }
+            synced()
+            val changed = pages.map { it.first() }
+            assertEquals(3, changed.toSet().size) // three passes, each denied on its first page
+            val expected = bobs.associateWith { listOf(bob, bob) } + changed.associateWith { listOf(dan, dan) }
+            assertEquals(expected, stored(listId)) // the fourth item was never sent
         }
 
     @Test
