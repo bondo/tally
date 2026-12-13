@@ -18,14 +18,17 @@ M2-20.1 (docs/tasks.toml, #207): emulator tests in `:core:data` where two phones
   for the adder's open list and reports the add's answer instead of a cast.
 
 ## Next (in order)
-1. Review rounds (R1 starts on the WORKER-RESULT for b2a0d19, CI all green there incl. `ui`): fix findings; refresh PR body.
+1. Round 2 (reviewer max + second) on the push of the R1 fixes; then fix findings, refresh the PR body's rounds table.
 
 ## Decisions made
 - A new test file instead of growing CountedItemsEmulatorTest (single-phone tests stay there).
 - `FirebaseEmulator.secondApp` and `SecondPhone` already landed with M2-21.1, so commit c8f0891's helper is not needed.
 
 ## Open findings
-- none
+- R1-01 (body's closing keyword): fixed, body says "see #207"; commits have none.
+- S1-01 (per-phone checks could pass on the offline copy): fixed in 7f64415, `Phone.copy` waits for the phone's
+  copy with no unsent write; `counts`/`shows` check it before the open list. Test-first n/a: no product defect.
+- S1-02, S1-03 nits: accepted, no fix (orchestrator); S1-03's KDoc overstatement corrected in 7f64415.
 
 ## Commands to resume
 ```
