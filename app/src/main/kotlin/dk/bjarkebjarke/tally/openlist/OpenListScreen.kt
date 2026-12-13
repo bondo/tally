@@ -71,6 +71,7 @@ fun OpenListScreen(
     onSetHave: (String, Boolean) -> Unit = { _, _ -> },
     onEditItem: (String) -> Unit = {},
     onAddItem: () -> Unit = {},
+    @Suppress("UNUSED_PARAMETER") onShowOnlyMissing: (Boolean) -> Unit = {}, // justified: wired in the next commit
 ) {
     val loaded = state as? OpenListUiState.Loaded
     Scaffold(

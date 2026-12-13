@@ -1,12 +1,16 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -26,7 +30,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 
-// trace: M2-31.2 ITEM-04.1 ITEM-04.3 ITEM-04.4 ITEM-05.1 ITEM-05.3 ITEM-05.4
+// trace: M2-31.2 M2-31.2.1 ITEM-04.1 ITEM-04.3 ITEM-04.4 ITEM-05.1 ITEM-05.2 ITEM-05.3 ITEM-05.4 ITEM-05.6
 
 private fun item(
     id: String,
@@ -41,7 +45,8 @@ private fun loaded(
     kind: ListKind = ListKind.COLLECTION,
     sharing: Sharing = Sharing.Shared("Anna"),
     progress: Progress = Progress(rows.count { it.have }, rows.size),
-) = OpenListUiState.Loaded("Christmas mobiles", kind, progress, sharing, rows, false, rows.isEmpty())
+    onlyMissing: Boolean = false,
+) = OpenListUiState.Loaded("Christmas mobiles", kind, progress, sharing, rows, onlyMissing, rows.isEmpty())
 
 /** M2-31.2 (ITEM-04, ITEM-05; wireframes 05 and 22): what the open list screen shows and does. */
 @RunWith(RobolectricTestRunner::class)
@@ -53,6 +58,7 @@ class OpenListScreenTest {
     private val edits = mutableListOf<String>()
     private var added = 0
     private var backs = 0
+    private val filters = mutableListOf<Boolean>()
 
     private fun show(state: OpenListUiState) =
         compose.setContent {
@@ -63,6 +69,7 @@ class OpenListScreenTest {
                     onSetHave = { id, have -> ticks += id to have },
                     onEditItem = { edits += it },
                     onAddItem = { added++ },
+                    onShowOnlyMissing = { filters += it },
                 )
             }
         }
@@ -216,6 +223,64 @@ class OpenListScreenTest {
         compose.onNodeWithText("Heart").performClick()
         ticks shouldBe listOf("c" to true)
         edits shouldBe listOf("c")
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theChipTurnsTheFilterOnWhenItIsOff() {
+        show(loaded(rows))
+        compose.onNodeWithText("Show only missing").assertIsNotSelected().performClick()
+        filters shouldBe listOf(true)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theChipTurnsTheFilterOffWhenItIsOnAndIsSelectedOnlyThen() {
+        show(loaded(rows.filter { !it.have }, onlyMissing = true))
+        compose.onNodeWithText("Show only missing").assertIsSelected().performClick()
+        filters shouldBe listOf(false)
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theChipIsDanish() {
+        show(loaded(rows))
+        compose.onNodeWithText("Vis kun manglende").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theChipStaysInViewWhileScrolling() {
+        val many = (1..40).map { item("i$it", "Item ${it.toString().padStart(2, '0')}", year = 1900 + it) }
+        show(loaded(many))
+        compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToIndex(39)
+        compose.onNodeWithText("Item 40").assertIsDisplayed()
+        compose.onNodeWithText("Show only missing").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aCollectionRowShowsEachYearOnlyIfSet() {
+        show(loaded(rows))
+        compose.onNodeWithText("1984").assertIsDisplayed()
+        compose.onNodeWithText("1985 \u00B7 Re-released 2015").assertIsDisplayed()
+        compose.onNodeWithText("Re-released 2020").assertIsDisplayed()
+        compose.onAllNodesWithText("Re-released", substring = true).assertCountEquals(2)
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theYearsAreDanish() {
+        show(loaded(rows))
+        compose.onNodeWithText("1985 \u00B7 Genudgivet 2015").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aPlainListShowsNoYearsEvenIfTheDataHasThem() {
+        show(loaded(rows, kind = ListKind.PLAIN))
+        compose.onNodeWithText("1984").assertDoesNotExist()
+        compose.onAllNodesWithText("Re-released", substring = true).assertCountEquals(0)
     }
 
     @Test
