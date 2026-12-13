@@ -2,8 +2,11 @@ package dk.bjarkebjarke.tally.start
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyApp
@@ -24,10 +27,13 @@ import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import org.junit.After
 import org.junit.Rule
@@ -40,8 +46,9 @@ import java.time.Instant
 
 /**
  * M2-21.2 (PLAN 3.1 Delete list): the start runs the list delete's resume, [Lists.finishDeletes], once per signed-in
- * start and per user, in the application scope and only after the start's value reached the home, so a resume that
- * waits (offline, or hung) never holds the start (#713). The application scope here runs only when a test advances it.
+ * start and per sign-in, in the application scope and only after the start's value reached the home, so a resume that
+ * waits (offline, or hung) never holds the start (#713). The application scope here runs only when a test advances it,
+ * unless a test gives its own.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -61,6 +68,7 @@ class StartListDeletesTest {
             override suspend fun finishDeletes(): Map<String, ListDeletion> {
                 val user = signedIn
                 runs += if (user === ann) ANN else BO
+                atEntry += composed.lastOrNull()
                 try {
                     if (hang) awaitCancellation()
                 } catch (cancelled: CancellationException) {
@@ -71,6 +79,8 @@ class StartListDeletesTest {
             }
         }
     private val runs = mutableListOf<String>()
+    private val atEntry = mutableListOf<StartUiState?>()
+    private val composed = mutableListOf<StartUiState>() // each start value the root composed, after the composition
     private val ended = mutableListOf<String>()
     private var hang = false
     private val deletes = StartListDeletes(lists, applicationScope)
@@ -95,7 +105,7 @@ class StartListDeletesTest {
         seed(list("$owner-kept", owner, deleting = false))
     }
 
-    private fun startViewModel(): StartViewModel {
+    private fun startViewModel(deletes: StartListDeletes = this.deletes): StartViewModel {
         val viewModel =
             StartViewModel(
                 FakeUpdateGate(),
@@ -105,7 +115,11 @@ class StartListDeletesTest {
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
                 deletes,
             )
-        compose.setContent { TallyApp(viewModel) }
+        compose.setContent {
+            TallyApp(viewModel)
+            val shown by viewModel.uiState.collectAsStateWithLifecycle()
+            SideEffect { composed += shown }
+        }
         return viewModel
     }
 
@@ -123,6 +137,39 @@ class StartListDeletesTest {
 
         runs shouldBe listOf(ANN)
         ann.all.map { it.id } shouldBe listOf("$ANN-kept")
+    }
+
+    /** Self-review: the resume starts only after the root composed the home, never while the value is computed. */
+    @Test
+    fun theResumeStartsOnlyAfterTheRootComposedTheHome() {
+        session.signedIn = true
+        val atOnce = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+        try {
+            startViewModel(StartListDeletes(lists, atOnce))
+            compose.onNodeWithText(home).assertExists()
+            compose.waitForIdle()
+            runs shouldBe listOf(ANN)
+            atEntry shouldBe listOf(StartUiState.Ready(StartStep.Home))
+        } finally {
+            atOnce.cancel()
+        }
+    }
+
+    @Test
+    fun signingOutAndInAgainWhileOpenRunsItAgain() {
+        session.signedIn = true
+        startViewModel()
+        compose.onNodeWithText(home).assertExists()
+        applicationScope.runCurrent()
+        session.signedIn = false
+        compose.onNodeWithText(home).assertDoesNotExist()
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN)
+
+        session.signedIn = true
+        compose.onNodeWithText(home).assertExists()
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN, ANN)
     }
 
     @Test
@@ -177,6 +224,20 @@ class StartListDeletesTest {
         deletes.shown(StartUiState.Ready(StartStep.Home))
         applicationScope.runCurrent()
         deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN)
+        ended shouldBe emptyList()
+    }
+
+    @Test
+    fun otherSignedInValuesLeaveARunningResumeAlone() {
+        hang = true
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        listOf(StartStep.Update, StartStep.VerifyEmail, StartStep.EnterName, StartStep.Home).forEach {
+            deletes.shown(StartUiState.Ready(it))
+        }
+        deletes.shown(StartUiState.Loading)
         applicationScope.runCurrent()
         runs shouldBe listOf(ANN)
         ended shouldBe emptyList()
