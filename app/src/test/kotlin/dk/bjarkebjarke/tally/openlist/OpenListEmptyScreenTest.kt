@@ -104,6 +104,23 @@ class OpenListEmptyScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "en")
+    fun anEmptyListWithTheFilterOnStillShowsTheEmptyStateNotYouHaveThemAll() {
+        show(empty(ListKind.COLLECTION).copy(onlyMissing = true))
+        compose.onNodeWithText("This list is empty").assertIsDisplayed()
+        compose.onNodeWithText("You have them all").assertDoesNotExist()
+        compose.onNodeWithText("Add item").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun anEmptyListWithTheFilterOnStillShowsTheEmptyStateInDanish() {
+        show(empty(ListKind.PLAIN).copy(onlyMissing = true))
+        compose.onNodeWithText("Listen er tom").assertIsDisplayed()
+        compose.onNodeWithText("Du har dem alle").assertDoesNotExist()
+    }
+
+    @Test
     @Config(qualifiers = "da")
     fun youHaveThemAllIsDanish() {
         show(allHave())
