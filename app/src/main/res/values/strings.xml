@@ -218,4 +218,9 @@
     <string name="new_list_type_fixed">The type cannot be changed later.</string>
     <string name="new_list_cancel">Cancel</string>
     <string name="new_list_create">Create</string>
+    <string name="open_list_back">Back</string>
+    <string name="open_list_show_only_missing">Show only missing</string>
+    <string name="open_list_have_it">I have it: %1$s</string>
+    <string name="open_list_re_released">Re-released %1$d</string>
+    <string name="open_list_add_item">Add item</string>
 </resources>

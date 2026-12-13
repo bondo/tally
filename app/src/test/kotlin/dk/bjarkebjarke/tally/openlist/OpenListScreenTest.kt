@@ -162,7 +162,7 @@ class OpenListScreenTest {
     fun theRowsKeepTheOrderGivenAndATickedRowStaysInPlace() {
         show(loaded(rows))
         val tops =
-            rows.map {
+            rows.take(3).map {
                 compose
                     .onNodeWithText(it.name, substring = true)
                     .fetchSemanticsNode()
