@@ -46,8 +46,9 @@ interface Lists {
     /**
      * PLAN 3.1 Delete list's resume at an app start (M2-21.1): once this phone's queued writes are acknowledged, the
      * flagged lists of the user's own and (in a household) its shared lists from the server, and [delete]'s pass on
-     * each, one by one; each list found with how its pass ended. Offline the wait never answers while a write is
-     * queued, and with none it finds nothing (the server queries fail at once); M2-21.2 runs it in the app's scope.
+     * each, one by one; each list found with how its pass ended. A list flagged only by a write still queued here is
+     * left to the call that queued it. Offline the wait never answers while a write is queued, nor the household's
+     * read while the user's doc is not cached; else it finds nothing. M2-21.2 runs it in the app's scope.
      */
     suspend fun finishDeletes(): Map<String, ListDeletion>
 }
