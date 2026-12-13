@@ -142,6 +142,16 @@ enum class ItemUndo {
     Failed,
 }
 
+/**
+ * A denied item write the user is told of (SYNC-02, PLAN 3.2; M2-33 shows it): [kind] is [DeniedWrite.ItemRemoved],
+ * [DeniedWrite.ListFull] or [DeniedWrite.AccessLost] ([CountedWrites.after]), of [itemId] on [listId].
+ */
+data class ItemDenial(
+    val listId: String,
+    val itemId: String,
+    val kind: DeniedWrite,
+)
+
 /** The adder an Undo writes (M2.md L5, PLAN 3.2, owner decision 7000527780). */
 object UndoAdder {
     /**
@@ -156,12 +166,14 @@ object UndoAdder {
         list: TallyList,
     ): String? = createdBy?.takeIf { it == caller || it == list.createdBy || list.sharedWith != null }
 
-    /** Stubbed till the next commit (test first). */
-    @Suppress("UnusedParameter") // justified: a stub for the failing tests, replaced in the next commit
+    /**
+     * The adder a [DeniedWrite.Rejected] create is resent with (M2.md L5): [createdBy] when it is [caller], whom the
+     * rules always take, else null, so an Undo naming someone who left the household is created again without one.
+     */
     fun resent(
         createdBy: String?,
         caller: String,
-    ): String? = createdBy
+    ): String? = createdBy?.takeIf { it == caller }
 }
 
 /**

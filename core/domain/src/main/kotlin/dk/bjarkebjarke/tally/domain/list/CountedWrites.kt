@@ -114,23 +114,45 @@ enum class DeniedWrite {
     AccessLost,
 }
 
-/** Stubbed till the next commit (test first). */
-enum class AfterDenial { Drop, Resend, Show }
+/** What the client does after a denial it classified (M2.md L2; [CountedWrites.after]). */
+enum class AfterDenial {
+    /** Nothing: the server holds what the client wants, or a batch resent as often as it may be is denied again. */
+    Drop,
 
-/** Stubbed till the next commit (test first). */
+    /** Plan it again on the server state ([CountedWrites.batch]) and send it. */
+    Resend,
+
+    /** Tell the user (SYNC-02, PLAN 3.2): an [ItemDenial] of the [Items] repository, which M2-33 shows. */
+    Show,
+}
+
+/**
+ * This client's changes of each item, numbered in the order it made them (M2-20.2): the later change of a denied one,
+ * which [CountedWrites.classify] takes, is the last change of its item noted after it. Only the last change of each
+ * item is kept, as that is all [CountedWrites.classify] reads. A resend is not noted: it keeps its change's number.
+ */
 class ChangeRecord {
-    /** Stubbed till the next commit (test first). */
+    private var count = 0L
+    private val last = HashMap<Pair<String, String>, Pair<Long, ItemChange>>()
+
+    /** Notes [change] of an item on [listId]; its number, larger than every number noted before. */
+    @Synchronized
     fun note(
         listId: String,
         change: ItemChange,
-    ): Long = listId.length.toLong() + change.itemId.length
+    ): Long {
+        count += 1
+        last[listId to change.itemId] = count to change
+        return count
+    }
 
-    /** Stubbed till the next commit (test first). */
+    /** The last change of [itemId] on [listId] noted after the change numbered [number]; null when none. */
+    @Synchronized
     fun later(
         listId: String,
         itemId: String,
         number: Long,
-    ): ItemChange? = ItemChange.Edit(itemId).takeIf { listId.isEmpty() && number < 0 }
+    ): ItemChange? = last[listId to itemId]?.takeIf { it.first > number }?.second
 }
 
 /** Pure planning and classification of counted item writes (M2.md L2, L8; #207). */
@@ -138,15 +160,27 @@ object CountedWrites {
     /** L8: items per list. The counted create of the 2,001st item is denied. */
     const val MAX_ITEMS = 2000
 
-    /** Stubbed till the next commit (test first). */
-    const val MAX_SENDS = 0
+    /**
+     * How often one change is sent at most: a [Stale] batch is planned again and resent while another phone keeps
+     * changing the item between this client's read and its resend, so the resends are bounded.
+     */
+    const val MAX_SENDS = 3
 
-    /** Stubbed till the next commit (test first). */
-    @Suppress("UnusedParameter") // justified: a stub for the failing tests, replaced in the next commit
+    /**
+     * What follows a denial classified as [kind] of a batch sent [sends] times (M2.md L2): [Benign] and [Superseded]
+     * nothing; [ItemRemoved], [ListFull] and [AccessLost] a message; [Stale] a resend while [sends] < [MAX_SENDS];
+     * [Rejected] one resend, after its first send only, then nothing (the listener shows the server's state).
+     */
     fun after(
         kind: DeniedWrite,
         sends: Int,
-    ): AfterDenial = if (sends < 0) AfterDenial.Show else AfterDenial.Drop
+    ): AfterDenial =
+        when (kind) {
+            Benign, Superseded -> AfterDenial.Drop
+            ItemRemoved, ListFull, AccessLost -> AfterDenial.Show
+            Stale -> if (sends < MAX_SENDS) AfterDenial.Resend else AfterDenial.Drop
+            Rejected -> if (sends == 1) AfterDenial.Resend else AfterDenial.Drop
+        }
 
     /** The add item UI says the list is full instead of adding (L8). */
     fun isFull(itemCount: Int): Boolean = itemCount >= MAX_ITEMS
@@ -171,7 +205,7 @@ object CountedWrites {
 
     /**
      * Why [batch] was denied, from the [server] state read after the denial (see [ServerView]); [later]: this client's
-     * last change of the same item after [batch], null when none (M2-20.2 keeps it per item).
+     * last change of the same item after [batch], null when none ([ChangeRecord]).
      */
     fun classify(
         batch: ItemBatch,
