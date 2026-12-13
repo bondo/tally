@@ -222,4 +222,6 @@
     <string name="open_list_have_it">I have it: %1$s</string>
     <string name="open_list_add_item">Add item</string>
     <string name="open_list_edit">Edit</string>
+    <string name="open_list_show_only_missing">Show only missing</string>
+    <string name="open_list_re_released">Re-released %1$s</string>
 </resources>

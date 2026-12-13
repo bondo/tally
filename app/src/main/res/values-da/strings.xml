@@ -221,4 +221,6 @@
     <string name="open_list_have_it">Jeg har den: %1$s</string>
     <string name="open_list_add_item">Tilføj ting</string>
     <string name="open_list_edit">Rediger</string>
+    <string name="open_list_show_only_missing">Vis kun manglende</string>
+    <string name="open_list_re_released">Genudgivet %1$s</string>
 </resources>

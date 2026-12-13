@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -71,7 +73,7 @@ fun OpenListScreen(
     onSetHave: (String, Boolean) -> Unit = { _, _ -> },
     onEditItem: (String) -> Unit = {},
     onAddItem: () -> Unit = {},
-    @Suppress("UNUSED_PARAMETER") onShowOnlyMissing: (Boolean) -> Unit = {}, // justified: wired in the next commit
+    onShowOnlyMissing: (Boolean) -> Unit = {},
 ) {
     val loaded = state as? OpenListUiState.Loaded
     Scaffold(
@@ -108,13 +110,13 @@ fun OpenListScreen(
         } else {
             Column(Modifier.fillMaxSize().padding(padding)) {
                 // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
-                Header(loaded)
+                Header(loaded, onShowOnlyMissing)
                 LazyColumn(
                     Modifier.fillMaxSize().testTag(OPEN_LIST_ITEMS_TAG),
                     contentPadding = PaddingValues(bottom = Sizes.fab * 2),
                 ) {
                     items(loaded.rows, key = { it.id }) { row ->
-                        ItemRow(row, onSetHave, onEditItem)
+                        ItemRow(row, loaded.kind == ListKind.COLLECTION, onSetHave, onEditItem)
                     }
                 }
             }
@@ -124,7 +126,10 @@ fun OpenListScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Header(state: OpenListUiState.Loaded) {
+private fun Header(
+    state: OpenListUiState.Loaded,
+    onShowOnlyMissing: (Boolean) -> Unit,
+) {
     Column(Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s)) {
         val color = MaterialTheme.colorScheme.onSurfaceVariant
         val style = MaterialTheme.typography.bodyLarge
@@ -158,12 +163,25 @@ private fun Header(state: OpenListUiState.Loaded) {
                 )
             }
         }
+        FilterChip(
+            state.onlyMissing,
+            { onShowOnlyMissing(!state.onlyMissing) },
+            { Text(stringResource(R.string.open_list_show_only_missing)) },
+            Modifier.padding(top = Spacing.s),
+            leadingIcon =
+                if (state.onlyMissing) {
+                    { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(SummaryIcon)) }
+                } else {
+                    null
+                },
+        )
     }
 }
 
 @Composable
 private fun ItemRow(
     item: ListItem,
+    showYears: Boolean,
     onSetHave: (String, Boolean) -> Unit,
     onEditItem: (String) -> Unit,
 ) {
@@ -179,8 +197,28 @@ private fun ItemRow(
         Checkbox(item.have, { onSetHave(item.id, it) }, Modifier.semantics { contentDescription = label })
         Column(Modifier.weight(1f).padding(vertical = Spacing.s, horizontal = Spacing.s)) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge)
+            val years = if (showYears) yearsOf(item) else null
+            if (years != null) {
+                Text(
+                    years,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
+}
+
+/** "1985 · Re-released 2015", each part only if set; null when neither is. */
+@Composable
+@ReadOnlyComposable
+private fun yearsOf(item: ListItem): String? {
+    val parts =
+        listOfNotNull(
+            item.releaseYear?.toString(),
+            item.reReleaseYear?.let { stringResource(R.string.open_list_re_released, it.toString()) },
+        )
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(" \u00B7 ")
 }
 
 private const val PREVIEW_HAVE = 12
