@@ -1,8 +1,10 @@
 package dk.bjarkebjarke.tally.data.list
 
+import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.NONE
 import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -24,11 +26,13 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemSavePlan
 import dk.bjarkebjarke.tally.domain.list.ItemTick
+import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -40,6 +44,7 @@ import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.tasks.await
 import java.time.Year
 import java.time.ZoneOffset
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -47,7 +52,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * items, removed when the collector stops; each reports its `hasPendingWrites` to the session as the overview's do
  * (M2.md L19), under a name of its own per list. Writes are queued and not awaited, as in [FirestoreLists]: an add is
  * M2-06's counted batch, which the open list's copy of the list doc plans (its `itemCount` for the cap of L8); a Save
- * is M2-19.1's split of [ItemSavePlan] on the open list's copy of the item.
+ * is M2-19.1's split of [ItemSavePlan] on the open list's copy of the item; an Undo is a counted create of the deleted
+ * item (M2-20.3). Per-process state: a delete notes an unsent add's estimated `createdAt`, which only an Undo through
+ * the same instance reads, so it is bound `@Singleton` (the app's ListModule and its test module, M2-31.1) and a delete
+ * and its Undo go through one instance.
  */
 class FirestoreItems(
     private val session: FirestoreSession,
@@ -55,6 +63,9 @@ class FirestoreItems(
     private val currentYear: () -> Int = { Year.now(ZoneOffset.UTC).value }, // the rules' request.time.year()
 ) : Items {
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
+
+    /** `listId/itemId` of the items last deleted while the copy's `createdAt` was this phone's estimate: add unsent. */
+    private val estimated: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     override fun open(listId: String): Flow<OpenList> {
         val local = AtomicBoolean() // a list doc snapshot had a write of this phone's unsent (R1-01, S3-01)
@@ -135,11 +146,9 @@ class FirestoreItems(
         val uid = auth.currentUser?.uid
         val refused = refusal(fields, uid, uid?.let { session.cachedList(listId) })
         if (refused != null || uid == null) return refused ?: ItemAdd.Failed
-        val set =
-            listOfNotNull(fields.releaseYear?.let { RELEASE to it }, fields.reReleaseYear?.let { RE_RELEASE to it })
         val created =
             mapOf(NAME to ListValidation.normalizedItemName(fields.name), HAVE to false, CREATED_BY to uid) +
-                (CREATED_AT to NOW) + set
+                (CREATED_AT to NOW) + years(fields.releaseYear, fields.reReleaseYear)
         return try {
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
             val item = session.items(listId).document()
@@ -243,23 +252,54 @@ class FirestoreItems(
     ): ItemDelete {
         val uid = auth.currentUser?.uid
         val listed = uid != null && session.cachedList(listId) != null
-        val item = if (listed) session.cachedItem(listId, itemId) else null
+        val doc = if (listed) cached { session.items(listId).document(itemId.ifBlank { UNKNOWN }) } else null
+        val item = doc?.let(::item)
         val batch = item?.let { CountedWrites.batch(ItemChange.Delete(it.id), it.have) }
         return when {
-            uid == null || !listed -> ItemDelete.Failed
-            item == null || batch == null -> ItemDelete.Removed
-            else -> queued(ItemDelete.Deleted(item), ItemDelete.Failed) { commit(listId, batch, emptyMap(), uid) }
+            uid == null || !listed -> {
+                ItemDelete.Failed
+            }
+
+            item == null || batch == null -> {
+                ItemDelete.Removed
+            }
+
+            else -> {
+                queued(ItemDelete.Deleted(item), ItemDelete.Failed) {
+                    commit(listId, batch, emptyMap(), uid)
+                    val key = "$listId/${item.id}" // noted per delete, so a later delete of a sent add clears it
+                    if (doc.getTimestamp(CREATED_AT, NONE) == null) estimated += key else estimated -= key
+                }
+            }
+        }
+    }
+
+    override suspend fun undo(
+        listId: String,
+        deleted: ListItem,
+    ): ItemUndo {
+        val uid = auth.currentUser?.uid
+        val list = if (uid != null && deleted.id.isNotBlank()) session.cachedList(listId) else null
+        val back = list != null && session.cachedItem(listId, deleted.id) != null // another phone's Undo, a 2nd tap
+        val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
+        val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
+        val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
+        return when {
+            uid == null || list == null || created == null -> ItemUndo.Failed
+            back -> ItemUndo.Queued
+            CountedWrites.isFull(list.itemCount) -> ItemUndo.ListFull
+            else -> queued(ItemUndo.Queued, ItemUndo.Failed) { commit(listId, batch, created, uid) }
         }
     }
 
     /**
      * The item write of [batch] on its item, or [ref], with [fields], stamped by [uid], and, when it counts something,
-     * the list's counter update (M2.md L2): the add, a Save's flip, a tick and a delete. Queued, not awaited.
+     * the list's counter update (M2.md L2): the add, a Save's flip, a tick, a delete and an Undo. Queued, not awaited.
      */
     private fun commit(
         listId: String,
         batch: ItemBatch,
-        fields: Map<String, Any>,
+        fields: Map<String, Any?>,
         uid: String,
         ref: DocumentReference = session.items(listId).document(batch.change.itemId),
     ) {
@@ -321,6 +361,27 @@ private inline fun <R> queued(
     } catch (expected: IllegalStateException) {
         failed
     }
+
+/**
+ * [deleted] as [uid]'s Undo creates it again on [list] (PLAN 3.2): its fields, have, createdAt (OQ-37) and adder. With
+ * [stamp], createdAt is the server's time: the copy held only this phone's estimate, which a clock ahead of the server
+ * would make later than the rules' `request.time`.
+ */
+private fun undone(
+    deleted: ListItem,
+    uid: String,
+    list: TallyList,
+    stamp: Boolean,
+): Map<String, Any?> =
+    mapOf(NAME to deleted.name, HAVE to deleted.have, CREATED_BY to UndoAdder.of(deleted.createdBy, uid, list)) +
+        (CREATED_AT to if (stamp) NOW else deleted.createdAt.let { Timestamp(it.epochSecond, it.nano) }) +
+        years(deleted.releaseYear, deleted.reReleaseYear)
+
+/** The years an item create sets: only those that are set (OQ-19). */
+private fun years(
+    release: Int?,
+    reRelease: Int?,
+) = listOfNotNull(release?.let { RELEASE to it }, reRelease?.let { RE_RELEASE to it })
 
 private const val NAME = "name"
 private const val HAVE = "have"

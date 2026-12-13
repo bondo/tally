@@ -119,6 +119,11 @@ private class Server(
         householdId: String,
     ) = write("cleanUp", deleted && owner == uid) { members.clear() }
 
+    override suspend fun unshareOwnLists(
+        uid: String,
+        householdId: String,
+    ) = write("unshare")
+
     override suspend fun leave(householdId: String): Leaving =
         when {
             transferOnLeave -> Leaving.Owner.also { owner = ME }
@@ -128,11 +133,16 @@ private class Server(
             else -> Leaving.Failed
         }
 
-    /** As the real one: the soft delete, then the cleanup, then the clear; a failed cleanup or clear still Deleted. */
+    /**
+     * As the real one: the soft delete, then the cleanup, the unshare of the own lists, then the clear; a failed
+     * cleanup, unshare or clear is still Deleted.
+     */
     override suspend fun deleteHousehold(householdId: String): Deletion {
         if (deletedElsewhere) deleted = true
         val softDeleted = householdId == HOME && !deleted && owner == ME && write("softDelete") { deleted = true }
-        if (softDeleted && write("cleanUp") { members.clear() }) write("clearHouseholdId") { this.householdId = null }
+        if (softDeleted && write("cleanUp") { members.clear() } && write("unshare")) {
+            write("clearHouseholdId") { this.householdId = null }
+        }
         return when {
             softDeleted -> Deletion.Deleted
             deleted || owner != ME -> Deletion.NotOwner
@@ -175,11 +185,16 @@ private val scenarios: Map<String, Pair<() -> Server, List<String>>> =
     mapOf(
         "a plain member" to ({ Server() } to listOf("leave")),
         "the last member" to
-            ({ Server(owner = ME, members = mutableSetOf(ME)) } to listOf("softDelete", "cleanUp", "clearHouseholdId")),
+            (
+                { Server(owner = ME, members = mutableSetOf(ME)) } to
+                    listOf("softDelete", "cleanUp", "unshare", "clearHouseholdId")
+            ),
         "no household" to ({ Server(householdId = null, members = mutableSetOf(OTHER)) } to emptyList()),
-        "removed" to ({ Server(members = mutableSetOf(OTHER)) } to listOf("clearHouseholdId")),
-        "the own tombstone" to ({ Server(owner = ME, deleted = true) } to listOf("cleanUp", "clearHouseholdId")),
-        "another's tombstone" to ({ Server(deleted = true) } to listOf("deleteOwnMember", "clearHouseholdId")),
+        "removed" to ({ Server(members = mutableSetOf(OTHER)) } to listOf("unshare", "clearHouseholdId")),
+        "the own tombstone" to
+            ({ Server(owner = ME, deleted = true) } to listOf("cleanUp", "unshare", "clearHouseholdId")),
+        "another's tombstone" to
+            ({ Server(deleted = true) } to listOf("unshare", "deleteOwnMember", "clearHouseholdId")),
     )
 
 /** One phone over [server]; its fakes and the server share the server's steps. A restart keeps the [marker]. */
@@ -354,7 +369,8 @@ class DeleteAccountTest :
                 val elsewhere = DeletingPhone(Server(owner = ME, members = mutableSetOf(ME)), backgroundScope)
                 elsewhere.server.deletedElsewhere = true
                 elsewhere.delete(PASSWORD) shouldBe DELETED
-                elsewhere.steps shouldBe SIGNED_IN + listOf("cleanUp", "clearHouseholdId") + GONE + SIGNED_OUT
+                elsewhere.steps shouldBe
+                    SIGNED_IN + listOf("cleanUp", "unshare", "clearHouseholdId") + GONE + SIGNED_OUT
             }
         }
 

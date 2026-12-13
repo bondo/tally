@@ -61,6 +61,11 @@ private class RemovedStart : HouseholdStart {
         uid: String,
         householdId: String,
     ) = true
+
+    override suspend fun unshareOwnLists(
+        uid: String,
+        householdId: String,
+    ) = true
 }
 
 /** One phone: Firestore's copy, the household-name copy and the self-heal, cleared as one [userData]. */

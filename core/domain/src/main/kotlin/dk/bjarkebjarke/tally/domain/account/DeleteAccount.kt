@@ -197,13 +197,18 @@ class DeleteAccount(
                 null -> Failed
             }
 
-        /** A tombstone's or a removal's writes as the self-heal's; none when the reads disagree (a removal between). */
+        /**
+         * A tombstone's or a removal's writes as the self-heal's: the owner's cleanup, the unshare of the own lists,
+         * P6's delete, then the clear; none when the reads disagree (a removal between).
+         */
         private suspend fun settled(step: SelfHealStep): Boolean {
             val own = step.deleteOwnMemberIn
             val tombstone = step.cleanUpIn
+            val shared = step.unshareIn
             if (!step.clear) return true
-            return (own == null || write { start.deleteOwnMember(uid, own) }) &&
-                (tombstone == null || write { start.cleanUpDeleted(uid, tombstone) }) &&
+            return (tombstone == null || write { start.cleanUpDeleted(uid, tombstone) }) &&
+                (shared == null || write { start.unshareOwnLists(uid, shared) }) &&
+                (own == null || write { start.deleteOwnMember(uid, own) }) &&
                 write { start.clear(uid) }
         }
     }
