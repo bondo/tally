@@ -516,9 +516,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-20.2 | Data&#58; items 2, after a denied item write 1&#58; the server read-back, the classification, the resend… | blocked | M2-20.1 | implementer |  |
 | M2-20.4 | Data&#58; items 2, after a denied item write 2&#58; the replay of later changes once a denied create's i… | blocked | M2-20.2 | implementer |  |
 | M2-21 | Data&#58; share, stop sharing and the two-phase list delete's pass (part 1 of M2-21) | done | M2-20, M2-11 | implementer |  |
-| M2-21.1 | Data&#58; the list delete's resume at an app start and the two-client tests (part 2 of M2-21) | ready | M2-21 | implementer |  |
+| M2-21.1 | Data&#58; the list delete's resume at an app start and the two-client tests (part 2 of M2-21) | in progress | M2-21 | implementer | [#853](https://github.com/bondo/tally/issues/853) |
 | M2-21.2 | App&#58; run the list delete's resume at each signed-in start (part 3 of M2-21) | blocked | M2-21.1 | implementer |  |
-| M2-22 | Data&#58; list parts of Leave and the self-heal (unshare own lists before the batch or the clear) | ready | M2-21, M2-14 | implementer |  |
+| M2-22 | Data&#58; list parts of Leave and the self-heal (unshare own lists before the batch or the clear) | in progress | M2-21, M2-14 | implementer | [#852](https://github.com/bondo/tally/issues/852) |
 | M2-23 | Data&#58; list part of Remove member, at removal and at the owner's start (#574) | blocked | M2-22, M2-44 | implementer |  |
 | M2-24 | Account deletion&#58; the AUTH-04 list steps in DeleteAccount's order, bound in the app graph, with th… | blocked | M2-40, M2-22 | implementer |  |
 | M2-40 | Data&#58; the AUTH-04 list calls over Firebase with emulator tests, not yet called by the account del… | ready | M2-12, M2-21, M1-32 | implementer |  |
@@ -619,9 +619,9 @@ flowchart LR
     n3["M2-20.1 Data: items 2, two phones racing coun… (blocked)"]:::blocked
     n4["M2-20.2 Data: items 2, after a denied item w… (blocked)"]:::blocked
     n5["M2-20.4 Data: items 2, after a denied item w… (blocked)"]:::blocked
-    n6["M2-21.1 Data: the list delete's resume at an a… (ready)"]:::ready
+    n6["M2-21.1 Data: the list delete's resume at an a… (in progress)"]:::progress
     n7["M2-21.2 App: run the list delete's resume at e… (blocked)"]:::blocked
-    n8["M2-22 Data: list parts of Leave and the self-… (ready)"]:::ready
+    n8["M2-22 Data: list parts of Leave and the self-… (in progress)"]:::progress
     n9["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
     n10["M2-24 Account deletion: the AUTH-04 list step… (blocked)"]:::blocked
     n11["M2-40 Data: the AUTH-04 list calls over Fireb… (ready)"]:::ready
