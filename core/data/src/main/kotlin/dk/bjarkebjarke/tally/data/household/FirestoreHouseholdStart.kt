@@ -26,9 +26,8 @@ import kotlinx.coroutines.tasks.await
  * tombstone read while `householdId` points at it), the delete of the caller's own member doc (P6 under a tombstone,
  * M1-31.1), the owner's delete of leftover removed markers (M1-31.3.1), the tombstone owner's cleanup (M1-31.5), the
  * unshare of the caller's own lists (M2-22) and the users-doc clear, which the rules allow only once the own member doc
- * is gone (M1-08). A read of the live
- * household doc saves its name in [names] (PLAN 3.1 HH-06 household name). Signed out, for another uid, or on the
- * instance a sign-out terminated, it reads nothing and writes nothing.
+ * is gone (M1-08). A read of the live household doc saves its name in [names] (PLAN 3.1 HH-06 household name). Signed
+ * out, for another uid, or on the instance a sign-out terminated, it reads nothing and writes nothing.
  */
 class FirestoreHouseholdStart(
     private val session: FirestoreSession,
@@ -98,7 +97,7 @@ class FirestoreHouseholdStart(
         householdId: String,
     ): Boolean =
         AndroidSectionTracer.section("selfHeal:markers") {
-            deletesAs(uid) { db -> deletePaged(db) { db.collection("$HOUSEHOLDS/$householdId/$REMOVED") } }
+            writesAs(uid) { db -> deletePaged(db) { db.collection("$HOUSEHOLDS/$householdId/$REMOVED") } }
         }
 
     /**
@@ -108,22 +107,22 @@ class FirestoreHouseholdStart(
     override suspend fun cleanUpDeleted(
         uid: String,
         householdId: String,
-    ): Boolean = deletesAs(uid) { db -> cleanUpTombstone(db, householdId) }
+    ): Boolean = writesAs(uid) { db -> cleanUpTombstone(db, householdId) }
 
     /** The caller's own lists shared with [householdId], unshared in pages ([unshareListsOf]). */
     override suspend fun unshareOwnLists(
         uid: String,
         householdId: String,
-    ): Boolean = deletesAs(uid) { db -> unshareListsOf(db, uid, householdId) }
+    ): Boolean = writesAs(uid) { db -> unshareListsOf(db, uid, householdId) }
 
-    /** [deletes] (or the unshare's updates) for the signed-in [uid] only; false when one failed. */
-    private suspend fun deletesAs(
+    /** [writes] for the signed-in [uid] only; false when one failed. */
+    private suspend fun writesAs(
         uid: String,
-        deletes: suspend (FirebaseFirestore) -> Unit,
+        writes: suspend (FirebaseFirestore) -> Unit,
     ): Boolean {
         if (signedInUid() != uid) return false
         return try {
-            deletes(session.firestore())
+            writes(session.firestore())
             true
         } catch (expected: FirebaseFirestoreException) {
             false

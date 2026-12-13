@@ -12,9 +12,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The start-up self-heal's reads and its writes, P6's delete and the clear (PLAN 3.1 users/{uid}), the owner's delete
- * of leftover removed markers (PLAN 3.1 Remove member) and the tombstone owner's cleanup (Delete household), from the
- * server, for the user Firebase Auth has signed in. An implementation throws nothing but `CancellationException`.
+ * The start-up self-heal's reads and its writes, the unshare of the own lists, P6's delete and the clear (PLAN 3.1
+ * users/{uid}), the owner's delete of leftover removed markers (PLAN 3.1 Remove member) and the tombstone owner's
+ * cleanup (Delete household), from the server, for the user Firebase Auth has signed in. An implementation throws
+ * nothing but `CancellationException`.
  */
 interface HouseholdStart {
     /** The signed-in user's uid, or null while signed out. Asks no server. */
