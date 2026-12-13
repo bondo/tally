@@ -14,8 +14,8 @@ import dk.bjarkebjarke.tally.domain.list.TallyList
 import kotlinx.coroutines.tasks.await
 
 /**
- * The lazy anonymise of former members over Firestore (M2-25; M2.md L6, Q1 A; PLAN 3.1 Items, 3.2), for the open
- * list to run on its first snapshots from the server (M2-25.2 calls it). It nulls the uids [FormerMembers]
+ * The lazy anonymise of former members over Firestore (M2-25; M2.md L6, Q1 A; PLAN 3.1 Items, 3.2), which the open
+ * list runs on its first snapshots from the server ([FirestoreItems.open], M2-25.2). It nulls the uids [FormerMembers]
  * names, with the household's members read from the server, never from the phone's copy (a cached member set can miss
  * a person who rejoined, or hold one who left), and the caller's own uid always counted as current. When no uid is
  * anyone's but the list's creator's and the caller's, there is no member read (PLAN 3.3). Each page of
