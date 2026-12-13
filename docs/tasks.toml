@@ -3128,11 +3128,21 @@ notes = "Split before review (section 7.1, about 600 counted lines in full): thi
 id = "M2-21.1"
 title = "Data: the list delete's resume at an app start and the two-client tests (part 2 of M2-21)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-21"]
-notes = "Split from M2-21 before review (section 7.1). area:sync-merge. Lists.finishDeletes (port, FakeLists, contract test with a property test over creators, households and flags): waitForPendingWrites() first, then server queries createdBy == uid and sharedWith == householdId, each with deleting == true (equality filters only, L11; a denied query skips only itself), and M2-21's ListDeletePass on each list found. Emulator tests: two clients finishing one delete, client 2 reading its page before client 1 deletes the list (both end with list and items gone, neither reports access lost, no retry loop); a crash after the flag and after a page (PassStep hook), run again, list and items gone; a member finishes a flagged shared list at their start; an add on another client after the flag is denied; a member (not the creator) flags and deletes a shared list; a denied list delete (the last step) after another finisher deleted the list (self-review of M2-21 part 1). Count the pass (the items read once, the list rules read and, for a shared list, the household's two) and the two start queries in ReadEstimate and PLAN 3.3's table (R1-05 of #840). The second client is a FirebaseApp of its own (FirebaseEmulator.secondApp, as M2-20.1 plans; whichever lands first adds it). ~350"
+notes = "Split from M2-21 before review (section 7.1). area:sync-merge. Lists.finishDeletes (port, FakeLists, contract test with a property test over creators, households and flags): waitForPendingWrites() first, then server queries createdBy == uid and sharedWith == householdId, each with deleting == true (equality filters only, L11; a denied query skips only itself), and M2-21's ListDeletePass on each list found. Emulator tests: two clients finishing one delete, client 2 reading its page before client 1 deletes the list (both end with list and items gone, neither reports access lost, no retry loop); a crash after the flag and after a page (PassStep hook), run again, list and items gone; a member finishes a flagged shared list at their start; an add on another client after the flag is denied; a member (not the creator) flags and deletes a shared list; a denied list delete (the last step) after another finisher deleted the list (self-review of M2-21 part 1). The read count went to M2-21.1.1 (split before review, section 7.1). The second client is a FirebaseApp of its own (FirebaseEmulator.secondApp, as M2-20.1 plans; whichever lands first adds it). ~350"
+
+[[task]]
+id = "M2-21.1.1"
+title = "Domain: count the list delete's pass and its start-time resume in ReadEstimate (part 4 of M2-21)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-21", "M2-21.1"]
+notes = "Split from M2-21.1 before review (section 7.1). Count the pass (the items read once, the items query's rules read of the list and, for a shared list, the household's two; each retry again) and the resume's two start queries (deleting == true, billed as the overview's two) in ReadEstimate and PLAN 3.3's table (R1-05 of #840). Also the writes' rules reads (S1-01 of M2-21.1's self-review): each page batch of 5 reads the list once, and for a member the household's two; the list delete reads the household's two for a member; for a 2,000-item shared list about 1,200 reads beside the 2,003 query reads. Property tests over items and shared. ~80"
 
 [[task]]
 id = "M2-21.2"
@@ -3301,7 +3311,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-29", "M2-20", "M2-19.1.1", "M2-31.1", "M2-31.2", "M2-31.3"]
+depends_on = ["M2-29", "M2-20", "M2-19.1.1", "M2-31.1", "M2-31.2", "M2-31.2.1", "M2-31.3"]
 notes = "Split into M2-31.1 to M2-31.3 before review (PR size, ORCHESTRATION 7.1); this row is the last part: the route (open the list, leave it when it is gone) and the open-list route in MainActivity, the navigation test (a list just created from M2-30.4 opens on the empty state, with its Compose test) and the last-opened write seen end to end. Original notes: ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.4 (dialog M2-30.1) opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
 
 [[task]]
@@ -3316,13 +3326,23 @@ notes = "Split from M2-31 before review. OpenListViewModel (sorted items per lis
 
 [[task]]
 id = "M2-31.2"
-title = "Open list 2: the screen of wireframes 05 and 22: summary line, Show only missing, rows with I have it, Add item (part 2 of M2-31)"
+title = "Open list 2: the screen of wireframes 05 and 22: summary line, rows with I have it, Add item (part 2 of M2-31)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-31.1"]
+notes = "Split from M2-31 before review. OpenListScreen over OpenListUiState.Loaded: heading with the list name, 'n of m' and Private or Shared by <name>, rows with the checkbox labelled 'I have it: <name>' (M2.md L13) that ticks without opening the item and a row tap to edit (callbacks; the sheets are M2-32), Add item, 30+ items reachable by scrolling, long names wrap, the summary line fixed above the rows. Compose tests per criterion in en and da (ITEM-04.1, ITEM-04.3, ITEM-04.4, ITEM-05.1, ITEM-05.3, ITEM-05.4). Split 2026-12-13 (573 counted lines, decision 7666664208 on #855): the filter chip and the years of a collection row are M2-31.2.1"
+
+[[task]]
+id = "M2-31.2.1"
+title = "Open list 2.1: Show only missing chip and the years of a collection row (part 2 of M2-31, split from M2-31.2)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-31.1"]
-notes = "Split from M2-31 before review. OpenListScreen over OpenListUiState.Loaded: heading with the list name, 'n of m' and Private or Shared by <name>, the filter chip, rows with the checkbox labelled 'I have it: <name>' (M2.md L13) that ticks without opening the item and a row tap to edit (callbacks; the sheets are M2-32), years of a collection row (each only if set, 'Re-released' label), Add item, 30+ items reachable by scrolling, long names wrap. Compose tests per criterion in en and da (ITEM-04.1, ITEM-04.3, ITEM-04.4, ITEM-05.1 to ITEM-05.4, ITEM-05.6)"
+depends_on = ["M2-31.2"]
+notes = "Split from M2-31.2 on 2026-12-13 for size (573 counted lines; decision 7666664208 on #855). The 'Show only missing' FilterChip in the summary header (a check icon when on, ic_check, `open_list_show_only_missing` en and da; the view model's showOnlyMissing and onlyMissing exist already) and the years of a collection row (each only if set, 'Re-released' label, `open_list_re_released` en and da; a plain list shows none). Compose tests per criterion in en and da (ITEM-05.6, the years part of ITEM-05.2): the chip turns the filter on and off, is selected only while on, stays in view while scrolling; a year shown only if set; no years on a plain list"
 
 [[task]]
 id = "M2-31.3"
@@ -3331,7 +3351,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-31.2"]
+depends_on = ["M2-31.2", "M2-31.2.1"]
 notes = "Split from M2-31 before review. The empty list (ITEM-05.5): title, body per list type (years now or later on a collection), 'No items yet' with Private or Shared and, on a collection, its type, Add item; 'You have them all' when the filter hides every item. Goldens of the collection list, the plain list and the empty collection (en, da, light, dark, Danish 200 %: OpenListCollection, OpenListPlain, OpenListEmpty; the PR needs the golden-update label)"
 
 [[task]]
@@ -3981,7 +4001,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-20.1", "M2-20.2", "M2-20.3", "M2-20.4", "M2-21", "M2-21.1", "M2-21.2", "M2-22", "M2-23", "M2-24", "M2-25", "M2-25.1", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-20.1", "M2-20.2", "M2-20.3", "M2-20.4", "M2-21", "M2-21.1", "M2-21.1.1", "M2-21.2", "M2-22", "M2-23", "M2-24", "M2-25", "M2-25.1", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
 notes = "Opus worker (docs/reviews/README.md 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace_check.py check --milestone M2, the coverage donuts); story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
@@ -4924,7 +4944,7 @@ notes = "Owner decision 7562826131 item 1 on #733. Incident: #742 deleted script
 id = "M1-231"
 title = "Tooling: scripts/round_rows.py writes the metrics:round rows and the PR review table from the findings comments, run by the sweep's archive mode"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-228", "M1-229", "M1-230"]

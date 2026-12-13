@@ -7,7 +7,11 @@ import dk.bjarkebjarke.tally.testing.FakeLists
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
+import io.kotest.property.arbitrary.arbitrary
+import io.kotest.property.arbitrary.boolean
 import io.kotest.property.arbitrary.element
+import io.kotest.property.arbitrary.list
+import io.kotest.property.arbitrary.orNull
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 import kotlinx.coroutines.flow.first
@@ -16,6 +20,7 @@ import java.time.Instant
 
 // trace: M2-18 LIST-01.1 LIST-02.3 LIST-02.4 LIST-03.1 LIST-03.2
 // trace: M2-21 VIS-02.1 VIS-02.3 VIS-04.1 LIST-04.1
+// trace: M2-21.1 LIST-04.1
 
 private fun seeded(
     id: String,
@@ -182,6 +187,42 @@ class ListsTest :
                 lists.delete("s") shouldBe ListDeletion.Deleted
                 listOf("t", "a", "nope").forEach { lists.delete(it) shouldBe ListDeletion.Failed }
                 lists.all.map { it.id } shouldBe listOf("t")
+            }
+        }
+
+        test("finishDeletes finishes the flagged lists of both start queries, each once, and nothing else") {
+            runTest {
+                val lists = FakeLists("me", householdId = "h")
+                val kept = listOf(seeded("a", "me", null), seeded("s", "you", "h"), seeded("t", "you", "other", true))
+                kept.forEach(lists::seed)
+                listOf(seeded("d", "me", null, true), seeded("e", "me", "h", true), seeded("f", "you", "h", true))
+                    .forEach(lists::seed)
+                lists.finishDeletes() shouldBe listOf("d", "e", "f").associateWith { ListDeletion.Deleted }
+                lists.all shouldBe kept
+                lists.finishDeletes() shouldBe emptyMap()
+            }
+        }
+
+        test(
+            "finishDeletes removes exactly the flagged lists its queries return, also in no household, over any lists",
+        ) {
+            val anyList =
+                arbitrary {
+                    val sharedWith = Arb.element("h", "other").orNull().bind()
+                    seeded("l${it.random.nextInt()}", Arb.element("me", "you").bind(), sharedWith, Arb.boolean().bind())
+                }
+            checkAll(Arb.list(anyList, 0..8), Arb.element("h", "other").orNull()) { seeds, household ->
+                runTest {
+                    val lists = FakeLists("me", householdId = household)
+                    val unique = seeds.distinctBy { it.id }
+                    unique.forEach(lists::seed)
+                    val finished =
+                        unique.filter {
+                            it.deleting && (it.createdBy == "me" || (household != null && it.sharedWith == household))
+                        }
+                    lists.finishDeletes() shouldBe finished.associate { it.id to ListDeletion.Deleted }
+                    lists.all shouldBe unique - finished.toSet()
+                }
             }
         }
     })

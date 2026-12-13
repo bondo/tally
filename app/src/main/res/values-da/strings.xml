@@ -217,4 +217,8 @@
     <string name="new_list_type_fixed">Typen kan ikke ændres senere.</string>
     <string name="new_list_cancel">Annuller</string>
     <string name="new_list_create">Opret</string>
+    <string name="open_list_back">Tilbage</string>
+    <string name="open_list_have_it">Jeg har den: %1$s</string>
+    <string name="open_list_add_item">Tilføj ting</string>
+    <string name="open_list_edit">Rediger</string>
 </resources>

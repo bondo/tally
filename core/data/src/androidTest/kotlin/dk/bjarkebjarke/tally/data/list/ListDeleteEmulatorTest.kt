@@ -28,6 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-21 LIST-04.1
+// trace: M2-21.1 LIST-04.1
 
 /**
  * M2-21's delete on the emulators (`ui` job) with the project's rules: the flagging client's pass of PLAN 3.1 Delete
@@ -156,6 +157,17 @@ class ListDeleteEmulatorTest {
             atStep = { if (it == PassStep.READ) deleteAsAnotherFinisher(id) }
             assertEquals(ListDeletion.Deleted, lists.delete(id))
             assertEquals(listOf(PassStep.FLAG, PassStep.READ), steps) // the page was denied, the re-read too
+            atStep = {}
+            assertGone(id)
+        }
+
+    @Test
+    fun aDeniedListDeleteAfterAnotherFinisherDeletedTheListEndsAsDeleted() =
+        on.emulatorTest {
+            val id = listWith(5) // one page; another finisher deletes the list before this pass's last step (M2-21.1)
+            atStep = { if (it == PassStep.PAGE) deleteAsAnotherFinisher(id) }
+            assertEquals(ListDeletion.Deleted, lists.delete(id))
+            assertEquals(listOf(PassStep.FLAG, PassStep.READ, PassStep.PAGE), steps) // the re-read denied: no retry
             atStep = {}
             assertGone(id)
         }

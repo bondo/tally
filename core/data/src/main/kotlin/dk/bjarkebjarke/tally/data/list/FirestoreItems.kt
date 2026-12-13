@@ -346,7 +346,12 @@ class FirestoreItems internal constructor(
 
 private const val UNKNOWN = "unknown"
 
-private fun FirestoreSession.list(listId: String) = firestore().collection("lists").document(listId.ifBlank { UNKNOWN })
+internal fun FirestoreSession.list(listId: String) =
+    firestore().collection("lists").document(
+        listId.ifBlank {
+            UNKNOWN
+        },
+    )
 
 private fun FirestoreSession.items(listId: String) = list(listId).collection("items")
 
