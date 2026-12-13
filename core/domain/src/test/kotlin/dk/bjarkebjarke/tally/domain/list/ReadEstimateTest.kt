@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import dk.bjarkebjarke.tally.domain.list.ReadEstimate.AnonymiseRun
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
@@ -21,6 +23,40 @@ class ReadEstimateTest :
         test("an open list reads the list doc, its items and the rules' reads of the list") {
             ReadEstimate.openList(items = 300, shared = false) shouldBe 1 + 300 + 1
             ReadEstimate.openList(items = 300, shared = true) shouldBe 1 + 300 + 3
+        }
+
+        test("the anonymise of a shared list adds its members query, each page's rules reads and each nulled uid's") {
+            val base = ReadEstimate.openList(items = 300, shared = true)
+            ReadEstimate.openList(300, true, AnonymiseRun(members = 4, pages = 2, nulled = 3)) shouldBe
+                base + (4 + 2) + 2 * (1 + 2) + 3
+            // every uid the creator's or the caller's: no members query, no page (#849)
+            ReadEstimate.openList(300, true, AnonymiseRun(members = 0)) shouldBe base
+        }
+
+        test("the anonymise of a private list reads no members and no member doc per nulled uid") {
+            ReadEstimate.openList(5, false, AnonymiseRun(members = 3, pages = 1, nulled = 2)) shouldBe
+                ReadEstimate.openList(items = 5, shared = false) + 1
+        }
+
+        test("each read again reads at most the list doc, a page's items and its former uids' member docs") {
+            val run = AnonymiseRun(members = 4, pages = 2, nulled = 3)
+            // per document at most the rules' read of the list doc and, on a shared list, the household's two
+            ReadEstimate.openList(300, true, run.copy(rereads = 2)) shouldBe
+                ReadEstimate.openList(300, true, run) + 2 * (1 + 3 + 2 * 3) * (1 + 1 + 2)
+            ReadEstimate.openList(5, false, AnonymiseRun(rereads = 1)) shouldBe
+                ReadEstimate.openList(5, false) + (1 + 3) * (1 + 1)
+        }
+
+        test("the anonymise's reads grow with each count on a shared list, and no count is negative") {
+            checkAll(Arb.int(0..50), Arb.int(0..20), Arb.int(0..60), Arb.int(0..2)) { members, pages, nulled, rereads ->
+                val run = AnonymiseRun(members, pages, nulled, rereads)
+                val base = ReadEstimate.openList(10, true, run)
+                ReadEstimate.openList(10, true, run.copy(members = members + 1)) shouldBeGreaterThan base
+                ReadEstimate.openList(10, true, run.copy(pages = pages + 1)) shouldBeGreaterThan base
+                ReadEstimate.openList(10, true, run.copy(nulled = nulled + 1)) shouldBeGreaterThan base
+                ReadEstimate.openList(10, true, run.copy(rereads = rereads + 1)) shouldBeGreaterThan base
+            }
+            shouldThrow<IllegalArgumentException> { AnonymiseRun(nulled = -1) }
         }
 
         test("a query that returns nothing is still billed one read (R1-04)") {
