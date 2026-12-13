@@ -44,7 +44,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
@@ -63,15 +62,15 @@ import java.util.concurrent.atomic.AtomicBoolean
  * item (M2-20.3). Per-process state: a delete notes an unsent add's estimated `createdAt`, which only an Undo through
  * the same instance reads, so it is bound `@Singleton` (the app's ListModule and its test module, M2-31.1) and a delete
  * and its Undo go through one instance. An open list's first state read from the server runs the lazy anonymise of
- * former members beside the screen ([FirestoreFormerMembers], M2-25.2).
+ * former members beside the screen ([FirestoreFormerMembers], M2-25.2). Every item write goes through [ItemCommits],
+ * which classifies a denied one and resends it or tells of it ([denials], M2-20.2).
  */
 class FirestoreItems internal constructor(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
     private val currentYear: () -> Int,
     private val formerMembers: FirestoreFormerMembers, // the tests' seam
-    @Suppress("UnusedPrivateProperty") // justified: a stub for the failing tests, replaced in the next commit
-    private val classified: (DeniedWrite) -> Unit = {}, // the tests' seam
+    classified: (DeniedWrite) -> Unit = {}, // the tests' seam
 ) : Items {
     constructor(
         session: FirestoreSession,
@@ -81,8 +80,9 @@ class FirestoreItems internal constructor(
 
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
-    /** Stubbed till the next commit (test first). */
-    override val denials: Flow<ItemDenial> = emptyFlow()
+    private val commits = ItemCommits(session, auth, classified)
+
+    override val denials: Flow<ItemDenial> get() = commits.denials
 
     /** `listId/itemId` of the items last deleted while the copy's `createdAt` was this phone's estimate: add unsent. */
     private val estimated: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -179,12 +179,11 @@ class FirestoreItems internal constructor(
         return try {
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
             val item = session.items(listId).document()
-            commit(
+            commits.commit(
                 listId,
                 checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, false), null)),
                 created,
                 uid,
-                item,
             )
             ItemAdd.Added(item.id)
         } catch (expected: IllegalStateException) {
@@ -245,10 +244,10 @@ class FirestoreItems internal constructor(
     ): ItemSave =
         try {
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
-            val ref = session.items(listId).document(item.id)
-            if (plan.changed.isNotEmpty()) ref.update(plan.changed.associate { value(it, fields) } + stamp(uid))
+            val edit = CountedWrites.batch(ItemChange.Edit(item.id), item.have).takeIf { plan.changed.isNotEmpty() }
+            edit?.let { commits.commit(listId, it, plan.changed.associate { field -> value(field, fields) }, uid) }
             plan.flip?.let { flip ->
-                CountedWrites.batch(flip, item.have)?.let { commit(listId, it, mapOf(HAVE to flip.have), uid, ref) }
+                CountedWrites.batch(flip, item.have)?.let { commits.commit(listId, it, mapOf(HAVE to flip.have), uid) }
             }
             ItemSave.Saved
         } catch (expected: IllegalStateException) {
@@ -269,7 +268,7 @@ class FirestoreItems internal constructor(
             uid == null || !listed -> ItemTick.Failed
             item == null -> ItemTick.Removed
             batch == null -> ItemTick.Queued
-            else -> queued(ItemTick.Queued, ItemTick.Failed) { commit(listId, batch, mapOf(HAVE to have), uid) }
+            else -> queued(ItemTick.Queued, ItemTick.Failed) { commits.commit(listId, batch, mapOf(HAVE to have), uid) }
         }
     }
 
@@ -293,7 +292,7 @@ class FirestoreItems internal constructor(
 
             else -> {
                 queued(ItemDelete.Deleted(item), ItemDelete.Failed) {
-                    commit(listId, batch, emptyMap(), uid)
+                    commits.commit(listId, batch, emptyMap(), uid)
                     val key = "$listId/${item.id}" // noted per delete, so a later delete of a sent add clears it
                     if (doc.getTimestamp(CREATED_AT, NONE) == null) estimated += key else estimated -= key
                 }
@@ -315,36 +314,8 @@ class FirestoreItems internal constructor(
             uid == null || list == null || created == null -> ItemUndo.Failed
             back -> ItemUndo.Queued
             CountedWrites.isFull(list.itemCount) -> ItemUndo.ListFull
-            else -> queued(ItemUndo.Queued, ItemUndo.Failed) { commit(listId, batch, created, uid) }
+            else -> queued(ItemUndo.Queued, ItemUndo.Failed) { commits.commit(listId, batch, created, uid) }
         }
-    }
-
-    /**
-     * The item write of [batch] on its item, or [ref], with [fields], stamped by [uid], and, when it counts something,
-     * the list's counter update (M2.md L2): the add, a Save's flip, a tick, a delete and an Undo. Queued, not awaited.
-     */
-    private fun commit(
-        listId: String,
-        batch: ItemBatch,
-        fields: Map<String, Any?>,
-        uid: String,
-        ref: DocumentReference = session.items(listId).document(batch.change.itemId),
-    ) {
-        val stamped = fields + stamp(uid)
-        val write = session.firestore().batch()
-        when (batch.write) {
-            ItemWrite.Create -> write.set(ref, stamped)
-            ItemWrite.Update -> write.update(ref, stamped)
-            ItemWrite.Delete -> write.delete(ref)
-        }
-        batch.countedItem?.let { counted ->
-            val counts =
-                listOf("itemCount" to batch.itemCountDelta, "haveCount" to batch.haveCountDelta)
-                    .filter { it.second != 0 }
-                    .associate { (key, delta) -> key to FieldValue.increment(delta.toLong()) }
-            write.update(session.list(listId), counts + mapOf("countedItem" to counted, UPDATED_AT to NOW))
-        }
-        write.commit()
     }
 
     private companion object {
@@ -361,7 +332,7 @@ internal fun FirestoreSession.list(listId: String) =
         },
     )
 
-private fun FirestoreSession.items(listId: String) = list(listId).collection("items")
+internal fun FirestoreSession.items(listId: String) = list(listId).collection("items")
 
 /** The open list in the phone's copy, which its listener keeps; null when it is not there or being deleted. */
 private suspend fun FirestoreSession.cachedList(listId: String): TallyList? =
@@ -411,13 +382,13 @@ private fun years(
 ) = listOfNotNull(release?.let { RELEASE to it }, reRelease?.let { RE_RELEASE to it })
 
 private const val NAME = "name"
-private const val HAVE = "have"
+internal const val HAVE = "have"
 private const val RELEASE = "releaseYear"
 private const val RE_RELEASE = "reReleaseYear"
-private const val CREATED_BY = "createdBy"
+internal const val CREATED_BY = "createdBy"
 private const val CREATED_AT = "createdAt"
-private const val UPDATED_AT = "updatedAt"
-private val NOW: FieldValue = FieldValue.serverTimestamp()
+internal const val UPDATED_AT = "updatedAt"
+internal val NOW: FieldValue = FieldValue.serverTimestamp()
 
 private suspend fun cached(ref: () -> DocumentReference): DocumentSnapshot? =
     try {
@@ -426,7 +397,7 @@ private suspend fun cached(ref: () -> DocumentReference): DocumentSnapshot? =
         null // not in the copy, or the instance was terminated
     }
 
-private fun stamp(uid: String) = mapOf(UPDATED_AT to NOW, "updatedBy" to uid)
+internal fun stamp(uid: String) = mapOf(UPDATED_AT to NOW, "updatedBy" to uid)
 
 /** A changed field's new value; a cleared year is removed. */
 private fun value(
