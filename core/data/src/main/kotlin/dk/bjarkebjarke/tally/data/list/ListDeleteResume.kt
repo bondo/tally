@@ -13,12 +13,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 
 /**
- * The resume of PLAN 3.1 Delete list at an app start (M2-21.1, `Lists.finishDeletes`). First `waitForPendingWrites()`,
- * so a flag this phone queued before its process ended is on the server before any query (offline the wait never
- * answers). Then the flagged lists from the server through the two start queries, `createdBy == uid` and, while
- * [membership] names a household, `sharedWith == householdId`, each with `deleting == true` (equality filters only,
- * M2.md L11); a query that fails (denied, as for a household the user was removed from, or offline) skips only itself.
- * Then a [ListDeletePass] on each list found, one after the other; [after] runs after each [PassStep] (tests).
+ * PLAN 3.1 Delete list's resume at an app start (M2-21.1, `Lists.finishDeletes`): `waitForPendingWrites()` first, so a
+ * flag this phone queued before its process ended reaches the server before any query. Then the server queries
+ * `createdBy == uid` and, while [membership] names a household, `sharedWith == householdId`, each with `deleting ==
+ * true` (equality filters only, M2.md L11; a failed query, denied or offline, skips only itself), and a
+ * [ListDeletePass] on each list found; [after] runs after each [PassStep] (tests).
  */
 internal class ListDeleteResume(
     private val session: FirestoreSession,
@@ -36,7 +35,7 @@ internal class ListDeleteResume(
                 .first()
                 ?.takeIf { it.uid == uid }
                 ?.householdId
-        val found = flagged(db, CREATED_BY, uid) + household?.let { flagged(db, SHARED_WITH, it) }.orEmpty()
+        val found = flagged(db, "createdBy", uid) + household?.let { flagged(db, "sharedWith", it) }.orEmpty()
         return found.distinctBy { it.id }.associate { it.id to ListDeletePass(it, after).run {} }
     }
 
@@ -58,7 +57,7 @@ internal class ListDeleteResume(
         try {
             started {
                 db
-                    .collection(LISTS)
+                    .collection("lists")
                     .whereEqualTo(field, value)
                     .whereEqualTo(ListDeletePass.DELETING, true)
                     .get(Source.SERVER)
@@ -66,10 +65,4 @@ internal class ListDeleteResume(
         } catch (expected: FirebaseFirestoreException) {
             emptyList() // denied or offline: this query only
         }
-
-    private companion object {
-        const val LISTS = "lists"
-        const val CREATED_BY = "createdBy"
-        const val SHARED_WITH = "sharedWith"
-    }
 }

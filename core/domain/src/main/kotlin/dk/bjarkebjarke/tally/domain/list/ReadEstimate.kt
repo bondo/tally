@@ -44,10 +44,7 @@ object ReadEstimate {
         shared: Boolean,
     ): Int = billed(items) + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS else 0
 
-    /**
-     * The resume's two start queries (M2-21.1), each with `deleting == true`: [own] and [shared] flagged list docs
-     * returned, billed as [overviewOpen]'s two, the shared one only [inHousehold]. Then a [deletePass] per list found.
-     */
+    /** The resume's two flagged-list queries (M2-21.1), billed as [overviewOpen]'s; then a [deletePass] per list. */
     fun finishDeletes(
         own: Int,
         shared: Int,

@@ -1,12 +1,14 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
@@ -40,23 +42,20 @@ class ListResumeEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val steps = mutableListOf<PassStep>()
     private var atStep: suspend (PassStep) -> Unit = {}
-    private val lists by lazy {
-        FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) {
-            steps += it
-            atStep(it)
-        }
-    }
+    private val lists by lazy { listsOn(on.session, on.auth, steps) { atStep } }
     private val items by lazy { FirestoreItems(on.session, on.auth) }
     private var phone: SecondPhone? = null
     private val phone2 get() = phone ?: SecondPhone(on).also { phone = it }
     private val steps2 = mutableListOf<PassStep>()
     private var atStep2: suspend (PassStep) -> Unit = {}
-    private val lists2 by lazy {
-        FirestoreLists(phone2.session, phone2.auth, FirestoreCurrentMembership(phone2.session, phone2.auth)) {
-            steps2 += it
-            atStep2(it)
-        }
-    }
+    private val lists2 by lazy { listsOn(phone2.session, phone2.auth, steps2) { atStep2 } }
+
+    private fun listsOn(
+        session: FirestoreSession,
+        auth: FirebaseAuth,
+        steps: MutableList<PassStep>,
+        at: () -> suspend (PassStep) -> Unit,
+    ) = FirestoreLists(session, auth, FirestoreCurrentMembership(session, auth)) { at()(it.also(steps::add)) }
 
     @Before
     fun setUp() = on.setUp()

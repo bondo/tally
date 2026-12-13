@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.data.list
 
+import com.google.android.gms.tasks.Task
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
@@ -169,7 +170,7 @@ class FirestoreLists internal constructor(
     ): ListSharing {
         val uid = auth.currentUser?.uid ?: return ListSharing.Failed
         return try {
-            val read = started { listDoc(listId).get(Source.SERVER) }.await()
+            val read = started { session.list(listId).get(Source.SERVER) }.await()
             val list = ListDocs.toList(read)
             val own = list?.takeIf { it.createdBy == uid && !it.deleting && (it.sharedWith == null) == share }
             val to = if (share) membership.current().first()?.householdId else null
@@ -190,7 +191,7 @@ class FirestoreLists internal constructor(
 
     override suspend fun delete(listId: String): ListDeletion {
         val document = auth.currentUser?.let { visible(listId) }
-        val flag = document?.let(ListDeletePass::flag)
+        val flag = document?.let(::flag)
         if (document == null || flag == null) return ListDeletion.Failed
         afterStep(PassStep.FLAG)
         return ListDeletePass(document, afterStep).run { flag.await() }
@@ -199,7 +200,14 @@ class FirestoreLists internal constructor(
     override suspend fun finishDeletes(): Map<String, ListDeletion> =
         ListDeleteResume(session, auth, membership, afterStep).run()
 
-    private fun listDoc(listId: String) = session.firestore().collection(LISTS).document(listId.ifBlank { UNKNOWN })
+    /** Update list shape 4, queued: `deleting` and `updatedAt`; null on the instance a sign-out terminated. */
+    private fun flag(document: DocumentReference): Task<*>? =
+        try {
+            // not a suspend function, so the IllegalStateException is never a CancellationException
+            document.update(mapOf(ListDeletePass.DELETING to true, UPDATED_AT to FieldValue.serverTimestamp()))
+        } catch (expected: IllegalStateException) {
+            null
+        }
 
     /**
      * [listId] when the phone's copy holds it and it is not being deleted (the overview's listeners put every visible
@@ -207,7 +215,7 @@ class FirestoreLists internal constructor(
      */
     private suspend fun visible(listId: String): DocumentReference? =
         try {
-            val doc = started { listDoc(listId).get(Source.CACHE) }.await()
+            val doc = started { session.list(listId).get(Source.CACHE) }.await()
             doc.reference.takeIf { doc.exists() && doc.getBoolean(ListDeletePass.DELETING) != true }
         } catch (expected: FirebaseFirestoreException) {
             null // not in the copy, or the instance was terminated
@@ -219,7 +227,6 @@ class FirestoreLists internal constructor(
         const val SHARED_WITH = "sharedWith"
         const val UPDATED_AT = "updatedAt"
         const val SCHEMA_VERSION = 1
-        const val UNKNOWN = "unknown"
         const val OWN = "overview.own"
         const val SHARED = "overview.shared"
     }

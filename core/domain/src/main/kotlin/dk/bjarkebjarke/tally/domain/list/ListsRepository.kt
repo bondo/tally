@@ -44,12 +44,9 @@ interface Lists {
     suspend fun delete(listId: String): ListDeletion
 
     /**
-     * The resume of PLAN 3.1 Delete list, at an app start (M2-21.1): once this phone's queued writes are acknowledged
-     * (its own flag included), the server's flagged lists of the two start queries, `createdBy == uid` and, while in a
-     * household, `sharedWith == householdId`, each with `deleting == true`, and [delete]'s pass on each list found, one
-     * after the other. A query that fails (denied, offline) skips only itself. Answers each list found with how its
-     * pass ended; empty when signed out or nothing is found. Offline the wait never answers: the caller runs it in
-     * the application scope (M2-21.2).
+     * PLAN 3.1 Delete list's resume at an app start (M2-21.1): once this phone's queued writes are acknowledged, the
+     * flagged lists of the user's own and (in a household) its shared lists from the server, and [delete]'s pass on
+     * each, one by one; each list found with how its pass ended. Offline the wait never answers (M2-21.2's caller).
      */
     suspend fun finishDeletes(): Map<String, ListDeletion>
 }

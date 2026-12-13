@@ -58,10 +58,7 @@ object FirebaseEmulator {
         return app
     }
 
-    /**
-     * A second phone (M2-21.1): an app of its own on both emulators, so its own Auth user and its own Firestore
-     * instance, copy and write queue. Shared and never deleted, as [app].
-     */
+    /** A second phone (M2-21.1): its own app, Auth user, Firestore copy and write queue; never deleted, as [app]. */
     @Synchronized
     fun secondApp(context: Context): FirebaseApp {
         val existing = FirebaseApp.getApps(context).firstOrNull { it.name == SECOND_APP_NAME }

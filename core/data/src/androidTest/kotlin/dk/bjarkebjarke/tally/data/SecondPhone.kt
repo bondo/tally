@@ -7,10 +7,7 @@ import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import kotlinx.coroutines.tasks.await
 
-/**
- * A second phone on [FirebaseEmulator.secondApp] (M2-21.1): its own Auth user and Firestore instance, signed in to an
- * account [on] made (its `users/{uid}` is there), with [on]'s fake Google tokens, so the same name is the same uid.
- */
+/** A phone on [FirebaseEmulator.secondApp] (M2-21.1), signed in to accounts [on] made, by [on]'s fake Google tokens. */
 internal class SecondPhone(
     private val on: HouseholdsEmulatorTest,
 ) {
