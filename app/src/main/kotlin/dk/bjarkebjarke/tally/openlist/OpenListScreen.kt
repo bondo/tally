@@ -46,14 +46,13 @@ import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.SummaryIconSize
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import java.time.Instant
-
-private val SummaryIcon = 18.dp
 
 /** The open list's item column; tests scroll it by this tag. */
 const val OPEN_LIST_ITEMS_TAG = "open_list_items"
@@ -151,7 +150,7 @@ private fun Header(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val icon = if (shared == null) R.drawable.ic_lock else R.drawable.ic_group
-                Icon(painterResource(icon), null, Modifier.size(SummaryIcon), tint = color)
+                Icon(painterResource(icon), null, Modifier.size(SummaryIconSize), tint = color)
                 Text(
                     when {
                         shared == null -> stringResource(R.string.lists_private)
@@ -170,7 +169,7 @@ private fun Header(
             Modifier.padding(top = Spacing.s),
             leadingIcon =
                 if (state.onlyMissing) {
-                    { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(SummaryIcon)) }
+                    { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(SummaryIconSize)) }
                 } else {
                     null
                 },
