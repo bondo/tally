@@ -25,10 +25,9 @@ internal class FirestoreDeleteHousehold(
 ) {
     /**
      * [householdId] deleted by its owner [uid], in [writeTries]: a denied soft delete (a transfer meanwhile) re-reads
-     * the household and tries again. Once it is a tombstone, the cleanup and the clear; then the copy goes. M2
-     * unshares the owner's own lists shared with the household before the clear. A cleanup or clear that failed (or a
-     * process that ended first) is resumed at the owner's next start (SelfHealStep.cleanUpIn), so it still ends
-     * Deleted.
+     * the household and tries again. Once it is a tombstone, the cleanup, the unshare of the owner's own lists shared
+     * with it and the clear; then the copy goes. One that failed (or a process that ended first) is resumed at the
+     * owner's next start (SelfHealStep.cleanUpIn), so it still ends Deleted.
      */
     suspend fun delete(
         uid: String,

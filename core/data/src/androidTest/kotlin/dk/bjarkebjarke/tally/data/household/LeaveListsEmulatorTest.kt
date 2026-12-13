@@ -14,8 +14,10 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,19 +68,26 @@ class LeaveListsEmulatorTest {
         }
 
     @Test
-    fun aLeaveThatEndedAfterTheUnshareLeftAMemberWithPrivateListsAndALeaveAgainFinishes() =
+    fun aLeaveWhoseBatchIsDeniedAfterTheUnshareLeavesPrivateListsAndTheSelfHealEndsIt() =
         fixture {
             val home = withBob(bobShares = 2)
             assertFalse(start.unshareOwnLists(home.ann, home.id)) // only the signed-in user's own lists
-            assertTrue(start.unshareOwnLists(home.bob, home.id)) // the process ends here, before the Leave batch
-            assertEquals(listOf(null, null), sharedWith(home.bobs))
-            assertEquals(home.id, read("users/${home.bob}")["householdId"]) // still a member
+            names.onSave = {
+                // after the Leave's household read: the owner removes Bob, so its batch is denied
+                val member = "households/${home.id}/members/${home.bob}"
+                EmulatorRest.commitAsAdmin(JSONObject().put("delete", EmulatorRest.document(member)))
+            }
+            assertEquals(Leaving.NotMember, households.leave(home.id)) // the next try reads the household refused
+            assertEquals(listOf(null, null), sharedWith(home.bobs)) // unshared before the denied batch
+            assertEquals(home.id, read("users/${home.bob}")["householdId"])
             signIn("Ann")
             assertFalse(home.bobs.any { readable(it) })
             assertEquals(listOf(home.id), sharedWith(home.anns))
+            assertEquals(Leaving.Owner, households.leave(home.id)) // refused before any unshare
+            assertEquals(listOf(home.id), sharedWith(home.anns))
 
             signIn("Bob")
-            assertEquals(Leaving.Left, households.leave(home.id))
+            heal(start) { it is HouseholdNotice.Removed }
             assertNull(read("users/${home.bob}")["householdId"])
         }
 

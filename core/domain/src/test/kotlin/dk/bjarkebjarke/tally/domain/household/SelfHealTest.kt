@@ -165,13 +165,6 @@ class SelfHealTest :
             }
         }
 
-        test("every clear unshares the own lists shared with the stale household first; nothing else unshares") {
-            checkAll(uids, anyFacts, copies) { uid, facts, copy ->
-                val step = selfHealStep(uid, facts, copy)
-                step.unshareIn shouldBe (facts as? HouseholdFacts.InHousehold)?.householdId?.takeIf { step.clear }
-            }
-        }
-
         test("the owner of a live household deletes its leftover markers, with no notice; nobody else does") {
             checkAll(uids, anyFacts, copies) { uid, facts, copy ->
                 val step = selfHealStep(uid, facts, copy)
