@@ -226,10 +226,12 @@ class FormerMembersEmulatorTest {
             val read = read(listId)
             on.members(home) // the copy holds the members, without Bob
             db.disableNetwork().await()
-            anonymise(read)
+            val reads = mutableListOf<String>()
+            anonymise(read, reads)
             db.enableNetwork().await()
             synced()
             assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), stored(listId))
+            assertEquals(listOf("households/$home/members"), reads) // a failed members read ends it: no read again
         }
 
     @Test
@@ -276,6 +278,26 @@ class FormerMembersEmulatorTest {
         }
 
     @Test
+    fun aPageDeniedBecauseTheListIsBeingDeletedEndsThePassAfterOneReadAgain() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            val (b1) = add("Bob", listId, "B1")
+            on.signIn("Ann")
+            on.removeMember(home, uid.getValue("Bob"))
+            val pages = mutableListOf<List<String>>()
+            val reads = mutableListOf<String>()
+            // Delete list starts on another phone just before the page: the rules deny it (!deleting)
+            anonymise(read(listId), reads) { page ->
+                pages += page
+                seed("lists/$listId", mapOf("deleting" to true))
+            }
+            synced()
+            assertEquals(listOf(listOf(b1)), pages) // read again once, then no pass on a deleting list (R1-01)
+            assertEquals(listOf("households/$home/members", "lists/$listId"), reads)
+            assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), stored(listId))
+        }
+
+    @Test
     fun aPageThatFailsOnEveryPassEndsAfterThreePasses() =
         on.emulatorTest {
             val (home, listId) = home()
@@ -308,13 +330,19 @@ class FormerMembersEmulatorTest {
             val private = read(listId)
             seed("lists/$listId", mapOf("sharedWith" to home))
             db.terminate().await()
-            anonymise(shared) // the members read fails
-            anonymise(private) // no members read: the batch fails
+            val (sharedReads, privateReads, signedOutReads) = List(3) { mutableListOf<String>() }
+            anonymise(shared, sharedReads) // the members read fails
+            anonymise(private, privateReads) // no members read: the batch fails, ABORTED, which is not benign
             on.signIn("Ann")
             on.auth.signOut()
-            anonymise(private) // nobody signed in: nothing is read or sent
+            anonymise(private, signedOutReads) // nobody signed in: nothing is read or sent
             on.signIn("Ann")
             assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), stored(listId))
+            // no read again after a failure that is not benign (R1-01)
+            assertEquals(
+                listOf(listOf("households/$home/members"), emptyList(), emptyList()),
+                listOf(sharedReads, privateReads, signedOutReads),
+            )
         }
 
     @Test
