@@ -39,8 +39,8 @@ WIRING = ("scripts/verify.sh", ".github/workflows/")  # the failing test's wirin
 TEST_SUFFIXES = ("Test.kt", "Tests.kt", "_test.py", "_test.go", ".test.ts", ".test.js")
 TEST_DIRS = {"test", "tests", "androidTest"}
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
-ABOVE_NIT = ("blocker", "major")
-NEEDED_LABELS = ("follow-up", "severity:", "target:")
+ABOVE_NIT = ("blocker", "major", "minor")
+PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral, or a major one, carries `owner-ok`
 
 
 class RecordError(Exception):
@@ -88,11 +88,11 @@ def veto_facts(api, repo, n, state_issue):
         issues = set(merge_ready.state_issues()) | ({state_issue} if state_issue else set())
     except ValueError as e:
         return "FAIL", str(e), []
-    pattern, hits, texts = re.compile(rf"\bveto\s+#{n}\b", re.I), [], []
+    pattern, hits, texts = re.compile(rf"veto\s+(?:.*\D)?#{n}\b", re.I), [], []  # a veto is its own comment: its first line starts `veto #`
     for issue in sorted(issues, reverse=True):
         for c in api.pages(f"repos/{repo}/issues/{issue}/comments"):
             texts.append(c)
-            if pattern.search(c.get("body") or ""):
+            if pattern.match(((c.get("body") or "").strip() + "\n").splitlines()[0]):
                 hits.append(f"#{issue} comment {c.get('id')}")
     where = ", ".join(f"#{i}" for i in sorted(issues, reverse=True))
     return ("FAIL", f"veto #{n} at {', '.join(hits)}", texts) if hits else ("PASS", f"no veto #{n} on {where}", texts)
@@ -105,7 +105,10 @@ def deferral_facts(api, repo, pr, history, owner_comments):
     for fid in sorted(latest):
         if not findings.is_deferred(latest[fid], fid, links):
             continue
-        label = f"deferral {fid}"
+        label, sev = f"deferral {fid}", latest[fid].get("severity")
+        if sev == "blocker":
+            out.append(("4", label, "FAIL", "a blocker is never deferred (FOLLOW-UPS 2)"))
+            continue
         if fid not in links:
             out.append(("4", label, "FAIL", "deferred but no follow-up issue is linked (PR body list or decision comment)"))
             continue
@@ -118,7 +121,8 @@ def deferral_facts(api, repo, pr, history, owner_comments):
         except merge_ready.ApiError as e:
             out.append(("4", label, "FAIL", f"issue #{issue}: {e}"))
             continue
-        missing = [n for n in NEEDED_LABELS if not any(x == n or n.endswith(":") and x.startswith(n) for x in names)]
+        needed = ["follow-up", f"severity:{sev}", "target:"] + (["owner-ok"] if sev == "major" or latest[fid].get("area") in PROTECTED else [])
+        missing = [n for n in needed if not any(x == n or n.endswith(":") and x.startswith(n) for x in names)]
         why = ([f"issue #{issue} lacks label {', '.join(missing)}"] if missing else []) + ([] if decision else ["no `decision` comment names it"])
         out.append(("4", label, "FAIL" if why else "PASS", "; ".join(why) or f"-> #{issue}, labels {', '.join(names)}, decision comment {decision[0]}"))
     return out
