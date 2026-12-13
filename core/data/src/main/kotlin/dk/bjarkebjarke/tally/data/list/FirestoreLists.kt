@@ -35,7 +35,7 @@ import kotlinx.coroutines.tasks.await
 import java.time.Instant
 
 /**
- * [Lists] over Firestore (M2-18, M2-21; PLAN 3.1 Create list, Update list shapes 1, 2 and 4, Delete list).
+ * [Lists] over Firestore (M2-18, M2-21, M2-21.1; PLAN 3.1 Create list, Update list shapes 1, 2 and 4, Delete list).
  * The overview is two snapshot listeners on `lists`: `createdBy == uid` and, while [membership] says the user is in a
  * household, `sharedWith == householdId` (the rules need the query to fix one of them; PLAN 3.1 LIST-01). Timestamps
  * are read with `ServerTimestampBehavior.ESTIMATE`, so a list just written sorts right before the server answers
@@ -43,8 +43,8 @@ import java.time.Instant
  *
  * Create and rename are queued and not awaited: offline they would never answer, and the change shows at once (M2.md
  * L4); a write the rules deny shows as the listener dropping or reverting it. Delete queues its flag the same way, so
- * the list leaves the overview at once, then awaits it and runs [ListDeletePass]; share and stop sharing await their
- * write (SYNC-03).
+ * the list leaves the overview at once, then awaits it and runs [ListDeletePass], which [ListDeleteResume] runs on
+ * every flagged list at an app start; share and stop sharing await their write (SYNC-03).
  */
 class FirestoreLists internal constructor(
     private val session: FirestoreSession,
@@ -196,7 +196,8 @@ class FirestoreLists internal constructor(
         return ListDeletePass(document, afterStep).run { flag.await() }
     }
 
-    override suspend fun finishDeletes(): Map<String, ListDeletion> = emptyMap()
+    override suspend fun finishDeletes(): Map<String, ListDeletion> =
+        ListDeleteResume(session, auth, membership, afterStep).run()
 
     private fun listDoc(listId: String) = session.firestore().collection(LISTS).document(listId.ifBlank { UNKNOWN })
 
