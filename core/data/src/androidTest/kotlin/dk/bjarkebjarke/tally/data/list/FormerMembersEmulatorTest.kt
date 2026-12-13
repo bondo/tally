@@ -1,0 +1,235 @@
+package dk.bjarkebjarke.tally.data.list
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
+import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.data.household.inviteCode
+import dk.bjarkebjarke.tally.domain.household.Leaving
+import dk.bjarkebjarke.tally.domain.household.Membership
+import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemSave
+import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListItem
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.TallyList
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+// trace: M2-25 HH-05.3
+
+/**
+ * M2-25 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreFormerMembers] nulls
+ * the uids of former members on a list's items (M2.md L6, Q1 A; PLAN 3.1 Items, 3.2) after a removal, a leave and a
+ * stop sharing, and keeps a current member's and the creator's; the members come from the server, never the phone's
+ * copy; a page the rules deny ends the pass without throwing. Ann owns the household Home, which Bob, Cat and Dan
+ * join, and her list is shared with it; the users are [HouseholdsEmulatorTest]'s.
+ */
+@RunWith(AndroidJUnit4::class)
+class FormerMembersEmulatorTest {
+    private val on = HouseholdsEmulatorTest()
+    private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
+    private val items by lazy { FirestoreItems(on.session, on.auth) }
+    private val uid = mutableMapOf<String, String>()
+
+    @Before
+    fun setUp() = on.setUp()
+
+    @After
+    fun tearDown() = on.tearDown()
+
+    /** Ann's household with Bob, Cat and Dan as members, and Ann's list shared with it: the two ids. */
+    private suspend fun home(): Pair<String, String> {
+        uid["Ann"] = on.signIn("Ann")
+        val home = on.member(on.households.create("Home"))
+        val codes = List(3) { checkNotNull(on.households.inviteCode(home)) }
+        val listId = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
+        synced()
+        seed("lists/$listId", mapOf("sharedWith" to home))
+        for ((name, code) in listOf("Bob", "Cat", "Dan").zip(codes)) {
+            uid[name] = on.signIn(name)
+            assertEquals(Membership.Member(home), on.households.join(code))
+        }
+        return home to listId
+    }
+
+    /** Updates [path] to [fields], or deletes it when null, with the rules off: another flow's or phone's write. */
+    private suspend fun seed(
+        path: String,
+        fields: Map<String, Any?>?,
+    ) {
+        FirebaseEmulator.loadAllowAllRules()
+        try {
+            (fields?.let { db.document(path).update(it) } ?: db.document(path).delete()).await()
+        } finally {
+            FirebaseEmulator.restoreProjectRules()
+        }
+    }
+
+    /** Signs [name] in and adds [names] to [listId] (in the copy, as an open list holds it): their ids, once sent. */
+    private suspend fun add(
+        name: String,
+        listId: String,
+        vararg names: String,
+    ): List<String> {
+        on.signIn(name)
+        on.read("lists/$listId")
+        return names.map { (items.add(listId, ItemFields(it)) as ItemAdd.Added).id }.also { synced() }
+    }
+
+    /** Ticks [id] as the signed-in user, so its `updatedBy` is theirs. */
+    private suspend fun tick(
+        listId: String,
+        id: String,
+    ) {
+        on.read("lists/$listId")
+        val item = checkNotNull(item(on.read("lists/$listId/items/$id")))
+        assertEquals(ItemSave.Saved, items.save(listId, item, ItemFields(item.name), true))
+        synced()
+    }
+
+    private val db get() = on.session.firestore()
+
+    private suspend fun itemsOf(listId: String) = db.collection("lists/$listId/items").get(Source.SERVER).await()
+
+    /** [listId]'s list and items as the signed-in user reads them from the server: the open list's first snapshot. */
+    private suspend fun read(listId: String): Pair<TallyList, List<ListItem>> =
+        checkNotNull(ListDocs.toList(on.read("lists/$listId"))) to itemsOf(listId).mapNotNull(::item)
+
+    /** Anonymises [read] as the signed-in user. */
+    private suspend fun anonymise(read: Pair<TallyList, List<ListItem>>) =
+        withTimeout(WAIT_MS) { FirestoreFormerMembers(on.session, on.auth).anonymise(read.first, read.second) }
+
+    /** Each item's `createdBy` and `updatedBy` on the server, by id. */
+    private suspend fun stored(listId: String): Map<String, List<String?>> =
+        itemsOf(listId).associate { it.id to listOf(it.getString("createdBy"), it.getString("updatedBy")) }
+
+    private suspend fun synced() = db.waitForPendingWrites().await()
+
+    @Test
+    fun aRemovedMembersAndALeaversUidsGoAndACurrentMembersAndTheCreatorsStay() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            val (a1) = add("Ann", listId, "A1")
+            val bobs = add("Bob", listId, "B1", "B2", "B3", "B4") // with C1 and D1: more than a page of 3
+            val (d1) = add("Dan", listId, "D1")
+            tick(listId, bobs[0])
+            val (c1) = add("Cat", listId, "C1")
+            tick(listId, d1)
+            on.signIn("Ann")
+            val before = on.read("lists/$listId/items/${bobs[0]}").getTimestamp("updatedAt")
+            on.removeMember(home, uid.getValue("Bob"))
+            on.signIn("Cat")
+            assertEquals(Leaving.Left, on.households.leave(home))
+
+            on.signIn("Ann") // the creator: Dan's uids stay only because the members read holds him
+            anonymise(read(listId))
+            synced()
+            val (ann, dan) = listOf(uid.getValue("Ann"), uid.getValue("Dan"))
+            val expected =
+                mapOf(
+                    a1 to listOf(ann, ann), // the creator's
+                    bobs[0] to listOf(null, dan), // a removed member's, ticked by a current one
+                    c1 to listOf(null, null), // a leaver's
+                    d1 to listOf(dan, null), // a current member's, ticked by the leaver
+                ) + bobs.drop(1).associateWith { listOf(null, null) }
+            assertEquals(expected, stored(listId))
+            // updatedAt stays, so the anonymise never wins over an edit (PLAN 3.2)
+            assertEquals(before, on.read("lists/$listId/items/${bobs[0]}").getTimestamp("updatedAt"))
+        }
+
+    @Test
+    fun afterAStopSharingEveryUidButTheCreatorsGoesAlsoACurrentHouseholdMembers() =
+        on.emulatorTest {
+            val (_, listId) = home()
+            val (b1) = add("Bob", listId, "B1")
+            val (a1) = add("Ann", listId, "A1")
+            tick(listId, b1)
+            seed("lists/$listId", mapOf("sharedWith" to null))
+            anonymise(read(listId))
+            synced()
+            val ann = uid.getValue("Ann")
+            assertEquals(mapOf(a1 to listOf(ann, ann), b1 to listOf(null, ann)), stored(listId)) // Bob is in Home
+        }
+
+    @Test
+    fun aMemberWhoIsNotTheCreatorKeepsTheirOwnUidsWhereOnlyTheyAndTheCreatorWrote() =
+        on.emulatorTest {
+            val (_, listId) = home()
+            val (d1) = add("Dan", listId, "D1")
+            val (a1) = add("Ann", listId, "A1")
+            tick(listId, d1)
+            on.signIn("Dan") // no members read (R2-01): only the caller's own uid keeps Dan's off the pages
+            anonymise(read(listId))
+            synced()
+            val (ann, dan) = listOf(uid.getValue("Ann"), uid.getValue("Dan"))
+            assertEquals(mapOf(d1 to listOf(dan, ann), a1 to listOf(ann, ann)), stored(listId))
+        }
+
+    @Test
+    fun theMembersComeFromTheServerSoOfflineNothingIsNulled() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            val (b1) = add("Bob", listId, "B1")
+            on.signIn("Ann")
+            on.removeMember(home, uid.getValue("Bob"))
+            val read = read(listId)
+            on.members(home) // the copy holds the members, without Bob
+            db.disableNetwork().await()
+            anonymise(read)
+            db.enableNetwork().await()
+            synced()
+            assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), stored(listId))
+        }
+
+    @Test
+    fun aPageTheRulesDenyBecauseAnItemChangedAfterTheReadEndsThePassWithoutThrowing() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            val bobs = add("Bob", listId, "B1", "B2", "B3", "B4") // two pages
+            on.signIn("Ann")
+            on.removeMember(home, uid.getValue("Bob"))
+            val read = read(listId)
+            val (bob, dan) = listOf(uid.getValue("Bob"), uid.getValue("Dan"))
+            // Dan's edit elsewhere, after the read, of the item the first page holds: the pages follow the read's
+            // order, which is the auto-ids' and not the adds' (R1-01)
+            val changed = read.second.first().id
+            seed("lists/$listId/items/$changed", mapOf("updatedBy" to dan))
+            anonymise(read) // the first page nulls updatedBy too: denied, as Dan is a member (M2-25.1 reads again)
+            synced()
+            val expected = bobs.associateWith { listOf(bob, bob) } + (changed to listOf(bob, dan))
+            assertEquals(expected, stored(listId)) // the second page was not sent
+        }
+
+    @Test
+    fun signedOutOrOnTheInstanceASignOutTerminatedThePassEndsWithoutThrowing() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            val (b1) = add("Bob", listId, "B1")
+            on.signIn("Ann")
+            on.removeMember(home, uid.getValue("Bob"))
+            val shared = read(listId)
+            seed("lists/$listId", mapOf("sharedWith" to null))
+            val private = read(listId)
+            seed("lists/$listId", mapOf("sharedWith" to home))
+            db.terminate().await()
+            anonymise(shared) // the members read fails
+            anonymise(private) // no members read: the batch fails
+            on.signIn("Ann")
+            on.auth.signOut()
+            anonymise(private) // nobody signed in: nothing is read or sent
+            on.signIn("Ann")
+            assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), stored(listId))
+        }
+
+    private companion object {
+        const val WAIT_MS = 10_000L
+    }
+}
