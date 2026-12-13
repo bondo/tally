@@ -24,6 +24,7 @@ import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
+import dk.bjarkebjarke.tally.testing.FakeLists
 import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
@@ -83,6 +84,7 @@ class StartRoutingTest {
                 LaterGates(email, name, notices),
                 applicationScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
+                StartListDeletes(FakeLists("me"), applicationScope),
             )
         compose.setContent { TallyApp(viewModel) }
         return viewModel

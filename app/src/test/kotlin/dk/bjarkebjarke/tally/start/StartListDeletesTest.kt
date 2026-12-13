@@ -1,0 +1,321 @@
+package dk.bjarkebjarke.tally.start
+
+import android.content.Context
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.test.core.app.ApplicationProvider
+import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.account.DeleteAccountUiState
+import dk.bjarkebjarke.tally.account.idleDeleteAccount
+import dk.bjarkebjarke.tally.domain.list.ListDeletion
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
+import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
+import dk.bjarkebjarke.tally.testing.FakeEmailVerification
+import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
+import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.FakeNameState
+import dk.bjarkebjarke.tally.testing.FakeSessionState
+import dk.bjarkebjarke.tally.testing.FakeUpdateGate
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.time.Instant
+
+// trace: M2-21.2 LIST-04.1
+
+/**
+ * M2-21.2 (PLAN 3.1 Delete list): the start runs the list delete's resume, [Lists.finishDeletes], once per signed-in
+ * start and per sign-in, in the application scope and only after the start's value reached the home, so a resume that
+ * waits (offline, or hung) never holds the start (#713). The application scope here runs only when a test advances it,
+ * unless a test gives its own.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class StartListDeletesTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val applicationScope = TestScope()
+    private val session = FakeSessionState()
+    private val ann = FakeLists(ANN, HOUSEHOLD)
+    private val bo = FakeLists(BO, HOUSEHOLD)
+    private var signedIn = ann
+
+    /** The resume of the user signed in at the call, with each call's user in [runs]; [hang] makes it wait forever. */
+    private val lists =
+        object : Lists by ann {
+            override suspend fun finishDeletes(): Map<String, ListDeletion> {
+                val user = signedIn
+                runs += if (user === ann) ANN else BO
+                atEntry += composed.lastOrNull()
+                try {
+                    if (hang) awaitCancellation()
+                } catch (cancelled: CancellationException) {
+                    ended += if (user === ann) ANN else BO
+                    throw cancelled
+                }
+                return user.finishDeletes()
+            }
+        }
+    private val runs = mutableListOf<String>()
+    private val atEntry = mutableListOf<StartUiState?>()
+    private val composed = mutableListOf<StartUiState>() // each start value the root composed, after the composition
+    private val ended = mutableListOf<String>()
+    private var hang = false
+    private val deletes = StartListDeletes(lists, applicationScope)
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val home = context.getString(R.string.lists_empty_title)
+
+    @After
+    fun endTheApplicationScope() {
+        applicationScope.cancel()
+    }
+
+    private fun list(
+        id: String,
+        createdBy: String,
+        sharedWith: String? = null,
+        deleting: Boolean = true,
+    ) = TallyList(id, ListKind.PLAIN, id, createdBy, sharedWith, Instant.EPOCH, Instant.EPOCH, 0, 0, deleting)
+
+    private fun FakeLists.seedFlagged(owner: String) {
+        seed(list("$owner-own", owner))
+        seed(list("$owner-shared", OTHER, HOUSEHOLD))
+        seed(list("$owner-kept", owner, deleting = false))
+    }
+
+    private fun startViewModel(deletes: StartListDeletes = this.deletes): StartViewModel {
+        val viewModel =
+            StartViewModel(
+                FakeUpdateGate(),
+                session,
+                LaterGates(FakeEmailVerification(), FakeNameState(), FakeHouseholdNotices()),
+                applicationScope,
+                ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
+                deletes,
+            )
+        compose.setContent {
+            TallyApp(viewModel)
+            val shown = viewModel.uiState.collectAsStateWithLifecycle().value
+            SideEffect { composed += shown }
+        }
+        return viewModel
+    }
+
+    @Test
+    fun aSignedInStartFinishesTheFlaggedListsAfterItsFirstValue() {
+        ann.seedFlagged(ANN)
+        session.signedIn = true
+        val viewModel = startViewModel()
+        compose.onNodeWithText(home).assertExists()
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
+        runs shouldBe emptyList()
+        ann.all.map { it.id } shouldBe listOf("$ANN-own", "$ANN-shared", "$ANN-kept")
+
+        applicationScope.runCurrent()
+
+        runs shouldBe listOf(ANN)
+        ann.all.map { it.id } shouldBe listOf("$ANN-kept")
+    }
+
+    /** Self-review: the resume starts only after the root composed the home, never while the value is computed. */
+    @Test
+    fun theResumeStartsOnlyAfterTheRootComposedTheHome() {
+        session.signedIn = true
+        val atOnce = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+        try {
+            startViewModel(StartListDeletes(lists, atOnce))
+            compose.onNodeWithText(home).assertExists()
+            compose.waitForIdle()
+            runs shouldBe listOf(ANN)
+            atEntry shouldBe listOf(StartUiState.Ready(StartStep.Home))
+        } finally {
+            atOnce.cancel()
+        }
+    }
+
+    /** R1-01, S1-02: not in the frame that composed the home either, only in the frame after it (#713). */
+    @Test
+    fun theResumeWaitsForTheFrameAfterTheHome() {
+        session.signedIn = true
+        val atOnce = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+        try {
+            compose.mainClock.autoAdvance = false
+            startViewModel(StartListDeletes(lists, atOnce))
+            var frames = 0
+            while (composed.lastOrNull() != StartUiState.Ready(StartStep.Home) && frames++ < MAX_FRAMES) {
+                compose.mainClock.advanceTimeByFrame()
+            }
+            composed.last() shouldBe StartUiState.Ready(StartStep.Home)
+            runs shouldBe emptyList()
+
+            compose.mainClock.advanceTimeByFrame()
+            runs shouldBe listOf(ANN)
+        } finally {
+            atOnce.cancel()
+        }
+    }
+
+    @Test
+    fun signingOutAndInAgainWhileOpenRunsItAgain() {
+        session.signedIn = true
+        startViewModel()
+        compose.onNodeWithText(home).assertExists()
+        applicationScope.runCurrent()
+        session.signedIn = false
+        compose.onNodeWithText(home).assertDoesNotExist()
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN)
+
+        session.signedIn = true
+        compose.onNodeWithText(home).assertExists()
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN, ANN)
+    }
+
+    @Test
+    fun aResumeThatNeverAnswersDoesNotHoldTheStart() {
+        hang = true
+        session.signedIn = true
+        val viewModel = startViewModel()
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN)
+        compose.onNodeWithText(home).assertExists()
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
+    }
+
+    @Test
+    fun aSignedOutStartRunsNothingUntilTheUserSignsIn() {
+        ann.seedFlagged(ANN)
+        session.signedIn = false
+        val viewModel = startViewModel()
+        applicationScope.runCurrent()
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.SignIn)
+        runs shouldBe emptyList()
+        ann.all.size shouldBe 3
+
+        session.signedIn = true
+        compose.onNodeWithText(home).assertExists()
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN)
+        ann.all.map { it.id } shouldBe listOf("$ANN-kept")
+    }
+
+    @Test
+    fun itRunsOncePerStartHoweverOftenTheHomeOrANoticeComesBack() {
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        deletes.shown(StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home"))))
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN)
+    }
+
+    @Test
+    fun aHouseholdNoticeOverTheHomeRunsItToo() {
+        deletes.shown(StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home"))))
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN)
+    }
+
+    @Test
+    fun aResumeStillWaitingIsNotStartedASecondTime() {
+        hang = true
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN)
+        ended shouldBe emptyList()
+    }
+
+    @Test
+    fun otherSignedInValuesLeaveARunningResumeAlone() {
+        hang = true
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        listOf(StartStep.Update, StartStep.VerifyEmail, StartStep.EnterName, StartStep.Home).forEach {
+            deletes.shown(StartUiState.Ready(it))
+        }
+        deletes.shown(StartUiState.Loading)
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN)
+        ended shouldBe emptyList()
+    }
+
+    @Test
+    fun nothingRunsSignedOutNorBeforeTheSignedInGatesPass() {
+        listOf(
+            StartUiState.Loading,
+            StartUiState.FinishDeletion(DeleteAccountUiState(required = true)),
+            StartUiState.Ready(StartStep.Update),
+            StartUiState.Ready(StartStep.SignIn),
+            StartUiState.Ready(StartStep.VerifyEmail),
+            StartUiState.Ready(StartStep.EnterName),
+        ).forEach { deletes.shown(it) }
+        applicationScope.runCurrent()
+        runs shouldBe emptyList()
+    }
+
+    @Test
+    fun theNextUserSignedInAfterASignOutGetsTheirOwnResume() {
+        ann.seedFlagged(ANN)
+        bo.seedFlagged(BO)
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        deletes.shown(StartUiState.Ready(StartStep.SignIn))
+        signedIn = bo
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN, BO)
+        ann.all.map { it.id } shouldBe listOf("$ANN-kept")
+        bo.all.map { it.id } shouldBe listOf("$BO-kept")
+    }
+
+    @Test
+    fun aSignOutEndsAResumeStillWaiting() {
+        hang = true
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        deletes.shown(StartUiState.Ready(StartStep.SignIn))
+        applicationScope.runCurrent()
+        ended shouldBe listOf(ANN)
+
+        hang = false
+        signedIn = bo
+        bo.seedFlagged(BO)
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN, BO)
+        bo.all.map { it.id } shouldBe listOf("$BO-kept")
+    }
+
+    private companion object {
+        const val ANN = "ann"
+        const val BO = "bo"
+        const val OTHER = "other"
+        const val HOUSEHOLD = "h1"
+        const val MAX_FRAMES = 20
+    }
+}
