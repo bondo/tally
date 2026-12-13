@@ -38,11 +38,13 @@ class ReadEstimateTest :
                 ReadEstimate.openList(items = 5, shared = false) + 1
         }
 
-        test("each read again after a benign page failure reads the list, its items and the members again") {
+        test("each read again reads at most the list doc, a page's items and its former uids' member docs") {
             val run = AnonymiseRun(members = 4, pages = 2, nulled = 3)
+            // per document at most the rules' read of the list doc and, on a shared list, the household's two
             ReadEstimate.openList(300, true, run.copy(rereads = 2)) shouldBe
-                ReadEstimate.openList(300, true, run) + 2 * (ReadEstimate.openList(300, true) + 4 + 2)
-            ReadEstimate.openList(5, false, AnonymiseRun(rereads = 1)) shouldBe 2 * ReadEstimate.openList(5, false)
+                ReadEstimate.openList(300, true, run) + 2 * (1 + 3 + 2 * 3) * (1 + 1 + 2)
+            ReadEstimate.openList(5, false, AnonymiseRun(rereads = 1)) shouldBe
+                ReadEstimate.openList(5, false) + (1 + 3) * (1 + 1)
         }
 
         test("the anonymise's reads grow with each count on a shared list, and no count is negative") {
