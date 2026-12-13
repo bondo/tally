@@ -379,7 +379,8 @@ class UndecidedTest(Base):
         self.assertTrue(row.endswith(",0,0,0,changes_requested"), row)
 
     def test_a_round_followed_by_another_is_decided(self):
-        _, out, _ = self.run_cli([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "major")]), comment(12, 2, f"{R1}..{R2}", [finding("R1-01", "major", "fixed")], verdict="ready_nits_only")], "--batch", "M1-9")
+        _, out, _ = self.run_cli([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "major")]),
+            comment(12, 2, f"{R1}..{R2}", [finding("R1-01", "major", "fixed")], verdict="ready_nits_only")], "--batch", "M1-9")
         self.assertIn(",0,1,0,0,0,0,0,changes_requested", out)
 
     def test_a_deferral_by_decision_comment_makes_it_decided(self):
