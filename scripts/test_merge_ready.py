@@ -1142,7 +1142,8 @@ class OwnerBatchTests(unittest.TestCase):
         for bad in ("(orchestrator session session_013srDQfxCBV8JRUKNYj3D6w, low-risk approval, 7412178313 item 2)",  # the old form: no run named
                     "(orchestrator session session_x, low-risk approval, 7680868799)", "(low-risk)", "(Low-Risk approval, approve_facts.py PASS)",
                     "(orchestrator session session_x, low-risk approval, 7680868799, approve_facts.py FAIL)",
-                    f"{ok} (low-risk approval)", "(orchestrator session session_x, low-risk approval, 7680868799, approve_facts.py PASS) extra"):
+                    f"{ok} (low-risk approval)", "(orchestrator session session_013srDQfxCBV8JRUKNYj3D6w)",  # no low-risk word, no run
+                    "(orchestrator session session_x, approved)", "(orchestrator session session_x, low-risk approval, 7680868799, approve_facts.py PASS) extra"):
             with self.subTest(bad):
                 self.refused(batch_api(listed=f"#{N}@{C1[:7]} {bad}"), r"low-risk|batch approval")
         self.assertEqual(merge_ready.low_risk_problems(f"batch approval: #{N}@{C1} {ok}"), [])

@@ -228,7 +228,8 @@ NEW_ROW = '@@ -10,3 +10,12 @@\n notes = "x"\n+[[task]]\n+id = "M1-300"\n+title =
 
 def lr_world(files=(), labels=(), comments=None, state=(), **over):
     """A PR 7 that passes every low-risk fact: a core/testing change, test first, a clean round through the head; `files` are added."""
-    files = [{"filename": LR_TEST, "additions": 20, "deletions": 0}, {"filename": LR_CODE, "additions": 20, "deletions": 0}, *files]
+    files = [{"filename": LR_TEST, "additions": 20, "deletions": 0, "patch": "+fun t() = 1"},
+             {"filename": LR_CODE, "additions": 20, "deletions": 0, "patch": "+fun f() = 1"}, *files]
     pr = dict(world()[f"repos/{REPO}/pulls/7"], changed_files=len(files), labels=[{"name": n} for n in labels])
     return world(**{f"repos/{REPO}/pulls/7": pr, f"repos/{REPO}/pulls/7/files": files,
                     f"repos/{REPO}/commits/{C1}": {"files": [{"filename": LR_TEST}]}, f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": LR_CODE}]},
@@ -260,18 +261,25 @@ class LowRisk(unittest.TestCase):
         for name in (f"app/src/main/kotlin/other/pkg/A.kt", "app/src/test/screenshots/A_en_light.png", "docs/diagram.svg", "docs/tasks.toml",
                      f"core/testing/src/main/{KT}/testing/More.kt", f"app/src/main/{KT}/ui/Screen.kt", "docs/notes.md"):
             with self.subTest(name):
-                self.assertEqual(fact(lr(lr_world([entry(name, "")])), "2", "low-risk scope")[0], "PASS")
+                self.assertEqual(fact(lr(lr_world([entry(name, "+val x = 1")])), "2", "low-risk scope")[0], "PASS")
 
     def test_scope_fails_process_files_tooling_gates_and_protected_paths(self):  # product, privacy, design docs: DECISIONS.md RA1
         for name in ("scripts/x.py", ".claude/settings.json", "docs/ORCHESTRATION.md", "agents/prompts/approver.md", "CLAUDE.md", "REVIEW.md",
                      ".github/workflows/ci.yml", f"app/src/test/{KT}/architecture/LayersTest.kt", "app/build.gradle.kts", "core/testing/build.gradle.kts",
                      "app/src/main/res/xml/backup_rules.xml", "docs/privacy/policy.md", "firebase/firestore.rules", f"app/src/test/{KT}/ProjectConfig.kt",
                      "docs/reviews/r.md", "design/tokens.json", "docs/product/flows.md", "docs/SECURITY.md", "gradle/libs.versions.toml", "docs/FOLLOW-UPS.md", f"app/src/test/{KT}/NoNetworkTest.kt",
-                     "app/src/test/screenshots/../../../../scripts/x.py", "config/licensee/google-sdk-terms.txt"):
+                     "app/src/test/screenshots/../../../../scripts/x.py", "config/licensee/google-sdk-terms.txt",
+                     f"core/testing/src/test/{KT}/testing/architecture/LayersTest.kt", f"core/testing/src/test/{KT}/testing/NoNetworkTest.kt"):
             with self.subTest(name):
                 status, text = fact(lr(lr_world([entry(name)])), "2", "low-risk scope")
                 self.assertEqual(status, "FAIL")
                 self.assertIn(name, text)
+
+    def test_kotest_project_config_or_an_unreadable_kotlin_diff_fails(self):  # merge_ready.py checks this content for `general` only
+        for name, f in (("config", entry(f"app/src/test/{KT}/Config.kt", "+object Config : AbstractProjectConfig()")),
+                        ("no patch", entry(f"app/src/main/{KT}/ui/Big.kt"))):
+            with self.subTest(name):
+                self.assertEqual(fact(lr(lr_world([f])), "2", "low-risk scope")[0], "FAIL")
 
     def test_labels_risk_high_and_the_three_areas_fail(self):
         for labels, want in ((("risk:high",), "FAIL"), (("area:security-rules",), "FAIL"), (("area:sync-merge",), "FAIL"), (("area:release",), "FAIL"),
@@ -290,10 +298,12 @@ class LowRisk(unittest.TestCase):
 
     def test_goldens_need_the_label_and_the_note_naming_this_pr_and_head(self):
         golden = [entry("app/src/test/screenshots/A_en_light.png")]
-        note = {"id": 5, "body": f"golden-update: #7 at {HEAD[:7]}, round 1: goldens intended"}
+        note = {"id": 5, "author_association": "OWNER", "body": f"golden-update: #7 at {HEAD[:7]}, round 1: goldens intended"}
         for name, labels, state, want in (("no label", (), [note], "FAIL"), ("no note", ("golden-update",), [], "FAIL"),
                                           ("note for another head", ("golden-update",), [dict(note, body=f"golden-update: #7 at {C1[:7]}")], "FAIL"),
                                           ("note for another PR", ("golden-update",), [dict(note, body=f"golden-update: #70 at {HEAD[:7]}")], "FAIL"),
+                                          ("note names no round", ("golden-update",), [dict(note, body=f"golden-update: #7 at {HEAD[:7]}")], "FAIL"),
+                                          ("not the owner's account", ("golden-update",), [dict(note, author_association="NONE")], "FAIL"),
                                           ("label and note", ("golden-update",), [note], "PASS")):
             with self.subTest(name):
                 self.assertEqual(fact(lr(lr_world(golden, labels=labels, state=state)), "2", "goldens")[0], want)
@@ -308,20 +318,30 @@ class LowRisk(unittest.TestCase):
         chatter = {"id": 9, "author_association": "OWNER", "body": "M1-300 looks fine"}
         self.assertEqual(fact(lr(lr_world([entry("docs/tasks.toml", NEW_ROW)], comments=[rnd, chatter])), "2", "task rows")[0], "FAIL",
                          "only a review round's comment counts")
+        foreign = dict(named, author_association="CONTRIBUTOR")
+        self.assertEqual(fact(lr(lr_world([entry("docs/tasks.toml", NEW_ROW)], comments=[rnd, foreign])), "2", "task rows")[0], "FAIL",
+                         "a round block in a comment that is not the owner's account is not a round")
 
     def test_task_rows_edits_of_existing_rows_or_an_unreadable_diff_fail(self):
         edit = '@@ -3,3 +3,3 @@\n id = "M1-5"\n-depends_on = ["M1-1"]\n+depends_on = ["M1-2"]\n status = "todo"'
         status_only = '@@ -3,3 +3,4 @@\n id = "M1-5"\n-status = "todo"\n+status = "done"\n+pr = 9'
-        for name, patch, want in (("edit", edit, "FAIL"), ("no patch", None, "FAIL"), ("status and pr only", status_only, "PASS")):
+        after = '@@ -3,2 +3,8 @@\n notes = "x"\n+[[task]]\n+id = "M1-300"\n+title = "t"\n+\n+[[task]]\n+depends_on = ["M1-9"]\n id = "M1-5"'
+        for name, patch, want in (("edit", edit, "FAIL"), ("no patch", None, "FAIL"), ("status and pr only", status_only, "PASS"),
+                                  ("a line after the next [[task]] edits that row", after, "FAIL")):
             with self.subTest(name):
                 self.assertEqual(fact(lr(lr_world([entry("docs/tasks.toml", patch)])), "2", "task rows")[0], want)
 
-    def test_big_pr_label_lets_the_size_pass_in_both_modes(self):
+    def test_big_pr_label_and_its_record_let_the_size_pass_for_the_low_risk_record_only(self):
         big = [{"filename": "a.kt", "additions": 600, "deletions": 0}]
-        data = lr_world(big, labels=("big-pr",))
-        self.assertEqual(fact(facts(data), "3", "size")[0], "PASS")
+        record = [{"id": 6, "author_association": "OWNER", "body": "big-pr: #7, one concern (sync engine), cannot be split"}]
+        data = lr_world(big, labels=("big-pr",), state=record)
+        self.assertEqual(fact(lr(data), "3", "size")[0], "PASS")
         self.assertIn("big-pr", fact(lr(data), "3", "size")[1])
-        self.assertEqual(fact(lr(lr_world(big)), "3", "size")[0], "FAIL")
+        self.assertEqual(fact(facts(data), "3", "size")[0], "FAIL", "the approver reads big-pr itself (REVIEW.md)")
+        for name, d in (("no label", lr_world(big, state=record)), ("no record", lr_world(big, labels=("big-pr",))),
+                        ("record for another PR", lr_world(big, labels=("big-pr",), state=[dict(record[0], body="big-pr: #70")]))):
+            with self.subTest(name):
+                self.assertEqual(fact(lr(d), "3", "size")[0], "FAIL")
 
     def test_low_risk_record_line(self):
         line = approve_facts.record_line([(7, HEAD)], SESSION, ENV, low_risk=True)
