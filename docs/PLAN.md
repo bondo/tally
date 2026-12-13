@@ -317,8 +317,10 @@ after each step: the M1 milestone doc, R8 (MO-O17 to MO-O20, before App Check en
   `update()` in pages of 3 from what it read from the server, and each update names only the keys whose value it read was
   a former member's uid. If an item changed in between (another member edited it, so `updatedBy` is now a current
   member's uid other than the caller's, or someone deleted it) or a person rejoined, the rules deny the page as a whole.
-  The client treats that denial as benign, as above (no SYNC-02 message; the page held nothing the user wrote), and the app
-  reads again and retries (M2-25).
+  The client treats that denial as benign, as above (no SYNC-02 message; the page held nothing the user wrote), as it does
+  an item deleted in between (its `update()` finds no document). The app then reads the list doc, the page's items and the
+  member docs of their former uids again in one transaction, which goes to the server (a `get()` would be answered by the open
+  list's own listeners, whose view can lag the change behind the denial), and retries, three passes at most (M2-25.1).
 * Undo after deleting an item (ITEM-03) re-creates the document with its old id and fields. The delete is
   written at once, so other members see it at once. The Undo snackbar stays until the user acts, dismisses it or
   leaves the list; nothing waits on it (OQ-39, decided 2026-11-18, Material 3).
