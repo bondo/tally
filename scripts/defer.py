@@ -69,7 +69,8 @@ def decide(history, links, fid, risk):
     if sev in ("minor", "nit"):
         blocking = sorted(i for i, f in open_ids(history, links).items() if f["severity"] in ("blocker", "major"))
         if blocking:
-            raise Refused(f"{fid} is a {sev} and {', '.join(blocking)} (blocker or major) is still open: a {sev} is deferred only once none is open (FOLLOW-UPS 2)")
+            raise Refused(f"{fid} is a {sev} and {', '.join(blocking)} (blocker or major) is still open: "
+                          f"a {sev} is deferred only once none is open (FOLLOW-UPS 2)")
     area = rec.get("area", "general")
     return rec, sev == "major" or area in PROTECTED_AREAS or risk == "high"
 

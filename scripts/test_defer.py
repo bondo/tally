@@ -74,10 +74,13 @@ class FakeGh:
             if self.create_fails:
                 return subprocess.CompletedProcess(argv, 1, "", "HTTP 403")
             self.created = json.loads(Path(argv[argv.index("--input") + 1]).read_text(encoding="utf-8"))
-            return subprocess.CompletedProcess(argv, 0, json.dumps({"number": 52, "labels": [{"name": n} for n in self.created["labels"] if n not in self.dropped]}), "")
+            return subprocess.CompletedProcess(argv, 0, json.dumps({"number": 52, "labels": self.kept()}), "")
         if "-X" in argv and argv[argv.index("-X") + 1] == "PATCH":
             return subprocess.CompletedProcess(argv, 0, json.dumps({"number": 52, "state": "closed"}), "")
-        return subprocess.CompletedProcess(argv, 0, json.dumps({"number": 52, "labels": [{"name": n} for n in (self.created or {}).get("labels", []) if n not in self.dropped]}), "")
+        return subprocess.CompletedProcess(argv, 0, json.dumps({"number": 52, "labels": self.kept()}), "")
+
+    def kept(self):
+        return [{"name": n} for n in (self.created or {}).get("labels", []) if n not in self.dropped]
 
     def writes(self):
         return [c for c in self.calls if "-X" in c and c[c.index("-X") + 1] in ("POST", "PATCH")]
@@ -184,9 +187,8 @@ class DeferTest(unittest.TestCase):
         comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-02")])]
         for drop in range(0, 6, 2):
             reasons = REASONS[:drop] + REASONS[drop + 2:]
-            with self.assertRaises(SystemExit):
-                with redirect_stderr(io.StringIO()):
-                    self.run_defer(comments, reasons=reasons)
+            with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+                self.run_defer(comments, reasons=reasons)
             blank = list(REASONS)
             blank[drop + 1] = "  "
             code, _, err, gh = self.run_defer(comments, reasons=blank)
