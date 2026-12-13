@@ -4736,6 +4736,9 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "(the one exception: the server-side `update_pull_request_branch` of the next ready pr, §7.5)",  # §1, §7.5
         "one approver session per wake for all ready owner-only prs in the approver's scope (§1.1; owner decision 7368963250 item 2; a "
         "security-rules, sync-merge or release pr keeps its own)",
+        # M1-242 (review R1-02 on #837): the wake digest's Drift section carries drift
+        "the digest's `## drift` section carries `drift` (an unavailable section is a problem line, never no drift); run `drift` by hand only "
+        "for a digest whose drift section is not available",
     )
     STALE = (
         "A winning claim by another session: post `lock-lost`, delete your triggers and stop.",
@@ -4768,6 +4771,8 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "files, also who may approve or merge what and the guard thresholds (600/1500), sync-merge PRs after the second-reviewer pass, design "
         "and product PRs, besides tooling, build, CI, gates, security-rules, privacy docs, `docs/tasks.toml` rows and goldens), the escalation",
         "the standing acceptance of the Google Android SDK terms (7239863908); every other owner-only merge goes to the approver.",
+        # M1-242: drift was run by hand on every wake
+        "`drift` and the comments since the handover stay as written): run it from the tasks ref, then `review` and `drift`",
     )
 
     def card(self):
