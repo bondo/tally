@@ -9,10 +9,21 @@ import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.household.Removal
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.AccessLost
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Benign
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ItemRemoved
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ListFull
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Rejected
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Stale
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Superseded
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListCreation
@@ -22,7 +33,9 @@ import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -32,11 +45,15 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Year
+import java.time.ZoneOffset
 
 // trace: M2-20.1 SYNC-02.2
+// trace: M2-20.2 SYNC-02.3 SYNC-02.4
 
 /**
  * M2-20.1 (#207) on the emulators (`ui` job) with the project's rules: two phones race M2-20's counted writes offline,
@@ -44,7 +61,9 @@ import org.junit.runner.RunWith
  * the household both are in. Each phone plans its batch on its own copy; the rules deny a batch whose count the
  * server's item does not make (M2.md L2) as a whole. After each race the list's `itemCount` and `haveCount` equal a
  * recount of its items on the server (`count()` aggregates), and in the races on open lists each phone's copy and
- * open list show them; the 2,001st item's race checks the server and the ListFull answers.
+ * open list show them; the 2,001st item's race checks the server and the ListFull answers. M2-20.2: each denied
+ * batch is classified (M2-06's DeniedWrite) as the races and the tests after them make each kind, then dropped,
+ * resent or told of (the repository's denials).
  */
 @RunWith(AndroidJUnit4::class)
 class CountedRacesEmulatorTest {
@@ -54,6 +73,8 @@ class CountedRacesEmulatorTest {
     private val phone2 get() = second ?: SecondPhone(on).also { second = it }
     private val ann by lazy { Phone(on.session, on.auth) }
     private val bob by lazy { Phone(phone2.session, phone2.auth) }
+    private var home = ""
+    private var bobUid = ""
 
     @Before
     fun setUp() = on.setUp()
@@ -64,13 +85,21 @@ class CountedRacesEmulatorTest {
         on.tearDown()
     }
 
-    /** A phone: its Firestore instance, its [items] and what its open list, the test's [listId], shows. */
+    /**
+     * A phone: its Firestore instance, its [items], what its open list, the test's [listId], shows, the [kinds] its
+     * denied batches were classified as and the [denials] its items told of.
+     */
     private class Phone(
         val session: FirestoreSession,
         auth: FirebaseAuth,
     ) {
-        val items = FirestoreItems(session, auth)
+        val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
+        val items =
+            FirestoreItems(session, auth, { Year.now(ZoneOffset.UTC).value }, FirestoreFormerMembers(session, auth)) {
+                kinds.trySend(it)
+            }
         val open = MutableStateFlow<OpenList>(OpenList.Loading)
+        val denials = MutableStateFlow<List<ItemDenial>>(emptyList())
         val db get() = session.firestore()
         var listId = ""
 
@@ -99,6 +128,20 @@ class CountedRacesEmulatorTest {
             db.enableNetwork().await()
             db.waitForPendingWrites().await()
         }
+
+        /**
+         * Once this phone's denied batches were classified as [expected] (in any order), with none more so far, and
+         * every resend they made was answered.
+         */
+        suspend fun classified(vararg expected: DeniedWrite) {
+            val got = withTimeout(WAIT_MS) { expected.map { kinds.receive() } }
+            assertEquals(expected.sorted(), got.sorted())
+            db.waitForPendingWrites().await()
+            assertTrue(kinds.tryReceive().isFailure)
+        }
+
+        /** The denials this phone's items told of, once there are [count] (none: so far, after a [classified]). */
+        suspend fun toldOf(count: Int = 0) = withTimeout(WAIT_MS) { denials.first { it.size >= count } }
 
         /** The counts of the [copy] and then the open list once they are [itemCount] and [haveCount]. */
         suspend fun counts(
@@ -129,7 +172,7 @@ class CountedRacesEmulatorTest {
         block: suspend CoroutineScope.(listId: String) -> Unit,
     ) = on.emulatorTest {
         on.signIn("Ann")
-        val home = on.member(on.households.create("Home"))
+        home = on.member(on.households.create("Home"))
         val code = checkNotNull(on.households.inviteCode(home))
         on.signIn("Bob")
         on.households.join(code)
@@ -137,9 +180,16 @@ class CountedRacesEmulatorTest {
         val listId = (lists.create(ListKind.PLAIN, "Groceries") as ListCreation.Created).id
         ann.synced() // share reads the list from the server
         assertEquals(ListSharing.Done, lists.share(listId))
-        phone2.signIn("Bob")
+        bobUid = phone2.signIn("Bob")
         both.forEach { it.listId = listId }
         val shown = mutableListOf<Job>()
+        both.forEach { phone ->
+            val told =
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    phone.items.denials.collect { phone.denials.value += it }
+                }
+            shown += told
+        }
         if (open) {
             both.forEach { phone -> shown += launch { phone.items.open(listId).collect { phone.open.value = it } } }
         }
@@ -191,8 +241,10 @@ class CountedRacesEmulatorTest {
             both.forEach { assertEquals(ItemTick.Queued, it.items.setHave(listId, id, true)) }
             // Ann's tick lands; Bob's counts a tick the server's item has already: denied as a whole.
             both.forEach { it.synced() }
+            bob.classified(Benign) // the server holds what Bob wanted: neither resent nor told of
             assertCountsEqualARecount(listId, 1, 1)
             both.forEach { phone -> phone.shows { it.single().have } }
+            assertEquals(emptyList<ItemDenial>(), bob.toldOf())
         }
 
     @Test
@@ -241,6 +293,7 @@ class CountedRacesEmulatorTest {
             assertEquals(ItemUndo.Queued, ann.items.undo(listId, deleted))
             // Her delete is denied (the item is gone), her Undo creates it again, counted.
             ann.synced()
+            ann.classified(Superseded) // her Undo is a later change of the item: the delete is not resent
             both.forEach { phone -> phone.shows { it.singleOrNull()?.id == id } }
             val back = on.read("lists/$listId/items/$id")
             // Bob's item: he, a member of the list's household, is its adder still, not Ann, whose Undo it was (L5).
@@ -272,8 +325,11 @@ class CountedRacesEmulatorTest {
             both.forEach { it.offline() }
             val adds = both.map { it.items.add(listId, ItemFields("Last")) }
             assertEquals(listOf(ItemAdd.Added::class, ItemAdd.Added::class), adds.map { it::class })
-            // Ann's add is the 2,000th; Bob's would be the 2,001st: denied.
+            // Ann's add is the 2,000th; Bob's would be the 2,001st: denied, and his phone tells of the full list.
             both.forEach { it.synced() }
+            bob.classified(ListFull)
+            val bobs = (adds.last() as ItemAdd.Added).id
+            assertEquals(listOf(ItemDenial(listId, bobs, ListFull)), bob.toldOf(1))
             assertCountsEqualARecount(listId, CountedWrites.MAX_ITEMS.toLong(), 0, open = false)
             val last =
                 ann.db
@@ -291,6 +347,70 @@ class CountedRacesEmulatorTest {
             }
             both.forEach { assertEquals(ItemAdd.ListFull, it.items.add(listId, ItemFields("One more"))) }
             assertCountsEqualARecount(listId, CountedWrites.MAX_ITEMS.toLong(), 0, open = false)
+        }
+
+    @Test
+    fun aDeleteCountingATickAnotherPhoneUndidIsPlannedAgainOnTheServersItemAndResent() =
+        shared { listId ->
+            val id = added(listId, "Milk", have = true)
+            ann.offline()
+            assertEquals(true, (ann.items.delete(listId, id) as ItemDelete.Deleted).item.have)
+            assertEquals(ItemTick.Queued, bob.items.setHave(listId, id, false))
+            bob.synced()
+            // Ann's delete counts a have the server's item no longer has: denied, planned on the server's item, resent.
+            ann.synced()
+            ann.classified(Stale)
+            assertCountsEqualARecount(listId, 0, 0)
+            both.forEach { phone -> phone.shows { it.isEmpty() } }
+            assertEquals(emptyList<ItemDenial>(), ann.toldOf())
+        }
+
+    @Test
+    fun anEditAndATickOfAnItemAnotherPhoneDeletedTellOfTheRemovedItemOnce() =
+        shared { listId ->
+            val id = added(listId, "Milk")
+            val opened = ann.shows { it.size == 1 }.single()
+            ann.offline()
+            assertEquals(ItemSave.Saved, ann.items.save(listId, opened, ItemFields("Oat milk"), false))
+            assertEquals(ItemTick.Queued, ann.items.setHave(listId, id, true))
+            assertEquals(ItemDelete.Deleted::class, bob.items.delete(listId, id)::class)
+            bob.synced()
+            // Both of Ann's are denied: her tick is a later change of the item than her edit, and tells of the removal.
+            ann.synced()
+            ann.classified(Superseded, ItemRemoved)
+            assertEquals(listOf(ItemDenial(listId, id, ItemRemoved)), ann.toldOf(1))
+            assertCountsEqualARecount(listId, 0, 0)
+        }
+
+    @Test
+    fun anUndoNamingAMemberRemovedMeanwhileIsResentOnceWithoutAnAdder() =
+        shared { listId ->
+            val id = added(listId, "Milk", by = bob)
+            val deleted = (ann.items.delete(listId, id) as ItemDelete.Deleted).item
+            ann.synced()
+            assertEquals(Removal.Removed, on.households.removeMember(home, bobUid))
+            // Ann's Undo names Bob, a member when her copy read the item (M2.md L5): denied now; the resend names none.
+            assertEquals(ItemUndo.Queued, ann.items.undo(listId, deleted))
+            ann.synced()
+            ann.classified(Rejected)
+            val back = on.read("lists/$listId/items/$id")
+            assertEquals(listOf("Milk", null), listOf(back["name"], back["createdBy"]))
+            on.assertCountsEqualARecount(listId, 1, 0)
+            assertEquals(emptyList<ItemDenial>(), ann.toldOf())
+        }
+
+    @Test
+    fun aTickQueuedBeforeThePhonesUserWasRemovedTellsOfTheLostList() =
+        shared { listId ->
+            val id = added(listId, "Milk")
+            bob.offline()
+            assertEquals(ItemTick.Queued, bob.items.setHave(listId, id, true))
+            assertEquals(Removal.Removed, on.households.removeMember(home, bobUid))
+            // Bob's tick is denied, and his phone can no longer read the list: SYNC-02's message.
+            bob.synced()
+            bob.classified(AccessLost)
+            assertEquals(listOf(ItemDenial(listId, id, AccessLost)), bob.toldOf(1))
+            on.assertCountsEqualARecount(listId, 1, 0)
         }
 
     private companion object {
