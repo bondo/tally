@@ -28,46 +28,11 @@ object ReadEstimate {
         inHousehold: Boolean,
     ): Int = billed(own) + if (inHousehold) billed(shared) + SHARED_RULES_READS else 0
 
-    /** The lazy anonymise's counts on one open (M2-25.1), [openList]'s; none by default. */
-    data class AnonymiseRun(
-        val members: Int = 0,
-        val pages: Int = 0,
-        val nulled: Int = 0,
-        val rereads: Int = 0,
-    ) {
-        init {
-            require(members >= 0 && pages >= 0 && nulled >= 0 && rereads >= 0) { "counts are never negative" }
-        }
-    }
-
-    /**
-     * The list doc, its [items], and the rules' reads of the list (plus the household's two when [shared]); with the
-     * lazy anonymise of former members, which runs on each open's first state from the server (M2-25.1), [run]'s
-     * reads: on a shared list whose items hold a uid that is neither the creator's nor the caller's (a current
-     * member's too), its members query, [AnonymiseRun.members] member docs and the household's two rules reads (0 when
-     * it makes none); each of its [AnonymiseRun.pages] the rules' get of the list doc and, at most, the household's
-     * two; on a shared list [AnonymiseRun.nulled] more, each former uid's `exists()` once per page that nulls it; and
-     * each of its [AnonymiseRun.rereads] after a benign page failure, one transaction: the list doc, the failed page's
-     * items and, on a shared list, their former uids' member docs (two per item at most), each with at most the rules'
-     * read of the list doc and, on a shared list, the household's two.
-     */
+    /** The list doc, its [items], and the rules' reads of the list (plus the household's two when [shared]). */
     fun openList(
         items: Int,
         shared: Boolean,
-        run: AnonymiseRun = AnonymiseRun(),
-    ): Int {
-        val read =
-            1 + billed(items) + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS + membersQuery(run.members) else 0
-        val pages = run.pages * ITEMS_LIST_READ + if (shared) run.pages * SHARED_RULES_READS + run.nulled else 0
-        val again = (1 + FormerMembers.PAGE + if (shared) 2 * FormerMembers.PAGE else 0) * rulesPerDoc(shared)
-        return read + run.rereads * again + pages
-    }
-
-    /** At most the rules' read of the list doc and, on a shared list, the household's two, per document read. */
-    private fun rulesPerDoc(shared: Boolean): Int = 1 + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS else 0
-
-    /** The anonymise's members query of [members] docs, with the household's two rules reads; none when 0. */
-    private fun membersQuery(members: Int): Int = if (members > 0) members + SHARED_RULES_READS else 0
+    ): Int = 1 + billed(items) + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS else 0
 
     /** A query is billed at least one read, also when it returns nothing. */
     private fun billed(documents: Int): Int = maxOf(1, documents)

@@ -33,18 +33,14 @@ import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformWhile
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.time.Year
 import java.time.ZoneOffset
@@ -59,21 +55,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  * is M2-19.1's split of [ItemSavePlan] on the open list's copy of the item; an Undo is a counted create of the deleted
  * item (M2-20.3). Per-process state: a delete notes an unsent add's estimated `createdAt`, which only an Undo through
  * the same instance reads, so it is bound `@Singleton` (the app's ListModule and its test module, M2-31.1) and a delete
- * and its Undo go through one instance. An open list's first state read from the server runs the lazy anonymise of
- * former members beside the screen ([FirestoreFormerMembers], M2-25.1).
+ * and its Undo go through one instance.
  */
-class FirestoreItems internal constructor(
+class FirestoreItems(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
-    private val currentYear: () -> Int,
-    private val formerMembers: FirestoreFormerMembers, // the tests' seam
+    private val currentYear: () -> Int = { Year.now(ZoneOffset.UTC).value }, // the rules' request.time.year()
 ) : Items {
-    constructor(
-        session: FirestoreSession,
-        auth: FirebaseAuth,
-        currentYear: () -> Int = { Year.now(ZoneOffset.UTC).value }, // the rules' request.time.year()
-    ) : this(session, auth, currentYear, FirestoreFormerMembers(session, auth))
-
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
     /** `listId/itemId` of the items last deleted while the copy's `createdAt` was this phone's estimate: add unsent. */
@@ -89,24 +77,17 @@ class FirestoreItems internal constructor(
             ) { session.list(listId).addSnapshotListener(INCLUDE, it) }
         val items =
             listen("open.$listId.items", { it.metadata }) { session.items(listId).addSnapshotListener(INCLUDE, it) }
-        val anonymised = AtomicBoolean() // once per open, also across a retry
-        // A denied listen is unreadable (SYNC-02) unless the list listener saw a write unsent: a create can land after
-        // the listens, and after only one of them was denied. The first Open state read from the server, with nothing
-        // unsent on the list doc, starts the anonymise of former members on the items the server holds, beside the
-        // screen and never awaited: it ends with the collector, and a page it sent stays queued
-        // (FirestoreFormerMembers). A state waits for the collector, as combine's did.
-        return channelFlow {
-            combine(list, items, ::Pair).collect { (doc, snap) ->
-                val state = openState(doc, snap)
-                val server = !doc.metadata.isFromCache && !doc.metadata.hasPendingWrites() && !snap.metadata.isFromCache
-                if (server && state is OpenList.Open && anonymised.compareAndSet(false, true)) {
-                    // it catches every Firestore failure; anything else is a bug and fails the screen's flow
-                    launch { formerMembers.anonymise(state.list, serverItems(snap)) }
-                }
-                send(state)
+        // An empty copy of a list with items has not read them. A denied listen is unreadable (SYNC-02) unless the list
+        // listener saw a write unsent: a create can land after the listens, and after only one of them was denied.
+        return combine(list, items) { doc, snap ->
+            val read = doc.takeIf(DocumentSnapshot::exists)?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
+            when {
+                read == null && doc.metadata.isFromCache && !doc.exists() -> OpenList.Loading
+                read == null -> OpenList.AccessLost
+                snap.isEmpty && snap.metadata.isFromCache && read.itemCount > 0 -> OpenList.Loading
+                else -> OpenList.Open(read, snap.documents.mapNotNull(::item))
             }
-        }.buffer(Channel.RENDEZVOUS)
-            .retryWhen { cause, _ -> cause is FirebaseFirestoreException && local.get() && sent() }
+        }.retryWhen { cause, _ -> cause is FirebaseFirestoreException && local.get() && sent() }
             .catch { if (it is FirebaseFirestoreException) emit(OpenList.AccessLost) else throw it }
             .transformWhile {
                 emit(it)

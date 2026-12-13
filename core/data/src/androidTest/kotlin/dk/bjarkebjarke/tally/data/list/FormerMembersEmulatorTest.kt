@@ -12,29 +12,17 @@ import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
-import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
-import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
-import dk.bjarkebjarke.tally.testing.android.EmulatorRest
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
-import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.Year
-import java.time.ZoneOffset
 
 // trace: M2-25 HH-05.3
 
@@ -44,9 +32,8 @@ import java.time.ZoneOffset
  * after a removal, a leave and a stop sharing, and keeps a current member's and the creator's; the members come from
  * the server, never the phone's copy, and are not read when no uid is anyone's but the creator's and the caller's
  * (PLAN 3.3); a page that fails because an item changed or went in between is read again and sent once more, three
- * passes at most; an open list runs it on its first state read from the server, never on one from the copy alone.
- * Ann owns the household Home, which Bob, Cat and Dan join, and her list is shared with it; the users are
- * [HouseholdsEmulatorTest]'s.
+ * passes at most, the read again past the open list's listeners (R2-01). Ann owns the household Home, which Bob, Cat
+ * and Dan join, and her list is shared with it; the users are [HouseholdsEmulatorTest]'s.
  */
 @RunWith(AndroidJUnit4::class)
 class FormerMembersEmulatorTest {
@@ -133,27 +120,6 @@ class FormerMembersEmulatorTest {
         itemsOf(listId).associate { it.id to listOf(it.getString("createdBy"), it.getString("updatedBy")) }
 
     private suspend fun synced() = db.waitForPendingWrites().await()
-
-    /** [block] with [listId] open through [via] as the signed-in user, as the screen holds it; [shown] its states. */
-    private suspend fun <T> opened(
-        listId: String,
-        via: Items = items,
-        block: suspend (shown: MutableStateFlow<OpenList>) -> T,
-    ): T =
-        coroutineScope {
-            val shown = MutableStateFlow<OpenList>(OpenList.Loading)
-            val collector = launch { via.open(listId).collect { shown.value = it } }
-            try {
-                withTimeout(WAIT_MS) { shown.first { it is OpenList.Open } }
-                block(shown)
-            } finally {
-                collector.cancel()
-            }
-        }
-
-    /** Each item's `createdBy` and `updatedBy` as [state] shows them, by id; null when it is not Open. */
-    private fun uids(state: OpenList): Map<String, List<String?>>? =
-        (state as? OpenList.Open)?.items?.associate { it.id to listOf(it.createdBy, it.updatedBy) }
 
     @Test
     fun aRemovedMembersAndALeaversUidsGoAndACurrentMembersAndTheCreatorsStay() =
@@ -353,49 +319,6 @@ class FormerMembersEmulatorTest {
         }
 
     @Test
-    fun anOpenListNullsARemovedMembersUidsOnItsFirstServerStateAndKeepsACurrentMembers() =
-        on.emulatorTest {
-            val (home, listId) = home()
-            val (b1) = add("Bob", listId, "B1")
-            val (d1) = add("Dan", listId, "D1")
-            on.signIn("Ann")
-            on.removeMember(home, uid.getValue("Bob"))
-            val dan = uid.getValue("Dan")
-            val expected = mapOf(b1 to listOf<String?>(null, null), d1 to listOf(dan, dan))
-            opened(listId) { shown -> withTimeout(WAIT_MS) { shown.first { uids(it) == expected } } }
-            synced()
-            assertEquals(expected, stored(listId))
-        }
-
-    @Test
-    fun anOpenListRunsTheAnonymiseOncePerOpen() =
-        on.emulatorTest {
-            val (home, listId) = home()
-            val (b1, b2) = add("Bob", listId, "B1", "B2")
-            on.signIn("Ann")
-            on.removeMember(home, uid.getValue("Bob"))
-            val reads = mutableListOf<String>()
-            val counted =
-                FirestoreItems(
-                    on.session,
-                    on.auth,
-                    { Year.now(ZoneOffset.UTC).value },
-                    FirestoreFormerMembers(on.session, on.auth, { reads += it }),
-                )
-            val nulled = listOf<String?>(null, null)
-            opened(listId, counted) { shown ->
-                withTimeout(WAIT_MS) { shown.first { uids(it) == mapOf(b1 to nulled, b2 to nulled) } }
-                // a former uid that arrives later, in another server state of the same open
-                seed("lists/$listId/items/$b2", mapOf("updatedBy" to uid.getValue("Bob")))
-                withTimeout(WAIT_MS) { shown.first { uids(it)?.get(b2) == listOf(null, uid.getValue("Bob")) } }
-                delay(QUIET_MS)
-            }
-            synced()
-            assertEquals(listOf("households/$home/members"), reads) // one anonymise
-            assertEquals(mapOf(b1 to nulled, b2 to listOf(null, uid.getValue("Bob"))), stored(listId))
-        }
-
-    @Test
     fun theCallersOwnEditAfterTheReadKeepsItsUpdatedBy() =
         on.emulatorTest {
             val (home, listId) = home()
@@ -411,54 +334,7 @@ class FormerMembersEmulatorTest {
             assertEquals(true, on.read("lists/$listId/items/$id").getBoolean("have"))
         }
 
-    @Test
-    fun anOpenListsPageDeniedByAnotherPhonesEditIsSentAgainOnAReadPastItsOwnListeners() =
-        on.emulatorTest {
-            val (home, listId) = home()
-            val (b1) = add("Bob", listId, "B1")
-            on.signIn("Ann")
-            on.removeMember(home, uid.getValue("Bob"))
-            val dan = uid.getValue("Dan")
-            val edit = JSONObject().put("name", EmulatorRest.document("lists/$listId/items/$b1"))
-            val write = JSONObject().put("update", edit.put("fields", JSONObject().put("updatedBy", str(dan))))
-            var pages = 0 // Dan's edit on his phone, past this client, just before the first page: denied
-            val former =
-                FirestoreFormerMembers(on.session, on.auth) {
-                    if (pages++ == 0) EmulatorRest.commitAsAdmin(write.put("updateMask", mask("updatedBy")))
-                }
-            val counted = FirestoreItems(on.session, on.auth, { Year.now(ZoneOffset.UTC).value }, former)
-            // the listeners' view can lag the denial (watch and write streams are not ordered), which the emulator
-            // cannot force: this runs the app's path, and the read paths above pin the transaction
-            opened(listId, counted) { shown ->
-                withTimeout(WAIT_MS) { shown.first { uids(it) == mapOf(b1 to listOf(null, dan)) } }
-            }
-            synced()
-            assertEquals(mapOf(b1 to listOf(null, dan)), stored(listId))
-            assertEquals(2, pages)
-        }
-
-    @Test
-    fun anOpenFromTheCopyAloneSendsNothing() =
-        on.emulatorTest {
-            val (_, listId) = home()
-            val (b1) = add("Bob", listId, "B1")
-            on.signIn("Ann")
-            // private again, so a page would need no server read and be queued offline at once
-            seed("lists/$listId", mapOf("sharedWith" to null))
-            read(listId) // the copy holds the list and B1
-            db.disableNetwork().await()
-            opened(listId) { delay(QUIET_MS) }
-            db.enableNetwork().await()
-            synced()
-            assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), stored(listId))
-        }
-
     private companion object {
-        fun str(value: String): JSONObject = JSONObject().put("stringValue", value)
-
-        fun mask(vararg fields: String): JSONObject = JSONObject().put("fieldPaths", JSONArray(fields.toList()))
-
         const val WAIT_MS = 10_000L
-        const val QUIET_MS = 1_000L // time for a page to be queued, had the open sent one
     }
 }
