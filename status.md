@@ -287,9 +287,9 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-69 | Nested builds&#58; dependency verification for the licensee fixture build (issue 217 item 4), check_gr… | done | M1-46 | implementer | [#328](https://github.com/bondo/tally/issues/328) |
 | M1-47 | R12 screens vs wireframes for M1 (issue 65 review catalogue) | done | M1-16, M1-17, M1-19, M1-20, M1-21, M1-22, M1-25, M1-122, M1-123, M1-125, M1-27, M1-32, M1-39, M1-03, M1-04 | process |  |
 | M1-48 | R8 milestone quality review for M1 (issue 65 review catalogue) | done | M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-08, M1-09, M1-10, M1-11, M1-12, M1-13, M1-14, M1-15, M1-16, M1-17, M1-18, M1-19, M1-20, M1-21, M1-22, M1-24, M1-25, M1-122, M1-123, M1-125, M1-26, M1-27, M1-28, M1-29, M1-30, M1-60, M1-62, M1-31, M1-32, M1-33, M1-35, M1-36, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-45, M1-46, M1-47, M1-49, M1-50, M1-51, M1-52, M1-53, M1-54, M1-68, M1-69, M1-82, M1-34, M2-66, M2-67, M2-68, M2-69 | process | [#871](https://github.com/bondo/tally/issues/871) |
-| M1-48.1 | Trace gap&#58; the Leave, Remove and Delete household confirmations say what happens to the lists (H… | ready | none | implementer |  |
-| M1-48.2 | Trace gap&#58; members see each other's name and never the email, with no fallback to the email (… | ready | none | implementer |  |
-| M1-48.3 | Trace gap&#58; signing in again the way the account was created reaches the same account; no add-me… | ready | none | implementer |  |
+| M1-48.1 | Trace gap&#58; the Leave, Remove and Delete household confirmations say what happens to the lists (H… | in progress | none | implementer | [#881](https://github.com/bondo/tally/issues/881) |
+| M1-48.2 | Trace gap&#58; members see each other's name and never the email, with no fallback to the email (… | in progress | none | implementer | [#880](https://github.com/bondo/tally/issues/880) |
+| M1-48.3 | Trace gap&#58; signing in again the way the account was created reaches the same account; no add-me… | in progress | none | implementer | [#877](https://github.com/bondo/tally/issues/877) |
 | M1-34 | guards.sh&#58; compare line length per tool across all style files, with ruff and flake8 defaults (is… | done | none | implementer |  |
 | M1-77 | State issue part A&#58; one JSON block in the body, typed schema, scripts/state_body.py validate | done | none | implementer | [#340](https://github.com/bondo/tally/issues/340) |
 | M1-80 | State issue part A2&#58; state_body.py render (short summary above the block), tasks.py --state reads… | done | M1-77 | implementer |  |
@@ -356,12 +356,12 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-201 | Tooling&#58; spawn_msg.py&#58; the implementer message for a new branch without a PR (--branch) | done | none | implementer |  |
 | M1-211 | Analysis&#58; re-run the orchestrator handover-point analysis over about 10 sessions with the handover… | done | M1-210 | implementer |  |
 | M1-221 | Decisions&#58; fixed weekly budget B = $1,600 replaces PC2 recalibration (owner decision 7566120962) | done | none | implementer |  |
-| M1-232 | Tooling&#58; scripts/defer.py applies the FOLLOW-UPS section 2 gate, files the follow-up issue with … | ready | M1-228, M1-229, M1-230, M1-231 | implementer |  |
+| M1-232 | Tooling&#58; scripts/defer.py applies the FOLLOW-UPS section 2 gate, files the follow-up issue with … | in progress | M1-228, M1-229, M1-230, M1-231 | implementer | [#882](https://github.com/bondo/tally/issues/882) |
 | M1-192 | Tooling&#58; context_guard re-arms its reminders after a compaction, and the 1M hard stage fires be… | done | none | implementer | [#560](https://github.com/bondo/tally/issues/560) |
 | M1-202 | Fix the type-resolved detekt findings in &#58;app and &#58;core&#58;data before the detekt 2 migration (M1-20… | done | none | implementer |  |
 | M1-212 | Process&#58; implementers on UI and docs tasks run verify.sh --fast instead of the full run (owner d… | done | none | implementer |  |
 | M1-242 | Tooling&#58; the orchestrator card step 4 says the wake digest's Drift section carries drift (no hand … | done | M1-229 | implementer |  |
-| M1-233 | Tooling&#58; scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records… | ready | M1-228, M1-229, M1-230, M1-231 | implementer |  |
+| M1-233 | Tooling&#58; scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records… | in progress | M1-228, M1-229, M1-230, M1-231 | implementer | [#883](https://github.com/bondo/tally/issues/883) |
 | M1-213 | Analysis&#58; measure where check time goes (rules tests, prompt rule tests, hook tests, Gradle) an… | done | none | implementer |  |
 | M1-213.1 | Tooling&#58; a warm Gradle daemon in the six gate self-test scripts, test_pit_task.py and testLicens… | done | none | implementer |  |
 | M1-213.2 | Tooling&#58; the rules tests run in three jest workers, one emulator project id each (check-speed ite… | done | none | implementer | [#740](https://github.com/bondo/tally/issues/740) |
@@ -416,14 +416,14 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M1-48.1 Trace gap: the Leave, Remove and Delet… (ready)"]:::ready
-    n1["M1-48.2 Trace gap: members see each other's n… (ready)"]:::ready
-    n2["M1-48.3 Trace gap: signing in again the way th… (ready)"]:::ready
+    n0["M1-48.1 Trace gap: the Leave, Remove and Delet… (in progress)"]:::progress
+    n1["M1-48.2 Trace gap: members see each other's n… (in progress)"]:::progress
+    n2["M1-48.3 Trace gap: signing in again the way th… (in progress)"]:::progress
     n3["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n4["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n5["M1-240 Tooling: agent_metrics.py digest and l… (blocked)"]:::blocked
-    n6["M1-232 Tooling: scripts/defer.py applies the F… (ready)"]:::ready
-    n7["M1-233 Tooling: scripts/approve_facts.py repor… (ready)"]:::ready
+    n6["M1-232 Tooling: scripts/defer.py applies the F… (in progress)"]:::progress
+    n7["M1-233 Tooling: scripts/approve_facts.py repor… (in progress)"]:::progress
     n8["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n9["M1-234 Tooling: orch_wake.py prints one resul… (blocked)"]:::blocked
     n10["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
@@ -510,7 +510,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-19.1.1 | Data&#58; items 1, FakeItems in &#58;core&#58;testing with the Items contract tests (part 3 of M2-19) | done | M2-19.1 | implementer |  |
 | M2-20 | Data&#58; items 2, the counted tick, untick and delete (part 1 of M2-20) | done | M2-19, M2-19.1, M2-12 | implementer |  |
 | M2-20.3 | Data&#58; items 2, the Undo of a delete as a counted create with its adder and createdAt (part 2 of … | done | M2-20 | implementer |  |
-| M2-20.1 | Data&#58; items 2, two phones racing counted writes offline, each followed by a recount (part 3 of … | ready | M2-20.3 | implementer |  |
+| M2-20.1 | Data&#58; items 2, two phones racing counted writes offline, each followed by a recount (part 3 of … | in progress | M2-20.3 | implementer | [#876](https://github.com/bondo/tally/issues/876) |
 | M2-20.2 | Data&#58; items 2, after a denied item write 1&#58; the server read-back, the classification, the resend… | blocked | M2-20.1 | implementer |  |
 | M2-20.4 | Data&#58; items 2, after a denied item write 2&#58; the replay of later changes once a denied create's i… | blocked | M2-20.2 | implementer |  |
 | M2-21 | Data&#58; share, stop sharing and the two-phase list delete's pass (part 1 of M2-21) | done | M2-20, M2-11 | implementer |  |
@@ -536,7 +536,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-31.1 | Open list 1&#58; the view model with the ITEM-05 order, progress, the filter, the tick and the last… | done | M2-29, M2-20, M2-19.1.1 | implementer |  |
 | M2-31.2 | Open list 2&#58; the screen of wireframes 05 and 22&#58; summary line, rows with I have it, Add item… | done | M2-31.1 | implementer |  |
 | M2-31.2.1 | Open list 2.1&#58; Show only missing chip and the years of a collection row (part 2 of M2-31, split… | done | M2-31.2 | implementer |  |
-| M2-31.3 | Open list 3&#58; the empty state of wireframe 13, the nothing-missing line and the goldens of the o… | ready | M2-31.2, M2-31.2.1 | implementer |  |
+| M2-31.3 | Open list 3&#58; the empty state of wireframe 13, the nothing-missing line and the goldens of the o… | in progress | M2-31.2, M2-31.2.1 | implementer | [#879](https://github.com/bondo/tally/issues/879) |
 | M2-32 | Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23) | blocked | M2-31, M2-19.1, M2-19.1.1 | implementer |  |
 | M2-33 | Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09) | blocked | M2-32, M2-20.2 | implementer |  |
 | M2-34 | Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) | blocked | M2-30.2 | implementer |  |
@@ -616,7 +616,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
-    n2["M2-20.1 Data: items 2, two phones racing coun… (ready)"]:::ready
+    n2["M2-20.1 Data: items 2, two phones racing coun… (in progress)"]:::progress
     n3["M2-20.2 Data: items 2, after a denied item w… (blocked)"]:::blocked
     n4["M2-20.4 Data: items 2, after a denied item w… (blocked)"]:::blocked
     n5["M2-21.1.1 Domain: count the list delete's pass a… (ready)"]:::ready
@@ -627,7 +627,7 @@ flowchart LR
     n10["M2-30.2 Rename list from the open list's men… (blocked)"]:::blocked
     n11["M2-30.3 Delete list (LIST-04#59; wireframe 11#59; c… (blocked)"]:::blocked
     n12["M2-31 Open list: sorted items, progress, sho… (blocked)"]:::blocked
-    n13["M2-31.3 Open list 3: the empty state of wiref… (ready)"]:::ready
+    n13["M2-31.3 Open list 3: the empty state of wiref… (in progress)"]:::progress
     n14["M2-32 Add and edit item (ITEM-01, ITEM-02#59;… (blocked)"]:::blocked
     n15["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
     n16["M2-34 Share and stop sharing (VIS-02, VIS-04#59;… (blocked)"]:::blocked

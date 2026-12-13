@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="2834" viewBox="0 0 880 2834" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 275/290; M2 Inventory lists 64/126; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 15/23; MO Owner backlog 17/29), 8 PRs waiting, 16 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2834" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-13 12:34 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-13 14:49 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 100. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -29,16 +29,16 @@
 <rect x="40" y="386" width="606" height="8" rx="3" class="bar"/>
 <polyline points="40,414 43,417 48,410" class="tick mk-done"/>
 <text x="60" y="418" class="ok">275 done</text>
-<circle cx="44" cy="434" r="4.5" class="ok mk-ready"/>
-<text x="60" y="438" class="ok">ready</text>
+<polygon points="39,438 49,438 44,429" class="info mk-progress"/>
+<text x="60" y="438" class="info">in progress #881</text>
 <text x="180" y="438" class="fg h">M1-48.1</text>
 <text x="262" y="438" class="fg">Trace gap: the Leave, Remove and Delete household confirmations say what hap…</text>
-<circle cx="44" cy="454" r="4.5" class="ok mk-ready"/>
-<text x="60" y="458" class="ok">ready</text>
+<polygon points="39,458 49,458 44,449" class="info mk-progress"/>
+<text x="60" y="458" class="info">in progress #880</text>
 <text x="180" y="458" class="fg h">M1-48.2</text>
 <text x="262" y="458" class="fg">Trace gap: members see each other&apos;s name and never the email, with no fall…</text>
-<circle cx="44" cy="474" r="4.5" class="ok mk-ready"/>
-<text x="60" y="478" class="ok">ready</text>
+<polygon points="39,478 49,478 44,469" class="info mk-progress"/>
+<text x="60" y="478" class="info">in progress #877</text>
 <text x="180" y="478" class="fg h">M1-48.3</text>
 <text x="262" y="478" class="fg">Trace gap: signing in again the way the account was created reaches the same…</text>
 <rect x="40" y="490" width="8" height="8" class="warn mk-blocked"/>
@@ -55,12 +55,12 @@
 <text x="180" y="552" class="fg h">M1-240</text>
 <text x="262" y="552" class="fg">Tooling: agent_metrics.py digest and ledger for the R3 weekly digest and the …</text>
 <text x="262" y="566" class="muted s">waits on M1-234, M1-235, M1-236</text>
-<circle cx="44" cy="582" r="4.5" class="ok mk-ready"/>
-<text x="60" y="586" class="ok">ready</text>
+<polygon points="39,586 49,586 44,577" class="info mk-progress"/>
+<text x="60" y="586" class="info">in progress #882</text>
 <text x="180" y="586" class="fg h">M1-232</text>
 <text x="262" y="586" class="fg">Tooling: scripts/defer.py applies the FOLLOW-UPS section 2 gate, files the fol…</text>
-<circle cx="44" cy="602" r="4.5" class="ok mk-ready"/>
-<text x="60" y="606" class="ok">ready</text>
+<polygon points="39,606 49,606 44,597" class="info mk-progress"/>
+<text x="60" y="606" class="info">in progress #883</text>
 <text x="180" y="606" class="fg h">M1-233</text>
 <text x="262" y="606" class="fg">Tooling: scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and …</text>
 <rect x="39" y="621" width="10" height="3" class="muted mk-parked"/>
@@ -101,8 +101,8 @@
 <text x="180" y="912" class="fg h">M2-O3</text>
 <text x="262" y="912" class="fg">Decide the #713 startup fixes from the CI before figures: gate semantics for …</text>
 <text x="262" y="926" class="muted s">waits on M2-44</text>
-<circle cx="44" cy="942" r="4.5" class="ok mk-ready"/>
-<text x="60" y="946" class="ok">ready</text>
+<polygon points="39,946 49,946 44,937" class="info mk-progress"/>
+<text x="60" y="946" class="info">in progress #876</text>
 <text x="180" y="946" class="fg h">M2-20.1</text>
 <text x="262" y="946" class="fg">Data: items 2, two phones racing counted writes offline, each followed by a…</text>
 <rect x="40" y="958" width="8" height="8" class="warn mk-blocked"/>
