@@ -42,7 +42,8 @@ PROTECTED_AREAS = ("security-rules", "sync-merge", "release")
 OWNER_OK_DECISION = "owner decision 7325527346"
 TARGET_RE = re.compile(r"M[0-9]+")  # M0.5 is design-only: code follow-ups never target it (FOLLOW-UPS 3)
 TASK_RE = re.compile(r"(M[0-9]+(?:\.[0-9]+)*-[A-Za-z0-9.]+?):")
-SOURCE_RE, FINDING_RE = re.compile(r"^\*\*Source:\*\* PR #(\d+),", re.M), re.compile(r"^\*\*Finding:\*\* ([A-Z]\d+-\d+) ", re.M)
+SOURCE_RE, FINDING_RE = re.compile(r"^\*\*Source:\*\* PR #(\d+)\b", re.M), re.compile(r"^\*\*Findings?:\*\*([^\n]*)", re.M)
+FINDING_ID_RE = re.compile(rf"\b{findings.FINDING_ID_RE.pattern}\b")  # every id on the line: hand-filed issues name several (#858, #400)
 ROOT = HERE.parent
 
 
@@ -60,7 +61,7 @@ def issue_links(issues, number):
     """Finding id -> issue, from the owner's follow-up issues whose Source is PR `number` (one closed as not planned defers nothing)."""
     keep = [i for i in issues if isinstance(i, dict) and i.get("author_association") == "OWNER" and i.get("state_reason") != "not_planned"
             and isinstance(i.get("body"), str) and (s := SOURCE_RE.search(i["body"])) and int(s.group(1)) == number]
-    return {m.group(1): str(i["number"]) for i in keep if (m := FINDING_RE.search(i["body"]))}
+    return {f.group(0): str(i["number"]) for i in keep if (m := FINDING_RE.search(i["body"])) for f in FINDING_ID_RE.finditer(m.group(1))}
 
 
 def decide(history, links, fid, risk):
