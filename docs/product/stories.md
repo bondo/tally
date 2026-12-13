@@ -141,7 +141,7 @@ password, so that I reach my lists on any phone.
 * Given I open the link and set a new password of at least 12 characters (OQ-26), then I can sign in with it and the
   old password no longer works. <!-- ac: AUTH-08.2 M1 -->
 * Given the link is expired or already used, when I open it, then I see a message saying so and can ask again. <!-- ac: AUTH-08.3 M1 -->
-* Given two-step verification is on (AUTH-09), then after a reset I still need a code to sign in. <!-- ac: AUTH-08.4 M1 -->
+* Given two-step verification is on (AUTH-09), then after a reset I still need a code to sign in. <!-- ac: AUTH-08.4 M2 -->
 
 **AUTH-09 Two-step verification (optional).** Depends on the owner's check that the Identity Platform upgrade needs no
 billing (OQ-25 verification). As a password user, I want to add a code from an authenticator app, so that a stolen
