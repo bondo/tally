@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -41,6 +42,7 @@ class StartViewModel
         private val gates: LaterGates,
         @ApplicationScope private val externalScope: CoroutineScope,
         private val resume: ResumeDeletion,
+        deletes: StartListDeletes,
     ) : ViewModel() {
         init {
             resume.begin(viewModelScope)
@@ -65,7 +67,8 @@ class StartViewModel
                         StartUiState.Ready(startStep(later.copy(updateRequired = required)), resumed.transferFirst)
                     }
                 }
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), StartUiState.Loading)
+            }.onEach(deletes::shown)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), StartUiState.Loading)
 
         /** What the controls of the finish of an unfinished deletion (M1-32.8) do; the dialog cannot be cancelled. */
         val finishActions =

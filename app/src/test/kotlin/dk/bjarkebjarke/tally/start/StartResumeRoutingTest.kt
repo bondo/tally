@@ -26,6 +26,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeDeletionMarker
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
+import dk.bjarkebjarke.tally.testing.FakeLists
 import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
@@ -91,6 +92,7 @@ class StartResumeRoutingTest {
                 LaterGates(FakeEmailVerification(), name, FakeHouseholdNotices()),
                 scope,
                 ResumeDeletion(deleteAccount, FakeAccountProfiles(profile)),
+                StartListDeletes(FakeLists("me"), scope),
             )
         compose.setContent { TallyApp(viewModel, household = { Text(householdScreen) }) }
         return viewModel

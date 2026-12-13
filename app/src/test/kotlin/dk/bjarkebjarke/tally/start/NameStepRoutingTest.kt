@@ -20,6 +20,7 @@ import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
+import dk.bjarkebjarke.tally.testing.FakeLists
 import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeSessionState
@@ -78,6 +79,7 @@ class NameStepRoutingTest {
                 LaterGates(FakeEmailVerification(), name, FakeHouseholdNotices()),
                 applicationScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
+                StartListDeletes(FakeLists("me"), applicationScope),
             )
         compose.setContent {
             TallyApp(
