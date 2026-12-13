@@ -331,7 +331,7 @@ class PropertyTest(Base):
             for r in parsed:
                 n = int(r["round"])
                 self.assertEqual(sum(int(r[k]) for k in severities), len(own.get(n, [])), (case, n))
-                self.assertLessEqual(sum(int(r[k] or 0) for k in ("disputed", "withdrawn", "deferred")), len(own.get(n, [])), (case, n))
+                self.assertLessEqual(int(r["disputed"]) + int(r["withdrawn"]) + int(r["deferred"]), len(own.get(n, [])), (case, n))
             code, table, _ = self.run_cli(comments, "--table")
             self.assertEqual(len(table.splitlines()), 2 + rounds, case)
             self.assertTrue(all(line.startswith("|") and line.endswith("|") for line in table.splitlines()), case)
@@ -360,63 +360,6 @@ class OneRoundTest(Base):
     def test_the_table_ignores_round(self):
         _, out, _ = self.run_cli(three_rounds(), "--table", "--round", "2")
         self.assertEqual(out, TABLE_OF_THREE)
-
-
-class UndecidedTest(Base):
-    """R1-02: counts that depend on a later decision are left empty until there is one (6.2: never guess)."""
-
-    def row(self, comments, *extra):
-        code, out, err = self.run_cli(comments, "--batch", "M1-9", *extra)
-        self.assertEqual((code, err), (0, ""))
-        return out.splitlines()[-1] if out.strip() else ""
-
-    def test_the_last_round_with_an_open_finding_above_nit_has_empty_decision_counts(self):
-        row = self.row([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "minor")])])
-        self.assertEqual(row, f"2026-12-01,M1-9,7,1,session_r1,{R0},{R1},0,0,1,0,,,,changes_requested")
-
-    def test_a_nit_only_round_is_decided(self):
-        row = self.row([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "nit")])])
-        self.assertTrue(row.endswith(",0,0,0,changes_requested"), row)
-
-    def test_a_round_followed_by_another_is_decided(self):
-        _, out, _ = self.run_cli([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "major")]),
-            comment(12, 2, f"{R1}..{R2}", [finding("R1-01", "major", "fixed")], verdict="ready_nits_only")], "--batch", "M1-9")
-        self.assertIn(",0,1,0,0,0,0,0,changes_requested", out)
-
-    def test_a_deferral_by_decision_comment_makes_it_decided(self):
-        row = self.row([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "minor")]), text_comment(12, "decision: defer R1-01 -> #52")])
-        self.assertTrue(row.endswith(",0,0,1,changes_requested"), row)
-
-    def test_the_table_still_shows_the_round(self):
-        _, out, _ = self.run_cli([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "minor")])], "--table")
-        self.assertIn(f"| 1 | {R0}..{R1} | 0 | 0 | 1 | 0 | 0 | none | changes_requested |", out)
-
-
-class AcceptedTest(Base):
-    """R1-03: the decider's `accepted:` comment turns that round's verdict into ready_deferred."""
-
-    def comments(self, accepted_at):
-        base = [comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "minor")]), text_comment(12, "decision: defer R1-01 -> #52")]
-        accepted = text_comment(13, "accepted: all findings above nit deferred (#52)")
-        later = comment(14, 2, f"{R1}..{R2}", [finding("R1-01", "minor")], verdict="ready_nits_only")
-        return {"after1": base + [accepted], "after2": base + [later, accepted], "stranger": base + [dict(accepted, author_association="NONE")],
-                "none": base}[accepted_at]
-
-    def test_the_round_before_the_comment_becomes_ready_deferred(self):
-        _, out, _ = self.run_cli(self.comments("after1"), "--batch", "M1-9")
-        self.assertTrue(out.strip().endswith(",0,0,1,ready_deferred"), out)
-        _, table, _ = self.run_cli(self.comments("after1"), "--table")
-        self.assertIn("| R1-01 -> #52 | ready_deferred |", table)
-
-    def test_only_the_latest_round_before_the_comment_changes(self):
-        _, out, _ = self.run_cli(self.comments("after2"), "--batch", "M1-9")
-        self.assertIn("changes_requested", out.splitlines()[2])
-        self.assertTrue(out.strip().endswith("ready_deferred"), out)
-
-    def test_a_comment_of_a_non_owner_and_no_comment_change_nothing(self):
-        for key in ("stranger", "none"):
-            _, out, _ = self.run_cli(self.comments(key), "--batch", "M1-9")
-            self.assertNotIn("ready_deferred", out, key)
 
 
 class CliTest(Base):

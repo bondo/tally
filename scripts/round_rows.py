@@ -15,9 +15,9 @@ How a round is counted:
   fixed, withdrawn or disputed (the round JSON stays `open` after a ready_deferred decision, FOLLOW-UPS 4).
 * date: the first comment of the round; reviewer_session: the WORKER-RESULT `session:` line of that comment (empty when it has none);
   base and head: its reviewed_range; verdict: changes_requested when any comment of the round says so, else that comment's verdict.
-* A session value that is no session id is written as an empty field, like a missing line. The last round with an open finding above nit and
-  no decision yet has empty disputed, withdrawn and deferred (6.2: never guess); an owner `accepted:` comment after a round makes its verdict
-  ready_deferred (cap_reached is not read).
+* A session value that is no session id is written as an empty field, like a missing line.
+  Until follow-up #858 lands a round with undecided findings carries 0 in disputed, withdrawn and deferred and its
+  verdict never shows ready_deferred.
 * A round in progress is skipped, a comment of a non-owner is ignored, and a findings block that is malformed is an error naming the comment,
   never a zero row. No findings block at all is an error too.
 
@@ -56,25 +56,6 @@ def round_of(fid):
     return int(findings.FINDING_ID_RE.fullmatch(fid).group(1))
 
 
-ACCEPTED_RE = re.compile(r"\s*accepted:")
-
-
-def accepted_rounds(comments, history):
-    """Rounds the decider closed with `accepted: ...` (FOLLOW-UPS 4 step 3): the latest round whose last findings comment comes before the
-    owner's accepted comment in the comment list (R1-03)."""
-    position = {c.get("id"): i for i, c in enumerate(comments) if isinstance(c, dict)}
-    ends = {}
-    for r in history:
-        ends[r.round] = max(ends.get(r.round, -1), position.get(r.cid, -1))
-    done = set()
-    for i, c in enumerate(comments):
-        if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str) and ACCEPTED_RE.match(c["body"]):
-            before = [n for n, end in ends.items() if 0 <= end < i]
-            if before:
-                done.add(max(before))
-    return done
-
-
 def collect(pr, comments):
     """One dict per round (ascending), counted as the module text says."""
     history = findings.rounds(comments, strict=True)
@@ -82,31 +63,24 @@ def collect(pr, comments):
         raise findings.FindingsError("no findings blocks in the comments (a PR with no finished review round has no round rows)")
     latest = findings.latest_findings(history)
     links = findings.deferral_links(pr, comments)
-    accepted = accepted_rounds(comments, history)
-    last = max(r.round for r in history)
     out = []
     for n in sorted({r.round for r in history}):
         entries = [r for r in history if r.round == n]
         own = {f["id"]: f for e in entries for f in e.findings if round_of(f["id"]) == n}
         status = {fid: latest[fid]["status"] for fid in own}
         verdicts = [e.verdict for e in entries]
-        deferred = [fid for fid in own if findings.is_deferred(latest[fid], fid, links)]
-        # R1-02: while the last round still has an open finding above nit nobody has decided, disputed, withdrawn and deferred are not known yet
-        undecided = n == last and n not in accepted and any(
-            own[fid]["severity"] != "nit" and status[fid] == "open" and fid not in deferred for fid in own)
         out.append({
             "round": n,
             "date": entries[0].created_at,
             "session": entries[0].session,
             "base": entries[0].base,
             "head": entries[0].head,
-            "verdict": "ready_deferred" if n in accepted else next((v for v in verdicts if v in UNDER_REVIEW), verdicts[0]),
-            "undecided": undecided,
+            "verdict": next((v for v in verdicts if v in UNDER_REVIEW), verdicts[0]),
             "counts": {sev: sum(f["severity"] == sev for f in own.values()) for sev in findings.SEVERITIES},
             "disputed": sum(s == "disputed" for s in status.values()),
             "withdrawn": sum(s == "withdrawn" for s in status.values()),
             "fixed": sum(s == "fixed" for s in status.values()),
-            "deferred": deferred,
+            "deferred": [fid for fid in own if findings.is_deferred(latest[fid], fid, links)],
             "links": links,
         })
     return out
@@ -119,8 +93,8 @@ def rows_text(rounds, number, batch):
         buf = io.StringIO()
         writer = csv.writer(buf, lineterminator="\n")
         writer.writerow(HEADER)
-        decided = ["", "", ""] if r["undecided"] else [r["disputed"], r["withdrawn"], len(r["deferred"])]
-        writer.writerow([r["date"], batch, number, r["round"], r["session"], r["base"], r["head"], *r["counts"].values(), *decided, r["verdict"]])
+        writer.writerow([r["date"], batch, number, r["round"], r["session"], r["base"], r["head"], *r["counts"].values(),
+                         r["disputed"], r["withdrawn"], len(r["deferred"]), r["verdict"]])
         blocks.append("# metrics:round\n" + buf.getvalue())
     text = "\n".join(blocks)
     _, problems = agent_metrics.build([text], ["rows"])
