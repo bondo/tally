@@ -80,6 +80,20 @@ object ReadEstimate {
     /** A query is billed at least one read, also when it returns nothing. */
     private fun billed(documents: Int): Int = maxOf(1, documents)
 
+    /** Stub, filled in by the next commit (M2-21.1.1). */
+    fun deletePass(
+        items: Int,
+        shared: Boolean,
+        passes: Int = 1,
+    ): Int = items * passes + if (shared) 1 else 0
+
+    /** Stub, filled in by the next commit (M2-21.1.1). */
+    fun resumeStart(
+        own: Int,
+        shared: Int,
+        inHousehold: Boolean,
+    ): Int = own + shared + if (inHousehold) 1 else 0
+
     /** The export reads each list and its items once (L17). */
     fun export(lists: List<ExportList>): Int = lists.sumOf { openList(it.items, it.shared) }
 
