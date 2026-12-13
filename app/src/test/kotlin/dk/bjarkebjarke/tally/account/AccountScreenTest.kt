@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -27,6 +29,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M1-25 AUTH-03.3 AUTH-03.4
+// trace: M1-48.3 AUTH-10.4
 
 /** M1-25 (AUTH-03, wireframes 18, 39 and 45): the Account screen in English and Danish, its switch and its dialog. */
 @RunWith(RobolectricTestRunner::class)
@@ -82,6 +85,43 @@ class AccountScreenTest {
         compose.onNodeWithText("Removes your lists from this phone").assertExists()
         compose.onNodeWithText("Privacy policy").assertExists()
         compose.onNodeWithText("Change password").assertDoesNotExist() // M1-22.3: no password rows for Google only
+    }
+
+    /** The titles of every clickable row, in order: the full list, so a row added later fails the tests below. */
+    private fun rowTitles(): List<String> =
+        compose
+            .onAllNodes(hasClickAction())
+            .fetchSemanticsNodes()
+            .mapNotNull {
+                it.config
+                    .getOrNull(SemanticsProperties.Text)
+                    ?.firstOrNull()
+                    ?.text
+            }
+
+    /** AUTH-10.4: no row adds a sign-in method or changes the email; a password account's rows are exactly these. */
+    @Test
+    @Config(qualifiers = "en")
+    fun aPasswordAccountHasNoAddMethodOrChangeEmailRow() {
+        show(AccountUiState(AccountProfile(name = "Sam Jensen", email = "sam@example.com", hasPassword = true)))
+        rowTitles() shouldBe
+            listOf(
+                "Your name",
+                "Change password",
+                "Sign out",
+                "Export lists",
+                "Send crash reports",
+                "Privacy policy",
+                "Delete account",
+            )
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aGoogleAccountHasNoAddMethodOrChangeEmailRow() {
+        show()
+        rowTitles() shouldBe
+            listOf("Your name", "Sign out", "Export lists", "Send crash reports", "Privacy policy", "Delete account")
     }
 
     @Test
