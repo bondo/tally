@@ -47,8 +47,9 @@ object ReadEstimate {
      * member's too), its members query, [AnonymiseRun.members] member docs and the household's two rules reads (0 when
      * it makes none); each of its [AnonymiseRun.pages] the rules' get of the list doc and, at most, the household's
      * two; on a shared list [AnonymiseRun.nulled] more, each former uid's `exists()` once per page that nulls it; and
-     * each of its [AnonymiseRun.rereads] after a benign page failure the list doc, its items and their rules reads
-     * again, with the members query.
+     * each of its [AnonymiseRun.rereads] after a benign page failure, one transaction: the list doc, the failed page's
+     * items and, on a shared list, their former uids' member docs (two per item at most), each with at most the rules'
+     * read of the list doc and, on a shared list, the household's two.
      */
     fun openList(
         items: Int,
@@ -58,8 +59,12 @@ object ReadEstimate {
         val read =
             1 + billed(items) + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS + membersQuery(run.members) else 0
         val pages = run.pages * ITEMS_LIST_READ + if (shared) run.pages * SHARED_RULES_READS + run.nulled else 0
-        return read + run.rereads * read + pages
+        val again = (1 + FormerMembers.PAGE + if (shared) 2 * FormerMembers.PAGE else 0) * rulesPerDoc(shared)
+        return read + run.rereads * again + pages
     }
+
+    /** At most the rules' read of the list doc and, on a shared list, the household's two, per document read. */
+    private fun rulesPerDoc(shared: Boolean): Int = 1 + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS else 0
 
     /** The anonymise's members query of [members] docs, with the household's two rules reads; none when 0. */
     private fun membersQuery(members: Int): Int = if (members > 0) members + SHARED_RULES_READS else 0

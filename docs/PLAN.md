@@ -318,8 +318,9 @@ after each step: the M1 milestone doc, R8 (MO-O17 to MO-O20, before App Check en
   a former member's uid. If an item changed in between (another member edited it, so `updatedBy` is now a current
   member's uid other than the caller's, or someone deleted it) or a person rejoined, the rules deny the page as a whole.
   The client treats that denial as benign, as above (no SYNC-02 message; the page held nothing the user wrote), as it does
-  an item deleted in between (its `update()` finds no document), and the app reads the list, its items and the members from
-  the server again and retries, three passes at most (M2-25.1). The open list runs it on its first state read from the
+  an item deleted in between (its `update()` finds no document). The app then reads the list doc, the page's items and the
+  member docs of their former uids again in one transaction, which goes to the server (a `get()` would be answered by the open
+  list's own listeners, whose view can lag the change behind the denial), and retries, three passes at most (M2-25.1). The open list runs it on its first state read from the
   server, never from the copy alone, beside the screen and never awaited.
 * Undo after deleting an item (ITEM-03) re-creates the document with its old id and fields. The delete is
   written at once, so other members see it at once. The Undo snackbar stays until the user acts, dismisses it or
@@ -384,7 +385,7 @@ Rules of thumb:
   | Overview | own list docs + (in a household: shared list docs + 2 rules reads, the member doc and the household doc; the `createdBy` query has no rules read) |
   | Open list, own | 1 list doc + n items + 1 rules read (the list doc, for the items query) |
   | Open list, shared | 1 + n + 1 + 2 (the household's two) |
-  | Open list, anonymise (M2-25.1) | on each open's first state from the server: on a shared list whose items hold a uid that is neither the creator's nor the caller's (a current member's too), the members query (m member docs + 2 rules reads); per page of 3 the rules' get of the list doc (+ at most the household's two); on a shared list 1 `exists()` per former uid per page that nulls it; per read again after a benign page failure (two at most) the list doc, its items, their rules reads and the members query again |
+  | Open list, anonymise (M2-25.1) | on each open's first state from the server: on a shared list whose items hold a uid that is neither the creator's nor the caller's (a current member's too), the members query (m member docs + 2 rules reads); per page of 3 the rules' get of the list doc (+ at most the household's two); on a shared list 1 `exists()` per former uid per page that nulls it; per read again after a benign page failure (two at most), one transaction: the list doc, the page's items and, on a shared list, their former uids' member docs, each with at most 3 rules reads |
   | Export (M2-28) | the open-list cost of every visible list, once, from the server |
   | Rename, create | writes, not reads; the overview listener returns the one changed doc |
 

@@ -27,10 +27,11 @@ import kotlinx.coroutines.tasks.await
  *
  * A whole page fails when an item changed in between (another member edited it, so the rules deny it; or someone
  * deleted it: its `update()` finds no document, NOT_FOUND, or the rules see none and deny it) or a person rejoined.
- * That failure is benign (no SYNC-02 message, the page held nothing the user wrote): the list, its items and the
- * members are read from the server again, and the pass runs on that read, [PASSES] passes at most (PLAN 3.2). Any other
- * failure (offline, signed out, the instance a sign-out terminated), or a read again that finds the list gone, being
- * deleted or with a write of this phone's unsent, ends it: the next open tries again. A page sent when the connection
+ * That failure is benign (no SYNC-02 message, the page held nothing the user wrote): the list doc, the page's items
+ * and their former uids' member docs are read again in one transaction ([reread]), and the pass goes on with the items
+ * not sent yet, [PASSES] passes at most (PLAN 3.2). Any other failure (offline, signed out, the instance a sign-out
+ * terminated), or a read again that finds the list gone, being deleted or shared otherwise, ends it: the next open
+ * tries again. A page sent when the connection
  * drops stays in the write queue and its wait suspends till the server answers; cancelling the caller leaves it queued,
  * and the rules check it when it is sent, so the caller must not wait on this call. [beforeRead] (with the path) and
  * [beforePage] (with the page's item ids) run before each server read and each page: the tests' hooks.
@@ -47,29 +48,42 @@ internal class FirestoreFormerMembers(
         items: List<ListItem>,
     ) {
         val uid = auth.currentUser?.uid ?: return
-        var read: Pair<TallyList, List<ListItem>>? = list to items
+        var pass = current(uid, list, items)?.let { Pass(list, items, it) }
         var passes = 0
-        while (read != null && failedBenignly(uid, read.first, read.second) && ++passes < PASSES) {
-            read = reread(list.id)
+        while (pass != null) {
+            val sent: Pass = pass
+            val failed = send(uid, sent)?.takeIf { ++passes < PASSES }
+            pass = failed?.let { (left, denied) -> reread(Pass(sent.list, left, sent.current), denied) }
         }
     }
 
-    /** Whether a page of the pass over [items] failed as benign (above); false when the pass ended otherwise. */
-    private suspend fun failedBenignly(
+    /** The list, the items not sent yet and the current uids a pass runs on. */
+    private class Pass(
+        val list: TallyList,
+        val items: List<ListItem>,
+        val current: Set<String>,
+    )
+
+    /**
+     * [pass]'s pages; on a benign failure (above) the items not sent yet, and the page that failed, else null: sent,
+     * or ended otherwise.
+     */
+    private suspend fun send(
         uid: String,
-        list: TallyList,
-        items: List<ListItem>,
-    ): Boolean {
-        val current = current(uid, list, items) ?: return false
-        return try {
-            for (page in FormerMembers.pages(list, current, items)) {
-                beforePage(page.map(Anonymise::itemId))
-                unedited(list.id, uid, page).takeIf { it.isNotEmpty() }?.let { commit(list.id, it) }
+        pass: Pass,
+    ): Pair<List<ListItem>, List<String>>? {
+        var left = pass.items
+        for (page in FormerMembers.pages(pass.list, pass.current, pass.items)) {
+            val ids = page.map(Anonymise::itemId)
+            beforePage(ids)
+            try {
+                unedited(pass.list.id, uid, page).takeIf { it.isNotEmpty() }?.let { commit(pass.list.id, it) }
+            } catch (expected: FirebaseFirestoreException) {
+                return (left to ids).takeIf { expected.code == PERMISSION_DENIED || expected.code == NOT_FOUND }
             }
-            false
-        } catch (expected: FirebaseFirestoreException) {
-            expected.code == PERMISSION_DENIED || expected.code == NOT_FOUND
+            left = left.filterNot { it.id in ids }
         }
+        return null
     }
 
     /**
@@ -102,21 +116,53 @@ internal class FirestoreFormerMembers(
         }
 
     /**
-     * The list and its items from the server, without an item this phone has a write of unsent (a server read shows
-     * those too, [serverItems]); null when a read fails, or the list is gone, being deleted or has a write unsent.
+     * [pass] (its items not sent yet) again after its page of [denied] items failed: the list doc, those items and the
+     * member docs of their former uids, read in one transaction, which goes to the server. A `get()` would not: the
+     * open list's own listeners answer it with their view, which can lag the change behind the denial (R2-01). A
+     * rejoined uid joins the current ones; an item gone drops out. Null when the read fails, or the list is gone, being
+     * deleted or shared otherwise.
      */
-    private suspend fun reread(listId: String): Pair<TallyList, List<ListItem>>? =
-        try {
-            val list =
-                server("lists/$listId") { document(it).get(Source.SERVER) }
-                    .takeIf { it.exists() && !it.metadata.hasPendingWrites() }
-                    ?.let(ListDocs::toList)
-                    ?.takeUnless(TallyList::deleting)
-            val items = list?.let { server("lists/$listId/items") { path -> collection(path).get(Source.SERVER) } }
-            items?.let { list to serverItems(it) }
+    private suspend fun reread(
+        pass: Pass,
+        denied: List<String>,
+    ): Pass? {
+        val list = pass.list
+        val household = list.sharedWith
+        val uids =
+            pass.items
+                .filter { it.id in denied }
+                .flatMap { listOfNotNull(it.createdBy, it.updatedBy) }
+                .filter { FormerMembers.isFormer(it, list, pass.current) }
+                .distinct()
+                .takeIf { household != null }
+                .orEmpty()
+        val items = denied.map { "lists/${list.id}/items/$it" }
+        val members = uids.map { "households/$household/members/$it" }
+        val paths = listOf("lists/${list.id}") + items + members
+        paths.forEach { beforeRead(it) }
+        return try {
+            val db = session.firestore()
+            val docs = started { db.runTransaction { tx -> paths.map { tx.get(db.document(it)) } } }.await()
+            val read = docs[0].takeIf { it.exists() }?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
+            val fresh = docs.subList(1, 1 + items.size).filter { it.exists() }.associateBy { it.id }
+            val rejoined = uids.filterIndexed { i, _ -> docs[1 + items.size + i].exists() }
+            read?.takeIf { it.sharedWith == household }?.let {
+                val left =
+                    pass.items.mapNotNull { item ->
+                        if (item.id in
+                            denied
+                        ) {
+                            fresh[item.id]?.let(::item)
+                        } else {
+                            item
+                        }
+                    }
+                Pass(it, left, pass.current + rejoined)
+            }
         } catch (expected: FirebaseFirestoreException) {
             null
         }
+    }
 
     /** [read] of [path] from the server, after [beforeRead]; awaited. */
     private suspend fun <T> server(
