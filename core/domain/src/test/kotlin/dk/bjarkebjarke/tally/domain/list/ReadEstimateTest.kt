@@ -47,16 +47,30 @@ class ReadEstimateTest :
                 ReadEstimate.openList(5, false) + (1 + 3) * (1 + 1)
         }
 
+        test("each nulled item the open list's own listener returns again is one more read (S1-01)") {
+            val run = AnonymiseRun(members = 4, pages = 2, nulled = 3)
+            ReadEstimate.openList(300, true, run.copy(returned = 5)) shouldBe ReadEstimate.openList(300, true, run) + 5
+            ReadEstimate.openList(5, false, AnonymiseRun(pages = 1, returned = 3)) shouldBe
+                ReadEstimate.openList(5, false, AnonymiseRun(pages = 1)) + 3
+        }
+
         test("the anonymise's reads grow with each count on a shared list, and no count is negative") {
             checkAll(Arb.int(0..50), Arb.int(0..20), Arb.int(0..60), Arb.int(0..2)) { members, pages, nulled, rereads ->
-                val run = AnonymiseRun(members, pages, nulled, rereads)
+                val returned = nulled.coerceAtMost(pages * FormerMembers.PAGE)
+                val run = AnonymiseRun(members, pages, nulled, rereads, returned)
                 val base = ReadEstimate.openList(10, true, run)
                 ReadEstimate.openList(10, true, run.copy(members = members + 1)) shouldBeGreaterThan base
                 ReadEstimate.openList(10, true, run.copy(pages = pages + 1)) shouldBeGreaterThan base
                 ReadEstimate.openList(10, true, run.copy(nulled = nulled + 1)) shouldBeGreaterThan base
                 ReadEstimate.openList(10, true, run.copy(rereads = rereads + 1)) shouldBeGreaterThan base
+                if (returned < pages * FormerMembers.PAGE) {
+                    ReadEstimate.openList(10, true, run.copy(returned = returned + 1)) shouldBeGreaterThan base
+                }
             }
             shouldThrow<IllegalArgumentException> { AnonymiseRun(nulled = -1) }
+            shouldThrow<IllegalArgumentException> { AnonymiseRun(returned = -1) }
+            // a page nulls at most a page of items, so the listener returns at most that many per page
+            shouldThrow<IllegalArgumentException> { AnonymiseRun(pages = 1, returned = FormerMembers.PAGE + 1) }
         }
 
         test("a query that returns nothing is still billed one read (R1-04)") {

@@ -34,6 +34,7 @@ object ReadEstimate {
         val pages: Int = 0,
         val nulled: Int = 0,
         val rereads: Int = 0,
+        val returned: Int = 0,
     ) {
         init {
             require(members >= 0 && pages >= 0 && nulled >= 0 && rereads >= 0) { "counts are never negative" }
