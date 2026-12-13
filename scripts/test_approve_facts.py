@@ -141,7 +141,7 @@ class Items(unittest.TestCase):
         for issue in (merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE):
             d = world(**{f"repos/{REPO}/issues/{issue}/comments": [{"id": 9, "body": "veto #7"}]})
             self.assertEqual(fact(facts(d), "7", "veto")[0], "FAIL", issue)
-        for body, want in (("veto #70, veto #17", "PASS"), ("\n veto #5, #7: hold", "FAIL"), ("Basis: 7. Veto: there is no `veto #7` on #15", "PASS"),
+        for body, want in (("veto #70, veto #17", "PASS"), ("\n veto #5, #7: hold", "FAIL"), ("> **veto #7**", "FAIL"), ("Basis: no `veto #7` on #15", "PASS"),
                            (f"batch approval: #7@{HEAD} (approver session s)\nno veto #7 on #15", "PASS"), ("I will not write veto #7\nveto #7", "PASS")):
             d = world(**{f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [{"id": 9, "body": body}]})
             self.assertEqual(fact(facts(d), "7", "veto")[0], want, f"a veto is its own comment whose first line starts `veto #`: {body!r}")
@@ -181,10 +181,10 @@ class Rounds(unittest.TestCase):
             return fact(facts(deferral_world(labels, **finding)), "4", "deferral R1-01")
         base = ("follow-up", "target:M1")
         for labels, finding, want in (((*base, "severity:blocker", "owner-ok"), {"severity": "blocker"}, "blocker"),
-                                      ((*base, "severity:major"), {"severity": "major"}, "owner-ok"),
-                                      ((*base, "severity:minor"), {"area": "sync-merge"}, "owner-ok"), ((*base, "severity:major"), {}, "severity:minor")):
-            self.assertEqual(got(labels, **finding)[0], "FAIL", finding)
-            self.assertIn(want, got(labels, **finding)[1])
+                                      ((*base, "severity:major"), {"severity": "major"}, "owner-ok"), ((*base, "severity:major"), {}, "severity:minor"),
+                                      ((*base, "severity:minor"), {"area": "Sync-merge"}, "owner-ok, area:sync-merge")):
+            with self.subTest(finding=finding):
+                self.assertEqual((got(labels, **finding)[0], want in got(labels, **finding)[1]), ("FAIL", True), got(labels, **finding))
         self.assertEqual(got((*base, "severity:major", "owner-ok"), severity="major")[0], "PASS")
         self.assertEqual(got((*base, "severity:nit"), severity="nit", area="process")[0], "PASS")
 
