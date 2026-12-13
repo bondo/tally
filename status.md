@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 273/287 (95%) | 14 |
-| M2 | Inventory lists | 61/125 (48%) | 64 |
+| M2 | Inventory lists | 62/126 (49%) | 64 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -475,7 +475,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 61/125 done (48%), 64 open.
+**Progress:** 62/126 done (49%), 64 open.
 
 ### Tasks
 
@@ -532,10 +532,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-30.4 | Create list entry on the Lists screen&#58; open the dialog, open the new list's route, dialog goldens … | done | M2-29, M2-30.1 | implementer |  |
 | M2-30.2 | Rename list from the open list's menu (LIST-03; wireframes 04 (name only), 10) | blocked | M2-31, M2-30.1 | implementer |  |
 | M2-30.3 | Delete list (LIST-04; wireframe 11; confirm with name and item count as &lt;plurals&gt;, #198 item… | blocked | M2-30.2, M2-21.2 | implementer |  |
-| M2-31 | Open list&#58; sorted items, progress, show only missing, I have it (ITEM-04, ITEM-05; wireframe… | blocked | M2-29, M2-20, M2-19.1.1, M2-31.1, M2-31.2, M2-31.3 | implementer |  |
+| M2-31 | Open list&#58; sorted items, progress, show only missing, I have it (ITEM-04, ITEM-05; wireframe… | blocked | M2-29, M2-20, M2-19.1.1, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3 | implementer |  |
 | M2-31.1 | Open list 1&#58; the view model with the ITEM-05 order, progress, the filter, the tick and the last… | done | M2-29, M2-20, M2-19.1.1 | implementer |  |
-| M2-31.2 | Open list 2&#58; the screen of wireframes 05 and 22&#58; summary line, Show only missing, rows with… | in progress | M2-31.1 | implementer | [#856](https://github.com/bondo/tally/issues/856) |
-| M2-31.3 | Open list 3&#58; the empty state of wireframe 13, the nothing-missing line and the goldens of the o… | blocked | M2-31.2 | implementer |  |
+| M2-31.2 | Open list 2&#58; the screen of wireframes 05 and 22&#58; summary line, rows with I have it, Add item… | done | M2-31.1 | implementer |  |
+| M2-31.2.1 | Open list 2.1&#58; Show only missing chip and the years of a collection row (part 2 of M2-31, split… | ready | M2-31.2 | implementer |  |
+| M2-31.3 | Open list 3&#58; the empty state of wireframe 13, the nothing-missing line and the goldens of the o… | blocked | M2-31.2, M2-31.2.1 | implementer |  |
 | M2-32 | Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23) | blocked | M2-31, M2-19.1, M2-19.1.1 | implementer |  |
 | M2-33 | Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09) | blocked | M2-32, M2-20.2 | implementer |  |
 | M2-34 | Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) | blocked | M2-30.2 | implementer |  |
@@ -601,7 +602,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
-| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.4, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.3, M2-32, M2-33, M2-34, M2-35, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.5, M2-38, M2-39, M2-81, M2-82, M2-83, M2-85 | implementer |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.4, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-33, M2-34, M2-35, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.5, M2-38, M2-39, M2-81, M2-82, M2-83, M2-85 | implementer |  |
 | M2-81 | Rules tests&#58; the beforeAll initializeTestEnvironment of a suite times out at Jest's 5,000 ms hoo… | ready | none | implementer |  |
 | M2-82 | Tooling&#58; scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and … | done | none | implementer |  |
 | M2-83 | Process&#58; orchestrator handover at 400k tokens or 80% of the window, whichever first, or the hook… | done | none | implementer |  |
@@ -627,7 +628,7 @@ flowchart LR
     n11["M2-30.2 Rename list from the open list's men… (blocked)"]:::blocked
     n12["M2-30.3 Delete list (LIST-04#59; wireframe 11#59; c… (blocked)"]:::blocked
     n13["M2-31 Open list: sorted items, progress, sho… (blocked)"]:::blocked
-    n14["M2-31.2 Open list 2: the screen of wireframes… (in progress)"]:::progress
+    n14["M2-31.2.1 Open list 2.1: Show only missing chip… (ready)"]:::ready
     n15["M2-31.3 Open list 3: the empty state of wiref… (blocked)"]:::blocked
     n16["M2-32 Add and edit item (ITEM-01, ITEM-02#59;… (blocked)"]:::blocked
     n17["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
@@ -1068,8 +1069,6 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#851](https://github.com/bondo/tally/issues/851): M1-231 part B&#58; round rows from the shared findings parser
-- **PR to merge** [#856](https://github.com/bondo/tally/issues/856): M2-31.2&#58; open list screen (wireframes 05 and 22)
 - **task** M1-FU: waits on M1-48, M1-240, M1-231 +8
 - **task** M1-240: waits on M1-234, M1-235, M1-236
 - **task** M1-232: waits on M1-231
