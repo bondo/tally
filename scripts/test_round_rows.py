@@ -338,8 +338,6 @@ class PropertyTest(Base):
 
 
 class OneRoundTest(Base):
-    """R1-01: the sweep prints one round per archived reviewer, so two sweeps of one PR never repeat a row."""
-
     def test_round_prints_only_that_round(self):
         _, out, _ = self.run_cli(three_rounds(), "--batch", "M1-9", "--round", "2")
         self.assertEqual(out, "# metrics:round\n" + HEADER + "\n2026-12-02,M1-9,7,2,session_r2," + R1 + "," + R2 + ",0,1,1,0,0,0,0,changes_requested\n")
@@ -348,8 +346,7 @@ class OneRoundTest(Base):
         texts = [self.run_cli(three_rounds(), "--batch", "M1-9", "--round", str(n))[1] for n in (1, 2, 3)]
         _, problems = agent_metrics.build(texts, ["a", "b", "c"])
         self.assertEqual(problems, [])
-        _, problems = agent_metrics.build([ROWS_OF_THREE, texts[0]], ["a", "b"])
-        self.assertTrue(problems)  # the old per-reviewer behaviour: a repeat is a duplicate
+        self.assertTrue(agent_metrics.build([ROWS_OF_THREE, texts[0]], ["a", "b"])[1])  # a repeated round is a duplicate
 
     def test_a_round_that_does_not_exist_is_a_problem(self):
         code, out, err = self.run_cli(three_rounds(), "--round", "9")
