@@ -1,16 +1,12 @@
 package dk.bjarkebjarke.tally.openlist
 
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -56,7 +52,6 @@ class OpenListScreenTest {
 
     private val ticks = mutableListOf<Pair<String, Boolean>>()
     private val edits = mutableListOf<String>()
-    private val filter = mutableListOf<Boolean>()
     private var added = 0
     private var backs = 0
 
@@ -66,7 +61,6 @@ class OpenListScreenTest {
                 OpenListScreen(
                     state,
                     onBack = { backs++ },
-                    onShowOnlyMissing = { filter += it },
                     onSetHave = { id, have -> ticks += id to have },
                     onEditItem = { edits += it },
                     onAddItem = { added++ },
@@ -105,9 +99,7 @@ class OpenListScreenTest {
         show(loaded(rows, progress = Progress(12, 30)))
         compose.onNodeWithText("12 af 30", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Delt af Anna").assertIsDisplayed()
-        compose.onNodeWithText("Vis kun manglende").assertIsDisplayed()
         compose.onNodeWithText("Tilføj ting").assertIsDisplayed()
-        compose.onNodeWithText("1985 · Genudgivet 2015").assertIsDisplayed()
         compose.onNodeWithContentDescription("Jeg har den: Bell").assertIsDisplayed()
     }
 
@@ -147,24 +139,6 @@ class OpenListScreenTest {
 
     @Test
     @Config(qualifiers = "en")
-    fun aCollectionRowShowsEachYearOnlyIfSet() {
-        show(loaded(rows))
-        compose.onNodeWithText("1984").assertIsDisplayed()
-        compose.onNodeWithText("1985 · Re-released 2015").assertIsDisplayed()
-        compose.onNodeWithText("Re-released 2020").assertIsDisplayed()
-        compose.onAllNodesWithText("Re-released", substring = true).assertCountEquals(2)
-    }
-
-    @Test
-    @Config(qualifiers = "en")
-    fun aPlainListRowShowsNoYears() {
-        show(loaded(listOf(item("a", "Milk"), item("b", "Eggs", have = true)), kind = ListKind.PLAIN))
-        compose.onNodeWithText("Milk").assertIsDisplayed()
-        compose.onAllNodesWithText("Re-released", substring = true).assertCountEquals(0)
-    }
-
-    @Test
-    @Config(qualifiers = "en")
     fun theRowsKeepTheOrderGivenAndATickedRowStaysInPlace() {
         show(loaded(rows))
         val tops =
@@ -175,22 +149,6 @@ class OpenListScreenTest {
                     .boundsInRoot.top
             }
         tops shouldBe tops.sorted()
-    }
-
-    @Test
-    @Config(qualifiers = "en")
-    fun theFilterChipTurnsShowOnlyMissingOnAndOff() {
-        show(loaded(rows))
-        compose.onNodeWithText("Show only missing").performClick()
-        filter shouldBe listOf(true)
-    }
-
-    @Test
-    @Config(qualifiers = "en")
-    fun withTheFilterOnTheChipOffersToTurnItOff() {
-        show(loaded(rows, onlyMissing = true))
-        compose.onNodeWithText("Show only missing").performClick()
-        filter shouldBe listOf(false)
     }
 
     @Test
@@ -220,13 +178,12 @@ class OpenListScreenTest {
 
     @Test
     @Config(qualifiers = "en")
-    fun theProgressLineAndTheChipStayInViewWhileScrolling() {
+    fun theProgressLineStaysInViewWhileScrolling() {
         val many = (1..40).map { item("i$it", "Item ${it.toString().padStart(2, '0')}", year = 1900 + it) }
         show(loaded(many, progress = Progress(12, 40)))
         compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToIndex(39)
         compose.onNodeWithText("Item 40").assertIsDisplayed()
         compose.onNodeWithText("12 of 40", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Show only missing").assertIsDisplayed()
     }
 
     // Wrapping itself is not asserted here: Robolectric's text measurement keeps every name on one line, so only the
@@ -253,28 +210,12 @@ class OpenListScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "en")
-    fun theChipIsSelectedOnlyWhileTheFilterIsOn() {
-        show(loaded(rows, onlyMissing = true))
-        compose.onNodeWithText("Show only missing").assertIsSelected()
-    }
-
-    @Test
-    @Config(qualifiers = "en")
-    fun theChipIsNotSelectedWhileTheFilterIsOff() {
-        show(loaded(rows))
-        compose.onNodeWithText("Show only missing").assertIsNotSelected()
-    }
-
-    @Test
     @Config(qualifiers = "da")
-    fun tickingAndTheFilterWorkInDanishToo() {
+    fun tickingAndTappingARowWorkInDanishToo() {
         show(loaded(rows))
         compose.onNodeWithContentDescription("Jeg har den: Heart").performClick()
-        compose.onNodeWithText("Vis kun manglende").performClick()
         compose.onNodeWithText("Heart").performClick()
         ticks shouldBe listOf("c" to true)
-        filter shouldBe listOf(true)
         edits shouldBe listOf("c")
     }
 
@@ -283,7 +224,6 @@ class OpenListScreenTest {
     fun whileLoadingNothingIsDrawn() {
         show(OpenListUiState.Loading)
         compose.onNodeWithText("Add item").assertDoesNotExist()
-        compose.onNodeWithText("Show only missing").assertDoesNotExist()
     }
 }
 
