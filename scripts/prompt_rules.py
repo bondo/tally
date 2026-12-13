@@ -2,7 +2,7 @@
 Agent Usage Redesign PR 2: plan review, self-review, finding verification, second reviewer; PR 3: reading rules,
 full-diff review, kept implementer, minors fixed by default, the single escalation; PR 4: orchestration (pipeline-flow concurrency, throttle,
 gates, merge agent, archive sweep, design rounds 3). DOC_RULES also pin CLAUDE.md, REVIEW.md, docs/FOLLOW-UPS.md,
-docs/PLAN.md, docs/ORCHESTRATION.md, docs/COLLABORATING.md, docs/BRANCH-PROTECTION.md, docs/reviews/README.md,
+docs/PLAN.md, docs/ORCHESTRATION.md, docs/DECISIONS.md, docs/COLLABORATING.md, docs/BRANCH-PROTECTION.md, docs/reviews/README.md,
 docs/reviews/collaborator-workflow.md, docs/milestones/M1.md, docs/agent-tuning.md, config/licensee/google-sdk-terms.txt, agents/roles.yaml,
 agents/prompts/orchestrator-card.md and handoff/TEMPLATE.md).
 
@@ -457,10 +457,8 @@ _DECISIONS_7412_APPROVER = tuple(re.escape(t) for t in (
     "except the low-risk PRs the orchestrator approves itself (owner decision 7412178313 item 2 on #545)",
     "You stay for process files, security-rules, sync-merge and release PRs and every other owner-only PR that is not low-risk (7412178313 item 3)",
 ))
-# Owner decision 7680868799 (#884, 2026-12-13; M1-243), widening 7412178313 item 2: the orchestrator's own low-risk record needs
-# `approve_facts.py --low-risk` to pass on the head and is the line it prints; the approver keeps process files, the three areas, risk:high and any PR
-# the script fails or cannot decide. Pinned in ORCHESTRATION 1.1 and 7.5, the orchestrator and approver prompts, DECISIONS.md RA4 and the card;
-# test_prompt_rules.Decisions7680868799Tests lists the phrases. The 7412178313 item 2 record form is stale (merge_ready.py refuses it).
+# Owner decision 7680868799 (#884; M1-243), widening 7412178313 item 2: the low-risk record is `approve_facts.py --low-risk`'s line, the approver keeps the
+# rest; the old record form is stale. test_prompt_rules.Decisions7680868799Tests lists the phrases.
 _LOW_7680 = ("owner-only paths are app code, `core/testing`, docs that are not process files, `docs/tasks.toml` rows, or goldens with their "
              "`golden-update` note, that is in none of the security-rules, sync-merge or release areas and not `risk:high`")
 _RUN_7680 = "`python3 -I scripts/approve_facts.py --low-risk --pr N --sha S --state-issue <current> --record <session id>`"

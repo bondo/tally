@@ -3964,7 +3964,8 @@ class Decisions7412178313Tests(unittest.TestCase):
     LOW = ("owner-only paths are only `docs/tasks.toml`, docs that are not process files, Dependabot bumps, or app code that is owner-only for "
            "path reasons alone")
     RECORD = "`batch approval: #N@sha (orchestrator session <session id>, low-risk approval, 7412178313 item 2)`"
-    PINNED = (
+    PREFIX = "decisions-7412"
+    PINNED: tuple[tuple[str, str], ...] = (
         (ORCH, "(1) the orchestrator runs `python3 -I scripts/merge_ready.py [--wait] [--approval <id>] <N> <sha> <kind>` itself, in its own "
                "session, with the same script and checks, from a clean checkout of `origin/main` (§7.5); there is no separate merge agent session."),
         (ORCH, "It merges under the standing authorization (7005366747) and its conditions, and spawns, tags and rotates no session for merging."),
@@ -3982,7 +3983,7 @@ class Decisions7412178313Tests(unittest.TestCase):
         ("approver", "You stay for process files, security-rules, sync-merge and release PRs and every other owner-only PR that is not low-risk "
                      "(7412178313 item 3)"),
     )
-    STALE = (
+    STALE: tuple[tuple[str, str], ...] = (
         (ORCH, "| Commits, pushes, edits files, reviews code, reads whole transcripts, merges |"),
         (ORCH, "| **Merge agent** | Sonnet / medium | Long-lived; started by the orchestrator, a fresh one once a day (§7.5) |"),
         ("orchestrator", "You never merge, never edit code or write files in the repo."),
@@ -3990,11 +3991,11 @@ class Decisions7412178313Tests(unittest.TestCase):
         ("orchestrator", "There is no separate merge agent session: below, \"the merge agent\" is you, and the rules for spawning, rotating and "
                          "tagging one and its check of 7085221356 are not used."),
     )
-    CARD_PINNED = (
+    CARD_PINNED: tuple[str, ...] = (
         "merge it yourself with `python3 -i scripts/merge_ready.py` from a clean checkout of `origin/main` (7412178313 item 1)",
         "you merge only with `python3 -i scripts/merge_ready.py`",
     )
-    CARD_STALE = (
+    CARD_STALE: tuple[str, ...] = (
         "- You never merge (the one exception: the server-side `update_pull_request_branch`, §7.5).",
         "11. Ready and merge (§7.5): then the merge agent, or one approver session per wake.",
         "- Without asking (§1.1): mark a PR ready and send it to the merge agent.",
@@ -4006,7 +4007,7 @@ class Decisions7412178313Tests(unittest.TestCase):
 
     def problems(self, key, text):
         found = prompt_rules.check_doc_text(key, text) if "/" in key else prompt_rules.check_text(key, text)
-        return [p for p in found if p.startswith("decisions-7412")]
+        return [p for p in found if p.startswith(self.PREFIX)]
 
     def card_problems(self, card):
         doc = (ROOT / self.ORCH).read_text(encoding="utf-8")
@@ -4055,11 +4056,12 @@ class Decisions7412178313Tests(unittest.TestCase):
 
 
 
-class Decisions7680868799Tests(unittest.TestCase):
+class Decisions7680868799Tests(Decisions7412178313Tests):
     """Owner decision 7680868799 (state issue #884, 2026-12-13; M1-243), widening 7412178313 item 2: the orchestrator posts its own low-risk record,
     with no approver, only when `approve_facts.py --low-risk` passes on the head, and the record is the line the script prints; the approver keeps
     process files, the three areas, `risk:high` and any PR the script fails or cannot decide; the owner-retained list, `veto #N` and merge_ready.py
-    are unchanged. Each phrase must be in the real file and pinned by a `decisions-7680` rule or a card pin; the old record form must be rejected."""
+    are unchanged. Each phrase must be in the real file and pinned by a `decisions-7680` rule or a card pin; the old record form must be rejected.
+    The test methods are Decisions7412178313Tests', run on this class's phrases."""
 
     ORCH = "docs/ORCHESTRATION.md"
     DEC = "docs/DECISIONS.md"
@@ -4097,38 +4099,11 @@ class Decisions7680868799Tests(unittest.TestCase):
         "paths only app code, `core/testing`, non-process docs, `docs/tasks.toml` rows or goldens with their note; not the three areas or "
         "`risk:high`; 7680868799)",
     )
-    CARD_STALE = ("low-risk `batch approval:` record (owner-only paths only `docs/tasks.toml`, docs that are not process files, Dependabot bumps or "
-                  "path-only app code; 7412178313 item 2)",)
+    CARD_STALE = ("- low-risk `batch approval:` record (owner-only paths only `docs/tasks.toml`, docs that are not process files, Dependabot bumps "
+                  "or path-only app code; 7412178313 item 2)",)
+    PREFIX = "decisions-7680"
 
-    def text(self, key):
-        path = ROOT / key if "/" in key else PROMPTS / f"{key}.md"
-        return path.read_text(encoding="utf-8")
-
-    def problems(self, key, text):
-        found = prompt_rules.check_doc_text(key, text) if "/" in key else prompt_rules.check_text(key, text)
-        return [p for p in found if p.startswith("decisions-7680")]
-
-    def card_problems(self, card):
-        doc = (ROOT / self.ORCH).read_text(encoding="utf-8")
-        return [p for p in prompt_rules.check_card_text(card, doc) if p.startswith("card-pin")]
-
-    def test_the_real_files_carry_every_phrase_and_pass(self):
-        for key, phrase in self.PINNED:
-            with self.subTest(key=key, phrase=phrase[:60]):
-                self.assertIn(phrase.lower(), prompt_rules.normalize(self.text(key)).lower())
-        for key in sorted({k for k, _ in self.PINNED}):
-            with self.subTest(key=key):
-                self.assertEqual(self.problems(key, self.text(key)), [])
-
-    def test_deleting_any_phrase_fails_a_rule(self):
-        for key, phrase in self.PINNED:
-            with self.subTest(key=key, phrase=phrase[:60]):
-                norm = prompt_rules.normalize(self.text(key))
-                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
-                self.assertNotEqual(cut, norm)
-                self.assertTrue(self.problems(key, cut))
-
-    def test_a_wider_list_or_another_record_is_rejected(self):  # the list and the record are the decision's and the script's, word for word
+    def test_a_wider_low_risk_list_is_rejected(self):  # the list and the record are the decision's and the script's, word for word
         for key in (self.ORCH, "orchestrator"):
             for old, new in (("or goldens with their `golden-update` note", "goldens, or tooling"), ("approve_facts.py PASS)`", "checked)`"),
                              ("and not `risk:high`", "")):
@@ -4137,21 +4112,6 @@ class Decisions7680868799Tests(unittest.TestCase):
                     text = norm.replace(old, new)
                     self.assertNotEqual(text, norm)
                     self.assertTrue(self.problems(key, text))
-
-    def test_the_old_wording_is_rejected(self):
-        for key, old in self.STALE:
-            with self.subTest(key=key, old=old[:60]):
-                self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
-        for old in self.CARD_STALE:
-            with self.subTest(old=old[:60]):
-                self.assertTrue(self.card_problems(self.text("orchestrator-card") + "\n- " + old + "\n"))
-
-    def test_the_card_carries_and_pins_the_rule(self):
-        norm = prompt_rules.normalize(self.text("orchestrator-card")).lower()
-        self.assertEqual(self.card_problems(self.text("orchestrator-card")), [])
-        for phrase in self.CARD_PINNED:
-            with self.subTest(phrase=phrase[:60]):
-                self.assertIn(phrase.lower(), norm)
 
 
 class Decisions7457791636Tests(unittest.TestCase):

@@ -11,17 +11,15 @@ Head, checks and closing keywords are merge_ready.py's own functions (imported, 
 pathspec (SIZE_EXCLUDES; a test compares it with scripts/guards.sh), over the PR files API (additions + deletions).
 
 --low-risk (owner decision 7680868799 item 1, #884): the orchestrator's own record. Items 2 and 4 become PASS/FAIL facts too: every owner-only path is
-low-risk (low_risk_path), no `risk:high` or security-rules, sync-merge or release label, the last round covers the head with nothing open above nit,
-changed goldens carry the `golden-update` label and a state-issue note naming the PR and head, and each new `docs/tasks.toml` row is named in a review
-round's comment (an edit of an existing row fails). Any FAIL or exit 2 sends the PR to the approver (item 2). A `big-pr` label lets the size pass.
+low-risk (low_risk_path), no risk:high or area label, the last round covers the head with nothing above nit open, goldens have their label and note, each
+new task row is named by a round (an edit fails), and `big-pr` with its record lets the size pass. A FAIL or exit 2 sends the PR to the approver.
 
 Usage:
   python3 -I scripts/approve_facts.py --pr N --sha S [--pr M --sha T ...] [--state-issue N] [--low-risk] [--record SESSION_ID]
   --state-issue N  the current state issue named in the spawn message (default: merge_ready.py's pointer; both pointers are always searched)
   --record ID      also print `batch approval: #N@sha, ... (approver session ID)` listing the PRs with no FAIL. ID must be `session_<x>` and, when
                    CLAUDE_CODE_REMOTE_SESSION_ID is `cse_<x>`, the same <x> (the session's own id, never the implementer's); else nothing is printed.
-                   With --low-risk the note is `(orchestrator session ID, low-risk approval, 7680868799, approve_facts.py PASS)`, the one low-risk
-                   form merge_ready.py accepts.
+                   --low-risk: `(orchestrator session ID, low-risk approval, 7680868799, approve_facts.py PASS)`, the low-risk form merge_ready accepts.
 Exit status: 0 no FAIL, 1 a FAIL line, 2 bad usage, a bad record id or an API problem (`PROBLEM: ...` on stderr).
 """
 
@@ -49,7 +47,8 @@ SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
 ABOVE_NIT = ("blocker", "major", "minor")
 PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral carries `owner-ok` and `area:<area>`, a major one `owner-ok`
 # 7680868799 item 1: app code, core/testing, docs, docs/tasks.toml and goldens; low_risk_path then drops gates, Kotest config and the owner-only docs
-LOW_RISK_RE = re.compile(r"docs/.+|core/testing/src/.+\.kt|app/src/test/screenshots/[^/]+\.png|(?:app|core/[a-z][a-z0-9_-]*)/src/(?:main|test|androidTest)/kotlin/.+\.kt")
+LOW_RISK_RE = re.compile(r"docs/.+|core/testing/src/.+\.kt|app/src/test/screenshots/[^/]+\.png|"
+                         r"(?:app|core/[a-z][a-z0-9_-]*)/src/(?:main|test|androidTest)/kotlin/.+\.kt")
 GOLDENS = "app/src/test/screenshots/"
 NOT_LOW_RISK_LABELS = {"risk:high"} | {f"area:{a}" for a in PROTECTED}
 LOW_RISK_NOTE = "orchestrator session {}, low-risk approval, 7680868799, approve_facts.py PASS"
@@ -124,7 +123,8 @@ def low_risk_facts(pr, n, sha, files, comments, state_comments):
                 f"{len(goldens)} goldens, label and note {notes[0]}" if goldens else "no golden changed"))
     tasks = next((f for f in files if f["filename"] == "docs/tasks.toml"), None)
     if tasks is None or "patch" not in tasks:
-        out.append(("2", "task rows", "PASS" if tasks is None else "FAIL", "docs/tasks.toml unchanged" if tasks is None else "the docs/tasks.toml diff is unreadable"))
+        out.append(("2", "task rows", "PASS", "docs/tasks.toml unchanged") if tasks is None else
+                   ("2", "task rows", "FAIL", "the docs/tasks.toml diff is unreadable"))
         return out
     new, edits = task_rows(tasks["patch"])
     rounds = [c.get("body") or "" for c in comments if c.get("author_association") == "OWNER" and '"reviewed_range"' in (c.get("body") or "")]
@@ -234,7 +234,8 @@ def facts(api, repo, n, sha, state_issue, low_risk=False):
     big = low_risk and any(x.get("name") == "big-pr" for x in pr.get("labels") or []) and any(  # the label and its record (§1.1); the approver reads it
         c.get("author_association") == "OWNER" and "big-pr" in (b := c.get("body") or "") and re.search(rf"#{n}\b", b) for c in state_comments)
     out.append(("3", "size", "FAIL" if short or count > SIZE_LIMIT and not big else "PASS", f"list truncated ({', '.join(short)})" if short else
-                f"{count} counted lines (the CI guard's pathspec; limit {SIZE_LIMIT}, plan 400{', above it with the `big-pr` label and record' if count > SIZE_LIMIT and big else ''})"))
+                f"{count} counted lines (the CI guard's pathspec; limit {SIZE_LIMIT}, plan 400"
+                f"{', above it with the `big-pr` label and record' if count > SIZE_LIMIT and big else ''})"))
     status, text = test_first(api, repo, commits, files)
     out.append(("3", "test-first", status, text))
     try:
