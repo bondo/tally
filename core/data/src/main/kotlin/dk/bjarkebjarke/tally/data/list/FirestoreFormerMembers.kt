@@ -6,7 +6,6 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.NOT_FOUND
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
-import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
@@ -149,7 +148,3 @@ internal class FirestoreFormerMembers(
         const val PASSES = 3
     }
 }
-
-/** The items of [snapshot] without one this phone has a write of unsent: what the server holds (a read shows both). */
-internal fun serverItems(snapshot: QuerySnapshot): List<ListItem> =
-    snapshot.documents.filterNot { it.metadata.hasPendingWrites() }.mapNotNull(::item)

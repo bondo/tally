@@ -28,7 +28,13 @@ object ReadEstimate {
         inHousehold: Boolean,
     ): Int = billed(own) + if (inHousehold) billed(shared) + SHARED_RULES_READS else 0
 
-    /** The list doc, its [items], and the rules' reads of the list (plus the household's two when [shared]). */
+    /**
+     * The list doc, its [items], and the rules' reads of the list (plus the household's two when [shared]); with the
+     * lazy anonymise of former members, which runs on an open whose items hold a former member's uid (M2-25.1): on a
+     * shared list its members query, [members] member docs and the household's two rules reads (0 when it makes none:
+     * every uid is the creator's or the caller's); each of its [pages] the rules' get of the list doc and, at most, the
+     * household's two; and on a shared list each of the [nulled] uids one more, its `exists()` of the member doc.
+     */
     fun openList(
         items: Int,
         shared: Boolean,
@@ -37,8 +43,12 @@ object ReadEstimate {
         nulled: Int = 0,
     ): Int {
         require(members >= 0 && pages >= 0 && nulled >= 0) { "counts are never negative" }
-        return 1 + billed(items) + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS else 0
+        return 1 + billed(items) + ITEMS_LIST_READ + pages * ITEMS_LIST_READ +
+            if (shared) SHARED_RULES_READS + membersQuery(members) + pages * SHARED_RULES_READS + nulled else 0
     }
+
+    /** The anonymise's members query of [members] docs, with the household's two rules reads; none when 0. */
+    private fun membersQuery(members: Int): Int = if (members > 0) members + SHARED_RULES_READS else 0
 
     /** A query is billed at least one read, also when it returns nothing. */
     private fun billed(documents: Int): Int = maxOf(1, documents)
