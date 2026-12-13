@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 272/287 (94%) | 15 |
+| M1 | Accounts and households | 273/287 (95%) | 14 |
 | M2 | Inventory lists | 57/123 (46%) | 66 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 272/287 done (94%), 15 open.
+**Progress:** 273/287 done (95%), 14 open.
 
 ### Tasks
 
@@ -348,7 +348,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-210 | Orchestrator handover metrics&#58; context % at startup and at handover, check-in turns | done | M1-209 | implementer |  |
 | M1-220 | Process&#58; merge_ready.py refuses a merge when main changed a file the PR also changes since the … | done | none | implementer |  |
 | M1-231 | Tooling&#58; scripts/round_rows.py writes the metrics&#58;round rows and the PR review table from the… | ready | M1-228, M1-229, M1-230 | implementer |  |
-| M1-241 | Tooling&#58; merge_ready.py&#58; a main change since the merge base that touched only docs/tasks.toml, … | ready | M1-228, M1-229, M1-230 | implementer |  |
+| M1-241 | Tooling&#58; merge_ready.py&#58; a main change since the merge base that touched only docs/tasks.toml, … | done | M1-228, M1-229, M1-230 | implementer |  |
 | M1-191 | Tooling&#58; the daily pacing target is 1.00 within 24 h of the weekly reset (was 0.95; 0.90 before … | done | none | implementer |  |
 | M1-201 | Tooling&#58; spawn_msg.py&#58; the implementer message for a new branch without a PR (--branch) | done | none | implementer |  |
 | M1-211 | Analysis&#58; re-run the orchestrator handover-point analysis over about 10 sessions with the handover… | done | M1-210 | implementer |  |
@@ -418,53 +418,51 @@ flowchart LR
     n2["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n3["M1-240 Tooling: agent_metrics.py digest and l… (blocked)"]:::blocked
     n4["M1-231 Tooling: scripts/round_rows.py writes… (ready)"]:::ready
-    n5["M1-241 Tooling: merge_ready.py: a main chang… (ready)"]:::ready
-    n6["M1-232 Tooling: scripts/defer.py applies the F… (blocked)"]:::blocked
-    n7["M1-233 Tooling: scripts/approve_facts.py repor… (blocked)"]:::blocked
-    n8["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n9["M1-234 Tooling: orch_wake.py prints one resul… (blocked)"]:::blocked
-    n10["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
-    n11["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
-    n12["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
-    n13["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
-    n14["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
+    n5["M1-232 Tooling: scripts/defer.py applies the F… (blocked)"]:::blocked
+    n6["M1-233 Tooling: scripts/approve_facts.py repor… (blocked)"]:::blocked
+    n7["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n8["M1-234 Tooling: orch_wake.py prints one resul… (blocked)"]:::blocked
+    n9["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
+    n10["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
+    n11["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
+    n12["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
+    n13["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
     n0 --> n1
     n3 --> n1
     n4 --> n1
     n5 --> n1
     n6 --> n1
-    n7 --> n1
+    n8 --> n1
     n9 --> n1
     n10 --> n1
     n11 --> n1
     n12 --> n1
     n13 --> n1
-    n14 --> n1
+    n8 --> n3
     n9 --> n3
     n10 --> n3
-    n11 --> n3
+    n4 --> n5
     n4 --> n6
-    n4 --> n7
+    n4 --> n8
+    n5 --> n8
+    n6 --> n8
     n4 --> n9
+    n5 --> n9
     n6 --> n9
-    n7 --> n9
+    n8 --> n9
     n4 --> n10
+    n5 --> n10
     n6 --> n10
-    n7 --> n10
     n9 --> n10
-    n4 --> n11
-    n6 --> n11
-    n7 --> n11
+    n8 --> n11
+    n9 --> n11
     n10 --> n11
+    n8 --> n12
     n9 --> n12
     n10 --> n12
-    n11 --> n12
+    n8 --> n13
     n9 --> n13
     n10 --> n13
-    n11 --> n13
-    n9 --> n14
-    n10 --> n14
-    n11 --> n14
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1078,8 +1076,7 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#839](https://github.com/bondo/tally/issues/839): M2-25&#58; lazy anonymise of former members, part 1&#58; planner and one pass over Firestore (L6, Q1 A)
-- **task** M1-FU: waits on M1-48, M1-240, M1-231 +9
+- **task** M1-FU: waits on M1-48, M1-240, M1-231 +8
 - **task** M1-240: waits on M1-234, M1-235, M1-236
 - **task** M1-232: waits on M1-231
 - **task** M1-233: waits on M1-231
