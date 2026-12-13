@@ -582,10 +582,13 @@ LOW_RISK_NOTE_RE = re.compile(r"orchestrator session session_[A-Za-z0-9]+, low-r
 
 def low_risk_problems(body):
     """Owner decision 7680868799 item 1 (#884): the orchestrator's own low-risk record is only the line `approve_facts.py --low-risk` prints when it
-    passes on the head, so a first line with a low-risk note in any other form (the old 7412178313 item 2 note included) refuses."""
+    passes on the head, so a first line with a low-risk or orchestrator-session note in any other form (the old 7412178313 item 2 note included)
+    refuses; the owner-relayed note `owner approval in orchestrator session ...` stays the owner's."""
     first = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
     notes = [x.strip() for x in re.findall(r"\(([^()]*)\)", first)]
-    if not any(re.search(r"low.?risk", x, re.I) for x in notes) or len(notes) == 1 and LOW_RISK_NOTE_RE.fullmatch(notes[0]):
+    own = [x for x in notes if re.search(r"low.?risk", x, re.I) or re.search(r"orchestrator session", x, re.I)
+           and not re.match(r"owner approval in orchestrator session", x, re.I)]  # the owner-relayed form (7378458193 item 2) is not its own
+    if not own or len(notes) == 1 and LOW_RISK_NOTE_RE.fullmatch(notes[0]):
         return []
     return ["a low-risk record must carry only the note `approve_facts.py --low-risk` prints when it passes "
             "(`orchestrator session <id>, low-risk approval, 7680868799, approve_facts.py PASS`; owner decision 7680868799)"]

@@ -84,8 +84,8 @@ def low_risk_path(name):
     n = name.casefold()
     if ".." in name.split("/") or not LOW_RISK_RE.fullmatch(name) or n.rsplit("/", 1)[-1] in merge_ready.OWNER_ONLY_BASENAMES:
         return False
-    return n.startswith("core/testing/") or not (merge_ready.GENERAL_GATE_RE.search(n) or n in merge_ready.OWNER_ONLY_FILES
-                                                  or n.startswith(merge_ready.OWNER_ONLY_PREFIXES))
+    gate = n.replace(f"/{merge_ready.ROOT}/testing/", "/") if n.startswith("core/testing/") else n  # core/testing is listed; its gate tests are not
+    return not (merge_ready.GENERAL_GATE_RE.search(gate) or n in merge_ready.OWNER_ONLY_FILES or n.startswith(merge_ready.OWNER_ONLY_PREFIXES))
 
 
 def task_rows(patch):
@@ -100,7 +100,7 @@ def task_rows(patch):
         if ln[0] == "+" and (m := re.fullmatch(r'id\s*=\s*"([^"]+)"', body)):
             new.append(m.group(1))
             in_row = True
-        elif not (ln[0] == "+" and in_row):
+        elif not (ln[0] == "+" and in_row and body != "[[task]]"):  # the next `[[task]]` ends the new row
             in_row = False
             edits += [] if TASK_KEEP_RE.fullmatch(body) else [body]
     return new, edits
@@ -110,12 +110,15 @@ def low_risk_facts(pr, n, sha, files, comments, state_comments):
     """Item 2 as facts for the orchestrator's own record (7680868799): scope, labels, goldens and new task rows."""
     labels = {x.get("name") for x in pr.get("labels") or []}
     wide = sorted(f["filename"] for f in files if merge_ready.owner_only(f["filename"]) and not low_risk_path(f["filename"]))
+    wide += sorted(f["filename"] + " (Kotest config or no patch)" for f in files if f["filename"].endswith(".kt") and (not f.get("patch") or any(
+        merge_ready.KOTEST_CONFIG_RE.search(ln) for _, block in merge_ready._changed_lines(f["patch"]) for ln in block)))  # general's content check
     out = [("2", "low-risk scope", "FAIL" if wide else "PASS", f"owner-only paths that are not low-risk (the approver's): {', '.join(wide)}" if wide else
             "every owner-only path is app code, core/testing, a doc that is not a process file, docs/tasks.toml or a golden")]
     bad = sorted(labels & NOT_LOW_RISK_LABELS)
     out.append(("2", "low-risk labels", "FAIL" if bad else "PASS", f"labelled {', '.join(bad)} (the approver's)" if bad else "no risk:high or area label"))
     goldens = [f["filename"] for f in files if f["filename"].startswith(GOLDENS)]
-    notes = [c.get("id") for c in state_comments if "golden-update" in (b := c.get("body") or "") and re.search(rf"#{n}\b", b) and sha[:7] in b]
+    notes = [c.get("id") for c in state_comments if c.get("author_association") == "OWNER" and "golden-update" in (b := c.get("body") or "")
+             and re.search(rf"#{n}\b", b) and sha[:7] in b and re.search(r"\bround\s*\d+|\bR\d+\b", b, re.I)]
     why = ([] if "golden-update" in labels else ["no `golden-update` label"]) + ([] if notes else [f"no golden-update note names #{n} at {sha[:7]}"])
     out.append(("2", "goldens", "FAIL" if goldens and why else "PASS", "; ".join(why) if goldens and why else
                 f"{len(goldens)} goldens, label and note {notes[0]}" if goldens else "no golden changed"))
@@ -124,7 +127,7 @@ def low_risk_facts(pr, n, sha, files, comments, state_comments):
         out.append(("2", "task rows", "PASS" if tasks is None else "FAIL", "docs/tasks.toml unchanged" if tasks is None else "the docs/tasks.toml diff is unreadable"))
         return out
     new, edits = task_rows(tasks["patch"])
-    rounds = [c.get("body") or "" for c in comments if '"reviewed_range"' in (c.get("body") or "")]
+    rounds = [c.get("body") or "" for c in comments if c.get("author_association") == "OWNER" and '"reviewed_range"' in (c.get("body") or "")]
     unnamed = [i for i in new if not any(re.search(rf"(?<![\w.-]){re.escape(i)}(?!\w|\.\d)", b) for b in rounds)]
     why = ([f"edits an existing row: {edits[0][:60]}"] if edits else []) + ([f"new rows no review round names: {', '.join(unnamed)}"] if unnamed else [])
     out.append(("2", "task rows", "FAIL" if why else "PASS", "; ".join(why) or f"new rows named by a review round: {', '.join(new) or 'none'}"))
@@ -195,14 +198,14 @@ def deferral_facts(api, repo, pr, history, owner_comments):
     return out
 
 
-def round_facts(api, repo, pr, sha, comments, state_comments):
+def round_facts(api, repo, pr, sha, comments, state_comments, low_risk=False):
     owner_comments = [c for c in comments + state_comments if isinstance(c, dict) and c.get("author_association") == "OWNER"]
     try:
         history = findings.rounds(comments, strict=True)
     except findings.FindingsError as e:
         return [("4", "round", "FAIL", f"a findings block is malformed: {e}")]
     if not history:
-        return [("4", "round", "INFO", "no finished findings round in the PR comments")]
+        return [("4", "round", "FAIL" if low_risk else "INFO", "no finished findings round in the PR comments")]
     last = [r for r in history if r.round == history[-1].round][-1]
     try:
         merge_base = api.get(f"repos/{repo}/compare/{pr['base']['ref']}...{sha}")["merge_base_commit"]["sha"]
@@ -213,7 +216,8 @@ def round_facts(api, repo, pr, sha, comments, state_comments):
     latest, links = findings.latest_findings(history), findings.deferral_links(pr, owner_comments)
     above = sorted(f for f, r in latest.items() if r.get("severity") in ABOVE_NIT and r.get("status") == "open" and not findings.is_deferred(r, f, links))
     text = f"last round {last.round} ({kind}), range {last.base}..{last.head}, {covers}; verdict {last.verdict}; open above nit: {', '.join(above) or 'none'}"
-    return [("4", "round", "INFO", text)] + deferral_facts(api, repo, pr, history, owner_comments)
+    ok = sha.startswith(last.head or "-") and not above and not kind.startswith("kind unknown")  # 7680868799: reviewed through the head
+    return [("4", "round", ("PASS" if ok else "FAIL") if low_risk else "INFO", text)] + deferral_facts(api, repo, pr, history, owner_comments)
 
 
 def facts(api, repo, n, sha, state_issue, low_risk=False):
@@ -225,9 +229,12 @@ def facts(api, repo, n, sha, state_issue, low_risk=False):
     commits, files = api.pages(f"repos/{repo}/pulls/{n}/commits"), api.pages(f"repos/{repo}/pulls/{n}/files")
     listed = (("commits", commits, "commits"), ("files", files, "changed_files"))
     short = [f"{what} {len(got)} of {pr.get(key)}" for what, got, key in listed if len(got) != pr.get(key)]
-    count, big = counted_lines(files), any(x.get("name") == "big-pr" for x in pr.get("labels") or [])
+    veto, veto_text, state_comments = veto_facts(api, repo, n, state_issue)
+    count = counted_lines(files)
+    big = low_risk and any(x.get("name") == "big-pr" for x in pr.get("labels") or []) and any(  # the label and its record (§1.1); the approver reads it
+        c.get("author_association") == "OWNER" and "big-pr" in (b := c.get("body") or "") and re.search(rf"#{n}\b", b) for c in state_comments)
     out.append(("3", "size", "FAIL" if short or count > SIZE_LIMIT and not big else "PASS", f"list truncated ({', '.join(short)})" if short else
-                f"{count} counted lines (the CI guard's pathspec; limit {SIZE_LIMIT}, plan 400{', above it with the `big-pr` label' if count > SIZE_LIMIT else ''})"))
+                f"{count} counted lines (the CI guard's pathspec; limit {SIZE_LIMIT}, plan 400{', above it with the `big-pr` label and record' if count > SIZE_LIMIT and big else ''})"))
     status, text = test_first(api, repo, commits, files)
     out.append(("3", "test-first", status, text))
     try:
@@ -239,16 +246,10 @@ def facts(api, repo, n, sha, state_issue, low_risk=False):
     texts.update({f"commit {i + 1}": c["commit"]["message"] for i, c in enumerate(commits)})
     hits = [f"{where}: {m.group(0)!r}" for where, t in texts.items() if (m := merge_ready.CLOSING_RE.search(t))]
     out.append(("6", "closing", "FAIL" if hits else "PASS", "; ".join(hits) or "no closing keyword in the title, body or commits"))
-    status, text, state_comments = veto_facts(api, repo, n, state_issue)
-    out.append(("7", "veto", status, text))
+    out.append(("7", "veto", veto, veto_text))
     comments = api.pages(f"repos/{repo}/issues/{n}/comments")
-    rounds = round_facts(api, repo, pr, sha, comments, state_comments)
-    if not low_risk:
-        return out + rounds
-    item, label, status, text = rounds[0]
-    if status == "INFO":  # 7680868799: the final round reviewed through the head, nothing above nit open
-        status = "PASS" if ", covers head;" in text and text.endswith("open above nit: none") and "kind unknown" not in text else "FAIL"
-    return out + low_risk_facts(pr, n, sha, files, comments, state_comments) + [(item, label, status, text)] + rounds[1:]
+    rounds = round_facts(api, repo, pr, sha, comments, state_comments, low_risk)
+    return out + (low_risk_facts(pr, n, sha, files, comments, state_comments) if low_risk else []) + rounds
 
 
 def record_line(entries, session, env_session, low_risk=False):
