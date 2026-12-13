@@ -77,9 +77,11 @@ class CountedRacesEmulatorTest {
         /**
          * Once this phone's copy of the list has no unsent write and [test] passes on its list doc and items. Every
          * counted batch writes the list doc, so a copy still showing a batch planned offline cannot pass, nor can one
-         * whose denied batch was not taken back: the copy after the sync, which [open] may not show yet.
+         * whose denied batch was not taken back: the copy after the sync, which [open] may not show yet. It waits for
+         * the open list first, whose listener puts the list doc in the copy: a cache read of a doc not there throws.
          */
         suspend fun copy(test: (DocumentSnapshot, List<ListItem>) -> Boolean) {
+            open.first { it is OpenList.Open }
             while (true) {
                 val list = db.document("lists/$listId").get(Source.CACHE).await()
                 val items = db.collection("lists/$listId/items").get(Source.CACHE).await()
