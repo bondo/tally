@@ -264,8 +264,13 @@ class MalformedTest(Base):
     def test_a_missing_creation_date_is_not_guessed(self):
         self.assert_refused([comment(29, 1, f"{R0}..{R1}", [], created=False)], "comment 29", "created_at")
 
-    def test_a_session_value_that_is_not_a_session_id(self):
-        self.assert_refused([comment(30, 1, f"{R0}..{R1}", [], session="=cmd|calc")], "comment 30", "session")
+    def test_a_session_value_that_is_not_a_session_id_is_an_empty_field_never_written(self):
+        for value in ("=cmd|calc", "this session", "-"):
+            code, out, err = self.run_cli([comment(30, 1, f"{R0}..{R1}", [], session=value)], "--batch", "M1-9")
+            self.assertEqual((code, err), (0, ""), value)
+            self.assertIn("2026-12-01,M1-9,7,1,," + R0, out)
+            self.assertNotIn("cmd", out)
+            self.assertNotIn("session", out.splitlines()[2])
 
     def test_one_bad_comment_among_good_rounds_still_gives_no_rows(self):
         self.assert_refused([comment(11, 1, f"{R0}..{R1}", []), comment(12, 2, f"{R1}..{R2}", [{"id": "R2-01"}])], "comment 12")
@@ -330,6 +335,87 @@ class PropertyTest(Base):
             code, table, _ = self.run_cli(comments, "--table")
             self.assertEqual(len(table.splitlines()), 2 + rounds, case)
             self.assertTrue(all(line.startswith("|") and line.endswith("|") for line in table.splitlines()), case)
+
+
+class OneRoundTest(Base):
+    """R1-01: the sweep prints one round per archived reviewer, so two sweeps of one PR never repeat a row."""
+
+    def test_round_prints_only_that_round(self):
+        _, out, _ = self.run_cli(three_rounds(), "--batch", "M1-9", "--round", "2")
+        self.assertEqual(out, "# metrics:round\n" + HEADER + "\n2026-12-02,M1-9,7,2,session_r2," + R1 + "," + R2 + ",0,1,1,0,0,0,0,changes_requested\n")
+
+    def test_two_sweeps_of_one_pr_are_accepted_together_by_the_metrics_parser(self):
+        texts = [self.run_cli(three_rounds(), "--batch", "M1-9", "--round", str(n))[1] for n in (1, 2, 3)]
+        _, problems = agent_metrics.build(texts, ["a", "b", "c"])
+        self.assertEqual(problems, [])
+        _, problems = agent_metrics.build([ROWS_OF_THREE, texts[0]], ["a", "b"])
+        self.assertTrue(problems)  # the old per-reviewer behaviour: a repeat is a duplicate
+
+    def test_a_round_that_does_not_exist_is_a_problem(self):
+        for value in ("9", "0"):
+            code, out, err = self.run_cli(three_rounds(), "--round", value)
+            self.assertEqual((code, out), (1, ""))
+            self.assertIn("round " + value, err)
+
+    def test_the_table_ignores_round(self):
+        _, out, _ = self.run_cli(three_rounds(), "--table", "--round", "2")
+        self.assertEqual(out, TABLE_OF_THREE)
+
+
+class UndecidedTest(Base):
+    """R1-02: counts that depend on a later decision are left empty until there is one (6.2: never guess)."""
+
+    def row(self, comments, *extra):
+        code, out, err = self.run_cli(comments, "--batch", "M1-9", *extra)
+        self.assertEqual((code, err), (0, ""))
+        return out.splitlines()[-1] if out.strip() else ""
+
+    def test_the_last_round_with_an_open_finding_above_nit_has_empty_decision_counts(self):
+        row = self.row([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "minor")])])
+        self.assertEqual(row, f"2026-12-01,M1-9,7,1,session_r1,{R0},{R1},0,0,1,0,,,,changes_requested")
+
+    def test_a_nit_only_round_is_decided(self):
+        row = self.row([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "nit")])])
+        self.assertTrue(row.endswith(",0,0,0,changes_requested"), row)
+
+    def test_a_round_followed_by_another_is_decided(self):
+        _, out, _ = self.run_cli([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "major")]), comment(12, 2, f"{R1}..{R2}", [finding("R1-01", "major", "fixed")], verdict="ready_nits_only")], "--batch", "M1-9")
+        self.assertIn(",0,1,0,0,0,0,0,changes_requested", out)
+
+    def test_a_deferral_by_decision_comment_makes_it_decided(self):
+        row = self.row([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "minor")]), text_comment(12, "decision: defer R1-01 -> #52")])
+        self.assertTrue(row.endswith(",0,0,1,changes_requested"), row)
+
+    def test_the_table_still_shows_the_round(self):
+        _, out, _ = self.run_cli([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "minor")])], "--table")
+        self.assertIn(f"| 1 | {R0}..{R1} | 0 | 0 | 1 | 0 | 0 | none | changes_requested |", out)
+
+
+class AcceptedTest(Base):
+    """R1-03: the decider's `accepted:` comment turns that round's verdict into ready_deferred."""
+
+    def comments(self, accepted_at):
+        base = [comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "minor")]), text_comment(12, "decision: defer R1-01 -> #52")]
+        accepted = text_comment(13, "accepted: all findings above nit deferred (#52)")
+        later = comment(14, 2, f"{R1}..{R2}", [finding("R1-01", "minor")], verdict="ready_nits_only")
+        return {"after1": base + [accepted], "after2": base + [later, accepted], "stranger": base + [dict(accepted, author_association="NONE")],
+                "none": base}[accepted_at]
+
+    def test_the_round_before_the_comment_becomes_ready_deferred(self):
+        _, out, _ = self.run_cli(self.comments("after1"), "--batch", "M1-9")
+        self.assertTrue(out.strip().endswith(",0,0,1,ready_deferred"), out)
+        _, table, _ = self.run_cli(self.comments("after1"), "--table")
+        self.assertIn("| R1-01 -> #52 | ready_deferred |", table)
+
+    def test_only_the_latest_round_before_the_comment_changes(self):
+        _, out, _ = self.run_cli(self.comments("after2"), "--batch", "M1-9")
+        self.assertIn("changes_requested", out.splitlines()[2])
+        self.assertTrue(out.strip().endswith("ready_deferred"), out)
+
+    def test_a_comment_of_a_non_owner_and_no_comment_change_nothing(self):
+        for key in ("stranger", "none"):
+            _, out, _ = self.run_cli(self.comments(key), "--batch", "M1-9")
+            self.assertNotIn("ready_deferred", out, key)
 
 
 class CliTest(Base):
