@@ -181,6 +181,12 @@ object UndoAdder {
  * `CancellationException`.
  */
 interface Items {
+    /**
+     * The denied writes of this repository the user is told of (M2-20.2, [ItemDenial]), as they are classified: hot,
+     * so a denial while nobody collects is not kept.
+     */
+    val denials: Flow<ItemDenial>
+
     /** [listId]'s list and items with pending local writes, till the collector stops; collect each call once. */
     fun open(listId: String): Flow<OpenList>
 

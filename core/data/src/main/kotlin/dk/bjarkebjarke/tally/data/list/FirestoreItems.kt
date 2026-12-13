@@ -17,10 +17,12 @@ import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemBatch
 import dk.bjarkebjarke.tally.domain.list.ItemChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemField
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.tasks.await
@@ -63,6 +66,9 @@ class FirestoreItems(
     private val currentYear: () -> Int = { Year.now(ZoneOffset.UTC).value }, // the rules' request.time.year()
 ) : Items {
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
+
+    /** Stubbed till the next commit (test first). */
+    override val denials: Flow<ItemDenial> = emptyFlow()
 
     /** `listId/itemId` of the items last deleted while the copy's `createdAt` was this phone's estimate: add unsent. */
     private val estimated: MutableSet<String> = ConcurrentHashMap.newKeySet()
