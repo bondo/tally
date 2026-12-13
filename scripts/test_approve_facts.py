@@ -96,12 +96,17 @@ class Items(unittest.TestCase):
         self.assertEqual(status(facts(world(), sha="e" * 40), "1", "head"), "FAIL")
 
     def test_size_counts_the_guard_pathspec(self):
+        def sized(files):
+            pr = dict(world()[f"repos/{REPO}/pulls/7"], changed_files=len(files))
+            return status(facts(world(**{f"repos/{REPO}/pulls/7/files": files, f"repos/{REPO}/pulls/7": pr})), "3", "size")
+
         big = [{"filename": "a.kt", "additions": 300, "deletions": 201}]
-        self.assertEqual(status(facts(world(**{f"repos/{REPO}/pulls/7/files": big})), "3", "size"), "FAIL")
+        self.assertEqual(sized(big), "FAIL")
         ok = big + [{"filename": "x.png", "additions": 9000, "deletions": 0}, {"filename": "gradle/wrapper/g.jar", "additions": 9, "deletions": 0},
                     {"filename": "app/a.lock", "additions": 9000, "deletions": 0}]
         ok[0] = {"filename": "a.kt", "additions": 300, "deletions": 200}
-        self.assertEqual(status(facts(world(**{f"repos/{REPO}/pulls/7/files": ok})), "3", "size"), "PASS")
+        self.assertEqual(sized(ok), "PASS")
+        self.assertEqual(status(facts(world(**{f"repos/{REPO}/pulls/7/files": ok})), "3", "size"), "FAIL", "a truncated files list is never counted as small")
 
     def test_size_excludes_match_guards_sh(self):
         text = (Path(__file__).resolve().parent / "guards.sh").read_text(encoding="utf-8")
@@ -167,6 +172,7 @@ class Rounds(unittest.TestCase):
         self.assertIn("round 1", got)
         self.assertIn("whole-diff", got)
         self.assertIn("covers head", got)
+        self.assertNotIn("does not", got)
         delta = world(**{f"repos/{REPO}/issues/7/comments": [findings_comment(1, 2, f"{C1[:7]}..{C2[:7]}")]})
         got = text(facts(delta), "4", "round")
         self.assertIn("delta", got)
@@ -221,7 +227,7 @@ class Main(unittest.TestCase):
     def run_main(self, argv, data=None, env=ENV):
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            code = approve_facts.main(argv, api=FakeApi(data or world()), repo=REPO, env_session=env)
+            code = approve_facts.main(argv, api=FakeApi(world() if data is None else data), repo=REPO, env_session=env)
         return code, out.getvalue(), err.getvalue()
 
     def test_record_for_passing_pr(self):
