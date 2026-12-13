@@ -18,10 +18,11 @@ fun OpenListRoute(
     onBack: () -> Unit,
     onAddItem: () -> Unit = {},
     onEditItem: (String) -> Unit = {},
+    changingConfigurations: () -> Boolean = { false },
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
     // Open with the route, close when it leaves: the next open does not start from this one's state.
-    DisposableEffect(model, id) {
+    DisposableEffect(model, id, changingConfigurations) {
         model.open(id)
         onDispose(model::close)
     }

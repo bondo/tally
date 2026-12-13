@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -135,5 +137,41 @@ class OpenListRouteTest {
         compose.waitForIdle()
         compose.onNodeWithText("1 of 1").assertIsDisplayed()
         edited shouldBe emptyList()
+    }
+
+    /** R1-01: a rotation (or theme or language change) keeps the filter and the open list, and stamps the time once. */
+    @Test
+    fun aConfigurationChangeKeepsTheFilterAndStampsOnce() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        val clock = ArrayDeque(listOf(1L, 2L, 3L))
+        val rotating = OpenListViewModel(items, opened, me, FakeHouseholdDetails()) { clock.removeFirst() }
+        val tester = StateRestorationTester(compose)
+        tester.setContent {
+            TallyTheme(false) { OpenListRoute(rotating, "l1", onBack = { backs++ }, changingConfigurations = { true }) }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Show only missing").performClick()
+        compose.onNodeWithText("Show only missing").assertIsSelected()
+        tester.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        compose.onNodeWithText("Show only missing").assertIsSelected()
+        compose.onNodeWithText("Milk").assertIsDisplayed()
+        opened.times shouldBe mapOf("l1" to 1L)
+        backs shouldBe 0
+    }
+
+    @Test
+    fun leavingTheRouteForRealClosesTheListSoTheNextOpenStartsAgain() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        var shown by mutableStateOf(true)
+        compose.setContent { TallyTheme(false) { if (shown) OpenListRoute(model, "l1", onBack = { backs++ }) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Show only missing").performClick()
+        shown = false
+        compose.waitForIdle()
+        shown = true
+        compose.waitForIdle()
+        compose.onNodeWithText("Milk").assertIsDisplayed()
+        opened.times shouldBe mapOf("l1" to 9_000L)
     }
 }
