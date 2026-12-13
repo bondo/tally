@@ -77,8 +77,8 @@ class ListResumeEmulatorTest {
         on.signIn("Ann")
         val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
         repeat(count) { items.add(id, ItemFields("Film $it")) }
+        db.waitForPendingWrites().await() // share reads the list from the server, so the create must be there
         if (home != null) assertEquals(ListSharing.Done, lists.share(id))
-        db.waitForPendingWrites().await()
         return id
     }
 
