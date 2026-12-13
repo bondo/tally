@@ -154,6 +154,28 @@ class StartListDeletesTest {
         }
     }
 
+    /** R1-01, S1-02: not in the frame that composed the home either, only in the frame after it (#713). */
+    @Test
+    fun theResumeWaitsForTheFrameAfterTheHome() {
+        session.signedIn = true
+        val atOnce = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+        try {
+            compose.mainClock.autoAdvance = false
+            startViewModel(StartListDeletes(lists, atOnce))
+            var frames = 0
+            while (composed.lastOrNull() != StartUiState.Ready(StartStep.Home) && frames++ < MAX_FRAMES) {
+                compose.mainClock.advanceTimeByFrame()
+            }
+            composed.last() shouldBe StartUiState.Ready(StartStep.Home)
+            runs shouldBe emptyList()
+
+            compose.mainClock.advanceTimeByFrame()
+            runs shouldBe listOf(ANN)
+        } finally {
+            atOnce.cancel()
+        }
+    }
+
     @Test
     fun signingOutAndInAgainWhileOpenRunsItAgain() {
         session.signedIn = true
@@ -294,5 +316,6 @@ class StartListDeletesTest {
         const val BO = "bo"
         const val OTHER = "other"
         const val HOUSEHOLD = "h1"
+        const val MAX_FRAMES = 20
     }
 }
