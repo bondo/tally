@@ -7,7 +7,7 @@ M2-20.1 (docs/tasks.toml, #207): emulator tests in `:core:data` where two phones
 `SecondPhone`) race M2-20's counted writes offline; after each race itemCount and haveCount equal a server recount.
 
 ## Done
-- `core/data/src/androidTest/.../list/CountedRacesEmulatorTest.kt`: both tick offline; untick racing untick+tick in both
+- `core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/list/CountedRacesEmulatorTest.kt`: both tick offline; untick racing untick+tick in both
   sync orders; concurrent deletes; Undo after another phone's delete (adder kept); the 2,001st item (1,999 seeded, both
   add offline, Bob's denied, next add answers ListFull on both phones).
 - The production code (FirestoreItems setHave/delete/undo, the rules' countsChange) is M2-20 / M2-20.3 on main; no
