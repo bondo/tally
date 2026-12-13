@@ -3,7 +3,6 @@ package dk.bjarkebjarke.tally.start
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -117,7 +116,7 @@ class StartListDeletesTest {
             )
         compose.setContent {
             TallyApp(viewModel)
-            val shown by viewModel.uiState.collectAsStateWithLifecycle()
+            val shown = viewModel.uiState.collectAsStateWithLifecycle().value
             SideEffect { composed += shown }
         }
         return viewModel
