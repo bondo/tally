@@ -45,7 +45,7 @@ import java.time.Instant
  * Create and rename are queued and not awaited: offline they would never answer, and the change shows at once (M2.md
  * L4); a write the rules deny shows as the listener dropping or reverting it. Delete queues its flag the same way, so
  * the list leaves the overview at once, then awaits it and runs [ListDeletePass], which [ListDeleteResume] runs on
- * every flagged list at an app start; share and stop sharing await their write (SYNC-03).
+ * every flagged list (at each signed-in start from M2-21.2); share and stop sharing await their write (SYNC-03).
  */
 class FirestoreLists internal constructor(
     private val session: FirestoreSession,

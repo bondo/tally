@@ -383,8 +383,6 @@ Rules of thumb:
   | Open list, own | 1 list doc + n items + 1 rules read (the list doc, for the items query) |
   | Open list, shared | 1 + n + 1 + 2 (the household's two) |
   | Export (M2-28) | the open-list cost of every visible list, once, from the server |
-  | List delete, one pass (M2-21.1) | n remaining items, read once from the server + 1 rules read (the list doc, for the items query) + (shared: the household's two); a retry is another pass; the pages' and the list delete's rules reads are a write's, left out as for rename |
-  | Start, the delete's resume (M2-21.1) | the two flagged queries (`deleting == true`): flagged own list docs + (in a household: flagged shared list docs + 2 rules reads), then one pass per list found |
   | Rename, create | writes, not reads; the overview listener returns the one changed doc |
 
   Example: 3 own lists and 2 shared: an overview open is 3 + 2 + 2 = 7; a 300-item own list is 302 per open, so the day above

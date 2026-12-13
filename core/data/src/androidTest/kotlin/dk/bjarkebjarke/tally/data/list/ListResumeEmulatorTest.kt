@@ -214,6 +214,21 @@ class ListResumeEmulatorTest {
             assertGone(id)
         }
 
+    @Test
+    fun onTheInstanceASignOutTerminatedAndSignedOutTheResumeFindsNothingAndThrowsNothing() =
+        on.emulatorTest {
+            val id = listWith(1)
+            deleteEndingAfter(id, PassStep.FLAG)
+            db.waitForPendingWrites().await()
+            db.terminate().await() // the first step of a sign-out's clear()
+            assertEquals(emptyMap<String, ListDeletion>(), lists.finishDeletes())
+            check(on.session.clear())
+            on.auth.signOut()
+            assertEquals(emptyMap<String, ListDeletion>(), lists.finishDeletes())
+            assertTrue(steps.isEmpty())
+            assertEquals(true to 1, onServer(id)) // left for Ann's next start
+        }
+
     /** Whether [listId] is on the server, and its items there, read past the rules (an item needs its list). */
     private suspend fun onServer(listId: String): Pair<Boolean, Int> {
         FirebaseEmulator.loadAllowAllRules()

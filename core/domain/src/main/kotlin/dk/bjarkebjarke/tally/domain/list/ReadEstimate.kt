@@ -34,23 +34,6 @@ object ReadEstimate {
         shared: Boolean,
     ): Int = 1 + billed(items) + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS else 0
 
-    /**
-     * One pass of a list delete (PLAN 3.1 Delete list, M2-21.1): the list's remaining [items] read from the server
-     * once, and the items query's rules reads, as [openList] less its list doc. Each retry is a pass of its own. The
-     * pages' and the list delete's own rules reads are a write's, which this estimate leaves out as for rename.
-     */
-    fun deletePass(
-        items: Int,
-        shared: Boolean,
-    ): Int = billed(items) + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS else 0
-
-    /** The resume's two flagged-list queries (M2-21.1), billed as [overviewOpen]'s; then a [deletePass] per list. */
-    fun finishDeletes(
-        own: Int,
-        shared: Int,
-        inHousehold: Boolean,
-    ): Int = overviewOpen(own, shared, inHousehold)
-
     /** A query is billed at least one read, also when it returns nothing. */
     private fun billed(documents: Int): Int = maxOf(1, documents)
 
