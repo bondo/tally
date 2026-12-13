@@ -533,7 +533,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-30.3 | Delete list (LIST-04; wireframe 11; confirm with name and item count as &lt;plurals&gt;, #198 item… | blocked | M2-30.2, M2-21.2 | implementer |  |
 | M2-31 | Open list&#58; sorted items, progress, show only missing, I have it (ITEM-04, ITEM-05; wireframe… | blocked | M2-29, M2-20, M2-19.1.1, M2-31.1, M2-31.2, M2-31.3 | implementer |  |
 | M2-31.1 | Open list 1&#58; the view model with the ITEM-05 order, progress, the filter, the tick and the last… | done | M2-29, M2-20, M2-19.1.1 | implementer |  |
-| M2-31.2 | Open list 2&#58; the screen of wireframes 05 and 22&#58; summary line, Show only missing, rows with… | ready | M2-31.1 | implementer |  |
+| M2-31.2 | Open list 2&#58; the screen of wireframes 05 and 22&#58; summary line, Show only missing, rows with… | in progress | M2-31.1 | implementer | [#856](https://github.com/bondo/tally/issues/856) |
 | M2-31.3 | Open list 3&#58; the empty state of wireframe 13, the nothing-missing line and the goldens of the o… | blocked | M2-31.2 | implementer |  |
 | M2-32 | Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23) | blocked | M2-31, M2-19.1, M2-19.1.1 | implementer |  |
 | M2-33 | Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09) | blocked | M2-32, M2-20.2 | implementer |  |
@@ -627,7 +627,7 @@ flowchart LR
     n12["M2-30.2 Rename list from the open list's men… (blocked)"]:::blocked
     n13["M2-30.3 Delete list (LIST-04#59; wireframe 11#59; c… (blocked)"]:::blocked
     n14["M2-31 Open list: sorted items, progress, sho… (blocked)"]:::blocked
-    n15["M2-31.2 Open list 2: the screen of wireframes… (ready)"]:::ready
+    n15["M2-31.2 Open list 2: the screen of wireframes… (in progress)"]:::progress
     n16["M2-31.3 Open list 3: the empty state of wiref… (blocked)"]:::blocked
     n17["M2-32 Add and edit item (ITEM-01, ITEM-02#59;… (blocked)"]:::blocked
     n18["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
@@ -1073,6 +1073,7 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#852](https://github.com/bondo/tally/issues/852): M2-22&#58; list parts of Leave and the self-heal (unshare own lists first)
 - **task** M1-FU: waits on M1-48, M1-240, M1-231 +8
 - **task** M1-240: waits on M1-234, M1-235, M1-236
 - **task** M1-232: waits on M1-231
