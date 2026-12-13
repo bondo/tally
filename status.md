@@ -286,7 +286,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-84 | Isolated projects&#58; module build files read the root through isolated.rootProject, check 4 denies o… | done | M1-68 | implementer | [#384](https://github.com/bondo/tally/issues/384) |
 | M1-69 | Nested builds&#58; dependency verification for the licensee fixture build (issue 217 item 4), check_gr… | done | M1-46 | implementer | [#328](https://github.com/bondo/tally/issues/328) |
 | M1-47 | R12 screens vs wireframes for M1 (issue 65 review catalogue) | done | M1-16, M1-17, M1-19, M1-20, M1-21, M1-22, M1-25, M1-122, M1-123, M1-125, M1-27, M1-32, M1-39, M1-03, M1-04 | process |  |
-| M1-48 | R8 milestone quality review for M1 (issue 65 review catalogue) | ready | M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-08, M1-09, M1-10, M1-11, M1-12, M1-13, M1-14, M1-15, M1-16, M1-17, M1-18, M1-19, M1-20, M1-21, M1-22, M1-24, M1-25, M1-122, M1-123, M1-125, M1-26, M1-27, M1-28, M1-29, M1-30, M1-60, M1-62, M1-31, M1-32, M1-33, M1-35, M1-36, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-45, M1-46, M1-47, M1-49, M1-50, M1-51, M1-52, M1-53, M1-54, M1-68, M1-69, M1-82, M2-66, M2-67, M2-68, M2-69 | process |  |
+| M1-48 | R8 milestone quality review for M1 (issue 65 review catalogue) | in progress | M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-08, M1-09, M1-10, M1-11, M1-12, M1-13, M1-14, M1-15, M1-16, M1-17, M1-18, M1-19, M1-20, M1-21, M1-22, M1-24, M1-25, M1-122, M1-123, M1-125, M1-26, M1-27, M1-28, M1-29, M1-30, M1-60, M1-62, M1-31, M1-32, M1-33, M1-35, M1-36, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-45, M1-46, M1-47, M1-49, M1-50, M1-51, M1-52, M1-53, M1-54, M1-68, M1-69, M1-82, M2-66, M2-67, M2-68, M2-69 | process | [#871](https://github.com/bondo/tally/issues/871) |
 | M1-34 | guards.sh&#58; compare line length per tool across all style files, with ruff and flake8 defaults (is… | done | none | implementer |  |
 | M1-77 | State issue part A&#58; one JSON block in the body, typed schema, scripts/state_body.py validate | done | none | implementer | [#340](https://github.com/bondo/tally/issues/340) |
 | M1-80 | State issue part A2&#58; state_body.py render (short summary above the block), tasks.py --state reads… | done | M1-77 | implementer |  |
@@ -413,7 +413,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M1-48 R8 milestone quality review for M1 (… (ready)"]:::ready
+    n0["M1-48 R8 milestone quality review for M1 (… (in progress)"]:::progress
     n1["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n2["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n3["M1-240 Tooling: agent_metrics.py digest and l… (blocked)"]:::blocked
@@ -528,7 +528,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-31 | Open list&#58; sorted items, progress, show only missing, I have it (ITEM-04, ITEM-05; wireframe… | blocked | M2-29, M2-20, M2-19.1.1, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3 | implementer |  |
 | M2-31.1 | Open list 1&#58; the view model with the ITEM-05 order, progress, the filter, the tick and the last… | done | M2-29, M2-20, M2-19.1.1 | implementer |  |
 | M2-31.2 | Open list 2&#58; the screen of wireframes 05 and 22&#58; summary line, rows with I have it, Add item… | done | M2-31.1 | implementer |  |
-| M2-31.2.1 | Open list 2.1&#58; Show only missing chip and the years of a collection row (part 2 of M2-31, split… | ready | M2-31.2 | implementer |  |
+| M2-31.2.1 | Open list 2.1&#58; Show only missing chip and the years of a collection row (part 2 of M2-31, split… | in progress | M2-31.2 | implementer | [#872](https://github.com/bondo/tally/issues/872) |
 | M2-31.3 | Open list 3&#58; the empty state of wireframe 13, the nothing-missing line and the goldens of the o… | blocked | M2-31.2, M2-31.2.1 | implementer |  |
 | M2-32 | Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23) | blocked | M2-31, M2-19.1, M2-19.1.1 | implementer |  |
 | M2-33 | Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09) | blocked | M2-32, M2-20.2 | implementer |  |
@@ -621,7 +621,7 @@ flowchart LR
     n11["M2-30.2 Rename list from the open list's men… (blocked)"]:::blocked
     n12["M2-30.3 Delete list (LIST-04#59; wireframe 11#59; c… (blocked)"]:::blocked
     n13["M2-31 Open list: sorted items, progress, sho… (blocked)"]:::blocked
-    n14["M2-31.2.1 Open list 2.1: Show only missing chip… (ready)"]:::ready
+    n14["M2-31.2.1 Open list 2.1: Show only missing chip… (in progress)"]:::progress
     n15["M2-31.3 Open list 3: the empty state of wiref… (blocked)"]:::blocked
     n16["M2-32 Add and edit item (ITEM-01, ITEM-02#59;… (blocked)"]:::blocked
     n17["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
