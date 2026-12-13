@@ -148,10 +148,12 @@ def round_facts(api, repo, pr, sha, comments, state_comments):
 def facts(api, repo, n, sha, state_issue):
     """[(item, label, PASS|FAIL|INFO, text)] for PR n at the head sha the approver was given."""
     pr = api.get(f"repos/{repo}/pulls/{n}")
-    out = [("1", "head", "PASS" if pr["head"]["sha"] == sha else "FAIL",
-            f"head is {pr['head']['sha'][:7]}" + ("" if pr["head"]["sha"] == sha else f", not the {sha[:7]} you were given: a later commit needs a new approval"))]
+    head = pr["head"]["sha"]
+    moved = f", not the {sha[:7]} you were given: a later commit needs a new approval"
+    out = [("1", "head", "PASS" if head == sha else "FAIL", f"head is {head[:7]}" + ("" if head == sha else moved))]
     commits, files = api.pages(f"repos/{repo}/pulls/{n}/commits"), api.pages(f"repos/{repo}/pulls/{n}/files")
-    short = [f"{what} {len(got)} of {pr.get(key)}" for what, got, key in (("commits", commits, "commits"), ("files", files, "changed_files")) if len(got) != pr.get(key)]
+    listed = (("commits", commits, "commits"), ("files", files, "changed_files"))
+    short = [f"{what} {len(got)} of {pr.get(key)}" for what, got, key in listed if len(got) != pr.get(key)]
     count = counted_lines(files)
     out.append(("3", "size", "FAIL" if short or count > SIZE_LIMIT else "PASS",
                 f"list truncated ({', '.join(short)})" if short else f"{count} counted lines (the CI guard's pathspec; limit {SIZE_LIMIT}, plan 400)"))
@@ -201,7 +203,7 @@ def main(argv=None, api=None, repo=None, env_session=None, out=None, err=None):
         return 2
     try:
         api, repo = api or merge_ready.GhApi(), repo or repo_slug.resolve()
-        results = [(n, sha, facts(api, repo, n, sha, a.state_issue)) for n, sha in zip(a.pr, a.sha)]
+        results = [(n, sha, facts(api, repo, n, sha, a.state_issue)) for n, sha in zip(a.pr, a.sha, strict=True)]
     except (merge_ready.ApiError, findings.FetchError, KeyError, ValueError) as e:
         print(f"PROBLEM: {type(e).__name__}: {e}", file=err)
         return 2
