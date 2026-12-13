@@ -22,17 +22,18 @@ import kotlinx.coroutines.tasks.await
  * a person who rejoined, or hold one who left), and the caller's own uid always counted as current. When no uid is
  * anyone's but the list's creator's and the caller's, there is no member read (PLAN 3.3). Each page of
  * [FormerMembers.PAGE] items is one batch of `update()`s, each naming only the keys it nulls, so `updatedAt` stays and
- * an edit is never undone.
+ * an edit is never undone. An `updatedBy` the phone's copy holds as the caller's when its page is sent (their own
+ * edit after the read, sent or not) is left as it is: nulling it would be allowed, as the caller's own.
  *
  * A whole page fails when an item changed in between (another member edited it, so the rules deny it; or someone
- * deleted it, so its `update()` finds no document) or a person rejoined. That failure is benign (no SYNC-02 message,
- * the page held nothing the user wrote): the list, its items and the members are read from the server again, and the
- * pass runs on that read, [PASSES] passes at most (PLAN 3.2). Any other failure (offline, signed out, the instance a
- * sign-out terminated), or a read again that finds the list gone, being deleted or with a write of this phone's
- * unsent, ends it: the next open tries again. A page sent when the connection drops stays in the write queue and its
- * wait suspends till the server answers; cancelling the caller leaves it queued, and the rules check it when it is
- * sent, so the caller must not wait on this call. [beforeRead] (with the path) and [beforePage] (with the page's item
- * ids) run before each server read and each page: the tests' hooks.
+ * deleted it: its `update()` finds no document, NOT_FOUND, or the rules see none and deny it) or a person rejoined.
+ * That failure is benign (no SYNC-02 message, the page held nothing the user wrote): the list, its items and the
+ * members are read from the server again, and the pass runs on that read, [PASSES] passes at most (PLAN 3.2). Any other
+ * failure (offline, signed out, the instance a sign-out terminated), or a read again that finds the list gone, being
+ * deleted or with a write of this phone's unsent, ends it: the next open tries again. A page sent when the connection
+ * drops stays in the write queue and its wait suspends till the server answers; cancelling the caller leaves it queued,
+ * and the rules check it when it is sent, so the caller must not wait on this call. [beforeRead] (with the path) and
+ * [beforePage] (with the page's item ids) run before each server read and each page: the tests' hooks.
  */
 internal class FirestoreFormerMembers(
     private val session: FirestoreSession,
@@ -63,7 +64,7 @@ internal class FirestoreFormerMembers(
         return try {
             for (page in FormerMembers.pages(list, current, items)) {
                 beforePage(page.map(Anonymise::itemId))
-                commit(list.id, page)
+                unedited(list.id, uid, page).takeIf { it.isNotEmpty() }?.let { commit(list.id, it) }
             }
             false
         } catch (expected: FirebaseFirestoreException) {
@@ -125,6 +126,30 @@ internal class FirestoreFormerMembers(
         beforeRead(path)
         return started { session.firestore().read(path) }.await()
     }
+
+    /** [page] without an `updatedBy` that the copy holds as [uid]'s (above), and without an update left empty. */
+    private suspend fun unedited(
+        listId: String,
+        uid: String,
+        page: List<Anonymise>,
+    ): List<Anonymise> =
+        page.mapNotNull { update ->
+            val own =
+                update.updatedBy &&
+                    try {
+                        started {
+                            session
+                                .firestore()
+                                .document(
+                                    "lists/$listId/items/${update.itemId}",
+                                ).get(Source.CACHE)
+                        }.await()
+                            .getString("updatedBy") == uid
+                    } catch (expected: FirebaseFirestoreException) {
+                        false // not in the copy: the rules decide
+                    }
+            if (own) update.copy(updatedBy = false).takeIf { it.createdBy } else update
+        }
 
     /** [page] as one batch of `update()`s, each setting only its nulled keys to null; awaited. */
     private suspend fun commit(

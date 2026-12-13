@@ -42,19 +42,23 @@ object ReadEstimate {
 
     /**
      * The list doc, its [items], and the rules' reads of the list (plus the household's two when [shared]); with the
-     * lazy anonymise of former members, which runs on an open whose items hold a former member's uid (M2-25.1): on a
-     * shared list its members query, [members] member docs and the household's two rules reads (0 when it makes none:
-     * every uid is the creator's or the caller's); each of its [pages] the rules' get of the list doc and, at most, the
-     * household's two; and on a shared list each of the [nulled] uids one more, its `exists()` of the member doc.
+     * lazy anonymise of former members, which runs on each open's first state from the server (M2-25.1), [run]'s
+     * reads: on a shared list whose items hold a uid that is neither the creator's nor the caller's (a current
+     * member's too), its members query, [AnonymiseRun.members] member docs and the household's two rules reads (0 when
+     * it makes none); each of its [AnonymiseRun.pages] the rules' get of the list doc and, at most, the household's
+     * two; on a shared list [AnonymiseRun.nulled] more, each former uid's `exists()` once per page that nulls it; and
+     * each of its [AnonymiseRun.rereads] after a benign page failure the list doc, its items and their rules reads
+     * again, with the members query.
      */
     fun openList(
         items: Int,
         shared: Boolean,
         run: AnonymiseRun = AnonymiseRun(),
     ): Int {
-        val (members, pages, nulled) = run
-        return 1 + billed(items) + ITEMS_LIST_READ + pages * ITEMS_LIST_READ +
-            if (shared) SHARED_RULES_READS + membersQuery(members) + pages * SHARED_RULES_READS + nulled else 0
+        val read =
+            1 + billed(items) + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS + membersQuery(run.members) else 0
+        val pages = run.pages * ITEMS_LIST_READ + if (shared) run.pages * SHARED_RULES_READS + run.nulled else 0
+        return read + run.rereads * read + pages
     }
 
     /** The anonymise's members query of [members] docs, with the household's two rules reads; none when 0. */

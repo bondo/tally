@@ -100,6 +100,7 @@ class FirestoreItems internal constructor(
                 val state = openState(doc, snap)
                 val server = !doc.metadata.isFromCache && !doc.metadata.hasPendingWrites() && !snap.metadata.isFromCache
                 if (server && state is OpenList.Open && anonymised.compareAndSet(false, true)) {
+                    // it catches every Firestore failure; anything else is a bug and fails the screen's flow
                     launch { formerMembers.anonymise(state.list, serverItems(snap)) }
                 }
                 send(state)
