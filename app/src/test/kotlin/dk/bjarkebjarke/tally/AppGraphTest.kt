@@ -16,6 +16,7 @@ import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdDetails
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdStart
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholds
+import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.session.CredentialManagerGoogleCredentials
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
@@ -36,6 +37,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedLocalUserData
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.session.Authentication
@@ -144,6 +146,9 @@ class AppGraphTest {
     lateinit var lastOpenedStore: LastOpenedStore
 
     @Inject
+    lateinit var itemsProvider: Provider<Items>
+
+    @Inject
     lateinit var firestoreSession: FirestoreSession
 
     @Inject
@@ -237,6 +242,16 @@ class AppGraphTest {
         name.shouldBeInstanceOf<FirestoreNameState>()
         field<FirestoreSession>(name, "session") shouldBeSameInstanceAs firestoreSession
         field<Any>(name, "auth") shouldBeSameInstanceAs field<Any>(session, "auth")
+    }
+
+    // trace: M2-31
+
+    /** M2-31 (review of #842): FirestoreItems keeps per-instance state (M2-20.2), so there is one per process. */
+    @Test
+    fun theItemsAreOneFirestoreInstancePerProcess() {
+        hilt.inject()
+        itemsProvider.get().shouldBeInstanceOf<FirestoreItems>()
+        itemsProvider.get() shouldBeSameInstanceAs itemsProvider.get()
     }
 
     /**
