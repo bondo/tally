@@ -108,13 +108,16 @@ fun OpenListScreen(
         if (loaded == null) {
             Box(Modifier.fillMaxSize().padding(padding))
         } else {
-            LazyColumn(
-                Modifier.fillMaxSize().padding(padding).testTag(OPEN_LIST_ITEMS_TAG),
-                contentPadding = PaddingValues(bottom = Sizes.fab * 2),
-            ) {
-                item { Header(loaded, onShowOnlyMissing) }
-                items(loaded.rows, key = { it.id }) { row ->
-                    ItemRow(row, loaded.kind, onSetHave, onEditItem)
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                // The summary and the chip stay above the rows (wireframes 05 and 22): they do not scroll.
+                Header(loaded, onShowOnlyMissing)
+                LazyColumn(
+                    Modifier.fillMaxSize().testTag(OPEN_LIST_ITEMS_TAG),
+                    contentPadding = PaddingValues(bottom = Sizes.fab * 2),
+                ) {
+                    items(loaded.rows, key = { it.id }) { row ->
+                        ItemRow(row, loaded.kind, onSetHave, onEditItem)
+                    }
                 }
             }
         }
