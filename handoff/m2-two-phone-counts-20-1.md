@@ -18,8 +18,7 @@ M2-20.1 (docs/tasks.toml, #207): emulator tests in `:core:data` where two phones
   for the adder's open list and reports the add's answer instead of a cast.
 
 ## Next (in order)
-1. Watch the `ui` job on the helper fix (emulator tests only run there; no Android emulator in the cloud container).
-2. Review rounds: fix findings; refresh PR body.
+1. Review rounds (R1 starts on the WORKER-RESULT for b2a0d19, CI all green there incl. `ui`): fix findings; refresh PR body.
 
 ## Decisions made
 - A new test file instead of growing CountedItemsEmulatorTest (single-phone tests stay there).
@@ -36,6 +35,8 @@ scripts/verify.sh
 ```
 
 ## Facts that save time
+- A local verify's `firebase-rules` step can fail in the container when one suite's `beforeAll` (the rules test
+  environment) passes jest's 5 s hook timeout; CI's `firebase` job is the reference (green on b2a0d19).
 - A first verify in a fresh container takes over 10 minutes (Gradle warm-up); run it in the background.
 
 ## Waiting on the owner
