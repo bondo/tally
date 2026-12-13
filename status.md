@@ -1056,6 +1056,9 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#876](https://github.com/bondo/tally/issues/876): M2-20.1&#58; two phones racing counted writes offline, each followed by a recount (#207)
+- **PR to merge** [#878](https://github.com/bondo/tally/issues/878): M2-25.2&#58; the open list runs the lazy anonymise of former members once per open (part 3 of M2-…
+- **PR to merge** [#879](https://github.com/bondo/tally/issues/879): M2-31.3&#58; empty open list (wireframe 13) and the nothing-missing line (part 3 of M2-31)
 - **task** M1-FU: waits on M1-240, M1-232, M1-233 +6
 - **task** M1-240: waits on M1-234, M1-235, M1-236
 - **task** M1-234: waits on M1-232, M1-233
