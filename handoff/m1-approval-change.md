@@ -18,7 +18,7 @@ the script fails or cannot decide. Task row M1-243 in `docs/tasks.toml` (status 
 - Verifier self-review: 3 majors and 6 minors fixed, except 5 (round range coverage, partly: owner-account rounds only) and 9 (done).
 
 ## Next (in order)
-1. Full verify.sh green, push, open the draft PR, post the WORKER-RESULT.
+1. Draft PR #894 is open and the WORKER-RESULT is posted; wait for the reviewer (the orchestrator spawns it).
 2. Review rounds: fix findings; keep under 500 counted lines (469 at the last count).
 
 ## Decisions made
