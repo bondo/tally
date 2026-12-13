@@ -102,9 +102,8 @@ class Items(unittest.TestCase):
 
         big = [{"filename": "a.kt", "additions": 300, "deletions": 201}]
         self.assertEqual(sized(big), "FAIL")
-        ok = big + [{"filename": "x.png", "additions": 9000, "deletions": 0}, {"filename": "gradle/wrapper/g.jar", "additions": 9, "deletions": 0},
-                    {"filename": "app/a.lock", "additions": 9000, "deletions": 0}]
-        ok[0] = {"filename": "a.kt", "additions": 300, "deletions": 200}
+        ok = [{"filename": "a.kt", "additions": 300, "deletions": 200}, {"filename": "x.png", "additions": 9000, "deletions": 0},
+              {"filename": "gradle/wrapper/g.jar", "additions": 9, "deletions": 0}, {"filename": "app/a.lock", "additions": 9000, "deletions": 0}]
         self.assertEqual(sized(ok), "PASS")
         self.assertEqual(status(facts(world(**{f"repos/{REPO}/pulls/7/files": ok})), "3", "size"), "FAIL", "a truncated files list is never counted as small")
 
@@ -152,12 +151,14 @@ class Items(unittest.TestCase):
         for issue in (merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE):
             d = world(**{f"repos/{REPO}/issues/{issue}/comments": [{"id": 9, "body": "veto #7"}]})
             self.assertEqual(status(facts(d), "7", "veto"), "FAIL", issue)
-        other = world(**{f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [{"id": 9, "body": "veto #70, veto #17"}]})
-        self.assertEqual(status(facts(other), "7", "veto"), "PASS")
+        for body, want in (("veto #70, veto #17", "PASS"), ("\n veto #5, #7: hold", "FAIL"), ("Basis: 7. Veto: there is no `veto #7` on #15", "PASS"),
+                           (f"batch approval: #7@{HEAD} (approver session s)\nno veto #7 on #15", "PASS"), ("I will not write veto #7\nveto #7", "PASS")):
+            d = world(**{f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [{"id": 9, "body": body}]})
+            self.assertEqual(status(facts(d), "7", "veto"), want, f"a veto is its own comment whose first line starts `veto #`: {body!r}")
 
 
-def deferral_world(labels=("follow-up", "severity:minor", "target:M1"), decision=True, link=True):
-    found = [{"id": "R1-01", "severity": "minor", "title": "t", "status": "deferred"}]
+def deferral_world(labels=("follow-up", "severity:minor", "target:M1"), decision=True, link=True, **finding):
+    found = [{"id": "R1-01", "severity": "minor", "title": "t", "status": "deferred", **finding}]
     comments = [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", found)]
     if decision:
         comments.append({"id": 2, "author_association": "OWNER", "body": "decision: defer R1-01 -> #52 (target M1)"})
@@ -195,6 +196,25 @@ class Rounds(unittest.TestCase):
         got = [f for f in facts(deferral_world(labels=("follow-up", "severity:minor"))) if f[1] == "deferral R1-01"]
         self.assertEqual(got[0][2], "FAIL")
         self.assertIn("target:", got[0][3])
+
+    def test_deferral_severity_rules(self):
+        """FOLLOW-UPS 2: a blocker is never deferred; a major or protected-area deferral carries `owner-ok`; the severity label matches."""
+        def got(labels, **finding):
+            return next(f for f in facts(deferral_world(labels, **finding)) if f[1] == "deferral R1-01")[2:]
+        base = ("follow-up", "target:M1")
+        for labels, finding, want in (((*base, "severity:blocker", "owner-ok"), {"severity": "blocker"}, "blocker"),
+                                      ((*base, "severity:major"), {"severity": "major"}, "owner-ok"),
+                                      ((*base, "severity:minor"), {"area": "sync-merge"}, "owner-ok"), ((*base, "severity:major"), {}, "severity:minor")):
+            self.assertEqual(got(labels, **finding)[0], "FAIL", finding)
+            self.assertIn(want, got(labels, **finding)[1])
+        self.assertEqual(got((*base, "severity:major", "owner-ok"), severity="major")[0], "PASS")
+        self.assertEqual(got((*base, "severity:nit"), severity="nit", area="process")[0], "PASS")
+
+    def test_open_minor_is_above_nit_and_a_deferred_one_is_not(self):
+        found = [{"id": "R1-01", "severity": "minor", "title": "t", "status": "open"}, {"id": "R1-02", "severity": "nit", "title": "n", "status": "open"}]
+        rnd = world(**{f"repos/{REPO}/issues/7/comments": [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", found, "changes_requested")]})
+        self.assertIn("open above nit: R1-01", text(facts(rnd), "4", "round"))
+        self.assertIn("open above nit: none", text(facts(deferral_world()), "4", "round"))
 
 
 class Record(unittest.TestCase):
