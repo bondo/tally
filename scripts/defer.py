@@ -5,7 +5,7 @@ The decider (the orchestrator, or an implementer in a manual loop) applied secti
 while a major was open (#781 R1-06). This applies the mechanical part and leaves the judgement to the three reasons, which it only requires:
 
 * from the latest finding statuses (scripts/findings.py): refuses a finding that is not open, a blocker, and a minor or nit while a blocker or
-  major is open on the PR (a finding linked to an issue by a decision comment or the PR body list counts as deferred, not open);
+  major is open or disputed on the PR (a finding named by a follow-up issue of the PR, a decision comment or the PR body list is deferred);
 * sets area:* (security-rules, sync-merge, release only) and owner-ok (a major, a protected area, or a task with risk = "high");
 * fills .github/ISSUE_TEMPLATE/follow-up.md, creates the issue with all labels in one call, re-reads it, and when a label is missing closes it
   and refuses (the finding stays open: fix it now, or ask the owner);
@@ -15,7 +15,7 @@ Usage:
   python3 -I scripts/defer.py (--pr N | --offline DIR) --finding ID --target Mx --decider SESSION \\
       --not-small TEXT --criteria-independent TEXT --not-regression TEXT [--task ID] [--suggested-fix TEXT] [--repo OWNER/NAME]
       [--tasks FILE] [--dry-run]
-  --offline DIR  saved JSON: DIR/pr.json and DIR/comments.json (the issue calls still go through gh unless --dry-run)
+  --offline DIR  saved JSON: DIR/pr.json, DIR/comments.json and DIR/issues.json (the follow-up issues; the issue calls still use gh)
   --task ID      the task of the PR (default: the id its title starts with); its risk comes from docs/tasks.toml (--tasks)
   --dry-run      decide and print; create nothing
 Exit status: 0 deferred (or dry run allowed), 1 refused (`REFUSED: ...` on stderr, nothing on stdout), 2 bad usage.
@@ -42,6 +42,7 @@ PROTECTED_AREAS = ("security-rules", "sync-merge", "release")
 OWNER_OK_DECISION = "owner decision 7325527346"
 TARGET_RE = re.compile(r"M[0-9]+")  # M0.5 is design-only: code follow-ups never target it (FOLLOW-UPS 3)
 TASK_RE = re.compile(r"(M[0-9]+(?:\.[0-9]+)*-[A-Za-z0-9.]+?):")
+SOURCE_RE, FINDING_RE = re.compile(r"^\*\*Source:\*\* PR #(\d+),", re.M), re.compile(r"^\*\*Finding:\*\* ([A-Z]\d+-\d+) ", re.M)
 ROOT = HERE.parent
 
 
@@ -50,9 +51,16 @@ class Refused(Exception):
 
 
 def open_ids(history, links):
-    """Finding id -> latest record, for the findings still open (neither deferred nor fixed, withdrawn or disputed)."""
+    """Finding id -> latest record, for the findings still open: open, or disputed until the reviewer withdraws it (FOLLOW-UPS 2)."""
     latest = findings.latest_findings(history)
-    return {fid: f for fid, f in latest.items() if f.get("status") == "open" and not findings.is_deferred(f, fid, links)}
+    return {fid: f for fid, f in latest.items() if f.get("status") in ("open", "disputed") and not findings.is_deferred(f, fid, links)}
+
+
+def issue_links(issues, number):
+    """Finding id -> issue, from the owner's follow-up issues whose Source is PR `number` (one closed as not planned defers nothing)."""
+    keep = [i for i in issues if isinstance(i, dict) and i.get("author_association") == "OWNER" and i.get("state_reason") != "not_planned"
+            and isinstance(i.get("body"), str) and (s := SOURCE_RE.search(i["body"])) and int(s.group(1)) == number]
+    return {m.group(1): str(i["number"]) for i in keep if (m := FINDING_RE.search(i["body"]))}
 
 
 def decide(history, links, fid, risk):
@@ -61,7 +69,9 @@ def decide(history, links, fid, risk):
     rec = latest.get(fid)
     if rec is None:
         raise Refused(f"{fid} is in no findings block of the PR")
-    if rec["status"] != "open" or findings.is_deferred(rec, fid, links):
+    if findings.is_deferred(rec, fid, links):
+        raise Refused(f"{fid} is already deferred" + (f" to #{links[fid]}" if fid in links else "") + ": there is nothing to defer")
+    if rec["status"] != "open":
         raise Refused(f"{fid} is {rec['status']}, not open: there is nothing to defer")
     sev = rec["severity"]
     if sev == "blocker":
@@ -69,7 +79,7 @@ def decide(history, links, fid, risk):
     if sev in ("minor", "nit"):
         blocking = sorted(i for i, f in open_ids(history, links).items() if f["severity"] in ("blocker", "major"))
         if blocking:
-            raise Refused(f"{fid} is a {sev} and {', '.join(blocking)} (blocker or major) is still open: "
+            raise Refused(f"{fid} is a {sev} and {', '.join(blocking)} (blocker or major) is still open or disputed: "
                           f"a {sev} is deferred only once none is open (FOLLOW-UPS 2)")
     area = rec.get("area", "general")
     return rec, sev == "major" or area in PROTECTED_AREAS or risk == "high"
@@ -145,18 +155,22 @@ def _json(run, argv):
     return data
 
 
-def accepted_line(history, links, deferred_ids, pr, issue):
+def accepted_line(history, links, fid, pr, issue):
     """The accepted: line, or a one-line reason there is none (FOLLOW-UPS 4 step 3)."""
     latest = findings.latest_findings(history)
-    still = sorted(i for i, f in open_ids(history, links).items() if i not in deferred_ids and f["severity"] != "nit")
+    still = sorted(i for i, f in open_ids(history, links).items() if i != fid and f["severity"] != "nit")
     if still:
         return f"not accepted yet: {', '.join(still)} above nit still open"
     last_head = max(history, key=lambda r: r.round).head
     head = (pr.get("head") or {}).get("sha", "")
     if not last_head or not isinstance(head, str) or not head.startswith(last_head):
         return "not accepted yet: a commit follows the reviewed range (or the PR head is unknown): the next round runs as usual"
-    nums = {i: (links.get(i) or issue) for i in latest if i in deferred_ids or findings.is_deferred(latest[i], i, links)}
-    above = sorted((n for i, n in nums.items() if latest[i]["severity"] != "nit"), key=lambda n: int(n) if str(n).isdigit() else 10**9)
+    nums = {i: links.get(i) or (issue if i == fid else None) for i, f in latest.items()
+            if f["severity"] != "nit" and (i == fid or findings.is_deferred(f, i, links))}
+    if not nums or None in nums.values():
+        unknown = ", ".join(sorted(i for i, n in nums.items() if n is None))
+        return f"not accepted yet: no follow-up issue names {unknown}" if unknown else "no accepted line: nothing above nit was deferred"
+    above = sorted(nums.values(), key=lambda n: int(n) if str(n).isdigit() else 10**9)
     return "accepted: all findings above nit deferred (" + ", ".join(f"#{n}" for n in above) + ")"
 
 
@@ -187,6 +201,8 @@ def main(argv=None, run=None):
             slug = a.repo or repo_slug.resolve()
             if a.offline is None:
                 round_rows.fetch(tmp, run, slug, a.pr)
+                issues = findings.fetch_list(run, f"repos/{slug}/issues?labels=follow-up&state=all")
+                (dest / "issues.json").write_text(json.dumps(issues), encoding="utf-8")
             return _run(a, dest, slug, run)
     except (Refused, findings.FindingsError, repo_slug.RepoSlugError, findings.FetchError) as e:
         print(f"REFUSED: {e}", file=sys.stderr)
@@ -199,8 +215,8 @@ def _run(a, dest, slug, run):
     history = findings.rounds(comments, strict=True)
     if not history:
         raise Refused("no findings blocks in the comments")
-    links = findings.deferral_links(pr, comments)
     number = pr.get("number")
+    links = {**findings.deferral_links(pr, comments), **issue_links(findings.read_json(dest, "issues.json", need_list=True), number)}
     reasons = [("--not-small", a.not_small), ("--criteria-independent", a.criteria_independent), ("--not-regression", a.not_regression)]
     for flag, text in reasons:
         if not text.strip():
@@ -216,7 +232,7 @@ def _run(a, dest, slug, run):
     title = f"Follow-up from PR #{number}: {findings.one_line(rec.get('title', a.finding))}"
     issue = "?" if a.dry_run else file_issue(run, slug, title, body, labels)
     out = [f"decision: defer {a.finding} -> #{issue}, owner-ok label: {'yes' if owner_ok else 'no'}",
-           accepted_line(history, links, {a.finding}, pr, issue)]
+           accepted_line(history, links, a.finding, pr, issue)]
     if a.dry_run:
         out = ["dry run: nothing was filed", f"title: {title}", f"labels: {', '.join(labels)}", body, *out]
     sys.stdout.write("\n".join(out) + "\n")
