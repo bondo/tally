@@ -1069,7 +1069,6 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#851](https://github.com/bondo/tally/issues/851): M1-231 part B&#58; round rows from the shared findings parser
 - **task** M1-FU: waits on M1-48, M1-240, M1-231 +8
 - **task** M1-240: waits on M1-234, M1-235, M1-236
 - **task** M1-232: waits on M1-231
