@@ -60,6 +60,11 @@ private class NoHouseholdServer(
         householdId: String,
     ) = true
 
+    override suspend fun unshareOwnLists(
+        uid: String,
+        householdId: String,
+    ) = true
+
     override suspend fun reauthenticateWithGoogle(idToken: String) = DeletionAnswer.Done
 
     override suspend fun hasOtherMembers(

@@ -8,6 +8,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.list.unshareListsOf
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.domain.household.Deletion
@@ -187,8 +188,8 @@ class FirestoreHouseholds(
      * One try, as [leaveRefusal] allows it; null when a write was denied, to be tried again. The caller's invites
      * to [householdId] (the plain member's query, PLAN 3.1 Query invites), those beyond [LEAVE_BATCH_INVITES]
      * deleted first in pages, then one batch (ADR 0002 (e)): the own member doc, the rest of the invites and the
-     * users-doc clear, which the rules allow once the member doc is gone after the batch (M1-08). M2 unshares the
-     * leaver's lists before the batch, so an interrupted Leave never leaves shared lists behind.
+     * users-doc clear, which the rules allow once the member doc is gone after the batch (M1-08). The leaver's lists
+     * are unshared before all that ([unshareListsOf]), so an interrupted Leave never leaves shared lists behind.
      */
     private suspend fun leaveOnce(
         uid: String,
@@ -196,6 +197,7 @@ class FirestoreHouseholds(
     ): Leaving? =
         leaveRefusal(householdForWrite(session, names, householdId), uid) ?: try {
             val db = session.firestore()
+            unshareListsOf(db, uid, householdId)
             val inBatch = deleteInvitesBeyond(db, householdId, uid, LEAVE_BATCH_INVITES)
             started {
                 db

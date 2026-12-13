@@ -12,9 +12,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The start-up self-heal's reads and its writes, P6's delete and the clear (PLAN 3.1 users/{uid}), the owner's delete
- * of leftover removed markers (PLAN 3.1 Remove member) and the tombstone owner's cleanup (Delete household), from the
- * server, for the user Firebase Auth has signed in. An implementation throws nothing but `CancellationException`.
+ * The start-up self-heal's reads and its writes, the unshare of the own lists, P6's delete and the clear (PLAN 3.1
+ * users/{uid}), the owner's delete of leftover removed markers (PLAN 3.1 Remove member) and the tombstone owner's
+ * cleanup (Delete household), from the server, for the user Firebase Auth has signed in. An implementation throws
+ * nothing but `CancellationException`.
  */
 interface HouseholdStart {
     /** The signed-in user's uid, or null while signed out. Asks no server. */
@@ -55,6 +56,16 @@ interface HouseholdStart {
         uid: String,
         householdId: String,
     ): Boolean
+
+    /**
+     * Sets `sharedWith = null` on every list [uid] created that is shared with [householdId], listed from the server,
+     * in pages (PLAN 3.1 users/{uid}, self-heal order); false when [uid] is not signed in, the rules refused it or it
+     * failed (the pages already unshared stay unshared, and a run again unshares the rest).
+     */
+    suspend fun unshareOwnLists(
+        uid: String,
+        householdId: String,
+    ): Boolean
 }
 
 /** The caller's `users/{uid}.householdId` and what the rules let them read under it (PLAN 3.1 Reads). */
@@ -90,6 +101,8 @@ sealed interface HouseholdDoc {
  * deletes first ([deleteOwnMemberIn], P6), and whether it then clears the stale `householdId`. Without a notice, at
  * once: the live household whose leftover removed markers its owner deletes ([deleteMarkersIn], PLAN 3.1 Remove
  * member), or the tombstone whose owner resumes its cleanup ([cleanUpIn], PLAN 3.1 Delete household) and then clears.
+ * Every clear first unshares the user's own lists shared with the stale household ([unshareIn], PLAN 3.1 self-heal
+ * order): before P6's delete, and after the owner's cleanup.
  */
 data class SelfHealStep(
     val notice: HouseholdNotice?,
@@ -97,18 +110,19 @@ data class SelfHealStep(
     val clear: Boolean,
     val deleteMarkersIn: String? = null,
     val cleanUpIn: String? = null,
+    val unshareIn: String? = null,
 )
 
 /**
  * The self-heal of PLAN 3.1 users/{uid} for [uid] with these [facts] and the app's household-name [copy]. Removed (no
  * member doc, the read refused): the removal notice (P8), and the clear. Another owner's tombstone: HH-06, the delete
  * of the own member doc while it is there (P6), and then the clear, which the M1-08 rule allows only once that doc is
- * gone (PLAN 3.1 users/{uid}, self-heal order; M2 unshares the user's lists before both). A notice carries the copy's
- * name only when the copy is of that household (HH-06 household name). No notice for no household, a member of a live
- * one, reads that disagree (a change between the two; the next start sees it), and the tombstone's own owner, whose
- * start resumes the cleanup and then clears (PLAN 3.1 Delete household; M2 unshares the owner's lists before the
- * clear). The live household's owner deletes the removed markers a Remove member left (PLAN 3.1 Remove member; M2
- * unshares the removed member's lists before each delete).
+ * gone. Every clear unshares the user's own lists shared with the stale household first, before P6's delete too (PLAN
+ * 3.1 users/{uid}, self-heal order). A notice carries the copy's name only when the copy is of that household (HH-06
+ * household name). No notice for no household, a member of a live one, reads that disagree (a change between the two;
+ * the next start sees it), and the tombstone's own owner, whose start resumes the cleanup, then unshares and clears
+ * (PLAN 3.1 Delete household). The live household's owner deletes the removed markers a Remove member left (PLAN 3.1
+ * Remove member; M2-23 unshares the removed member's lists before each delete).
  */
 fun selfHealStep(
     uid: String,
@@ -127,29 +141,32 @@ fun selfHealStep(
     val p6 = notice is HouseholdNotice.HouseholdDeleted && facts.ownMemberDoc
     val owner = household is HouseholdDoc.Live && household.ownerUid == uid
     val cleanUp = household is HouseholdDoc.Tombstone && household.ownerUid == uid
+    val clear = notice != null || cleanUp
     return SelfHealStep(
         notice,
         deleteOwnMemberIn = facts.householdId.takeIf { p6 },
-        clear = notice != null || cleanUp,
+        clear = clear,
         deleteMarkersIn = facts.householdId.takeIf { owner },
         cleanUpIn = facts.householdId.takeIf { cleanUp },
+        unshareIn = facts.householdId.takeIf { clear },
     )
 }
 
 /**
  * [HouseholdNotices] from the start-up self-heal (M1-102): the first collection for a signed-in user reads [start] and
  * does [selfHealStep], whose notice takes the copy's name as it is then (P8). The notice comes first and the writes at
- * [acknowledge]: P6's delete of the own member doc, when the step has one, then the clear, then the copy's deletion
- * (PLAN 3.1 HH-06 household name). So a process that ends before the user saw the notice, or between the delete and the
- * clear, leaves `householdId` and the copy for the next start, which raises the same notice with the same name. A
- * delete or clear that fails, or the two together taking longer than [timeoutMs], keeps the copy too (a failed delete
- * skips the clear, which the rules would refuse); the next start tries again. The notice stays across collections until
+ * [acknowledge]: the unshare of the own lists, then P6's delete of the own member doc, when the step has one, then the
+ * clear, then the copy's deletion (PLAN 3.1 self-heal order, HH-06 household name). So a process that ends before the
+ * user saw the notice, or between two writes, leaves `householdId` and the copy for the next start, which raises the
+ * same notice with the same name. A write that fails, or the writes together taking longer than [timeoutMs], keeps the
+ * copy too (a failed write skips the ones after it: no clear while a list stays shared, and none the rules would refuse
+ * before P6); the next start tries again. The notice stays across collections until
  * [acknowledge] or [forget], for the user it was raised for. A read that failed or took longer than [timeoutMs] raises
  * nothing and runs again at the next collection; once a self-heal finished (no notice, or one acknowledged), it does
  * not run again in this process for that user, unless a self-heal for another user ran since. The owner's delete of
  * leftover removed markers runs within the collection, before its first value: one more server list on each owner's
  * start, and up to [timeoutMs] more; one that failed or took longer runs again at the next collection. So does the
- * tombstone owner's cleanup, then the clear and the copy's deletion, with no notice: a cleanup or clear that failed or
+ * tombstone owner's cleanup, then the unshare, the clear and the copy's deletion, with no notice: one that failed or
  * took longer keeps `householdId` and the copy, and the next collection resumes it. A self-heal that reads no household
  * deletes the copy (#542): a clear the server applied after [timeoutMs] kept it, as no write here can know it landed.
  */
@@ -189,10 +206,12 @@ class SelfHealNotices(
         }
     }
 
-    /** The step's writes in order (P6's delete, then the clear); a failed one ends them. */
+    /** The step's writes in order (the unshare, P6's delete, then the clear); a failed one ends them. */
     private suspend fun writes(seen: Held): Boolean {
+        val shared = seen.step.unshareIn
         val household = seen.step.deleteOwnMemberIn
-        return (household == null || start.deleteOwnMember(seen.uid, household)) &&
+        return (shared == null || start.unshareOwnLists(seen.uid, shared)) &&
+            (household == null || start.deleteOwnMember(seen.uid, household)) &&
             (!seen.step.clear || start.clear(seen.uid))
     }
 
@@ -222,7 +241,7 @@ class SelfHealNotices(
 
     /**
      * The owner's writes with no notice, at once: the delete of the leftover removed markers, or the tombstone's
-     * cleanup, then the clear, then the copy's deletion; false when one failed or hung.
+     * cleanup, then the unshare and the clear, then the copy's deletion; false when one failed or hung.
      */
     private suspend fun writtenAtOnce(
         uid: String,
@@ -231,20 +250,29 @@ class SelfHealNotices(
         val markers = step.deleteMarkersIn // the two never together: a live household or a tombstone
         val tombstone = step.cleanUpIn
         return when {
-            tombstone != null -> cleanedUp(uid, tombstone, step.clear)
+            tombstone != null -> cleanedUp(uid, tombstone, step)
             markers != null -> bounded { start.deleteRemovedMarkers(uid, markers) }
             else -> true
         }
     }
 
-    /** The tombstone's cleanup, then the clear when [clear], both within one [timeoutMs]; then the copy's deletion. */
+    /**
+     * The tombstone's cleanup, then the [step]'s unshare and clear, all within one [timeoutMs]; then the copy's
+     * deletion.
+     */
     private suspend fun cleanedUp(
         uid: String,
         tombstone: String,
-        clear: Boolean,
+        step: SelfHealStep,
     ): Boolean {
-        val done = bounded { start.cleanUpDeleted(uid, tombstone) && (!clear || start.clear(uid)) }
-        if (done && clear) names.delete() // a failed copy delete leaves the copy for the sign-out's (M1-186)
+        val shared = step.unshareIn
+        val done =
+            bounded {
+                start.cleanUpDeleted(uid, tombstone) &&
+                    (shared == null || start.unshareOwnLists(uid, shared)) &&
+                    (!step.clear || start.clear(uid))
+            }
+        if (done && step.clear) names.delete() // a failed copy delete leaves the copy for the sign-out's (M1-186)
         return done
     }
 
@@ -253,8 +281,8 @@ class SelfHealNotices(
 
     companion object {
         /**
-         * How long a start waits for the self-heal's read and again for the owner's marker delete or cleanup and
-         * clear, and an acknowledgement for its writes.
+         * How long a start waits for the self-heal's read and again for the owner's marker delete or cleanup, unshare
+         * and clear, and an acknowledgement for its writes.
          */
         const val TIMEOUT_MS = 5_000L
     }
