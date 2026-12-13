@@ -31,7 +31,9 @@ import javax.inject.Inject
 
 /**
  * The start-up gates (P10, docs/milestones/M1.md section 8) as one state: [startStep] picks the first gate that stops
- * the start (update, sign-in, verified email, name, household notice) or the M1 home (Q1 A).
+ * the start (update, sign-in, verified email, name, household notice) or the M1 home (Q1 A). Each value then goes
+ * to [StartListDeletes], which runs the list delete's resume in the application scope once a signed-in start has
+ * passed the gates (M2-21.2): the start never waits for it.
  */
 @HiltViewModel
 class StartViewModel
