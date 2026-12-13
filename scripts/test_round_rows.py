@@ -265,7 +265,7 @@ class MalformedTest(Base):
         self.assert_refused([comment(29, 1, f"{R0}..{R1}", [], created=False)], "comment 29", "created_at")
 
     def test_a_session_value_that_is_not_a_session_id_is_an_empty_field_never_written(self):
-        for value in ("=cmd|calc", "this session", "-"):
+        for value in ("=cmd|calc", "this session", "+1"):
             code, out, err = self.run_cli([comment(30, 1, f"{R0}..{R1}", [], session=value)], "--batch", "M1-9")
             self.assertEqual((code, err), (0, ""), value)
             self.assertIn("2026-12-01,M1-9,7,1,," + R0, out)
@@ -331,7 +331,7 @@ class PropertyTest(Base):
             for r in parsed:
                 n = int(r["round"])
                 self.assertEqual(sum(int(r[k]) for k in severities), len(own.get(n, [])), (case, n))
-                self.assertLessEqual(int(r["disputed"]) + int(r["withdrawn"]) + int(r["deferred"]), len(own.get(n, [])), (case, n))
+                self.assertLessEqual(sum(int(r[k] or 0) for k in ("disputed", "withdrawn", "deferred")), len(own.get(n, [])), (case, n))
             code, table, _ = self.run_cli(comments, "--table")
             self.assertEqual(len(table.splitlines()), 2 + rounds, case)
             self.assertTrue(all(line.startswith("|") and line.endswith("|") for line in table.splitlines()), case)

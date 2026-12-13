@@ -91,15 +91,13 @@ def _strict_round(cid, data, created):
 
 
 def result_session(cid, body, strict):
-    """The `session:` line of the comment's WORKER-RESULT block: "" when there is none (or, lenient, when it is no session id)."""
+    """The `session:` line of the comment's WORKER-RESULT block: "" when there is none or it is no session id."""
     m = RESULT_SESSION_RE.search(body)
     if not m:
         return ""
     if SESSION_RE.fullmatch(m.group(1)):
         return m.group(1)
-    if strict:
-        _fail(cid, f"the WORKER-RESULT session line {m.group(1)[:40]!r} is not a session id")
-    return ""
+    return ""  # a value that is no session id is as unknown as a missing line, and is never written (R1-04)
 
 
 def rounds(comments, strict=False):
