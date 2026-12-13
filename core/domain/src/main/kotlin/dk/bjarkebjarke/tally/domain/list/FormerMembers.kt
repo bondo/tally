@@ -1,0 +1,56 @@
+package dk.bjarkebjarke.tally.domain.list
+
+/**
+ * One item's update in the lazy anonymise (M2.md L6, Q1 A; PLAN 3.1 Items): it sets [createdBy] and/or [updatedBy] to
+ * null when true, and names no other key, so `updatedAt` and have stay and an edit made meanwhile is never undone.
+ */
+data class Anonymise(
+    val itemId: String,
+    val createdBy: Boolean,
+    val updatedBy: Boolean,
+)
+
+/**
+ * The lazy anonymise of former members (M2-25; the rule is M2-13's): the reader of an open list nulls each item uid
+ * that is neither the list's creator's nor in the current set, which the caller builds from what it read from the
+ * server.
+ */
+object FormerMembers {
+    /** Items per batch: the rules make one `M()` call per nulled uid, two per item at most (PLAN M2 batch sizes). */
+    const val PAGE = 3
+
+    /** Whether [uid] is set, not [list]'s creator's and not in [current]. */
+    fun isFormer(
+        uid: String?,
+        list: TallyList,
+        current: Set<String>,
+    ): Boolean = uid != null && uid != list.createdBy && uid !in current
+
+    /**
+     * Whether the household's members can change the pages of [items] for [caller]: [list] is shared and a uid on them
+     * is neither its creator's nor the caller's. When not, the caller alone stands for every member set, and the
+     * members are not read (PLAN 3.3).
+     */
+    fun needsMembers(
+        list: TallyList,
+        caller: String,
+        items: List<ListItem>,
+    ): Boolean {
+        val alone = setOf(caller)
+        return list.sharedWith != null &&
+            items.any { isFormer(it.createdBy, list, alone) || isFormer(it.updatedBy, list, alone) }
+    }
+
+    /** The updates that null every former uid of [items], in their order, in pages of [PAGE]. */
+    fun pages(
+        list: TallyList,
+        current: Set<String>,
+        items: List<ListItem>,
+    ): List<List<Anonymise>> =
+        items
+            .mapNotNull { item ->
+                val createdBy = isFormer(item.createdBy, list, current)
+                val updatedBy = isFormer(item.updatedBy, list, current)
+                Anonymise(item.id, createdBy, updatedBy).takeIf { createdBy || updatedBy }
+            }.chunked(PAGE)
+}

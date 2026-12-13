@@ -19,7 +19,8 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
   * the base is `main` and the API's file and commit lists are complete (it caps them at 3000 and 250);
   * main has not changed, since the merge base of the PR head and main (at or before what its CI saw), any file the PR also changes (a rename's old name and a
     delete count, on either side): "Require branches to be up to date" stays off (DECISIONS MG4), so this is what catches a main that moved under
-    a green PR (#742 deleted a script that #735 then used; M1-220). The fix is to merge main into the PR and let CI run; see race_problems;
+    a green PR (#742 deleted a script that #735 then used; M1-220). The fix is to merge main into the PR and let CI run; see race_problems.
+    One exception (M1-241): a docs/tasks.toml-only change of main that merges cleanly and still validates (scripts/tasks.py) passes; see race_problems;
   * every changed file (a rename's old name too) is inside the kind's allowed paths (general: only the allowlist, see owner_only; owner-batch: any).
     For dependabot, a workflow may only
     re-pin the same actions (nothing added or removed) and gradle-wrapper.properties only a services.gradle.org version;
@@ -62,8 +63,8 @@ GH_STATUS_RE = re.compile(r"\(HTTP (\d{3})\)|^gh: HTTP (\d{3})$", re.M)
 # The state issue that holds owner decisions and batch approvals, and the one before it (None until the first rotation). At a rotation (milestone end,
 # about 250 comments or a 15 KB body, at a handover boundary) the successor opens the new issue and a PR moves this pointer: STATE_ISSUE = the new one,
 # PREVIOUS_STATE_ISSUE = the old one. This file is owner-only, so that PR is an owner merge; until it lands, approvals on the new issue refuse.
-STATE_ISSUE = 834
-PREVIOUS_STATE_ISSUE = 808
+STATE_ISSUE = 855
+PREVIOUS_STATE_ISSUE = 834
 WAIT_SECONDS, WAIT_POLL = 900, 30  # --wait: how long to wait for required checks, and the poll interval
 MERGE_TREE_TIMEOUT = 120  # seconds for one git fetch or merge-tree
 
@@ -72,6 +73,9 @@ DOC_PREFIXES = ("docs/milestones/", "docs/product/wireframes/")
 DOC_FILES = ("docs/PLAN.md", "docs/product/stories.md", "docs/product/flow.md", "docs/product/rubric.md", "design/tokens.json")
 DRAFT_STATUS = "not owner-approved"
 TASKS_FILES = ("docs/tasks.toml",)
+TASKS_TOML = TASKS_FILES[0]
+# run from this checkout of main, never from the PR: the merge agent's checkout is clean origin/main
+TASKS_PY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tasks.py")
 # Kind `general` is fail-closed (owner decision #15 7058755858, replacing ruling 1 of 7019683156): only GENERAL_ALLOW paths may merge as general, and
 # these explicit lists, compared casefolded, stay as a second layer inside it: the protected process files (the list of
 # scripts/hooks/pretooluse_guard.py PROTECTED, which a test keeps in sync), the wrappers by name anywhere, gate docs and approved product and design docs,
@@ -408,7 +412,13 @@ RACE_LISTED = 20  # file names in a refusal; the count is always given
 COMPARE_FILES_CAP = 300  # the compare API lists at most this many files, on its first page only (R1-01): a list of this length may be cut off
 
 
-def race_problems(api, repo, base, head, files):
+def tasks_toml_only(entries):
+    """True if every entry that names docs/tasks.toml (a rename's old name too) is a plain edit of it: no rename, delete or add (M1-241)."""
+    return all(f["filename"] == TASKS_TOML and not f.get("previous_filename") and f.get("status") in ("modified", "changed")
+               for f in entries if TASKS_TOML in (f["filename"], f.get("previous_filename")))
+
+
+def race_problems(api, repo, base, head, files, tasks_merge=None):
     """Reasons main changed, since the merge base of <head> and <base> (at or before what the PR's CI saw), a file the PR also changes (M1-220).
 
     Up to date is off for good (MG4), so a green PR can be merged although main moved under it: #742 deleted scripts/check_debug_apk.py after #735's
@@ -418,13 +428,20 @@ def race_problems(api, repo, base, head, files):
     PR's own names (a rename's old name too) are intersected with them. An empty intersection merges as before; one is refused with the files named.
     The compare API puts `files` on the first page of its answer only (later pages hold commits) and lists at most 300 files: the answer is read
     unpaged, and a list of 300 or more refuses, as it may be cut off (R1-01, R1-02). Any unreadable answer refuses (fail closed). The window
-    between this check and the merge call remains: a push to main in between is not seen."""
+    between this check and the merge call remains: a push to main in between is not seen.
+    One exception (M1-241, owner request recorded on #808): every PR edits docs/tasks.toml, so each merge made the next one refuse. When that is the only
+    shared file, and both sides only edit it in place (no rename, delete or add), `tasks_merge(head, tip of main)` decides: the merge of the two must be clean
+    in git, the merged tree's scripts/tasks.py must be the very file this checkout validates with (a PR or a main that changes the validator refuses), and
+    `scripts/tasks.py validate` must pass on the merged file (the PR's CI never saw main's new rows). Then the PR head and its approval stand."""
     names = lambda entries: {name for f in entries for name in (f["filename"], f.get("previous_filename")) if name}  # noqa: E731  # justified: two-use local helper
     mine = names(files)
-    base_sha = ((api.get(f"repos/{repo}/compare/{base}...{head}") or {}).get("merge_base_commit") or {}).get("sha")
+    answer = api.get(f"repos/{repo}/compare/{base}...{head}") or {}
+    base_sha = (answer.get("merge_base_commit") or {}).get("sha")
+    tip = (answer.get("base_commit") or {}).get("sha")  # main's tip when this answer was made
     if not isinstance(base_sha, str) or not SHA_RE.fullmatch(base_sha):
         return [f"the merge base of the PR head and {base} cannot be read from the compare API, so main's changes since it cannot be checked"]
-    since = (api.get(f"repos/{repo}/compare/{base_sha}...{base}") or {}).get("files")
+    until = tip if isinstance(tip, str) and SHA_RE.fullmatch(tip) else base  # the tip the merge check uses, so a push to main in between is not half seen
+    since = (api.get(f"repos/{repo}/compare/{base_sha}...{until}") or {}).get("files")
     try:
         if not isinstance(since, list):
             raise TypeError("no list")
@@ -437,6 +454,15 @@ def race_problems(api, repo, base, head, files):
     shared = sorted(mine & theirs)
     if not shared:
         return []
+    if shared == [TASKS_TOML] and tasks_merge is not None and tasks_toml_only(files) and tasks_toml_only(since):
+        if not isinstance(tip, str) or not SHA_RE.fullmatch(tip):
+            return [f"the tip of {base} cannot be read from the compare API, so {TASKS_TOML}, which {base} changed since this PR's base "
+                    f"{base_sha[:7]}, cannot be merge-checked: merge {base} into the PR and let CI run"]
+        try:
+            reasons = tasks_merge(head, tip)
+        except MergeCheckError as e:
+            return [f"cannot check the merge of {TASKS_TOML} with {base}: {e}; merge {base} into the PR and let CI run"]
+        return [f"{r}; merge {base} into the PR and let CI run" for r in reasons]
     shown = ", ".join(shared[:RACE_LISTED]) + (f", and {len(shared) - RACE_LISTED} more" if len(shared) > RACE_LISTED else "")
     return [f"{base} changed since this PR's base {base_sha[:7]} {len(shared)} file{'s' if len(shared) != 1 else ''} this PR also changes: {shown}; "
             f"merge {base} into the PR and let CI run"]
@@ -563,9 +589,9 @@ class GitMergeTree:
 
     def _git(self, *args):
         try:
-            res = subprocess.run(["git", *args], cwd=self.cwd, capture_output=True, text=True, timeout=MERGE_TREE_TIMEOUT,
-                                 env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
-        except (OSError, subprocess.SubprocessError) as e:
+            res = subprocess.run(["git", *args], cwd=self.cwd, capture_output=True, timeout=MERGE_TREE_TIMEOUT,
+                                 env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}, encoding="utf-8")
+        except (OSError, ValueError, subprocess.SubprocessError) as e:  # a ValueError is undecodable output
             raise MergeCheckError(f"git {args[0]} failed: {type(e).__name__}") from e
         if res.returncode not in (0, 1 if args[0] == "merge-tree" else 0):
             raise MergeCheckError(f"git {args[0]} failed: {(res.stderr or '').strip()[:120] or res.returncode}")
@@ -582,6 +608,26 @@ class GitMergeTree:
             what = "missing commit" if res.returncode == 1 else "unreadable output"
             raise MergeCheckError(f"git merge-tree {p1[:7]} {p2[:7]}: {what} ({(res.stderr or '').strip()[:100] or 'no message'})")
         return None if res.returncode == 1 else lines[0]  # exit 1 with the result tree on stdout: conflicts
+
+    def tasks_toml_problems(self, p1, p2):
+        """Reasons the merge of p2 (main's tip) into p1 (the PR head) cannot stand as far as docs/tasks.toml goes: it conflicts in git, or the merged file
+        fails `scripts/tasks.py validate` (M1-241). Raises MergeCheckError when git or the validator cannot answer."""
+        tree = self(p1, p2)
+        if tree is None:
+            return [f"the merge with the change of {BASE} conflicts in git"]
+        merged = self._git("rev-parse", f"{tree}:scripts/tasks.py").stdout.strip()  # an error (a missing file) refuses
+        if merged != self._git("hash-object", TASKS_PY).stdout.strip():  # R1-01 of #848: the validator main will have is the one that must run
+            return ["the scripts/tasks.py of the merged tree is not the one this checkout validates with (the PR or main changed it)"]
+        text = self._git("cat-file", "blob", f"{tree}:{TASKS_TOML}").stdout
+        try:
+            res = subprocess.run([sys.executable, "-I", "-X", "utf8", TASKS_PY, "validate", "--file", "-"], input=text, capture_output=True, encoding="utf-8",
+                                 timeout=MERGE_TREE_TIMEOUT, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+        except (OSError, ValueError, subprocess.SubprocessError) as e:
+            raise MergeCheckError(f"scripts/tasks.py validate failed to run: {type(e).__name__}") from e
+        if res.returncode == 0:
+            return []
+        what = " | ".join(ln.strip() for ln in (res.stderr or res.stdout or "").splitlines() if ln.strip())[:300] or f"exit {res.returncode}"
+        return [f"{TASKS_TOML} merged with {BASE} fails scripts/tasks.py validate: {what}"]
 
 
 def update_branch_problems(api, repo, base, head, approved, commits, merge_tree):
@@ -665,7 +711,7 @@ def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree):
     return problems
 
 
-def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None):
+def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None, tasks_merge=None):
     """(the PR, all reasons it must not be merged); no reasons means ready."""
     pr = api.get(f"repos/{repo}/pulls/{n}")
     problems = []
@@ -697,7 +743,8 @@ def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None):
     if kind == "owner-batch" and pr["head"]["sha"] == sha:  # a moved head is already refused above
         problems += batch_problems(api, repo, n, sha, pr["base"]["ref"], commits, approval, merge_tree or GitMergeTree(n))
     if pr["head"]["sha"] == sha and pr["base"]["ref"] == BASE:  # a moved head or another base is refused above, with nothing to compare
-        problems += race_problems(api, repo, BASE, sha, files)
+        # the default builds the git helper only when a docs/tasks.toml change needs it
+        problems += race_problems(api, repo, BASE, sha, files, tasks_merge or (lambda head, tip: GitMergeTree(n).tasks_toml_problems(head, tip)))
     problems += check_problems(api, repo, pr["base"]["ref"], sha)
     return pr, problems
 
@@ -731,7 +778,7 @@ def parse_args(argv):
     return wait, approval, int(rest[0]), rest[1], rest[2]
 
 
-def main(argv, api=None, out=sys.stdout, err=sys.stderr, resolver=None, sleep=time.sleep, clock=time.monotonic, merge_tree=None, repo=None):
+def main(argv, api=None, out=sys.stdout, err=sys.stderr, resolver=None, sleep=time.sleep, clock=time.monotonic, merge_tree=None, repo=None, tasks_merge=None):
     args = parse_args(argv)
     if args is None:
         print("usage: merge_ready.py [--wait] [--approval <comment-id>] <N> <40-hex head sha> <kind>", file=err)
@@ -753,7 +800,7 @@ def main(argv, api=None, out=sys.stdout, err=sys.stderr, resolver=None, sleep=ti
     try:
         deadline = clock() + WAIT_SECONDS
         while True:
-            pr, problems = evaluate(api, repo, n, sha, kind, resolve, approval, merge_tree)
+            pr, problems = evaluate(api, repo, n, sha, kind, resolve, approval, merge_tree, tasks_merge)
             if not (problems and wait and only_waiting(problems)):
                 break
             if clock() >= deadline:

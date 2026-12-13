@@ -36,7 +36,7 @@ import kotlinx.coroutines.tasks.await
 import java.time.Instant
 
 /**
- * [Lists] over Firestore (M2-18, M2-21; PLAN 3.1 Create list, Update list shapes 1, 2 and 4, Delete list).
+ * [Lists] over Firestore (M2-18, M2-21, M2-21.1; PLAN 3.1 Create list, Update list shapes 1, 2 and 4, Delete list).
  * The overview is two snapshot listeners on `lists`: `createdBy == uid` and, while [membership] says the user is in a
  * household, `sharedWith == householdId` (the rules need the query to fix one of them; PLAN 3.1 LIST-01). Timestamps
  * are read with `ServerTimestampBehavior.ESTIMATE`, so a list just written sorts right before the server answers
@@ -44,8 +44,8 @@ import java.time.Instant
  *
  * Create and rename are queued and not awaited: offline they would never answer, and the change shows at once (M2.md
  * L4); a write the rules deny shows as the listener dropping or reverting it. Delete queues its flag the same way, so
- * the list leaves the overview at once, then awaits it and runs [ListDeletePass]; share and stop sharing await their
- * write (SYNC-03).
+ * the list leaves the overview at once, then awaits it and runs [ListDeletePass], which [ListDeleteResume] runs on
+ * every flagged list (at each signed-in start from M2-21.2); share and stop sharing await their write (SYNC-03).
  */
 class FirestoreLists internal constructor(
     private val session: FirestoreSession,
@@ -170,7 +170,7 @@ class FirestoreLists internal constructor(
     ): ListSharing {
         val uid = auth.currentUser?.uid ?: return ListSharing.Failed
         return try {
-            val read = started { listDoc(listId).get(Source.SERVER) }.await()
+            val read = started { session.list(listId).get(Source.SERVER) }.await()
             val list = ListDocs.toList(read)
             val own = list?.takeIf { it.createdBy == uid && !it.deleting && (it.sharedWith == null) == share }
             val to = if (share) membership.current().first()?.householdId else null
@@ -197,6 +197,9 @@ class FirestoreLists internal constructor(
         return ListDeletePass(document, afterStep).run { flag.await() }
     }
 
+    override suspend fun finishDeletes(): Map<String, ListDeletion> =
+        ListDeleteResume(session, auth, membership, afterStep).run()
+
     /** Update list shape 4, queued: `deleting` and `updatedAt`; null on the instance a sign-out terminated. */
     private fun flag(document: DocumentReference): Task<*>? =
         try {
@@ -206,15 +209,13 @@ class FirestoreLists internal constructor(
             null
         }
 
-    private fun listDoc(listId: String) = session.firestore().collection(LISTS).document(listId.ifBlank { UNKNOWN })
-
     /**
      * [listId] when the phone's copy holds it and it is not being deleted (the overview's listeners put every visible
      * list there); null otherwise, also on the instance a sign-out terminated (its calls throw, `started`).
      */
     private suspend fun visible(listId: String): DocumentReference? =
         try {
-            val doc = started { listDoc(listId).get(Source.CACHE) }.await()
+            val doc = started { session.list(listId).get(Source.CACHE) }.await()
             doc.reference.takeIf { doc.exists() && doc.getBoolean(ListDeletePass.DELETING) != true }
         } catch (expected: FirebaseFirestoreException) {
             null // not in the copy, or the instance was terminated
@@ -226,7 +227,6 @@ class FirestoreLists internal constructor(
         const val SHARED_WITH = "sharedWith"
         const val UPDATED_AT = "updatedAt"
         const val SCHEMA_VERSION = 1
-        const val UNKNOWN = "unknown"
         const val OWN = "overview.own"
         const val SHARED = "overview.shared"
     }
@@ -258,5 +258,8 @@ internal object ListDocs {
     fun instant(
         doc: DocumentSnapshot,
         field: String,
-    ): Instant = (doc.getTimestamp(field, ESTIMATE) ?: Timestamp.now()).toDate().toInstant()
+    ): Instant =
+        (doc.getTimestamp(field, ESTIMATE) ?: Timestamp.now()).let {
+            Instant.ofEpochSecond(it.seconds, it.nanoseconds.toLong())
+        } // toDate() drops the microseconds an Undo restores (OQ-37)
 }

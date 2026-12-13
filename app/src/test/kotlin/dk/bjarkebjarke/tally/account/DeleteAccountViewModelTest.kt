@@ -76,6 +76,11 @@ private class Server :
         householdId: String,
     ) = true
 
+    override suspend fun unshareOwnLists(
+        uid: String,
+        householdId: String,
+    ) = true
+
     override suspend fun reauthenticateWithGoogle(idToken: String): DeletionAnswer {
         steps += "reauthenticateWithGoogle"
         return googleAnswer
