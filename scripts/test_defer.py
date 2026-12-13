@@ -290,6 +290,22 @@ class DeferTest(unittest.TestCase):
         self.assertNotIn("accepted:", out)
         self.assertIn("nothing above nit was deferred", out)
 
+    def test_hand_filed_follow_up_issues_with_a_varied_source_or_finding_line_count_as_deferred(self):
+        comments = [comment(1, 1, f"{R0}..{R2}", [finding("R1-01", "major"), finding("R1-02")])]
+
+        def issue(source, finding_line="**Finding:** R1-01 (major, area: general)"):
+            return {"number": 51, "author_association": "OWNER", "state_reason": None, "body": f"{finding_line}\n**Source:** {source}\n"}
+        for shape in (issue("PR #7 round 3 (comment 7677842836), batch M1-03"), issue("PR #7, round 1", "**Findings:** R1-03 and R1-01"),
+                      issue("PR #7, round 1", "**Finding:** R1-03, R1-01, R1-04")):
+            self.assertEqual(self.run_defer(comments, issues=[shape])[0], 0, shape)
+            code, out, err, gh = self.run_defer(comments, fid="R1-01", issues=[shape])
+            self.assertEqual((code, out, gh.calls), (1, "", []), shape)
+            self.assertIn("already deferred to #51", err)
+        self.assertEqual(defer.issue_links([issue("PR #7, round 1", "**Findings:** R1-03 and R1-01 (batch M1-03)")], 7),
+                         {"R1-03": "51", "R1-01": "51"})
+        for other in (issue("PR #70 round 3, batch M1-03"), issue("PR #77, round 1"), issue("PR #7, round 1", "**Finding:** see the review")):
+            self.assertEqual(self.run_defer(comments, issues=[other])[0], 1, other)
+
     def test_a_disputed_major_still_blocks_a_minor(self):
         comments = [comment(1, 1, f"{R0}..{R2}", [finding("R1-01", "major", "disputed"), finding("R1-02")])]
         code, out, err, gh = self.run_defer(comments)
