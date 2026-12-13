@@ -3402,8 +3402,58 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-31", "M2-19.1", "M2-19.1.1"]
-notes = "The edit sheet keeps the ListItem it opened with and passes it to Items.save, never the open list's item at Save time (M2-19.1). Sheets per list type; name and year errors (the largest year a format argument, #198 item 4); either year alone; re-release before release allowed; input stays open after add; the quiet 'Already in this list' hint (OQ-11); 'This list is full' at 2,000 items (L8); clearing a year removes it. Compose tests per criterion, goldens"
+depends_on = ["M2-31", "M2-19.1", "M2-19.1.1", "M2-32.1", "M2-32.2", "M2-32.3", "M2-32.4", "M2-32.5"]
+notes = "Split into M2-32.1 to M2-32.5 before any implementer started (PR size, ORCHESTRATION 7.1; owner decision 7679041677 on #884: the parts but this one wait only on work already done); this row is the last part: ItemSheetRoute (as CreateListRoute: the add or edit sheet of M2-32.3 and M2-32.4 while M2-32.2's model holds one) placed in M2-31's open-list route; Add item (the button and the empty state's Add item of M2-31.3) opens the add sheet for the list's kind, a row tap opens the edit sheet with the item as the loaded rows held it at the tap (onEditItem); the model gets all the open list's items, not the rows the filter shows, for the hint; the sheet closes when the list is Gone. Compose tests through the route with FakeItems: two items added in a row are both in the list with the sheet still open (ITEM-01.1, ITEM-01.8), a row tap, a rename and Save show the new name (ITEM-02.1), Done and Cancel write nothing, the hint against an item the filter hides. Out: Remove and Undo and the SYNC-02 messages (M2-33). Original notes: The edit sheet keeps the ListItem it opened with and passes it to Items.save, never the open list's item at Save time (M2-19.1). Sheets per list type; name and year errors (the largest year a format argument, #198 item 4); either year alone; re-release before release allowed; input stays open after add; the quiet 'Already in this list' hint (OQ-11); 'This list is full' at 2,000 items (L8); clearing a year removes it. Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-32.1"
+title = "Add and edit item 1, domain: the sheet's draft check, per-field name and year errors from the typed text (part 1 of M2-32)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-04", "M2-19"]
+notes = "Split from M2-32 before any implementer started. Pure Kotlin in core/domain, whole numbers only. The draft as the sheet holds it (name, release year and re-release year as typed text) checked for a list kind and an injected current year: a name error (ListValidation.itemName: empty, too long), and each year field on its own (so both can show an error at once): blank text is no year (ITEM-01.6; a cleared year saves as none, ITEM-02.3), otherwise ASCII digits in 1900 to the current year plus 50 (OQ-6), anything else (letters, a sign, a number too large for an Int) the out-of-range error; no rule between the two years (OQ-19); a plain list has no year fields, so its year text is ignored and its fields carry none (ITEM-01.2); ItemFields only when nothing is wrong. The largest year for the error's format argument (L15, #198 item 4) from ListValidation, not written twice. Property tests: a draft the check accepts is accepted by ListValidation.itemName and years (what Items.add and save check), so the sheet never sends what they refuse; every digit string is accepted exactly when its value is in range; blank year text gives a null year; the two years checked independently, in any order. Out: the duplicate hint, which is M2-05's hasDuplicateName (with ignoreId for the edited item) and needs no change; the view model (M2-32.2)"
+
+[[task]]
+id = "M2-32.2"
+title = "Add and edit item 2: the item sheet view model, add with the input left open, the edit's Save, list full (part 2 of M2-32)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-32.1", "M2-19.1.1"]
+notes = "Split from M2-32 before any implementer started. ItemSheetViewModel in app (a Hilt view model of its own beside OpenListViewModel, which it does not change; the current year from an injected clock, as OpenListViewModel's now) and its state: no sheet, the add sheet for a list id and kind, or the edit sheet for a list id, kind and the ListItem it opened with, kept as opened and passed to Items.save, never the open list's item at Save time (M2-19.1); the typed text, the have box of the edit sheet, the errors of M2-32.1's check shown from the last Add or Save and each cleared when its field changes, the quiet hint live while typing (hasDuplicateName over the items the caller passes, all of the open list's, the edited item ignored; OQ-11), and the list-full flag. Add: an invalid draft writes nothing (ITEM-01.4, ITEM-01.5); a valid one goes to Items.add and on Added the text clears and the sheet stays open (ITEM-01.8); ListFull keeps the text and sets the flag (L8); Failed keeps the text. Save: an invalid draft writes nothing and the item keeps its old name (ITEM-02.2); a valid one goes to Items.save with the have box; Saved, Removed and Failed close the sheet (the message for a removed item is M2-33's). Done (add) and Cancel (edit) close without writing; text typed but not added is dropped (planner decision, cheap to reverse). Unit tests with FakeItems per criterion: ITEM-01.1 (added, not had), 01.4, 01.5, 01.6, 01.7, 01.8, 01.9 (the hint shows and the add still happens), ITEM-02.1, 02.2, 02.3, the full list at 2,000 items (seeded FakeItems), the opened item passed to save after another phone changed the item meanwhile, a have change saved by the same Save. Out: the sheets (M2-32.3, M2-32.4), the route and its wiring (M2-32)"
+
+[[task]]
+id = "M2-32.3"
+title = "Add and edit item 3: the add sheet of wireframes 07 and 23 and the shared name and year fields (part 3 of M2-32)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-32.1"]
+notes = "Split from M2-32 before any implementer started. A stateless ModalBottomSheet over plain parameters (the list kind, the typed text, M2-32.1's errors, the hint and list-full flags, the largest year) and callbacks, so it needs no view model: title Add item, the shared item fields composable (Name; on a collection Release year and Re-release year side by side, Optional below each, a number keyboard, the error text and icon under the field), Already in this list as quiet supporting text under the name (not the error colour, Add stays enabled), This list is full, Done and Add; the name has focus when the sheet opens; the last field's keyboard action is Add; a swipe down is Done. Strings en and da (Danish as wireframe 07 and 23: Tilføj ting, Navn, Udgivelsesår, Genudgivelsesår, Valgfrit, Færdig, Tilføj), the year error with the smallest and the largest year as format arguments, never fixed numbers (L15, #198 item 4). Compose tests per criterion in en and da: a plain list asks only for the name (ITEM-01.2), a collection shows both years marked optional (ITEM-01.3), the year error names the largest year from the argument (ITEM-01.5), the hint is shown and Add is enabled (ITEM-01.9), the full message (L8), Add and Done call back, a long Danish error wraps. Out: the edit sheet (M2-32.4), goldens (M2-32.5)"
+
+[[task]]
+id = "M2-32.4"
+title = "Add and edit item 4: the edit sheet of wireframe 08 with I have it, Cancel and Save, without Remove (part 4 of M2-32)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-32.3"]
+notes = "Split from M2-32 before any implementer started. A stateless ModalBottomSheet over plain parameters as M2-32.3's: title Edit item (Rediger ting), M2-32.3's shared item fields filled from the item (no years on a plain list, wireframe 23's note), the I have it box with its label (Jeg har den; ITEM-04.4), Cancel and Save (Annuller, Gem); a swipe down is Cancel. Strings en and da. Compose tests per criterion in en and da: the fields show the item's name and years, a plain list shows no years, a cleared name shows the error on Save (ITEM-02.2, the view model keeps the old name), a cleared year field is shown empty with no error (ITEM-02.3), the have box calls back, Save and Cancel call back. Out: Remove on this sheet (M2-33, wireframe 08), goldens (M2-32.5)"
+
+[[task]]
+id = "M2-32.5"
+title = "Add and edit item 5: goldens of the add sheets and the edit sheet over the open list (part 5 of M2-32)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-32.3", "M2-32.4"]
+notes = "Split from M2-32 before any implementer started. Goldens over OpenListScreen (M2-31.2) in en, da, light, dark and Danish light at 200 % font scale (owner decision Q3 A), as CreateListDialogScreenshotTest: AddItemCollectionError (wireframe 07: a re-release year of 1890 with the year error), AddItemPlain (wireframe 23) and EditItem (wireframe 08 without Remove). The sheet is a window of its own, so the 200 % golden sets the system font scale (RuntimeEnvironment.setFontScale), not LocalDensity. The PR needs the golden-update label. Out: any change to the sheets beyond what a golden shows wrong (a fix of a sheet goes in this PR only when small)"
 
 [[task]]
 id = "M2-33"
