@@ -1,0 +1,181 @@
+package dk.bjarkebjarke.tally.openlist
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dk.bjarkebjarke.tally.domain.household.CurrentMembership
+import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
+import dk.bjarkebjarke.tally.domain.list.Items
+import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
+import dk.bjarkebjarke.tally.domain.list.ListItem
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListRows
+import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.Progress
+import dk.bjarkebjarke.tally.domain.list.Sharing
+import dk.bjarkebjarke.tally.domain.list.onlyMissing
+import dk.bjarkebjarke.tally.domain.list.progress
+import dk.bjarkebjarke.tally.domain.list.sortItems
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** What the open list shows (ITEM-04, ITEM-05; wireframes 05, 13, 22). */
+sealed interface OpenListUiState {
+    /** Nothing read yet, or no list chosen. */
+    data object Loading : OpenListUiState
+
+    /** The list is gone or no longer readable (SYNC-02): the screen leaves it. */
+    data object Gone : OpenListUiState
+
+    /**
+     * [rows] are in the ITEM-05 order, only the unchecked ones while [onlyMissing]; [progress] counts all items.
+     * [empty]: the list has no items at all (the filter hiding every item is not empty).
+     */
+    data class Loaded(
+        val name: String,
+        val kind: ListKind,
+        val progress: Progress,
+        val sharing: Sharing,
+        val rows: List<ListItem>,
+        val onlyMissing: Boolean,
+        val empty: Boolean,
+    ) : OpenListUiState
+}
+
+/**
+ * The open list's state (M2-31): the list and its items in order (ITEM-05), the "Show only missing" filter (OQ-8, reset
+ * by every [open]) and the tick (ITEM-04). The list's last-opened time is stored once per open, at its first reading
+ * (M2-26, L18): a list that is gone is not stamped. Hilt builds it with the phone's clock; tests pass their own.
+ */
+@HiltViewModel
+class OpenListViewModel(
+    private val items: Items,
+    private val lastOpened: LastOpenedStore,
+    private val me: CurrentMembership,
+    private val details: HouseholdDetails,
+    private val now: () -> Long,
+) : ViewModel() {
+    @Inject
+    constructor(
+        items: Items,
+        lastOpened: LastOpenedStore,
+        me: CurrentMembership,
+        details: HouseholdDetails,
+    ) : this(items, lastOpened, me, details, System::currentTimeMillis)
+
+    private val request = MutableStateFlow<Request?>(null)
+    private var requests = 0
+    private val missingOnly = MutableStateFlow(false)
+
+    val uiState: StateFlow<OpenListUiState> =
+        listState().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), OpenListUiState.Loading)
+
+    /** Shows [id]'s list with the filter off; every call reads it afresh, also after it ended as Gone. */
+    fun open(id: String) {
+        missingOnly.value = false
+        request.value = Request(id, ++requests)
+    }
+
+    fun showOnlyMissing(on: Boolean) {
+        missingOnly.value = on
+    }
+
+    /** Ticks or unticks [itemId] (ITEM-04): queued at once, also offline; the item keeps its place. */
+    fun setHave(
+        itemId: String,
+        have: Boolean,
+    ) {
+        val id = request.value?.id ?: return
+        // Removed (a delete elsewhere) and Failed (signed out) change nothing on screen: the open list's own
+        // listener shows the item gone, and the start gates leave a signed-out screen.
+        viewModelScope.launch { items.setHave(id, itemId, have) }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun listState(): Flow<OpenListUiState> =
+        request.flatMapLatest { request ->
+            // Loading first, so the list that was shown before is not drawn again for this one.
+            if (request ==
+                null
+            ) {
+                flowOf(OpenListUiState.Loading)
+            } else {
+                shown(request.id).onStart { emit(OpenListUiState.Loading) }
+            }
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun shown(id: String): Flow<OpenListUiState> {
+        var stamped = false
+        val open =
+            items.open(id).onEach {
+                if (it is OpenList.Open && !stamped) {
+                    stamped = true
+                    viewModelScope.launch { lastOpened.save(id, now()) }
+                }
+            }
+        return me.current().flatMapLatest { user ->
+            if (user == null) {
+                flowOf(OpenListUiState.Loading)
+            } else {
+                val names =
+                    user.householdId?.let { hid ->
+                        details
+                            .members(hid)
+                            .map { members -> members.orEmpty().associate { it.uid to it.displayName } }
+                            .onStart { emit(emptyMap()) } // rows at once (offline, no cached members); names fill in
+                    } ?: flowOf(emptyMap())
+                combine(open, names, missingOnly) { read, byUid, only -> state(read, user.uid, byUid, only) }
+            }
+        }
+    }
+
+    private fun state(
+        read: OpenList,
+        myUid: String,
+        names: Map<String, String>,
+        only: Boolean,
+    ): OpenListUiState =
+        when (read) {
+            OpenList.Loading -> {
+                OpenListUiState.Loading
+            }
+
+            OpenList.AccessLost -> {
+                OpenListUiState.Gone
+            }
+
+            is OpenList.Open -> {
+                val sorted = sortItems(read.list.kind, read.items)
+                OpenListUiState.Loaded(
+                    name = read.list.name,
+                    kind = read.list.kind,
+                    progress = progress(read.items),
+                    sharing = ListRows.sharingOf(read.list, myUid, names),
+                    rows = if (only) onlyMissing(sorted) else sorted,
+                    onlyMissing = only,
+                    empty = read.items.isEmpty(),
+                )
+            }
+        }
+}
+
+private const val STOP_TIMEOUT_MS = 5_000L
+
+/** One [OpenListViewModel.open]: [n] tells two opens of the same list apart. */
+private data class Request(
+    val id: String,
+    val n: Int,
+)

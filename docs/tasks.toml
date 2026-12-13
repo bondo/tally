@@ -3196,13 +3196,23 @@ notes = "area:sync-merge. Lands first (plan review R2-02): in :core:data, next t
 
 [[task]]
 id = "M2-25"
-title = "Data: anonymise former members on an open list (M2.md L6, Q1 A)"
+title = "Data: anonymise former members on an open list (M2.md L6, Q1 A), part 1: the planner and FirestoreFormerMembers"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-19", "M2-13"]
+notes = "Split before review (section 7.1, 637 counted lines): this PR holds FormerMembers (core/domain, the pages of 3, property tests), FirestoreFormerMembers (core/data: members from the server, one pass of the pages as batches of update(); a failed page ends it) and FormerMembersEmulatorTest, which calls it directly on a server read; the read again and retry and the open list's call are M2-25.1. Original notes: Only under Q1 A (else dropped). area:sync-merge. After the first server snapshot of an open list (not from cache) and with the household's members from the server, null createdBy and updatedBy uids that are neither the creator nor a member (pages of 3); never from a cached member set. Emulator tests: after a removal, a leave and a stop sharing the uids go; a current member's stay"
+
+[[task]]
+id = "M2-25.1"
+title = "Data: the open list runs the lazy anonymise of former members, read again and retried after a benign failure (part 2 of M2-25)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-19", "M2-13"]
-notes = "Only under Q1 A (else dropped). area:sync-merge. After the first server snapshot of an open list (not from cache) and with the household's members from the server, null createdBy and updatedBy uids that are neither the creator nor a member (pages of 3); never from a cached member set. Emulator tests: after a removal, a leave and a stop sharing the uids go; a current member's stay"
+depends_on = ["M2-25"]
+notes = "area:sync-merge. Both halves have a first version in M2-25's PR commits (git fetch origin pull/839/head). (1) Retry, PLAN 3.2 (commit 2e17b05 with tests f9c5b36): a page the rules deny (an item edited in between, a person rejoined) or that fails NOT_FOUND (an item deleted in between) reads the list, its items (serverItems: no document with a write unsent) and the members from the server again, three passes at most; a test hook before each page; emulator tests for both failures; FormerMembersEmulatorTest's denied-page test then expects the retry. (2) The call (commit f604879): FirestoreItems.open calls FirestoreFormerMembers.anonymise once per collection, on the first Open state with the list doc and the items not from the cache and nothing unsent on the list doc, in a channelFlow with a rendezvous buffer so it ends with the collector; Items.open's KDoc names it. Emulator test through items.open: after a removal the open list shows and the server holds the uid nulled and a current member's kept; an open from the cache alone sends nothing. The call runs beside the screen and is never awaited: a page sent as the connection drops stays queued (FirestoreFormerMembers' KDoc). PLAN 3.3 and ReadEstimate.openList gain the members query of a shared list (one read per member doc) and the rules' exists() per nulled uid; with them, a test (a read counter, or a seam for the members read) that no members query is made on a shared list whose uids are all the creator's and the caller's (R1-03 on #839, deferred here by the orchestrator). ~250"
 
 [[task]]
 id = "M2-26"
@@ -3301,8 +3311,38 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
+depends_on = ["M2-29", "M2-20", "M2-19.1.1", "M2-31.1", "M2-31.2", "M2-31.3"]
+notes = "Split into M2-31.1 to M2-31.3 before review (PR size, ORCHESTRATION 7.1); this row is the last part: the route (open the list, leave it when it is gone) and the open-list route in MainActivity, the navigation test (a list just created from M2-30.4 opens on the empty state, with its Compose test) and the last-opened write seen end to end. Original notes: ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.4 (dialog M2-30.1) opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
+
+[[task]]
+id = "M2-31.1"
+title = "Open list 1: the view model with the ITEM-05 order, progress, the filter, the tick and the last-opened write (part 1 of M2-31)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
 depends_on = ["M2-29", "M2-20", "M2-19.1.1"]
-notes = "ITEM-05 order and filter (M2-05), progress at the top, 'Shared by' line, empty state with Add item, 30+ items reachable, no name or year cut off (en, da); ITEM-04 toggle stays in place; the checkbox label 'I have it: <name>' (M2.md L13); the last-opened write (M2-26); a list just created from M2-30.4 (dialog M2-30.1) opens on this empty state (LIST-02), with its Compose test. Compose tests, goldens incl. Danish 200 %"
+notes = "Split from M2-31 before review. OpenListViewModel (sorted items per list type, progress from the items, Show only missing reset by every open, the tick through Items.setHave, last-opened time stored once per open and not for a list that is gone), ListRows.sharingOf for the Shared-by line, the @Singleton Items binding in ListModule (FirestoreItems keeps per-instance state). Unit tests with fakes"
+
+[[task]]
+id = "M2-31.2"
+title = "Open list 2: the screen of wireframes 05 and 22: summary line, Show only missing, rows with I have it, Add item (part 2 of M2-31)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-31.1"]
+notes = "Split from M2-31 before review. OpenListScreen over OpenListUiState.Loaded: heading with the list name, 'n of m' and Private or Shared by <name>, the filter chip, rows with the checkbox labelled 'I have it: <name>' (M2.md L13) that ticks without opening the item and a row tap to edit (callbacks; the sheets are M2-32), years of a collection row (each only if set, 'Re-released' label), Add item, 30+ items reachable by scrolling, long names wrap. Compose tests per criterion in en and da (ITEM-04.1, ITEM-04.3, ITEM-04.4, ITEM-05.1 to ITEM-05.4, ITEM-05.6)"
+
+[[task]]
+id = "M2-31.3"
+title = "Open list 3: the empty state of wireframe 13, the nothing-missing line and the goldens of the open list (part 3 of M2-31)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-31.2"]
+notes = "Split from M2-31 before review. The empty list (ITEM-05.5): title, body per list type (years now or later on a collection), 'No items yet' with Private or Shared and, on a collection, its type, Add item; 'You have them all' when the filter hides every item. Goldens of the collection list, the plain list and the empty collection (en, da, light, dark, Danish 200 %: OpenListCollection, OpenListPlain, OpenListEmpty; the PR needs the golden-update label)"
 
 [[task]]
 id = "M2-32"
@@ -3571,7 +3611,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-O1", "M2-24", "M2-25", "M2-26", "M2-28"]
+depends_on = ["M2-O1", "M2-24", "M2-25", "M2-25.1", "M2-26", "M2-28"]
 notes = "docs/privacy section 2 and 7 (en and da): the export (OQ-38), the anonymise answer and kept uids (privacy Q4, Q8, Q11, 7082747493; Q1), the last-opened line (Q13) checked against M2-26; replace the M2 to-confirm markers. docs/product/stories.md: the checkbox label line (L13), HH-05/HH-06 'added by a former member' per Q2, SYNC-02's test time (L16). Product docs: owner-only (approver)"
 
 [[task]]
@@ -3951,7 +3991,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-20.1", "M2-20.2", "M2-20.3", "M2-20.4", "M2-21", "M2-21.1", "M2-21.3", "M2-21.2", "M2-22", "M2-23", "M2-24", "M2-25", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-20.1", "M2-20.2", "M2-20.3", "M2-20.4", "M2-21", "M2-21.1", "M2-21.3", "M2-21.2", "M2-22", "M2-23", "M2-24", "M2-25", "M2-25.1", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
 notes = "Opus worker (docs/reviews/README.md 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace_check.py check --milestone M2, the coverage donuts); story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
@@ -4904,7 +4944,7 @@ notes = "Owner decision 7624685995 item 2 on #808 (group B, candidate 2 of docs/
 id = "M1-241"
 title = "Tooling: merge_ready.py: a main change since the merge base that touched only docs/tasks.toml, and merges cleanly, does not refuse the PR or void its batch approval"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-228", "M1-229", "M1-230"]
