@@ -22,8 +22,13 @@ REASONS = ["--not-small", "about 120 lines in two modules", "--criteria-independ
            "--not-regression", "the code never handled this case"]
 TASKS = """milestones = ["M1"]
 
+[[milestone]]
+id = "M1"
+title = "One"
+purpose = "Test."
+
 [[task]]
-id = "M1-9"
+id = "M1-03"
 title = "Nine"
 milestone = "M1"
 status = "todo"
@@ -32,7 +37,7 @@ risk = "normal"
 depends_on = []
 
 [[task]]
-id = "M1-8"
+id = "M1-04"
 title = "Eight"
 milestone = "M1"
 status = "todo"
@@ -53,7 +58,7 @@ def comment(cid, rnd, rng, found, verdict="changes_requested"):
             "body": "```json\n" + json.dumps(data) + "\n```\n\nWORKER-RESULT\nstatus: done\nrole: reviewer\nsession: session_r1\npr: 7\n"}
 
 
-def pr_json(title="M1-9: nine", head=HEAD):
+def pr_json(title="M1-03: nine", head=HEAD):
     return {"number": 7, "title": title, "body": "Scope", "author_association": "OWNER", "head": {"ref": "m1/nine-9", "sha": head}}
 
 
@@ -99,7 +104,7 @@ class DeferTest(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(sorted(gh.created["labels"]), ["follow-up", "severity:minor", "target:M1"])
         self.assertEqual(gh.created["title"], "Follow-up from PR #7: Something wrong")
-        for line in ("**Finding:** R1-02 (minor, area: general)", "**Where:** `scripts/a.py:42`", "**Source:** PR #7, review round 1, batch M1-9",
+        for line in ("**Finding:** R1-02 (minor, area: general)", "**Where:** `scripts/a.py:42`", "**Source:** PR #7, review round 1, batch M1-03",
                      "about 120 lines in two modules", "**Owner OK:** not required", "**Decided by:** session_orch"):
             self.assertIn(line, gh.created["body"])
         self.assertIn("defer R1-02 -> #52, owner-ok label: no", out)
@@ -140,7 +145,7 @@ class DeferTest(unittest.TestCase):
 
     def test_a_high_risk_task_gets_owner_ok_for_a_minor(self):
         comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-02")])]
-        code, _, _, gh = self.run_defer(comments, pr=pr_json("M1-8: eight"))
+        code, _, _, gh = self.run_defer(comments, pr=pr_json("M1-04: eight"))
         self.assertEqual(code, 0)
         self.assertIn("owner-ok", gh.created["labels"])
 
@@ -155,7 +160,7 @@ class DeferTest(unittest.TestCase):
         code, out, err, gh = self.run_defer(comments, gh=FakeGh(labels_dropped={"target:M1"}))
         self.assertEqual((code, out), (1, ""))
         self.assertIn("target:M1", err)
-        self.assertTrue(any(c[c.index("-X") + 1] == "PATCH" and "repos/o/r/issues/52" in c for c in gh.calls))
+        self.assertTrue(any("-X" in c and c[c.index("-X") + 1] == "PATCH" and "repos/o/r/issues/52" in c for c in gh.calls))
         self.assertIn("closed", json.dumps(gh.calls))
 
     def test_a_failed_create_refuses_with_the_reason(self):
@@ -208,7 +213,7 @@ class DeferTest(unittest.TestCase):
             code, _, err, gh = self.run_defer(comments, pr=pr_json(title))
             self.assertEqual((code, gh.calls), (1, []), title)
             self.assertIn("task", err)
-        self.assertEqual(self.run_defer(comments, pr=pr_json("no task id"), extra=["--task", "M1-9"])[0], 0)
+        self.assertEqual(self.run_defer(comments, pr=pr_json("no task id"), extra=["--task", "M1-03"])[0], 0)
 
     def test_accepted_line_when_nothing_above_nit_is_left_and_no_commit_followed(self):
         comments = [comment(1, 1, f"{R0}..{R2}", [finding("R1-01", "major", "deferred"), finding("R1-02"), finding("R1-03", "nit")])]

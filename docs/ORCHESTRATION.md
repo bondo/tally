@@ -683,6 +683,8 @@ over `cap_reached`); that is the signal to mark the PR READY (§7.5). An impleme
 with `tasks.py --followups … --json followups`, minus the repo-wide review issues, which it does not tell apart yet, for the state issue. The deferral is in the decision comment at once; the PR review table
 is refreshed at batch close and no later than when the PR is declared ready.
 
+`scripts/defer.py --pr N --finding ID --target Mx --decider SESSION --not-small TEXT --criteria-independent TEXT --not-regression TEXT [--dry-run]` applies the §2 gate from the latest finding statuses (it refuses a blocker, a finding that is not open, and a minor or nit while a blocker or major is open), sets the `area:*` and `owner-ok` labels from the finding's area, the severity and the task's risk, files the issue from the template, re-reads its labels (a missing one closes the issue and refuses), and prints the `decision` line and, when nothing above nit is left and no commit follows the reviewed range, the `accepted:` line. The judgement stays in the three reasons, which it only requires.
+
 Deferrals need no owner OK (owner decisions 7325454068 and 7325527346): the orchestrator decides a major, a protected-area finding or a finding on a `risk:high` task by the other §2 conditions and records it in the usual `decision` comment and follow-up issue, whose `Owner OK` line names owner decision 7325527346; a blocker is never deferred and a small fix is still made in the PR.
 
 ### 7.2.2 Plan review, second reviewer, escalation reviewer, escaped defects
