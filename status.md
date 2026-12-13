@@ -521,7 +521,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-24 | Account deletion&#58; the AUTH-04 list steps in DeleteAccount's order, bound in the app graph, with th… | blocked | M2-40, M2-22 | implementer |  |
 | M2-40 | Data&#58; the AUTH-04 list calls over Firebase with emulator tests, not yet called by the account del… | ready | M2-12, M2-21, M1-32 | implementer |  |
 | M2-25 | Data&#58; anonymise former members on an open list (M2.md L6, Q1 A), part 1&#58; the planner and Fire… | done | M2-19, M2-13 | implementer |  |
-| M2-25.1 | Data&#58; the open list runs the lazy anonymise of former members, read again and retried after a b… | ready | M2-25 | implementer |  |
+| M2-25.1 | Data&#58; the open list runs the lazy anonymise of former members, read again and retried after a b… | in progress | M2-25 | implementer | [#859](https://github.com/bondo/tally/issues/859) |
 | M2-26 | Last-opened store (OQ-35, privacy Q13) | done | M2-05 | implementer |  |
 | M2-27 | Export domain&#58; JSON and CSV of every list I can see (OQ-38) | done | M2-04 | implementer |  |
 | M2-28 | Export data and UI&#58; Account row, JSON or CSV choice, the system file picker | done | M2-27, M2-19 | implementer |  |
@@ -622,7 +622,7 @@ flowchart LR
     n7["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
     n8["M2-24 Account deletion: the AUTH-04 list step… (blocked)"]:::blocked
     n9["M2-40 Data: the AUTH-04 list calls over Fireb… (ready)"]:::ready
-    n10["M2-25.1 Data: the open list runs the lazy anony… (ready)"]:::ready
+    n10["M2-25.1 Data: the open list runs the lazy anony… (in progress)"]:::progress
     n11["M2-30.2 Rename list from the open list's men… (blocked)"]:::blocked
     n12["M2-30.3 Delete list (LIST-04#59; wireframe 11#59; c… (blocked)"]:::blocked
     n13["M2-31 Open list: sorted items, progress, sho… (blocked)"]:::blocked
