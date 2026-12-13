@@ -122,7 +122,7 @@ enum class AfterDenial {
     /** Plan it again on the server state ([CountedWrites.batch]) and send it. */
     Resend,
 
-    /** Tell the user (SYNC-02, PLAN 3.2): an [ItemDenial] of the [Items] repository, which M2-33 shows. */
+    /** Tell the user (SYNC-02, PLAN 3.2): an event of the [Items] repository (M2-20.2.1), which M2-33 shows. */
     Show,
 }
 

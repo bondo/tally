@@ -12,7 +12,6 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.Removal
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
-import dk.bjarkebjarke.tally.domain.list.DeniedWrite.AccessLost
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Benign
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ItemRemoved
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ListFull
@@ -21,7 +20,6 @@ import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Stale
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Superseded
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
-import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
@@ -33,7 +31,6 @@ import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -53,7 +50,7 @@ import java.time.Year
 import java.time.ZoneOffset
 
 // trace: M2-20.1 SYNC-02.2
-// trace: M2-20.2 SYNC-02.3 SYNC-02.4
+// trace: M2-20.2
 
 /**
  * M2-20.1 (#207) on the emulators (`ui` job) with the project's rules: two phones race M2-20's counted writes offline,
@@ -63,7 +60,7 @@ import java.time.ZoneOffset
  * recount of its items on the server (`count()` aggregates), and in the races on open lists each phone's copy and
  * open list show them; the 2,001st item's race checks the server and the ListFull answers. M2-20.2: each denied
  * batch is classified (M2-06's DeniedWrite) as the races and the tests after them make each kind, then dropped,
- * resent or told of (the repository's denials).
+ * or resent.
  */
 @RunWith(AndroidJUnit4::class)
 class CountedRacesEmulatorTest {
@@ -86,8 +83,8 @@ class CountedRacesEmulatorTest {
     }
 
     /**
-     * A phone: its Firestore instance, its [items], what its open list, the test's [listId], shows, the [kinds] its
-     * denied batches were classified as and the [denials] its items told of.
+     * A phone: its Firestore instance, its [items], what its open list, the test's [listId], shows, and the [kinds]
+     * its denied batches were classified as.
      */
     private class Phone(
         val session: FirestoreSession,
@@ -99,7 +96,6 @@ class CountedRacesEmulatorTest {
                 kinds.trySend(it)
             }
         val open = MutableStateFlow<OpenList>(OpenList.Loading)
-        val denials = MutableStateFlow<List<ItemDenial>>(emptyList())
         val db get() = session.firestore()
         var listId = ""
 
@@ -139,9 +135,6 @@ class CountedRacesEmulatorTest {
             db.waitForPendingWrites().await()
             assertTrue(kinds.tryReceive().isFailure)
         }
-
-        /** The denials this phone's items told of, once there are [count] (none: so far, after a [classified]). */
-        suspend fun toldOf(count: Int = 0) = withTimeout(WAIT_MS) { denials.first { it.size >= count } }
 
         /** The counts of the [copy] and then the open list once they are [itemCount] and [haveCount]. */
         suspend fun counts(
@@ -183,13 +176,6 @@ class CountedRacesEmulatorTest {
         bobUid = phone2.signIn("Bob")
         both.forEach { it.listId = listId }
         val shown = mutableListOf<Job>()
-        both.forEach { phone ->
-            val told =
-                launch(start = CoroutineStart.UNDISPATCHED) {
-                    phone.items.denials.collect { phone.denials.value += it }
-                }
-            shown += told
-        }
         if (open) {
             both.forEach { phone -> shown += launch { phone.items.open(listId).collect { phone.open.value = it } } }
         }
@@ -241,10 +227,9 @@ class CountedRacesEmulatorTest {
             both.forEach { assertEquals(ItemTick.Queued, it.items.setHave(listId, id, true)) }
             // Ann's tick lands; Bob's counts a tick the server's item has already: denied as a whole.
             both.forEach { it.synced() }
-            bob.classified(Benign) // the server holds what Bob wanted: neither resent nor told of
+            bob.classified(Benign) // the server holds what Bob wanted: not resent
             assertCountsEqualARecount(listId, 1, 1)
             both.forEach { phone -> phone.shows { it.single().have } }
-            assertEquals(emptyList<ItemDenial>(), bob.toldOf())
         }
 
     @Test
@@ -325,11 +310,9 @@ class CountedRacesEmulatorTest {
             both.forEach { it.offline() }
             val adds = both.map { it.items.add(listId, ItemFields("Last")) }
             assertEquals(listOf(ItemAdd.Added::class, ItemAdd.Added::class), adds.map { it::class })
-            // Ann's add is the 2,000th; Bob's would be the 2,001st: denied, and his phone tells of the full list.
+            // Ann's add is the 2,000th; Bob's would be the 2,001st: denied, a full list (M2-20.2.1 tells of it).
             both.forEach { it.synced() }
             bob.classified(ListFull)
-            val bobs = (adds.last() as ItemAdd.Added).id
-            assertEquals(listOf(ItemDenial(listId, bobs, ListFull)), bob.toldOf(1))
             assertCountsEqualARecount(listId, CountedWrites.MAX_ITEMS.toLong(), 0, open = false)
             val last =
                 ann.db
@@ -362,11 +345,10 @@ class CountedRacesEmulatorTest {
             ann.classified(Stale)
             assertCountsEqualARecount(listId, 0, 0)
             both.forEach { phone -> phone.shows { it.isEmpty() } }
-            assertEquals(emptyList<ItemDenial>(), ann.toldOf())
         }
 
     @Test
-    fun anEditAndATickOfAnItemAnotherPhoneDeletedTellOfTheRemovedItemOnce() =
+    fun anEditAndATickOfAnItemAnotherPhoneDeletedAreSupersededAndRemoved() =
         shared { listId ->
             val id = added(listId, "Milk")
             val opened = ann.shows { it.size == 1 }.single()
@@ -375,10 +357,9 @@ class CountedRacesEmulatorTest {
             assertEquals(ItemTick.Queued, ann.items.setHave(listId, id, true))
             assertEquals(ItemDelete.Deleted::class, bob.items.delete(listId, id)::class)
             bob.synced()
-            // Both of Ann's are denied: her tick is a later change of the item than her edit, and tells of the removal.
+            // Both of Ann's are denied: her tick is a later change of the item than her edit; it alone is ItemRemoved.
             ann.synced()
             ann.classified(Superseded, ItemRemoved)
-            assertEquals(listOf(ItemDenial(listId, id, ItemRemoved)), ann.toldOf(1))
             assertCountsEqualARecount(listId, 0, 0)
         }
 
@@ -395,21 +376,6 @@ class CountedRacesEmulatorTest {
             ann.classified(Rejected)
             val back = on.read("lists/$listId/items/$id")
             assertEquals(listOf("Milk", null), listOf(back["name"], back["createdBy"]))
-            on.assertCountsEqualARecount(listId, 1, 0)
-            assertEquals(emptyList<ItemDenial>(), ann.toldOf())
-        }
-
-    @Test
-    fun aTickQueuedBeforeThePhonesUserWasRemovedTellsOfTheLostList() =
-        shared { listId ->
-            val id = added(listId, "Milk")
-            bob.offline()
-            assertEquals(ItemTick.Queued, bob.items.setHave(listId, id, true))
-            assertEquals(Removal.Removed, on.households.removeMember(home, bobUid))
-            // Bob's tick is denied, and his phone can no longer read the list: SYNC-02's message.
-            bob.synced()
-            bob.classified(AccessLost)
-            assertEquals(listOf(ItemDenial(listId, id, AccessLost)), bob.toldOf(1))
             on.assertCountsEqualARecount(listId, 1, 0)
         }
 

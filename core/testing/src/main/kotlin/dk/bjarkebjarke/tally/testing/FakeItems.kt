@@ -4,7 +4,6 @@ import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
-import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemField
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
@@ -17,7 +16,6 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformWhile
@@ -35,9 +33,6 @@ class FakeItems(
 ) : Items {
     private val stored = MutableStateFlow<Map<String, OpenList.Open>>(emptyMap())
     private var tick = 0L
-
-    /** The denials of the screens' tests (M2-33): `tryEmit` one to tell the collectors of it. */
-    override val denials = MutableSharedFlow<ItemDenial>(extraBufferCapacity = DENIALS)
 
     /** A list and its items as the server holds them; seeding it again is another phone's change. */
     fun seed(
@@ -182,8 +177,6 @@ class FakeItems(
         stored.write(OpenList.Open(list, open.items.map { if (it.id == item.id) edited else it }))
     }
 }
-
-private const val DENIALS = 16
 
 private fun MutableStateFlow<Map<String, OpenList.Open>>.write(open: OpenList.Open) =
     update { it + (open.list.id to open) }

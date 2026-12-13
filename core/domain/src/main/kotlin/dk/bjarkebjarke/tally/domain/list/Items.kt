@@ -142,16 +142,6 @@ enum class ItemUndo {
     Failed,
 }
 
-/**
- * A denied item write the user is told of (SYNC-02, PLAN 3.2; M2-33 shows it): [kind] is [DeniedWrite.ItemRemoved],
- * [DeniedWrite.ListFull] or [DeniedWrite.AccessLost] ([CountedWrites.after]), of [itemId] on [listId].
- */
-data class ItemDenial(
-    val listId: String,
-    val itemId: String,
-    val kind: DeniedWrite,
-)
-
 /** The adder an Undo writes (M2.md L5, PLAN 3.2, owner decision 7000527780). */
 object UndoAdder {
     /**
@@ -182,12 +172,6 @@ object UndoAdder {
  */
 interface Items {
     /**
-     * The denied writes of this repository the user is told of (M2-20.2, [ItemDenial]), as they are classified: hot,
-     * so a denial while nobody collects is not kept.
-     */
-    val denials: Flow<ItemDenial>
-
-    /**
      * [listId]'s list and items with pending local writes, till the collector stops; collect each call once. Its first
      * state read from the server also nulls the uids of former members on the items (M2.md L6, Q1 A; M2-25.2).
      */
@@ -204,7 +188,7 @@ interface Items {
      * (M2-19.1): only what the user changed is written, so a field another phone changed meanwhile is kept (PLAN 3.2,
      * last write wins per field). Checked as [add] checks, then queued at once, also offline; [ItemSave.Removed] when
      * the phone's copy no longer holds the item. A queued edit the server denies is classified as the counted writes
-     * are ([denials]).
+     * are (M2-20.2).
      */
     suspend fun save(
         listId: String,

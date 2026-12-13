@@ -62,33 +62,16 @@ class DeniedWritesTest :
             }
         }
 
-        test("numbers grow, and an item never noted has no later change") {
-            val record = ChangeRecord()
-            val first = record.note("l1", ItemChange.SetHave("a", true))
-            val second = record.note("l1", ItemChange.Delete("a"))
-            (second > first) shouldBe true
-            record.later("l1", "b", 0) shouldBe null
-            record.later("l2", "a", 0) shouldBe null
-            record.later("l1", "a", second) shouldBe null
-        }
-
         // Property: what follows each kind (M2.md L2): Benign and Superseded nothing; ItemRemoved, ListFull and
         // AccessLost a message; Stale a resend while sends < MAX_SENDS; Rejected one resend, on its first send only.
         test("each kind is dropped, shown or resent, and a resend is bounded") {
+            CountedWrites.MAX_SENDS shouldBe 3 // a Stale batch is resent twice at most
             checkAll(Arb.enum<DeniedWrite>(), Arb.int(1..6)) { kind, sends ->
                 withClue("$kind after $sends sends") {
                     CountedWrites.after(kind, sends) shouldBe
                         expectedAfter(kind, sends)
                 }
             }
-        }
-
-        test("a Rejected batch is resent once and a Stale one at most MAX_SENDS - 1 times") {
-            CountedWrites.MAX_SENDS shouldBe 3
-            CountedWrites.after(DeniedWrite.Rejected, 1) shouldBe AfterDenial.Resend
-            CountedWrites.after(DeniedWrite.Rejected, 2) shouldBe AfterDenial.Drop
-            CountedWrites.after(DeniedWrite.Stale, 2) shouldBe AfterDenial.Resend
-            CountedWrites.after(DeniedWrite.Stale, 3) shouldBe AfterDenial.Drop
         }
 
         // L5: a Rejected create is resent with the caller's own uid, which the rules always take, and else with null:

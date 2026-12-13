@@ -22,7 +22,6 @@ import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemBatch
 import dk.bjarkebjarke.tally.domain.list.ItemChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
-import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemField
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
@@ -63,7 +62,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * the same instance reads, so it is bound `@Singleton` (the app's ListModule and its test module, M2-31.1) and a delete
  * and its Undo go through one instance. An open list's first state read from the server runs the lazy anonymise of
  * former members beside the screen ([FirestoreFormerMembers], M2-25.2). Every item write goes through [ItemCommits],
- * which classifies a denied one and resends it or tells of it ([denials], M2-20.2).
+ * which classifies a denied one and resends or drops it (M2-20.2).
  */
 class FirestoreItems internal constructor(
     private val session: FirestoreSession,
@@ -81,8 +80,6 @@ class FirestoreItems internal constructor(
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
     private val commits = ItemCommits(session, auth, classified)
-
-    override val denials: Flow<ItemDenial> get() = commits.denials
 
     /** `listId/itemId` of the items last deleted while the copy's `createdAt` was this phone's estimate: add unsent. */
     private val estimated: MutableSet<String> = ConcurrentHashMap.newKeySet()

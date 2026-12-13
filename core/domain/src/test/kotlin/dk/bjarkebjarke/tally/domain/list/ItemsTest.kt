@@ -6,8 +6,6 @@ import dk.bjarkebjarke.tally.testing.FakeItems
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -325,17 +323,6 @@ class ItemsTest :
                     val back = items.opened().items.single()
                     (back.createdBy to back.updatedBy) shouldBe (adder to "me")
                 }
-            }
-        }
-
-        // trace: M2-20.2
-        test("a denial the fake is given reaches the collectors of denials, for the screens' tests (M2-33)") {
-            runTest {
-                val items = FakeItems("me")
-                val removed = ItemDenial("l1", "i1", DeniedWrite.ItemRemoved)
-                val got = async(start = CoroutineStart.UNDISPATCHED) { items.denials.first() }
-                items.denials.tryEmit(removed) shouldBe true
-                got.await() shouldBe removed
             }
         }
     })

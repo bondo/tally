@@ -12,21 +12,17 @@ import dk.bjarkebjarke.tally.domain.list.ChangeRecord
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemBatch
-import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 
 /**
  * The item writes of [FirestoreItems] (M2.md L2) and what follows a denial of one (M2-20.2). Each change is noted in a
  * [ChangeRecord] when it is queued. A denied write is classified by M2-06's [CountedWrites.classify] on the list and
  * the item as the backend holds them, read in a transaction: its reads go to the backend, never to the phone's copy,
  * so they hold none of this client's pending writes (a `Source.SERVER` get merges them, [ServerView]). Then it is
- * dropped, told of ([denials]) or planned again on that state and resent ([CountedWrites.after]). Only while the
- * process lives: a write queued before a restart is sent again by Firestore, and its denial is not seen here.
+ * dropped or planned again on that state and resent ([CountedWrites.after]); telling the user is M2-20.2.1. Only
+ * while the process lives: a write queued before a restart is sent again by Firestore, and its denial is not seen here.
  * [classified] is the tests' seam: each kind, once what follows it was done.
  */
 internal class ItemCommits(
@@ -35,10 +31,6 @@ internal class ItemCommits(
     private val classified: (DeniedWrite) -> Unit,
 ) {
     private val record = ChangeRecord()
-    private val told = MutableSharedFlow<ItemDenial>(extraBufferCapacity = DENIALS)
-
-    /** The denials the user is told of (ItemRemoved, ListFull, AccessLost); hot, so none is kept for later. */
-    val denials: Flow<ItemDenial> = told.asSharedFlow()
 
     /**
      * The item write of [batch] on its item with [fields], stamped by [uid], and, when it counts something, the list's
@@ -98,8 +90,9 @@ internal class ItemCommits(
             if (server != null) {
                 val kind = CountedWrites.classify(sent.batch, server, record.later(sent.listId, itemId, sent.number))
                 when (CountedWrites.after(kind, sent.sends)) {
-                    AfterDenial.Drop -> Unit
-                    AfterDenial.Show -> told.tryEmit(ItemDenial(sent.listId, itemId, kind))
+                    AfterDenial.Drop, AfterDenial.Show -> Unit
+
+                    // M2-20.2.1 tells of a Show
                     AfterDenial.Resend -> (server as? ServerView.Readable)?.let { resend(sent, it.have) }
                 }
                 classified(kind)
@@ -154,7 +147,6 @@ internal class ItemCommits(
     )
 
     private companion object {
-        const val DENIALS = 16
         const val ITEM_COUNT = "itemCount"
         val DENIED = listOf(Code.PERMISSION_DENIED, Code.NOT_FOUND)
     }
