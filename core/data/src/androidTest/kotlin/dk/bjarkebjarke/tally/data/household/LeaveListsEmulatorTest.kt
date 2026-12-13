@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -125,13 +126,18 @@ class LeaveListsEmulatorTest {
         }
 
     @Test
-    fun theOwnersDeleteHouseholdAndTheResumedCleanupUnshareTheOwnersListsBeforeTheClear() =
+    fun theOwnersDeleteHouseholdClearsOnlyAfterItsUnshareAndTheResumedCleanupUnsharesBeforeTheClear() =
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
             val anns = shared(2)
+            schemaVersion(anns.first(), JSONObject().put("stringValue", "1")) // the rules deny its update (listInts)
             assertEquals(Deletion.Deleted, households.deleteHousehold(home))
+            assertEquals(home, read("users/$ann")["householdId"]) // the unshare was denied, so no clear came after it
+            schemaVersion(anns.first(), JSONObject().put("integerValue", "1"))
+            assertNull(SelfHealNotices(start, names).pending().first()) // the next start: the unshare, then the clear
             assertEquals(listOf(null, null), sharedWith(anns))
+            assertNull(read("users/$ann")["householdId"])
 
             val away = member(households.create("Away"))
             val again = shared(1)
@@ -179,6 +185,17 @@ class LeaveListsEmulatorTest {
     /** Each list's `sharedWith`, read from the server by its signed-in creator. */
     private suspend fun HouseholdsEmulatorTest.sharedWith(ids: List<String>) =
         ids.map { read("lists/$it")["sharedWith"] }
+
+    /** The list [id]'s `schemaVersion` set to [value] past the rules (a string fails `listInts` in every update). */
+    private fun schemaVersion(
+        id: String,
+        value: JSONObject,
+    ) {
+        val list = JSONObject().put("name", EmulatorRest.document("lists/$id"))
+        val update = list.put("fields", JSONObject().put("schemaVersion", value))
+        val mask = JSONObject().put("fieldPaths", JSONArray(listOf("schemaVersion")))
+        EmulatorRest.commitAsAdmin(JSONObject().put("update", update).put("updateMask", mask))
+    }
 
     /** Whether the rules let the signed-in user read the list [id] from the server. */
     private suspend fun HouseholdsEmulatorTest.readable(id: String) =
