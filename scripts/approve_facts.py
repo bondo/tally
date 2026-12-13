@@ -88,11 +88,11 @@ def veto_facts(api, repo, n, state_issue):
         issues = set(merge_ready.state_issues()) | ({state_issue} if state_issue else set())
     except ValueError as e:
         return "FAIL", str(e), []
-    pattern, hits, texts = re.compile(rf"[>*_`#\s]*veto\s+(?:.*?\D)?#{n}\b", re.I), [], []  # a veto is its own comment: first line starts `veto`, names #N
+    pattern, hits, texts = re.compile(r"[\W_]*veto\W*((?:#\d+(?:\s*(?:,|and|&)\s*)?)+)", re.I), [], []  # a veto comment: first line `veto #A, #B`
     for issue in sorted(issues, reverse=True):
         for c in api.pages(f"repos/{repo}/issues/{issue}/comments"):
             texts.append(c)
-            if pattern.match(((c.get("body") or "").strip() + "\n").splitlines()[0]):
+            if (m := pattern.match(((c.get("body") or "").strip() + "\n").splitlines()[0])) and str(n) in re.findall(r"#(\d+)", m.group(1)):
                 hits.append(f"#{issue} comment {c.get('id')}")
     where = ", ".join(f"#{i}" for i in sorted(issues, reverse=True))
     return ("FAIL", f"veto #{n} at {', '.join(hits)}", texts) if hits else ("PASS", f"no veto #{n} on {where}", texts)
