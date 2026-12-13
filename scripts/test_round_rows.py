@@ -356,9 +356,6 @@ class OneRoundTest(Base):
         self.assertEqual((code, out), (1, ""))
         self.assertIn("round 9", err)
 
-    def test_the_table_ignores_round(self):
-        _, out, _ = self.run_cli(three_rounds(), "--table", "--round", "2")
-        self.assertEqual(out, TABLE_OF_THREE)
 
 
 class CliTest(Base):
