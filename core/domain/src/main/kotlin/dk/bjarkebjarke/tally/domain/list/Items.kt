@@ -155,6 +155,13 @@ object UndoAdder {
         caller: String,
         list: TallyList,
     ): String? = createdBy?.takeIf { it == caller || it == list.createdBy || list.sharedWith != null }
+
+    /** Stubbed till the next commit (test first). */
+    @Suppress("UnusedParameter") // justified: a stub for the failing tests, replaced in the next commit
+    fun resent(
+        createdBy: String?,
+        caller: String,
+    ): String? = createdBy
 }
 
 /**

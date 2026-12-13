@@ -114,10 +114,39 @@ enum class DeniedWrite {
     AccessLost,
 }
 
+/** Stubbed till the next commit (test first). */
+enum class AfterDenial { Drop, Resend, Show }
+
+/** Stubbed till the next commit (test first). */
+class ChangeRecord {
+    /** Stubbed till the next commit (test first). */
+    fun note(
+        listId: String,
+        change: ItemChange,
+    ): Long = listId.length.toLong() + change.itemId.length
+
+    /** Stubbed till the next commit (test first). */
+    fun later(
+        listId: String,
+        itemId: String,
+        number: Long,
+    ): ItemChange? = ItemChange.Edit(itemId).takeIf { listId.isEmpty() && number < 0 }
+}
+
 /** Pure planning and classification of counted item writes (M2.md L2, L8; #207). */
 object CountedWrites {
     /** L8: items per list. The counted create of the 2,001st item is denied. */
     const val MAX_ITEMS = 2000
+
+    /** Stubbed till the next commit (test first). */
+    const val MAX_SENDS = 0
+
+    /** Stubbed till the next commit (test first). */
+    @Suppress("UnusedParameter") // justified: a stub for the failing tests, replaced in the next commit
+    fun after(
+        kind: DeniedWrite,
+        sends: Int,
+    ): AfterDenial = if (sends < 0) AfterDenial.Show else AfterDenial.Drop
 
     /** The add item UI says the list is full instead of adding (L8). */
     fun isFull(itemCount: Int): Boolean = itemCount >= MAX_ITEMS
