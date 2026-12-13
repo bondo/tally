@@ -218,6 +218,17 @@ class OpenListScreenTest {
         compose.onNodeWithText("Item 40").assertIsDisplayed()
     }
 
+    @Test
+    @Config(qualifiers = "en")
+    fun theProgressLineAndTheChipStayInViewWhileScrolling() {
+        val many = (1..40).map { item("i$it", "Item ${it.toString().padStart(2, '0')}", year = 1900 + it) }
+        show(loaded(many, progress = Progress(12, 40)))
+        compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToIndex(39)
+        compose.onNodeWithText("Item 40").assertIsDisplayed()
+        compose.onNodeWithText("12 of 40", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Show only missing").assertIsDisplayed()
+    }
+
     // Wrapping itself is not asserted here: Robolectric's text measurement keeps every name on one line, so only the
     // goldens at Danish 200 % (M2-31.3) can show it. These two check that a long name is shown whole.
     @Test
