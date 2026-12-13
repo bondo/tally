@@ -5,6 +5,7 @@ import dk.bjarkebjarke.tally.domain.YearsError
 import dk.bjarkebjarke.tally.testing.FakeItems
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -15,7 +16,8 @@ private fun list(
     itemCount: Int = 0,
     haveCount: Int = 0,
     deleting: Boolean = false,
-) = TallyList("l1", kind, "L", "me", null, Instant.EPOCH, Instant.EPOCH, itemCount, haveCount, deleting)
+    sharedWith: String? = null,
+) = TallyList("l1", kind, "L", "me", sharedWith, Instant.EPOCH, Instant.EPOCH, itemCount, haveCount, deleting)
 
 private fun item(
     id: String = "i1",
@@ -27,7 +29,7 @@ private fun item(
 
 private suspend fun FakeItems.opened() = (open("l1").first() as OpenList.Open)
 
-/** The items repository's contract (M2-19 to M2-20) on [FakeItems], which the screens' tests use, not Firestore. */
+/** The items repository's contract (M2-19 to M2-20.3) on [FakeItems], which the screens' tests use, not Firestore. */
 class ItemsTest :
     FunSpec({
         test("open of a list the copy does not hold ends the open list") {
@@ -266,6 +268,61 @@ class ItemsTest :
                 items.seed(list(itemCount = 2, haveCount = 1), listOf(item(have = true), item(id = "i2")))
                 (items.delete("l1", "i2") as ItemDelete.Deleted).item shouldBe item(id = "i2")
                 (items.opened().list.itemCount to items.opened().list.haveCount) shouldBe (1 to 1)
+            }
+        }
+
+        // trace: M2-20.3 ITEM-03.1
+        test("undo restores the deleted item as it was and counts it, once") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1, haveCount = 1), listOf(item(have = true, reReleaseYear = 1992)))
+                val deleted = (items.delete("l1", "i1") as ItemDelete.Deleted).item
+                items.undo("l1", deleted) shouldBe ItemUndo.Queued
+                val back = items.opened()
+                back.items.single() shouldBe deleted.copy(updatedAt = back.list.updatedAt)
+                back.items.single().updatedAt shouldNotBe deleted.updatedAt
+                (back.list.itemCount to back.list.haveCount) shouldBe (1 to 1)
+                items.undo("l1", deleted) shouldBe ItemUndo.Queued // the copy holds it again: nothing more
+                items.opened() shouldBe back
+            }
+        }
+
+        test("undo of an item not had leaves haveCount as it is") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 2, haveCount = 1), listOf(item(have = true), item(id = "i2")))
+                val deleted = (items.delete("l1", "i2") as ItemDelete.Deleted).item
+                items.undo("l1", deleted) shouldBe ItemUndo.Queued
+                (items.opened().list.itemCount to items.opened().list.haveCount) shouldBe (2 to 1)
+            }
+        }
+
+        test("undo refuses a full list, a list not in the copy and a list being deleted, and sends nothing") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = CountedWrites.MAX_ITEMS))
+                val full = items.opened()
+                items.undo("l1", item()) shouldBe ItemUndo.ListFull
+                items.opened() shouldBe full
+                items.undo("nope", item()) shouldBe ItemUndo.Failed
+                items.seed(list())
+                items.undo("l1", item(id = "")) shouldBe ItemUndo.Failed // no id to create it under
+                items.opened().items shouldBe emptyList()
+                items.seed(list(deleting = true))
+                items.undo("l1", item()) shouldBe ItemUndo.Failed
+            }
+        }
+
+        test("undo brings another adder back only as UndoAdder says: on a shared list, not on a private one") {
+            runTest {
+                val items = FakeItems("me")
+                val bobs = item().copy(createdBy = "bob", updatedBy = "bob")
+                for ((shared, adder) in listOf("home" to "bob", null to null)) {
+                    items.seed(list(sharedWith = shared))
+                    items.undo("l1", bobs) shouldBe ItemUndo.Queued
+                    val back = items.opened().items.single()
+                    (back.createdBy to back.updatedBy) shouldBe (adder to "me")
+                }
             }
         }
     })

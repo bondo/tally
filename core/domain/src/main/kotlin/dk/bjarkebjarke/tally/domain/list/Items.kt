@@ -115,7 +115,7 @@ enum class ItemTick {
 
 /** A delete (ITEM-03), queued at once as a counted batch, also offline (M2-20). */
 sealed interface ItemDelete {
-    /** The [item] as the phone's copy held it when deleted: what M2-20.3's Undo restores. */
+    /** The [item] as the phone's copy held it when deleted: what an [Items.undo] restores. */
     data class Deleted(
         val item: ListItem,
     ) : ItemDelete
@@ -127,8 +127,38 @@ sealed interface ItemDelete {
     data object Failed : ItemDelete
 }
 
+/** The Undo of a delete (ITEM-03, PLAN 3.2), queued at once as a counted create, also offline (M2-20.3). */
+enum class ItemUndo {
+    /** Queued, or nothing to send: the phone's copy holds the item again (another phone's Undo, or a second tap). */
+    Queued,
+
+    /** The list holds [CountedWrites.MAX_ITEMS] items (M2.md L8). */
+    ListFull,
+
+    /**
+     * Nobody is signed in, the list is not in the phone's copy, the deleted item has no id, or the instance a sign-out
+     * terminated.
+     */
+    Failed,
+}
+
+/** The adder an Undo writes (M2.md L5, PLAN 3.2, owner decision 7000527780). */
+object UndoAdder {
+    /**
+     * [createdBy], the deleted item's adder, where the item create rule can take it from [caller] on [list], the
+     * phone's copy: the caller, the list's creator, or anyone on a shared list (the rules check that they are a member
+     * of its household); null otherwise. On a shared list the uid of someone who left the household is sent too: the
+     * rules deny it, and M2-20.2 resends that Undo with null (DeniedWrite.Rejected).
+     */
+    fun of(
+        createdBy: String?,
+        caller: String,
+        list: TallyList,
+    ): String? = createdBy?.takeIf { it == caller || it == list.createdBy || list.sharedWith != null }
+}
+
 /**
- * The items of one list (M2-19; M2-19.1 the edit, M2-20 tick and delete, M2-20.3 Undo). Throws nothing but
+ * The items of one list (M2-19; M2-19.1 the edit, M2-20 tick and delete, M2-20.3 the Undo). Throws nothing but
  * `CancellationException`.
  */
 interface Items {
@@ -169,4 +199,15 @@ interface Items {
         listId: String,
         itemId: String,
     ): ItemDelete
+
+    /**
+     * Creates [deleted] again under its id with its fields, have and `createdAt` (OQ-37), and the adder of [UndoAdder],
+     * as M2-06's counted create (PLAN 3.2), planned on the phone's copy: nothing is sent when the copy holds the item
+     * again, and [ItemUndo.ListFull] past the cap of M2.md L8. An item deleted before its add reached the server gets
+     * the server's time as `createdAt`: the copy held only this phone's estimate.
+     */
+    suspend fun undo(
+        listId: String,
+        deleted: ListItem,
+    ): ItemUndo
 }

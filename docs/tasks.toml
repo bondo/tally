@@ -3078,7 +3078,7 @@ notes = "Split before review (section 7.1, 628 counted lines, then 653 with main
 id = "M2-20.3"
 title = "Data: items 2, the Undo of a delete as a counted create with its adder and createdAt (part 2 of M2-20)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-20"]
@@ -3102,7 +3102,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-20.1"]
-notes = "Split from M2-20 before review (section 7.1), and again in R1 of #822 (R1-03). area:sync-merge. A denied counted write (M2-20's tick and delete, M2-20.3's Undo, M2-19's add, M2-19.1's flip) and a denied edit are classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache; for example a transaction's read), with this client's last later change of the item from a per-item record of its changes, for Superseded (neither resent nor shown). Stale is planned again on the server state and resent; Rejected is resent once, an Undo with createdBy null (M2-20.3 sends a member's adder on a shared list, which the rules deny for a former member), then dropped. An Undo of an item whose create was still pending sends the phone's estimate of createdAt (a clock ahead of the server's is denied: resend it with serverTimestamp()). Messages for M2-33 (item removed, list full, access lost) as events of the Items repository; benign shows nothing. The replay after a denied create and the 'item removed' exception for it are M2-20.4. Emulator tests per DeniedWrite kind, with M2-20.1's second phone (FirebaseEmulator.secondApp). About 400 changed lines"
+notes = "Split from M2-20 before review (section 7.1), and again in R1 of #822 (R1-03). area:sync-merge. A denied counted write (M2-20's tick and delete, M2-20.3's Undo, M2-19's add, M2-19.1's flip) and a denied edit are classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache; for example a transaction's read), with this client's last later change of the item from a per-item record of its changes, for Superseded (neither resent nor shown). Stale is planned again on the server state and resent; Rejected is resent once, an Undo with createdBy null (M2-20.3 sends a member's adder on a shared list, which the rules deny for a former member), then dropped. An Undo of an item whose create was still pending when it was deleted already sends serverTimestamp() for createdAt (M2-20.3, #841) when the same FirestoreItems instance made the delete (it is bound @Singleton for that, M2-31.1), so a phone clock ahead of the server's needs no resend. Messages for M2-33 (item removed, list full, access lost) as events of the Items repository; benign shows nothing. The replay after a denied create and the 'item removed' exception for it are M2-20.4. Emulator tests per DeniedWrite kind, with M2-20.1's second phone (FirebaseEmulator.secondApp). About 400 changed lines"
 
 [[task]]
 id = "M2-20.4"
