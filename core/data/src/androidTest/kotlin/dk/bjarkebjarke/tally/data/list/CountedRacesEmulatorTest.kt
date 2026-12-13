@@ -1,0 +1,303 @@
+package dk.bjarkebjarke.tally.data.list
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.SecondPhone
+import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
+import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.data.household.inviteCode
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.list.CountedWrites
+import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemTick
+import dk.bjarkebjarke.tally.domain.list.ItemUndo
+import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListItem
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSharing
+import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+// trace: M2-20.1 SYNC-02.2
+
+/**
+ * M2-20.1 (#207) on the emulators (`ui` job) with the project's rules: two phones race M2-20's counted writes offline,
+ * Ann on the test's app and Bob on a [SecondPhone] with its own Auth, copy and write queue, on Ann's list shared with
+ * the household both are in. Each phone plans its batch on its own copy; the rules deny a batch whose count the
+ * server's item does not make (M2.md L2) as a whole. After each race the list's `itemCount` and `haveCount` equal a
+ * recount of its items on the server (`count()` aggregates), and in the races on open lists each phone's copy and
+ * open list show them; the 2,001st item's race checks the server and the ListFull answers.
+ */
+@RunWith(AndroidJUnit4::class)
+class CountedRacesEmulatorTest {
+    private val on = HouseholdsEmulatorTest()
+    private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
+    private var second: SecondPhone? = null
+    private val phone2 get() = second ?: SecondPhone(on).also { second = it }
+    private val ann by lazy { Phone(on.session, on.auth) }
+    private val bob by lazy { Phone(phone2.session, phone2.auth) }
+
+    @Before
+    fun setUp() = on.setUp()
+
+    @After
+    fun tearDown() {
+        second?.tearDown()
+        on.tearDown()
+    }
+
+    /** A phone: its Firestore instance, its [items] and what its open list, the test's [listId], shows. */
+    private class Phone(
+        val session: FirestoreSession,
+        auth: FirebaseAuth,
+    ) {
+        val items = FirestoreItems(session, auth)
+        val open = MutableStateFlow<OpenList>(OpenList.Loading)
+        val db get() = session.firestore()
+        var listId = ""
+
+        /**
+         * Once this phone's copy of the list has no unsent write and [test] passes on its list doc and items. Every
+         * counted batch writes the list doc, so a copy still showing a batch planned offline cannot pass, nor can one
+         * whose denied batch was not taken back: the copy after the sync, which [open] may not show yet. It waits for
+         * the open list first, whose listener puts the list doc in the copy: a cache read of a doc not there throws.
+         */
+        suspend fun copy(test: (DocumentSnapshot, List<ListItem>) -> Boolean) {
+            open.first { it is OpenList.Open }
+            while (true) {
+                val list = db.document("lists/$listId").get(Source.CACHE).await()
+                val items = db.collection("lists/$listId/items").get(Source.CACHE).await()
+                if (!list.metadata.hasPendingWrites() && test(list, items.documents.mapNotNull(::item))) return
+                delay(POLL_MS)
+            }
+        }
+
+        suspend fun offline() {
+            db.disableNetwork().await()
+        }
+
+        /** Online, till the server answered every queued write of this phone, the denied ones too. */
+        suspend fun synced() {
+            db.enableNetwork().await()
+            db.waitForPendingWrites().await()
+        }
+
+        /** The counts of the [copy] and then the open list once they are [itemCount] and [haveCount]. */
+        suspend fun counts(
+            itemCount: Int,
+            haveCount: Int,
+        ) = withTimeout(WAIT_MS) {
+            val counts = listOf(itemCount, haveCount)
+            copy { list, _ -> listOf("itemCount", "haveCount").map { list.getLong(it)?.toInt() } == counts }
+            open.first { it is OpenList.Open && listOf(it.list.itemCount, it.list.haveCount) == counts }
+        }
+
+        /** The items of the [copy] and then the open list once they pass [test]. */
+        suspend fun shows(test: (List<ListItem>) -> Boolean) =
+            withTimeout(WAIT_MS) {
+                copy { _, items -> test(items) }
+                open.first { it is OpenList.Open && test(it.items) } as OpenList.Open
+            }.items
+    }
+
+    private val both get() = listOf(ann, bob)
+
+    /**
+     * [block] on Ann's new list, shared with Home, the household she and Bob are in, with Ann signed in on her phone
+     * and Bob on his; open on both phones when [open] is set.
+     */
+    private fun shared(
+        open: Boolean = true,
+        block: suspend CoroutineScope.(listId: String) -> Unit,
+    ) = on.emulatorTest {
+        on.signIn("Ann")
+        val home = on.member(on.households.create("Home"))
+        val code = checkNotNull(on.households.inviteCode(home))
+        on.signIn("Bob")
+        on.households.join(code)
+        on.signIn("Ann")
+        val listId = (lists.create(ListKind.PLAIN, "Groceries") as ListCreation.Created).id
+        ann.synced() // share reads the list from the server
+        assertEquals(ListSharing.Done, lists.share(listId))
+        phone2.signIn("Bob")
+        both.forEach { it.listId = listId }
+        val shown = mutableListOf<Job>()
+        if (open) {
+            both.forEach { phone -> shown += launch { phone.items.open(listId).collect { phone.open.value = it } } }
+        }
+        try {
+            block(listId)
+        } finally {
+            shown.forEach(Job::cancel)
+        }
+    }
+
+    /**
+     * [by]'s add of an item named [name], on the server and shown on both phones; ticked when [have] is set. The add
+     * waits for [by]'s open list: an add plans on the phone's copy of the list, which its listener fills (else Failed).
+     */
+    private suspend fun added(
+        listId: String,
+        name: String,
+        have: Boolean = false,
+        by: Phone = ann,
+    ): String {
+        withTimeout(WAIT_MS) { by.open.first { it is OpenList.Open } }
+        val id =
+            when (val add = by.items.add(listId, ItemFields(name))) {
+                is ItemAdd.Added -> add.id
+                else -> throw AssertionError("the add of $name answered $add")
+            }
+        if (have) assertEquals(ItemTick.Queued, by.items.setHave(listId, id, true))
+        by.synced()
+        both.forEach { phone -> phone.shows { it.singleOrNull { item -> item.id == id }?.have == have } }
+        return id
+    }
+
+    /** The stored counts are [itemCount] and [haveCount], and so are a recount and, when [open], both phones' lists. */
+    private suspend fun assertCountsEqualARecount(
+        listId: String,
+        itemCount: Long,
+        haveCount: Long,
+        open: Boolean = true,
+    ) {
+        on.assertCountsEqualARecount(listId, itemCount, haveCount)
+        if (open) both.forEach { it.counts(itemCount.toInt(), haveCount.toInt()) }
+    }
+
+    @Test
+    fun twoPhonesTickingOneItemOfflineCountItOnce() =
+        shared { listId ->
+            val id = added(listId, "Milk")
+            both.forEach { it.offline() }
+            both.forEach { assertEquals(ItemTick.Queued, it.items.setHave(listId, id, true)) }
+            // Ann's tick lands; Bob's counts a tick the server's item has already: denied as a whole.
+            both.forEach { it.synced() }
+            assertCountsEqualARecount(listId, 1, 1)
+            both.forEach { phone -> phone.shows { it.single().have } }
+        }
+
+    @Test
+    fun anUntickRacingAnUntickAndATickEndsAsThePhoneSyncedLastLeftIt() =
+        shared { listId ->
+            val id = added(listId, "Milk", have = true)
+            // Ann unticks; Bob unticks and ticks again. Whoever syncs last leaves the item as their copy has it.
+            for (order in listOf(listOf(ann, bob), listOf(bob, ann))) {
+                val ticked = order.last() == bob
+                both.forEach { it.offline() }
+                assertEquals(ItemTick.Queued, ann.items.setHave(listId, id, false))
+                assertEquals(ItemTick.Queued, bob.items.setHave(listId, id, false))
+                assertEquals(ItemTick.Queued, bob.items.setHave(listId, id, true))
+                // Ann first: Bob's untick is denied (the item is unticked already), his tick lands. Bob first: both of
+                // his land, then Ann's untick of the item his tick left ticked.
+                order.forEach { it.synced() }
+                assertCountsEqualARecount(listId, 1, if (ticked) 1 else 0)
+                both.forEach { phone -> phone.shows { it.single().have == ticked } }
+            }
+        }
+
+    @Test
+    fun twoPhonesDeletingOneItemOfflineCountItOnce() =
+        shared { listId ->
+            val milk = added(listId, "Milk", have = true)
+            added(listId, "Bread")
+            both.forEach { it.offline() }
+            both.forEach { assertEquals(true, (it.items.delete(listId, milk) as ItemDelete.Deleted).item.have) }
+            // Ann's delete lands; Bob's counts the delete of an item the server no longer has: denied as a whole.
+            both.forEach { it.synced() }
+            assertCountsEqualARecount(listId, 1, 0)
+            both.forEach { phone -> phone.shows { items -> items.map { it.name } == listOf("Bread") } }
+        }
+
+    @Test
+    fun anUndoAfterAnotherPhonesDeleteBringsTheItemBackWithItsAdder() =
+        shared { listId ->
+            val id = added(listId, "Milk", have = true, by = bob)
+            val before = on.read("lists/$listId/items/$id")
+            ann.offline()
+            assertEquals(ItemDelete.Deleted::class, bob.items.delete(listId, id)::class)
+            bob.synced()
+            bob.shows { it.isEmpty() }
+            // Ann, offline, has not seen Bob's delete: she deletes the item too and undoes her delete.
+            val deleted = (ann.items.delete(listId, id) as ItemDelete.Deleted).item
+            assertEquals(ItemUndo.Queued, ann.items.undo(listId, deleted))
+            // Her delete is denied (the item is gone), her Undo creates it again, counted.
+            ann.synced()
+            both.forEach { phone -> phone.shows { it.singleOrNull()?.id == id } }
+            val back = on.read("lists/$listId/items/$id")
+            // Bob's item: he, a member of the list's household, is its adder still, not Ann, whose Undo it was (L5).
+            val keys = listOf("name", "have", "createdBy", "createdAt")
+            assertEquals(keys.map { before[it] }, keys.map { back[it] })
+            val uids = listOf(phone2.auth, on.auth).map { it.currentUser?.uid }
+            assertEquals(uids, listOf(before["createdBy"], back["updatedBy"]))
+            assertCountsEqualARecount(listId, 1, 1)
+        }
+
+    @Test
+    fun ofTwoPhonesAddingThe2001stItemOfflineOneIsDeniedAndTheNextAddAnswersListFull() =
+        shared(open = false) { listId ->
+            val uid = checkNotNull(on.auth.currentUser).uid
+            val seedItem = { n: Int ->
+                val fields = arrayOf("name" to str("Item $n"), "have" to FALSE, "createdBy" to str(uid))
+                update("lists/$listId/items/seed$n", *fields)
+            }
+            val count = update("lists/$listId", "itemCount" to int(SEEDED)) // the counted adds of others
+            val writes = (0 until SEEDED).map(seedItem) + count
+            writes.chunked(PAGE).forEach { EmulatorRest.commitAsAdmin(*it.toTypedArray()) }
+            // The list as the phones' copies hold it, which the cap of M2.md L8 is checked on.
+            both.forEach {
+                it.db
+                    .document("lists/$listId")
+                    .get(Source.SERVER)
+                    .await()
+            }
+            both.forEach { it.offline() }
+            val adds = both.map { it.items.add(listId, ItemFields("Last")) }
+            assertEquals(listOf(ItemAdd.Added::class, ItemAdd.Added::class), adds.map { it::class })
+            // Ann's add is the 2,000th; Bob's would be the 2,001st: denied.
+            both.forEach { it.synced() }
+            assertCountsEqualARecount(listId, CountedWrites.MAX_ITEMS.toLong(), 0, open = false)
+            val last =
+                ann.db
+                    .collection("lists/$listId/items")
+                    .whereEqualTo("name", "Last")
+                    .get(Source.SERVER)
+                    .await()
+            assertEquals(listOf((adds.first() as ItemAdd.Added).id), last.documents.map { it.id })
+            // The next add, on a copy of the list as the server has it, answers ListFull and sends nothing.
+            both.forEach {
+                it.db
+                    .document("lists/$listId")
+                    .get(Source.SERVER)
+                    .await()
+            }
+            both.forEach { assertEquals(ItemAdd.ListFull, it.items.add(listId, ItemFields("One more"))) }
+            assertCountsEqualARecount(listId, CountedWrites.MAX_ITEMS.toLong(), 0, open = false)
+        }
+
+    private companion object {
+        const val WAIT_MS = 10_000L
+        const val POLL_MS = 50L
+        const val SEEDED = CountedWrites.MAX_ITEMS - 1
+        const val PAGE = 400 // a commit takes at most 500 writes
+        val FALSE: JSONObject = JSONObject().put("booleanValue", false)
+    }
+}

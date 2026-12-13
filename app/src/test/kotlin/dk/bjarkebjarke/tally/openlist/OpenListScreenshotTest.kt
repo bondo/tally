@@ -1,0 +1,158 @@
+package dk.bjarkebjarke.tally.openlist
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
+import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.captureGolden
+import dk.bjarkebjarke.tally.domain.list.ListItem
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.Progress
+import dk.bjarkebjarke.tally.domain.list.Sharing
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
+
+/**
+ * M2-31.3 goldens of the open list: the collection list (wireframe 05), the plain list (22) and the empty
+ * collection (13), in light and dark in English and Danish and in Danish light at 200 % font scale
+ * (owner decision Q3 A).
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class OpenListScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun collectionEnglishLight() = capture("OpenListCollection_en_light.png", collection(), false)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun collectionEnglishDark() = capture("OpenListCollection_en_dark.png", collection(), true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun collectionDanishLight() = capture("OpenListCollection_da_light.png", collection(), false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun collectionDanishDark() = capture("OpenListCollection_da_dark.png", collection(), true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun collectionDanishLight200() = capture("OpenListCollection_da_light_font200.png", collection(), false, FONT_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun plainEnglishLight() = capture("OpenListPlain_en_light.png", plain(), false)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun plainEnglishDark() = capture("OpenListPlain_en_dark.png", plain(), true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun plainDanishLight() = capture("OpenListPlain_da_light.png", plain(), false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun plainDanishDark() = capture("OpenListPlain_da_dark.png", plain(), true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun plainDanishLight200() = capture("OpenListPlain_da_light_font200.png", plain(), false, FONT_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun emptyEnglishLight() = capture("OpenListEmpty_en_light.png", emptyCollection(), false)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun emptyEnglishDark() = capture("OpenListEmpty_en_dark.png", emptyCollection(), true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun emptyDanishLight() = capture("OpenListEmpty_da_light.png", emptyCollection(), false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun emptyDanishDark() = capture("OpenListEmpty_da_dark.png", emptyCollection(), true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun emptyDanishLight200() = capture("OpenListEmpty_da_light_font200.png", emptyCollection(), false, FONT_200)
+
+    private fun capture(
+        fileName: String,
+        state: OpenListUiState,
+        dark: Boolean,
+        fontScale: Float = 1f,
+    ) {
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                TallyTheme(dark) { OpenListScreen(state) }
+            }
+        }
+        compose.onRoot().captureGolden(fileName)
+    }
+
+    private fun item(
+        id: String,
+        name: String,
+        have: Boolean,
+        year: Int? = null,
+        re: Int? = null,
+    ) = ListItem(id, name, have, year, re, "u", Instant.EPOCH, Instant.EPOCH, "u")
+
+    private fun collection() =
+        OpenListUiState.Loaded(
+            "Christmas mobiles",
+            ListKind.COLLECTION,
+            Progress(2, 4),
+            Sharing.Shared("Anna"),
+            listOf(
+                item("a", "Bell", true, 1984),
+                item("b", "Star", true, 1985, 2015),
+                item("c", "Heart", false, 1986),
+                item("d", "Angel with trumpet and two small stars, gold-plated", false, 1989),
+            ),
+            false,
+            false,
+        )
+
+    private fun plain() =
+        OpenListUiState.Loaded(
+            "Indkøb",
+            ListKind.PLAIN,
+            Progress(1, 3),
+            Sharing.Private,
+            listOf(item("a", "Milk", true), item("b", "Bread", false), item("c", "Coffee beans, dark roast", false)),
+            false,
+            false,
+        )
+
+    private fun emptyCollection() =
+        OpenListUiState.Loaded(
+            "Board games",
+            ListKind.COLLECTION,
+            Progress(0, 0),
+            Sharing.Private,
+            emptyList(),
+            false,
+            true,
+        )
+
+    private companion object {
+        const val DEVICE = "w360dp-h640dp-xhdpi"
+        const val FONT_200 = 2f
+    }
+}
