@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
@@ -22,6 +23,7 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -41,7 +43,8 @@ import org.junit.runner.RunWith
  * Ann on the test's app and Bob on a [SecondPhone] with its own Auth, copy and write queue, on Ann's list shared with
  * the household both are in. Each phone plans its batch on its own copy; the rules deny a batch whose count the
  * server's item does not make (M2.md L2) as a whole. After each race the list's `itemCount` and `haveCount` equal a
- * recount of its items on the server (`count()` aggregates), and each phone's open list shows them.
+ * recount of its items on the server (`count()` aggregates), and in the races on open lists each phone's copy and
+ * open list show them; the 2,001st item's race checks the server and the ListFull answers.
  */
 @RunWith(AndroidJUnit4::class)
 class CountedRacesEmulatorTest {
@@ -61,7 +64,7 @@ class CountedRacesEmulatorTest {
         on.tearDown()
     }
 
-    /** A phone: its Firestore instance, its [items] and what its open list shows. */
+    /** A phone: its Firestore instance, its [items] and what its open list, the test's [listId], shows. */
     private class Phone(
         val session: FirestoreSession,
         auth: FirebaseAuth,
@@ -69,6 +72,21 @@ class CountedRacesEmulatorTest {
         val items = FirestoreItems(session, auth)
         val open = MutableStateFlow<OpenList>(OpenList.Loading)
         val db get() = session.firestore()
+        var listId = ""
+
+        /**
+         * Once this phone's copy of the list has no unsent write and [test] passes on its list doc and items. Every
+         * counted batch writes the list doc, so a copy still showing a batch planned offline cannot pass, nor can one
+         * whose denied batch was not taken back: the copy after the sync, which [open] may not show yet.
+         */
+        suspend fun copy(test: (DocumentSnapshot, List<ListItem>) -> Boolean) {
+            while (true) {
+                val list = db.document("lists/$listId").get(Source.CACHE).await()
+                val items = db.collection("lists/$listId/items").get(Source.CACHE).await()
+                if (!list.metadata.hasPendingWrites() && test(list, items.documents.mapNotNull(::item))) return
+                delay(POLL_MS)
+            }
+        }
 
         suspend fun offline() {
             db.disableNetwork().await()
@@ -80,18 +98,22 @@ class CountedRacesEmulatorTest {
             db.waitForPendingWrites().await()
         }
 
-        /** The counts of the open list once they are [itemCount] and [haveCount]: a denied batch's are taken back. */
+        /** The counts of the [copy] and then the open list once they are [itemCount] and [haveCount]. */
         suspend fun counts(
             itemCount: Int,
             haveCount: Int,
         ) = withTimeout(WAIT_MS) {
             val counts = listOf(itemCount, haveCount)
+            copy { list, _ -> listOf("itemCount", "haveCount").map { list.getLong(it)?.toInt() } == counts }
             open.first { it is OpenList.Open && listOf(it.list.itemCount, it.list.haveCount) == counts }
         }
 
-        /** The items of the open list once they pass [test]. */
+        /** The items of the [copy] and then the open list once they pass [test]. */
         suspend fun shows(test: (List<ListItem>) -> Boolean) =
-            withTimeout(WAIT_MS) { open.first { it is OpenList.Open && test(it.items) } as OpenList.Open }.items
+            withTimeout(WAIT_MS) {
+                copy { _, items -> test(items) }
+                open.first { it is OpenList.Open && test(it.items) } as OpenList.Open
+            }.items
     }
 
     private val both get() = listOf(ann, bob)
@@ -114,6 +136,7 @@ class CountedRacesEmulatorTest {
         ann.synced() // share reads the list from the server
         assertEquals(ListSharing.Done, lists.share(listId))
         phone2.signIn("Bob")
+        both.forEach { it.listId = listId }
         val shown = mutableListOf<Job>()
         if (open) {
             both.forEach { phone -> shown += launch { phone.items.open(listId).collect { phone.open.value = it } } }
@@ -135,7 +158,7 @@ class CountedRacesEmulatorTest {
         have: Boolean = false,
         by: Phone = ann,
     ): String {
-        by.shows { true }
+        withTimeout(WAIT_MS) { by.open.first { it is OpenList.Open } }
         val id =
             when (val add = by.items.add(listId, ItemFields(name))) {
                 is ItemAdd.Added -> add.id
@@ -270,6 +293,7 @@ class CountedRacesEmulatorTest {
 
     private companion object {
         const val WAIT_MS = 10_000L
+        const val POLL_MS = 50L
         const val SEEDED = CountedWrites.MAX_ITEMS - 1
         const val PAGE = 400 // a commit takes at most 500 writes
         val FALSE: JSONObject = JSONObject().put("booleanValue", false)
