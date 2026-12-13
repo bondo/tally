@@ -97,8 +97,11 @@ class ReadEstimateTest :
         }
 
         test("each retry reads the pass again") {
+            // each retry first re-reads the list: 1 doc, plus the household's two when shared (R1-01)
+            ReadEstimate.deletePass(items = 0, shared = false, passes = 2) shouldBe 2 + 1 + 2
+            ReadEstimate.deletePass(items = 0, shared = true, passes = 2) shouldBe 6 + 3 + 6
             ReadEstimate.deletePass(items = 12, shared = true, passes = 3) shouldBe
-                3 * ReadEstimate.deletePass(items = 12, shared = true)
+                3 * ReadEstimate.deletePass(items = 12, shared = true) + 2 * (1 + 2)
             shouldThrow<IllegalArgumentException> { ReadEstimate.deletePass(items = 1, shared = false, passes = 0) }
             shouldThrow<IllegalArgumentException> { ReadEstimate.deletePass(items = -1, shared = false) }
             shouldThrow<IllegalArgumentException> { ReadEstimate.deletePass(items = 2001, shared = false) }
