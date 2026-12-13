@@ -2555,11 +2555,51 @@ notes = "Opus worker, one-off prompt (docs/reviews/README.md section 3.4); resul
 id = "M1-48"
 title = "R8 milestone quality review for M1 (issue 65 review catalogue)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "process"
 risk = "normal"
-depends_on = ["M1-02", "M1-03", "M1-04", "M1-05", "M1-06", "M1-07", "M1-08", "M1-09", "M1-10", "M1-11", "M1-12", "M1-13", "M1-14", "M1-15", "M1-16", "M1-17", "M1-18", "M1-19", "M1-20", "M1-21", "M1-22", "M1-24", "M1-25", "M1-122", "M1-123", "M1-125", "M1-26", "M1-27", "M1-28", "M1-29", "M1-30", "M1-60", "M1-62", "M1-31", "M1-32", "M1-33", "M1-35", "M1-36", "M1-37", "M1-38", "M1-39", "M1-40", "M1-41", "M1-42", "M1-43", "M1-44", "M1-45", "M1-46", "M1-47", "M1-49", "M1-50", "M1-51", "M1-52", "M1-53", "M1-54", "M1-68", "M1-69", "M1-82", "M2-66", "M2-67", "M2-68", "M2-69"]
-notes = "Opus worker (docs/reviews/README.md section 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace_check.py check --milestone M1; E2 and E6 do not apply to M1: no row had a class and M1 had no R10; owner decision 7576740539, T4); trace gaps become test-only M1 rows; story-to-test trace incl. START-01 and AUTH-12, escaped issues; findings target M2. Add M1-34 here and to M1-FU when PR #249 merges"
+depends_on = ["M1-02", "M1-03", "M1-04", "M1-05", "M1-06", "M1-07", "M1-08", "M1-09", "M1-10", "M1-11", "M1-12", "M1-13", "M1-14", "M1-15", "M1-16", "M1-17", "M1-18", "M1-19", "M1-20", "M1-21", "M1-22", "M1-24", "M1-25", "M1-122", "M1-123", "M1-125", "M1-26", "M1-27", "M1-28", "M1-29", "M1-30", "M1-60", "M1-62", "M1-31", "M1-32", "M1-33", "M1-35", "M1-36", "M1-37", "M1-38", "M1-39", "M1-40", "M1-41", "M1-42", "M1-43", "M1-44", "M1-45", "M1-46", "M1-47", "M1-49", "M1-50", "M1-51", "M1-52", "M1-53", "M1-54", "M1-68", "M1-69", "M1-82", "M1-34", "M2-66", "M2-67", "M2-68", "M2-69"]
+notes = "Opus worker (docs/reviews/README.md section 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace_check.py check --milestone M1; E2 and E6 do not apply to M1: no row had a class and M1 had no R10; owner decision 7576740539, T4); trace gaps become test-only M1 rows; story-to-test trace incl. START-01 and AUTH-12, escaped issues; findings target M2. Report: comment on issue 65; its trace gaps are M1-48.1 to M1-48.4"
+
+[[task]]
+id = "M1-48.1"
+title = "Trace gap: the Leave, Remove and Delete household confirmations say what happens to the lists (HH-05.2, HH-06.2, HH-06.4)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "R8 for M1 (M1-48; docs/TESTING.md section 6, E1). M2-69 (PR 818, R1-02) found no test that checks what these confirmations say beyond their opening words. Test-only, risk class C, normal env. Component level (app/src/test, beside HouseholdScreenTest): Remove from household opens its confirmation before any removal, and the body says the lists the member created go with them (wireframe 35); Delete household's body says shared lists go back to their creators and the household cannot be restored (wireframe 37); Leave's body says the user's lists go with them, with the buttons Cancel and Leave (wireframe 34). Assert the shown text in en and da, not only the resource ids. Negative cases: Cancel removes, deletes and leaves nothing. Tag `trace: M1-48.1 HH-05.2 HH-06.2 HH-06.4`. A test that fails for a real defect is filed as a bug with its own fix row. About 120 changed lines"
+
+[[task]]
+id = "M1-48.2"
+title = "Trace gap: members see each other's name and never the email, with no fallback to the email (AUTH-12.5)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "R8 for M1 (M1-48; docs/TESTING.md section 6, E1). M2-68 (PR 819) found no test. Test-only, risk class C, normal env. Component: the household screen shows each member's display name and no email anywhere, also when the app knows the signed-in user's email (HouseholdScreenTest); the member mapping of FirestoreHouseholdDetails (core/data) reads displayName only, and a member doc with no displayName is never shown with an email (negative case). Integration: a rules test that a member cannot read another member's users doc, where the email lives (tag firebase/test base.test.ts:245 if it asserts exactly that, else add the deny). Tag `trace: M1-48.2 AUTH-12.5`. About 100 changed lines"
+
+[[task]]
+id = "M1-48.3"
+title = "Trace gap: signing in again the way the account was created reaches the same account; no add-method or change-email entry (AUTH-10.4)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "R8 for M1 (M1-48; docs/TESTING.md section 6, E1). M2-68 (PR 819): no test asserts it. Test-only, risk class C, normal env. Integration (core/data/src/androidTest, Auth emulator): a password account and a Google account, each signed out and signed in again with its own method, get the same uid and keep their users doc (name and householdId). Component: the Account screen has no entry to add a sign-in method or change the email (assert its full row list, so a row added later fails the test). Tag `trace: M1-48.3 AUTH-10.4`. The 'lists as before' part is M2 data; the M2 journey rows (M2-51, M2-52) tag it at system level if they assert it. About 120 changed lines"
+
+[[task]]
+id = "M1-48.4"
+title = "Trace gap: after a password reset with two-step verification on, sign-in still needs a code (AUTH-08.4)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-49"]
+notes = "R8 for M1 (M1-48; docs/TESTING.md section 6, E1). AUTH-08.4 is tagged M1 in docs/product/stories.md, but two-step verification (AUTH-09) moved to M2-49 (owner decision 7575777540), so no M1 code can meet or test it (M2-68, PR 819). Test-only, risk class C, normal env, once M2-49 is done: an account with TOTP on resets its password, signs in with the new one and is still asked for the code (integration against the Auth emulator if it supports TOTP, else component with M2-49's fakes); negative case: an account without two-step signs in with the password alone. Tag `trace: M1-48.4 AUTH-08.4`. Owner choice (M1-48 WORKER-RESULT): retag the line to M2 in stories.md so M1 can close before M2-49; this row then moves to M2. About 80 changed lines"
 
 [[task]]
 id = "M1-34"
