@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
@@ -12,6 +13,7 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.Removal
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.AccessLost
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Benign
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ItemRemoved
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ListFull
@@ -376,6 +378,36 @@ class CountedRacesEmulatorTest {
             ann.classified(Rejected)
             val back = on.read("lists/$listId/items/$id")
             assertEquals(listOf("Milk", null), listOf(back["name"], back["createdBy"]))
+            on.assertCountsEqualARecount(listId, 1, 0)
+        }
+
+    @Test
+    fun aRejectedTickIsResentOnceThenDropped() =
+        shared { listId ->
+            val id = added(listId, "Milk")
+            ann.offline()
+            assertEquals(ItemTick.Queued, ann.items.setHave(listId, id, true))
+            FirebaseEmulator.loadWritesDeniedRules()
+            try {
+                // Nothing on the server explains the denial: resent once, denied again, then dropped.
+                ann.synced()
+                ann.classified(Rejected, Rejected)
+            } finally {
+                FirebaseEmulator.restoreProjectRules()
+            }
+            assertCountsEqualARecount(listId, 1, 0)
+        }
+
+    @Test
+    fun aTickOnAListFlaggedForDeleteMeanwhileIsNotResent() =
+        shared { listId ->
+            val id = added(listId, "Milk")
+            bob.offline()
+            assertEquals(ItemTick.Queued, bob.items.setHave(listId, id, true))
+            EmulatorRest.commitAsAdmin(update("lists/$listId", "deleting" to JSONObject().put("booleanValue", true)))
+            // A list being deleted (M2.md L4) is one the phones no longer show: its denial is not resent.
+            bob.synced()
+            bob.classified(AccessLost)
             on.assertCountsEqualARecount(listId, 1, 0)
         }
 
