@@ -386,6 +386,8 @@ Rules of thumb:
   | Open list, own | 1 list doc + n items + 1 rules read (the list doc, for the items query) |
   | Open list, shared | 1 + n + 1 + 2 (the household's two) |
   | Open list, anonymise (M2-25.2) | on each open's first state from the server: on a shared list whose items hold a uid that is neither the creator's nor the caller's (a current member's too), the members query (m member docs + 2 rules reads); per page of 3 the rules' get of the list doc (+ at most the household's two); on a shared list 1 `exists()` per former uid per page that nulls it; per read again after a benign page failure (two at most), one transaction: the list doc, the page's items and, on a shared list, their former uids' member docs, each with at most 3 rules reads; 1 per nulled item the open list's own listener returns again (every other open listener of the list returns it too) |
+  | List delete, one pass (M2-21) | the items query: n items (at least 1) + 1 rules read of the list (+ the household's two on a shared list); each page batch of 5 reads the list once (+ the household's two for a member); the list delete (+ the household's two for a member); each retry reads the pass again. A 2,000-item shared list: 2,003 query reads + 1,200 page rules reads + 2 |
+  | Delete resume at start (M2-21) | the overview's two queries with `deleting == true`, billed as the overview open |
   | Export (M2-28) | the open-list cost of every visible list, once, from the server |
   | Rename, create | writes, not reads; the overview listener returns the one changed doc |
 

@@ -15,6 +15,12 @@ object ReadEstimate {
     /** An items query's rules read the list doc. */
     const val ITEMS_LIST_READ = 1
 
+    /** The most items a list holds (PLAN 3.1). */
+    const val MAX_ITEMS = 2000
+
+    /** Items per delete batch of the list delete's pass (`ListDeletePass.PAGE`). */
+    const val DELETE_PAGE = 5
+
     /** One list of the export: its [items] and whether it is shared. */
     data class ExportList(
         val items: Int,
@@ -80,19 +86,31 @@ object ReadEstimate {
     /** A query is billed at least one read, also when it returns nothing. */
     private fun billed(documents: Int): Int = maxOf(1, documents)
 
-    /** Stub, filled in by the next commit (M2-21.1.1). */
+    /**
+     * One list delete's [passes] (M2-21, PLAN 3.1), each of a list of [items] (at most [MAX_ITEMS]): the items query
+     * (billed at least one read, plus the rules' read of the list doc and, when [shared], the household's two), each
+     * page batch of [DELETE_PAGE] reading the list doc once (and, shared, the household's two, for a member), and the
+     * list delete (shared: the household's two). A retry reads the whole pass again (R1-05, S1-01).
+     */
     fun deletePass(
         items: Int,
         shared: Boolean,
         passes: Int = 1,
-    ): Int = items * passes + if (shared) 1 else 0
+    ): Int {
+        require(items in 0..MAX_ITEMS) { "a list holds 0 to $MAX_ITEMS items" }
+        require(passes >= 1) { "a delete makes at least one pass" }
+        val household = if (shared) SHARED_RULES_READS else 0
+        val query = billed(items) + ITEMS_LIST_READ + household
+        val pageCount = (items + DELETE_PAGE - 1) / DELETE_PAGE
+        return passes * (query + pageCount * (1 + household) + household)
+    }
 
-    /** Stub, filled in by the next commit (M2-21.1.1). */
+    /** The resume at a signed-in start runs the overview's two queries with `deleting == true`, billed alike. */
     fun resumeStart(
         own: Int,
         shared: Int,
         inHousehold: Boolean,
-    ): Int = own + shared + if (inHousehold) 1 else 0
+    ): Int = overviewOpen(own, shared, inHousehold)
 
     /** The export reads each list and its items once (L17). */
     fun export(lists: List<ExportList>): Int = lists.sumOf { openList(it.items, it.shared) }
