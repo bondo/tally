@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -25,12 +26,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -38,11 +41,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import dk.bjarkebjarke.tally.EmptyStateBubble
+import dk.bjarkebjarke.tally.EmptyStateIcon
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
@@ -61,7 +68,8 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * The open list (ITEM-04, ITEM-05; wireframes 05 and 22, M2-31.2): the list's name, "n of m" with Private or
  * Shared by, fixed above the rows, and the rows of [state] in the order given. A box ticks through [onSetHave]
  * without opening the item; a tap on the rest of the row is [onEditItem]. Nothing is drawn while [state] is not
- * loaded: the empty state (M2-31.3) and the item sheets (M2-32) are other tasks.
+ * loaded: the item sheets (M2-32) are another task. An empty list shows wireframe 13 (M2-31.3), and a filter that
+ * hides every item says "You have them all".
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -110,12 +118,18 @@ fun OpenListScreen(
             Column(Modifier.fillMaxSize().padding(padding)) {
                 // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
                 Header(loaded, onShowOnlyMissing)
-                LazyColumn(
-                    Modifier.fillMaxSize().testTag(OPEN_LIST_ITEMS_TAG),
-                    contentPadding = PaddingValues(bottom = Sizes.fab * 2),
-                ) {
-                    items(loaded.rows, key = { it.id }) { row ->
-                        ItemRow(row, loaded.kind == ListKind.COLLECTION, onSetHave, onEditItem)
+                if (loaded.empty) {
+                    EmptyList(loaded.kind, Modifier.weight(1f))
+                } else if (loaded.rows.isEmpty()) {
+                    Message(R.string.open_list_have_all, Modifier.weight(1f))
+                } else {
+                    LazyColumn(
+                        Modifier.fillMaxSize().testTag(OPEN_LIST_ITEMS_TAG),
+                        contentPadding = PaddingValues(bottom = Sizes.fab * 2),
+                    ) {
+                        items(loaded.rows, key = { it.id }) { row ->
+                            ItemRow(row, loaded.kind == ListKind.COLLECTION, onSetHave, onEditItem)
+                        }
                     }
                 }
             }
@@ -138,11 +152,15 @@ private fun Header(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                stringResource(R.string.lists_progress, state.progress.have, state.progress.total),
+                if (state.empty) {
+                    stringResource(R.string.open_list_no_items)
+                } else {
+                    stringResource(R.string.lists_progress, state.progress.have, state.progress.total)
+                },
                 color = color,
                 style = style,
             )
-            Text("·", Modifier.clearAndSetSemantics {}, color = color, style = style)
+            Dot(color, style)
             val shared = state.sharing as? Sharing.Shared
             val by = shared?.by
             Row(
@@ -161,7 +179,12 @@ private fun Header(
                     style = style,
                 )
             }
+            if (state.empty && state.kind == ListKind.COLLECTION) {
+                Dot(color, style)
+                Text(stringResource(R.string.new_list_collection), color = color, style = style)
+            }
         }
+        if (state.empty) return@Column
         FilterChip(
             state.onlyMissing,
             { onShowOnlyMissing(!state.onlyMissing) },
@@ -173,6 +196,71 @@ private fun Header(
                 } else {
                     null
                 },
+        )
+    }
+}
+
+@Composable
+private fun Dot(
+    color: Color,
+    style: TextStyle,
+) = Text("·", Modifier.clearAndSetSemantics {}, color = color, style = style)
+
+/** Wireframe 13: the list has no items; a collection also says years can come now or later. */
+@Composable
+private fun EmptyList(
+    kind: ListKind,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Surface(
+            Modifier.padding(bottom = Spacing.s).size(EmptyStateBubble),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_playlist_add), null, Modifier.size(EmptyStateIcon))
+            }
+        }
+        Text(
+            stringResource(R.string.open_list_empty_title),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
+        val body =
+            if (kind ==
+                ListKind.COLLECTION
+            ) {
+                R.string.open_list_empty_body_collection
+            } else {
+                R.string.open_list_empty_body_plain
+            }
+        Text(
+            stringResource(body),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** One line in the middle of the space under the summary. */
+@Composable
+private fun Message(
+    text: Int,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier.fillMaxWidth().padding(Spacing.xl), contentAlignment = Alignment.Center) {
+        Text(
+            stringResource(text),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
         )
     }
 }
