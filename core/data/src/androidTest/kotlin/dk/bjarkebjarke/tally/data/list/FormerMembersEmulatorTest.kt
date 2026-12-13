@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -254,8 +257,11 @@ class FormerMembersEmulatorTest {
             val expected = bobs.associateWith { listOf<String?>(null, null) } + (changed to listOf(null, dan))
             assertEquals(expected, stored(listId)) // read again: Dan's updatedBy stays, Bob's createdBy goes
             assertEquals("Dune", on.read("lists/$listId/items/$changed").getString("name")) // the edit stays
+            // the read again is one transaction: the list doc, the denied page's items and its former uids' member
+            // docs, never a query, which the open list's own listeners would answer with their view (R2-01)
             val members = "households/$home/members"
-            assertEquals(listOf(members, "lists/$listId", "lists/$listId/items", members), reads)
+            val again = listOf("lists/$listId") + read.second.take(3).map { "lists/$listId/items/${it.id}" }
+            assertEquals(listOf(members) + again + "$members/${uid.getValue("Bob")}", reads)
             assertEquals(listOf(3, 3, 1), pages.map { it.size }) // the denied page, then both pages of the read again
         }
 
@@ -293,7 +299,8 @@ class FormerMembersEmulatorTest {
             }
             synced()
             assertEquals(listOf(listOf(b1)), pages) // read again once, then no pass on a deleting list (R1-01)
-            assertEquals(listOf("households/$home/members", "lists/$listId"), reads)
+            val members = "households/$home/members"
+            assertEquals(listOf(members, "lists/$listId", "lists/$listId/items/$b1", "$members/${uid["Bob"]}"), reads)
             assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), stored(listId))
         }
 
@@ -405,6 +412,32 @@ class FormerMembersEmulatorTest {
         }
 
     @Test
+    fun anOpenListsPageDeniedByAnotherPhonesEditIsSentAgainOnAReadPastItsOwnListeners() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            val (b1) = add("Bob", listId, "B1")
+            on.signIn("Ann")
+            on.removeMember(home, uid.getValue("Bob"))
+            val dan = uid.getValue("Dan")
+            val edit = JSONObject().put("name", EmulatorRest.document("lists/$listId/items/$b1"))
+            val write = JSONObject().put("update", edit.put("fields", JSONObject().put("updatedBy", str(dan))))
+            var pages = 0 // Dan's edit on his phone, past this client, just before the first page: denied
+            val former =
+                FirestoreFormerMembers(on.session, on.auth) {
+                    if (pages++ == 0) EmulatorRest.commitAsAdmin(write.put("updateMask", mask("updatedBy")))
+                }
+            val counted = FirestoreItems(on.session, on.auth, { Year.now(ZoneOffset.UTC).value }, former)
+            // the listeners' view can lag the denial (watch and write streams are not ordered), which the emulator
+            // cannot force: this runs the app's path, and the read paths above pin the transaction
+            opened(listId, counted) { shown ->
+                withTimeout(WAIT_MS) { shown.first { uids(it) == mapOf(b1 to listOf(null, dan)) } }
+            }
+            synced()
+            assertEquals(mapOf(b1 to listOf(null, dan)), stored(listId))
+            assertEquals(2, pages)
+        }
+
+    @Test
     fun anOpenFromTheCopyAloneSendsNothing() =
         on.emulatorTest {
             val (_, listId) = home()
@@ -421,6 +454,10 @@ class FormerMembersEmulatorTest {
         }
 
     private companion object {
+        fun str(value: String): JSONObject = JSONObject().put("stringValue", value)
+
+        fun mask(vararg fields: String): JSONObject = JSONObject().put("fieldPaths", JSONArray(fields.toList()))
+
         const val WAIT_MS = 10_000L
         const val QUIET_MS = 1_000L // time for a page to be queued, had the open sent one
     }
