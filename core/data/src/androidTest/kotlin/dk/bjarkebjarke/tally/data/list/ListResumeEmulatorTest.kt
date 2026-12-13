@@ -161,8 +161,9 @@ class ListResumeEmulatorTest {
     fun aMemberFlagsAndDeletesASharedListAndFinishesAnotherFlaggedOneAtTheirStart() =
         on.emulatorTest {
             val home = homeWithBob()
-            val (deleted, flagged) = listWith(6, home) to listWith(6, home)
             val kept = listWith(2, home) // shared and not flagged: neither start query may return it (R1-01)
+            // Each listWith signs Ann in on a new instance: the flagged list is made last, so her copy still has it.
+            val (deleted, flagged) = listWith(6, home) to listWith(6, home)
             deleteEndingAfter(flagged, PassStep.FLAG)
             db.waitForPendingWrites().await() // Ann's flag on the server before her phone is cleared
             on.signIn("Bob")
