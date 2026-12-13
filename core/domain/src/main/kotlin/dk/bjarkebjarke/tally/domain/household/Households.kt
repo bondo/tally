@@ -305,10 +305,7 @@ const val REMOVE_BATCH_INVITES = 6
  */
 const val INVITE_PAGE = 10
 
-/**
- * The most of the creator's own lists unshared in one page (PLAN 3.1 Leave and self-heal order; ADR 0002 (e): no rules
- * call each, 1 margin each).
- */
+/** The most own-list unshares in one page (PLAN 3.1 Leave, self-heal order; ADR 0002 (e): no call, 1 margin each). */
 const val UNSHARE_PAGE = 10
 
 /** The invite codes a batch deletes, split: the [pages] deleted first, then the ones [inBatch]. */

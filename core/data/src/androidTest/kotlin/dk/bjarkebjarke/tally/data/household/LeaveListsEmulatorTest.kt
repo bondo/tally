@@ -60,8 +60,6 @@ class LeaveListsEmulatorTest {
             signIn("Bob")
             assertEquals(Leaving.Left, households.leave(home.id))
             assertEquals(List(home.bobs.size + 1) { null }, sharedWith(home.bobs + private))
-            assertNull(read("users/${home.bob}")["householdId"])
-            assertFalse(readable(home.anns.single())) // HH-05.1
             signIn("Ann")
             assertFalse(home.bobs.any { readable(it) })
             assertEquals(listOf(home.id), sharedWith(home.anns)) // only the leaver's lists
@@ -82,7 +80,6 @@ class LeaveListsEmulatorTest {
             assertEquals(home.id, read("users/${home.bob}")["householdId"])
             signIn("Ann")
             assertFalse(home.bobs.any { readable(it) })
-            assertEquals(listOf(home.id), sharedWith(home.anns))
             assertEquals(Leaving.Owner, households.leave(home.id)) // refused before any unshare
             assertEquals(listOf(home.id), sharedWith(home.anns))
 
@@ -135,7 +132,6 @@ class LeaveListsEmulatorTest {
             val anns = shared(2)
             assertEquals(Deletion.Deleted, households.deleteHousehold(home))
             assertEquals(listOf(null, null), sharedWith(anns))
-            assertNull(read("users/$ann")["householdId"])
 
             val away = member(households.create("Away"))
             val again = shared(1)

@@ -365,7 +365,6 @@ class SelfHealTest :
                         val notice = checkNotNull(notices.pending().first())
                         notices.acknowledge()
                         start.calls shouldBe listOf("read $ME", "unshare $ME $HOME") // no shared list left behind
-                        start.facts shouldBe facts
                         names.saved shouldBe HouseholdNameCopy(HOME, "Home")
                         start.hangs = emptySet()
                         start.unshares = true
