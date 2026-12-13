@@ -58,6 +58,11 @@ def comment(cid, rnd, rng, found, verdict="changes_requested"):
             "body": "```json\n" + json.dumps(data) + "\n```\n\nWORKER-RESULT\nstatus: done\nrole: reviewer\nsession: session_r1\npr: 7\n"}
 
 
+def followup(num, fid, pr=7, author="OWNER", reason=None):
+    body = f"**Finding:** {fid} (major, area: general)\n**Source:** PR #{pr}, review round 1, batch M1-03\n"
+    return {"number": num, "author_association": author, "state_reason": reason, "body": body}
+
+
 def pr_json(title="M1-03: nine", head=HEAD):
     return {"number": 7, "title": title, "body": "Scope", "author_association": "OWNER", "head": {"ref": "m1/nine-9", "sha": head}}
 
@@ -65,11 +70,15 @@ def pr_json(title="M1-03: nine", head=HEAD):
 class FakeGh:
     """The one function the gh calls sit behind: records every call, answers the issue calls."""
 
-    def __init__(self, labels_dropped=(), create_fails=False):
-        self.calls, self.dropped, self.create_fails, self.created = [], set(labels_dropped), create_fails, None
+    def __init__(self, labels_dropped=(), create_fails=False, answers=None):
+        self.calls, self.dropped, self.create_fails, self.created, self.answers = [], set(labels_dropped), create_fails, None, answers or {}
 
     def __call__(self, argv):
         self.calls.append(list(argv))
+        if "-X" not in argv or argv[argv.index("-X") + 1] == "GET":
+            got = [v for k, v in self.answers.items() if argv[2].startswith(k)]
+            if got:
+                return subprocess.CompletedProcess(argv, 0, json.dumps(got[0]), "")
         if "-X" in argv and argv[argv.index("-X") + 1] == "POST":
             if self.create_fails:
                 return subprocess.CompletedProcess(argv, 1, "", "HTTP 403")
@@ -87,13 +96,14 @@ class FakeGh:
 
 
 class DeferTest(unittest.TestCase):
-    def run_defer(self, comments, fid="R1-02", extra=(), gh=None, pr=None, tasks=TASKS, reasons=REASONS, target="M1"):
+    def run_defer(self, comments, fid="R1-02", extra=(), gh=None, pr=None, tasks=TASKS, reasons=REASONS, target="M1", issues=()):
         gh = gh or FakeGh()
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
             (d / "pr.json").write_text(json.dumps(pr or pr_json()), encoding="utf-8")
             (d / "comments.json").write_text(json.dumps(comments), encoding="utf-8")
             (d / "tasks.toml").write_text(tasks, encoding="utf-8")
+            (d / "issues.json").write_text(json.dumps(list(issues)), encoding="utf-8")
             argv = ["--offline", str(d), "--tasks", str(d / "tasks.toml"), "--repo", "o/r", "--finding", fid, "--target", target,
                     "--decider", "session_orch", *reasons, *extra]
             out, err = io.StringIO(), io.StringIO()
@@ -241,10 +251,50 @@ class DeferTest(unittest.TestCase):
             others = [finding(f"R1-{i + 2:02d}", rng.choice(findings.SEVERITIES), rng.choice(findings.STATUSES)) for i in range(rng.randint(0, 5))]
             sev = rng.choice(("minor", "nit"))
             comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-01", sev), *others])]
-            blocked = any(f["severity"] in ("blocker", "major") and f["status"] == "open" for f in others)
+            blocked = any(f["severity"] in ("blocker", "major") and f["status"] in ("open", "disputed") for f in others)
             code, _, _, gh = self.run_defer(comments, fid="R1-01")
             self.assertEqual(code, 1 if blocked else 0, (sev, others))
             self.assertEqual(bool(gh.writes()), not blocked)
+
+    def test_a_deferral_recorded_only_by_its_follow_up_issue_counts_as_deferred(self):
+        comments = [comment(1, 1, f"{R0}..{R2}", [finding("R1-01", "major"), finding("R1-02")])]
+        code, out, _, _ = self.run_defer(comments, issues=[followup(51, "R1-01")])
+        self.assertEqual(code, 0)
+        self.assertIn("accepted: all findings above nit deferred (#51, #52)", out)
+        code, out, err, gh = self.run_defer(comments, fid="R1-01", issues=[followup(51, "R1-01")])
+        self.assertEqual((code, out, gh.calls), (1, "", []))
+        self.assertIn("R1-01 is already deferred to #51", err)
+        for issue in (followup(51, "R1-01", pr=8), followup(51, "R1-01", reason="not_planned"), followup(51, "R1-01", author="NONE")):
+            self.assertEqual(self.run_defer(comments, issues=[issue])[0], 1, issue)
+
+    def test_online_the_follow_up_issues_of_the_repo_are_read(self):
+        comments = [comment(1, 1, f"{R0}..{R2}", [finding("R1-01", "major"), finding("R1-02")])]
+        gh = FakeGh(answers={"repos/o/r/pulls/7": pr_json(), "repos/o/r/issues/7/comments": comments,
+                             "repos/o/r/issues?labels=follow-up&state=all": [followup(51, "R1-01")]})
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()) as out:
+            (Path(tmp) / "t.toml").write_text(TASKS, encoding="utf-8")
+            argv = ["--pr", "7", "--repo", "o/r", "--tasks", str(Path(tmp) / "t.toml"), "--finding", "R1-02", "--target", "M1"]
+            self.assertEqual(defer.main(argv + ["--decider", "session_orch", *REASONS], run=gh), 0)
+        self.assertIn("(#51, #52)", out.getvalue())
+
+    def test_no_accepted_line_for_a_deferred_finding_without_an_issue_or_with_nothing_above_nit_deferred(self):
+        comments = [comment(1, 1, f"{R0}..{R2}", [finding("R1-01", "major", "deferred"), finding("R1-02")])]
+        code, out, _, _ = self.run_defer(comments)
+        self.assertEqual(code, 0)
+        self.assertNotIn("accepted:", out)
+        self.assertIn("no follow-up issue names R1-01", out)
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-01")]),
+                    comment(2, 2, f"{R1}..{R2}", [finding("R1-01", status="fixed"), finding("R2-01", "nit")], "ready_nits_only")]
+        code, out, _, _ = self.run_defer(comments, fid="R2-01")
+        self.assertEqual(code, 0)
+        self.assertNotIn("accepted:", out)
+        self.assertIn("nothing above nit was deferred", out)
+
+    def test_a_disputed_major_still_blocks_a_minor(self):
+        comments = [comment(1, 1, f"{R0}..{R2}", [finding("R1-01", "major", "disputed"), finding("R1-02")])]
+        code, out, err, gh = self.run_defer(comments)
+        self.assertEqual((code, out, gh.calls), (1, "", []))
+        self.assertIn("R1-01", err)
 
 
 if __name__ == "__main__":
