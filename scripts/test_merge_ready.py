@@ -1135,6 +1135,18 @@ class OwnerBatchTests(unittest.TestCase):
         self.merged(batch_api(listed=f"#{N}@{C1[:7]} {note}"))
         self.assertEqual(merge_ready.approval_entries(f"batch approval: #{N}@{C1} {note}"), [(N, C1)])
 
+    def test_a_low_risk_record_needs_approve_facts_passing_run(self):  # owner decision 7680868799 item 1 (#884; M1-243)
+        ok = "(orchestrator session session_013srDQfxCBV8JRUKNYj3D6w, low-risk approval, 7680868799, approve_facts.py PASS)"
+        self.merged(batch_api(listed=f"#{N}@{C1[:7]} {ok}"))
+        self.merged(batch_api(listed=f"#{N}@{C1[:7]} (approver session session_013srDQh1pEYyCSyEJNiLWh7)"))  # the approver's record is unchanged
+        for bad in ("(orchestrator session session_013srDQfxCBV8JRUKNYj3D6w, low-risk approval, 7412178313 item 2)",  # the old form: no run named
+                    "(orchestrator session session_x, low-risk approval, 7680868799)", "(low-risk)", "(Low-Risk approval, approve_facts.py PASS)",
+                    "(orchestrator session session_x, low-risk approval, 7680868799, approve_facts.py FAIL)",
+                    f"{ok} (low-risk approval)", "(orchestrator session session_x, low-risk approval, 7680868799, approve_facts.py PASS) extra"):
+            with self.subTest(bad):
+                self.refused(batch_api(listed=f"#{N}@{C1[:7]} {bad}"), r"low-risk|batch approval")
+        self.assertEqual(merge_ready.low_risk_problems(f"batch approval: #{N}@{C1} {ok}"), [])
+
     def test_an_approved_sha_prefix_that_two_commits_share_is_refused(self):  # R2-02: the head listed first must not count as the approved commit
         twin = M2[:7] + "c" * 33
         self.refused(batch_api(listed=f"#{N}@{M2[:7]}", commits=[commit(M2, [twin]), commit(twin, [BASE0])]), r"not exactly one of the commits")
