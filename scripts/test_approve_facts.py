@@ -72,40 +72,31 @@ def facts(data, sha=HEAD):
 
 
 def fact(fs, item, label):
-    got = [f for f in fs if f[0] == item and f[1] == label]
+    """(status, text) of the one fact with this item and label."""
+    got = [f[2:] for f in fs if f[:2] == (item, label)]
     assert got, f"no fact {item} {label} in {fs}"
     return got[0]
 
 
-def status(fs, item, label):
-    return fact(fs, item, label)[2]
-
-
-def text(fs, item, label):
-    return fact(fs, item, label)[3]
-
-
 class Items(unittest.TestCase):
-    def test_all_pass(self):
+    def test_all_pass_and_a_moved_head_fails(self):
         fs = facts(world())
         for item, label in (("1", "head"), ("3", "size"), ("3", "test-first"), ("5", "checks"), ("6", "closing"), ("7", "veto")):
-            self.assertEqual(status(fs, item, label), "PASS", fs)
+            self.assertEqual(fact(fs, item, label)[0], "PASS", fs)
         self.assertFalse([f for f in fs if f[2] == "FAIL"], fs)
-
-    def test_moved_head(self):
-        self.assertEqual(status(facts(world(), sha="e" * 40), "1", "head"), "FAIL")
+        self.assertEqual(fact(facts(world(), sha="e" * 40), "1", "head")[0], "FAIL")
 
     def test_size_counts_the_guard_pathspec(self):
         def sized(files):
             pr = dict(world()[f"repos/{REPO}/pulls/7"], changed_files=len(files))
-            return status(facts(world(**{f"repos/{REPO}/pulls/7/files": files, f"repos/{REPO}/pulls/7": pr})), "3", "size")
+            return fact(facts(world(**{f"repos/{REPO}/pulls/7/files": files, f"repos/{REPO}/pulls/7": pr})), "3", "size")[0]
 
         big = [{"filename": "a.kt", "additions": 300, "deletions": 201}]
         self.assertEqual(sized(big), "FAIL")
         ok = [{"filename": "a.kt", "additions": 300, "deletions": 200}, {"filename": "x.png", "additions": 9000, "deletions": 0},
               {"filename": "gradle/wrapper/g.jar", "additions": 9, "deletions": 0}, {"filename": "app/a.lock", "additions": 9000, "deletions": 0}]
         self.assertEqual(sized(ok), "PASS")
-        self.assertEqual(status(facts(world(**{f"repos/{REPO}/pulls/7/files": ok})), "3", "size"), "FAIL", "a truncated files list is never counted as small")
+        self.assertEqual(fact(facts(world(**{f"repos/{REPO}/pulls/7/files": ok})), "3", "size")[0], "FAIL", "a truncated files list is never counted as small")
 
     def test_size_excludes_match_guards_sh(self):
         text = (Path(__file__).resolve().parent / "guards.sh").read_text(encoding="utf-8")
@@ -118,8 +109,8 @@ class Items(unittest.TestCase):
                       {"sha": HEAD, "parents": [{"sha": C1}], "commit": {"message": "test"}}]
         d = world(**{f"repos/{REPO}/pulls/7/commits": code_first, f"repos/{REPO}/commits/{C1}": {"files": [{"filename": "scripts/x.py"}]},
                      f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": "scripts/test_x.py"}]}})
-        self.assertEqual(status(facts(d), "3", "test-first"), "FAIL")
-        self.assertIn("scripts/x.py", text(facts(d), "3", "test-first"))
+        self.assertEqual(fact(facts(d), "3", "test-first")[0], "FAIL")
+        self.assertIn("scripts/x.py", fact(facts(d), "3", "test-first")[1])
 
     def test_test_first_one_commit_with_both_fails_and_docs_only_passes(self):
         both = {f"repos/{REPO}/pulls/7/commits": [{"sha": HEAD, "parents": [{"sha": BASE}], "commit": {"message": "m"}}],
@@ -136,25 +127,24 @@ class Items(unittest.TestCase):
 
     def test_checks(self):
         red = [{"id": 1, "name": "unit", "status": "completed", "conclusion": "failure", "app": {"id": 1}}]
-        fs = facts(world(**{f"repos/{REPO}/commits/{HEAD}/check-runs": red}))
-        self.assertEqual(status(fs, "5", "checks"), "FAIL")
+        self.assertEqual(fact(facts(world(**{f"repos/{REPO}/commits/{HEAD}/check-runs": red})), "5", "checks")[0], "FAIL")
 
     def test_closing_keywords(self):
         for where in ("body", "title"):
             pr = dict(world()[f"repos/{REPO}/pulls/7"], **{where: "Closes #12"})
-            self.assertEqual(status(facts(world(**{f"repos/{REPO}/pulls/7": pr})), "6", "closing"), "FAIL", where)
+            self.assertEqual(fact(facts(world(**{f"repos/{REPO}/pulls/7": pr})), "6", "closing")[0], "FAIL", where)
         commits = world()[f"repos/{REPO}/pulls/7/commits"]
         commits[0] = dict(commits[0], commit={"message": "fixes #3"})
-        self.assertEqual(status(facts(world(**{f"repos/{REPO}/pulls/7/commits": commits})), "6", "closing"), "FAIL")
+        self.assertEqual(fact(facts(world(**{f"repos/{REPO}/pulls/7/commits": commits})), "6", "closing")[0], "FAIL")
 
     def test_veto_on_current_and_previous_state_issue_only_for_this_pr(self):
         for issue in (merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE):
             d = world(**{f"repos/{REPO}/issues/{issue}/comments": [{"id": 9, "body": "veto #7"}]})
-            self.assertEqual(status(facts(d), "7", "veto"), "FAIL", issue)
+            self.assertEqual(fact(facts(d), "7", "veto")[0], "FAIL", issue)
         for body, want in (("veto #70, veto #17", "PASS"), ("\n veto #5, #7: hold", "FAIL"), ("Basis: 7. Veto: there is no `veto #7` on #15", "PASS"),
                            (f"batch approval: #7@{HEAD} (approver session s)\nno veto #7 on #15", "PASS"), ("I will not write veto #7\nveto #7", "PASS")):
             d = world(**{f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [{"id": 9, "body": body}]})
-            self.assertEqual(status(facts(d), "7", "veto"), want, f"a veto is its own comment whose first line starts `veto #`: {body!r}")
+            self.assertEqual(fact(facts(d), "7", "veto")[0], want, f"a veto is its own comment whose first line starts `veto #`: {body!r}")
 
 
 def deferral_world(labels=("follow-up", "severity:minor", "target:M1"), decision=True, link=True, **finding):
@@ -169,15 +159,9 @@ def deferral_world(labels=("follow-up", "severity:minor", "target:M1"), decision
 
 class Rounds(unittest.TestCase):
     def test_last_round_kind_and_head(self):
-        got = text(facts(world()), "4", "round")
-        self.assertIn("round 1", got)
-        self.assertIn("whole-diff", got)
-        self.assertIn("covers head", got)
-        self.assertNotIn("does not", got)
+        self.assertRegex(fact(facts(world()), "4", "round")[1], r"round 1 \(whole-diff\), range .*, covers head")
         delta = world(**{f"repos/{REPO}/issues/7/comments": [findings_comment(1, 2, f"{C1[:7]}..{C2[:7]}")]})
-        got = text(facts(delta), "4", "round")
-        self.assertIn("delta", got)
-        self.assertIn("does not cover head", got)
+        self.assertRegex(fact(facts(delta), "4", "round")[1], r"round 2 \(delta\), .*does not cover head")
 
     def test_malformed_block_is_a_fail_not_a_crash(self):
         bad = {"id": 3, "author_association": "OWNER", "created_at": "2026-12-01T10:00:00Z", "body": '```json\n{"round": "x", "findings": []}\n```'}
@@ -186,21 +170,15 @@ class Rounds(unittest.TestCase):
     def test_deferral_pass(self):
         self.assertEqual(next(f[2] for f in facts(deferral_world()) if f[1] == "deferral R1-01"), "PASS")
 
-    def test_deferral_without_decision_comment(self):
-        got = [f for f in facts(deferral_world(decision=False)) if f[1] == "deferral R1-01"]
-        self.assertEqual(got[0][2], "FAIL")
-        self.assertIn("decision", got[0][3])
-
-    def test_deferral_without_issue_link_or_label(self):
+    def test_deferral_without_decision_comment_issue_link_or_label(self):
+        self.assertEqual(fact(facts(deferral_world(decision=False)), "4", "deferral R1-01"), ("FAIL", "no `decision` comment names it"))
         self.assertEqual(next(f[2] for f in facts(deferral_world(link=False, decision=False)) if f[1] == "deferral R1-01"), "FAIL")
-        got = [f for f in facts(deferral_world(labels=("follow-up", "severity:minor"))) if f[1] == "deferral R1-01"]
-        self.assertEqual(got[0][2], "FAIL")
-        self.assertIn("target:", got[0][3])
+        self.assertEqual(fact(facts(deferral_world(labels=("follow-up", "severity:minor"))), "4", "deferral R1-01"), ("FAIL", "issue #52 lacks label target:"))
 
     def test_deferral_severity_rules(self):
         """FOLLOW-UPS 2: a blocker is never deferred; a major or protected-area deferral carries `owner-ok`; the severity label matches."""
         def got(labels, **finding):
-            return next(f for f in facts(deferral_world(labels, **finding)) if f[1] == "deferral R1-01")[2:]
+            return fact(facts(deferral_world(labels, **finding)), "4", "deferral R1-01")
         base = ("follow-up", "target:M1")
         for labels, finding, want in (((*base, "severity:blocker", "owner-ok"), {"severity": "blocker"}, "blocker"),
                                       ((*base, "severity:major"), {"severity": "major"}, "owner-ok"),
@@ -213,8 +191,8 @@ class Rounds(unittest.TestCase):
     def test_open_minor_is_above_nit_and_a_deferred_one_is_not(self):
         found = [{"id": "R1-01", "severity": "minor", "title": "t", "status": "open"}, {"id": "R1-02", "severity": "nit", "title": "n", "status": "open"}]
         rnd = world(**{f"repos/{REPO}/issues/7/comments": [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", found, "changes_requested")]})
-        self.assertIn("open above nit: R1-01", text(facts(rnd), "4", "round"))
-        self.assertIn("open above nit: none", text(facts(deferral_world()), "4", "round"))
+        self.assertIn("open above nit: R1-01", fact(facts(rnd), "4", "round")[1])
+        self.assertIn("open above nit: none", fact(facts(deferral_world()), "4", "round")[1])
 
 
 class Record(unittest.TestCase):
@@ -224,7 +202,9 @@ class Record(unittest.TestCase):
         self.assertEqual(approve_facts.record_line(self.ENTRIES, SESSION, ENV),
                          f"batch approval: #7@{HEAD}, #8@{'9' * 40} (approver session {SESSION})")
 
-    def test_session_must_match_environment(self):
+    def test_session_must_match_environment_and_entries_must_exist(self):
+        with self.assertRaises(approve_facts.RecordError):
+            approve_facts.record_line([], SESSION, ENV)
         for bad in ("session_other", "session_013srDQh1pEYyCSyEJNiLWh7x", "cse_013srDQh1pEYyCSyEJNiLWh7", "", "session_a b", "session_"):
             with self.assertRaises(approve_facts.RecordError, msg=bad):
                 approve_facts.record_line(self.ENTRIES, bad, ENV)
@@ -234,10 +214,6 @@ class Record(unittest.TestCase):
             self.assertIn(SESSION, approve_facts.record_line(self.ENTRIES, SESSION, env))
         with self.assertRaises(approve_facts.RecordError):
             approve_facts.record_line(self.ENTRIES, "implementer", None)
-
-    def test_no_entries(self):
-        with self.assertRaises(approve_facts.RecordError):
-            approve_facts.record_line([], SESSION, ENV)
 
     def test_line_is_an_approval_merge_ready_reads(self):
         self.assertEqual(merge_ready.approval_entries(approve_facts.record_line(self.ENTRIES, SESSION, ENV)), [(7, HEAD), (8, "9" * 40)])
@@ -255,6 +231,8 @@ class Main(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn(f"batch approval: #7@{HEAD} (approver session {SESSION})", out)
         self.assertIn("PASS", out)
+        code, out, _ = self.run_main(["--pr", "7", "--sha", HEAD])
+        self.assertEqual((code, "batch approval:" in out), (0, False), "no --record, no record line")
 
     def test_failing_pr_is_left_out_and_exit_1(self):
         code, out, _ = self.run_main(["--pr", "7", "--sha", "e" * 40, "--record", SESSION])
@@ -267,11 +245,6 @@ class Main(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertNotIn("batch approval:", out)
         self.assertIn("session", err)
-
-    def test_facts_without_record(self):
-        code, out, _ = self.run_main(["--pr", "7", "--sha", HEAD])
-        self.assertEqual(code, 0)
-        self.assertNotIn("batch approval:", out)
 
     def test_usage_errors(self):
         for argv in ([], ["--pr", "7"], ["--pr", "7", "--sha", "abc"], ["--pr", "7", "--sha", HEAD, "--pr", "8"]):
