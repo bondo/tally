@@ -63,7 +63,7 @@ data class ItemBatch(
  * go to the backend (the data layer's ItemCommits).
  */
 sealed interface ServerView {
-    /** The list is gone or no longer readable (stop sharing, removal, household deleted: SYNC-02). */
+    /** The list is gone, being deleted (L4) or no longer readable (stop sharing, removal, household deleted). */
     data object Unreadable : ServerView
 
     /** The list's stored [itemCount] and the item's `have`, null when the item does not exist. */
@@ -94,9 +94,9 @@ enum class DeniedWrite {
     Stale,
 
     /**
-     * The counts do not explain the denial (a list being deleted, L4; an Undo naming an adder the rules no longer
-     * accept, L5; a state that changed back before the read). Plan it once more on the server state and send it, an
-     * Undo with `createdBy` null (L5); if that is denied again, drop it: the listener shows the server's state.
+     * The counts do not explain the denial (an Undo naming an adder the rules no longer accept, L5; a state that
+     * changed back before the read). Plan it once more on the server state and send it, an Undo with `createdBy` null
+     * (L5); if that is denied again, drop it: the listener shows the server's state.
      */
     Rejected,
 
@@ -129,7 +129,7 @@ enum class AfterDenial {
 /**
  * This client's changes of each item, numbered in the order it made them (M2-20.2): the later change of a denied one,
  * which [CountedWrites.classify] takes, is the last change of its item noted after it. Only the last change of each
- * item is kept, as that is all [CountedWrites.classify] reads. A resend is not noted: it keeps its change's number.
+ * item is kept, for the instance's life: all that [CountedWrites.classify] reads. A resend keeps its number.
  */
 class ChangeRecord {
     private var count = 0L
@@ -160,10 +160,7 @@ object CountedWrites {
     /** L8: items per list. The counted create of the 2,001st item is denied. */
     const val MAX_ITEMS = 2000
 
-    /**
-     * How often one change is sent at most: a [Stale] batch is planned again and resent while another phone keeps
-     * changing the item between this client's read and its resend, so the resends are bounded.
-     */
+    /** How often one change is sent at most: a [Stale] one is resent while another phone keeps changing the item. */
     const val MAX_SENDS = 3
 
     /**

@@ -13,7 +13,7 @@ import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.orNull
 import io.kotest.property.checkAll
 
-// trace: M2-20.2 SYNC-02.3 SYNC-02.4
+// trace: M2-20.2
 
 private val anyNoted: Arb<Pair<String, ItemChange>> =
     Arb.bind(Arb.element("l1", "l2"), Arb.element("a", "b", "c"), Arb.int(0..3), Arb.boolean()) { list, id, kind, b ->
@@ -34,12 +34,10 @@ private fun expectedAfter(
     val resend =
         (kind == DeniedWrite.Stale && sends < CountedWrites.MAX_SENDS) || (kind == DeniedWrite.Rejected && sends == 1)
     val show = kind in setOf(DeniedWrite.ItemRemoved, DeniedWrite.ListFull, DeniedWrite.AccessLost)
-    return if (resend) {
-        AfterDenial.Resend
-    } else if (show) {
-        AfterDenial.Show
-    } else {
-        AfterDenial.Drop
+    return when {
+        resend -> AfterDenial.Resend
+        show -> AfterDenial.Show
+        else -> AfterDenial.Drop
     }
 }
 

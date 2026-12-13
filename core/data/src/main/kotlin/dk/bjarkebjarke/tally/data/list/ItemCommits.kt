@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.data.list
 import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import dk.bjarkebjarke.tally.data.household.started
@@ -17,13 +18,10 @@ import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 
 /**
- * The item writes of [FirestoreItems] (M2.md L2) and what follows a denial of one (M2-20.2). Each change is noted in a
- * [ChangeRecord] when it is queued. A denied write is classified by M2-06's [CountedWrites.classify] on the list and
- * the item as the backend holds them, read in a transaction: its reads go to the backend, never to the phone's copy,
- * so they hold none of this client's pending writes (a `Source.SERVER` get merges them, [ServerView]). Then it is
- * dropped or planned again on that state and resent ([CountedWrites.after]); telling the user is M2-20.2.1. Only
- * while the process lives: a write queued before a restart is sent again by Firestore, and its denial is not seen here.
- * [classified] is the tests' seam: each kind, once what follows it was done.
+ * The item writes of [FirestoreItems] (M2.md L2), each noted in a [ChangeRecord], and what follows a denial (M2-20.2):
+ * M2-06's [CountedWrites.classify] on the list and item read in a transaction, whose reads skip the phone's copy and
+ * so this client's pending writes ([ServerView]), then a drop or a resend ([CountedWrites.after]). Only while the
+ * process lives: a write queued before a restart is resent by Firestore, unseen here. [classified]: the tests' seam.
  */
 internal class ItemCommits(
     private val session: FirestoreSession,
@@ -69,31 +67,22 @@ internal class ItemCommits(
 
     /**
      * [sent], denied: the server's state read and classified with this client's later change of its item, then what
-     * [CountedWrites.after] says. A denied read is a list this client cannot read. Nothing when another user signed in
-     * meanwhile, or when the read fails otherwise (no connection): there is nothing to classify on, and the listener
-     * shows the server's state.
+     * [CountedWrites.after] says (M2-20.2.1 tells of a Show). A denied read is a list this client cannot read. Nothing
+     * when another user signed in or a sign-out came between (the instance of the read is no longer the session's),
+     * or when the read fails otherwise (no connection): there is nothing to classify on, and the listener shows the
+     * server's state.
      */
     private fun denied(sent: Sent) {
         if (auth.currentUser?.uid != sent.uid) return
+        val db = session.firestore()
         val itemId = sent.batch.change.itemId
-        started { serverView(sent.listId, itemId) }.addOnCompleteListener { read ->
-            val error = (read.exception as? FirebaseFirestoreException)?.code
-            val server =
-                if (read.isSuccessful) {
-                    read.result
-                } else {
-                    ServerView.Unreadable.takeIf {
-                        error ==
-                            Code.PERMISSION_DENIED
-                    }
-                }
-            if (server != null) {
+        started { serverView(db, sent.listId, itemId) }.addOnCompleteListener { read ->
+            val denied = (read.exception as? FirebaseFirestoreException)?.code == Code.PERMISSION_DENIED
+            val server = if (read.isSuccessful) read.result else ServerView.Unreadable.takeIf { denied }
+            if (server != null && auth.currentUser?.uid == sent.uid && session.holds(db)) {
                 val kind = CountedWrites.classify(sent.batch, server, record.later(sent.listId, itemId, sent.number))
-                when (CountedWrites.after(kind, sent.sends)) {
-                    AfterDenial.Drop, AfterDenial.Show -> Unit
-
-                    // M2-20.2.1 tells of a Show
-                    AfterDenial.Resend -> (server as? ServerView.Readable)?.let { resend(sent, it.have) }
+                if (CountedWrites.after(kind, sent.sends) == AfterDenial.Resend) {
+                    (server as? ServerView.Readable)?.let { resend(sent, it.have) }
                 }
                 classified(kind)
             }
@@ -118,16 +107,20 @@ internal class ItemCommits(
         }
     }
 
-    /** The list's `itemCount` and the item's `have` in one transaction's reads; a list not there is unreadable. */
+    /**
+     * The list's `itemCount` and the item's `have` in one transaction's reads; a list not there or being deleted
+     * (M2.md L4), which the open list leaves too, is unreadable.
+     */
     private fun serverView(
+        db: FirebaseFirestore,
         listId: String,
         itemId: String,
     ): Task<ServerView> {
         val list = session.list(listId)
         val item = session.items(listId).document(itemId)
-        return session.firestore().runTransaction<ServerView> { tx ->
+        return db.runTransaction<ServerView> { tx ->
             val doc = tx.get(list)
-            if (!doc.exists()) {
+            if (!doc.exists() || doc.getBoolean("deleting") == true) {
                 ServerView.Unreadable
             } else {
                 val have = tx.get(item).takeIf { it.exists() }?.let { it.getBoolean(HAVE) ?: false }

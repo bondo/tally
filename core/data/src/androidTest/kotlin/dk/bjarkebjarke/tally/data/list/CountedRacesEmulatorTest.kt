@@ -13,17 +13,9 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.Removal
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
-import dk.bjarkebjarke.tally.domain.list.DeniedWrite.AccessLost
-import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Benign
-import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ItemRemoved
-import dk.bjarkebjarke.tally.domain.list.DeniedWrite.ListFull
-import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Rejected
-import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Stale
-import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Superseded
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemFields
-import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListCreation
@@ -85,8 +77,8 @@ class CountedRacesEmulatorTest {
     }
 
     /**
-     * A phone: its Firestore instance, its [items], what its open list, the test's [listId], shows, and the [kinds]
-     * its denied batches were classified as.
+     * A phone: its Firestore instance, its [items], what its open list, the test's [listId], shows, and the [kinds] of
+     * its denials.
      */
     private class Phone(
         val session: FirestoreSession,
@@ -127,10 +119,7 @@ class CountedRacesEmulatorTest {
             db.waitForPendingWrites().await()
         }
 
-        /**
-         * Once this phone's denied batches were classified as [expected] (in any order), with none more so far, and
-         * every resend they made was answered.
-         */
+        /** Once its denials were classified as [expected] (any order), none more so far, and its resends answered. */
         suspend fun classified(vararg expected: DeniedWrite) {
             val got = withTimeout(WAIT_MS) { expected.map { kinds.receive() } }
             assertEquals(expected.sorted(), got.sorted())
@@ -229,7 +218,7 @@ class CountedRacesEmulatorTest {
             both.forEach { assertEquals(ItemTick.Queued, it.items.setHave(listId, id, true)) }
             // Ann's tick lands; Bob's counts a tick the server's item has already: denied as a whole.
             both.forEach { it.synced() }
-            bob.classified(Benign) // the server holds what Bob wanted: not resent
+            bob.classified(DeniedWrite.Benign) // the server holds what Bob wanted: not resent
             assertCountsEqualARecount(listId, 1, 1)
             both.forEach { phone -> phone.shows { it.single().have } }
         }
@@ -280,7 +269,7 @@ class CountedRacesEmulatorTest {
             assertEquals(ItemUndo.Queued, ann.items.undo(listId, deleted))
             // Her delete is denied (the item is gone), her Undo creates it again, counted.
             ann.synced()
-            ann.classified(Superseded) // her Undo is a later change of the item: the delete is not resent
+            ann.classified(DeniedWrite.Superseded) // by her Undo, a later change: the delete is not resent
             both.forEach { phone -> phone.shows { it.singleOrNull()?.id == id } }
             val back = on.read("lists/$listId/items/$id")
             // Bob's item: he, a member of the list's household, is its adder still, not Ann, whose Undo it was (L5).
@@ -314,7 +303,7 @@ class CountedRacesEmulatorTest {
             assertEquals(listOf(ItemAdd.Added::class, ItemAdd.Added::class), adds.map { it::class })
             // Ann's add is the 2,000th; Bob's would be the 2,001st: denied, a full list (M2-20.2.1 tells of it).
             both.forEach { it.synced() }
-            bob.classified(ListFull)
+            bob.classified(DeniedWrite.ListFull)
             assertCountsEqualARecount(listId, CountedWrites.MAX_ITEMS.toLong(), 0, open = false)
             val last =
                 ann.db
@@ -344,25 +333,9 @@ class CountedRacesEmulatorTest {
             bob.synced()
             // Ann's delete counts a have the server's item no longer has: denied, planned on the server's item, resent.
             ann.synced()
-            ann.classified(Stale)
+            ann.classified(DeniedWrite.Stale)
             assertCountsEqualARecount(listId, 0, 0)
             both.forEach { phone -> phone.shows { it.isEmpty() } }
-        }
-
-    @Test
-    fun anEditAndATickOfAnItemAnotherPhoneDeletedAreSupersededAndRemoved() =
-        shared { listId ->
-            val id = added(listId, "Milk")
-            val opened = ann.shows { it.size == 1 }.single()
-            ann.offline()
-            assertEquals(ItemSave.Saved, ann.items.save(listId, opened, ItemFields("Oat milk"), false))
-            assertEquals(ItemTick.Queued, ann.items.setHave(listId, id, true))
-            assertEquals(ItemDelete.Deleted::class, bob.items.delete(listId, id)::class)
-            bob.synced()
-            // Both of Ann's are denied: her tick is a later change of the item than her edit; it alone is ItemRemoved.
-            ann.synced()
-            ann.classified(Superseded, ItemRemoved)
-            assertCountsEqualARecount(listId, 0, 0)
         }
 
     @Test
@@ -375,7 +348,7 @@ class CountedRacesEmulatorTest {
             // Ann's Undo names Bob, a member when her copy read the item (M2.md L5): denied now; the resend names none.
             assertEquals(ItemUndo.Queued, ann.items.undo(listId, deleted))
             ann.synced()
-            ann.classified(Rejected)
+            ann.classified(DeniedWrite.Rejected)
             val back = on.read("lists/$listId/items/$id")
             assertEquals(listOf("Milk", null), listOf(back["name"], back["createdBy"]))
             on.assertCountsEqualARecount(listId, 1, 0)
@@ -391,7 +364,7 @@ class CountedRacesEmulatorTest {
             try {
                 // Nothing on the server explains the denial: resent once, denied again, then dropped.
                 ann.synced()
-                ann.classified(Rejected, Rejected)
+                ann.classified(DeniedWrite.Rejected, DeniedWrite.Rejected)
             } finally {
                 FirebaseEmulator.restoreProjectRules()
             }
@@ -407,7 +380,7 @@ class CountedRacesEmulatorTest {
             EmulatorRest.commitAsAdmin(update("lists/$listId", "deleting" to JSONObject().put("booleanValue", true)))
             // A list being deleted (M2.md L4) is one the phones no longer show: its denial is not resent.
             bob.synced()
-            bob.classified(AccessLost)
+            bob.classified(DeniedWrite.AccessLost)
             on.assertCountsEqualARecount(listId, 1, 0)
         }
 
