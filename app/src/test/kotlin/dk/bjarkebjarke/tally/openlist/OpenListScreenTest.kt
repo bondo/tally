@@ -26,7 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 
-// trace: M2-31.2 ITEM-04.1 ITEM-04.3 ITEM-04.4 ITEM-05.1 ITEM-05.2 ITEM-05.3 ITEM-05.4 ITEM-05.6
+// trace: M2-31.2 ITEM-04.1 ITEM-04.3 ITEM-04.4 ITEM-05.1 ITEM-05.3 ITEM-05.4
 
 private fun item(
     id: String,
@@ -40,9 +40,8 @@ private fun loaded(
     rows: List<ListItem>,
     kind: ListKind = ListKind.COLLECTION,
     sharing: Sharing = Sharing.Shared("Anna"),
-    onlyMissing: Boolean = false,
     progress: Progress = Progress(rows.count { it.have }, rows.size),
-) = OpenListUiState.Loaded("Christmas mobiles", kind, progress, sharing, rows, onlyMissing, rows.isEmpty())
+) = OpenListUiState.Loaded("Christmas mobiles", kind, progress, sharing, rows, false, rows.isEmpty())
 
 /** M2-31.2 (ITEM-04, ITEM-05; wireframes 05 and 22): what the open list screen shows and does. */
 @RunWith(RobolectricTestRunner::class)

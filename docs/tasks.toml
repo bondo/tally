@@ -3316,13 +3316,13 @@ notes = "Split from M2-31 before review. OpenListViewModel (sorted items per lis
 
 [[task]]
 id = "M2-31.2"
-title = "Open list 2: the screen of wireframes 05 and 22: summary line, Show only missing, rows with I have it, Add item (part 2 of M2-31)"
+title = "Open list 2: the screen of wireframes 05 and 22: summary line, rows with I have it, Add item (part 2 of M2-31)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31.1"]
-notes = "Split from M2-31 before review. OpenListScreen over OpenListUiState.Loaded: heading with the list name, 'n of m' and Private or Shared by <name>, rows with the checkbox labelled 'I have it: <name>' (M2.md L13) that ticks without opening the item and a row tap to edit (callbacks; the sheets are M2-32), Add item, 30+ items reachable by scrolling, long names wrap, the summary line fixed above the rows. Compose tests per criterion in en and da (ITEM-04.1, ITEM-04.3, ITEM-04.4, ITEM-05.1, ITEM-05.3, ITEM-05.4). Split 2026-12-13 (573 counted lines, decision 7666664208 on #856): the filter chip and the years of a collection row are M2-31.2.1"
+notes = "Split from M2-31 before review. OpenListScreen over OpenListUiState.Loaded: heading with the list name, 'n of m' and Private or Shared by <name>, rows with the checkbox labelled 'I have it: <name>' (M2.md L13) that ticks without opening the item and a row tap to edit (callbacks; the sheets are M2-32), Add item, 30+ items reachable by scrolling, long names wrap, the summary line fixed above the rows. Compose tests per criterion in en and da (ITEM-04.1, ITEM-04.3, ITEM-04.4, ITEM-05.1, ITEM-05.3, ITEM-05.4). Split 2026-12-13 (573 counted lines, decision 7666664208 on #855): the filter chip and the years of a collection row are M2-31.2.1"
 
 [[task]]
 id = "M2-31.2.1"
@@ -3332,7 +3332,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31.2"]
-notes = "Split from M2-31.2 on 2026-12-13 for size (573 counted lines; decision 7666664208 on #856). The 'Show only missing' FilterChip in the summary header (a check icon when on, ic_check, `open_list_show_only_missing` en and da; the view model's showOnlyMissing and onlyMissing exist already) and the years of a collection row (each only if set, 'Re-released' label, `open_list_re_released` en and da; a plain list shows none). Compose tests per criterion in en and da (ITEM-05.6, the years part of ITEM-05.2): the chip turns the filter on and off, is selected only while on, stays in view while scrolling; a year shown only if set; no years on a plain list"
+notes = "Split from M2-31.2 on 2026-12-13 for size (573 counted lines; decision 7666664208 on #855). The 'Show only missing' FilterChip in the summary header (a check icon when on, ic_check, `open_list_show_only_missing` en and da; the view model's showOnlyMissing and onlyMissing exist already) and the years of a collection row (each only if set, 'Re-released' label, `open_list_re_released` en and da; a plain list shows none). Compose tests per criterion in en and da (ITEM-05.6, the years part of ITEM-05.2): the chip turns the filter on and off, is selected only while on, stays in view while scrolling; a year shown only if set; no years on a plain list"
 
 [[task]]
 id = "M2-31.3"

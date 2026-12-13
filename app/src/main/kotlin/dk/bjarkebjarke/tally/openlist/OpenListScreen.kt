@@ -58,7 +58,7 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
 
 /**
  * The open list (ITEM-04, ITEM-05; wireframes 05 and 22, M2-31.2): the list's name, "n of m" with Private or
- * Shared by, the "Show only missing" chip and the rows of [state] in the order given. A box ticks through [onSetHave]
+ * Shared by, fixed above the rows, and the rows of [state] in the order given. A box ticks through [onSetHave]
  * without opening the item; a tap on the rest of the row is [onEditItem]. Nothing is drawn while [state] is not
  * loaded: the empty state (M2-31.3) and the item sheets (M2-32) are other tasks.
  */
@@ -124,10 +124,7 @@ fun OpenListScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Header(state: OpenListUiState.Loaded) {
-    Column(
-        Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s),
-        verticalArrangement = Arrangement.spacedBy(Spacing.s),
-    ) {
+    Column(Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s)) {
         val color = MaterialTheme.colorScheme.onSurfaceVariant
         val style = MaterialTheme.typography.bodyLarge
         FlowRow(
