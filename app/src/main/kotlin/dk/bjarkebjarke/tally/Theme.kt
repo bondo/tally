@@ -160,6 +160,9 @@ val EmptyStateIcon = 44.dp
 val SignInMarkSize = 72.dp
 val SignInButtonIconSize = 18.dp
 
+/** Wireframe 05's summary icons (Private or Shared, beside "n of m"; 18 dp); not a design token. */
+val OpenListSummaryIconSize = 18.dp
+
 @Composable
 fun TallyTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

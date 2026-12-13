@@ -40,7 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
+import dk.bjarkebjarke.tally.OpenListSummaryIconSize
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
@@ -50,8 +50,6 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import java.time.Instant
-
-private val SummaryIcon = 18.dp
 
 /** The open list's item column; tests scroll it by this tag. */
 const val OPEN_LIST_ITEMS_TAG = "open_list_items"
@@ -145,7 +143,7 @@ private fun Header(state: OpenListUiState.Loaded) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val icon = if (shared == null) R.drawable.ic_lock else R.drawable.ic_group
-                Icon(painterResource(icon), null, Modifier.size(SummaryIcon), tint = color)
+                Icon(painterResource(icon), null, Modifier.size(OpenListSummaryIconSize), tint = color)
                 Text(
                     when {
                         shared == null -> stringResource(R.string.lists_private)
