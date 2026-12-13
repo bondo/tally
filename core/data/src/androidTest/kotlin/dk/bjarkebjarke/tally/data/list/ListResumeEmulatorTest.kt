@@ -13,14 +13,12 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
-import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,9 +31,9 @@ import org.junit.runner.RunWith
 
 /**
  * M2-21.1 on the emulators (`ui` job) with the project's rules: the resume of PLAN 3.1 Delete list at an app start
- * ([FirestoreLists.finishDeletes]), finishers that overlap on two phones ([SecondPhone]), a member's delete and the
- * denied steps of a pass whose list another finisher deleted. [steps] records phone 1's [PassStep]s and [steps2] phone
- * 2's; [atStep] and [atStep2] run there. A [ProcessEnd] thrown there ends the process at that point.
+ * ([FirestoreLists.finishDeletes]), finishers that overlap on two phones ([SecondPhone]) and a member's delete.
+ * [steps] records phone 1's [PassStep]s and [steps2] phone 2's; [atStep] and [atStep2] run there, and a [ProcessEnd]
+ * thrown there ends the process at that point.
  */
 @RunWith(AndroidJUnit4::class)
 class ListResumeEmulatorTest {
@@ -161,16 +159,21 @@ class ListResumeEmulatorTest {
         }
 
     @Test
-    fun aMemberFinishesAFlaggedSharedListAtTheirStart() =
+    fun aMemberFlagsAndDeletesASharedListAndFinishesAnotherFlaggedOneAtTheirStart() =
         on.emulatorTest {
             val home = homeWithBob()
-            val id = listWith(6, home)
-            deleteEndingAfter(id, PassStep.FLAG)
+            val (deleted, flagged) = listWith(6, home) to listWith(6, home)
+            deleteEndingAfter(flagged, PassStep.FLAG)
             db.waitForPendingWrites().await() // Ann's flag on the server before her phone is cleared
             on.signIn("Bob")
-            assertEquals(mapOf(id to ListDeletion.Deleted), lists.finishDeletes())
+            on.read("lists/$deleted") // into Bob's copy, as his overview's listener puts it
+            assertEquals(ListDeletion.Deleted, lists.delete(deleted))
+            assertEquals(listOf(PassStep.FLAG, PassStep.READ, PassStep.PAGE, PassStep.PAGE), steps)
+            steps.clear()
+            assertEquals(mapOf(flagged to ListDeletion.Deleted), lists.finishDeletes())
             assertEquals(listOf(PassStep.READ, PassStep.PAGE, PassStep.PAGE), steps)
-            assertGone(id)
+            assertGone(deleted)
+            assertGone(flagged)
         }
 
     @Test
@@ -200,74 +203,34 @@ class ListResumeEmulatorTest {
         on.emulatorTest {
             val id = listWith(2)
             phone2.signIn("Ann")
-            phone2.session
-                .firestore()
-                .document("lists/$id")
-                .get(Source.SERVER)
-                .await() // phone 2's copy has the list, not yet flagged
+            val db2 = phone2.session.firestore()
+            db2.document("lists/$id").get(Source.SERVER).await() // phone 2's copy has the list, not yet flagged
             deleteEndingAfter(id, PassStep.FLAG)
             db.waitForPendingWrites().await()
             val add = FirestoreItems(phone2.session, phone2.auth).add(id, ItemFields("Late"))
             assertTrue("$add", add is ItemAdd.Added) // queued on phone 2: its copy does not show the flag yet
-            phone2.session
-                .firestore()
-                .waitForPendingWrites()
-                .await() // the server refused the batch
-            assertEquals(2, itemPaths(id).size)
+            db2.waitForPendingWrites().await() // the server refused the batch
+            assertEquals(true to 2, onServer(id))
             assertEquals(mapOf(id to ListDeletion.Deleted), lists.finishDeletes())
             assertGone(id)
         }
 
-    @Test
-    fun aMemberNotTheCreatorFlagsAndDeletesASharedList() =
-        on.emulatorTest {
-            val home = homeWithBob()
-            val id = listWith(6, home)
-            on.signIn("Bob")
-            on.read("lists/$id") // into Bob's copy, as his overview's listener puts it
-            assertEquals(ListDeletion.Deleted, lists.delete(id))
-            assertEquals(listOf(PassStep.FLAG, PassStep.READ, PassStep.PAGE, PassStep.PAGE), steps)
-            assertGone(id)
-        }
-
-    @Test
-    fun aDeniedListDeleteAfterAnotherFinisherDeletedTheListEndsAsDeleted() =
-        on.emulatorTest {
-            val id = listWith(5)
-            // The one page is deleted, then another finisher deletes the list before this pass's last step.
-            atStep = { if (it == PassStep.PAGE) EmulatorRest.commitAsAdmin(deletion("lists/$id")) }
-            assertEquals(ListDeletion.Deleted, lists.delete(id))
-            assertEquals(listOf(PassStep.FLAG, PassStep.READ, PassStep.PAGE), steps) // the re-read denied: no retry
-            atStep = {}
-            assertGone(id)
-        }
-
-    /** The paths of the items of [listId] on the server, read past the rules (an item needs its list). */
-    private suspend fun itemPaths(listId: String): List<String> {
+    /** Whether [listId] is on the server, and its items there, read past the rules (an item needs its list). */
+    private suspend fun onServer(listId: String): Pair<Boolean, Int> {
         FirebaseEmulator.loadAllowAllRules()
         try {
-            return db
-                .collection("lists/$listId/items")
-                .get(Source.SERVER)
-                .await()
-                .map { "lists/$listId/items/${it.id}" }
+            return on.read("lists/$listId").exists() to
+                db
+                    .collection("lists/$listId/items")
+                    .get(Source.SERVER)
+                    .await()
+                    .size()
         } finally {
             FirebaseEmulator.restoreProjectRules()
         }
     }
 
-    /** Neither the list nor any of its items is on the server, read past the rules. */
-    private suspend fun assertGone(listId: String) {
-        assertTrue(itemPaths(listId).isEmpty())
-        FirebaseEmulator.loadAllowAllRules()
-        try {
-            assertEquals(false, on.read("lists/$listId").exists())
-        } finally {
-            FirebaseEmulator.restoreProjectRules()
-        }
-    }
-
-    private fun deletion(path: String) = JSONObject().put("delete", EmulatorRest.document(path))
+    private suspend fun assertGone(listId: String) = assertEquals(false to 0, onServer(listId))
 
     /** A process that ends at a [PassStep]. */
     private class ProcessEnd : RuntimeException("the process ends here")

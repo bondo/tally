@@ -203,17 +203,9 @@ class ListsTest :
             }
         }
 
-        test("finishDeletes in no household runs only the createdBy query") {
-            runTest {
-                val lists = FakeLists("me")
-                lists.seed(seeded("e", "me", "h", true))
-                lists.seed(seeded("f", "you", "h", true))
-                lists.finishDeletes() shouldBe mapOf("e" to ListDeletion.Deleted)
-                lists.all.map { it.id } shouldBe listOf("f")
-            }
-        }
-
-        test("finishDeletes removes exactly the flagged lists one of its two queries returns, over any lists") {
+        test(
+            "finishDeletes removes exactly the flagged lists its queries return, also in no household, over any lists",
+        ) {
             val anyList =
                 arbitrary {
                     val sharedWith = Arb.element("h", "other").orNull().bind()
