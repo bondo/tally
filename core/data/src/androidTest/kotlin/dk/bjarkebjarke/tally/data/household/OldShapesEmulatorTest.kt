@@ -6,7 +6,6 @@ import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
-import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.Leaving
 import kotlinx.coroutines.flow.first
@@ -38,7 +37,14 @@ class OldShapesEmulatorTest {
 
     private fun fixture(block: suspend HouseholdsEmulatorTest.() -> Unit) = on.emulatorTest { on.block() }
 
-    private fun hid() = "old-${UUID.randomUUID()}"
+    /** A Firestore auto-id's shape: 20 letters and digits, which an invite code's pattern requires. */
+    private fun hid() =
+        "old" +
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(17)
 
     @Test
     fun aHouseholdWithoutTheCapKeysReadsLiveAndTakesTheFirstInviteWithTheWindowOpened() =
@@ -114,14 +120,24 @@ class OldShapesEmulatorTest {
         }
 
     @Test
-    fun aHouseholdFieldOfTheWrongTypeReadsAsTheDefinedErrorNeverACrash() =
+    fun aHouseholdFieldOfTheWrongTypeIsRefusedByTheRulesAndReadsAsRefusedNeverACrash() =
         fixture {
             val ann = signIn("Ann")
             val home = hid()
             wrongTypeDeleted(home, ann).seed()
 
-            assertNull(start.read(ann)) // the reader's failed read, not a ClassCastException
-            assertEquals(HouseholdState.Failed, FirestoreHouseholdDetails(session, auth, names).household(home).first())
+            assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Refused), start.read(ann))
+        }
+
+    @Test
+    fun aUsersDocFieldOfTheWrongTypeReadsAsNoNameAndNoHouseholdNeverACrash() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = hid()
+            wrongTypeUser(home, ann).seed()
+
+            assertNull(start.read(ann)) // `householdId` is a number: the reader's failed read
+            assertEquals(false, FirestoreNameState(session, auth).saved().first()) // `name` is a number: no name
         }
 
     @Test
@@ -133,6 +149,7 @@ class OldShapesEmulatorTest {
                 userWithoutName("h", "a"),
                 removedMarker("h", "a", "b"),
                 wrongTypeDeleted("h", "a"),
+                wrongTypeUser("h", "a"),
             )
         assertEquals(shapes.size, shapes.map { it.id }.toSet().size)
         assertTrue(shapes.all { it.docs.isNotEmpty() && it.since.isNotBlank() })

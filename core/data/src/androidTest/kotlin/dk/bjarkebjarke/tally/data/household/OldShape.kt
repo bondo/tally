@@ -119,3 +119,13 @@ internal fun wrongTypeDeleted(
                     mapOf("name" to "Home", "createdBy" to owner, "ownerUid" to owner, "deleted" to "no"),
             ),
 )
+
+/** A users doc whose `householdId` and `name` are numbers: not a shape any build wrote; a defined error. */
+internal fun wrongTypeUser(
+    hid: String,
+    uid: String,
+) = OldShape(
+    id = "wrong-type-users-doc",
+    since = "never written by a build (negative case)",
+    docs = noCapKeys(hid, uid).docs + mapOf("users/$uid" to mapOf("householdId" to 7L, "name" to 5L)),
+)
