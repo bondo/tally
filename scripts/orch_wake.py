@@ -15,7 +15,8 @@ Usage:
                  not working (Updated <age>)` line for a stale holder, and `CHECK-IN: 45 min` (a running row) or `3 h`. It reads state.md
                  and state-comments.json; the get_session status of a stale holder stays an agent call.
                  The lock lines print before an ACCIDENT hit, and exit 4 takes precedence over exit 3. A claim is `handover-ack: session_X` or
-                 `takeover: session_X` (the claimant right after the keyword); a `LOCK: claimed (waiting for handover-released)` ack is not yet the lock.
+                 `takeover: session_X` (the claimant: the first session id on the first line, within 40 characters of the colon);
+                 a `LOCK: claimed (waiting for handover-released)` ack is not yet the lock.
 
 The state issue is merge_ready.STATE_ISSUE; the tasks ref (tasks.toml and tasks.py are read from it, as in 4.3) and the
 `Inbox since:` come from the state body's JSON block. The fetch writes every file below; an empty answer or a failed call
@@ -472,7 +473,8 @@ def results_section(texts):
 
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
 CLAIM_KINDS = ("handover-ack", "takeover")
-CLAIMANT_RE = re.compile(r"\s*`?(?:handover-ack|takeover)`?\s*:\s*\**`?(session_[A-Za-z0-9]+)")  # the claimant is the session right after `kind:`
+# the claimant is the first session id on the claim's first line, 40 characters after `kind:` at most (`orchestrator #N` may come first)
+CLAIMANT_RE = re.compile(r"\s*`?(?:handover-ack|takeover)`?[ \t]*:[^\n]{0,40}?`?(session_[A-Za-z0-9]+)")
 OWNER_DECISION_RE = re.compile(r"\s*decision \(owner\b")  # the owner's records; every agent comment is posted from the owner's account too
 
 
