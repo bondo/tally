@@ -242,7 +242,9 @@ const inTest = (call: string, after = ""): string =>
     `${call}("x", async () => {\n    ${init}\n}${after});\n`;
 const init =
     "env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules: h.RULES } });";
-const hookAt = (line: number, timed: boolean) => [{ call: "beforeAll", line, timed }];
+type Found = { call: string; line: number; timed: boolean }[];
+type Case = [string, string, Found];
+const hookAt = (line: number, timed: boolean): Found => [{ call: "beforeAll", line, timed }];
 
 test.each([
     ["the timeout", hook(init, ", h.SETUP_TIMEOUT"), hookAt(1, true)],
@@ -294,6 +296,45 @@ test.each([
         inTest("test.each([1])", ", h.SETUP_TIMEOUT"),
         [{ call: "test.each", line: 1, timed: true }],
     ],
+    // R2-01, R2-02: every test and it form, and every hook.
+    ...["it.each([1])", "test.only", "it.only", "test.concurrent", "test.concurrent.each([1])"].map(
+        (call): Case => [
+            `${call} without it`,
+            inTest(call),
+            [{ call: call.replace("([1])", ""), line: 1, timed: false }],
+        ],
+    ),
+    [
+        "an it.each with it",
+        inTest("it.each([1])", ", h.SETUP_TIMEOUT"),
+        [{ call: "it.each", line: 1, timed: true }],
+    ],
+    [
+        "a tagged-template it.each without it",
+        inTest("it.each`a\n${1}`"),
+        [{ call: "it.each", line: 1, timed: false }],
+    ],
+    ...["beforeEach", "afterAll", "afterEach"].map((call): Case => [
+        `${call} without it`,
+        hook(init).replace("beforeAll", call),
+        [{ call, line: 1, timed: false }],
+    ]),
+    // S2-01: a namespace import and an aliased import of the call.
+    [
+        "the call through a namespace import",
+        hook(init.replace("initializeTestEnvironment", "rut.initializeTestEnvironment")),
+        hookAt(1, false),
+    ],
+    [
+        "the call through an aliased import",
+        `import { initializeTestEnvironment as open } from "x";\n${hook(init.replace("initializeTestEnvironment", "open"))}`,
+        hookAt(2, false),
+    ],
+    [
+        "another function named like an alias",
+        hook(init.replace("initializeTestEnvironment", "open")),
+        [],
+    ],
 ])("setupCalls reads %s", (_what, source, want) => {
     expect(setupCalls(source)).toEqual(want);
 });
@@ -302,7 +343,7 @@ test("setupCalls throws on source it cannot parse", () => {
     expect(() => setupCalls(`beforeAll(async () => {\n    ${init}\n`)).toThrow("hooks:");
 });
 
-test("every test file's test or hook that calls initializeTestEnvironment gets h.SETUP_TIMEOUT", () => {
+test("every test file's hook, test or it whose callback calls initializeTestEnvironment gets h.SETUP_TIMEOUT", () => {
     // R1-02: the constant itself stays above Jest's 5,000 ms default.
     expect(h.SETUP_TIMEOUT).toBeGreaterThan(5_000);
     const files = fs.readdirSync(__dirname).filter((f) => f.endsWith(".test.ts"));
