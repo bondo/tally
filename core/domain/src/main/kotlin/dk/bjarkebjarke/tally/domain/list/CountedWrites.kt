@@ -110,7 +110,10 @@ enum class DeniedWrite {
      */
     Superseded,
 
-    /** The list cannot be read any more: SYNC-02's message. Never for a list the client can still read. */
+    /**
+     * The list cannot be read any more or is being deleted (L4): SYNC-02's message. Never for a list the client can
+     * still read and that is not being deleted.
+     */
     AccessLost,
 }
 
