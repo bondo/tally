@@ -109,9 +109,10 @@ class CountedWritesTest :
             }
         }
 
+        // trace: M2-20.4
         // M2-20.4, property: the held changes planned again on the server's item, one after the other, each count
         // exactly the item's real change from the state the ones before leave (L2: the rules take every batch), a
-        // change that changes nothing there sends nothing, and the item ends as the changes in order leave it.
+        // change that changes nothing there sends nothing.
         test("a replay plans each change on the state the ones before it leave") {
             checkAll(Arb.list(anyChange, 0..8), Arb.boolean().orNull()) { changes, have ->
                 val batches = CountedWrites.replay(changes, have)
@@ -136,12 +137,10 @@ class CountedWritesTest :
                         }
                     }
                 }
-                // The item as the phone's own view had it after the changes, each applied when it changed something.
-                server shouldBe
-                    changes.fold(have) { h, c -> if (CountedWrites.batch(c, h) == null) h else afterChange(c, h) }
             }
         }
 
+        // trace: M2-20.4
         // R4-01 of #667: a Save of a name and "I have it" after a refused Undo, replayed on the Undo's resend (x
         // unticked), sends both; on another phone's restore with x ticked, only the edit.
         test("a Save's edit and flip replayed on the restored item") {

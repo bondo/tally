@@ -18,9 +18,10 @@ sealed interface ItemChange {
         val have: Boolean,
     ) : ItemChange
 
-    /** A name or year edit: `update()` of the changed fields only (PLAN 3.2); it does not write the list (L2). */
+    /** A name or year edit: `update()` of the changed [fields] only (PLAN 3.2); it does not write the list (L2). */
     data class Edit(
         override val itemId: String,
+        val fields: Set<ItemField> = ItemField.entries.toSet(),
     ) : ItemChange
 
     data class Delete(
