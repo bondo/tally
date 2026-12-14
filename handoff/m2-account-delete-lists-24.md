@@ -10,7 +10,10 @@ the household delete and the delete of every own list after leaving, before `use
 - Failing tests: 793bfdb (DeleteAccountTest over the server model, AppGraphTest binding, 4 emulator crash tests).
 - Implementation: 9682173 (DeleteAccount, AccountDeletion's two calls, FirebaseAccountDeletion over FirestoreAccountLists).
 - tasks.toml M2-24 done: a9c9684. Full verify green (1733 s) before the first push.
-- Verifier self-review: S1-01 minor, S1-02..S1-05 nits fixed in the next commit; S1-06, S1-07 nits kept (below).
+- Verifier self-review V-01..V-07 (046e3c5's message calls them S1-01..S1-05): V-01 minor, V-02..V-05 nits fixed in
+  046e3c5; V-06, V-07 nits kept (below).
+- Round 1: R1-01 minor fixed in 945321e (the fake counts anonymise calls); R1-02 nit (PLAN 3.3 row, ReadEstimate stays
+  with #909), R1-03 nit (V- ids), S1-01 nit (PLAN 3.1 note on the anonymise before a transfer first) in the next commit.
 
 ## Next (in order)
 1. Draft PR #923 is open (label area:sync-merge; WORKER-RESULT posted). Next: the review rounds' fixes; a full
@@ -23,7 +26,7 @@ the household delete and the delete of every own list after leaving, before `use
 - The Hilt module is unchanged: FirebaseAccountDeletion builds FirestoreAccountLists on its own Auth and session.
 
 ## Open findings
-- S1-06 nit (USERS_DOC emulator case overlaps the M1-32.3 one; kept: it adds the list asserts), S1-07 nit (no
+- V-06 nit (USERS_DOC emulator case overlaps the M1-32.3 one; kept: it adds the list asserts), V-07 nit (no
   emulator case for the last member's anonymise; fakes cover it, as the task asks): not changed.
 
 ## Commands to resume
