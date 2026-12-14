@@ -38,6 +38,7 @@ import json
 import re
 import subprocess
 import sys
+from collections import Counter
 from datetime import datetime
 from collections.abc import Callable
 from pathlib import Path
@@ -142,6 +143,8 @@ def is_usage(v: Any) -> bool:
 
 
 USAGE = kind(is_usage, "one of the ORCHESTRATION.md 3.1 usage states")
+PARKED_RX = re.compile(r"\b(parked|superseded)\b", re.I)  # a branch with no live work: counted apart in the summary (M1-248)
+NEXT_CHARS = 200  # the summary copies the block, so a long Next step is cut there (M1-248)
 STATUSES = ("running", "idle-with-result", "idle-no-result", "failed", "archived", "interrupted (usage)")
 
 TAG = pattern(r"[a-z][a-z-]*:\S+", "a session tag like pr:319 (ORCHESTRATION.md 2.1)")
@@ -155,7 +158,7 @@ SESSION_ORDER = ("id", "role", "tags", "branch", "pr", "tasks", "spawned", "expe
 BRANCH_ORDER = ("name", "holder", "pr", "in_review", "reviewed_through", "unreviewed_since", "disposition")
 SESSION_ROW = obj({"id": SESSION, "role": ROLE, "tags": list_of(TAG), "branch": nullable(TEXT), "pr": nullable(NUMBER), "tasks": list_of(TASK),
                    "spawned": TIME, "expects": TEXT, "checked": TIME, "status": one_of(*STATUSES), "note": TEXT},
-                  optional=frozenset({"note", *SESSION_DEFAULTS}))
+                  optional=frozenset({"note", "expects", "checked", *SESSION_DEFAULTS}))  # M1-248: expects needs a branch or a pr; checked is legacy
 BRANCH_ROW = obj({"name": TEXT, "holder": nullable(SESSION), "pr": nullable(NUMBER), "in_review": list_of(TASK),
                   "reviewed_through": nullable(SHA), "unreviewed_since": nullable(SHA), "disposition": TEXT},
                  optional=frozenset(BRANCH_DEFAULTS))
@@ -204,6 +207,9 @@ def normalize(data: dict[str, Any]) -> list[str]:
 def cross_checks(data: dict[str, Any]) -> list[str]:
     """Rules across rows; only called once the shape is valid."""
     errs = normalize(data)
+    for i, row in enumerate(data["sessions"]):
+        if "expects" not in row and row["branch"] is None and row["pr"] is None:
+            errs.append(f"sessions[{i}]: needs 'expects' unless it has a branch or a pr (the branch row's disposition carries it)")
     for key, label, name in (("sessions", "session", "id"), ("branches", "branch", "name")):
         seen = [row[name] for row in data[key]]
         errs += [f"duplicate {label} {x}" for x in sorted({x for x in seen if seen.count(x) > 1})]
@@ -277,7 +283,7 @@ def load(text: str) -> dict[str, Any]:
 def lean(data: dict[str, Any]) -> dict[str, Any]:
     """The canonical lean form: row fields at their default (and a holder the sessions already imply) are left out."""
     def row(r: dict[str, Any], order: tuple[str, ...], defaults: dict[str, Any]) -> dict[str, Any]:
-        return {k: r[k] for k in order if k in r and (k not in defaults or r[k] != defaults[k])}
+        return {k: r[k] for k in order if k in r and k != "checked" and (k not in defaults or r[k] != defaults[k])}
 
     out = dict(data)
     out["sessions"] = [row(r, SESSION_ORDER, SESSION_DEFAULTS) for r in data["sessions"]]
@@ -307,6 +313,13 @@ def dump(data: dict[str, Any]) -> str:
     return "{\n" + ",\n".join(rows) + "\n}"
 
 
+def short(text: str) -> str:
+    """A Next step as the summary shows it: cut at a word end after NEXT_CHARS characters (the block keeps the full text)."""
+    if len(text) <= NEXT_CHARS:
+        return text
+    return text[:NEXT_CHARS].rsplit(" ", 1)[0].rstrip(".,;:") + " … (full text in the block)"
+
+
 def summary(d: dict[str, Any]) -> str:
     o, fu = d["orchestrator"], d["follow_ups"]
     pred = f"`{o['predecessor']}`" if o["predecessor"] else "none"
@@ -317,27 +330,22 @@ def summary(d: dict[str, Any]) -> str:
         f"**Usage:** {d['usage']['state']} (read {d['usage']['read_at']})",
         f"**Follow-ups:** open follow-ups: {fu['open']} (blocker {fu['blocker']}, major {fu['major']}, "
         f"minor {fu['minor']}, nit {fu['nit']})",
-        "", "**Next**", *(f"{i}. {step}" for i, step in enumerate(d["next"], 1)),
+        "", "**Next**", *(f"{i}. {short(step)}" for i, step in enumerate(d["next"], 1)),
         "", f"**Owner queue** ({len(d['owner_queue'])})",
     ]
     for q in d["owner_queue"]:
         ref = " ".join(x for x in (q["task"], f"#{q['issue']}" if q["issue"] else None) if x)
         out.append(f"- {q['kind']}{' ' + ref if ref else ''}: {q['text']}; then {q['then']}")
-    counts = {st: sum(1 for s in d["sessions"] if s["status"] == st) for st in STATUSES}
-    out.append(f"\n**Sessions** ({len(d['sessions'])}): " + (", ".join(f"{n} {st}" for st, n in counts.items() if n) or "none"))
-    for s in d["sessions"]:  # a running session is a count; the block has its row. The others need the orchestrator's attention
-        if s["status"] == "running":
-            continue
-        where = ", ".join(x for x in (f"`{s['branch']}`" if s["branch"] else None, f"PR #{s['pr']}" if s["pr"] else None,
-                                       "claims " + ",".join(s["tasks"]) if s["tasks"] else None) if x)
-        note = f". {s['note']}" if "note" in s else ""
-        out.append(f"- `{s['id']}` {s['role']}{', ' + where if where else ''}: {s['status']} (checked {s['checked']}){note}")
-    out.append(f"\n**Branches** ({len(d['branches'])}; holder: the branch's implementer unless the block names one)")
-    for b in d["branches"]:
-        bits = [f"PR #{b['pr']}" if b["pr"] else None, "in review " + ",".join(b["in_review"]) if b["in_review"] else None,
-                f"reviewed through `{b['reviewed_through']}`" if b["reviewed_through"] else None,
-                f"unreviewed since `{b['unreviewed_since']}`" if b["unreviewed_since"] else None]
-        out.append(f"- `{b['name']}` {', '.join(x for x in bits if x)}: {b['disposition']}".replace("` : ", "`: "))
+    sessions = d["sessions"]
+    roles, states = Counter(s["role"] for s in sessions), Counter(s["status"] for s in sessions)
+    out.append(f"\n**Sessions** ({len(sessions)}): " + (", ".join(f"{n} {r}" for r, n in roles.most_common()) or "none") + "; "
+               + (", ".join(f"{states[st]} {st}" for st in STATUSES if states[st]) or "none"))
+    parked = [b for b in d["branches"] if PARKED_RX.search(b["disposition"])]
+    live = [b for b in d["branches"] if b not in parked]
+    with_pr = [b for b in live if b["pr"]]
+    kinds = [f"{len(with_pr)} with PR", f"{len(live) - len(with_pr)} without PR", f"{len(parked)} parked/superseded"]
+    out.append(f"**Branches** ({len(d['branches'])}): " + ", ".join(kinds))
+    out.append("**PRs in flight:** " + (", ".join(f"#{n}" for n in sorted({b['pr'] for b in with_pr})) or "none"))
     times = [t["next_run"] for t in d["triggers"] if t["next_run"]]
     first = min(times, key=lambda t: t if t.count(":") == 2 else t[:-1] + ":00Z") if times else None  # HH:MMZ and HH:MM:SSZ both occur
     out.append("\n**Scheduled tasks:** " + (f"{len(d['triggers'])}" + (f", next {first}" if first else "") if d["triggers"] else "none"))

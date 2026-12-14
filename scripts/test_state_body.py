@@ -24,7 +24,7 @@ STATE = {
     "usage": {"state": "ok", "read_at": "2026-11-23T05:25Z"},
     "sessions": [
         {"id": S2, "role": "implementer", "tags": ["batch:M1-14", "pr:319"], "branch": "m1/auth-data-14", "pr": 319, "tasks": ["M1-14"],
-         "spawned": "2026-11-23T01:00Z", "expects": "WORKER-RESULT + push", "checked": "2026-11-23T06:00Z",
+         "spawned": "2026-11-23T01:00Z", "expects": "WORKER-RESULT + push",
          "status": "running", "note": "fixing the conflict"},
     ],
     "branches": [
@@ -408,7 +408,10 @@ class LeanTest(unittest.TestCase):
         for gone in ('"tags": []', '"branch": null', '"pr": null', '"tasks": []', '"in_review": []', '"reviewed_through": null',
                      '"unreviewed_since": null', '"holder"'):
             self.assertNotIn(gone, block)
-        self.assertEqual(state_body.load(out), state_body.load(body(data)))
+        want = state_body.load(body(data))
+        for row in want["sessions"]:
+            row.pop("checked")  # render drops the legacy field (M1-248)
+        self.assertEqual(state_body.load(out), want)
         self.assertEqual(state_body.render(out), out)
 
     def test_render_keeps_an_explicit_null_holder_when_one_would_be_derived(self):
@@ -475,6 +478,15 @@ class SlimTest(unittest.TestCase):
         self.assertIn("**Owner queue** (1)", summary)
         self.assertIn("**Next**", summary)
 
+    def test_the_summary_cuts_a_long_next_step_and_the_block_keeps_it(self):
+        long = "step " * 100
+        data = changed("next", [long.strip()])
+        summary = state_body.summary(state_body.load(body(data)))
+        self.assertIn("… (full text in the block)", summary)
+        self.assertLess(len(summary), 1200)
+        self.assertIn(long.strip(), state_body.render(body(data)))
+        self.assertEqual(state_body.load(body(data))["next"], [long.strip()])
+
     def test_a_session_with_a_branch_or_a_pr_may_leave_out_expects_and_checked(self):
         lean_rows = [{"id": "session_01A", "role": "implementer", "branch": "m1/x", "spawned": "2026-11-24T15:47Z", "status": "running"},
                      {"id": "session_01B", "role": "approver", "pr": 5, "spawned": "2026-11-24T15:47Z", "status": "running"}]
@@ -483,7 +495,7 @@ class SlimTest(unittest.TestCase):
     def test_a_session_with_neither_branch_pr_nor_expects_is_invalid(self):
         row = {"id": "session_01A", "role": "implementer", "spawned": "2026-11-24T15:47Z", "status": "running"}
         self.assertIn("sessions[0]: needs 'expects' unless it has a branch or a pr", errors(body(changed("sessions", [row]))))
-        self.assertIn("needs 'expects'", errors(body(changed("sessions", [dict(row, tasks=["M1-9"])]))))
+        self.assertIn("needs 'expects'", errors(body(changed("sessions", [dict(row, tasks=["M1-99"])]))))
 
     def test_an_old_row_with_expects_and_checked_still_validates(self):
         self.assertEqual(errors(body(changed("sessions", [session_row(1), session_row(2, branch="m1/x", pr=3)]))), "")
