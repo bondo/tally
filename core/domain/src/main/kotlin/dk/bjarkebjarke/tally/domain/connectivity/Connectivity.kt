@@ -1,7 +1,8 @@
 package dk.bjarkebjarke.tally.domain.connectivity
 
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** Whether the phone can reach the server right now. Actions that need the server check it first (SYNC-03). */
 fun interface Connectivity {
@@ -26,5 +27,5 @@ fun interface ConnectivityUpdates {
     fun updates(): Flow<Boolean>
 }
 
-/** Stub for the failing-test commit (M2-35): the real one follows. */
-fun offlineBanner(online: Flow<Boolean>): Flow<Boolean> = online
+/** SYNC-01 (OQ-14): the offline banner shows exactly while the phone is offline; a repeated state is not repeated. */
+fun offlineBanner(online: Flow<Boolean>): Flow<Boolean> = online.map { !it }.distinctUntilChanged()
