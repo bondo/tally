@@ -33,64 +33,65 @@ class ItemSheetScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun addCollectionErrorEnglishLight() = capture("AddItemCollectionError_en_light.png", false) { collectionAdd() }
+    fun addCollectionErrorEnglishLight() =
+        capture("AddItemCollectionError_en_light.png", false) { CollectionAddSheet() }
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun addCollectionErrorEnglishDark() = capture("AddItemCollectionError_en_dark.png", true) { collectionAdd() }
+    fun addCollectionErrorEnglishDark() = capture("AddItemCollectionError_en_dark.png", true) { CollectionAddSheet() }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun addCollectionErrorDanishLight() = capture("AddItemCollectionError_da_light.png", false) { collectionAdd() }
+    fun addCollectionErrorDanishLight() = capture("AddItemCollectionError_da_light.png", false) { CollectionAddSheet() }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun addCollectionErrorDanishDark() = capture("AddItemCollectionError_da_dark.png", true) { collectionAdd() }
+    fun addCollectionErrorDanishDark() = capture("AddItemCollectionError_da_dark.png", true) { CollectionAddSheet() }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
     fun addCollectionErrorDanishLight200() =
-        capture("AddItemCollectionError_da_light_font200.png", false, FONT_200) { collectionAdd() }
+        capture("AddItemCollectionError_da_light_font200.png", false, FONT_200) { CollectionAddSheet() }
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun addPlainEnglishLight() = capture("AddItemPlain_en_light.png", false) { plainAdd() }
+    fun addPlainEnglishLight() = capture("AddItemPlain_en_light.png", false) { PlainAddSheet() }
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun addPlainEnglishDark() = capture("AddItemPlain_en_dark.png", true) { plainAdd() }
+    fun addPlainEnglishDark() = capture("AddItemPlain_en_dark.png", true) { PlainAddSheet() }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun addPlainDanishLight() = capture("AddItemPlain_da_light.png", false) { plainAdd() }
+    fun addPlainDanishLight() = capture("AddItemPlain_da_light.png", false) { PlainAddSheet() }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun addPlainDanishDark() = capture("AddItemPlain_da_dark.png", true) { plainAdd() }
+    fun addPlainDanishDark() = capture("AddItemPlain_da_dark.png", true) { PlainAddSheet() }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun addPlainDanishLight200() = capture("AddItemPlain_da_light_font200.png", false, FONT_200) { plainAdd() }
+    fun addPlainDanishLight200() = capture("AddItemPlain_da_light_font200.png", false, FONT_200) { PlainAddSheet() }
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun editEnglishLight() = capture("EditItem_en_light.png", false) { edit() }
+    fun editEnglishLight() = capture("EditItem_en_light.png", false) { EditSheet() }
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun editEnglishDark() = capture("EditItem_en_dark.png", true) { edit() }
+    fun editEnglishDark() = capture("EditItem_en_dark.png", true) { EditSheet() }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun editDanishLight() = capture("EditItem_da_light.png", false) { edit() }
+    fun editDanishLight() = capture("EditItem_da_light.png", false) { EditSheet() }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun editDanishDark() = capture("EditItem_da_dark.png", true) { edit() }
+    fun editDanishDark() = capture("EditItem_da_dark.png", true) { EditSheet() }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun editDanishLight200() = capture("EditItem_da_light_font200.png", false, FONT_200) { edit() }
+    fun editDanishLight200() = capture("EditItem_da_light_font200.png", false, FONT_200) { EditSheet() }
 
     private fun capture(
         fileName: String,
@@ -117,7 +118,7 @@ class ItemSheetScreenshotTest {
     ) = ItemFieldsState(kind, text, errors, duplicateHint = false, maxYear = MAX_YEAR)
 
     @Composable
-    private fun collectionAdd() =
+    private fun CollectionAddSheet() =
         AddItemSheet(
             AddItemSheetState(
                 fields(
@@ -131,14 +132,14 @@ class ItemSheetScreenshotTest {
         )
 
     @Composable
-    private fun plainAdd() =
+    private fun PlainAddSheet() =
         AddItemSheet(
             AddItemSheetState(fields(ListKind.PLAIN, ItemSheetText("Milk", "", "")), listFull = false),
             AddItemSheetActions({}, {}, {}, {}, {}),
         )
 
     @Composable
-    private fun edit() =
+    private fun EditSheet() =
         EditItemSheet(
             EditItemSheetState(fields(ListKind.COLLECTION, ItemSheetText("Star", "1985", "2015")), have = true),
             EditItemSheetActions({}, {}, {}, {}, {}, {}),
