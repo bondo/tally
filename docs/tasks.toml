@@ -3493,7 +3493,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31"]
-notes = "From snapshot metadata (isFromCache, hasPendingWrites) and the connectivity helper; the banner text only, no counter (M2.md L14, #198 item 5); en and da. Compose tests, goldens"
+notes = "Shown while the phone is offline, from the connectivity helper (the banner text says Offline; hasPendingWrites is not a flow today, see M2.md L14); From snapshot metadata (isFromCache, hasPendingWrites) and the connectivity helper; the banner text only, no counter (M2.md L14, #198 item 5); en and da. Compose tests, goldens"
 
 [[task]]
 id = "M2-50"
