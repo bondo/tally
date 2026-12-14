@@ -1182,6 +1182,58 @@ class LockVerdictTests(unittest.TestCase):
             text = " ".join((root / path).read_text(encoding="utf-8").split())
             self.assertIn("`takeover: <your session id>`", text, path)
 
+    LATE = "2026-11-23T10:30:00Z"  # 4 h 20 min after the body's `Updated:` of 06:10Z
+
+    def lease_comments(self, *extra):
+        """T got the lock by a normal handover (R1-03 of the escalation ruling): its own real-form ack and the release, then the extra comments."""
+        return [self.c(10, f"handover to {self.OTHER}"), self.c(11, self.REAL_ACK.format(s=self.OTHER)), self.c(12, f"handover-released: to {self.OTHER}"), *extra]
+
+    def test_a_takeover_outranks_the_ack_that_gave_the_holder_its_lock_once_the_taker_wrote_the_body(self):  # scenario A
+        taken = test_state_body.changed("orchestrator.session", self.THIRD)
+        taken = test_state_body.changed("updated.at", "2026-11-23T10:35Z", taken)
+        taken = test_state_body.changed("sessions", [], taken)
+        comments = self.lease_comments(self.c(60, f"takeover: {self.THIRD}, holder {self.OTHER} presumed dead", created=self.LATE))
+        now = "2026-11-23T11:00:00Z"
+        self.assertEqual(self.verdict(comments, state=taken, me=self.OTHER, now=now), ([f"LOCK: lost to {self.THIRD} (comment 60)"], True))
+        self.assertEqual(self.verdict(comments, state=taken, me=self.THIRD, now=now), (["LOCK: held"], False))
+
+    def test_a_takeover_outranks_the_ack_before_the_taker_wrote_the_body(self):  # scenario B: the body still names T, the stale holder
+        stale = test_state_body.changed("orchestrator.session", self.OTHER)
+        stale = test_state_body.changed("sessions", [], stale)
+        comments = self.lease_comments(self.c(60, f"takeover: {self.THIRD}, holder {self.OTHER} presumed dead", created=self.LATE))
+        now = "2026-11-23T11:00:00Z"
+        self.assertEqual(self.verdict(comments, state=stale, me=self.THIRD, now=now), (["LOCK: held"], False))  # a takeover has no release to wait for
+        self.assertEqual(self.verdict(comments, state=stale, me=self.OTHER, now=now), ([f"LOCK: lost to {self.THIRD} (comment 60)"], True))
+
+    def test_a_takeover_that_is_not_valid_does_not_beat_the_ack_holder(self):  # negative
+        stale = test_state_body.changed("orchestrator.session", self.OTHER)
+        early = self.c(60, f"takeover: {self.THIRD}", created="2026-11-23T07:00:00Z")  # 50 min after Updated, a running row: below 90
+        comments = self.lease_comments(early)
+        self.assertEqual(self.verdict(comments, state=stale, me=self.OTHER, now="2026-11-23T07:10:00Z"), (["LOCK: held"], False))
+        self.assertEqual(self.verdict(comments, state=stale, me=self.THIRD, now="2026-11-23T07:10:00Z"),
+                         ([f"LOCK: lost to {self.OTHER} (comment 11)"], True))  # the invalid takeover is no claim; T's ack still wins
+
+    def test_valid_takeovers_of_the_same_lease_compete_by_lowest_id(self):
+        stale = test_state_body.changed("orchestrator.session", self.OTHER)
+        stale = test_state_body.changed("sessions", [], stale)
+        a = self.c(60, f"takeover: {self.THIRD}", created=self.LATE)
+        b = self.c(61, f"takeover: {self.ME}", created=self.LATE)
+        now = "2026-11-23T11:00:00Z"
+        self.assertEqual(self.verdict(self.lease_comments(b, a), state=stale, me=self.ME, now=now), ([f"LOCK: lost to {self.THIRD} (comment 60)"], True))
+        self.assertEqual(self.verdict(self.lease_comments(b, a), state=stale, me=self.THIRD, now=now), (["LOCK: held"], False))
+
+    def test_a_chain_of_takeovers_ends_with_the_last_taker_and_every_older_holder_loses(self):
+        chain = test_state_body.changed("orchestrator.session", self.THIRD)
+        chain = test_state_body.changed("updated.at", "2026-11-23T14:35Z", chain)
+        chain = test_state_body.changed("sessions", [], chain)
+        comments = self.lease_comments(self.c(60, f"takeover: {self.THIRD}", created=self.LATE))
+        comments.append(self.c(70, f"takeover: {self.ME}", created="2026-11-23T14:30:00Z"))  # 4 h after T's lease started... the body now names V
+        v = test_state_body.changed("orchestrator.session", self.ME, chain)
+        now = "2026-11-23T15:00:00Z"
+        self.assertEqual(self.verdict(comments, state=v, me=self.ME, now=now), (["LOCK: held"], False))
+        self.assertEqual(self.verdict(comments, state=v, me=self.THIRD, now=now), ([f"LOCK: lost to {self.ME} (comment 70)"], True))
+        self.assertEqual(self.verdict(comments, state=v, me=self.OTHER, now=now), ([f"LOCK: lost to {self.ME} (comment 70)"], True))
+
     def test_claims_before_the_latest_handover_are_ignored(self):
         old = self.c(20, f"takeover: {self.OTHER}", created="2026-11-23T06:15:00Z")
         self.assertEqual(self.verdict([old, self.c(30, f"handover to {self.THIRD}")], state=self.NOTHING, now="2026-11-23T12:00:00Z"), (["LOCK: held"], False))
