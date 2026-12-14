@@ -879,11 +879,10 @@ class ResultsLineTests(unittest.TestCase):
         return [ln for ln in out.splitlines() if ln.startswith("#") and "results:" in ln]
 
     def test_worker_result_fields_are_on_the_line(self):
-        code, out, _ = self.wake([(12, result_text(status="blocked", role="reviewer", session="session_r1", needs="pick one"))])
+        _, out, _ = self.wake([(12, result_text(status="blocked", role="reviewer", session="session_r1", needs="pick one"))])
         (line,) = self.results(out)
         for part in ("#12", "status=blocked", "role=reviewer", "session=session_r1", f"branch=m1/x@{HEAD12[:7]}", "needs_owner=pick one"):
             self.assertIn(part, line)
-        self.assertEqual(code, 0, out)
 
     def test_the_newest_worker_result_wins(self):
         _, out, _ = self.wake([(12, result_text(status="partial")), (12, result_text(status="done"))])

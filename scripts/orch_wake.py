@@ -361,6 +361,97 @@ def accident_part(texts, since, problems, sections, state, follow=None):
     return hits
 
 
+WORKER_RESULT_RE = re.compile(r"^WORKER-RESULT[ \t]*$", re.M)
+RESULT_FIELDS = ("status", "role", "session", "branch", "needs_owner")
+
+
+def _result_fields(body):
+    """{field: value} of the WORKER-RESULT block in body (the lines after the header), or None when there is no status."""
+    m = WORKER_RESULT_RE.search(body)
+    if not m:
+        return None
+    got = {}
+    for ln in body[m.end():].splitlines():
+        key, sep, val = ln.partition(":")
+        if sep and key.strip() in RESULT_FIELDS and key.strip() not in got:
+            got[key.strip()] = val.strip()
+    return got if got.get("status") else None
+
+
+def _issue_number(c):
+    tail = str(c.get("issue_url", "")).rsplit("/", 1)[-1]
+    return int(tail) if tail.isdigit() else None
+
+
+def results_line(pr, comments):
+    """The M1-234 line of one open PR from its owner comments since the cursor (oldest first), or None when none says anything.
+    Newest WORKER-RESULT, newest finished findings round (strict parser of findings.py), a ROUND IN PROGRESS flag, whether the
+    head moved after the reviewed range, and `UNPARSED <id>` for a comment that names a result or findings block it cannot read."""
+    import findings  # noqa: PLC0415  # justified: findings.py imports this module, so the import cannot be at the top
+
+    parts, result, newest, progress, unparsed = [], None, None, None, []
+    for c in comments:
+        body, cid = c["body"], c.get("id", "?")
+        if body.lstrip().startswith("ROUND IN PROGRESS"):
+            progress = cid
+            continue
+        if WORKER_RESULT_RE.search(body):
+            fields = _result_fields(body)
+            if fields:
+                result = fields
+            else:
+                unparsed.append(cid)
+        if findings.FINDINGS_HINT_RE.search(body):
+            try:
+                found = findings.rounds([c], strict=True)
+            except findings.FindingsError:
+                unparsed.append(cid)
+                continue
+            if found:
+                newest, progress = found[-1], None  # a finished round ends an earlier one in progress
+    if not (result or newest or progress is not None or unparsed):
+        return None
+    if result:
+        branch = result.get("branch", "?").replace(" @ ", "@").replace(" ", "")
+        parts.append(f"status={result['status']} role={result.get('role', '?')} session={result.get('session', '?')} branch={branch} "
+                     f"needs_owner={result.get('needs_owner', '?')}")
+    if newest:
+        open_ = [f for f in newest.findings if f.get("status") == "open"]
+        counts = " ".join(f"{sev}={sum(f.get('severity') == sev for f in open_)}" for sev in findings.SEVERITIES)
+        above = ",".join(f["id"] for f in open_ if f.get("severity") != "nit") or "none"
+        parts.append(f"round={newest.round} verdict={newest.verdict} open {counts} above_nit={above}")
+        head = str((pr.get("head") or {}).get("sha", ""))
+        if newest.head and not head.startswith(newest.head):
+            parts.append(f"HEAD MOVED after reviewed {newest.head}")
+    if progress is not None:
+        parts.append("ROUND IN PROGRESS")
+    parts += [f"UNPARSED {cid}" for cid in unparsed]
+    return f"#{pr['number']} results: " + " | ".join(parts)
+
+
+def results_section(texts):
+    """The `## PR results` lines of the usable inbox comments and open PRs in `texts`, or None (nothing to say or an input unusable)."""
+    if "inbox-comments.json" not in texts or "open-prs.json" not in texts:
+        return None
+    try:
+        prs = json.loads(texts["open-prs.json"])
+        comments = _flat(json.loads(texts["inbox-comments.json"]))
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(prs, list):
+        return None
+    mine = [c for c in comments if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str)]
+    mine.sort(key=lambda c: (str(c.get("created_at", "")), c.get("id", 0) if isinstance(c.get("id"), int) else 0))
+    lines = []
+    for pr in prs:
+        if not isinstance(pr, dict) or not isinstance(pr.get("number"), int):
+            continue
+        line = results_line(pr, [c for c in mine if _issue_number(c) == pr["number"]])
+        if line:
+            lines.append(line)
+    return "## PR results\n" + "\n".join(lines) if lines else None
+
+
 def digest(dest, fetch_notes=(), follow=None):
     """(text, exit code) for the saved inputs in dest: 3 an accident hit, 1 a problem, else 0; fetch_notes: the NOTE lines of the fetch."""
     dest = Path(dest)
@@ -437,6 +528,9 @@ def digest(dest, fetch_notes=(), follow=None):
             sections.append("## Inbox\nnot read (collab_inbox.py failed, see the problems above)")
 
     hits = accident_part(texts, since, problems, sections, data, follow)
+    results = results_section(texts)
+    if results:
+        sections.append(results)
 
     ref = (data or {}).get("tasks_ref", "?")
     lines = [f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}, tasks ref {ref}", ""]
