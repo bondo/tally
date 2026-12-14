@@ -254,6 +254,29 @@ class PrimaryReviewerTest(Base):
         c["body"] += "\nWORKER-RESULT\n- summary: session: session_x\n- session: =cmd\n"
         self.assertEqual(self.row([c])[4], "")
 
+    def test_an_r_id_comment_with_no_readable_role_is_primary_by_its_ids(self):
+        s = comment(11, 1, f"{R0}..{R1}", [finding("S1-01")], session="session_s", role="second-reviewer")
+        r = comment(12, 1, f"{R0}..{R1}", [finding("R1-01")], worker=False)
+        r["body"] += "\nWORKER-RESULT\nsession: session_r\n"
+        self.assertEqual(self.row([s, r])[4], "session_r")
+
+    def test_a_second_reviewer_whose_role_says_reviewer_is_not_primary_by_role(self):
+        s = comment(11, 1, f"{R0}..{R1}", [finding("S1-01")], session="session_s", role="reviewer")
+        r = comment(12, 1, f"{R0}..{R1}", [finding("R1-01")], session="session_r")
+        self.assertEqual(self.row([s, r])[4], "session_r")
+        d = comment(13, 2, f"{R1}..{R2}", [finding("D2-01")], session="session_d", role="reviewer")
+        r2 = comment(14, 2, f"{R1}..{R2}", [finding("R2-01")], session="session_r2")
+        self.assertEqual(self.row([d, r2])[4], "session_r2")
+
+    def test_a_role_line_with_trailing_fields_still_reads_the_role(self):
+        """#915 round 3: `role: recheck-reviewer; task: M1-244; pr: #915`."""
+        s = comment(11, 1, f"{R1}..{R2}", [], session="session_s", role="second-reviewer", verdict="ready_nits_only")
+        c = comment(12, 1, f"{R1}..{R2}", [], session="session_c", role="recheck-reviewer; task: M1-244; pr: #915", verdict="ready_nits_only")
+        self.assertEqual(self.row([s, c])[4], "session_c")
+        x = comment(13, 2, f"{R1}..{R2}", [], session="session_x", role="reviewerish; task: x", verdict="ready_nits_only")
+        y = comment(14, 2, f"{R1}..{R2}", [], session="session_y", role="reviewer", verdict="ready_nits_only")
+        self.assertEqual(self.row([x, y])[4], "session_y")
+
 
 class SkipTest(Base):
     def test_a_round_in_progress_is_skipped_even_when_malformed(self):
