@@ -30,6 +30,13 @@ export const PLAN = read("..", "..", "docs", "PLAN.md");
 // test clears its project, so workers must not share one. JEST_WORKER_ID counts from 1: demo-tally-0 to -2.
 export const PROJECT = `demo-tally-${String(Number(process.env.JEST_WORKER_ID ?? "1") - 1)}`;
 
+// M2-81: the timeout of every Jest hook, test or it of a test file whose callback calls initializeTestEnvironment
+// itself, or that hooks.ts cannot follow (an imported callback, or one made by a call), not Jest's 5,000 ms
+// default. Beside the fuzz-mutant suites (a new rule set per mutant on one emulator) that call can take longer,
+// and a setup hook's timeout fails the whole suite before any test runs. harness.test.ts checks every test file
+// for it with hooks.ts.
+export const SETUP_TIMEOUT = 60_000;
+
 // The collections of the data-model block of PLAN section 3: the first word of each unindented line.
 // No block, no line or a word that is not a document path throws, so the suite cannot shrink unseen.
 export function planTemplates(plan: string): string[] {

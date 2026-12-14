@@ -247,7 +247,7 @@ _DECISIONS_7379_ORCH = tuple(re.escape(t) for t in (
     "owner-only PR merge, as `owner-batch`, including process files (including changes to who may approve or merge what), sync-merge PRs "
     "(after the existing independent second-reviewer pass, §7.2.2) and PRs that implement design or product changes.",
     "The owner is asked only for what no agent can do through a merge: the list below.",
-    "The approver keeps all its checks: REVIEW.md, the clean final round, the deferral records, CI, closing keywords, the owner-retained list "
+    "The approver keeps all its checks: REVIEW.md, the clean final round, the deferral records, CI, the owner-retained list "
     "and the veto (§7.5), the review-round checks of new or changed tasks, of goldens and of a process-file PR's changed lines against the "
     "owner decisions it cites (7239676323 items 1 and 4, 7243276183) and the clean second-reviewer pass of a security-rules, sync-merge or "
     "release PR.",
@@ -538,7 +538,7 @@ _DECISIONS_7368_APPROVER = tuple(re.escape(t) for t in (
     "in your scope (§1.1: every owner-only PR merge except the owner-retained list, owner decision 7379631488 on #520) is READY",
     "Batch (owner decision 7368963250 item 2 on #520): your spawn message names every READY owner-only PR in your scope at that "
     "wake, or exactly one PR when it is a security-rules, sync-merge or release PR (those keep one approver each); run items 1 "
-    "to 7 for each PR separately, and a PR that fails any item is refused alone without holding back the others",
+    "to 6 for each PR separately, and a PR that fails any item is refused alone without holding back the others",
     "if at least one PR passes every item, post one comment on #15 whose first line is `batch approval: #A@<full head sha>, "
     "#B@<full head sha> (approver session <your session id>)` listing every PR that passed",
     "a PR that fails an item is left out of the list and gets its own PR comment `approval refused` with the failed items and "
@@ -1421,11 +1421,8 @@ RULES = (
             r"retained list, 7379631488\), check that",
             r"\(1\) the pr body is refreshed \(scope, review table, test evidence; no \"still to do\" or \"not yet reviewed\"\)",
             r"\(2\) the request says squash",
-            r"\(3\) no commit message or pr body has close, closes, closed, fix, fixes, fixed, resolve, resolves or resolved "
-            r"directly before an issue number, unless closing that issue is intended",
-            r"write \"gated on #n\", \"see #n\" or \"mark #n done\"", r"scan the body for them first",
         ),
-        "before the merge request: PR body refreshed, request says squash, no closing keyword before an issue number (§7.5)",
+        "before the merge request: PR body refreshed, request says squash (§7.5)",
     ),
     Rule(
         "orch-design-review", ("orchestrator",),
@@ -1457,10 +1454,8 @@ RULES = (
         (
             r"pr body \(orchestration §6\.4, §7\.5\)", r"refresh the pr description", r"review table from the findings comments",
             r"when a batch closes and before the pr is declared ready", r"no \"still to do\" or \"not yet reviewed\"",
-            r"resolve, resolves or resolved directly before an issue number",
-            r"\"gated on #n\", \"see #n\" or \"mark #n done\"",
         ),
-        "implementers refresh the PR body at batch close and before ready, and never write a closing keyword before an issue number (§6.4, §7.5)",
+        "implementers refresh the PR body at batch close and before ready (§6.4, §7.5)",
     ),
     Rule(
         "dr-rubric", ("design-reviewer",),
@@ -1945,9 +1940,7 @@ RULES = (
             r"a pr in the security-rules, sync-merge or release area also has a clean independent second-reviewer pass "
             r"\(§7\.2\.2\)",
             r"5\. ci: every required check succeeded on the head sha",
-            r"6\. no closing keyword: no commit message and no pr body has close, closes, closed, fix, fixes, fixed, resolve, resolves or resolved "
-            r"directly before an issue number",
-            r"7\. veto: no `veto #n` comment for this pr on #15",
+            r"6\. veto: no `veto #n` comment for this pr on #15",
             RETAINED,
             r"if at least one pr passes every item, post one comment on #15 whose first line is `batch approval: #a@<full head sha>, "
             r"#b@<full head sha> \(approver session <your session id>\)` listing every pr that passed",
@@ -1959,7 +1952,7 @@ RULES = (
             r"your last action: send_message to the orchestrator session named in the spawn message with the compact one-line worker-result only when the "
             r"result is blocking \(status blocked or failed, or a pr refused\) or needs the owner",
         ),
-        "the approver checks head, scope, REVIEW.md, the clean final round, CI, closing keywords and the veto, posts the anchored record or a "
+        "the approver checks head, scope, REVIEW.md, the clean final round, CI and the veto, posts the anchored record or a "
         "refusal, and never merges, edits or pushes (owner decision, #15 comment 7075812943; ORCHESTRATION 7.5)",
         forbidden=(r"\byou (?:may|can|should|will|must) (?:merge|push|edit|mark|label)",),
     ),
@@ -2347,9 +2340,8 @@ DOC_RULES = (
     ),
     DocRule(
         "followups-see-n", "docs/FOLLOW-UPS.md",
-        (r"the fixing pr says `see #<n>`", r"the orchestrator closes the follow-up as completed after the merge"),
-        "FOLLOW-UPS section 7: the fixing PR says `see #<n>` and the orchestrator closes the follow-up after the merge (7315685273 item 2)",
-        forbidden=(r"\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\b[:\s]+#<n>",),
+        (r"the fixing pr may say `see #<n>`", r"the orchestrator closes the follow-up as completed after the merge"),
+        "FOLLOW-UPS section 7: the fixing PR may say `see #<n>` and the orchestrator closes the follow-up after the merge (7695898772 item 1)",
     ),
     DocRule(
         "followups-labels", "docs/FOLLOW-UPS.md",
@@ -2629,7 +2621,6 @@ DOC_RULES = (
             r"ready prs are `is:open is:pr draft:false`; owner-only prs wait for the owner's batch approval \(below\), the orchestrator merges every other one",
             r"\*\*before the merge request\*\* \(its own merge, or the batch-approval request for an owner-only pr \(the approver, or the "
             r"owner for the retained list, 7379631488\)\) the orchestrator checks",
-            r"scan the pr body for them before the merge request",
             r"the orchestrator runs `scripts/update-branch\.sh` \(above\) only when `merge_ready\.py` refuses for another reason, never as a routine "
             r"step after each merge",
             r"then the orchestrator merges it: a `general` pr under the standing authorization, an owner-only pr as kind `owner-batch` once the "
@@ -2714,7 +2705,7 @@ DOC_RULES = (
             r"an approver agent's anchored `batch approval:` record on #15 counts as the owner's batch approval",
             r"\(`agents/prompts/approver\.md`, opus high, `agents/roles\.yaml`\)",
             r"with the pr number, the head sha, the round history and the deferral records, and the §8\.3 closing message",
-            r"it checks `review\.md`, the clean final round, ci, that no closing keyword precedes an issue number, the pr's changed paths "
+            r"it checks `review\.md`, the clean final round, ci, the pr's changed paths "
             r"against the owner-retained list \(§1\.1\) and the owner's veto",
             r"it never merges, edits or pushes",
             r"the orchestrator merges each listed pr as `owner-batch` with `--approval <comment-id>`",
@@ -2781,7 +2772,7 @@ DOC_RULES = (
             r"implementer has pushed, without waiting for ci\. the implementer does not wait in a loop for ci after every fix push; it checks with "
             r"`scripts/verify\.sh`, pushes and ends its turn\. ci must be green on the head before the pr is marked ready \(§7\.5\) and before "
             r"the merge request; a red ci is diagnosed at once \(§7\.4\) and fixed in the next push\. this bullet is the home of the rule",
-            r"\(4\) ci is green on the pr head \(§7\.1\)",
+            r"\(3\) ci is green on the pr head \(§7\.1\)",
             r"marks a draft pr ready after clean review rounds and with ci green on the head \(§7\.1\)",
             r"wait for `scripts/verify\.sh` with a monitor/until-loop and do not end the turn while it runs; do not loop-wait for ci after every fix push "
             r"\(reviews start on push, §7\.1\)",
