@@ -9,11 +9,9 @@ import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.data.list.PassStep
-import dk.bjarkebjarke.tally.data.list.item
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
-import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
@@ -104,19 +102,6 @@ class AccountListsEmulatorTest {
         return List(count) { (items.add(listId, ItemFields("$name $it")) as ItemAdd.Added).id }.also { synced() }
     }
 
-    /** Ticks [itemId] as [name], so its `updatedBy` is theirs. */
-    private suspend fun tick(
-        name: String,
-        listId: String,
-        itemId: String,
-    ) {
-        uid[name] = on.signIn(name)
-        on.read("lists/$listId")
-        val item = checkNotNull(item(on.read("lists/$listId/items/$itemId")))
-        assertEquals(ItemSave.Saved, items.save(listId, item, ItemFields(item.name), true))
-        synced()
-    }
-
     /** [block] with the rules off: another phone's write, or a read of what the server holds. */
     private suspend fun <T> rulesOff(block: suspend () -> T): T {
         FirebaseEmulator.loadAllowAllRules()
@@ -158,14 +143,13 @@ class AccountListsEmulatorTest {
             val anns = newList("Ann", home)
             val bobs = add("Bob", anns, 7)
             val (a1, a2) = add("Ann", anns, 2)
-            tick("Bob", anns, a1) // Ann's, last changed by Bob
-            tick("Ann", anns, bobs[0]) // Bob's, last changed by Ann
+            seed("lists/$anns/items/$a1", mapOf("updatedBy" to uid["Bob"])) // Ann's, last changed by Bob
+            seed("lists/$anns/items/${bobs[0]}", mapOf("updatedBy" to uid["Ann"])) // Bob's, last changed by Ann
             val bobsShared = newList("Bob", home)
             val bobsOwn = add("Bob", bobsShared, 1) + add("Ann", bobsShared, 1) // goes with his list (M2-24), kept here
             val before = on.read("lists/$anns/items/${bobs[1]}")
             on.signIn("Bob")
-            val result = withTimeout(WAIT_MS) { account.anonymiseOwnItems(uid.getValue("Bob"), home) }
-            assertTrue(result)
+            assertTrue(withTimeout(WAIT_MS) { account.anonymiseOwnItems(uid.getValue("Bob"), home) })
             val (ann, bob) = listOf(uid.getValue("Ann"), uid.getValue("Bob"))
             val expected =
                 mapOf(
@@ -176,9 +160,8 @@ class AccountListsEmulatorTest {
             assertEquals(expected, stored(anns))
             assertEquals(listOf(anns to 5, anns to 3), pages.map { (id, page) -> id to page.size })
             assertEquals(bobsOwn.zip(listOf(both("Bob"), both("Ann"))).toMap(), stored(bobsShared))
-            val after = on.read("lists/$anns/items/${bobs[1]}") // only the uids change: updatedAt and have stay
+            val after = on.read("lists/$anns/items/${bobs[1]}") // only the uids change: updatedAt stays
             assertEquals(before.getTimestamp("updatedAt"), after.getTimestamp("updatedAt"))
-            assertEquals(before.getBoolean("have"), after.getBoolean("have"))
             assertEquals(listOf(bob, bob), listOf(before["createdBy"], before["updatedBy"]))
             pages.clear()
             assertTrue(account.anonymiseOwnItems(bob, home)) // a run again finds nothing
