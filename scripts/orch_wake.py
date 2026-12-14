@@ -385,61 +385,67 @@ def _issue_number(c):
 
 def results_line(pr, comments):
     """The M1-234 line of one open PR from its owner comments since the cursor (oldest first), or None when none says anything.
-    Newest WORKER-RESULT, newest finished findings round (strict parser of findings.py), a ROUND IN PROGRESS flag, whether the
-    head moved after the reviewed range, and `UNPARSED <id>` for a comment that names a result or findings block it cannot read."""
+    Every WORKER-RESULT (the newest per session), every finished findings comment of the highest round (counts summed, ids above nit
+    from all, each verdict: a primary and a second reviewer post their own comment for one round, R1-01), a ROUND IN PROGRESS flag
+    while any comment still starts with it (it is edited in place when finished), whether the head moved past any reviewed range, and
+    `UNPARSED <id>` for a comment that names a result or findings block it cannot read."""
     import findings  # noqa: PLC0415  # justified: findings.py imports this module, so the import cannot be at the top
 
-    parts, result, newest, progress, unparsed = [], None, None, None, []
+    results, rounds, progress, unparsed = {}, [], [], []
     for c in comments:
         body, cid = c["body"], c.get("id", "?")
         if body.lstrip().startswith("ROUND IN PROGRESS"):
-            progress = cid
+            progress.append(cid)
             continue
         if WORKER_RESULT_RE.search(body):
             fields = _result_fields(body)
             if fields:
-                result = fields
+                results[(fields.get("role", "?"), fields.get("session", "?"))] = fields  # a later one of the same session replaces it
             else:
                 unparsed.append(cid)
         if findings.FINDINGS_HINT_RE.search(body):
             try:
-                found = findings.rounds([c], strict=True)
+                rounds += findings.rounds([c], strict=True)
             except findings.FindingsError:
                 unparsed.append(cid)
-                continue
-            if found:
-                newest, progress = found[-1], None  # a finished round ends an earlier one in progress
-    if not (result or newest or progress is not None or unparsed):
+    if not (results or rounds or progress or unparsed):
         return None
-    if result:
-        branch = result.get("branch", "?").replace(" @ ", "@").replace(" ", "")
-        parts.append(f"status={result['status']} role={result.get('role', '?')} session={result.get('session', '?')} branch={branch} "
-                     f"needs_owner={result.get('needs_owner', '?')}")
-    if newest:
-        open_ = [f for f in newest.findings if f.get("status") == "open"]
+    parts = []
+    for r in results.values():
+        branch = r.get("branch", "?").replace(" @ ", "@").replace(" ", "")
+        parts.append(f"status={r['status']} role={r.get('role', '?')} session={r.get('session', '?')} branch={branch} "
+                     f"needs_owner={r.get('needs_owner', '?')}")
+    if rounds:
+        top = max(r.round for r in rounds)
+        cur = [r for r in rounds if r.round == top]
+        open_ = [f for r in cur for f in r.findings if f.get("status") == "open"]
         counts = " ".join(f"{sev}={sum(f.get('severity') == sev for f in open_)}" for sev in findings.SEVERITIES)
-        above = ",".join(f["id"] for f in open_ if f.get("severity") != "nit") or "none"
-        parts.append(f"round={newest.round} verdict={newest.verdict} open {counts} above_nit={above}")
+        above = ",".join(sorted(f["id"] for f in open_ if f.get("severity") != "nit")) or "none"
+        verdicts = ",".join(sorted({r.verdict for r in cur}))
+        parts.append(f"round={top} verdict={verdicts} open {counts} above_nit={above}")
         head = str((pr.get("head") or {}).get("sha", ""))
-        if newest.head and not head.startswith(newest.head):
-            parts.append(f"HEAD MOVED after reviewed {newest.head}")
-    if progress is not None:
+        moved = [r.head for r in cur if r.head and not head.startswith(r.head)]
+        if moved:
+            parts.append(f"HEAD MOVED after reviewed {','.join(sorted(set(moved)))}")
+    if progress:
         parts.append("ROUND IN PROGRESS")
     parts += [f"UNPARSED {cid}" for cid in unparsed]
     return f"#{pr['number']} results: " + " | ".join(parts)
 
 
 def results_section(texts):
-    """The `## PR results` lines of the usable inbox comments and open PRs in `texts`, or None (nothing to say or an input unusable)."""
+    """The `## PR results` lines of the usable inbox comments and open PRs in `texts`; None when there is nothing to say, a `not read`
+    section when an input is unusable (never shown as no items, R1-02)."""
+    unread = "## PR results\nnot read (an input is unusable, see the problems above)"
     if "inbox-comments.json" not in texts or "open-prs.json" not in texts:
-        return None
+        return unread
     try:
         prs = json.loads(texts["open-prs.json"])
         comments = _flat(json.loads(texts["inbox-comments.json"]))
     except json.JSONDecodeError:
-        return None
+        return unread
     if not isinstance(prs, list):
-        return None
+        return unread
     mine = [c for c in comments if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str)]
     mine.sort(key=lambda c: (str(c.get("created_at", "")), c.get("id", 0) if isinstance(c.get("id"), int) else 0))
     lines = []
