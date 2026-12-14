@@ -1100,7 +1100,9 @@ class LockVerdictTests(unittest.TestCase):
         self.assertEqual(self.verdict([early], state=self.NOTHING, now="2026-11-23T11:00:00Z"), (["LOCK: held"], False))
 
     def test_work_in_flight_shortens_the_takeover_age_to_90_minutes(self):
-        t = lambda at: [self.c(20, f"takeover: {self.OTHER}", created=at)]
+        def t(at):
+            return [self.c(20, f"takeover: {self.OTHER}", created=at)]
+
         self.assertEqual(self.verdict(t("2026-11-23T07:41:00Z")), ([f"LOCK: lost to {self.OTHER} (comment 20)"], True))  # 91 min, a running row
         self.assertEqual(self.verdict(t("2026-11-23T07:39:00Z")), (["LOCK: held"], False))  # 89 min
         self.assertEqual(self.verdict(t("2026-11-23T07:41:00Z"), state=self.NOTHING), (["LOCK: held"], False))  # the same age with nothing in flight
