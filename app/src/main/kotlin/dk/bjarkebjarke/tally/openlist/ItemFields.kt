@@ -26,7 +26,6 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.NameError
-import dk.bjarkebjarke.tally.domain.YearError
 import dk.bjarkebjarke.tally.domain.list.ItemDraftErrors
 import dk.bjarkebjarke.tally.domain.list.ListKind
 

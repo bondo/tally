@@ -23,7 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
@@ -76,7 +78,7 @@ internal fun AddItemSheet(
             Text(
                 stringResource(R.string.item_sheet_add_title),
                 Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
             )
             ItemFields(
                 state.fields,
@@ -86,6 +88,7 @@ internal fun AddItemSheet(
             if (state.listFull) {
                 Text(
                     stringResource(R.string.item_sheet_full),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                 )

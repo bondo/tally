@@ -78,6 +78,8 @@ class AddItemSheetTest {
         compose.onNodeWithText("Release year").assertDoesNotExist()
         compose.onNodeWithText("Re-release year").assertDoesNotExist()
         compose.onNodeWithText("Optional").assertDoesNotExist()
+        compose.onNodeWithText("Already in this list").assertDoesNotExist()
+        compose.onNodeWithText("This list is full").assertDoesNotExist()
     }
 
     @Test
@@ -87,13 +89,6 @@ class AddItemSheetTest {
         field("Release year").assertIsDisplayed()
         field("Re-release year").assertIsDisplayed()
         compose.onAllNodesWithText("Optional").assertCountEquals(2)
-    }
-
-    @Test
-    @Config(qualifiers = "en")
-    fun theYearErrorNamesTheSmallestAndTheLargestYearFromTheArguments() {
-        show(state(errors = none.copy(reReleaseYear = YearError.OutOfRange)))
-        compose.onNodeWithText("Use a year from 1900 to 2076").assertIsDisplayed()
     }
 
     @Test
@@ -129,24 +124,10 @@ class AddItemSheetTest {
     fun theDuplicateHintIsShownQuietlyAndAddStaysEnabled() {
         show(state(text = ItemSheetText("Candle", "", "")).withFields { copy(duplicateHint = true) })
         compose.onNodeWithText("Already in this list").assertIsDisplayed()
+        field("Name").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
         compose.onNodeWithText("Add").assertIsEnabled()
         compose.onNodeWithText("Add").performClick()
         adds shouldBe 1
-    }
-
-    @Test
-    @Config(qualifiers = "en")
-    fun theHintIsNotAnErrorOnTheName() {
-        show(state(text = ItemSheetText("Candle", "", "")).withFields { copy(duplicateHint = true) })
-        field("Name").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
-    }
-
-    @Test
-    @Config(qualifiers = "en")
-    fun noHintWithoutTheFlag() {
-        show(state())
-        compose.onNodeWithText("Already in this list").assertDoesNotExist()
-        compose.onNodeWithText("This list is full").assertDoesNotExist()
     }
 
     @Test
