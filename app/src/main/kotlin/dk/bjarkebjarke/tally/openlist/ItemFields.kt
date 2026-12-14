@@ -1,0 +1,158 @@
+package dk.bjarkebjarke.tally.openlist
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.domain.ListValidation
+import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.domain.YearError
+import dk.bjarkebjarke.tally.domain.list.ItemDraftErrors
+import dk.bjarkebjarke.tally.domain.list.ListKind
+
+/** What the shared item fields show: the typed text, the errors of the last check and the quiet duplicate hint. */
+internal data class ItemFieldsState(
+    val kind: ListKind,
+    val text: ItemSheetText,
+    val errors: ItemDraftErrors?,
+    val duplicateHint: Boolean,
+    val maxYear: Int,
+)
+
+internal data class ItemFieldsActions(
+    val onName: (String) -> Unit,
+    val onReleaseYear: (String) -> Unit,
+    val onReReleaseYear: (String) -> Unit,
+    val onLast: () -> Unit,
+)
+
+/**
+ * The fields of the add and edit sheets (wireframes 07, 08, 23): the name and, on a collection, the two optional
+ * years side by side. [nameFocus] goes on the name; the keyboard action of the last field is [ItemFieldsActions.onLast].
+ */
+@Composable
+internal fun ItemFields(
+    state: ItemFieldsState,
+    actions: ItemFieldsActions,
+    nameFocus: FocusRequester,
+) {
+    val hasYears = state.kind == ListKind.COLLECTION
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.s)) {
+        NameField(state, actions, nameFocus, hasYears)
+        if (hasYears) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.m)) {
+                YearField(
+                    R.string.item_sheet_release_year,
+                    state.text.releaseYear,
+                    state.errors?.releaseYear,
+                    state.maxYear,
+                    ImeAction.Next,
+                    actions.onReleaseYear,
+                    actions.onLast,
+                    Modifier.weight(1f),
+                )
+                YearField(
+                    R.string.item_sheet_re_release_year,
+                    state.text.reReleaseYear,
+                    state.errors?.reReleaseYear,
+                    state.maxYear,
+                    ImeAction.Done,
+                    actions.onReReleaseYear,
+                    actions.onLast,
+                    Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NameField(
+    state: ItemFieldsState,
+    actions: ItemFieldsActions,
+    focus: FocusRequester,
+    hasYears: Boolean,
+) {
+    val error = state.errors?.name?.let { stringResource(it.text()) }
+    OutlinedTextField(
+        state.text.name,
+        actions.onName,
+        Modifier.fillMaxWidth().focusRequester(focus).semantics { if (error != null) error(error) },
+        label = { Text(stringResource(R.string.item_sheet_name)) },
+        isError = error != null,
+        trailingIcon = error?.let { { ErrorIcon() } },
+        supportingText =
+            nameSupport(error, if (state.duplicateHint) stringResource(R.string.item_sheet_duplicate) else null),
+        singleLine = true,
+        keyboardOptions =
+            KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = if (hasYears) ImeAction.Next else ImeAction.Done,
+            ),
+        keyboardActions = KeyboardActions(onDone = { actions.onLast() }),
+    )
+}
+
+/** The error, else the quiet hint (supporting colour, not the error colour), else nothing. */
+private fun nameSupport(
+    error: String?,
+    hint: String?,
+): (@Composable () -> Unit)? = (error ?: hint)?.let { { Text(it) } }
+
+@Composable
+private fun YearField(
+    @StringRes label: Int,
+    value: String,
+    error: YearError?,
+    maxYear: Int,
+    ime: ImeAction,
+    onChange: (String) -> Unit,
+    onLast: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val errorText = error?.let { stringResource(R.string.item_sheet_year_range, ListValidation.MIN_YEAR, maxYear) }
+    OutlinedTextField(
+        value,
+        onChange,
+        modifier.semantics { if (errorText != null) error(errorText) },
+        label = { Text(stringResource(label)) },
+        isError = errorText != null,
+        trailingIcon = errorText?.let { { ErrorIcon() } },
+        supportingText = { Text(errorText ?: stringResource(R.string.item_sheet_optional)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ime),
+        keyboardActions = KeyboardActions(onDone = { onLast() }),
+    )
+}
+
+@Composable
+private fun ErrorIcon() {
+    Icon(painterResource(R.drawable.ic_error), null, tint = MaterialTheme.colorScheme.error)
+}
+
+@StringRes
+private fun NameError.text(): Int =
+    when (this) {
+        NameError.Empty -> R.string.item_sheet_name_empty
+        NameError.TooLong -> R.string.item_sheet_name_long
+    }

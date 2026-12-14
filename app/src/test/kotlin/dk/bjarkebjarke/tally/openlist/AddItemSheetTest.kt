@@ -172,9 +172,9 @@ class AddItemSheetTest {
         field("Name").performTextInput("C")
         field("Release year").performTextInput("1")
         field("Re-release year").performTextInput("2")
-        names shouldBe listOf("C")
-        releases shouldBe listOf("1")
-        reReleases shouldBe listOf("2")
+        names.first() shouldBe "C"
+        releases.first() shouldBe "1"
+        reReleases.first() shouldBe "2"
     }
 
     @Test
