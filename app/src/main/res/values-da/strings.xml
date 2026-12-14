@@ -240,4 +240,8 @@
     <string name="item_sheet_full">Listen er fuld</string>
     <string name="item_sheet_done">Færdig</string>
     <string name="item_sheet_add">Tilføj</string>
+    <string name="item_sheet_edit_title">Rediger ting</string>
+    <string name="item_sheet_have_it">Jeg har den</string>
+    <string name="item_sheet_cancel">Annuller</string>
+    <string name="item_sheet_save">Gem</string>
 </resources>

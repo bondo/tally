@@ -142,6 +142,16 @@ enum class ItemUndo {
     Failed,
 }
 
+/**
+ * A denied item write the user is told of (SYNC-02, PLAN 3.2; M2-33 shows it): [kind] is [DeniedWrite.ItemRemoved],
+ * [DeniedWrite.ListFull] or [DeniedWrite.AccessLost], the kinds [CountedWrites.after] shows, of [itemId] on [listId].
+ */
+data class ItemDenial(
+    val listId: String,
+    val itemId: String,
+    val kind: DeniedWrite,
+)
+
 /** The adder an Undo writes (M2.md L5, PLAN 3.2, owner decision 7000527780). */
 object UndoAdder {
     /**
@@ -167,10 +177,17 @@ object UndoAdder {
 }
 
 /**
- * The items of one list (M2-19; M2-19.1 the edit, M2-20 tick and delete, M2-20.3 the Undo). Throws nothing but
- * `CancellationException`.
+ * The items of one list (M2-19; M2-19.1 the edit, M2-20 tick and delete, M2-20.3 the Undo, M2-20.2.1 the denials told
+ * of). Throws nothing but `CancellationException`.
  */
 interface Items {
+    /**
+     * The denied writes of this repository the user is told of ([ItemDenial], M2-20.2.1), each once it is classified:
+     * hot, so a denial while nobody collects is not kept. One per denied batch, so several queued writes on one list
+     * tell of several: a screen shows one message per list and kind (M2-33).
+     */
+    val denials: Flow<ItemDenial>
+
     /**
      * [listId]'s list and items with pending local writes, till the collector stops; collect each call once. Its first
      * state read from the server also nulls the uids of former members on the items (M2.md L6, Q1 A; M2-25.2).

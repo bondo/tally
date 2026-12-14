@@ -85,7 +85,7 @@ describe("on the emulator, through the users doc", () => {
             firestore: { rules: h.RULES },
         });
         dbs = h.connect(env);
-    });
+    }, h.SETUP_TIMEOUT);
 
     afterAll(async () => {
         await env.cleanup();
