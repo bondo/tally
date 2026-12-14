@@ -26,7 +26,7 @@ enum class UpdateDenial {
  */
 class DeniedCreates<T : Any> {
     private val creates = HashMap<Pair<String, String>, TreeMap<Long, Create<T>>>()
-    private var latest = 0L // the last number noted by [sent] or [updateSent]
+    private var latest = 0L // the largest number noted by [sent] or [updateSent], in whatever order (S2-01 of #926)
 
     /** One create: whether it was denied or lost (at [lostAt]), what it holds, the ticks and edits queued after it. */
     private class Create<T> {
@@ -46,7 +46,7 @@ class DeniedCreates<T : Any> {
         number: Long,
     ) {
         creates.getOrPut(listId to itemId) { TreeMap() }[number] = Create()
-        latest = number
+        latest = maxOf(latest, number)
     }
 
     /** The create numbered [number] was denied, the first time or a resend: the later ticks and edits are held. */
@@ -69,7 +69,7 @@ class DeniedCreates<T : Any> {
         creates[listId to change.itemId]?.headMap(number)?.values?.forEach {
             if (it.state != State.Gone) it.queued[number] = change
         }
-        latest = number
+        latest = maxOf(latest, number)
     }
 
     /**

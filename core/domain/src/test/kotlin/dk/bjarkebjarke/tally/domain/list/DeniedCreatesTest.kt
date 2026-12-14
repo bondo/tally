@@ -48,7 +48,7 @@ private class Oracle {
 
     fun sent(number: Long) {
         creates[number] = OracleCreate()
-        latest = number
+        latest = maxOf(latest, number)
     }
 
     fun gone(number: Long) =
@@ -63,7 +63,7 @@ private class Oracle {
         change: ItemChange,
     ) {
         for (create in creates.headMap(number).values) if (create.state != "gone") create.queued[number] = change
-        latest = number
+        latest = maxOf(latest, number)
     }
 
     fun denied(
@@ -149,7 +149,7 @@ class DeniedCreatesTest :
             creates.updateSent("l", 15, SetHave("x", true))
             creates.denied("l", "x", 14)
             creates.updateDenied("l", 15, SetHave("x", true), "tick") shouldBe Held
-            creates.sent("l", "x", 17) // after a delete (16), with the resend of 4 in flight
+            creates.sent("l", "x", 17) // after a delete (16), with the resend of 14 in flight
             creates.updateSent("l", 18, SetHave("x", false))
             creates.back("l", "x", 14) shouldBe emptyList()
         }
