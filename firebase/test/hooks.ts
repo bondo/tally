@@ -8,8 +8,10 @@ import * as ts from "typescript";
 // in the same file (S3-01); a callback that is neither an inline function nor such a name (imported, or made by a
 // call) is reported, so it must carry the timeout too. Parsed with the TypeScript compiler, so strings and comments
 // are never read as code (R1-01); source with a syntax error throws. A helper in another module that an inline
-// callback calls (fuzz.ts, recount.ts) is not seen: those suites set their own jest.setTimeout. Only
-// harness.test.ts imports this module, so the suites that import harness.ts do not load the compiler.
+// callback calls (fuzz.ts, recount.ts) is not seen: those suites set their own jest.setTimeout. Nor is a same-file
+// helper reached other than by a bare call (passed by reference, `.call`, an object or class method): the check
+// fails open there (S4-01). Only harness.test.ts imports this module, so the suites that import harness.ts do not
+// load the compiler.
 const HOOKS = new Set(["beforeAll", "beforeEach", "afterAll", "afterEach"]);
 const TESTS = new Set(["test", "it", "fit"]);
 const INIT = "initializeTestEnvironment";

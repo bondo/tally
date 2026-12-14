@@ -365,6 +365,37 @@ test.each([
     ["a callback made by a call", "beforeAll(make());\n", hookAt(1, false)],
     // S3-02: fit runs like it.only.
     ["fit without it", inTest("fit"), [{ call: "fit", line: 1, timed: false }]],
+    // R4-01: each part of the following has a case (each fails under its mutant of hooks.ts).
+    [
+        "(a) two hooks passing one helper, the second untimed",
+        `${opener}beforeAll(setup, h.SETUP_TIMEOUT);\ndescribe("d", () => {\n    beforeAll(setup);\n});\n`,
+        [...hookAt(4, true), ...hookAt(6, false)],
+    ],
+    [
+        "(b) two hooks calling one helper, the second untimed",
+        `${opener}${hook("await setup();", ", h.SETUP_TIMEOUT")}describe("d", () => {\n${hook("await setup();")}});\n`,
+        [...hookAt(4, true), ...hookAt(8, false)],
+    ],
+    [
+        "(c) a const function-expression helper",
+        `${opener.replace("async function setup()", "const setup = async function ()")}${hook("await setup();")}`,
+        hookAt(4, false),
+    ],
+    [
+        "(d) a helper declared inside a describe",
+        `describe("d", () => {\n${opener}${hook("await setup();")}});\n`,
+        hookAt(5, false),
+    ],
+    [
+        "(e) a const arrow callback that opens nothing",
+        "const seed = () => {};\nbeforeEach(seed);\n",
+        [],
+    ],
+    [
+        "(f) an inline function-expression callback that opens nothing",
+        "afterAll(async function () {\n    await env.cleanup();\n});\n",
+        [],
+    ],
 ])("setupCalls reads %s", (_what, source, want) => {
     expect(setupCalls(source)).toEqual(want);
 });
@@ -373,7 +404,7 @@ test("setupCalls throws on source it cannot parse", () => {
     expect(() => setupCalls(`beforeAll(async () => {\n    ${init}\n`)).toThrow("hooks:");
 });
 
-test("every test file's hook, test or it whose callback calls initializeTestEnvironment gets h.SETUP_TIMEOUT", () => {
+test("every test file's hook, test or it whose callback calls initializeTestEnvironment, or that the check cannot follow, gets h.SETUP_TIMEOUT", () => {
     // R1-02: the constant itself stays above Jest's 5,000 ms default.
     expect(h.SETUP_TIMEOUT).toBeGreaterThan(5_000);
     const files = fs.readdirSync(__dirname).filter((f) => f.endsWith(".test.ts"));
