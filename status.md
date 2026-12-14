@@ -528,7 +528,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-31.2.1 | Open list 2.1&#58; Show only missing chip and the years of a collection row (part 2 of M2-31, split… | done | M2-31.2 | implementer |  |
 | M2-31.3 | Open list 3&#58; the empty state of wireframe 13, the nothing-missing line and the goldens of the o… | done | M2-31.2, M2-31.2.1 | implementer |  |
 | M2-32 | Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23) | blocked | M2-31, M2-19.1, M2-19.1.1, M2-32.1, M2-32.2, M2-32.3, M2-32.4 | implementer |  |
-| M2-32.1 | Add and edit item 1, domain&#58; the sheet's draft check, per-field name and year errors from the t… | ready | M2-04, M2-19 | implementer |  |
+| M2-32.1 | Add and edit item 1, domain&#58; the sheet's draft check, per-field name and year errors from the t… | in progress | M2-04, M2-19 | implementer | [#895](https://github.com/bondo/tally/issues/895) |
 | M2-32.2 | Add and edit item 2&#58; the item sheet view model, add with the input left open, the edit's Save,… | blocked | M2-32.1, M2-19.1.1 | implementer |  |
 | M2-32.3 | Add and edit item 3&#58; the add sheet of wireframes 07 and 23 and the shared name and year fields … | blocked | M2-32.1 | implementer |  |
 | M2-32.4 | Add and edit item 4&#58; the edit sheet of wireframe 08 with I have it, Cancel and Save, without R… | blocked | M2-32.3 | implementer |  |
@@ -621,7 +621,7 @@ flowchart LR
     n9["M2-30.3 Delete list (LIST-04#59; wireframe 11#59; c… (blocked)"]:::blocked
     n10["M2-31 Open list: sorted items, progress, sho… (ready)"]:::ready
     n11["M2-32 Add and edit item (ITEM-01, ITEM-02#59;… (blocked)"]:::blocked
-    n12["M2-32.1 Add and edit item 1, domain: the shee… (ready)"]:::ready
+    n12["M2-32.1 Add and edit item 1, domain: the shee… (in progress)"]:::progress
     n13["M2-32.2 Add and edit item 2: the item sheet v… (blocked)"]:::blocked
     n14["M2-32.3 Add and edit item 3: the add sheet of … (blocked)"]:::blocked
     n15["M2-32.4 Add and edit item 4: the edit sheet of… (blocked)"]:::blocked
@@ -1067,6 +1067,7 @@ flowchart LR
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#882](https://github.com/bondo/tally/issues/882): M1-232&#58; scripts/defer.py applies the FOLLOW-UPS section 2 gate and files the follow-up issue
 - **PR to merge** [#890](https://github.com/bondo/tally/issues/890): M2-20.2&#58; after a denied item write&#58; the server read-back, the classification, the resends and th…
+- **PR to merge** [#892](https://github.com/bondo/tally/issues/892): M2-21.1.1&#58; count the list delete's pass and its resume in ReadEstimate (part 4 of M2-21)
 - **task** M1-FU: waits on M1-240, M1-232, M1-234 +5
 - **task** M1-240: waits on M1-234, M1-235, M1-236
 - **task** M1-234: waits on M1-232
