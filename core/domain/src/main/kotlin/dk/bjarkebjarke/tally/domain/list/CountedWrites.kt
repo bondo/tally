@@ -59,11 +59,11 @@ data class ItemBatch(
  * The server's state read after a denial: the list and the item as the backend holds them, without this client's
  * pending writes. Not the listener's cache: the watch stream can lag the write stream, so the cache can predate the
  * write that caused the denial, and a stale delete would then look [DeniedWrite.Rejected]. Not a `Source.SERVER` get
- * either: it merges this client's pending writes (PLAN 3.1 Delete list). M2-20.2 chooses and emulator-tests the read
- * (for example a transaction's read, or a read once neither the list nor the item has a pending write).
+ * either: it merges this client's pending writes (PLAN 3.1 Delete list). M2-20.2 reads it in a transaction, whose reads
+ * go to the backend (the data layer's ItemCommits).
  */
 sealed interface ServerView {
-    /** The list is gone or no longer readable (stop sharing, removal, household deleted: SYNC-02). */
+    /** The list is gone, being deleted (L4) or no longer readable (stop sharing, removal, household deleted). */
     data object Unreadable : ServerView
 
     /** The list's stored [itemCount] and the item's `have`, null when the item does not exist. */
@@ -94,9 +94,9 @@ enum class DeniedWrite {
     Stale,
 
     /**
-     * The counts do not explain the denial (a list being deleted, L4; an Undo naming an adder the rules no longer
-     * accept, L5; a state that changed back before the read). Plan it once more on the server state and send it, an
-     * Undo with `createdBy` null (L5); if that is denied again, drop it: the listener shows the server's state.
+     * The counts do not explain the denial (an Undo naming an adder the rules no longer accept, L5; a state that
+     * changed back before the read). Plan it once more on the server state and send it, an Undo with `createdBy` null
+     * (L5); if that is denied again, drop it: the listener shows the server's state.
      */
     Rejected,
 
@@ -110,14 +110,77 @@ enum class DeniedWrite {
      */
     Superseded,
 
-    /** The list cannot be read any more: SYNC-02's message. Never for a list the client can still read. */
+    /**
+     * The list cannot be read any more or is being deleted (L4): SYNC-02's message. Never for a list the client can
+     * still read and that is not being deleted.
+     */
     AccessLost,
+}
+
+/** What the client does after a denial it classified (M2.md L2; [CountedWrites.after]). */
+enum class AfterDenial {
+    /** Nothing: the server holds what the client wants, or a batch resent as often as it may be is denied again. */
+    Drop,
+
+    /** Plan it again on the server state ([CountedWrites.batch]) and send it. */
+    Resend,
+
+    /** Tell the user (SYNC-02, PLAN 3.2): an event of the [Items] repository (M2-20.2.1), which M2-33 shows. */
+    Show,
+}
+
+/**
+ * This client's changes of each item, numbered in the order it made them (M2-20.2): the later change of a denied one,
+ * which [CountedWrites.classify] takes, is the last change of its item noted after it. Only the last change of each
+ * item is kept, for the instance's life: all that [CountedWrites.classify] reads. A resend keeps its number.
+ */
+class ChangeRecord {
+    private var count = 0L
+    private val last = HashMap<Pair<String, String>, Pair<Long, ItemChange>>()
+
+    /** Notes [change] of an item on [listId]; its number, larger than every number noted before. */
+    @Synchronized
+    fun note(
+        listId: String,
+        change: ItemChange,
+    ): Long {
+        count += 1
+        last[listId to change.itemId] = count to change
+        return count
+    }
+
+    /** The last change of [itemId] on [listId] noted after the change numbered [number]; null when none. */
+    @Synchronized
+    fun later(
+        listId: String,
+        itemId: String,
+        number: Long,
+    ): ItemChange? = last[listId to itemId]?.takeIf { it.first > number }?.second
 }
 
 /** Pure planning and classification of counted item writes (M2.md L2, L8; #207). */
 object CountedWrites {
     /** L8: items per list. The counted create of the 2,001st item is denied. */
     const val MAX_ITEMS = 2000
+
+    /** How often one change is sent at most: a [Stale] one is resent while another phone keeps changing the item. */
+    const val MAX_SENDS = 3
+
+    /**
+     * What follows a denial classified as [kind] of a batch sent [sends] times (M2.md L2): [Benign] and [Superseded]
+     * nothing; [ItemRemoved], [ListFull] and [AccessLost] a message; [Stale] a resend while [sends] < [MAX_SENDS];
+     * [Rejected] one resend, after its first send only, then nothing (the listener shows the server's state).
+     */
+    fun after(
+        kind: DeniedWrite,
+        sends: Int,
+    ): AfterDenial =
+        when (kind) {
+            Benign, Superseded -> AfterDenial.Drop
+            ItemRemoved, ListFull, AccessLost -> AfterDenial.Show
+            Stale -> if (sends < MAX_SENDS) AfterDenial.Resend else AfterDenial.Drop
+            Rejected -> if (sends == 1) AfterDenial.Resend else AfterDenial.Drop
+        }
 
     /** The add item UI says the list is full instead of adding (L8). */
     fun isFull(itemCount: Int): Boolean = itemCount >= MAX_ITEMS
@@ -142,7 +205,7 @@ object CountedWrites {
 
     /**
      * Why [batch] was denied, from the [server] state read after the denial (see [ServerView]); [later]: this client's
-     * last change of the same item after [batch], null when none (M2-20.2 keeps it per item).
+     * last change of the same item after [batch], null when none ([ChangeRecord]).
      */
     fun classify(
         batch: ItemBatch,
