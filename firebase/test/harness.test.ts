@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as h from "./harness";
+import { setupCalls } from "./hooks";
 
 // Negative cases for the harness itself (no emulator): each check fails on the input it exists to catch.
 
@@ -234,46 +235,82 @@ test.each([
     expect(() => h.withoutSignedIn(rulesWith(block))).toThrow("rules:");
 });
 
-// M2-81: a suite's setup hook that calls initializeTestEnvironment gets h.SETUP_TIMEOUT, not Jest's 5,000 ms default.
+// M2-81: a test or hook that calls initializeTestEnvironment itself gets h.SETUP_TIMEOUT, not Jest's 5,000 ms default.
 const hook = (body: string, after = ""): string =>
     `beforeAll(async () => {\n    ${body}\n}${after});\n`;
+const inTest = (call: string, after = ""): string =>
+    `${call}("x", async () => {\n    ${init}\n}${after});\n`;
 const init =
     "env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules: h.RULES } });";
+const hookAt = (line: number, timed: boolean) => [{ call: "beforeAll", line, timed }];
 
 test.each([
-    ["the timeout", hook(init, ", h.SETUP_TIMEOUT"), [{ line: 1, timed: true }]],
-    ["no timeout", hook(init), [{ line: 1, timed: false }]],
-    ["Jest's default written out", hook(init, ", 5_000"), [{ line: 1, timed: false }]],
-    ["another constant", hook(init, ", TIMEOUT"), [{ line: 1, timed: false }]],
+    ["the timeout", hook(init, ", h.SETUP_TIMEOUT"), hookAt(1, true)],
+    ["no timeout", hook(init), hookAt(1, false)],
+    ["Jest's default written out", hook(init, ", 5_000"), hookAt(1, false)],
+    ["another constant", hook(init, ", TIMEOUT"), hookAt(1, false)],
     [
-        "the timeout inside the body only",
-        hook(`${init} // h.SETUP_TIMEOUT)`),
-        [{ line: 1, timed: false }],
+        "the timeout in a comment only",
+        hook(`${init} // todo: , h.SETUP_TIMEOUT)`),
+        hookAt(1, false),
+    ],
+    ["the timeout in a string only", hook(`${init} log(", h.SETUP_TIMEOUT)");`), hookAt(1, false)],
+    [
+        "an unmatched ) in a string before the call",
+        hook(`const rules = h.RULES.replace('isMember(hid))', 'true)');\n    ${init}`),
+        hookAt(1, false),
+    ],
+    [
+        "an unmatched ) in a comment before the call",
+        hook(`// step 1) open it\n    ${init}`),
+        hookAt(1, false),
+    ],
+    [
+        "a smiley in a string before the call",
+        hook(`console.log(':)');\n    ${init}`),
+        hookAt(1, false),
     ],
     ["a hook without the call", hook("dbs = h.connect(env);"), []],
-    ["the call in a test, not a hook", `test("x", async () => {\n    ${init}\n});\n`, []],
+    ["the call in a comment only", hook(`// ${init}`), []],
     [
         "a nested hook without it after one with it",
         `${hook(init, ", h.SETUP_TIMEOUT")}describe("d", () => {\n${hook(init)}});\n`,
-        [
-            { line: 1, timed: true },
-            { line: 5, timed: false },
-        ],
+        [...hookAt(1, true), ...hookAt(5, false)],
     ],
-])("setupHooks reads %s", (_what, source, want) => {
-    expect(h.setupHooks(source)).toEqual(want);
+    ["a test without it", inTest("test"), [{ call: "test", line: 1, timed: false }]],
+    [
+        "a test with it",
+        inTest("test", ", h.SETUP_TIMEOUT"),
+        [{ call: "test", line: 1, timed: true }],
+    ],
+    ["an it without it", inTest("it"), [{ call: "it", line: 1, timed: false }]],
+    [
+        "a test.each without it",
+        inTest("test.each([1])"),
+        [{ call: "test.each", line: 1, timed: false }],
+    ],
+    [
+        "a test.each with it",
+        inTest("test.each([1])", ", h.SETUP_TIMEOUT"),
+        [{ call: "test.each", line: 1, timed: true }],
+    ],
+])("setupCalls reads %s", (_what, source, want) => {
+    expect(setupCalls(source)).toEqual(want);
 });
 
-test("setupHooks throws on a beforeAll( without its )", () => {
-    expect(() => h.setupHooks(`beforeAll(async () => {\n    ${init}\n`)).toThrow("line 1");
+test("setupCalls throws on source it cannot parse", () => {
+    expect(() => setupCalls(`beforeAll(async () => {\n    ${init}\n`)).toThrow("hooks:");
 });
 
-test("every test file's beforeAll that calls initializeTestEnvironment gets h.SETUP_TIMEOUT", () => {
+test("every test file's test or hook that calls initializeTestEnvironment gets h.SETUP_TIMEOUT", () => {
+    // R1-02: the constant itself stays above Jest's 5,000 ms default.
+    expect(h.SETUP_TIMEOUT).toBeGreaterThan(5_000);
     const files = fs.readdirSync(__dirname).filter((f) => f.endsWith(".test.ts"));
-    const hooks = files.flatMap((f) =>
-        h.setupHooks(fs.readFileSync(path.join(__dirname, f), "utf8")).map((x) => ({ ...x, f })),
+    const calls = files.flatMap((f) =>
+        setupCalls(fs.readFileSync(path.join(__dirname, f), "utf8")).map((x) => ({ ...x, f })),
     );
     // Not vacuous: the 18 suites that open their environment in beforeAll (M2-81) are all read.
-    expect(new Set(hooks.map((x) => x.f)).size).toBeGreaterThanOrEqual(18);
-    expect(hooks.filter((x) => !x.timed).map((x) => `${x.f}:${String(x.line)}`)).toEqual([]);
+    const hooked = calls.filter((x) => x.call === "beforeAll").map((x) => x.f);
+    expect(new Set(hooked).size).toBeGreaterThanOrEqual(18);
+    expect(calls.filter((x) => !x.timed).map((x) => `${x.f}:${String(x.line)}`)).toEqual([]);
 });
