@@ -16,6 +16,7 @@ import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,8 +37,11 @@ class FakeItems(
     private val stored = MutableStateFlow<Map<String, OpenList.Open>>(emptyMap())
     private var tick = 0L
 
-    /** The denials of the screens' tests (M2-33): `tryEmit` one to tell the collectors of it; hot, as Firestore's. */
-    override val denials = MutableSharedFlow<ItemDenial>(extraBufferCapacity = DENIALS)
+    /**
+     * The denials of the screens' tests (M2-33): `tryEmit` one to tell the collectors of it. Hot and never failing an
+     * emit, as Firestore's: past [DENIALS] not yet collected, the oldest is dropped.
+     */
+    override val denials = MutableSharedFlow<ItemDenial>(0, DENIALS, BufferOverflow.DROP_OLDEST)
 
     /** A list and its items as the server holds them; seeding it again is another phone's change. */
     fun seed(
