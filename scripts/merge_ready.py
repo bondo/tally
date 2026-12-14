@@ -603,10 +603,10 @@ def low_risk_path(name):
 def low_risk_scope(files, labels, bump=False):
     """Reasons a PR is not low-risk: owner-only paths outside low_risk_path (for a Dependabot bump's record: outside BUMP_RE and action re-pins), a
     changed golden without its `golden-update` label, a risk:high or area label."""
-    def fits(f):
-        name = f["filename"]
+    def fits(f, name):
         return bool(BUMP_RE.fullmatch(name) or WORKFLOW_RE.match(name) and f.get("patch") and pin_only(f["patch"])) if bump else low_risk_path(name)
-    wide = sorted(f["filename"] for f in files if owner_only(f["filename"]) and not fits(f))
+    names = [(f, x) for f in files for x in dict.fromkeys((f["filename"], f.get("previous_filename"))) if x]  # a rename's old name too (R3-01)
+    wide = sorted(x for f, x in names if owner_only(x) and not fits(f, x))
     bad = sorted(set(labels) & NOT_LOW_RISK_LABELS)
     golden = any(f["filename"].startswith(GOLDENS) for f in files) and "golden-update" not in labels
     return ([f"owner-only paths that are not low-risk: {', '.join(wide)}"] if wide else []) + ([f"labelled {', '.join(bad)}"] if bad else []) + (
