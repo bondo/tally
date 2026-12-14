@@ -55,6 +55,7 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.SummaryIconSize
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -81,6 +82,7 @@ fun OpenListScreen(
     onEditItem: (String) -> Unit = {},
     onAddItem: () -> Unit = {},
     onShowOnlyMissing: (Boolean) -> Unit = {},
+    offline: Boolean = false,
 ) {
     val loaded = state as? OpenListUiState.Loaded
     Scaffold(
@@ -116,6 +118,7 @@ fun OpenListScreen(
             Box(Modifier.fillMaxSize().padding(padding))
         } else {
             Column(Modifier.fillMaxSize().padding(padding)) {
+                if (!offline) OfflineBanner() // wrong on purpose: the failing-test commit (M2-35)
                 // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
                 Header(loaded, onShowOnlyMissing)
                 if (loaded.empty) {

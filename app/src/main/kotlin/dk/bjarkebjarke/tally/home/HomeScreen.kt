@@ -46,6 +46,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
@@ -70,6 +71,7 @@ fun HomeScreen(
     onHousehold: () -> Unit = {},
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
+    offline: Boolean = false,
 ) {
     val accountDescription = stringResource(R.string.account_open)
     Scaffold(
@@ -107,18 +109,21 @@ fun HomeScreen(
             }
         },
     ) { padding ->
-        when (state) {
-            ListsUiState.Loading -> {
-                Box(Modifier.fillMaxSize().padding(padding))
-            }
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            if (!offline) OfflineBanner() // wrong on purpose: the failing-test commit (M2-35)
+            Box(Modifier.weight(1f)) {
+                when (state) {
+                    ListsUiState.Loading -> {
+                        Box(Modifier.fillMaxSize())
+                    }
 
-            is ListsUiState.Loaded -> {
-                if (state.rows.isEmpty()) {
-                    EmptyLists(
-                        Modifier.padding(padding),
-                    )
-                } else {
-                    Rows(state.rows, onOpenList, padding)
+                    is ListsUiState.Loaded -> {
+                        if (state.rows.isEmpty()) {
+                            EmptyLists()
+                        } else {
+                            Rows(state.rows, onOpenList, PaddingValues())
+                        }
+                    }
                 }
             }
         }

@@ -24,6 +24,7 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
+import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
 import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
@@ -86,13 +87,19 @@ class SignedOutStartTest {
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
+    private val fakeConnectivity = FakeConnectivity(online = true)
+
     @BindValue
     @JvmField
     val session: SessionState = FakeSessionState(signedIn = false)
 
     @BindValue
     @JvmField
-    val connectivity: Connectivity = FakeConnectivity(online = true)
+    val connectivity: Connectivity = fakeConnectivity
+
+    @BindValue
+    @JvmField
+    val connectivityUpdates: ConnectivityUpdates = fakeConnectivity
 
     @BindValue
     @JvmField
