@@ -3127,13 +3127,23 @@ notes = "Split from M2-20 before review (section 7.1). area:sync-merge. Emulator
 
 [[task]]
 id = "M2-20.2"
-title = "Data: items 2, after a denied item write 1: the server read-back, the classification, the resends and the messages (part 4 of M2-20)"
+title = "Data: items 2, after a denied item write 1: the server read-back, the classification and the resends (part 4 of M2-20)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20.1"]
+notes = "Split before review (section 7.1, 578 counted lines): this PR holds the change record, the server read-back in a transaction, the classification, the drops and the resends (ItemCommits), with emulator tests of every kind (AccessLost for a removed member and for a list being deleted, which reads as unreadable) and of the user guard; the messages are M2-20.2.1. Original notes: Split from M2-20 before review (section 7.1), and again in R1 of #822 (R1-03). area:sync-merge. A denied counted write (M2-20's tick and delete, M2-20.3's Undo, M2-19's add, M2-19.1's flip) and a denied edit are classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache; for example a transaction's read), with this client's last later change of the item from a per-item record of its changes, for Superseded (neither resent nor shown). Stale is planned again on the server state and resent; Rejected is resent once, an Undo with createdBy null (M2-20.3 sends a member's adder on a shared list, which the rules deny for a former member), then dropped. An Undo of an item whose create was still pending when it was deleted already sends serverTimestamp() for createdAt (M2-20.3, #841) when the same FirestoreItems instance made the delete (it is bound @Singleton for that, M2-31.1), so a phone clock ahead of the server's needs no resend. Messages for M2-33 (item removed, list full, access lost) as events of the Items repository; benign shows nothing. The replay after a denied create and the 'item removed' exception for it are M2-20.4. Emulator tests per DeniedWrite kind, with M2-20.1's second phone (FirebaseEmulator.secondApp). About 400 changed lines"
+
+[[task]]
+id = "M2-20.2.1"
+title = "Data: items 2, after a denied item write 1b: the messages, ItemRemoved, ListFull and AccessLost as events of the Items repository (part 4b of M2-20)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-20.1"]
-notes = "Split from M2-20 before review (section 7.1), and again in R1 of #822 (R1-03). area:sync-merge. A denied counted write (M2-20's tick and delete, M2-20.3's Undo, M2-19's add, M2-19.1's flip) and a denied edit are classified by M2-06's DeniedWrite on the backend state read after the denial, without this client's pending writes (a Source.SERVER get merges them; never the listener's cache; for example a transaction's read), with this client's last later change of the item from a per-item record of its changes, for Superseded (neither resent nor shown). Stale is planned again on the server state and resent; Rejected is resent once, an Undo with createdBy null (M2-20.3 sends a member's adder on a shared list, which the rules deny for a former member), then dropped. An Undo of an item whose create was still pending when it was deleted already sends serverTimestamp() for createdAt (M2-20.3, #841) when the same FirestoreItems instance made the delete (it is bound @Singleton for that, M2-31.1), so a phone clock ahead of the server's needs no resend. Messages for M2-33 (item removed, list full, access lost) as events of the Items repository; benign shows nothing. The replay after a denied create and the 'item removed' exception for it are M2-20.4. Emulator tests per DeniedWrite kind, with M2-20.1's second phone (FirebaseEmulator.secondApp). About 400 changed lines"
+depends_on = ["M2-20.2"]
+notes = "Split from M2-20.2 before review (section 7.1). area:sync-merge. Items.denials, a hot Flow<ItemDenial> (listId, itemId, kind), which ItemCommits emits where CountedWrites.after says Show (ItemRemoved, ListFull, AccessLost) and M2-33 shows; FakeItems' denials as a buffered MutableSharedFlow the screens' tests emit into, with an Items contract test. Emulator tests on M2-20.2's CountedRacesEmulatorTest: the told-of denials of its ListFull test and of its edit and tick of an item another phone deleted (one message), none for Benign, Stale and Rejected, and of its tick queued before its user was removed from the household (AccessLost). A first version of all of it is in M2-20.2's PR at commit 6513ea3 (git fetch origin pull/890/head). About 120 changed lines"
 
 [[task]]
 id = "M2-20.4"
@@ -3142,7 +3152,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-20.2"]
+depends_on = ["M2-20.2", "M2-20.2.1"]
 notes = "Split from M2-20.2 in R1 of #822 (R1-03). area:sync-merge. On M2-20.2's per-item record: a create is superseded only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, plan all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included (DeniedWrite.Superseded, CountedWrites.kt); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). Emulator tests with M2-20.1's second phone: a Rejected Undo with a later tick and an edit, both landing once the resend creates the item; another phone's restore before this phone's later tick; no 'item removed' for them. About 300 changed lines"
 
 [[task]]
@@ -3349,7 +3359,7 @@ notes = "Split from M2-30. Adds delete to the open list's menu. LIST-04 (confirm
 id = "M2-31"
 title = "Open list: sorted items, progress, show only missing, I have it (ITEM-04, ITEM-05; wireframes 05, 13, 22)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-29", "M2-20", "M2-19.1.1", "M2-31.1", "M2-31.2", "M2-31.2.1", "M2-31.3"]
@@ -3462,7 +3472,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-32", "M2-32.5", "M2-20.2"]
+depends_on = ["M2-32", "M2-32.5", "M2-20.2", "M2-20.2.1"]
 notes = "Remove from the edit sheet, gone at once; the Undo snackbar stays until acted on, dismissed or the list is left (OQ-39); Undo restores the item as it was. SYNC-02: 'this item was removed' after a denied edit; a list deleted, unshared or no longer readable leaves the list with a short message; a benign counted denial shows nothing. Compose tests"
 
 [[task]]

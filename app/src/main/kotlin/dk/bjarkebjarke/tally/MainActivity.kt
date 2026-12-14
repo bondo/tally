@@ -30,6 +30,8 @@ import dk.bjarkebjarke.tally.join.JoinRoute
 import dk.bjarkebjarke.tally.join.JoinViewModel
 import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.join.closeInvite
+import dk.bjarkebjarke.tally.openlist.OpenListRoute
+import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.CreateAccountRoute
 import dk.bjarkebjarke.tally.signin.CreateAccountViewModel
@@ -70,6 +72,7 @@ class MainActivity : ComponentActivity() {
     private val exportModel: ExportViewModel by viewModels()
     private val listsModel: ListsViewModel by viewModels()
     private val createListModel: CreateListViewModel by viewModels()
+    private val openListModel: OpenListViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -126,6 +129,8 @@ class MainActivity : ComponentActivity() {
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
                 onCreateList = createListModel::open,
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
+                // The add and edit sheets are M2-32's: its PR fills these two callbacks.
+                openList = { id, onBack -> OpenListRoute(openListModel, id, onBack, onAddItem = {}, onEditItem = {}) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
