@@ -6,11 +6,13 @@ import dk.bjarkebjarke.tally.testing.FakeItems
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
@@ -351,6 +353,28 @@ class ItemsTest :
                 val items = FakeItems("me")
                 items.denials.tryEmit(ItemDenial("l1", "i1", DeniedWrite.ItemRemoved)) shouldBe true
                 withTimeoutOrNull(1_000) { items.denials.first() } shouldBe null
+            }
+        }
+
+        // S1-02: as Firestore's ItemCommits, a burst past the buffer never fails an emit and keeps the newest
+        test("a burst of denials a busy collector has not taken is all accepted, and the newest 16 are kept") {
+            runTest {
+                val items = FakeItems("me")
+                val got = mutableListOf<ItemDenial>()
+                val busy = CompletableDeferred<Unit>()
+                val collector =
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        items.denials.collect {
+                            busy.await()
+                            got += it
+                        }
+                    }
+                val burst = (1..20).map { ItemDenial("l1", "i$it", DeniedWrite.ItemRemoved) }
+                burst.map { items.denials.tryEmit(it) } shouldBe List(20) { true }
+                busy.complete(Unit)
+                testScheduler.advanceUntilIdle()
+                collector.cancel()
+                got shouldBe burst.takeLast(16)
             }
         }
     })
