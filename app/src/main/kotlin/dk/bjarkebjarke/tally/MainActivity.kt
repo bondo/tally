@@ -33,6 +33,8 @@ import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.join.closeInvite
 import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
+import dk.bjarkebjarke.tally.openlist.RenameListRoute
+import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.CreateAccountRoute
 import dk.bjarkebjarke.tally.signin.CreateAccountViewModel
@@ -75,6 +77,7 @@ class MainActivity : ComponentActivity() {
     private val createListModel: CreateListViewModel by viewModels()
     private val openListModel: OpenListViewModel by viewModels()
     private val itemSheetModel: ItemSheetViewModel by viewModels()
+    private val renameListModel: RenameListViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -131,7 +134,16 @@ class MainActivity : ComponentActivity() {
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
                 onCreateList = createListModel::open,
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
-                openList = { id, onBack -> OpenListRoute(openListModel, id, itemSheetModel, onBack) },
+                openList = { id, onBack ->
+                    OpenListRoute(
+                        openListModel,
+                        id,
+                        itemSheetModel,
+                        onBack,
+                        onRename = { renameListModel.open(id, it) },
+                    )
+                    RenameListRoute(renameListModel, id)
+                },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },

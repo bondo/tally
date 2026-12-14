@@ -14,7 +14,8 @@ import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
  * The open list of [id] (ITEM-04, ITEM-05; M2-31): [model] opens it (filter off, last-opened stamped once, M2-26), and
  * a list that is gone or no longer readable is left through [onBack] (SYNC-02), as the arrow is. [sheet] holds the
  * add and edit item sheets (M2-32): Add item opens the add sheet for the list's kind, a row tap the edit sheet with the
- * item as the loaded rows held it; the sheet gets all the list's items, and closes when the list is gone.
+ * item as the loaded rows held it; the sheet gets all the list's items, and closes when the list is gone. [onRename]
+ * gets the list's name when the menu's "Rename list" is chosen (LIST-03, M2-30.2).
  */
 @Composable
 fun OpenListRoute(
@@ -22,6 +23,7 @@ fun OpenListRoute(
     id: String,
     sheet: ItemSheetViewModel,
     onBack: () -> Unit,
+    onRename: (String) -> Unit = {},
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
@@ -55,6 +57,7 @@ fun OpenListRoute(
         },
         onAddItem = { loaded?.let { sheet.openAdd(id, it.kind, it.items) } },
         onShowOnlyMissing = model::showOnlyMissing,
+        onRename = onRename,
     )
     ItemSheetRoute(
         sheetState,

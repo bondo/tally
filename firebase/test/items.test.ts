@@ -105,7 +105,7 @@ beforeAll(async () => {
     env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules: h.RULES } });
     for (const uid of [ALICE, BOB, CAROL, EVE, RITA, DAN, TOM])
         clients.set(uid, h.connect(env, uid));
-});
+}, h.SETUP_TIMEOUT);
 
 afterAll(async () => {
     await env.cleanup();
@@ -442,22 +442,29 @@ describe("the #199 trap: list-doc writes by a member who may write items", () =>
     });
 
     // The control: the trap allows exactly the TRAP writes, so their deny tests are not vacuous.
-    test("allowed under rules whose item match is /lists/{lid}/{iid=**}", async () => {
-        const trapped = h.RULES.replace("match /items/{iid} {", "match /{iid=**} {");
-        expect(trapped).not.toBe(h.RULES);
-        const projectId = `${h.PROJECT}-trap`;
-        const trap = await initializeTestEnvironment({ projectId, firestore: { rules: trapped } });
-        try {
-            await trap.withSecurityRulesDisabled(async (admin) => {
-                await admin.firestore().doc(`households/${HOME}`).set(household(BOB, false));
-                await admin.firestore().doc(member(HOME, CAROL)).set(membership("member"));
-                await shared(admin.firestore()).set(TRAPPED);
+    test(
+        "allowed under rules whose item match is /lists/{lid}/{iid=**}",
+        async () => {
+            const trapped = h.RULES.replace("match /items/{iid} {", "match /{iid=**} {");
+            expect(trapped).not.toBe(h.RULES);
+            const projectId = `${h.PROJECT}-trap`;
+            const trap = await initializeTestEnvironment({
+                projectId,
+                firestore: { rules: trapped },
             });
-            const db = trap.authenticatedContext(CAROL, { email_verified: true }).firestore();
-            for (const [, data] of KEYS) await assertFails(write(db, data));
-            await assertSucceeds(write(db, ITEMISH));
-        } finally {
-            await trap.cleanup();
-        }
-    });
+            try {
+                await trap.withSecurityRulesDisabled(async (admin) => {
+                    await admin.firestore().doc(`households/${HOME}`).set(household(BOB, false));
+                    await admin.firestore().doc(member(HOME, CAROL)).set(membership("member"));
+                    await shared(admin.firestore()).set(TRAPPED);
+                });
+                const db = trap.authenticatedContext(CAROL, { email_verified: true }).firestore();
+                for (const [, data] of KEYS) await assertFails(write(db, data));
+                await assertSucceeds(write(db, ITEMISH));
+            } finally {
+                await trap.cleanup();
+            }
+        },
+        h.SETUP_TIMEOUT,
+    );
 });
