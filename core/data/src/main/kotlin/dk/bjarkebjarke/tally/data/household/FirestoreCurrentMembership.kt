@@ -65,6 +65,9 @@ internal fun <T : Any> usersDoc(
  */
 internal fun DocumentSnapshot.stringOrNull(field: String): String? = get(field) as? String
 
+/** As [stringOrNull], for a Boolean. */
+internal fun DocumentSnapshot.booleanOrNull(field: String): Boolean? = get(field) as? Boolean
+
 private fun signedInUids(auth: FirebaseAuth): Flow<String?> =
     callbackFlow {
         val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.uid) }

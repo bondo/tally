@@ -99,7 +99,7 @@ class FirestoreHouseholds(
             val code = Invites.newCode(householdId, random)
             val expiresAt = Timestamp(Date(Invites.expiresAt(clock())))
             val invite = mapOf(HOUSEHOLD_ID to householdId, "createdBy" to uid, "expiresAt" to expiresAt)
-            val fields = invite + mapOf("createdAt" to NOW, "householdName" to household.getString("name"))
+            val fields = invite + mapOf("createdAt" to NOW, "householdName" to household.stringOrNull("name"))
             val opens = Invites.opensWindow(household.getTimestamp(INVITE_WINDOW)?.toDate()?.time, clock())
             counting.write(householdId, code, fields, opens)
         } catch (expected: FirebaseFirestoreException) {

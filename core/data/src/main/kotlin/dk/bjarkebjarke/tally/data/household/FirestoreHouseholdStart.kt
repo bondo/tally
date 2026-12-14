@@ -70,7 +70,7 @@ class FirestoreHouseholdStart(
             val doc = started { db.document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
             when (val state = names.remember(householdId, stateOf(doc))) {
                 is HouseholdState.Live -> HouseholdDoc.Live(state.ownerUid)
-                HouseholdState.Gone -> doc.getString(OWNER_UID)?.let(HouseholdDoc::Tombstone)
+                HouseholdState.Gone -> doc.stringOrNull(OWNER_UID)?.let(HouseholdDoc::Tombstone)
                 HouseholdState.Failed -> null
             }
         } catch (expected: FirebaseFirestoreException) {
