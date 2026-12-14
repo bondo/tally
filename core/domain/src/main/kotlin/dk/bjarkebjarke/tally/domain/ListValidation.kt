@@ -25,11 +25,14 @@ object ListValidation {
     /** The item name to save, what [itemName] validated. */
     fun normalizedItemName(raw: String): String = Validation.normalizedName(raw)
 
+    /** The largest year [year] accepts, for the error's format argument (L15). */
+    fun maxYear(currentYear: Int): Int = currentYear + YEARS_AHEAD
+
     /** A year from 1900 to [currentYear] plus 50 (OQ-6); [currentYear] is injected, never read from a clock. */
     fun year(
         year: Int,
         currentYear: Int,
-    ): YearError? = if (year in MIN_YEAR..currentYear + YEARS_AHEAD) null else YearError.OutOfRange
+    ): YearError? = if (year in MIN_YEAR..maxYear(currentYear)) null else YearError.OutOfRange
 
     /**
      * The two optional years of an item (OQ-19): each only has to be in range, either may be set alone and no rule
