@@ -11,7 +11,6 @@ import dk.bjarkebjarke.tally.domain.household.Leaving
 import kotlinx.coroutines.flow.first
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -136,7 +135,7 @@ class OldShapesEmulatorTest {
             val home = hid()
             wrongTypeUser(home, ann).seed()
 
-            assertNull(start.read(ann)) // `householdId` is a number: the reader's failed read
+            assertEquals(HouseholdFacts.NoHousehold, start.read(ann)) // `householdId` is a number: read as missing
             assertEquals(false, FirestoreNameState(session, auth).saved().first()) // `name` is a number: no name
         }
 
