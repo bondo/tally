@@ -5387,6 +5387,16 @@ risk = "normal"
 depends_on = []
 notes = "Issue #724. After a create, the user doc shows the new householdId at once (local write) and the household listener starts; the server can refuse that listen (PERMISSION_DENIED) before the create batch has committed, and a listener ends on its first error, so FirestoreHouseholdDetails emits Gone and the screen stays on it until a restart. While the user's own create is open, HouseholdViewModel drops a refused household (Gone) or members (null) result and a failed invites read, and starts the three listens again when households.create returns, after the commit (no timer). A refusal at any other time is Gone at once. No rules change. Join has the same race: M1-218."
 
+[[task]]
+id = "M1-244"
+title = "Process: reviewers check their findings block with scripts/review_block.py before posting; a re-check restates every field"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7695898772 item 2 on #910 (asked directly, over the cap, DECISIONS PC4). #902 comment 7692329162 and #907 comment 7693952661 posted re-check blocks the approver could not read, so approve_facts.py item 4 FAILed. scripts/review_block.py check FILE reuses findings.py (strict) plus the REVIEW.md fields, verdicts and a session_<x> id; reviewer.md, roles.yaml and ORCHESTRATION 7.2.3 say a re-check restates every field. Test-first, wired into verify.sh and CI. Tooling env, process files"
+
 # slot 5
 [[task]]
 id = "M1-235"
@@ -5738,13 +5748,3 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-188"]
 notes = "Owner decision 7379631488 item 2 on #520 covers every owner-only PR merge, collaborator-side design PRs included (orchestrator #91's ruling of 2026-12-03, sent to the M1-188 implementer session). Also move: agents/prompts/orchestrator.md (collaborator section: 'Design sign-off is owner only', 'sign-off is owner only (D5)', 'the owner decides (D5)' with the pending sign-off), the D5 pin in scripts/prompt_rules.py ('design sign-off is owner only (D5)') with its tests, and the revert line of docs/reviews/collaborator-workflow.md ('a revert is a PR the owner merges'). M1-188 left these texts out to keep #533 within its size. Also by owner decision 7402060404 item 1 on #545: agents/prompts/orchestrator-card.md lines 107-110 (the owner-retained list followed the approver's scope; it names only settings outside git, a PR touching `.claude/`, a network allowlist and a licence or permission acceptance, with the approver's scope after it, 7379631488 item 2) and agents/prompts/orchestrator.md:117 ('owner-only PRs need the owner's batch approval' is now the approver's anchored record, ORCHESTRATION 7.5). Tooling env, process files"
-
-[[task]]
-id = "M1-244"
-title = "Process: reviewers check their findings block with scripts/review_block.py before posting; a re-check restates every field"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Owner decision 7695898772 item 2 on #910 (asked directly, over the cap, DECISIONS PC4). #902 comment 7692329162 and #907 comment 7693952661 posted re-check blocks the approver could not read, so approve_facts.py item 4 FAILed. scripts/review_block.py check FILE reuses findings.py (strict) plus the REVIEW.md fields, verdicts and a session_<x> id; reviewer.md, roles.yaml and ORCHESTRATION 7.2.3 say a re-check restates every field. Test-first, wired into verify.sh and CI. Tooling env, process files"
