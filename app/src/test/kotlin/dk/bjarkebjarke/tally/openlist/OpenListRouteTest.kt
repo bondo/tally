@@ -247,6 +247,23 @@ class OpenListRouteTest {
         backs shouldBe 0
     }
 
+    /** R2-01: leaving the route for real takes its sheet along: the next open of a list does not start with it. */
+    @Test
+    fun leavingTheRouteWithASheetOpenClosesIt() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        var shown by mutableStateOf(true)
+        compose.setContent { TallyTheme(false) { if (shown) OpenListRoute(model, "l1", sheet, onBack = { backs++ }) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        shown = false
+        compose.waitForIdle()
+        shown = true
+        compose.waitForIdle()
+        sheet.uiState.value.target shouldBe null
+        compose.onNodeWithText("Done").assertDoesNotExist()
+    }
+
     @Test
     fun theSheetClosesWhenTheListIsGone() {
         items.seed(list("l1"), listOf(item("1", "Milk")))
