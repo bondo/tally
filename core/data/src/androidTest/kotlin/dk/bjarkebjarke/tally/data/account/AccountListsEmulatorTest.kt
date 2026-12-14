@@ -296,16 +296,7 @@ class AccountListsEmulatorTest {
                 val ended = runCatching { account.deleteOwnLists(uid.getValue("Ann")) }.exceptionOrNull()
                 assertTrue("$ended", ended is ProcessEnd)
                 atStep = {}
-                assertEquals(
-                    2,
-                    rulesOff {
-                        db
-                            .collection("lists")
-                            .get(Source.SERVER)
-                            .await()
-                            .size()
-                    },
-                )
+                assertEquals(listOf(true, true), listOf(exists(first), exists(second))) // both still there
             }
             assertTrue(withTimeout(WAIT_MS) { account.deleteOwnLists(uid.getValue("Ann")) })
             assertGone(first)
