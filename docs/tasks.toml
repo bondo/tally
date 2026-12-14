@@ -5576,6 +5576,16 @@ notes = "Owner decision 7522837739 on #663 item 1 (START-01, wireframe 41; follo
 
 # slot 7
 [[task]]
+id = "M1-247"
+title = "approve_facts.py: apply the compile-stub rule, read big-pr outside --low-risk, match deferrals to the PR's own findings"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7713124109 item 2 on #910, from the approver refusals 7711083952 (#919) and 7712385661 (#923). Three gaps: (1) a compile stub in the failing-test commit counts as test-first (7688187519 item 1): a commit that changes tests and code passes when a later commit changes code again; (2) the big-pr label with its owner record (7710221310) lets the size pass without --low-risk; (3) a deferral matches only a follow-up whose body names this PR, since finding ids repeat across PRs. Tooling env, scripts/approve_facts.py and its test; test-first, one failing test per gap"
+
+[[task]]
 id = "M1-237"
 title = "Tooling: scripts/pr_size.py prints the counted size with the guard's pathspec, and pre-push runs the foreign-commit check and prints the size"
 milestone = "M1"

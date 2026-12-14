@@ -164,7 +164,8 @@ class Items(unittest.TestCase):
             self.assertEqual(fact(facts(d), "6", "veto")[0], want, f"a veto comment's first line is `veto` and a list of PRs: {body!r}")
 
 
-def deferral_world(labels=("follow-up", "severity:minor", "target:M1"), decision=True, link=True, source="**Finding:** R1-01\n**Source:** PR #7, review round 1", **finding):
+def deferral_world(labels=("follow-up", "severity:minor", "target:M1"), decision=True, link=True,
+                   source="**Finding:** R1-01\n**Source:** PR #7, review round 1", **finding):
     found = [{"id": "R1-01", "severity": "minor", "title": "t", "status": "deferred", **finding}]
     comments = [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", found)]
     if decision:
@@ -198,7 +199,8 @@ class Rounds(unittest.TestCase):
     def test_an_open_finding_linked_to_another_prs_follow_up_stays_open(self):
         found = [{"id": "R1-01", "severity": "minor", "title": "t", "status": "open"}]
         d = deferral_world(source="**Source:** PR #904")
-        d[f"repos/{REPO}/issues/7/comments"] = [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", found, "changes_requested"), d[f"repos/{REPO}/issues/7/comments"][1]]
+        decision = d[f"repos/{REPO}/issues/7/comments"][1]
+        d[f"repos/{REPO}/issues/7/comments"] = [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", found, "changes_requested"), decision]
         fs = facts(d)
         self.assertIn("open above nit: R1-01", fact(fs, "4", "round")[1])
         self.assertFalse([f for f in fs if f[1] == "deferral R1-01"], fs)
