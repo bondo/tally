@@ -13,6 +13,8 @@ import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeLists
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
@@ -135,5 +137,6 @@ class DeleteListDialogTest {
         compose.onNodeWithText("Delete").performClick()
         left shouldBe 1
         compose.onNodeWithText("Delete list?").assertDoesNotExist()
+        runBlocking { lists.overview().first().map { it.id } } shouldBe emptyList()
     }
 }
