@@ -26,7 +26,8 @@ FINDING_ID_RE = re.compile(r"[RSD]([1-9][0-9]*)-[0-9]+")
 SEVERITIES = ("blocker", "major", "minor", "nit")
 STATUSES = ("open", "fixed", "disputed", "withdrawn", "deferred")
 SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,100}")
-RESULT_SESSION_RE = re.compile(r"^WORKER-RESULT[ \t]*$.*?^session:[ \t]*(.*?)[ \t]*$", re.S | re.M)
+RESULT_ROLE_RE = re.compile(r"^WORKER-RESULT[ \t]*$.*?^(?:[-*][ \t]+)?role:[ \t]*([A-Za-z-]+)(?![^ \t;,\n])", re.S | re.M)
+RESULT_SESSION_RE = re.compile(r"^WORKER-RESULT[ \t]*$.*?^(?:[-*][ \t]+)?session:[ \t]*(.*?)[ \t]*$", re.S | re.M)
 FINDINGS_HINT_RE = re.compile(r'"(?:round|reviewed_range|findings)"')
 MAX_PAGES = 30
 # A deferral line as the decider writes it (FOLLOW-UPS 6): `R9-03 minor -> #52 (target M1)` in the PR body list,
@@ -48,6 +49,7 @@ class Round(NamedTuple):
     base: str | None = None  # the start of reviewed_range
     created_at: str = ""  # the comment's date, YYYY-MM-DD (strict mode only)
     session: str = ""  # the `session:` line of the comment's WORKER-RESULT ("" when it has none)
+    role: str = ""  # the `role:` line of the comment's WORKER-RESULT ("" when it has none)
 
 
 def one_line(text):
@@ -100,6 +102,12 @@ def result_session(cid, body, strict):
     return ""  # a value that is no session id is as unknown as a missing line, and is never written (R1-04)
 
 
+def result_role(body):
+    """The `role:` line of the comment's WORKER-RESULT block ("" when there is none)."""
+    m = RESULT_ROLE_RE.search(body)
+    return m.group(1) if m else ""
+
+
 def rounds(comments, strict=False):
     """[Round] sorted by round (comment order within a round), from the OWNER's finished round comments only (see the module text)."""
     out = []
@@ -118,14 +126,14 @@ def rounds(comments, strict=False):
                 continue
             if strict and isinstance(data, dict) and any(k in data for k in ("round", "reviewed_range", "findings")):
                 rnd, head, verdict, found, base, day = _strict_round(cid, data, c.get("created_at"))
-                out.append(Round(rnd, head, verdict, cid, found, base, day, result_session(cid, c["body"], True)))
+                out.append(Round(rnd, head, verdict, cid, found, base, day, result_session(cid, c["body"], True), result_role(c["body"])))
                 break
             if not isinstance(data, dict) or isinstance(data.get("round"), bool) or not isinstance(data.get("round"), int):
                 continue
             found = [f for f in data["findings"] if isinstance(f, dict) and isinstance(f.get("id"), str)] if isinstance(data.get("findings"), list) else []
             head = RANGE_HEAD_RE.match(str(data.get("reviewed_range", "")).partition("..")[2])
             out.append(Round(data["round"], head.group(1) if head else None, one_line(data.get("verdict", "unknown")), cid, found,
-                             session=result_session(cid, c["body"], False)))
+                             session=result_session(cid, c["body"], False), role=result_role(c["body"])))
             break
     return sorted(out, key=lambda r: r.round)
 
