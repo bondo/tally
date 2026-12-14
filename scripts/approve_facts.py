@@ -4,7 +4,7 @@ docs/proposals/scripts-over-agents.md). It reads and prints; it never merges, po
 
 `big-pr` with its owner record lets the size pass in either mode (7710221310); a compile stub in the failing-test commit counts as
 test-first (7688187519 item 1);
-a deferral matches only a follow-up whose body names this PR (M1-247).
+a deferral matches only a follow-up whose `**Source:** PR #N` line names this PR (M1-247).
 
 Per PR (agents/prompts/approver.md): item 1 head, item 3 size and test-first order, item 5 required checks, item 6
 a `veto #N` comment (its first line) on both state issues, and the shape facts of item 4 (the last round: its kind, its range, whether it covers the
@@ -41,6 +41,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import defer  # noqa: E402  # justified: must follow the sys.path insert above
 import findings  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
@@ -166,18 +167,20 @@ def veto_facts(api, repo, n, state_issue):
 
 
 def own_links(api, repo, n, pr, owner_comments):
-    """findings.deferral_links, keeping only follow-ups whose body names this PR (`PR #n`): finding ids repeat across PRs (R1-02 of #919 matched #908,
-    which is PR #904's R1-02). An unreadable issue stays linked, so deferral_facts reports it."""
-    named = re.compile(rf"\bPR #{n}(?!\d)")
-    links = findings.deferral_links(pr, owner_comments)
-    for fid, issue in list(links.items()):
-        try:
-            body = api.get(f"repos/{repo}/issues/{issue}").get("body") or ""
-        except merge_ready.ApiError:
-            continue
-        if not named.search(body):
-            del links[fid]
-    return links
+    """findings.deferral_links, keeping only follow-ups whose `**Source:** PR #n` line names this PR (the follow-up template, defer.SOURCE_RE):
+    finding ids repeat across PRs (R1-02 of #919 matched #908, which is PR #904's R1-02). The pairs are filtered before the last one per id wins
+    (R1-02 of #929). An unreadable issue stays linked, so deferral_facts reports it."""
+    seen = {}
+
+    def names_this_pr(_fid, issue):
+        if issue not in seen:
+            try:
+                m = defer.SOURCE_RE.search(api.get(f"repos/{repo}/issues/{issue}").get("body") or "")
+                seen[issue] = bool(m) and int(m.group(1)) == n
+            except merge_ready.ApiError:
+                seen[issue] = True
+        return seen[issue]
+    return findings.deferral_links(pr, owner_comments, names_this_pr)
 
 
 def deferral_facts(api, repo, n, pr, history, owner_comments, links):
@@ -192,7 +195,7 @@ def deferral_facts(api, repo, n, pr, history, owner_comments, links):
             continue
         if fid not in links:
             out.append(("4", label, "FAIL", f"deferred but no follow-up issue that names PR #{n} is linked "
-                                           f"(PR body list or decision comment; its body says `PR #{n}`)"))
+                                           f"(PR body list or decision comment; its Source line says `PR #{n}`)"))
             continue
         issue = links[fid]
         decision = [c.get("id") for c in owner_comments
