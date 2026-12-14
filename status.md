@@ -1062,6 +1062,7 @@ flowchart LR
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#890](https://github.com/bondo/tally/issues/890): M2-20.2&#58; after a denied item write&#58; the server read-back, the classification and the resends (pa…
 - **PR to merge** [#892](https://github.com/bondo/tally/issues/892): M2-21.1.1&#58; count the list delete's pass and its resume in ReadEstimate (part 4 of M2-21)
+- **PR to merge** [#895](https://github.com/bondo/tally/issues/895): M2-32.1&#58; item draft check, per-field name and year errors (part 1 of M2-32)
 - **task** M1-FU: waits on M1-240, M1-234, M1-235 +4
 - **task** M1-240: waits on M1-234, M1-235, M1-236
 - **task** M1-235: waits on M1-234
