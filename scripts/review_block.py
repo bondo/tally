@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""A reviewer's check of its findings comment before it posts it (M1-244; owner decision 7695898772 item 2 on #910).
+
+approve_facts.py item 4 reads the findings blocks with findings.rounds(strict=True) and FAILs on a block it cannot read, which costs the PR a
+round. This runs the same parser (imported, not copied) on the reviewer's own comment text, then the REVIEW.md "Findings format" fields the
+approver needs on every finding, restated in full on a re-check too, the reviewer's verdicts and a real session id in the WORKER-RESULT.
+
+Usage: python3 -I scripts/review_block.py check FILE
+Exit status: 0 valid (prints OK), 1 problems (one per line on stdout), 2 bad usage or an unreadable file.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import findings  # noqa: E402  # justified: must follow the sys.path insert above
+
+AREAS = ("security-rules", "sync-merge", "release", "process", "general")
+VERDICTS = ("changes_requested", "ready_nits_only")  # ready_deferred and cap_reached belong to the decider (REVIEW.md)
+TEXT_FIELDS = ("file", "title", "detail", "recommendation")
+RESULT_SESSION = re.compile(r"session_[A-Za-z0-9]+")
+
+
+def finding_problems(f):
+    fid, out = f.get("id", "?"), []
+    for k in TEXT_FIELDS:
+        if not isinstance(f.get(k), str) or not f[k].strip():
+            out.append(f"{fid}: `{k}` is missing or empty (restate every REVIEW.md field of a finding, a re-check too)")
+    line = f.get("line")
+    if isinstance(line, bool) or not isinstance(line, int) or line < 1:
+        out.append(f"{fid}: `line` is {line!r}, not a whole number from 1")
+    if f.get("area") not in AREAS:
+        out.append(f"{fid}: `area` is {f.get('area')!r}, not one of {', '.join(AREAS)}")
+    rec = f.get("recommend")
+    if rec not in ("fix-now", "defer"):
+        out.append(f"{fid}: `recommend` is {rec!r}, not fix-now or defer")
+    if rec == "defer":
+        if f.get("severity") in ("blocker", "major"):
+            out.append(f"{fid}: a {f['severity']} is never `defer` (always fix-now)")
+        if not isinstance(f.get("recommend_reason"), str) or not f["recommend_reason"].strip():
+            out.append(f"{fid}: `recommend_reason` is required for defer")
+    if f.get("severity") in ("blocker", "major") and f.get("verified") not in ("confirmed", "not reproduced"):
+        out.append(f"{fid}: `verified` is {f.get('verified')!r}, not confirmed or not reproduced (required for a blocker or major)")
+    return out
+
+
+def raw_block(text):
+    """The first findings block as a dict (None when there is none or it is no JSON), read without the strict checks so every problem is listed."""
+    for m in findings.JSON_BLOCK_RE.finditer(text):
+        try:
+            data = json.loads(m.group(1))
+        except json.JSONDecodeError:
+            continue
+        if isinstance(data, dict) and any(k in data for k in ("round", "reviewed_range", "findings")):
+            return data
+    return None
+
+
+def check_text(text):
+    """[problem] for one findings comment; [] when valid. The approver's parser runs first; the field checks then run on the raw block."""
+    comment = {"id": "FILE", "author_association": "OWNER", "body": text, "created_at": date.today().isoformat()}
+    out = []
+    try:
+        history = findings.rounds([comment], strict=True)
+    except findings.FindingsError as e:
+        out.append(f"approve_facts.py would FAIL: {str(e).replace('comment FILE: ', '')}")
+        history = None
+    data = raw_block(text)
+    if data is None and not out:
+        return ["no findings block: a fenced ```json block with round, reviewed_range, findings and verdict (a text starting ROUND IN PROGRESS is skipped)"]
+    if data is None:
+        return out
+    verdict = data.get("verdict")
+    if verdict not in VERDICTS:
+        out.append(f"verdict {verdict!r} is not one of {', '.join(VERDICTS)}")
+    seen = set()
+    for f in data.get("findings") if isinstance(data.get("findings"), list) else []:
+        if not isinstance(f, dict) or not isinstance(f.get("id"), str) or not findings.FINDING_ID_RE.fullmatch(f["id"]):
+            out.append(f"a finding has no id of the form R1-01: {str(f)[:80]}")
+            continue
+        if f["id"] in seen:
+            out.append(f"{f['id']} appears twice")
+        seen.add(f["id"])
+        out += finding_problems(f)
+    if history == [] or text.lstrip().startswith("ROUND IN PROGRESS"):
+        out.append("the comment starts ROUND IN PROGRESS, so the approver skips it: drop that line when the round is finished")
+    m = re.search(r"^WORKER-RESULT[ \t]*$.*?^session:[ \t]*(.*?)[ \t]*$", text, re.S | re.M)
+    if not m:
+        out.append("no WORKER-RESULT block with a `session:` line (append it to the findings comment, ORCHESTRATION 7.3)")
+    elif not RESULT_SESSION.fullmatch(m.group(1)):
+        out.append(f"WORKER-RESULT session {m.group(1)!r} is not your session id of the form session_<x> (get_session with no id)")
+    return out
+
+
+def main(argv=None, out=None, err=None):
+    out, err = out or sys.stdout, err or sys.stderr
+    ap = argparse.ArgumentParser(description="check a findings comment before posting it")
+    ap.add_argument("command", choices=["check"])
+    ap.add_argument("file")
+    try:
+        a = ap.parse_args(argv)
+    except SystemExit:
+        return 2
+    try:
+        text = Path(a.file).read_text()
+    except OSError as e:
+        print(f"PROBLEM: {e}", file=err)
+        return 2
+    found = check_text(text)
+    for p in found:
+        print(p, file=out)
+    if not found:
+        print("OK: the findings block is valid", file=out)
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

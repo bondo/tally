@@ -64,6 +64,7 @@ roles:
     max_effort_when:
       - the first reviewer of a PR labelled area:security-rules or area:sync-merge (owner decisions #134 and 7153510972; R7 in docs/reviews/README.md): the first reviewer (the primary reviewer, not the second reviewer) in every round (owner decision 7158603054 item 1); every other reviewer runs at high
   # The delta review of a small fix-only or docs-only commit (ORCHESTRATION 7.2.3): the reviewer prompt, focused on the findings it is given.
+  # A re-check restates every REVIEW.md field of each finding and names its own session id (scripts/review_block.py check, M1-244).
   # Every delta re-check round after such a commit uses this role (owner decision 7457791636 item 3); first and full rounds keep `reviewer`.
   # It covers fix-only commits up to about 150 changed lines when they touch only tests or docs (owner decision 7153510972 item 4); other fix commits stay at about 30 lines.
   recheck-reviewer:
