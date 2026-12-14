@@ -5473,6 +5473,16 @@ notes = "Root cause (PR 833): a test race, not a code bug. synced() returns on t
 
 # slot 6
 [[task]]
+id = "M2-86"
+title = "Tooling: session_sweep.py and agent_metrics.py session-row read a get_session reply wrapped in an <other-session> block (#906)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Follow-up #906 (session_sweep.py `lines` exits 1 on a reply wrapped in `<other-session nonce=... untrusted=\"true\">` with a prose preamble). The owner asked for it directly in orchestrator session session_013srDQgPZAmQLxseky57wqL on 2026-12-14, so there is no earlier task row. agent_metrics.reply_json_text unwraps one such block (bare JSON still works): the JSON value between the preamble and the closing tag with the matching nonce; a missing or mismatched closing nonce, two JSON values, text after the closing tag or no JSON is an error naming the file. session_sweep.py load and agent_metrics.py session-row and unrowed use it; agents/prompts/session-sweep.md says the wrapped reply is saved unchanged and the scripts unwrap it. Test-first, wired into scripts/verify.sh and CI as the scripts' existing tests are. Environment: TALLY_TASK=tooling (agents/). About 200 changed lines"
+
+[[task]]
 id = "M1-236"
 title = "Tooling: scripts/handover_check.py prints the incoming mismatches (5.2 step 2) and the outgoing handover comment skeleton (5.1 step 4)"
 milestone = "M1"
