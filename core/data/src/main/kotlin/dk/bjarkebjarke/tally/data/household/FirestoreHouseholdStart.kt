@@ -56,7 +56,7 @@ class FirestoreHouseholdStart(
     private suspend fun facts(uid: String): HouseholdFacts? {
         val db = session.firestore()
         val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
-        val householdId = user.getString(HOUSEHOLD_ID) ?: return HouseholdFacts.NoHousehold
+        val householdId = user.stringOrNull(HOUSEHOLD_ID) ?: return HouseholdFacts.NoHousehold
         val member = started { db.document("$HOUSEHOLDS/$householdId/members/$uid").get(Source.SERVER) }.await()
         return household(db, householdId)?.let { HouseholdFacts.InHousehold(householdId, member.exists(), it) }
     }

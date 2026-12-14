@@ -32,7 +32,7 @@ class FirestoreCurrentMembership(
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
     override fun current(): Flow<CurrentUser?> =
-        usersDoc(session, auth) { uid, doc -> CurrentUser(uid, doc.getString(HOUSEHOLD_ID)) }
+        usersDoc(session, auth) { uid, doc -> CurrentUser(uid, doc.stringOrNull(HOUSEHOLD_ID)) }
 }
 
 /**
@@ -58,6 +58,12 @@ internal fun <T : Any> usersDoc(
                 .catch { error -> if (error is FirebaseFirestoreException) emit(null) else throw error }
         }
     }
+
+/**
+ * The string in [field], or null when it is missing or holds another type: a stored doc of a shape no build wrote must
+ * read as a missing field (M2-60), where `getString` throws.
+ */
+internal fun DocumentSnapshot.stringOrNull(field: String): String? = get(field) as? String
 
 private fun signedInUids(auth: FirebaseAuth): Flow<String?> =
     callbackFlow {

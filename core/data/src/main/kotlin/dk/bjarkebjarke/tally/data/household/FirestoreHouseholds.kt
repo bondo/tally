@@ -65,7 +65,7 @@ class FirestoreHouseholds(
         val db = session.firestore()
         return try {
             val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
-            membership(user.getString(HOUSEHOLD_ID), user.getString("name")) { displayName ->
+            membership(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name")) { displayName ->
                 val household = db.collection(HOUSEHOLDS).document()
                 val fields = mapOf("createdBy" to uid, "createdAt" to NOW, OWNER_UID to uid, "deleted" to false)
                 val owner = mapOf("role" to "owner", "displayName" to displayName, "joinedAt" to NOW)
@@ -155,7 +155,7 @@ class FirestoreHouseholds(
         val householdId = Invites.householdId(code)
         return try {
             val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
-            membership(user.getString(HOUSEHOLD_ID), user.getString("name")) { displayName ->
+            membership(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name")) { displayName ->
                 val member = mapOf("role" to "member", "displayName" to displayName, "joinedAt" to NOW)
                 started {
                     db
