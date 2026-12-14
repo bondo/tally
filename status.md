@@ -373,7 +373,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O23 | TalkBack on a device&#58; what is heard after Change password ends in a field error (M1-22.5) | parked | M1-22.3, M1-22.5, M1-153 | owner |  |
 | M1-193 | Process&#58; the orchestrator merges with merge_ready.py itself and approves low-risk owner-only P… | done | none | implementer | [#579](https://github.com/bondo/tally/issues/579) |
 | M1-193.1 | Process&#58; remove the retired merge agent session's text and pins (rotation, row, tag, 7085221356 … | done | M1-193 | implementer | [#586](https://github.com/bondo/tally/issues/586) |
-| M1-234 | Tooling&#58; orch_wake.py prints one results line per open PR (newest WORKER-RESULT, findings verdic… | ready | M1-231, M1-232, M1-233 | implementer |  |
+| M1-234 | Tooling&#58; orch_wake.py prints one results line per open PR (newest WORKER-RESULT, findings verdic… | in progress | M1-231, M1-232, M1-233 | implementer | [#905](https://github.com/bondo/tally/issues/905) |
 | M1-224 | Tooling&#58; agent_metrics.py pacing follows the state-issue chain over the 7-day window and accept… | done | none | implementer |  |
 | M1-O24 | Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as requir… | done | M1-213.5 | owner |  |
 | M1-204 | Cost rules (owner decision 7457791636)&#58; fewer orchestrator wakes, Sonnet-first implementers, S… | done | none | implementer |  |
@@ -420,7 +420,7 @@ flowchart LR
     n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n2["M1-240 Tooling: agent_metrics.py digest and l… (blocked)"]:::blocked
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n4["M1-234 Tooling: orch_wake.py prints one resul… (ready)"]:::ready
+    n4["M1-234 Tooling: orch_wake.py prints one resul… (in progress)"]:::progress
     n5["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
     n6["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
     n7["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
@@ -505,7 +505,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-22 | Data&#58; list parts of Leave and the self-heal (unshare own lists before the batch or the clear) | done | M2-21, M2-14 | implementer |  |
 | M2-23 | Data&#58; list part of Remove member, at removal and at the owner's start (#574) | blocked | M2-22, M2-44 | implementer |  |
 | M2-24 | Account deletion&#58; the AUTH-04 list steps in DeleteAccount's order, bound in the app graph, with th… | blocked | M2-40, M2-22 | implementer |  |
-| M2-40 | Data&#58; the AUTH-04 list calls over Firebase with emulator tests, not yet called by the account del… | ready | M2-12, M2-21, M1-32 | implementer |  |
+| M2-40 | Data&#58; the AUTH-04 list calls over Firebase with emulator tests, not yet called by the account del… | in progress | M2-12, M2-21, M1-32 | implementer | [#904](https://github.com/bondo/tally/issues/904) |
 | M2-25 | Data&#58; anonymise former members on an open list (M2.md L6, Q1 A), part 1&#58; the planner and Fire… | done | M2-19, M2-13 | implementer |  |
 | M2-25.1 | Data&#58; the lazy anonymise of former members reads again and retries after a benign page failure … | done | M2-25 | implementer |  |
 | M2-25.2 | Data&#58; the open list runs the lazy anonymise of former members once per open (part 3 of M2-25) | done | M2-25.1 | implementer |  |
@@ -526,7 +526,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-32 | Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23) | blocked | M2-31, M2-19.1, M2-19.1.1, M2-32.1, M2-32.2, M2-32.3, M2-32.4 | implementer |  |
 | M2-32.1 | Add and edit item 1, domain&#58; the sheet's draft check, per-field name and year errors from the t… | done | M2-04, M2-19 | implementer |  |
 | M2-32.2 | Add and edit item 2&#58; the item sheet view model, add with the input left open, the edit's Save,… | in progress | M2-32.1, M2-19.1.1 | implementer | [#901](https://github.com/bondo/tally/issues/901) |
-| M2-32.3 | Add and edit item 3&#58; the add sheet of wireframes 07 and 23 and the shared name and year fields … | ready | M2-32.1 | implementer |  |
+| M2-32.3 | Add and edit item 3&#58; the add sheet of wireframes 07 and 23 and the shared name and year fields … | in progress | M2-32.1 | implementer | [#902](https://github.com/bondo/tally/issues/902) |
 | M2-32.4 | Add and edit item 4&#58; the edit sheet of wireframe 08 with I have it, Cancel and Save, without R… | blocked | M2-32.3 | implementer |  |
 | M2-32.5 | Add and edit item 5&#58; goldens of the add sheets and the edit sheet over the open list (part 5 of M… | blocked | M2-32.3, M2-32.4 | implementer |  |
 | M2-33 | Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09) | blocked | M2-32, M2-32.5, M2-20.2, M2-20.2.1 | implementer |  |
@@ -547,7 +547,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-57 | Device coverage 3&#58; list screens beyond the journey on the emulator (rename, delete, remove with… | blocked | M2-52, M2-30.3, M2-33, M2-35 | implementer |  |
 | M2-58 | Device coverage 4&#58; export lists to JSON and CSV on the emulator | blocked | M2-52, M2-28 | implementer |  |
 | M2-59 | Device coverage 5&#58; a JVM check that every screen of the app is opened by at least one emulator te… | blocked | M2-36, M2-51, M2-52, M2-55, M2-56, M2-57, M2-58, M2-64, M2-65 | implementer |  |
-| M2-60 | Old data 1&#58; older Firestore document shapes are read by today's app and accept today's first writ… | ready | none | implementer |  |
+| M2-60 | Old data 1&#58; older Firestore document shapes are read by today's app and accept today's first writ… | in progress | none | implementer | [#903](https://github.com/bondo/tally/issues/903) |
 | M2-61 | Old data 2&#58; install over the previous version on the emulator&#58; the signed-in user stays signed in … | blocked | M2-44 | implementer |  |
 | M2-62 | 2,000 items 1&#58; a list at the item cap opens, scrolls to its last item and stays correct on the e… | blocked | M2-50.3, M2-50.4, M2-20, M2-32 | implementer |  |
 | M2-63 | 2,000 items 2&#58; frame-time budget for scrolling the 2,000-item list, measured on the runner em… | blocked | M2-44, M2-31 | implementer |  |
@@ -611,12 +611,12 @@ flowchart LR
     n3["M2-20.4 Data: items 2, after a denied item w… (blocked)"]:::blocked
     n4["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
     n5["M2-24 Account deletion: the AUTH-04 list step… (blocked)"]:::blocked
-    n6["M2-40 Data: the AUTH-04 list calls over Fireb… (ready)"]:::ready
+    n6["M2-40 Data: the AUTH-04 list calls over Fireb… (in progress)"]:::progress
     n7["M2-30.2 Rename list from the open list's men… (ready)"]:::ready
     n8["M2-30.3 Delete list (LIST-04#59; wireframe 11#59; c… (blocked)"]:::blocked
     n9["M2-32 Add and edit item (ITEM-01, ITEM-02#59;… (blocked)"]:::blocked
     n10["M2-32.2 Add and edit item 2: the item sheet v… (in progress)"]:::progress
-    n11["M2-32.3 Add and edit item 3: the add sheet of … (ready)"]:::ready
+    n11["M2-32.3 Add and edit item 3: the add sheet of … (in progress)"]:::progress
     n12["M2-32.4 Add and edit item 4: the edit sheet of… (blocked)"]:::blocked
     n13["M2-32.5 Add and edit item 5: goldens of the ad… (blocked)"]:::blocked
     n14["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
@@ -631,7 +631,7 @@ flowchart LR
     n23["M2-57 Device coverage 3: list screens beyond … (blocked)"]:::blocked
     n24["M2-58 Device coverage 4: export lists to JSON… (blocked)"]:::blocked
     n25["M2-59 Device coverage 5: a JVM check that ev… (blocked)"]:::blocked
-    n26["M2-60 Old data 1: older Firestore document s… (ready)"]:::ready
+    n26["M2-60 Old data 1: older Firestore document s… (in progress)"]:::progress
     n27["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
     n28["M2-62 2,000 items 1: a list at the item cap… (blocked)"]:::blocked
     n29["M2-63 2,000 items 2: frame-time budget for… (blocked)"]:::blocked
@@ -1040,7 +1040,6 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#894](https://github.com/bondo/tally/issues/894): M1-243&#58; the orchestrator's low-risk record is gated by approve_facts.py --low-risk (7680868799)
 - **task** M1-FU: waits on M1-240, M1-234, M1-235 +4
 - **task** M1-240: waits on M1-234, M1-235, M1-236
 - **task** M1-235: waits on M1-234
