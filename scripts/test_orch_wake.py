@@ -1137,7 +1137,8 @@ class LockVerdictTests(unittest.TestCase):
         released = [*waiting, self.c(14, f"handover-released: to {self.ME}")]
         self.assertEqual(self.verdict(released, state=state, now="2026-11-23T06:30:00Z"), (["LOCK: held"], False))
         takeover = [self.c(12, f"takeover: {self.ME}", created="2026-11-23T10:30:00Z")]
-        self.assertEqual(self.verdict(takeover, state=self.NOTHING, me=self.OTHER, now="2026-11-23T11:00:00Z"), (["LOCK: held"], False))  # nothing to wait for
+        state = test_state_body.changed("sessions", [], state)
+        self.assertEqual(self.verdict(takeover, state=state, now="2026-11-23T11:00:00Z"), (["LOCK: held"], False))  # nothing to wait for
 
     def test_the_claimant_is_the_session_right_after_the_keyword(self):  # R1-05
         late = "2026-11-23T10:30:00Z"
@@ -1159,7 +1160,7 @@ class LockVerdictTests(unittest.TestCase):
         state = test_state_body.changed("orchestrator.session", self.THIRD)
         comments = [self.c(10, f"handover to {self.OTHER}"), self.c(13, f"handover-ack: {self.ME}"), self.c(12, f"handover-ack: {self.OTHER}")]
         self.assertEqual(self.verdict(comments, state=state), ([f"LOCK: lost to {self.OTHER} (comment 12)"], True))
-        self.assertEqual(self.verdict(comments, state=state, me=self.OTHER), (["LOCK: held"], False))
+        self.assertEqual(self.verdict(comments, state=state, me=self.OTHER), (["LOCK: claimed (waiting for handover-released)"], False))
 
     def test_an_ack_after_the_matching_release_loses(self):
         state = test_state_body.changed("orchestrator.session", self.THIRD)
@@ -1217,7 +1218,7 @@ class LockVerdictCliTests(unittest.TestCase):
 
     def test_a_lost_lock_is_exit_4_and_the_digest_still_prints(self):
         cite = api_comment(7, "bondo", 1, "OWNER", "takeover: session_02Other, owner decision 6", created="2026-11-23T06:20:00Z")
-        decision = api_comment(6, "bondo", 1, "OWNER", "decision: go", created="2026-11-23T06:15:00Z")
+        decision = api_comment(6, "bondo", 1, "OWNER", "decision (owner): go", created="2026-11-23T06:15:00Z")
         code, out, _ = self.wake([decision, cite], "--me", test_state_body.S1)
         self.assertEqual(code, 4, out)
         self.assertIn("LOCK: lost to session_02Other (comment 7)", out)

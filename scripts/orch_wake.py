@@ -14,6 +14,8 @@ Usage:
                  `LOCK: lost to <session> (comment <id>)` (exit 4) or `LOCK: not named ...`, a `LOCK: holder <session> presumed dead if
                  not working (Updated <age>)` line for a stale holder, and `CHECK-IN: 45 min` (a running row) or `3 h`. It reads state.md
                  and state-comments.json; the get_session status of a stale holder stays an agent call.
+                 The lock lines print before an ACCIDENT hit, and exit 4 takes precedence over exit 3. A claim is `handover-ack: session_X` or
+                 `takeover: session_X` (the claimant right after the keyword); a `LOCK: claimed (waiting for handover-released)` ack is not yet the lock.
 
 The state issue is merge_ready.STATE_ISSUE; the tasks ref (tasks.toml and tasks.py are read from it, as in 4.3) and the
 `Inbox since:` come from the state body's JSON block. The fetch writes every file below; an empty answer or a failed call
@@ -470,6 +472,8 @@ def results_section(texts):
 
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
 CLAIM_KINDS = ("handover-ack", "takeover")
+CLAIMANT_RE = re.compile(r"\s*`?(?:handover-ack|takeover)`?\s*:\s*\**`?(session_[A-Za-z0-9]+)")  # the claimant is the session right after `kind:`
+OWNER_DECISION_RE = re.compile(r"\s*decision \(owner\b")  # the owner's records; every agent comment is posted from the owner's account too
 
 
 def _kind(body):
@@ -489,7 +493,8 @@ def lock_section(me, data, comments, now):
     """(lines, lost): the ORCHESTRATION 5.3 verdict for session `me` from the state body `data`, the state comments (REST dicts) and `now`,
     then the 1.1 check-in line. A claim is a comment whose first word is `handover-ack` or `takeover`, by the first session id in its body.
     Only claims after the latest `handover` count; an ack after the latest `handover-released` loses; a takeover counts when it was posted more
-    than 4 h (nothing in flight) or 90 min (a running row) after the body's `Updated:`, or cites (`decision <id>`) an owner `decision` comment.
+    than 4 h (nothing in flight) or 90 min (a running row) after the body's `Updated:`, or names the session the body now names, or cites
+    (`decision <id>`) an OWNER-account comment that starts `decision (owner`.
     The lowest id wins. The named holder loses only to a winning takeover (an ack for its own handover is no loss). Raises ValueError on a
     comment that is not an API comment."""
     rows = []
@@ -504,7 +509,7 @@ def lock_section(me, data, comments, now):
     rows.sort()
     handover = max((r[0] for r in rows if r[1] == "handover"), default=0)
     released = max((r[0] for r in rows if r[1] == "handover-released" and r[0] > handover), default=0)
-    owner_decisions = {r[0] for r in rows if r[1] == "decision" and r[3] == "OWNER"}
+    owner_decisions = {r[0] for r in rows if r[1] == "decision" and r[3] == "OWNER" and OWNER_DECISION_RE.match(r[2])}
     updated = datetime.fromisoformat(data["updated"]["at"].replace("Z", "+00:00")) if data["updated"]["at"].count(":") == 2 else \
         datetime.strptime(data["updated"]["at"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=UTC)
     in_flight = any(s["status"] == "running" for s in data["sessions"])
@@ -514,28 +519,37 @@ def lock_section(me, data, comments, now):
     def dead_at(when):
         return _minutes(when - updated) > limit
 
-    claims = []
+    claims, notes = [], []
     for cid, kind, body, _assoc, at in rows:
-        sessions = SESSION_RE.findall(body)
-        if cid <= handover or kind not in CLAIM_KINDS or not sessions:
+        if cid <= handover or kind not in CLAIM_KINDS:
+            continue
+        m = CLAIMANT_RE.match(body)
+        if not m:
+            notes.append(f"NOTE: comment {cid} is a {kind} without a session id right after the keyword and its colon; it is not counted")
             continue
         if kind == "handover-ack" and released and cid > released:
             continue
-        if kind == "takeover" and not (dead_at(at) or owner_decisions & {int(n) for n in re.findall(r"decision\s+(\d+)", body)}):
+        claimant = m.group(1)
+        # a takeover counts when its taker is the session the body now names (the body records the win, and the taker's new `Updated:`
+        # would otherwise hide it from a revived holder), when posted while the lease was presumed dead, or when it cites an owner decision
+        if kind == "takeover" and not (claimant == holder or dead_at(at) or owner_decisions & {int(n) for n in re.findall(r"decision\s+(\d+)", body)}):
             continue
-        claims.append((cid, kind, sessions[0]))
+        claims.append((cid, kind, claimant))
     if holder == me:
         claims = [c for c in claims if c[1] == "takeover" and c[2] != me]
     lines, lost = [], False
     if claims and claims[0][2] != me:
         lines.append(f"LOCK: lost to {claims[0][2]} (comment {claims[0][0]})")
         lost = True
-    elif holder == me or (claims and claims[0][2] == me):
+    elif holder == me:
         lines.append("LOCK: held")
+    elif claims:  # my claim won; an ack does not change `Orchestrator:` until the release (5.2 steps 4 and 5)
+        lines.append("LOCK: claimed (waiting for handover-released)" if claims[0][1] == "handover-ack" and not released else "LOCK: held")
     else:
         lines.append(f"LOCK: not named (the body names {holder}; no winning claim of {me})")
     if lines[0].startswith("LOCK: not named") and _minutes(now - updated) > limit:
         lines.append(f"LOCK: holder {holder} presumed dead if not working (Updated {_age(_minutes(now - updated))})")
+    lines += notes
     lines.append("CHECK-IN: 45 min" if in_flight else "CHECK-IN: 3 h")
     return lines, lost
 

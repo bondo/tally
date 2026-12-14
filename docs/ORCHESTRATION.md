@@ -489,7 +489,7 @@ is not `working` (idle, failed or archived). A holder that is `working` but whos
 **stalled**, not dead.
 
 **Arbitration.** Claims on the lock are comments: `handover-ack` (normal handover) and `takeover`
-(§ below). If two sessions claim after the same `handover`, the claim with the
+(§ below). A claim comment starts `handover-ack: session_X` or `takeover: session_X` (the claimant's own id right after the keyword and its colon; evidence such as the holder's id follows), which `scripts/orch_wake.py --me` reads; a `takeover` citing an owner decision names a comment that starts `decision (owner`. If two sessions claim after the same `handover`, the claim with the
 **lowest comment id** wins, and a claim posted after the matching `handover-released` loses. The other posts `lock-lost`, deletes the triggers it created, never subscribes,
 and stops. A session that finds a lower-id claim than its own does the same.
 
