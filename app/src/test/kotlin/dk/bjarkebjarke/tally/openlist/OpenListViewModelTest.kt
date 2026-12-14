@@ -123,6 +123,19 @@ class OpenListViewModelTest {
         }
 
     @Test
+    fun theLoadedStateAlsoHoldsAllTheItemsWhileTheFilterShowsSome() =
+        runTest {
+            items.seed(list(), listOf(item("1", "a", have = true), item("2", "b")))
+            val model = viewModel().apply { open("l1") }
+            val seen = states(model)
+            model.showOnlyMissing(true)
+            (seen.last() as OpenListUiState.Loaded).let {
+                names(it) shouldBe listOf("b")
+                it.items.map { item -> item.name }.toSet() shouldBe setOf("a", "b")
+            }
+        }
+
+    @Test
     fun theFilterShowsNothingWhenEverythingIsHad() =
         runTest {
             items.seed(list(), listOf(item("1", "a", have = true)))

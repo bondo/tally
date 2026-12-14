@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
@@ -55,7 +56,7 @@ class CreateListNavigationTest {
                 StartUiState.Ready(StartStep.Home),
                 onCreateList = model::open,
                 createList = { onCreated -> CreateListRoute(model, onCreated) },
-                openList = { id, onBack -> OpenListRoute(openModel, id, onBack) },
+                openList = { id, onBack -> OpenListRoute(openModel, id, ItemSheetViewModel(items), onBack) },
             )
         }
 

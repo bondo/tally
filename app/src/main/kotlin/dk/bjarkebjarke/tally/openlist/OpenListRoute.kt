@@ -8,19 +8,20 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 
 /**
  * The open list of [id] (ITEM-04, ITEM-05; M2-31): [model] opens it (filter off, last-opened stamped once, M2-26), and
- * a list that is gone or no longer readable is left through [onBack] (SYNC-02), as the arrow is. [onAddItem] and
- * [onEditItem] (the id of the tapped row) are the item sheets' entries (M2-32).
+ * a list that is gone or no longer readable is left through [onBack] (SYNC-02), as the arrow is. [sheet] holds the
+ * add and edit item sheets (M2-32): Add item opens the add sheet for the list's kind, a row tap the edit sheet with the
+ * item as the loaded rows held it; the sheet gets all the list's items, and closes when the list is gone.
  */
 @Composable
 fun OpenListRoute(
     model: OpenListViewModel,
     id: String,
+    sheet: ItemSheetViewModel,
     onBack: () -> Unit,
-    onAddItem: () -> Unit = {},
-    onEditItem: (String) -> Unit = {},
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
@@ -34,13 +35,33 @@ fun OpenListRoute(
     }
     // Leaving twice is harmless (the root's Back only clears what is open); a stable state does not recompose.
     if (state == OpenListUiState.Gone) SideEffect(onBack)
+    val sheetState by sheet.uiState.collectAsStateWithLifecycle()
+    val loaded = state as? OpenListUiState.Loaded
+    val items = loaded?.items
+    SideEffect { if (items != null) sheet.listItems(items) }
+    // A list that is gone or left takes its sheet with it (also on the way out, before the next list is shown).
+    SideEffect { if (loaded == null) sheet.close() }
     OpenListScreen(
         state,
         onBack = onBack,
         onSetHave = model::setHave,
-        onEditItem = onEditItem,
-        onAddItem = onAddItem,
+        onEditItem = { itemId ->
+            loaded?.items?.firstOrNull { it.id == itemId }?.let { sheet.openEdit(id, loaded.kind, it, loaded.items) }
+        },
+        onAddItem = { loaded?.let { sheet.openAdd(id, it.kind, it.items) } },
         onShowOnlyMissing = model::showOnlyMissing,
+    )
+    ItemSheetRoute(
+        sheetState,
+        ItemSheetCallbacks(
+            sheet::setName,
+            sheet::setReleaseYear,
+            sheet::setReReleaseYear,
+            sheet::setHave,
+            sheet::add,
+            sheet::save,
+            sheet::close,
+        ),
     )
 }
 
