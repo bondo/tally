@@ -1169,6 +1169,19 @@ class LockVerdictTests(unittest.TestCase):
             self.assertFalse(lost, text)
             self.assertTrue([x for x in lines if x.startswith("NOTE: comment 20")], lines)
 
+    def test_a_takeover_that_names_the_holder_first_makes_the_holder_the_claimant(self):  # R3-01: why the format puts the taker first
+        late = "2026-11-23T10:30:00Z"
+        holder_first = self.c(20, f"takeover: holder {self.ME} presumed dead (idle, Updated 06:10Z); new orchestrator {self.OTHER}", created=late)
+        self.assertEqual(self.verdict([holder_first], me=self.OTHER, state=self.NOTHING, now="2026-11-23T11:00:00Z"),
+                         ([f"LOCK: lost to {self.ME} (comment 20)"], True))  # the taker is told it lost
+        self.assertEqual(self.verdict([holder_first], state=self.NOTHING, now="2026-11-23T11:00:00Z"), (["LOCK: held"], False))  # and the holder keeps the lock
+
+    def test_the_takeover_format_is_stated_where_it_is_posted(self):  # R3-01
+        root = Path(__file__).resolve().parent.parent
+        for path in ("agents/prompts/orchestrator.md", "docs/ORCHESTRATION.md"):
+            text = " ".join((root / path).read_text(encoding="utf-8").split())
+            self.assertIn("`takeover: <your session id>`", text, path)
+
     def test_claims_before_the_latest_handover_are_ignored(self):
         old = self.c(20, f"takeover: {self.OTHER}", created="2026-11-23T06:15:00Z")
         self.assertEqual(self.verdict([old, self.c(30, f"handover to {self.THIRD}")], state=self.NOTHING, now="2026-11-23T12:00:00Z"), (["LOCK: held"], False))
