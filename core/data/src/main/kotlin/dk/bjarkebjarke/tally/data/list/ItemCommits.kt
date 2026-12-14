@@ -63,9 +63,8 @@ internal class ItemCommits(
                     .associate { (key, delta) -> key to FieldValue.increment(delta.toLong()) }
             write.update(session.list(sent.listId), counts + mapOf("countedItem" to counted, UPDATED_AT to NOW))
         }
-        // an update of an item deleted meanwhile can fail as not found rather than denied: the same "item removed"
         write.commit().addOnFailureListener { error ->
-            if (error is FirebaseFirestoreException && error.code in DENIED) denied(sent)
+            if (error is FirebaseFirestoreException && error.code == Code.PERMISSION_DENIED) denied(sent)
         }
     }
 
@@ -77,7 +76,6 @@ internal class ItemCommits(
      * server's state.
      */
     private fun denied(sent: Sent) {
-        if (auth.currentUser?.uid != sent.uid) return
         val db = session.firestore()
         val itemId = sent.batch.change.itemId
         val readBack = readBack ?: ::serverView
@@ -146,6 +144,5 @@ internal class ItemCommits(
 
     private companion object {
         const val ITEM_COUNT = "itemCount"
-        val DENIED = listOf(Code.PERMISSION_DENIED, Code.NOT_FOUND)
     }
 }
