@@ -1227,7 +1227,7 @@ class LockVerdictTests(unittest.TestCase):
         chain = test_state_body.changed("updated.at", "2026-11-23T14:35Z", chain)
         chain = test_state_body.changed("sessions", [], chain)
         comments = self.lease_comments(self.c(60, f"takeover: {self.THIRD}", created=self.LATE))
-        comments.append(self.c(70, f"takeover: {self.ME}", created="2026-11-23T14:30:00Z"))  # 4 h after T's lease started... the body now names V
+        comments.append(self.c(70, f"takeover: {self.ME}", created="2026-11-23T14:30:00Z"))  # the body now names V
         v = test_state_body.changed("orchestrator.session", self.ME, chain)
         now = "2026-11-23T15:00:00Z"
         self.assertEqual(self.verdict(comments, state=v, me=self.ME, now=now), (["LOCK: held"], False))

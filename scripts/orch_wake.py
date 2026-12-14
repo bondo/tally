@@ -34,7 +34,8 @@ first, as `PROBLEM: ...`, and the exit status is 1; a part whose inputs are unus
 A state id that exists only on a PR branch makes tasks.py --state print `warning: ...` and ignore it (M1-163); the digest shows
 each such stderr line of tasks.py as a `NOTE:` line (exit 0). An empty or unreadable tasks.py, and a tasks.py that prints
 nothing, is a problem (it always prints at least one line).
-Exit status: 0 clean, 1 a problem, 2 bad usage, 3 an accident hit (also when there are problems).
+Exit status: 0 clean, 1 a problem, 2 bad usage, 3 an accident hit (also when there are problems),
+4 with --me: the lock is lost (it takes precedence over 3).
 """
 
 from __future__ import annotations
@@ -497,7 +498,8 @@ def lock_section(me, data, comments, now):
     Only claims after the latest `handover` count; an ack after the latest `handover-released` loses; a takeover counts when it was posted more
     than 4 h (nothing in flight) or 90 min (a running row) after the body's `Updated:`, or names the session the body now names, or cites
     (`decision <id>`) an OWNER-account comment that starts `decision (owner`.
-    The lowest id wins. The named holder loses only to a winning takeover (an ack for its own handover is no loss). Raises ValueError on a
+    A takeover outranks the acks of the lease it replaced (one found valid against the body outranks the one the body records), and within a kind the
+    lowest id wins. The named holder loses only to a winning takeover (an ack for its own handover is no loss). Raises ValueError on a
     comment that is not an API comment."""
     rows = []
     for c in comments:
@@ -536,9 +538,11 @@ def lock_section(me, data, comments, now):
         # would otherwise hide it from a revived holder), when posted while the lease was presumed dead, or when it cites an owner decision
         if kind == "takeover" and not (claimant == holder or dead_at(at) or owner_decisions & {int(n) for n in re.findall(r"decision\s+(\d+)", body)}):
             continue
-        claims.append((cid, kind, claimant))
+        claims.append((cid, kind, claimant, 0 if kind == "handover-ack" else 1 if claimant == holder else 2))
     if holder == me:
         claims = [c for c in claims if c[1] == "takeover" and c[2] != me]
+    claims.sort(key=lambda c: (-c[3], c[0]))  # a valid takeover outranks the acks of the lease it replaced; a takeover found valid against the body
+    # outranks the one the body records (a later taker replaced it); within a tier the lowest id wins
     lines, lost = [], False
     if claims and claims[0][2] != me:
         lines.append(f"LOCK: lost to {claims[0][2]} (comment {claims[0][0]})")

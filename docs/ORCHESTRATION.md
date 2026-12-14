@@ -490,7 +490,7 @@ is not `working` (idle, failed or archived). A holder that is `working` but whos
 
 **Arbitration.** Claims on the lock are comments: `handover-ack` (normal handover) and `takeover`
 (§ below). A claim comment starts `handover-ack: session_X` or `takeover: session_X` (the claimant's own id is the first session id on the first line, within 40 characters of the colon, so `handover-ack: orchestrator #143 `session_X`` works; evidence such as the holder's id follows it), which `scripts/orch_wake.py --me` reads; a `takeover` citing an owner decision names a comment that starts `decision (owner`. If two sessions claim after the same `handover`, the claim with the
-**lowest comment id** wins, and a claim posted after the matching `handover-released` loses. The other posts `lock-lost`, deletes the triggers it created, never subscribes,
+**lowest comment id** wins, and a claim posted after the matching `handover-released` loses. A valid `takeover` outranks the `handover-ack` that gave the holder its lock (it replaces that lease); valid takeovers of one lease compete by lowest id. The other posts `lock-lost`, deletes the triggers it created, never subscribes,
 and stops. A session that finds a lower-id claim than its own does the same.
 
 | Situation | What to do |
