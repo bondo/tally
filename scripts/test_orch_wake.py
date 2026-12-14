@@ -1152,6 +1152,23 @@ class LockVerdictTests(unittest.TestCase):
         self.assertEqual(lines[0], "LOCK: held")
         self.assertTrue([x for x in lines if x.startswith("NOTE:") and "comment 21" in x], lines)  # never silently dropped
 
+    REAL_ACK = ("handover-ack: orchestrator #143 `{s}` (lineage depth 3, `get_session`) acks handover 7706742695 from `session_013srDQfdgguRUAv7Q3E9Lzd`.\n\n"
+                "State check (§5.2 step 2): the holder is `session_00Old`.")  # the form on #910, comment 7706803948
+
+    def test_the_real_ack_form_counts_and_the_lowest_id_wins(self):  # R2-02
+        state = test_state_body.changed("orchestrator.session", self.THIRD)
+        comments = [self.c(10, f"handover to {self.OTHER}"), self.c(11, self.REAL_ACK.format(s=self.OTHER)), self.c(12, self.REAL_ACK.format(s=self.ME))]
+        self.assertEqual(self.verdict(comments, state=state, now="2026-11-23T06:30:00Z"), ([f"LOCK: lost to {self.OTHER} (comment 11)"], True))
+        waiting = self.verdict(comments, state=state, me=self.OTHER, now="2026-11-23T06:30:00Z")
+        self.assertEqual(waiting, (["LOCK: claimed (waiting for handover-released)"], False))
+
+    def test_text_before_the_session_id_must_stay_on_the_first_line_and_short(self):  # R2-02 negatives
+        late = "2026-11-23T10:30:00Z"
+        for text in (f"takeover:\n{self.OTHER} took over", "takeover: " + "x" * 80 + f" {self.OTHER}"):
+            lines, lost = self.lock([self.c(20, text, created=late)], state=self.NOTHING, now="2026-11-23T11:00:00Z")
+            self.assertFalse(lost, text)
+            self.assertTrue([x for x in lines if x.startswith("NOTE: comment 20")], lines)
+
     def test_claims_before_the_latest_handover_are_ignored(self):
         old = self.c(20, f"takeover: {self.OTHER}", created="2026-11-23T06:15:00Z")
         self.assertEqual(self.verdict([old, self.c(30, f"handover to {self.THIRD}")], state=self.NOTHING, now="2026-11-23T12:00:00Z"), (["LOCK: held"], False))
@@ -1199,6 +1216,15 @@ class LockVerdictTests(unittest.TestCase):
             self.lock([{"id": "x", "body": 5}])
         with self.assertRaises(ValueError):
             self.lock(["nope"])
+
+
+class CardLockStepTests(unittest.TestCase):  # R2-03: the card says what to do on every verdict line
+    def test_card_step_2_names_every_verdict_and_renews_only_on_held(self):
+        card = (Path(__file__).resolve().parent.parent / "agents" / "prompts" / "orchestrator-card.md").read_text(encoding="utf-8")
+        step = " ".join(card.split("2. Lock check")[1].split("3. State")[0].split())
+        for phrase in ("LOCK: lost to", "LOCK: claimed", "handover-released", "not named", "go to §5.3", "only `LOCK: held` renews your lease"):
+            self.assertIn(phrase, step)
+        self.assertLessEqual(len(card.splitlines()), 160)
 
 
 class LockVerdictCliTests(unittest.TestCase):
