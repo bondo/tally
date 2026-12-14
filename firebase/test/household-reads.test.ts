@@ -78,7 +78,7 @@ beforeAll(async () => {
     eve = h.connect(env, EVE);
     frank = h.connect(env, FRANK);
     gus = h.connect(env, GUS);
-});
+}, h.SETUP_TIMEOUT);
 
 afterAll(async () => {
     await env.cleanup();

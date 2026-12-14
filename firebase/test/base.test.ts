@@ -48,7 +48,7 @@ async function check(want: h.Outcome, request: Promise<unknown>): Promise<void> 
 beforeAll(async () => {
     env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules: h.RULES } });
     dbs = h.connect(env);
-});
+}, h.SETUP_TIMEOUT);
 
 afterAll(async () => {
     await env.cleanup();

@@ -13,9 +13,14 @@ import dk.bjarkebjarke.tally.domain.list.ChangeRecord
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemBatch
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 /** The read of the list and the item after a denial of a write on them: its Firestore instance, list id, item id. */
 internal typealias ReadBack = (FirebaseFirestore, String, String) -> Task<ServerView>
@@ -23,8 +28,9 @@ internal typealias ReadBack = (FirebaseFirestore, String, String) -> Task<Server
 /**
  * The item writes of [FirestoreItems] (M2.md L2), each noted in a [ChangeRecord], and what follows a denial (M2-20.2):
  * M2-06's [CountedWrites.classify] on the list and item read in a transaction, whose reads skip the phone's copy and
- * so this client's pending writes ([ServerView]), then a drop or a resend ([CountedWrites.after]). Only while the
- * process lives: a write queued before a restart is resent by Firestore, unseen here. [classified], [readBack]: seams.
+ * so this client's pending writes ([ServerView]), then a drop, a resend or an [ItemDenial] on [denials]
+ * ([CountedWrites.after]). Only while the process lives: a write queued before a restart is resent by Firestore, unseen
+ * here. [classified], [readBack]: seams.
  */
 internal class ItemCommits(
     private val session: FirestoreSession,
@@ -33,6 +39,12 @@ internal class ItemCommits(
     private val readBack: ReadBack? = null, // the tests' seam: the server's state after a denial
 ) {
     private val record = ChangeRecord()
+
+    /** Never suspends nor fails an emit: past [DENIALS] not yet collected, the oldest is dropped. */
+    private val told = MutableSharedFlow<ItemDenial>(0, DENIALS, BufferOverflow.DROP_OLDEST)
+
+    /** The denials the user is told of (ItemRemoved, ListFull, AccessLost), each once; hot: none is kept for later. */
+    val denials: Flow<ItemDenial> = told.asSharedFlow()
 
     /**
      * The item write of [batch] on its item with [fields], stamped by [uid], and, when it counts something, the list's
@@ -70,10 +82,10 @@ internal class ItemCommits(
 
     /**
      * [sent], denied: the server's state read and classified with this client's later change of its item, then what
-     * [CountedWrites.after] says (M2-20.2.1 tells of a Show). A denied read is a list this client cannot read. Nothing
-     * when another user signed in or a sign-out came between (the instance of the read is no longer the session's),
-     * or when the read fails otherwise (no connection): there is nothing to classify on, and the listener shows the
-     * server's state.
+     * [CountedWrites.after] says: a Show is told of ([denials]) before it is [classified]. A denied read is a list this
+     * client cannot read. Nothing when another user signed in or a sign-out came between (the instance of the read is
+     * no longer the session's), or when the read fails otherwise (no connection): there is nothing to classify on, and
+     * the listener shows the server's state.
      */
     private fun denied(sent: Sent) {
         val db = session.firestore()
@@ -84,8 +96,10 @@ internal class ItemCommits(
             val server = if (read.isSuccessful) read.result else ServerView.Unreadable.takeIf { denied }
             if (server != null && auth.currentUser?.uid == sent.uid && session.holds(db)) {
                 val kind = CountedWrites.classify(sent.batch, server, record.later(sent.listId, itemId, sent.number))
-                if (CountedWrites.after(kind, sent.sends) == AfterDenial.Resend) {
-                    (server as? ServerView.Readable)?.let { resend(sent, it.have) }
+                when (CountedWrites.after(kind, sent.sends)) {
+                    AfterDenial.Drop -> Unit
+                    AfterDenial.Show -> told.tryEmit(ItemDenial(sent.listId, itemId, kind))
+                    AfterDenial.Resend -> (server as? ServerView.Readable)?.let { resend(sent, it.have) }
                 }
                 classified(kind)
             }
@@ -144,5 +158,6 @@ internal class ItemCommits(
 
     private companion object {
         const val ITEM_COUNT = "itemCount"
+        const val DENIALS = 16
     }
 }
