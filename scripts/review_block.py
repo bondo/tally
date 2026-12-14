@@ -32,6 +32,10 @@ def finding_problems(f):
     for k in TEXT_FIELDS:
         if not isinstance(f.get(k), str) or not f[k].strip():
             out.append(f"{fid}: `{k}` is missing or empty (restate every REVIEW.md field of a finding, a re-check too)")
+    if f.get("severity") not in findings.SEVERITIES:
+        out.append(f"{fid}: `severity` is {f.get('severity')!r}, not one of {', '.join(findings.SEVERITIES)}")
+    if f.get("status") not in findings.STATUSES:
+        out.append(f"{fid}: `status` is {f.get('status')!r}, not one of {', '.join(findings.STATUSES)}")
     line = f.get("line")
     if isinstance(line, bool) or not isinstance(line, int) or line < 1:
         out.append(f"{fid}: `line` is {line!r}, not a whole number from 1")
