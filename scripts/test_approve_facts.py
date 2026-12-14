@@ -290,6 +290,10 @@ class LowRisk(unittest.TestCase):
                 self.assertEqual(status, "FAIL")
                 self.assertIn(name, text)
 
+    def test_a_renamed_process_file_fails_the_scope(self):  # R3-01 of #894
+        moved = dict(entry("docs/old.svg", "+x"), status="renamed", previous_filename="REVIEW.md")
+        self.assertIn("REVIEW.md", fact(lr(lr_world([moved])), "2", "low-risk scope")[1])
+
     def test_kotest_project_config_or_an_unreadable_kotlin_diff_fails(self):  # merge_ready.py checks this content for `general` only
         for name, f in (("config", entry(f"app/src/test/{KT}/Config.kt", "+object Config : AbstractProjectConfig()")),
                         ("no patch", entry(f"app/src/main/{KT}/ui/Big.kt"))):

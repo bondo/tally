@@ -1163,6 +1163,12 @@ class OwnerBatchTests(unittest.TestCase):
         self.refused(self.with_pr(self.LR_OK, [self.FAKE, golden]), r"low-risk record: .*golden-update")
         self.merged(self.with_pr(self.LR_OK, [self.FAKE, golden], ("golden-update",)))
 
+    def test_a_rename_is_checked_by_both_names(self):  # R3-01 of #894: a process file renamed away is a delete of it
+        for old in ("REVIEW.md", "docs/ORCHESTRATION.md", "scripts/guards.sh"):
+            with self.subTest(old):
+                self.refused(self.with_pr(self.LR_OK, [self.FAKE, file_entry("docs/old.svg", status="renamed", patch="", previous=old)]), old)
+        self.merged(self.with_pr(self.LR_OK, [file_entry(self.FAKE["filename"], status="renamed", previous=self.FAKE["filename"][:-7] + "Old.kt")]))
+
     def test_a_dependabot_bump_keeps_the_7412_record(self):  # orchestrator on #894: unchanged until the owner decides (7412178313 item 2)
         old = "(orchestrator session session_013srDQfxCBV8JRUKNYj3D6w, low-risk approval, 7412178313 item 2)"
         pin = file_entry(".github/workflows/ci.yml", patch=f"@@ -1 +1 @@\n-      - uses: actions/checkout@{'a' * 40} # v4\n"
