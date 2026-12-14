@@ -15,20 +15,15 @@ enum class UpdateDenial {
 }
 
 /**
- * M2-20.4: this client's creates of each item (an add or an Undo), by the number its [ChangeRecord] gave them, and the
- * ticks and edits of the item denied while its create was denied and not yet answered. A tick or edit made after a
- * create of its item needs that create (R3-01 of #667): while the create is denied, the item is missing on the server,
- * so they are denied too, and classified they would read as [DeniedWrite.ItemRemoved] or be [DeniedWrite.Superseded]
- * by each other and lost (R4-01). So they are held, and once the item exists again, by the create's resend or by
- * another phone's restore, [back] gives them back in the order they were made, to be planned again on the server's
- * item ([CountedWrites.replay]). A tick or edit queued while the create is denied (the item is back in the phone's
- * copy with the resend) is sent after it and lands before the replay, so [back] leaves out what it changes again: a
- * held tick, the held edits' fields. A create that is lost for good ([gone]: the list is full, a resend denied again,
- * a later delete, no read) drops what it held, and a later denial of its item shows no "this item was removed" (S1-02
- * of #667): the item is gone because the client's own create was. A tick or edit belongs to the last create of its
- * item noted before it. A phone's writes are answered in the order it made them, so a create is denied before the
- * later changes that need it, and once a create is answered nothing made before it is still unanswered: [back]
- * forgets it and the item's older creates. Only while the process lives, as the [ChangeRecord].
+ * M2-20.4: this client's creates of each item (an add or an Undo), by their [ChangeRecord] numbers. A tick or edit of
+ * an item needs its create (R3-01 of #667): while the create is denied the item is missing, so they are denied too
+ * and, classified, would read as [DeniedWrite.ItemRemoved] or be [DeniedWrite.Superseded] by each other (R4-01). So
+ * they are held, and once the item exists (the create's resend, another phone's restore) [back] gives them back in
+ * order for [CountedWrites.replay], less what a tick or edit queued while the create was denied, which lands first,
+ * sets again. A create lost for good ([gone]) drops them, and later denials of its item show no "this item was
+ * removed" (S1-02). A tick or edit belongs to the item's last create noted before it. A phone's writes are answered in
+ * the order made: a create is denied before the changes that need it, and once it is answered all before it were, so
+ * [back] forgets it and the item's older creates. Only while the process lives, as the [ChangeRecord].
  */
 class DeniedCreates<T : Any> {
     private val creates = HashMap<Pair<String, String>, TreeMap<Long, Create<T>>>()

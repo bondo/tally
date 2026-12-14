@@ -120,13 +120,8 @@ class CountedWritesTest :
                 var server = have
                 changes.zip(batches).forEach { (change, batch) ->
                     val after = afterChange(change, server)
-                    val noop =
-                        if (change is Create) {
-                            server != null
-                        } else {
-                            server == null ||
-                                (change is SetHave && server == after)
-                        }
+                    val unchanged = change is SetHave && server == after
+                    val noop = if (change is Create) server != null else server == null || unchanged
                     withClue("$change on $server in $changes from $have: $batch") {
                         (batch == null) shouldBe noop
                         if (batch != null) {

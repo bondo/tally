@@ -36,11 +36,9 @@ private class OracleCreate {
 }
 
 /**
- * The rule of M2-20.4 written out apart from the code: a tick or edit belongs to the item's last create noted before
- * it, still known; its denial is held while that create is denied, quiet once it is lost, else classified. An
- * answered create gives back what it held, in order, less the have and the fields a tick or edit queued after it and
- * while the create was denied sets again, and forgets itself and the creates before it. Only a sent create is denied,
- * and only a known create is answered or lost.
+ * M2-20.4's rule written apart from the code: a tick or edit belongs to the last known create before it; held while it
+ * is denied, quiet once lost. An answered create gives back what it held, in order, less what a later change queued
+ * while it was denied sets again, and forgets itself and the creates before it.
  */
 private class Oracle {
     val creates = sortedMapOf<Long, OracleCreate>()
