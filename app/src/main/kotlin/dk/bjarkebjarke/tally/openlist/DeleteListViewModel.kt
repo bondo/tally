@@ -16,7 +16,10 @@ data class DeleteAsk(
     val itemCount: Int,
 )
 
-/** The delete-list confirmation's state (LIST-04); null while closed. */
+/**
+ * The delete-list confirmation's state (LIST-04); null while closed. Confirm runs the delete in the application
+ * scope: the flag is queued at once, also offline (M2.md L4), and the pass must outlive the screen that left.
+ */
 @HiltViewModel
 class DeleteListViewModel
     @Inject
@@ -24,11 +27,11 @@ class DeleteListViewModel
         private val lists: Lists,
         @ApplicationScope private val scope: CoroutineScope,
     ) : ViewModel() {
+        private var listId: String? = null
         private val state = MutableStateFlow<DeleteAsk?>(null)
         val uiState: StateFlow<DeleteAsk?> = state
 
-        private var listId: String? = null
-
+        /** Asks about [listId], named [name] with [itemCount] items; a draft for another list is dropped. */
         fun open(
             listId: String,
             name: String,
@@ -38,12 +41,19 @@ class DeleteListViewModel
             state.value = DeleteAsk(name, itemCount)
         }
 
+        /** Whether the confirmation, if any, is for the list [id]. */
         fun isFor(id: String): Boolean = listId == id
 
-        fun cancel() = Unit
-
-        fun confirm() {
+        /** Cancel changes nothing (LIST-04.2). */
+        fun cancel() {
             state.value = null
-            scope.launch { lists.finishDeletes() }
+        }
+
+        /** Deletes the list (LIST-04.1) and closes; nothing happens while closed. */
+        fun confirm() {
+            val id = listId ?: return
+            if (state.value == null) return
+            state.value = null
+            scope.launch { lists.delete(id) }
         }
     }
