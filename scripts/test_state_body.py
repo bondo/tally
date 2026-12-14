@@ -411,6 +411,7 @@ class LeanTest(unittest.TestCase):
         want = state_body.load(body(data))
         for row in want["sessions"]:
             row.pop("checked")  # render drops the legacy field (M1-248)
+            row.pop("expects")  # and the expects a branch row covers (every row here has its branch)
         self.assertEqual(state_body.load(out), want)
         self.assertEqual(state_body.render(out), out)
 
@@ -490,7 +491,8 @@ class SlimTest(unittest.TestCase):
     def test_a_session_with_a_branch_or_a_pr_may_leave_out_expects_and_checked(self):
         lean_rows = [{"id": "session_01A", "role": "implementer", "branch": "m1/x", "spawned": "2026-11-24T15:47Z", "status": "running"},
                      {"id": "session_01B", "role": "approver", "pr": 5, "spawned": "2026-11-24T15:47Z", "status": "running"}]
-        self.assertEqual(errors(body(changed("sessions", lean_rows))), "")
+        branches = [{"name": "m1/x", "disposition": "d"}, {"name": "m1/y", "pr": 5, "disposition": "d"}]
+        self.assertEqual(errors(body(changed("branches", branches, changed("sessions", lean_rows)))), "")
 
     def test_a_session_with_neither_branch_pr_nor_expects_is_invalid(self):
         row = {"id": "session_01A", "role": "implementer", "spawned": "2026-11-24T15:47Z", "status": "running"}
@@ -506,14 +508,37 @@ class SlimTest(unittest.TestCase):
             self.assertIn(f"missing field '{key}'", errors(body(changed("sessions", [{k: v for k, v in row.items() if k != key}]))))
         self.assertIn("sessions[0].checked: expected a UTC time", errors(body(changed("sessions", [dict(row, checked="soon")]))))
 
-    def test_render_drops_checked_and_keeps_expects(self):
-        out = state_body.render(body(changed("sessions", [session_row(1, branch="m1/x")])))
-        block = out[out.index("```json"):]
-        self.assertNotIn('"checked"', block)
-        self.assertIn('"expects": "WR"', block)
+    def test_render_drops_checked_and_the_expects_a_branch_row_covers(self):
+        covered = session_row(1, branch="m1/x", pr=3)
+        by_pr = session_row(2, "reviewer", pr=3)
+        bare = session_row(3, "orchestrator")
+        data = changed("branches", [{"name": "m1/x", "pr": 3, "disposition": "R1 next"}], changed("sessions", [covered, by_pr, bare]))
+        out = state_body.render(body(data))
+        rows = [ln for ln in out[out.index("```json"):].splitlines() if ln.strip().startswith('{"id"')]
+        self.assertEqual(len(rows), 3)
+        for row in rows[:2]:
+            self.assertNotIn('"expects"', row)
+            self.assertNotIn('"checked"', row)
+        self.assertIn('"expects": "WR"', rows[2])  # no branch or pr: keeps it
         self.assertEqual(state_body.render(out), out)
         self.assertEqual(errors(out), "")
 
+    def test_render_keeps_expects_when_no_branch_row_covers_the_session(self):
+        data = changed("branches", [{"name": "m1/y", "pr": 4, "disposition": "d"}], changed("sessions", [session_row(1, branch="m1/x", pr=3)]))
+        out = state_body.render(body(data))
+        self.assertIn('"expects": "WR"', out)
+        self.assertEqual(errors(out), "")
+
+    def test_a_row_without_expects_needs_a_branch_row_that_names_its_branch_or_pr(self):  # R1-02
+        row = {"id": "session_01A", "role": "reviewer", "pr": 999, "spawned": "2026-11-24T15:47Z", "status": "running"}
+        other = [{"name": "m1/y", "pr": 331, "disposition": "d"}]
+        msg = errors(body(changed("branches", other, changed("sessions", [row]))))
+        self.assertIn("sessions[0]: needs 'expects' or a branch row for its branch or pr", msg)
+        by_branch = dict(row, branch="m1/y")
+        by_branch.pop("pr")
+        self.assertIn("needs 'expects'", errors(body(changed("branches", [{"name": "m1/z", "disposition": "d"}], changed("sessions", [by_branch])))))
+        for sess, branch in ((dict(row, pr=331), other), (by_branch, other)):
+            self.assertEqual(errors(body(changed("branches", branch, changed("sessions", [sess])))), "")
 
 class CliTest(unittest.TestCase):
     def write(self, text):
