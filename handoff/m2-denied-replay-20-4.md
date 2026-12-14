@@ -1,14 +1,8 @@
-# Handoff: M2-20.4 (branch m2/denied-replay-20-4)
-
-Delete this file in the PR's final commit (squash merge keeps it off `main`).
-
-## Goal
-M2-20.4 (docs/tasks.toml): the domain half of replaying a denied create's later ticks and edits once its item exists.
+# Handoff: M2-20.4 (branch m2/denied-replay-20-4, PR #926)
 
 ## Done
-- `DeniedCreates`, `CountedWrites.replay`, `ItemChange.Edit.fields`, with table and property tests; split before review:
-  the data wiring and emulator tests are M2-20.4.1 (written at d50392a, 97344f8, reverted in 51fbc86).
-- Self-review (verifier): major and minors 2, 3 fixed (286be70 tests first, ac89f06); nits fixed.
+- Domain half of M2-20.4 (DeniedCreates, CountedWrites.replay, Edit.fields), test first; the wiring is M2-20.4.1.
+- Self-review fixed; round 1 (R1-01, R1-02, S1-01, S1-02) fixed, tests first.
 
 ## Commands to resume
 ```

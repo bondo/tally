@@ -140,12 +140,10 @@ class CountedWritesTest :
         // unticked), sends both; on another phone's restore with x ticked, only the edit.
         test("a Save's edit and flip replayed on the restored item") {
             val save = listOf(Edit("x"), SetHave("x", true))
+            val edit = ItemBatch(Edit("x"), ItemWrite.Update, 0, 0)
             CountedWrites.replay(save, false) shouldBe
-                listOf(
-                    ItemBatch(Edit("x"), ItemWrite.Update, 0, 0),
-                    ItemBatch(SetHave("x", true), ItemWrite.Update, 0, 1),
-                )
-            CountedWrites.replay(save, true) shouldBe listOf(ItemBatch(Edit("x"), ItemWrite.Update, 0, 0), null)
+                listOf(edit, ItemBatch(SetHave("x", true), ItemWrite.Update, 0, 1))
+            CountedWrites.replay(save, true) shouldBe listOf(edit, null)
             CountedWrites.replay(save, null) shouldBe listOf(null, null)
         }
     })

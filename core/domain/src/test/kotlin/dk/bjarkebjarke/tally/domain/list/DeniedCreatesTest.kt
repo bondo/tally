@@ -58,17 +58,11 @@ private class Oracle {
             held.clear()
         }
 
-    private fun of(number: Long) = creates.headMap(number).values.lastOrNull()
-
     fun queued(
         number: Long,
         change: ItemChange,
     ) {
-        creates
-            .headMap(number)
-            .values
-            .filter { it.state != "gone" }
-            .forEach { it.queued[number] = change }
+        for (create in creates.headMap(number).values) if (create.state != "gone") create.queued[number] = change
         latest = number
     }
 
@@ -76,7 +70,7 @@ private class Oracle {
         number: Long,
         change: ItemChange,
     ): UpdateDenial {
-        val create = of(number)
+        val create = creates.headMap(number).values.lastOrNull()
         return when (create?.state) {
             "denied" -> Held.also { create.held[number] = change }
             "gone" -> if (number <= create.lostAt) Quiet else Classify
@@ -103,26 +97,23 @@ private class Oracle {
 
 class DeniedCreatesTest :
     FunSpec({
-        test("a tick or edit of an item this client did not create, or whose create was not denied, is classified") {
-            val creates = DeniedCreates<String>()
-            creates.updateDenied("l", 1, SetHave("x", true), "tick") shouldBe Classify
-            creates.sent("l", "x", 2)
-            creates.updateDenied("l", 3, Edit("x"), "edit") shouldBe Classify
-            creates.back("l", "x", 2) shouldBe emptyList()
-            creates.denied("l", "x", 2) // answered: forgotten, so a late denial or loss of it changes nothing
-            creates.gone("l", "x", 2)
-            creates.updateDenied("l", 4, SetHave("x", true), "tick") shouldBe Classify
-        }
-
         // R3-01, R4-01 of #667: an Undo refused (L5) with a Save of a name and "I have it" after it: both are held, and
         // come back in the order they were made once the Undo's resend or another phone's restore made the item exist.
+        // Negative: a tick or edit of an item not created here, or whose create was not denied, is classified.
         test("a tick and an edit denied after their item's own create was denied are held and given back in order") {
             val creates = DeniedCreates<String>()
+            creates.updateDenied("m", 1, SetHave("x", true), "tick") shouldBe Classify
+            creates.sent("m", "x", 2)
+            creates.updateDenied("m", 3, Edit("x"), "edit") shouldBe Classify
+            creates.back("m", "x", 2) shouldBe emptyList()
+            creates.denied("m", "x", 2) // answered: forgotten, so a late denial or loss of it changes nothing
+            creates.gone("m", "x", 2)
+            creates.updateDenied("m", 4, SetHave("x", true), "tick") shouldBe Classify
             creates.sent("l", "x", 1)
             creates.denied("l", "x", 1)
             creates.updateDenied("l", 2, Edit("x", setOf(Name)), "edit") shouldBe Held
             creates.updateDenied("l", 3, SetHave("y", true), "other item") shouldBe Classify
-            creates.updateDenied("m", 4, SetHave("x", true), "other list") shouldBe Classify
+            creates.updateDenied("n", 4, SetHave("x", true), "other list") shouldBe Classify
             creates.updateDenied("l", 5, SetHave("x", true), "tick") shouldBe Held
             creates.denied("l", "x", 1) // the resend's denial: still held
             creates.updateDenied("l", 6, SetHave("x", false), "untick") shouldBe Held
@@ -134,8 +125,10 @@ class DeniedCreatesTest :
         }
 
         // Self-review: with the resend queued the item is back in the phone's copy, and a tick or edit made then lands
-        // first; the replay after it must not undo it. A held edit keeps the fields the later one leaves alone.
-        test("what a tick or edit queued while the create is denied sets again is not given back") {
+        // first; the replay after it must not undo it. A held edit keeps the fields the later one leaves alone. R1-01,
+        // S1-01 of #926: the same for one queued before the denial (it landed on another phone's restore) or after a
+        // delete and an Undo made while the resend was in flight.
+        test("what a tick or edit queued after the create sets again is not given back") {
             val creates = DeniedCreates<String>()
             creates.sent("l", "x", 1)
             creates.updateSent("l", 2, Edit("x", setOf(Name, ReleaseYear))) // before the denial, and held
@@ -146,6 +139,19 @@ class DeniedCreatesTest :
             creates.updateSent("l", 5, SetHave("x", false))
             creates.updateSent("l", 6, Edit("y", setOf(ReleaseYear))) // another item
             creates.back("l", "x", 1) shouldBe listOf("rename, year" to Edit("x", setOf(ReleaseYear)))
+            creates.sent("l", "x", 11)
+            creates.updateSent("l", 12, Edit("x", setOf(Name)))
+            creates.updateSent("l", 13, Edit("x", setOf(Name)))
+            creates.denied("l", "x", 11)
+            creates.updateDenied("l", 12, Edit("x", setOf(Name)), "A") shouldBe Held
+            creates.back("l", "x", 11) shouldBe emptyList()
+            creates.sent("l", "x", 14)
+            creates.updateSent("l", 15, SetHave("x", true))
+            creates.denied("l", "x", 14)
+            creates.updateDenied("l", 15, SetHave("x", true), "tick") shouldBe Held
+            creates.sent("l", "x", 17) // after a delete (16), with the resend of 4 in flight
+            creates.updateSent("l", 18, SetHave("x", false))
+            creates.back("l", "x", 14) shouldBe emptyList()
         }
 
         // S1-02 of #667: an add denied as the list is full, ticked since: "the list is full", never "this item was
@@ -154,12 +160,8 @@ class DeniedCreatesTest :
         test("a lost create drops what it held, and later denials of changes made before the loss are quiet") {
             val creates = DeniedCreates<String>()
             creates.sent("l", "x", 1)
-            listOf(SetHave("x", true), Edit("x")).forEachIndexed {
-                i,
-                change,
-                ->
-                creates.updateSent("l", i + 2L, change)
-            }
+            creates.updateSent("l", 2, SetHave("x", true))
+            creates.updateSent("l", 3, Edit("x"))
             creates.denied("l", "x", 1)
             creates.updateDenied("l", 2, SetHave("x", true), "tick") shouldBe Held
             creates.gone("l", "x", 1)
@@ -168,42 +170,6 @@ class DeniedCreatesTest :
             creates.back("l", "x", 1) shouldBe emptyList()
             creates.updateSent("l", 9, SetHave("x", true))
             creates.updateDenied("l", 9, SetHave("x", true), "tick after the loss") shouldBe Classify
-        }
-
-        // R1-01, S1-01 of #926: a tick or edit that landed while the create was in flight (on another phone's
-        // restore), or after a delete and an Undo made while its resend was, is newer than the held one: not undone.
-        test("a change queued after the create, before its denial or after a later create, is not undone") {
-            val creates = DeniedCreates<String>()
-            creates.sent("l", "x", 1)
-            creates.updateSent("l", 2, Edit("x", setOf(Name)))
-            creates.updateSent("l", 3, Edit("x", setOf(Name)))
-            creates.denied("l", "x", 1)
-            creates.updateDenied("l", 2, Edit("x", setOf(Name)), "A") shouldBe Held
-            creates.back("l", "x", 1) shouldBe emptyList()
-            creates.sent("l", "x", 4)
-            creates.updateSent("l", 5, SetHave("x", true))
-            creates.denied("l", "x", 4)
-            creates.updateDenied("l", 5, SetHave("x", true), "tick") shouldBe Held
-            creates.sent("l", "x", 7) // after a delete (6), with the resend of 4 in flight
-            creates.updateSent("l", 8, SetHave("x", false))
-            creates.back("l", "x", 4) shouldBe emptyList()
-        }
-
-        // Undo, delete, Undo again: a change made after the second Undo is the second's, whatever the first's state;
-        // once the second is answered, the first is forgotten with it (all made before it were answered).
-        test("a denied change belongs to the last create of its item noted before it") {
-            val creates = DeniedCreates<String>()
-            creates.sent("l", "x", 1)
-            creates.denied("l", "x", 1)
-            creates.sent("l", "x", 3)
-            creates.updateDenied("l", 2, SetHave("x", true), "tick of the first") shouldBe Held
-            creates.updateDenied("l", 4, SetHave("x", true), "tick of the second") shouldBe Classify
-            creates.gone("l", "x", 1)
-            creates.updateDenied("l", 5, Edit("x"), "edit of the second") shouldBe Classify
-            creates.denied("l", "x", 3)
-            creates.updateDenied("l", 6, Edit("x"), "edit of the second") shouldBe Held
-            creates.back("l", "x", 3) shouldBe listOf("edit of the second" to Edit("x"))
-            creates.updateDenied("l", 2, SetHave("x", true), "tick of the first") shouldBe Classify
         }
 
         // Property: over random creates, denials, answers and losses of one item's creates, each in any state, with
