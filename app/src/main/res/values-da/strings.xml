@@ -228,4 +228,16 @@
     <string name="open_list_empty_body_collection">Tilføj den første ting. Årstal kan du tilføje nu eller senere.</string>
     <string name="open_list_empty_body_plain">Tilføj den første ting.</string>
     <string name="open_list_have_all">Du har dem alle</string>
+    <string name="item_sheet_add_title">Tilføj ting</string>
+    <string name="item_sheet_name">Navn</string>
+    <string name="item_sheet_release_year">Udgivelsesår</string>
+    <string name="item_sheet_re_release_year">Genudgivelsesår</string>
+    <string name="item_sheet_optional">Valgfrit</string>
+    <string name="item_sheet_name_empty">Skriv et navn</string>
+    <string name="item_sheet_name_long">Brug højst 200 tegn</string>
+    <string name="item_sheet_year_range">Brug et år fra %1$d til %2$d</string>
+    <string name="item_sheet_duplicate">Findes allerede på listen</string>
+    <string name="item_sheet_full">Listen er fuld</string>
+    <string name="item_sheet_done">Færdig</string>
+    <string name="item_sheet_add">Tilføj</string>
 </resources>
