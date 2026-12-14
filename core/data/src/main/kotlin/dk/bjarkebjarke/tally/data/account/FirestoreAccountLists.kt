@@ -16,14 +16,13 @@ import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import kotlinx.coroutines.tasks.await
 
 /**
- * The list calls of AUTH-04 (PLAN 3.1 Account deletion; M2-40), next to [FirebaseAccountDeletion] and on the session's
- * instance. Nothing calls them yet: M2-24 puts them in DeleteAccount's order (the anonymise before the leave, the own
- * lists' delete after it) and in AccountDeletion. Each is for the signed-in [uid] only, lists from the server first
- * (offline that fails at once and queues nothing), and is safe to run again after a process that ended anywhere in it
- * (P7): what is done is not found again. Each answers whether nothing is left for this caller to do, and throws nothing
- * but `CancellationException`. A page or flag sent as the connection drops stays queued and its wait suspends till the
- * server answers, as in Delete list. [beforePage] (with the list's and the page's item ids) runs before each anonymise
- * page and [afterStep] after each step of a list delete: the tests' hooks.
+ * The list calls of AUTH-04 (PLAN 3.1 Account deletion; M2-40) on the session's instance, not called yet (M2-24 adds
+ * them to DeleteAccount and AccountDeletion). Each is for the signed-in [uid] only, lists from the server first
+ * (offline that fails at once), then waits till the server holds this phone's queued writes, so a run again after a
+ * process that ended anywhere finds only what is left (P7). Each answers whether nothing is left for this caller to
+ * do, goes through every list even after one fails, and throws nothing but `CancellationException`; a write sent as
+ * the connection drops stays queued and its wait suspends, as in Delete list. [beforePage] and [afterStep]: the tests'
+ * hooks.
  */
 class FirestoreAccountLists internal constructor(
     private val session: FirestoreSession,
@@ -54,9 +53,10 @@ class FirestoreAccountLists internal constructor(
             listed(uid, SHARED_WITH, householdId) { failure ->
                 emptyList<DocumentSnapshot>().takeIf { failure.code == PERMISSION_DENIED }
             } ?: return false
-        return shared.filter { it.getString(CREATED_BY) != uid }.all { list ->
-            if (list.flagged()) finish(list.reference) else anonymiseOn(uid, list.reference)
-        }
+        return shared
+            .filter { it.getString(CREATED_BY) != uid }
+            .map { list -> if (list.flagged()) finish(list.reference) else anonymiseOn(uid, list.reference) }
+            .all { it }
     }
 
     /**
@@ -67,12 +67,12 @@ class FirestoreAccountLists internal constructor(
      */
     suspend fun deleteOwnLists(uid: String): Boolean {
         val own = listed(uid, CREATED_BY, uid) { null } ?: return false
-        return own.all { list -> if (list.flagged()) finish(list.reference) else delete(list.reference) }
+        return own.map { list -> if (list.flagged()) finish(list.reference) else delete(list.reference) }.all { it }
     }
 
     /**
-     * The lists with [field] == [value] from the server; null when not signed in as [uid], and on a failed query
-     * whatever [failed] makes of it.
+     * The lists with [field] == [value] from the server, once the server also holds every write this phone queued (a
+     * page or flag of a run that ended); null when not signed in as [uid], and on a failure what [failed] makes of it.
      */
     private suspend fun listed(
         uid: String,
@@ -81,14 +81,11 @@ class FirestoreAccountLists internal constructor(
         failed: (FirebaseFirestoreException) -> List<DocumentSnapshot>?,
     ): List<DocumentSnapshot>? {
         if (auth.currentUser?.uid != uid) return null
+        val db = session.firestore()
         return try {
-            started {
-                session
-                    .firestore()
-                    .collection(LISTS)
-                    .whereEqualTo(field, value)
-                    .get(Source.SERVER)
-            }.await().documents
+            val lists = started { db.collection(LISTS).whereEqualTo(field, value).get(Source.SERVER) }.await()
+            started { db.waitForPendingWrites() }.await()
+            lists.documents
         } catch (e: FirebaseFirestoreException) {
             failed(e)
         }
@@ -139,17 +136,12 @@ class FirestoreAccountLists internal constructor(
         }
 
     /**
-     * [list] read again from the server: done when it is gone or the rules deny it (gone, or no longer readable); its
-     * delete finished when it is flagged; null (pass again) when it is still there and not flagged.
+     * [list] read again from the server: done when the rules deny it (gone, or no longer readable: a get of a gone list
+     * reads no `resource`); its delete finished when it is flagged; null (pass again) when it is readable, not flagged.
      */
     private suspend fun afterFailedPage(list: DocumentReference): Boolean? =
         try {
-            val again = started { list.get(Source.SERVER) }.await()
-            when {
-                !again.exists() -> true
-                again.flagged() -> finish(list)
-                else -> null
-            }
+            if (started { list.get(Source.SERVER) }.await().flagged()) finish(list) else null
         } catch (e: FirebaseFirestoreException) {
             e.code == PERMISSION_DENIED
         }
