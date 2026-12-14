@@ -27,9 +27,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** M2-32.4 (ITEM-02, ITEM-04.4; wireframe 08): what the edit sheet shows and sends, English and Danish. */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class EditItemSheetTest {
     @get:Rule
     val compose = createComposeRule()
