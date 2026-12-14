@@ -18,8 +18,8 @@ the script fails or cannot decide. Task row M1-243 in `docs/tasks.toml` (status 
 - Verifier self-review: 3 majors and 6 minors fixed, except 5 (round range coverage, partly: owner-account rounds only) and 9 (done).
 
 ## Next (in order)
-1. Round 1 (comment 7683221745) fixed in 5441cb5 (tests) and 872f897 (fix); wait for round 2.
-2. 531 counted lines without this file (over the ~500 asked; explained in the WORKER-RESULT).
+1. Round 1 (comment 7683221745) fixed in 5441cb5/872f897; round 2 (comment 7684767646) fixed in 3a3d4bf (tests) and caf76cb (fix).
+2. Wait for round 3. 566 counted lines without this file (over the ~500 asked; stated in the WORKER-RESULT).
 
 ## Decisions made
 - Privacy, product and design docs stay non-low-risk (DECISIONS.md RA1). Dependabot bumps keep today's 7412178313 item 2 record
@@ -28,7 +28,8 @@ the script fails or cannot decide. Task row M1-243 in `docs/tasks.toml` (status 
   facts are not re-derived (that would need approve_facts.py and findings.py pinned in the guard): proposed as a follow-up.
 
 ## Open findings
-- R1-01 major fixed (partly, see above), R1-02 minor fixed, R1-03 minor fixed, R1-04 nit fixed
+- R1-02..R1-04 fixed; R2-01 fixed (general_content_problems at merge and in --low-risk); R1-01 remainder: golden label fixed,
+  round/task-row/golden-note re-derivation at merge left to the proposed follow-up; R2-02, R2-03 fixed
 
 ## Commands to resume
 ```
