@@ -30,9 +30,6 @@ class FirestoreAccountLists internal constructor(
     private val beforePage: suspend (listId: String, itemIds: List<String>) -> Unit,
     private val afterStep: suspend (PassStep) -> Unit,
 ) {
-    /** The app's calls: on the default Firebase app's Auth. */
-    constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance(), { _, _ -> }, {})
-
     /**
      * The own-uid anonymise (M2.md L6, the anonymise rule of M2-12): on every list shared with [householdId] that
      * another person created, `createdBy` and `updatedBy` set to null where they are [uid] (one server query on each,

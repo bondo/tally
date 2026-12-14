@@ -182,7 +182,7 @@ class DeleteAccountEmulatorTest {
             val bobsItem = add(annsList)
             val (bobsShared, bobsPrivate) = newList(home) to newList(null)
             signIn("Ann")
-            add(bobsShared)
+            val annsItem = add(bobsShared) // AUTH-04.1: it goes with Bob's list
             signIn("Bob")
 
             val ended = runCatching { deleteAccount("Bob", EndsAfter(step, deletion, households)) }
@@ -190,14 +190,11 @@ class DeleteAccountEmulatorTest {
             assertEquals(bob, marker.uid())
             assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true, false), deleting().resume())
 
-            assertGone(bob, listOf("households/$home/members/$bob", "lists/$bobsShared", "lists/$bobsPrivate"))
-            val uids =
-                withoutRules {
-                    read(
-                        "lists/$annsList/items/$bobsItem",
-                    )
-                }.let { it["createdBy"] to it["updatedBy"] }
-            assertEquals(null to null, uids)
+            val bobs = listOf("lists/$bobsShared/items/$annsItem", "lists/$bobsShared", "lists/$bobsPrivate")
+            assertGone(bob, listOf("households/$home/members/$bob") + bobs)
+            val item = withoutRules { read("lists/$annsList/items/$bobsItem") }
+            assertTrue(item.exists()) // the item stays, without Bob's uid
+            assertEquals(null to null, item.getString("createdBy") to item.getString("updatedBy"))
         }
 
     /** P7: the users doc went, the process ended before the Auth user; run again, the doc's delete is a no-op. */

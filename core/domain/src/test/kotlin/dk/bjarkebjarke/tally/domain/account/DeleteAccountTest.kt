@@ -56,7 +56,8 @@ private class Crash : CancellationException("crash")
  * The server of PLAN 3.1 for [ME]: `users/{uid}.householdId`, the household [HOME] with its [owner], [members] and
  * tombstone flag, whether an item on another's list shared with it still [named] [ME], whether [ME] has [ownLists],
  * and the Auth user. A write the rules deny, or one in [refused], is refused; [crashAfter] ends the process right after
- * that write. Every write is appended to [steps] once it is done; a list call with nothing left to do writes nothing.
+ * that write. Every write is appended to [steps] once it is done; a list call with nothing left to do writes nothing,
+ * and so does the anonymise once the rules deny it (no longer a member, a tombstone), which then is done, as M2-40's.
  */
 private class Server(
     var householdId: String? = HOME,
@@ -173,7 +174,7 @@ private class Server(
     override suspend fun anonymiseOwnItems(
         uid: String,
         householdId: String,
-    ) = !named || write("anonymise") { named = false }
+    ) = !named || ME !in members || deleted || write("anonymise") { named = false }
 
     override suspend fun deleteOwnLists(uid: String) = !ownLists || write("deleteOwnLists") { ownLists = false }
 
@@ -317,7 +318,7 @@ class DeleteAccountTest :
                             restarted.marker.saved shouldBe ME.takeIf { authGone }
                             val signIn = listOf("reauthenticate", "idToken")
                             server.steps.drop(crashedAt).filter { s -> s in signIn } shouldBe emptyList()
-                            // M2-24: a list step the crashed run finished is not done again; the ones after it are.
+                            // M2-24: a list step the crashed run finished writes nothing again; the ones after it do.
                             server.steps.drop(crashedAt).filter { s -> s in LIST_STEPS } shouldBe
                                 writes.drop(writes.indexOf(it) + 1).filter { s -> s in LIST_STEPS }
                         }

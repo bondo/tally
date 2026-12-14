@@ -9,11 +9,11 @@ the household delete and the delete of every own list after leaving, before `use
 ## Done
 - Failing tests: 793bfdb (DeleteAccountTest over the server model, AppGraphTest binding, 4 emulator crash tests).
 - Implementation: 9682173 (DeleteAccount, AccountDeletion's two calls, FirebaseAccountDeletion over FirestoreAccountLists).
-- tasks.toml M2-24 done: a9c9684.
+- tasks.toml M2-24 done: a9c9684. Full verify green (1733 s) before the first push.
+- Verifier self-review: S1-01 minor, S1-02..S1-05 nits fixed in the next commit; S1-06, S1-07 nits kept (below).
 
 ## Next (in order)
-1. Full `scripts/verify.sh`, verifier self-review, fix findings above nit; push; open the draft PR (labels
-   area:sync-merge, risk:high are the orchestrator's); post the WORKER-RESULT on the PR.
+1. Open the draft PR (labels are the orchestrator's); post the WORKER-RESULT on the PR. Then review rounds.
 
 ## Decisions made
 - The anonymise runs only for a live household (plain member before the leave, last member before Delete household,
@@ -21,7 +21,8 @@ the household delete and the delete of every own list after leaving, before `use
 - The Hilt module is unchanged: FirebaseAccountDeletion builds FirestoreAccountLists on its own Auth and session.
 
 ## Open findings
-- none yet
+- S1-06 nit (USERS_DOC emulator case overlaps the M1-32.3 one; kept: it adds the list asserts), S1-07 nit (no
+  emulator case for the last member's anonymise; fakes cover it, as the task asks): not changed.
 
 ## Commands to resume
 ```
